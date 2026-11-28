@@ -91,7 +91,8 @@
       "WebFetch(domain:eclipse.dev)",
       "WebFetch(domain:mqtt.org)",
       "Bash(grep -n \"pub fn global_cpu\" /home/max_xxv/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sysinfo-0.30.13/src/common.rs 2>/dev/null | head -5)",
-      "Read(//home/max_xxv/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sysinfo-0.30.13/src/**)"
+      "Read(//home/max_xxv/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/sysinfo-0.30.13/src/**)",
+      "ClaudeInChromeDomain(tc620-a-p3-c6-07aff9.local:7443)"
     ],
     "deny": [
       "Read(./.env)",
