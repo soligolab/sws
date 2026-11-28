@@ -89,6 +89,20 @@ describe("pianoCreazione", () => {
     expect(piano).toEqual([{ id: "pompa.on", description: "", data_type: "bool", history: false }]);
   });
 
+  it("un tag di una metrica host nasce con un campione di storico al minuto (28-11-2026)", () => {
+    const p = progetto({
+      sources: [{ kind: "host", id: "h", poll_interval_ms: 2000, metrics: [{ tag: "host.cpu", metric: "cpu_pct" }] }],
+    } as unknown as Partial<ProjectInfo>);
+    const piano = pianoCreazione({ project: p, pages: [], tagInAttesa: [] });
+    expect(piano.find((t) => t.id === "host.cpu")).toMatchObject({ history: false, history_min_interval_ms: 60_000 });
+    // A pending definition that says otherwise wins.
+    const altro = pianoCreazione({
+      project: p, pages: [],
+      tagInAttesa: [{ id: "host.cpu", description: "", data_type: "float", history: true, history_min_interval_ms: 5_000 }],
+    });
+    expect(altro.find((t) => t.id === "host.cpu")).toMatchObject({ history: true, history_min_interval_ms: 5_000 });
+  });
+
   it("la definizione in attesa vince sulla deduzione, ma solo se ancora referenziata", () => {
     const piano = pianoCreazione({
       project: progetto(), pages: [pg],

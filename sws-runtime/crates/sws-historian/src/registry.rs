@@ -24,11 +24,20 @@ use crate::Sample;
 
 // ── Per-tag filter state ──────────────────────────────────────────────────────
 
+/// An unchanged value is written again after this time, so a trend always has
+/// points (maintainer, 28-11-2026: «su cambio + 10 min»).
+const HEARTBEAT_MS: u64 = 600_000;
+
 struct TagFilter {
     deadband: Option<f64>,
     min_interval_ms: Option<u64>,
     last_value: Option<f64>,
     last_ts_ms: u64,
+    /// Value, quality and time of the last sample written.
+    written: Option<(sws_core::TagValue, sws_core::TagQuality, u64)>,
+    /// The last sample held back because it was the same as `written`. When the
+    /// value changes it is written first, so the trend keeps its step shape.
+    held: Option<Sample>,
 }
 
 impl TagFilter {
@@ -38,7 +47,44 @@ impl TagFilter {
             min_interval_ms,
             last_value: None,
             last_ts_ms: 0,
+            written: None,
+            held: None,
         }
+    }
+
+    /// The samples to write for an update: none, the update, or the held
+    /// sample and the update (plan docs/plans/2026-11-28-sigkill-allo-stop.md,
+    /// decision 3). Deadband and minimum interval come first, as before; then a
+    /// sample with the same value and quality as the last one written is held
+    /// back, unless `HEARTBEAT_MS` has passed. On the TC620 the serial number,
+    /// a text that never changes, made 43,000 rows a day.
+    fn decide(&mut self, sample: &Sample) -> Vec<Sample> {
+        if !self.should_record(sample) {
+            return Vec::new();
+        }
+        let same = self
+            .written
+            .as_ref()
+            .is_some_and(|(v, q, _)| *v == sample.value && *q == sample.quality);
+        if same {
+            let recent = self
+                .written
+                .as_ref()
+                .is_some_and(|(_, _, ts)| sample.ts_ms.saturating_sub(*ts) < HEARTBEAT_MS);
+            if recent {
+                self.held = Some(sample.clone());
+                return Vec::new();
+            }
+            // The heartbeat: the held sample is older than this one.
+            self.held = None;
+        }
+        let mut out = Vec::with_capacity(2);
+        if let Some(h) = self.held.take() {
+            out.push(h);
+        }
+        self.written = Some((sample.value.clone(), sample.quality.clone(), sample.ts_ms));
+        out.push(sample.clone());
+        out
     }
 
     /// Returns true if the sample should be recorded (passes deadband + interval).
@@ -273,13 +319,16 @@ impl DatastoreRegistry {
         let Some(route) = routes.get_mut(tag_id) else {
             return;
         };
-        if !route.filter.should_record(sample) {
+        let samples = route.filter.decide(sample);
+        if samples.is_empty() {
             return;
         }
         let idx = route.datastore_idx;
         drop(routes);
         if let Some((_, backend)) = self.backends.get(idx) {
-            backend.record(tag_id, sample).await;
+            for s in &samples {
+                backend.record(tag_id, s).await;
+            }
         }
     }
 
@@ -514,6 +563,87 @@ impl DatastoreRegistry {
         })
     }
 }
+#[cfg(test)]
+mod su_cambio_tests {
+    use super::*;
+    use sws_core::{TagQuality, TagValue};
+
+    fn s(ts_ms: u64, v: f64, q: TagQuality) -> Sample {
+        Sample {
+            ts_ms,
+            value: TagValue::Float(v),
+            quality: q,
+        }
+    }
+
+    fn ts(out: &[Sample]) -> Vec<u64> {
+        out.iter().map(|x| x.ts_ms).collect()
+    }
+
+    #[test]
+    fn the_same_value_is_held_and_written_before_a_change() {
+        let mut f = TagFilter::new(None, None);
+        assert_eq!(ts(&f.decide(&s(0, 1.0, TagQuality::Good))), vec![0]);
+        assert!(f.decide(&s(2_000, 1.0, TagQuality::Good)).is_empty());
+        assert!(f.decide(&s(4_000, 1.0, TagQuality::Good)).is_empty());
+        // A change: the last held sample first, then the new one (a step).
+        assert_eq!(
+            ts(&f.decide(&s(6_000, 2.0, TagQuality::Good))),
+            vec![4_000, 6_000]
+        );
+        // A change with nothing held: only the new one.
+        assert_eq!(ts(&f.decide(&s(8_000, 3.0, TagQuality::Good))), vec![8_000]);
+    }
+
+    #[test]
+    fn a_quality_change_is_a_change() {
+        let mut f = TagFilter::new(None, None);
+        f.decide(&s(0, 1.0, TagQuality::Good));
+        assert_eq!(ts(&f.decide(&s(2_000, 1.0, TagQuality::Bad))), vec![2_000]);
+    }
+
+    #[test]
+    fn an_unchanged_value_is_written_again_after_ten_minutes() {
+        let mut f = TagFilter::new(None, None);
+        f.decide(&s(0, 1.0, TagQuality::Good));
+        assert!(f
+            .decide(&s(HEARTBEAT_MS - 1, 1.0, TagQuality::Good))
+            .is_empty());
+        // The heartbeat writes only itself, not the held sample before it.
+        assert_eq!(
+            ts(&f.decide(&s(HEARTBEAT_MS, 1.0, TagQuality::Good))),
+            vec![HEARTBEAT_MS]
+        );
+        assert!(f
+            .decide(&s(HEARTBEAT_MS + 2_000, 1.0, TagQuality::Good))
+            .is_empty());
+    }
+
+    #[test]
+    fn text_values_too() {
+        let mut f = TagFilter::new(None, None);
+        let t = |ts_ms: u64, v: &str| Sample {
+            ts_ms,
+            value: TagValue::Str(v.into()),
+            quality: TagQuality::Good,
+        };
+        assert_eq!(f.decide(&t(0, "SN123")).len(), 1);
+        assert!(f.decide(&t(2_000, "SN123")).is_empty());
+    }
+
+    #[test]
+    fn the_deadband_still_comes_first() {
+        let mut f = TagFilter::new(Some(1.0), None);
+        f.decide(&s(0, 10.0, TagQuality::Good));
+        // Inside the deadband: not written, and not held either.
+        assert!(f.decide(&s(2_000, 10.5, TagQuality::Good)).is_empty());
+        assert_eq!(
+            ts(&f.decide(&s(4_000, 12.0, TagQuality::Good))),
+            vec![4_000]
+        );
+    }
+}
+
 #[cfg(test)]
 mod foglie_tests {
     use super::*;

@@ -25,7 +25,7 @@ describe("the list of versions", () => {
     const select = await screen.findByTestId("scelta-versione") as HTMLSelectElement;
     expect(Array.from(select.options).map((o) => o.value)).toEqual(["", "2.28.0", "2.27.0"]);
     expect(select.value).toBe("2.27.0");
-    expect(screen.getByText(i18n.t("sceltaVersione.ordine", { n: 2 }))).toBeTruthy();
+    expect(screen.getByText(i18n.t("sceltaVersione.ordine", { count: 2 }))).toBeTruthy();
     fireEvent.change(select, { target: { value: "" } });
     fireEvent.click(screen.getByTestId("scelta-versione-ok"));
     expect(await answer).toBe("");

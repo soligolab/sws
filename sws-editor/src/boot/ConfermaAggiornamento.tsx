@@ -83,7 +83,7 @@ export function ConfermaAggiornamento() {
         </>
       )}
       {errore && <div style={{ ...sotto, color: "var(--brand-danger, #ef4444)" }}>{errore}</div>}
-      {p && <div style={sotto}>{t("confermaAggiornamento.ultimaPulizia", { n: p.tolte.length, mb: mb(p.liberati_byte) })}</div>}
+      {p && <div style={sotto}>{t("confermaAggiornamento.ultimaPulizia", { count: p.tolte.length, mb: mb(p.liberati_byte) })}</div>}
       {r && (
         <div style={{ ...sotto, color: r.esito === "riuscito" ? sotto.color : "var(--brand-danger, #ef4444)" }}>
           {r.esito === "riuscito"

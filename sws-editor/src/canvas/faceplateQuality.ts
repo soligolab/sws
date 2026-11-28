@@ -1,5 +1,5 @@
 // The quality of a faceplate (collaudo of the dev.7, 28-11-2026, plan
-// docs/plans/2026-11-28-correzioni-collaudo-dev7.md). A faceplate has no `tag`
+// docs/archive/2026-11-28-correzioni-collaudo-dev7.md). A faceplate has no `tag`
 // of its own: it reads its tags through its parameters, and its children show
 // them. Before, a Bad value inside a faceplate never showed: the light of the
 // printer said «Off» and the thermostat «0.0 °C» as good values.

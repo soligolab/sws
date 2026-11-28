@@ -3553,8 +3553,8 @@
       "dev": "Sviluppo"
     },
     "canaleCambia": "Cambia canale",
-    "canaleConferma": "Il pannello passa al canale {{canale}}.\n\nSe il canale {{canale}} ha una versione più alta della {{versione}}, il pannello la installa adesso: prima l'istantanea dei dati, poi un riavvio di circa un minuto.\n\nSe no, il pannello resta sulla {{versione}} e passa al canale {{canale}} col primo aggiornamento: un pannello non scende mai di versione.",
-    "canaleConfermaOra": "Il canale {{canale}} ha la {{a}}: il pannello la installa adesso.\n\nPrima il pannello copia i suoi dati (l'istantanea per tornare indietro). Poi si riavvia: circa un minuto.",
+    "canaleConferma": "Il pannello passa al canale {{canale}}.\n\nSe il canale {{canale}} ha una versione più alta della {{versione}}, il pannello la installa adesso: prima l'istantanea dei dati, poi un riavvio di uno o due minuti.\n\nSe no, il pannello resta sulla {{versione}} e passa al canale {{canale}} col primo aggiornamento: un pannello non scende mai di versione.",
+    "canaleConfermaOra": "Il canale {{canale}} ha la {{a}}: il pannello la installa adesso.\n\nPrima il pannello copia i suoi dati (l'istantanea per tornare indietro). Poi si riavvia: uno o due minuti.",
     "canaleConfermaAttesa": "Il canale {{canale}} ha la {{a}}, che non è più alta della {{versione}}: adesso il pannello non installa niente.\n\nResta sulla {{versione}} e passa al canale {{canale}} col primo aggiornamento: un pannello non scende mai di versione.",
     "canaleProcedo": "Procedo?",
     "canaleAvvisoSviluppo": "Il canale di sviluppo porta le versioni di lavoro (-dev): sono di prova e possono avere difetti. Per un impianto vero usa il canale stabile.",
@@ -3571,7 +3571,7 @@
     "fissaTitolo": "Fissa una versione",
     "fissaTesto": "Il pannello resta sulla versione scelta e non si aggiorna più da solo. Si torna a un canale con questo stesso menu. Versioni da {{running}} in su:",
     "fissaNessuna": "Non c'è una versione da fissare: nessuna versione pubblicata fra quella che gira e il blocco della piattaforma.",
-    "fissaConferma": "Il pannello passa alla versione {{a}} e la tiene fissa, senza aggiornamenti automatici.\n\nPrima il pannello copia i dati (l'istantanea per il ritorno), poi si riavvia: circa un minuto.\n\nProcedere?",
+    "fissaConferma": "Il pannello passa alla versione {{a}} e la tiene fissa, senza aggiornamenti automatici.\n\nPrima il pannello copia i dati (l'istantanea per il ritorno), poi si riavvia: uno o due minuti.\n\nProcedere?",
     "fissaAvviata": "Versione fissata: il pannello installa la {{a}} e si riavvia.",
     "bloccoRiga": "Bloccato fino alla {{max}} dall'amministrazione della piattaforma.",
     "bloccoOltre": "Nel canale c'è la {{versione}}, ma è oltre il blocco: il pannello non la installa."
@@ -3681,7 +3681,8 @@
       "pulisci": "Pulizia in corso…",
       "ritorna": "Ritorno alla versione precedente in corso: il pannello si riavvia."
     },
-    "ultimaPulizia": "Ultima pulizia: {{n}} immagini tolte, {{mb}} MB liberati.",
+    "ultimaPulizia_one": "Ultima pulizia: {{count}} immagine tolta, {{mb}} MB liberati.",
+    "ultimaPulizia_other": "Ultima pulizia: {{count}} immagini tolte, {{mb}} MB liberati.",
     "ultimoRitorno": "Ultimo ritorno: scartata la {{v}} ({{dati}}).",
     "ritornoDati": "con i dati",
     "ritornoSoloImmagine": "solo l'immagine",
@@ -6355,7 +6356,8 @@
   "sceltaVersione": {
     "recente": "la più recente",
     "inUso": "quella che gira",
-    "ordine": "{{n}} versioni, dall'alto la più recente, in basso la più vecchia.",
+    "ordine_one": "{{count}} versione.",
+    "ordine_other": "{{count}} versioni, dall'alto la più recente, in basso la più vecchia.",
     "applica": "Applica"
   }
 }

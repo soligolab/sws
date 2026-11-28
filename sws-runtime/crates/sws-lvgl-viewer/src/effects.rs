@@ -521,7 +521,7 @@ pub fn riga_del_testo_a_capo(
 
 // ── The quality of a faceplate (collaudo of the dev.7, 28-11-2026) ─────────
 //
-// Plan docs/plans/2026-11-28-correzioni-collaudo-dev7.md. A faceplate has no
+// Plan docs/archive/2026-11-28-correzioni-collaudo-dev7.md. A faceplate has no
 // `tag` of its own: it reads its tags through its parameters. It shows the
 // worst quality of its tags: the parameters of type `tag` and the `tag` of each
 // child, after the parameters are substituted. A tag never received does not

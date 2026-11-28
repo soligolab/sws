@@ -134,7 +134,14 @@ pub async fn genera(s: &AppState, def: &ReportDef, a_ms: u64) -> anyhow::Result<
     let mut campioni = HashMap::new();
     if let Some(reg) = s.registry.read().await.as_ref().cloned() {
         for t in &def.tags {
-            campioni.insert(t.clone(), reg.query(t, Some(da_ms), Some(a_ms)).await);
+            let mut c = reg.query(t, Some(da_ms), Some(a_ms)).await;
+            // The value in force at the start (28-11-2026): the means are
+            // weighted by time, and with the history on change an unchanged
+            // value may have no rows in the window.
+            if let Some(prima) = s.historian.ultimo_prima(t, da_ms).await {
+                c.insert(0, prima);
+            }
+            campioni.insert(t.clone(), c);
         }
     }
     let allarmi = if def.allarmi {

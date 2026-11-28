@@ -2437,6 +2437,10 @@ export interface HistoryStats {
   max: number;
   avg: number;
   stddev: number;
+  /** Time of the window covered by a value in force (28-11-2026): the means
+   *  are weighted by time, and a window under an unchanged value has `count` 0
+   *  and a mean. Missing from an older runtime. */
+  covered_ms?: number;
   first_ts: number | null;
   last_ts: number | null;
 }

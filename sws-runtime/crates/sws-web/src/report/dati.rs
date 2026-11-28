@@ -6,7 +6,7 @@
 //! sapere da dove vengono.
 
 use std::collections::HashMap;
-use sws_core::{AlarmEvent, TagValue};
+use sws_core::AlarmEvent;
 use sws_historian::Sample;
 
 /// Una cella: un numero resta un numero (in Excel si somma), un testo un testo.
@@ -128,30 +128,13 @@ pub fn parole(lingua: &str) -> Parole {
     }
 }
 
-fn numero(v: &TagValue) -> Option<f64> {
-    match v {
-        TagValue::Float(f) => Some(*f),
-        TagValue::Int(i) => Some(*i as f64),
-        TagValue::Bool(b) => Some(if *b { 1.0 } else { 0.0 }),
-        _ => None,
-    }
-}
-
-/// Min, max, media e conteggio dei campioni numerici in `[da, a)`.
-fn statistiche<'a>(campioni: impl Iterator<Item = &'a Sample>) -> Option<(f64, f64, f64, u64)> {
-    let mut acc: Option<(f64, f64, f64, u64)> = None;
-    for v in campioni.filter_map(|s| numero(&s.value)) {
-        acc = Some(match acc {
-            None => (v, v, v, 1),
-            Some((mi, ma, me, n)) => (
-                mi.min(v),
-                ma.max(v),
-                me + (v - me) / (n as f64 + 1.0),
-                n + 1,
-            ),
-        });
-    }
-    acc
+/// Min, max, media e numero di campioni di un tag in `[da, a)`, **pesati sul
+/// tempo** (28-11-2026, `sws_historian::statistiche_nel_tempo`): ogni valore conta
+/// per quanto è durato, e `campioni` può cominciare prima di `da` col valore in
+/// vigore all'inizio. Prima era la media semplice dei campioni.
+fn statistiche(campioni: &[Sample], da: u64, a: u64) -> Option<(f64, f64, f64, u64)> {
+    sws_historian::statistiche_nel_tempo(campioni, da, a)
+        .map(|s| (s.min, s.max, s.media, s.campioni))
 }
 
 /// Le tabelle del report. `ora` scrive un istante nell'ora locale del pannello
@@ -173,13 +156,7 @@ pub fn componi(
 ) -> DatiReport {
     let p = parole(lingua);
     let vuoti: Vec<Sample> = Vec::new();
-    let nel_periodo = |t: &str| {
-        campioni
-            .get(t)
-            .unwrap_or(&vuoti)
-            .iter()
-            .filter(move |s| s.ts_ms >= da_ms && s.ts_ms < a_ms)
-    };
+    let di = |t: &str| campioni.get(t).unwrap_or(&vuoti).as_slice();
 
     // Il riepilogo: una riga per tag.
     let mut riepilogo = Tabella {
@@ -204,7 +181,7 @@ pub fn componi(
             Cella::Testo(i.descrizione.clone()),
             Cella::Testo(i.unita.clone()),
         ];
-        match statistiche(nel_periodo(t)) {
+        match statistiche(di(t), da_ms, a_ms) {
             Some((mi, ma, me, n)) => riga.extend([
                 Cella::Numero(mi, i.decimali),
                 Cella::Numero(ma, i.decimali),
@@ -237,12 +214,7 @@ pub fn componi(
         let mut riga = vec![Cella::Testo(ora(inizio))];
         for t in tags {
             let dec = info.get(t).map(|i| i.decimali).unwrap_or(2);
-            let s = campioni
-                .get(t)
-                .unwrap_or(&vuoti)
-                .iter()
-                .filter(|s| s.ts_ms >= inizio && s.ts_ms < fine);
-            riga.push(match statistiche(s) {
+            riga.push(match statistiche(di(t), inizio, fine) {
                 Some((_, _, me, _)) => Cella::Numero(me, dec),
                 None => Cella::Vuota,
             });
@@ -304,6 +276,7 @@ pub fn componi(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use sws_core::TagValue;
     use sws_core::{AlarmSeverity, TagQuality};
 
     fn s(ts: u64, v: f64) -> Sample {

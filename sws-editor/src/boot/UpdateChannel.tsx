@@ -125,7 +125,10 @@ export function UpdateChannel({ stato, onChanged, onSwitchStarted, onBusy }: {
     const fresh = mayStartSwitch
       ? await api.remoteUpdateVersions().catch(() => null)
       : null;
-    if (!(await conferma({ testo: confirmText(fresh), pericolo: choice === "dev" && mayStartSwitch }))) return;
+    // Red only when the development channel installs now (collaudo of the
+    // dev.8: red while the panel installed nothing).
+    const installsNow = choice === "none" ? false : fresh?.channels?.[choice]?.now ?? true;
+    if (!(await conferma({ testo: confirmText(fresh), pericolo: choice === "dev" && mayStartSwitch && installsNow }))) return;
     setBusy(true);
     if (mayStartSwitch) onBusy?.(true);
     setError(null);

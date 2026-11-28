@@ -4729,6 +4729,9 @@ struct HistoryStats {
     max: f64,
     avg: f64,
     stddev: f64,
+    /// Time of the window covered by a value in force (28-11-2026): a window
+    /// with no rows under an unchanged value has `count` 0 and a mean.
+    covered_ms: u64,
     first_ts: Option<u64>,
     last_ts: Option<u64>,
 }
@@ -4739,50 +4742,40 @@ async fn tag_history_stats(
     Path(tag): Path<String>,
     Query(q): Query<StatsQuery>,
 ) -> impl IntoResponse {
-    let samples = s.historian.query(&tag, q.from_ms, q.to_ms).await;
-
-    let nums: Vec<f64> = samples
-        .iter()
-        .filter_map(|s| match &s.value {
-            TagValue::Float(f) => Some(*f),
-            TagValue::Int(i) => Some(*i as f64),
-            TagValue::Bool(b) => Some(if *b { 1.0 } else { 0.0 }),
-            TagValue::Str(v) => v.trim().parse().ok(),
-            // Fase 1b: un composito non entra in una statistica.
-            TagValue::Array(_) | TagValue::Struct(_) => None,
-        })
-        .collect();
-
-    if nums.is_empty() {
-        return Json(HistoryStats {
-            tag,
-            count: 0,
-            min: 0.0,
-            max: 0.0,
-            avg: 0.0,
-            stddev: 0.0,
-            first_ts: None,
-            last_ts: None,
-        })
-        .into_response();
+    // Weighted by time (plan docs/plans/2026-11-28-sigkill-allo-stop.md): with
+    // the history on change an unchanged value has few rows, and a plain mean
+    // of the rows leans toward the moments when the value moves. The last
+    // sample before the window gives the value in force at its start.
+    let adesso = sws_core::now_ms();
+    let a = q.to_ms.unwrap_or(adesso).min(adesso);
+    let mut samples = s.historian.query_interi(&tag, q.from_ms, q.to_ms).await;
+    if let Some(da) = q.from_ms {
+        if let Some(prima) = s.historian.ultimo_prima(&tag, da).await {
+            samples.insert(0, prima);
+        }
     }
-
-    let count = nums.len();
-    let min = nums.iter().cloned().fold(f64::INFINITY, f64::min);
-    let max = nums.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
-    let avg = nums.iter().sum::<f64>() / count as f64;
-    let variance = nums.iter().map(|v| (v - avg).powi(2)).sum::<f64>() / count as f64;
-    let stddev = variance.sqrt();
-
+    let first_ts = samples
+        .iter()
+        .find(|x| q.from_ms.is_none_or(|da| x.ts_ms >= da))
+        .map(|x| x.ts_ms);
+    let last_ts = samples
+        .last()
+        .map(|x| x.ts_ms)
+        .filter(|_| first_ts.is_some());
+    let da = q
+        .from_ms
+        .unwrap_or_else(|| samples.first().map(|x| x.ts_ms).unwrap_or(0));
+    let st = sws_historian::statistiche_nel_tempo(&samples, da, a);
     Json(HistoryStats {
         tag,
-        count,
-        min,
-        max,
-        avg,
-        stddev,
-        first_ts: samples.first().map(|s| s.ts_ms),
-        last_ts: samples.last().map(|s| s.ts_ms),
+        count: st.map(|x| x.campioni as usize).unwrap_or(0),
+        min: st.map(|x| x.min).unwrap_or(0.0),
+        max: st.map(|x| x.max).unwrap_or(0.0),
+        avg: st.map(|x| x.media).unwrap_or(0.0),
+        stddev: st.map(|x| x.deviazione).unwrap_or(0.0),
+        covered_ms: st.map(|x| x.coperto_ms).unwrap_or(0),
+        first_ts,
+        last_ts,
     })
     .into_response()
 }

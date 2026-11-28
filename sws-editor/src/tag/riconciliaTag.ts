@@ -21,7 +21,7 @@
 
 import { buildTagUsage } from "@/search/tagUsage";
 import { sourceTagIds } from "@/tagCatalog";
-import { definizioneMetrica } from "@/config/sorgenteHost";
+import { HOST_HISTORY_MIN_INTERVAL_MS, definizioneMetrica, tagDelleSorgentiHost } from "@/config/sorgenteHost";
 import { plx800Point } from "@/config/sourcePlx800";
 import type {
   EnIpDataType, FaceplateDef, HostMetric, Plx800Point, ProjectInfo, S7DataType, SynopticObject, SynopticPage, TagDataType, TagDef,
@@ -172,14 +172,18 @@ export function pianoCreazione({ project, pages, faceplates = [], tagInAttesa }:
   const dichiarati = new Set((project.tags ?? []).map((t) => t.id));
   const radici = radiciComposite(project);
   const inAttesa = new Map(tagInAttesa.map((t) => [t.id, t]));
+  // A host metric is born with one history sample a minute at most (28-11-2026).
+  const daHost = tagDelleSorgentiHost(project.sources as never);
+  const intervallo = (id: string): Partial<TagDef> =>
+    daHost.has(id) ? { history_min_interval_ms: HOST_HISTORY_MIN_INTERVAL_MS } : {};
   const nuovi: TagDef[] = [];
   for (const id of [...riferimentiDelProgetto(project, pages, faceplates)].sort()) {
     if (dichiarati.has(id)) continue;
     if (ePercorsoDiUnaRadice(id, radici)) continue;
     const attesa = inAttesa.get(id);
     nuovi.push(attesa
-      ? { ...attesa, id, history: attesa.history ?? false }
-      : { id, description: "", data_type: deduciTipo(id, project, pages), history: false });
+      ? { ...intervallo(id), ...attesa, id, history: attesa.history ?? false }
+      : { id, description: "", data_type: deduciTipo(id, project, pages), history: false, ...intervallo(id) });
   }
   return nuovi;
 }

@@ -13,6 +13,34 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Corretto — lo spegnimento entro 8 s e lo storico che cresce meno (28-11-2026, ramo `fix/sigkill-allo-stop`)
+
+Piano `docs/plans/2026-11-28-sigkill-allo-stop.md`. Nel collaudo della dev.8 sul TC620 tre stop su tre sono finiti in
+SIGKILL dopo i 10 s di podman: l'uscita si fermava dopo le sorgenti. Il maintainer: i pannelli si spengono togliendo
+la corrente e l'UPS dà circa 15 s, quindi SWS deve chiudersi in meno di 10.
+
+- **Uscita entro 8 s** (`main.rs`): annuncio al più 0,5 s, sorgenti **in parallelo** al più 2,5 s (prima una dopo
+  l'altra, 2 s ciascuna), coda dello storico al più 5 s; poi `std::process::exit`, così il runtime di tokio non aspetta
+  i thread bloccanti. Ogni passo scrive i suoi `ms`; un passo tagliato scrive `exit: step cut` col suo nome.
+- **La misura**: «source task stopped» per ogni sorgente, un WARN quando lo storico aspetta la connessione SQLite più
+  di 1 s («the write waited for the sqlite connection») o il rilascio delle rotte più di 500 ms.
+- **`/api/system` non conta più lo storico a ogni chiamata**: il numero dei campioni viene da una cache aggiornata al
+  più ogni 5 minuti, in background (`system.rs`). Prima erano tre `COUNT(*)` su tutta la tabella, circa 1 s sul TC620
+  con 39 milioni di righe, a ogni richiesta dell'IDE, con la connessione che lo storico aspetta.
+- **Lo storico registra su cambio** (`TagFilter::decide`, `registry.rs`): una riga quando cambiano valore o qualità, più
+  una ogni 10 minuti anche se niente cambia; prima di un cambio dopo una pausa anche l'ultimo valore visto, così il
+  trend resta a gradino. Banda morta e intervallo minimo restano, prima di questa regola. Sul TC620 il numero di serie,
+  un testo fisso, faceva 43.000 righe al giorno.
+- **Medie pesate sul tempo** (`sws_historian::statistiche_nel_tempo`, `aggregate_samples`): statistiche
+  (`/api/history/:tag/stats`, col campo nuovo `covered_ms`), riepilogo e andamento dei report, secchi dei trend. Un
+  valore vale fino al campione dopo, se arriva entro 11 minuti (`VALIDITA_MS`); un secchio senza campioni ma sotto un
+  valore in vigore prende quel valore con `count` 0. I report partono dal valore in vigore all'inizio della finestra.
+  Le statistiche non leggono più i numeri scritti come testo.
+- **Metriche host**: un tag nuovo di una sorgente host nasce con `history_min_interval_ms: 60000` («+var» e la
+  creazione al salvataggio). In CasaDomotica (le due copie sul cloud) lo stesso valore su 22 tag `host.*`.
+- **Dettagli del collaudo**: «1 version», «1 image removed» al singolare; le conferme di cambio di canale e di
+  versione fissata dicono «uno o due minuti»; la conferma del canale Sviluppo è rossa solo quando installa subito.
+
 ### Corretto — le cose emerse durante il collaudo della dev.7 (28-11-2026, ramo `fix/emersi-collaudo-dev7`)
 
 - **L'IDE rilegge lo stato dell'aggiornamento quando la scheda torna visibile** (`AggiornamentoRuntime.tsx`): il blocco

@@ -245,6 +245,39 @@ pub struct SystemStatus {
 /// Il nome della macchina, come lo dà `hostname`; `sws-runtime` se non c'è
 /// nemmeno quello. Usato dall'annuncio mDNS e da `SystemStatus`, così i due
 /// dicono lo stesso nome.
+/// How old the cached number of history samples can be (plan
+/// docs/plans/2026-11-28-sigkill-allo-stop.md, decision 2).
+const CACHE_CAMPIONI: std::time::Duration = std::time::Duration::from_secs(300);
+
+/// The number of history samples for `/api/system`, from a cache refreshed in
+/// the background at most every `CACHE_CAMPIONI`. Before (28-11-2026) every
+/// call counted the samples: three `COUNT(*)` on the whole table, about 1 s on
+/// the TC620 with 39 million rows, holding the SQLite connection that the
+/// history writes wait for — and the IDE asks every few seconds. The first
+/// call answers 0 and starts the count.
+fn campioni_in_cache(reg: &std::sync::Arc<sws_historian::DatastoreRegistry>) -> u64 {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::Mutex;
+    static CACHE: Mutex<Option<(std::time::Instant, u64)>> = Mutex::new(None);
+    static IN_CORSO: AtomicBool = AtomicBool::new(false);
+    let attuale = *CACHE.lock().unwrap_or_else(|e| e.into_inner());
+    let vecchio = attuale.is_none_or(|(quando, _)| quando.elapsed() >= CACHE_CAMPIONI);
+    if vecchio && !IN_CORSO.swap(true, Ordering::SeqCst) {
+        let reg = std::sync::Arc::clone(reg);
+        tokio::spawn(async move {
+            let n: u64 = reg
+                .all_stats()
+                .await
+                .iter()
+                .map(|(_, s)| s.sample_count)
+                .sum();
+            *CACHE.lock().unwrap_or_else(|e| e.into_inner()) = Some((std::time::Instant::now(), n));
+            IN_CORSO.store(false, Ordering::SeqCst);
+        });
+    }
+    attuale.map(|(_, n)| n).unwrap_or(0)
+}
+
 pub fn hostname_locale() -> String {
     std::process::Command::new("hostname")
         .output()
@@ -350,7 +383,7 @@ pub async fn compute_system_status(
     db: &TagDb,
     alarms: &AlarmDb,
     supervisor: &SourceSupervisor,
-    registry: Option<&DatastoreRegistry>,
+    registry: Option<&std::sync::Arc<DatastoreRegistry>>,
     project_dir: Option<&Path>,
     started_at: Instant,
     // Passato, non ricavato qui: `compute_system_status` non ha accesso ad
@@ -406,12 +439,7 @@ pub async fn compute_system_status(
     // a 0 (mai calcolato). `all_stats()` è lo stesso metodo già usato da
     // `/api/datastores` per la card di ciascun backend.
     let historian_samples = match registry {
-        Some(reg) => reg
-            .all_stats()
-            .await
-            .iter()
-            .map(|(_, s)| s.sample_count)
-            .sum(),
+        Some(reg) => campioni_in_cache(reg),
         None => 0,
     };
 
@@ -560,7 +588,7 @@ pub async fn get_system_status(
         &state.db,
         &state.alarms,
         &state.supervisor,
-        registry.as_deref(),
+        registry.as_ref(),
         dir_guard.as_deref(),
         state.started_at,
         state.ide_only,

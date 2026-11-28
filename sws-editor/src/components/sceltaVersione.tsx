@@ -56,7 +56,7 @@ function Modulo({ o, fine }: { o: OpzioniSceltaVersione; fine: (v: string | null
         {voci.map((v) => <option key={v.valore} value={v.valore}>{v.etichetta}</option>)}
       </select>
       <div style={{ fontSize: 11, color: "var(--brand-text-subtle, #94a3b8)" }}>
-        {t("sceltaVersione.ordine", { n: voci.length })}
+        {t("sceltaVersione.ordine", { count: voci.length })}
       </div>
       <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
         <button type="button" style={pulsanteSecondario} onClick={() => fine(null)}>{t("common.cancel")}</button>

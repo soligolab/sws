@@ -3417,7 +3417,11 @@ function KpiDelta({ tag, windowS, corpo = 11, aggiorna = true }: {
           api.getHistoryStats(tag, { fromMs: now - 2 * w, toMs: now - w }),
         ]);
         if (cancelled) return;
-        if (cur.count > 0 && prev.count > 0 && prev.avg !== 0) {
+        // A window has a mean when it has samples or a value in force
+        // (`covered_ms`, 28-11-2026: with the history on change a steady
+        // value has no rows in the window).
+        const has = (x: typeof cur) => x.count > 0 || (x.covered_ms ?? 0) > 0;
+        if (has(cur) && has(prev) && prev.avg !== 0) {
           setDelta(((cur.avg - prev.avg) / Math.abs(prev.avg)) * 100);
         } else {
           setDelta(null);

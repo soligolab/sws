@@ -2089,22 +2089,77 @@ async fn main() -> anyhow::Result<()> {
     // usciva lasciando ai peer il compito di accorgersene.
     // Prima delle sorgenti, il cloud: un pannello che si spegne in ordine lo
     // dice, e la console lo mostra spento invece che perso (ramo 7 dei residui).
-    sws_web::tunnel::pannello::annuncia_spegnimento().await;
-    supervisor.stop_all().await;
+    // The exit within 8 s (plan docs/plans/2026-11-28-sigkill-allo-stop.md,
+    // maintainer 28-11-2026): the panels are switched off by cutting the
+    // power, the UPS gives about 15 s, and the system has to close after SWS.
+    // Before, the exit stopped after the sources, past podman's 10 s, and ended
+    // in SIGKILL. Every step writes its time (`ms` since the signal); a step
+    // that does not finish in its limit writes a WARN with its name and is cut.
+    let uscita = std::time::Instant::now();
+    let ms = |t: std::time::Instant| t.elapsed().as_millis() as u64;
+    async fn passo<T>(
+        nome: &str,
+        limite: std::time::Duration,
+        uscita: std::time::Instant,
+        lavoro: impl std::future::Future<Output = T>,
+    ) -> Option<T> {
+        match tokio::time::timeout(limite, lavoro).await {
+            Ok(v) => Some(v),
+            Err(_) => {
+                warn!(
+                    step = nome,
+                    ms = uscita.elapsed().as_millis() as u64,
+                    "exit: step cut, it did not finish in {} ms",
+                    limite.as_millis()
+                );
+                None
+            }
+        }
+    }
+    let millis = std::time::Duration::from_millis;
+    if passo(
+        "announce",
+        millis(500),
+        uscita,
+        sws_web::tunnel::pannello::annuncia_spegnimento(),
+    )
+    .await
+    .is_some()
+    {
+        info!(ms = ms(uscita), "exit: shutdown announced");
+    }
+    if passo("sources", millis(2_500), uscita, supervisor.stop_all())
+        .await
+        .is_some()
+    {
+        info!(ms = ms(uscita), "exit: sources stopped");
+    }
     // Lo storico tiene i campioni in coda e li scrive ogni dieci secondi
     // (27-10-2026): qui la coda si svuota per forza, altrimenti l'ultimo
     // pezzo di storico muore col processo. È il patto su cui quei dieci
     // secondi stanno in piedi — le macchine hanno un UPS che avvia lo
-    // spegnimento ordinato, e questo è lo spegnimento ordinato.
-    if let Some(reg) = registry_uscita.read().await.as_ref() {
-        let quanti = reg.svuota().await;
-        if quanti > 0 {
-            info!(campioni = quanti, "storico: coda scritta prima di uscire");
+    // spegnimento ordinato, e questo è lo spegnimento ordinato. Al più 5 s:
+    // SQLite in WAL resta coerente anche se la scrittura si interrompe.
+    let storico = passo("history", millis(5_000), uscita, async {
+        let registro = registry_uscita.read().await;
+        match registro.as_ref() {
+            Some(reg) => reg.svuota().await,
+            None => 0,
         }
+    })
+    .await;
+    if let Some(quanti) = storico {
+        info!(
+            ms = ms(uscita),
+            campioni = quanti,
+            "exit: history queue written"
+        );
     }
-    info!("sorgenti chiuse, esco");
-
-    Ok(())
+    info!(ms = ms(uscita), "sorgenti chiuse, esco");
+    // Out now, not through the drop of the tokio runtime: that waits for every
+    // blocking thread, and a write cut above is still waiting for the SQLite
+    // connection.
+    std::process::exit(0)
 }
 
 /// Resolves when the process is asked to stop: SIGINT (Ctrl-C) or SIGTERM.

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api/client";
-import { HOST_METRICS, definizioneMetrica, metricheSenzaParametro, senzaParametro, suggerimentiPer, type CatalogoHost, type ParametroHost } from "@/config/sorgenteHost";
+import { HOST_HISTORY_MIN_INTERVAL_MS, HOST_METRICS, definizioneMetrica, metricheSenzaParametro, senzaParametro, suggerimentiPer, type CatalogoHost, type ParametroHost } from "@/config/sorgenteHost";
 import { TagInput } from "@/components/TagInput";
 import { useAppStore } from "@/store";
 import type { HostMetric, HostMetricMapping, HostSource, TagDef } from "@/types";
@@ -136,7 +136,7 @@ export function HostSourceCard({
                 </>
               )}
               <button style={S.btnXs} title={t("cfg.createTag")}
-                onClick={() => { if (m.tag) onCreateTag({ id: m.tag, data_type: d?.testo ? "string" : "float", unit: d?.unit, description: "", history: false }); }}>+var</button>
+                onClick={() => { if (m.tag) onCreateTag({ id: m.tag, data_type: d?.testo ? "string" : "float", unit: d?.unit, description: "", history: false, history_min_interval_ms: HOST_HISTORY_MIN_INTERVAL_MS }); }}>+var</button>
               <button style={S.btnXs} onClick={() => upd({ metrics: source.metrics.filter((_, i) => i !== idx) })}>✕</button>
             </div>
           );

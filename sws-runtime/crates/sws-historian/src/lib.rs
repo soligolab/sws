@@ -492,8 +492,12 @@ mod tests {
         let interi = h.query_interi("t", None, None).await;
         assert_eq!(interi.len(), 3_000);
         let secchi = aggregate_samples(&interi, 10_000);
+        // Weighted by time (28-11-2026): the last sample of the series has no
+        // time after it, so the last bucket is a little off 50.
+        let (ultimo, prima) = secchi.split_last().expect("buckets");
+        assert!((ultimo.avg - 50.0).abs() < 1.0, "{}", ultimo.avg);
         assert!(
-            secchi.iter().all(|b| (b.avg - 50.0).abs() < 1e-9),
+            prima.iter().all(|b| (b.avg - 50.0).abs() < 1e-9),
             "{:?}",
             secchi.iter().map(|b| b.avg).collect::<Vec<_>>()
         );
@@ -638,38 +642,173 @@ fn numeric(v: &TagValue) -> Option<f64> {
     }
 }
 
+/// How long a recorded value holds, waiting for the next sample: the 10
+/// minutes of the history heartbeat (`registry::HEARTBEAT_MS`) plus one of
+/// margin. With the history on change (28-11-2026) an unchanged value has no
+/// rows until it changes or the heartbeat comes: within this time the value is
+/// the one in force; past it, the data is missing (the runtime was off, or the
+/// source said nothing), and the value counts only at its own instant.
+pub const VALIDITA_MS: u64 = 660_000;
+
+/// The numeric points of `samples`, in time order.
+fn punti(samples: &[Sample]) -> Vec<(u64, f64)> {
+    samples
+        .iter()
+        .filter_map(|s| numeric(&s.value).map(|v| (s.ts_ms, v)))
+        .collect()
+}
+
+/// Each point with the end of the time it holds (`VALIDITA_MS`). The last
+/// one holds until `fine_ultimo`, if given and within the same time.
+fn tratti(
+    p: &[(u64, f64)],
+    fine_ultimo: Option<u64>,
+) -> impl Iterator<Item = (u64, f64, u64)> + '_ {
+    p.iter().enumerate().map(move |(i, &(t, v))| {
+        let dopo = p.get(i + 1).map(|&(dopo, _)| dopo).or(fine_ultimo);
+        let fine = match dopo {
+            Some(dopo) if dopo > t && dopo - t <= VALIDITA_MS => dopo,
+            _ => t,
+        };
+        (t, v, fine)
+    })
+}
+
+/// Min, max, mean, deviation and number of samples of a tag in `[da, a)`,
+/// **weighted by time** (plan docs/plans/2026-11-28-sigkill-allo-stop.md,
+/// decision of the maintainer of 28-11-2026). Each value counts for the time it
+/// held. `samples` is in time order and can start before `da`: the last sample
+/// before the window gives the value in force at its start. Without any time
+/// held (only isolated points) the mean is the plain mean of the points.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct StatTempo {
+    pub min: f64,
+    pub max: f64,
+    pub media: f64,
+    pub deviazione: f64,
+    /// Samples recorded inside the window.
+    pub campioni: u64,
+    /// Time of the window covered by a value in force.
+    pub coperto_ms: u64,
+}
+
+pub fn statistiche_nel_tempo(samples: &[Sample], da: u64, a: u64) -> Option<StatTempo> {
+    let p = punti(samples);
+    let (mut min, mut max) = (f64::INFINITY, f64::NEG_INFINITY);
+    let (mut w, mut wv, mut wv2) = (0f64, 0f64, 0f64);
+    let (mut n, mut sv, mut sv2) = (0u64, 0f64, 0f64);
+    for (t, v, fine) in tratti(&p, Some(a)) {
+        let dentro = t >= da && t < a;
+        let (inizio, termine) = (t.max(da), fine.min(a));
+        let dura = termine.saturating_sub(inizio);
+        if !dentro && dura == 0 {
+            continue;
+        }
+        min = min.min(v);
+        max = max.max(v);
+        if dentro {
+            n += 1;
+            sv += v;
+            sv2 += v * v;
+        }
+        let d = dura as f64;
+        w += d;
+        wv += v * d;
+        wv2 += v * v * d;
+    }
+    if !min.is_finite() {
+        return None;
+    }
+    let (media, quad) = if w > 0.0 {
+        (wv / w, wv2 / w)
+    } else {
+        (sv / n as f64, sv2 / n as f64)
+    };
+    Some(StatTempo {
+        min,
+        max,
+        media,
+        deviazione: (quad - media * media).max(0.0).sqrt(),
+        campioni: n,
+        coperto_ms: w as u64,
+    })
+}
+
 /// Aggrega `samples` (ordinati per ts crescente) in bucket di `bucket_ms`.
-/// I campioni non numerici (stringhe) vengono ignorati; i bucket vuoti non
-/// compaiono (il client disegna il gap invece di inventare dati).
+/// I campioni non numerici (stringhe) vengono ignorati.
+///
+/// From 28-11-2026 the mean is **weighted by time**, and a bucket with no
+/// samples inside, but under a value still in force (`VALIDITA_MS`), takes that
+/// value with `count` 0: with the history on change an unchanged value has no
+/// rows. A bucket with no value in force does not appear (the client draws the
+/// gap instead of inventing data).
 pub fn aggregate_samples(samples: &[Sample], bucket_ms: u64) -> Vec<BucketSample> {
     if bucket_ms == 0 {
         return Vec::new();
     }
-    let mut out: Vec<BucketSample> = Vec::new();
-    for s in samples {
-        let Some(v) = numeric(&s.value) else { continue };
-        let bucket_start = s.ts_ms - (s.ts_ms % bucket_ms);
-        match out.last_mut() {
-            Some(b) if b.ts_ms == bucket_start => {
-                b.min = b.min.min(v);
-                b.max = b.max.max(v);
-                // media incrementale per non accumulare somme enormi
-                b.avg += (v - b.avg) / (b.count as f64 + 1.0);
-                b.last = v;
-                b.count += 1;
+    // Per bucket: the sample, plus the time-weighted sums.
+    struct Acc {
+        b: BucketSample,
+        w: f64,
+        wv: f64,
+        sv: f64,
+    }
+    let mut out: Vec<Acc> = Vec::new();
+    let tocca = |out: &mut Vec<Acc>, inizio: u64, v: f64, dura: u64, punto: bool| {
+        if !matches!(out.last(), Some(a) if a.b.ts_ms == inizio) {
+            out.push(Acc {
+                b: BucketSample {
+                    ts_ms: inizio,
+                    min: v,
+                    max: v,
+                    avg: v,
+                    first: v,
+                    last: v,
+                    count: 0,
+                },
+                w: 0.0,
+                wv: 0.0,
+                sv: 0.0,
+            });
+        }
+        let a = out.last_mut().expect("just pushed");
+        a.b.min = a.b.min.min(v);
+        a.b.max = a.b.max.max(v);
+        a.b.last = v;
+        a.w += dura as f64;
+        a.wv += v * dura as f64;
+        if punto {
+            a.b.count += 1;
+            a.sv += v;
+        }
+    };
+    let p = punti(samples);
+    for (t, v, fine) in tratti(&p, None) {
+        let mut inizio = t;
+        let mut punto = true;
+        loop {
+            let secchio = inizio - inizio % bucket_ms;
+            let limite = (secchio + bucket_ms).min(fine.max(inizio));
+            tocca(&mut out, secchio, v, limite - inizio, punto);
+            punto = false;
+            if limite >= fine {
+                break;
             }
-            _ => out.push(BucketSample {
-                ts_ms: bucket_start,
-                min: v,
-                max: v,
-                avg: v,
-                first: v,
-                last: v,
-                count: 1,
-            }),
+            inizio = limite;
         }
     }
-    out
+    out.into_iter()
+        .map(|mut a| {
+            a.b.avg = if a.w > 0.0 {
+                a.wv / a.w
+            } else if a.b.count > 0 {
+                a.sv / a.b.count as f64
+            } else {
+                a.b.first
+            };
+            a.b
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -700,7 +839,8 @@ mod aggregate_tests {
             (b[0].ts_ms, b[0].min, b[0].max, b[0].count),
             (0, 10.0, 30.0, 3)
         );
-        assert!((b[0].avg - 20.0).abs() < 1e-9);
+        // Weighted by time (28-11-2026): 10 for 400 ms, 20 for 500, 30 for 100.
+        assert!((b[0].avg - 17.0).abs() < 1e-9, "{}", b[0].avg);
         assert_eq!((b[0].first, b[0].last), (10.0, 30.0));
         assert_eq!(
             (b[1].ts_ms, b[1].min, b[1].max, b[1].count),
@@ -709,7 +849,8 @@ mod aggregate_tests {
     }
 
     #[test]
-    fn bucket_vuoti_assenti_e_stringhe_ignorate() {
+    fn un_valore_in_vigore_riempie_i_bucket_senza_campioni() {
+        // With the history on change: 1.0 holds from 0 to 10 s.
         let mut samples = vec![s(0, 1.0), s(10_000, 2.0)];
         samples.push(Sample {
             ts_ms: 10_100,
@@ -717,8 +858,47 @@ mod aggregate_tests {
             quality: TagQuality::Good,
         });
         let b = aggregate_samples(&samples, 1000);
-        assert_eq!(b.len(), 2, "i bucket intermedi vuoti non compaiono");
-        assert_eq!(b[1].count, 1, "la stringa non conta");
+        assert_eq!(
+            b.len(),
+            11,
+            "the buckets in between take the value in force"
+        );
+        assert_eq!((b[5].ts_ms, b[5].avg, b[5].count), (5_000, 1.0, 0));
+        assert_eq!(b[10].count, 1, "la stringa non conta");
+        assert_eq!(b[10].avg, 2.0);
+    }
+
+    #[test]
+    fn oltre_la_validita_il_buco_resta() {
+        // More than `VALIDITA_MS` without samples: the data is missing.
+        let samples = vec![s(0, 1.0), s(VALIDITA_MS + 1, 2.0)];
+        let b = aggregate_samples(&samples, 60_000);
+        assert_eq!(b.len(), 2, "no bucket in between");
+    }
+
+    #[test]
+    fn statistiche_pesate_sul_tempo() {
+        // 10 from before the window holds until 1000, then 20 until 4000.
+        let samples = vec![s(0, 10.0), s(1_000, 20.0)];
+        let st = statistiche_nel_tempo(&samples, 500, 4_000).expect("values in force");
+        assert_eq!(
+            (st.min, st.max, st.campioni, st.coperto_ms),
+            (10.0, 20.0, 1, 3_500)
+        );
+        // 10 for 500 ms, 20 for 3000 ms.
+        assert!((st.media - (10.0 * 500.0 + 20.0 * 3_000.0) / 3_500.0).abs() < 1e-9);
+        // A window with no samples, under a value in force: the value.
+        let ferma = statistiche_nel_tempo(&[s(0, 7.0), s(600_000, 7.0)], 100_000, 200_000)
+            .expect("in force");
+        assert_eq!(
+            (ferma.media, ferma.campioni, ferma.coperto_ms),
+            (7.0, 0, 100_000)
+        );
+        // The last value holds until the end of the window, within VALIDITA_MS.
+        let ultimo = statistiche_nel_tempo(&[s(0, 1.0)], 10, 20).expect("in force");
+        assert_eq!((ultimo.media, ultimo.coperto_ms), (1.0, 10));
+        // Past VALIDITA_MS nothing is in force: no statistics.
+        assert!(statistiche_nel_tempo(&[s(0, 1.0)], VALIDITA_MS + 10, VALIDITA_MS + 20).is_none());
     }
 
     #[test]

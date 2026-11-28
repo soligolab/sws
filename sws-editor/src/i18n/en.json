@@ -3553,8 +3553,8 @@
       "dev": "Development"
     },
     "canaleCambia": "Change channel",
-    "canaleConferma": "The panel moves to the {{canale}} channel.\n\nIf the {{canale}} channel has a version higher than {{versione}}, the panel installs it now: first the data snapshot, then a restart of about one minute.\n\nIf not, the panel stays on {{versione}} and moves to the {{canale}} channel with the first update: a panel never goes down a version.",
-    "canaleConfermaOra": "The {{canale}} channel has {{a}}: the panel installs it now.\n\nFirst the panel copies its data (the snapshot for a rollback). Then it restarts: about one minute.",
+    "canaleConferma": "The panel moves to the {{canale}} channel.\n\nIf the {{canale}} channel has a version higher than {{versione}}, the panel installs it now: first the data snapshot, then a restart of one or two minutes.\n\nIf not, the panel stays on {{versione}} and moves to the {{canale}} channel with the first update: a panel never goes down a version.",
+    "canaleConfermaOra": "The {{canale}} channel has {{a}}: the panel installs it now.\n\nFirst the panel copies its data (the snapshot for a rollback). Then it restarts: one or two minutes.",
     "canaleConfermaAttesa": "The {{canale}} channel has {{a}}, which is not higher than {{versione}}: the panel installs nothing now.\n\nIt stays on {{versione}} and moves to the {{canale}} channel with the first update: a panel never goes down a version.",
     "canaleProcedo": "Proceed?",
     "canaleAvvisoSviluppo": "The development channel brings the work versions (-dev): they are for tests and can have defects. For a real plant use the stable channel.",
@@ -3571,7 +3571,7 @@
     "fissaTitolo": "Fix a version",
     "fissaTesto": "The panel stays on the version you select and does not update by itself. To go back to a channel, use this menu. Versions from {{running}} up:",
     "fissaNessuna": "There is no version to fix: no version is published between the version that runs and the platform cap.",
-    "fissaConferma": "The panel goes to version {{a}} and keeps it, without automatic updates.\n\nFirst the panel copies its data (the snapshot for a rollback). Then it restarts: about one minute.\n\nProceed?",
+    "fissaConferma": "The panel goes to version {{a}} and keeps it, without automatic updates.\n\nFirst the panel copies its data (the snapshot for a rollback). Then it restarts: one or two minutes.\n\nProceed?",
     "fissaAvviata": "Version fixed: the panel installs {{a}} and restarts.",
     "bloccoRiga": "Capped at {{max}} by the platform administration.",
     "bloccoOltre": "The channel has {{versione}}, but it is above the cap: the panel does not install it."
@@ -3681,7 +3681,8 @@
       "pulisci": "Clean-up in progress…",
       "ritorna": "Going back to the previous version: the panel is restarting."
     },
-    "ultimaPulizia": "Last clean-up: {{n}} images removed, {{mb}} MB freed.",
+    "ultimaPulizia_one": "Last clean-up: {{count}} image removed, {{mb}} MB freed.",
+    "ultimaPulizia_other": "Last clean-up: {{count}} images removed, {{mb}} MB freed.",
     "ultimoRitorno": "Last go-back: discarded {{v}} ({{dati}}).",
     "ritornoDati": "with data",
     "ritornoSoloImmagine": "image only",
@@ -6355,7 +6356,8 @@
   "sceltaVersione": {
     "recente": "the newest",
     "inUso": "the running one",
-    "ordine": "{{n}} versions, the newest at the top, the oldest at the bottom.",
+    "ordine_one": "{{count}} version.",
+    "ordine_other": "{{count}} versions, the newest at the top, the oldest at the bottom.",
     "applica": "Apply"
   }
 }

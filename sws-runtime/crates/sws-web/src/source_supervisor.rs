@@ -541,16 +541,24 @@ impl SourceSupervisor {
         self.stato.rimuovi(id);
         // Release the tag routes on the write bus.
         if !running.owned_tags.is_empty() {
+            let t = std::time::Instant::now();
             self.bus.unregister_many(&running.owned_tags).await;
+            // Plan docs/plans/2026-11-28-sigkill-allo-stop.md: one of the three
+            // places where the exit can stop.
+            if t.elapsed() > std::time::Duration::from_millis(500) {
+                warn!(source = %id, ms = t.elapsed().as_millis() as u64, "write routes released slowly");
+            }
         }
+        info!(source = %id, "source task stopped");
     }
 
-    /// Stop every running source. Useful at shutdown.
+    /// Stop every running source. Useful at shutdown. All together, not one
+    /// after the other (plan docs/plans/2026-11-28-sigkill-allo-stop.md): each
+    /// source has 2 s, and four slow sources in a row were 8 s of the 10 s
+    /// podman gives before SIGKILL.
     pub async fn stop_all(&self) {
         let ids: Vec<String> = self.sources.lock().await.keys().cloned().collect();
-        for id in ids {
-            self.stop_one(&id).await;
-        }
+        futures_util::future::join_all(ids.iter().map(|id| self.stop_one(id))).await;
     }
 
     pub async fn running_count(&self) -> usize {

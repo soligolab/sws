@@ -49,6 +49,23 @@ export function metricheSenzaParametro(s: HostSource): number {
   return s.metrics.filter(senzaParametro).length;
 }
 
+/** The minimum interval between two history samples of a host metric (plan
+ *  docs/plans/2026-11-28-sigkill-allo-stop.md, maintainer 28-11-2026): one a
+ *  minute. On the TC620 the 15 host tags of CasaDomotica, read every 2 s, made
+ *  30 of the 39 million rows of the history. It applies when someone turns the
+ *  history on: the tag is born without history, as before. */
+export const HOST_HISTORY_MIN_INTERVAL_MS = 60_000;
+
+/** The ids of the tags the host sources of the project write. */
+export function tagDelleSorgentiHost(sources: readonly { kind: string; metrics?: readonly HostMetricMapping[] }[] | undefined): Set<string> {
+  const out = new Set<string>();
+  for (const s of sources ?? []) {
+    if (s.kind !== "host") continue;
+    for (const m of s.metrics ?? []) if (m.tag) out.add(m.tag);
+  }
+  return out;
+}
+
 export function emptyHost(): HostSource {
   return { kind: "host", id: `host-${genId()}`, poll_interval_ms: 2000, metrics: [] };
 }

@@ -526,7 +526,19 @@ async fn svuota_coda(conn: &Arc<Mutex<Connection>>, coda: &Arc<CodaScrittura>) -
     let conn = conn.clone();
     let t0 = std::time::Instant::now();
     let res = task::spawn_blocking(move || -> rusqlite::Result<()> {
+        let attesa = std::time::Instant::now();
         let mut c = conn.blocking_lock();
+        // The wait for the shared connection (plan
+        // docs/plans/2026-11-28-sigkill-allo-stop.md): at shutdown the runtime
+        // stops here past podman's 10 s. A wait over 1 s says who is slow.
+        let attesa = attesa.elapsed();
+        if attesa > std::time::Duration::from_secs(1) {
+            warn!(
+                campioni = quanti,
+                attesa_ms = attesa.as_millis() as u64,
+                "historian: the write waited for the sqlite connection"
+            );
+        }
         let tx = c.transaction()?;
         {
             let mut ins = tx.prepare_cached(

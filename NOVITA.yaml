@@ -63,7 +63,7 @@ versioni:
       # Il Bad di default (parte C).
       - it: "Sul led e nella tabella un valore Bad non è più rosso, ma grigio con il «?»: il rosso resta dell'allarme. Sul pannello LVGL il pallino della qualità è acceso di default come sul web."
         en: "On the led and in the table a Bad value is no longer red, but grey with the «?»: red stays for alarms. On the LVGL panel the quality dot is on by default, as on the web."
-      # Le correzioni del collaudo della dev.7 (piano docs/plans/2026-11-28-correzioni-collaudo-dev7.md).
+      # Le correzioni del collaudo della dev.7 (piano docs/archive/2026-11-28-correzioni-collaudo-dev7.md).
       - it: "Un faceplate mostra la qualità dei tag che legge: grigio e «?» se uno è Bad, il pallino giallo se uno è Uncertain."
         en: "A faceplate shows the quality of the tags it reads: grey and «?» if one is Bad, the yellow dot if one is Uncertain."
       - it: "Su un testo che va a capo, il «?» sta vicino alle lettere, non nell'angolo del riquadro."
@@ -72,6 +72,15 @@ versioni:
         en: "The channel change confirmation says which version the panel installs, and whether it installs it now."
       - it: "«Fissa una versione…» sulla versione che gira non segnala più un falso «Aggiornamento non riuscito»."
         en: "«Fix a version…» on the version that runs no longer reports a false «Update failed»."
+      # Lo spegnimento entro 8 s e lo storico (piano docs/plans/2026-11-28-sigkill-allo-stop.md).
+      - it: "SWS si chiude in al più 8 secondi, con lo storico scritto in ordine: basta l'UPS del pannello."
+        en: "SWS shuts down in 8 seconds at most, with the history written in order: the panel UPS is enough."
+      - it: "Lo storico scrive un valore quando cambia, e comunque ogni 10 minuti: il database cresce molto meno."
+        en: "The history writes a value when it changes, and in any case every 10 minutes: the database grows much less."
+      - it: "Le medie di report, statistiche e trend pesano ogni valore per quanto è durato."
+        en: "The means of reports, statistics and trends weigh each value by how long it lasted."
+      - it: "Una metrica host nuova registra nello storico al più un campione al minuto."
+        en: "A new host metric writes at most one sample a minute to the history."
       # L'immagine base del sistema (piano docs/plans/2026-11-27-immagine-base-del-sistema.md).
       - it: "Un aggiornamento scarica solo i file di SWS: il sistema operativo del pannello si scarica di nuovo solo quando cambia."
         en: "An update downloads only the SWS files: the operating system of the panel downloads again only when it changes."
