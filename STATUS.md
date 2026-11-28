@@ -24,8 +24,8 @@
   3. il «?» di un testo con `text_wrap` stava lontano dalle lettere;
   4. i faceplate non mostravano mai il Bad (Luci, termostato): un valore Bad sembrava buono.
 - **`2.28.0-dev.8` costruita e pubblicata** (amd64 e arm64, 19 min 48 s da `ufficio`): `chore(dev)` `8d9a6b27`, tag
-  locale; su ghcr.io `2.28.0-dev.8-*`, `8d9a6b27-*` e `dev-*` spostati. **Git push di `main` e del tag, e il gateway
-  sulla dev.8: da fare quando il maintainer lo dice.**
+  e push fatti; su ghcr.io `2.28.0-dev.8-*`, `8d9a6b27-*` e `dev-*` spostati. **Gateway di sws.soligo.net sulla dev.8**
+  (`8d9a6b27`, tutti `healthy`).
 - **Le cose emerse nel collaudo**, in `main` con `5c08d56c` (fuori dalla dev.8, escono con la prossima dev): l'IDE rilegge
   lo stato dell'aggiornamento quando la scheda torna visibile; `ricarica.sh --stato` con `pixsys@` legge SWS come
   `user`; `ricarica.sh` dà il rimedio per «Too many authentication failures». Non di SWS: i WARN «TLS handshake failed»
