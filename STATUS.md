@@ -26,6 +26,10 @@
 - **`2.28.0-dev.8` costruita e pubblicata** (amd64 e arm64, 19 min 48 s da `ufficio`): `chore(dev)` `8d9a6b27`, tag
   locale; su ghcr.io `2.28.0-dev.8-*`, `8d9a6b27-*` e `dev-*` spostati. **Git push di `main` e del tag, e il gateway
   sulla dev.8: da fare quando il maintainer lo dice.**
+- **Le cose emerse nel collaudo**, in `main` con `5c08d56c` (fuori dalla dev.8, escono con la prossima dev): l'IDE rilegge
+  lo stato dell'aggiornamento quando la scheda torna visibile; `ricarica.sh --stato` con `pixsys@` legge SWS come
+  `user`; `ricarica.sh` dà il rimedio per «Too many authentication failures». Non di SWS: i WARN «TLS handshake failed»
+  da `127.0.0.1` dopo ogni riavvio di Chromium (`chromium@main-app` di Pixsys OS, 38 il 28-11).
 - **TC620**: `2.28.0-dev.7-arm64` fissata, canale Sviluppo scelto e in attesa; «Update now» lo porta alla dev.8.
 - **`~/.ssh/config` su `ufficio`**: voce `Host tc620-* wp630-* plx800-*` con `IdentitiesOnly yes` (l'agente ha 8 chiavi,
   `sshd` chiude dopo 6); copia `~/.ssh/config.prima-pannelli-20261128`.
