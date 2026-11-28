@@ -27,14 +27,33 @@
 
 ---
 
-## Collaudo 2.28.0-dev.7 (da fare, TC620 di casa e IDE del cloud) — il Bad visibile di default
+## Collaudo 2.28.0-dev.8 (da fare, TC620 di casa) — le correzioni del collaudo della dev.7
+
+Piano [`2026-11-28-correzioni-collaudo-dev7.md`](plans/2026-11-28-correzioni-collaudo-dev7.md). Il TC620 è sulla
+`2.28.0-dev.7-arm64` fissata, con il canale Sviluppo scelto e in attesa: la dev.8 è più alta, quindi «Update now» lo
+riporta sul canale `dev-arm64`.
+
+0. [ ] L'aggiornamento dalla dev.7 alla dev.8: il pull scarica solo gli strati di SWS, non la base (voce 1 della
+       dev.6 dal lato che conta: dalla 2.27.0 la base si scaricava comunque).
+1. [ ] Luci: Mansarda e la lampada della stampante 3D (Bad) grigie con il «?»; la lampada del cancelletto (Uncertain)
+       col pallino giallo. Clima: il termostato Studio grigio con il «?».
+2. [ ] Clima: il «?» di Lavanderia ed Esterno nord vicino alle lettere del valore, non a metà riga.
+3. [ ] Il cambio di canale: la conferma comincia con «Il canale … ha la …: il pannello la installa adesso», oppure dice
+       che non installa niente.
+4. [ ] «Fix a version…» sulla versione che gira: nessun avviso «Aggiornamento non riuscito» sullo schermo.
+5. [ ] Nell'IDE, la sezione «Quality indicator» c'è anche su un faceplate, con la casella del Bad.
+6. [ ] Poi le voci 2-4 della dev.7 qui sotto (led e tabella, la casella nell'IDE, dove mettere `none` in CasaDomotica).
+
+## Collaudo 2.28.0-dev.7 (TC620 di casa e IDE del cloud) — il Bad visibile di default
 
 Piano [`2026-11-24-residui-rc30-e-bad-di-default.md`](plans/2026-11-24-residui-rc30-e-bad-di-default.md), parte C.
 Gateway sulla dev.7 (`325860b5`). Da un pannello sulla dev.6 l'arm64 scarica 38,8 MB. Si può fare insieme alla
 dev.6: il TC620 passa direttamente alla dev.7.
 
 1. [ ] Sul pannello (LVGL) e nel viewer web, un oggetto con un tag Bad: grigio, «?» nell'angolo in alto a sinistra,
-       pallino rosso. Un tag Uncertain: solo il pallino giallo.
+       pallino rosso. Un tag Uncertain: solo il pallino giallo. **28-11-2026: non passa** sul TC620 (viewer web) — il «?»
+       c'è solo sulle due scritte di Clima, lontano dalle lettere; i faceplate (Luci, termostato Studio) non mostrano
+       niente e un valore Bad sembra buono. Corretto nella **2.28.0-dev.8** (voci 1-2 del collaudo dev.8 qui sopra).
 2. [ ] Un led e una tabella con un tag Bad: niente rosso, il valore grigio e il «?».
 3. [ ] Nell'IDE, la casella «Valore Bad: grigio e «?»» accesa di default; spenta scrive `bad_value_style: none` e il
        segno sparisce. In edit il segno si vede solo con «Anteprima effetti».
@@ -48,12 +67,13 @@ piano 2 qui sotto. Gateway di sws.soligo.net sulla dev.6 (`f17278e5`). Misurato 
 strati della dev.6 sono quelli di `sws-base:2026.11.1` su arm64 e amd64; da un pannello sulla dev.5 l'arm64 scarica
 38,8 MB su 200,2.
 
-1. [ ] L'aggiornamento del TC620 alla dev.6: il pull scarica solo gli strati di SWS. Da un pannello sulla 2.27.0 si
+1. [x] L'aggiornamento del TC620 alla dev.6: il pull scarica solo gli strati di SWS. Da un pannello sulla 2.27.0 si
        scarica anche il sistema una volta (la 2.27.0 ha strati diversi, costruita su un'altra macchina); dalla
-       dev.4 o dalla dev.5 no.
-2. [ ] Il blocco di versione della console e «Fissa una versione…» dell'IDE: un menù a tendina, dalla più recente alla
-       più vecchia, con «la più recente» e «quella che gira».
-3. [ ] Le voci 2 e 3 del piano 2 qui sotto (togliere il blocco; «Fissa una versione…» e ritorno al canale).
+       dev.4 o dalla dev.5 no. — confermato dal maintainer il 28-11-2026: il TC620 dalla 2.27.0 alla dev.7 (canale Sviluppo), 10 strati su 11 in 79 s,
+       come atteso da una 2.27.0.
+2. [x] Il blocco di versione della console e «Fissa una versione…» dell'IDE: un menù a tendina, dalla più recente alla
+       più vecchia, con «la più recente» e «quella che gira». — confermato dal maintainer il 28-11-2026 sul TC620.
+3. [x] Le voci 2 e 3 del piano 2 qui sotto (togliere il blocco; «Fissa una versione…» e ritorno al canale). — confermato dal maintainer il 28-11-2026.
 
 ## Collaudo della versione fissata e del blocco (27-11-2026, WP630) — piano 2 di `/chiudi-plan-aperti`
 
@@ -63,14 +83,18 @@ dev.2. Pannello `wp630-a-p3-07a077.local` sulla dev.4, canale Sviluppo; gateway 
 1. [x] Il blocco alla dev.4 dalla console arriva al pannello (`update_cap.json` con `max`, `by`, `since_ms`; riga 79
        `update.cap` in `audit.jsonl`); l'IDE dice «Capped at 2.28.0-dev.4 by the platform administration» e non offre
        la dev.5, che è la testa del canale — confermato dal maintainer il 27-11-2026.
-2. [ ] Il blocco tolto dalla console: il pannello lo dimentica, la dev.5 torna disponibile. **Il WP630 resta bloccato
-       alla dev.4** finché non si toglie il blocco (console → wp630-ufficio → «Version cap…» → «No cap»).
-3. [ ] «Fissa una versione…»: il pannello passa all'immagine fissata, senza `AutoUpdate`; poi si torna al canale.
+2. [x] Il blocco tolto dalla console: il pannello lo dimentica, la dev.5 torna disponibile. **Il WP630 resta bloccato
+       alla dev.4** finché non si toglie il blocco (console → wp630-ufficio → «Version cap…» → «No cap»). — confermato dal maintainer il 28-11-2026 sul
+       TC620: `update_cap.json` tolto, riga `update.cap` con `was`; l'IDE lo dice dopo una ricarica.
+3. [x] «Fissa una versione…»: il pannello passa all'immagine fissata, senza `AutoUpdate`; poi si torna al canale. —
+       confermato dal maintainer il 28-11-2026 sul TC620: `2.28.0-dev.7-arm64` senza `AutoUpdate`, riga `update.pin`; il ritorno a Sviluppo resta in
+       attesa (`update_channel.json`), niente riavvio. Anomalia: un falso «Aggiornamento non riuscito», corretto nella
+       dev.8.
 
 Il maintainer farà i test 2 e 3 nel fine settimana sul TC620 di casa. Anomalia, già corretta sul ramo
 `fix/scelta-versione` (squashato in `main` come `7eeab8cd`, nella **2.28.0-dev.6**):
-- [ ] l'elenco delle versioni del blocco è fatto di pulsanti senza un ordine visibile → menù a tendina dalla più recente
-      alla più vecchia, anche per «Fissa una versione…».
+- [x] l'elenco delle versioni del blocco è fatto di pulsanti senza un ordine visibile → menù a tendina dalla più recente
+      alla più vecchia, anche per «Fissa una versione…». — confermato dal maintainer il 28-11-2026.
 
 ## Collaudo 2.28.0-dev.5 dal cloud (27-11-2026) — le anomalie della dev.4
 

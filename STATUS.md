@@ -12,6 +12,26 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
+## ▶ Riprendere da qui — collaudo della dev.7 sul TC620, le sue anomalie corrette nella 2.28.0-dev.8 (2026-11-28, `ufficio`)
+
+- **Collaudo 2.28.0-dev.7 del 28-11 sul TC620 (`pixsys@`): 5 passate, 1 non passata, 3 rimandate alla dev.8.** Passate:
+  l'aggiornamento dalla 2.27.0 col canale Sviluppo (10 strati su 11, 79 s), la partenza, le tendine di blocco e
+  versione fissata, il blocco tolto, la versione fissata e il ritorno al canale. Non passata: il Bad di default (voce 1
+  della dev.7). Esiti in `docs/COLLAUDI_IN_SOSPESO.md`.
+- **Anomalie**, corrette in `bf3333df` (piano `docs/plans/2026-11-28-correzioni-collaudo-dev7.md`):
+  1. la conferma del cambio di canale non diceva chiaro che installa subito, né quale versione;
+  2. «Fissa una versione…» sulla versione che gira scriveva un falso «Aggiornamento non riuscito» (schermo e canali);
+  3. il «?» di un testo con `text_wrap` stava lontano dalle lettere;
+  4. i faceplate non mostravano mai il Bad (Luci, termostato): un valore Bad sembrava buono.
+- **`2.28.0-dev.8` costruita e pubblicata** (amd64 e arm64, 19 min 48 s da `ufficio`): `chore(dev)` `8d9a6b27`, tag
+  locale; su ghcr.io `2.28.0-dev.8-*`, `8d9a6b27-*` e `dev-*` spostati. **Git push di `main` e del tag, e il gateway
+  sulla dev.8: da fare quando il maintainer lo dice.**
+- **TC620**: `2.28.0-dev.7-arm64` fissata, canale Sviluppo scelto e in attesa; «Update now» lo porta alla dev.8.
+- **`~/.ssh/config` su `ufficio`**: voce `Host tc620-* wp630-* plx800-*` con `IdentitiesOnly yes` (l'agente ha 8 chiavi,
+  `sshd` chiude dopo 6); copia `~/.ssh/config.prima-pannelli-20261128`.
+- **CasaDomotica**: le scritte di Clima hanno `quality_dot: false` (niente pallino, il «?» sì); il tag calcolato
+  `openings.ground_open` legge 9 nomi che non sono tag (`state.finestra_cucina_sx`…). Solo da segnalare.
+
 ## ▶ Riprendere da qui — 2.28.0-dev.7 col Bad di default, gateway aggiornato; collaudo sul TC620 (2026-11-28, `ufficio`)
 
 - **`2.28.0-dev.7` pushata e costruita** (7 min 33 s da `ufficio`, sulla base `sws-base:2026.11.1`), gateway di
