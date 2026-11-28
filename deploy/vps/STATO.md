@@ -173,7 +173,14 @@ resta 404: così un bundle che manca non torna come HTML con stato 200.
 (`10.89.0.x`): il limite di 20 richieste/s vale per tutti insieme finché non c'è l'indirizzo vero (seme «indirizzo vero
 dietro Traefik»). Si aggiorna con `scripts/manuale/pubblica.sh`.
 
-**Versione in esecuzione: `8d9a6b27-amd64` (2.28.0-dev.8)** dal 28-11-2026, su richiesta del maintainer («sì, pusha e
+**Versione in esecuzione: `f7580543-amd64` (2.28.0-dev.9)** dal 28-11-2026, su richiesta del maintainer («Si» a
+squash, dev.9, push e gateway): l'uscita entro 8 s, lo storico su cambio, le medie pesate sul tempo. Sequenza solita da
+`ufficio`, copia `sws-gateway.container.prima-2.28dev9`. Verificato: gateway, `katodo-Pompa` e `CasaDomotica
+(TC620_Verticale)` `healthy` su `f7580543`, `SWS_VERSION` = 2.28.0-dev.9, radice 200, `/health` «ok». Ripiego la dev.8
+(`8d9a6b27-amd64`). Stesso giorno: `history_min_interval_ms: 60000` sui tag host dei 12 progetti con una sorgente host
+(copia `project.yaml.prima-host-intervallo-20261128` accanto a ognuno).
+
+Prima: **Versione in esecuzione: `8d9a6b27-amd64` (2.28.0-dev.8)** dal 28-11-2026, su richiesta del maintainer («sì, pusha e
 porta il gateway alla dev.8»): le correzioni del collaudo della dev.7 (il Bad sui faceplate, il «?» vicino alle lettere,
 la conferma del canale con la versione, niente falso «non riuscito»). Sequenza solita da `ufficio`: copia maestra e
 macchina uguali, `podman pull`, copia `sws-gateway.container.prima-2.28dev8`, `sed` del commit, `daemon-reload`,
