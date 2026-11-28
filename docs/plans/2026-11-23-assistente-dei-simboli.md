@@ -250,7 +250,7 @@ l'archivio `2026-11-19-assistente-ia-simboli.md`).
 4. **Chiusura**:
    - T5 con gli stati mostrati in chat;
    - da proporre al maintainer per CasaDomotica: la stufa rifatta con l'assistente (regola di `CLAUDE.md`, rivista il
-     25-11-2026);
+     25-11-2026); **Non si fa** (il maintainer, 28-11-2026: «la stufa e la caldaia erano dei test, li devo eliminare»).
    - manuale, `NOVITA.yaml` e `CHANGELOG.md`;
    - il seme «dissolvenza fra le foto del simbolo» in `docs/plans/semi/`.
 

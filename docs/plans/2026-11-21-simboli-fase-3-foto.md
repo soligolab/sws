@@ -64,7 +64,7 @@ Ramo: **`feat/symbol-photo`**.
 
 ## Esempio e misure
 - Un simbolo con foto nei gemelli `demo-items-*`. Per CasaDomotica, da proporre al maintainer: la caldaia
-  fotografata, con la spia della fiamma e il livello disegnati sopra (regola di `CLAUDE.md`, rivista il 25-11-2026).
+  fotografata, con la spia della fiamma e il livello disegnati sopra (regola di `CLAUDE.md`, rivista il 25-11-2026). **Non si fa** (il maintainer, 28-11-2026: «la stufa e la caldaia erano dei test, li devo eliminare»).
 - Memoria sul TY570 con `SWS_MISURA_SIMBOLI=1` e `VmRSS`: SSH solo chiedendo.
 
 ## Verifica

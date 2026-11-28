@@ -26,7 +26,7 @@ Tutti e quattro: **bagliore (neon)**, **bollicine**, **fumo/vapore**, **fiamma**
   `lv_anim`; fumo e fiamma sono fotogrammi pre-disegnati, nel budget dei fotogrammi di `simbolo_lib.rs`.
 - **Editor**: ogni effetto nel menù delle parti, con i suoi parametri e l'anteprima nella scheda Prova.
 - **Esempi**: fiamma e fumo nei gemelli `demo-items-*`. Per CasaDomotica, da proporre al maintainer: la caldaia con la
-  fiamma, il camino col fumo (regola di `CLAUDE.md`, rivista il 25-11-2026).
+  fiamma, il camino col fumo (regola di `CLAUDE.md`, rivista il 25-11-2026). **Non si fa** (il maintainer, 28-11-2026: «la stufa e la caldaia erano dei test, li devo eliminare»).
 
 ## Verifica
 Per ogni ramo la definition of done di `CLAUDE.md`, `check_lvgl_parity` e una misura sul TY570 (tempo per fotogramma e

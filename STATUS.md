@@ -23,8 +23,10 @@
   2.28.0-dev.6». Il TC620 passa direttamente alla dev.7.
 - **CasaDomotica**: 96 oggetti con un tag nelle pagine (31 MQTT, 28 calcolati, 25 `host-info`, 12 inverter nella pagina
   Energy). Dove mettere `none` lo si decide guardando il TC620 (voce 4 della dev.7), poi solo nel progetto sul cloud.
-  Al prossimo deploy dal cloud: «stesso impianto» (niente `plant_id` ancora). Proposte facoltative in sospeso: caldaia
-  fotografata, caldaia con fiamma e camino col fumo, stufa con l'assistente, sfondo rigenerato.
+  Al prossimo deploy dal cloud: «stesso impianto» (niente `plant_id` ancora). **Le quattro proposte (caldaia
+  fotografata, caldaia con fiamma e camino, stufa con l'assistente, sfondo rigenerato) non si fanno**: la stufa e la
+  caldaia erano test, il maintainer li elimina (pagina `Test-RC23` e 6 simboli `stufa*`/`caldaia*`, in tutte e due le
+  copie). **Il Garage è da ripensare**: lo decide il maintainer, quando lo avrà pensato.
 - **`/chiudi-plan-aperti`**: piani 1 (immagine base) e 5 (Bad di default) fatti, da collaudare; 2, 3 e 4 aspettano il
   collaudo. Il prossimo da implementare è il piano 6 dell'elenco (`2026-11-23-template-plx800-systeminfo.md`).
 - **Il WP630 dell'ufficio resta bloccato alla 2.28.0-dev.4** dalla console: «No cap» perché riprenda gli aggiornamenti.
