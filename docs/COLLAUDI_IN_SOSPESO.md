@@ -27,22 +27,37 @@
 
 ---
 
-## Collaudo 2.28.0-dev.8 (da fare, TC620 di casa) — le correzioni del collaudo della dev.7
+## Collaudo 2.28.0-dev.8 (TC620 di casa, 28-11-2026) — le correzioni del collaudo della dev.7
 
-Piano [`2026-11-28-correzioni-collaudo-dev7.md`](plans/2026-11-28-correzioni-collaudo-dev7.md). Il TC620 è sulla
+Piano [`2026-11-28-correzioni-collaudo-dev7.md`](archive/2026-11-28-correzioni-collaudo-dev7.md). Il TC620 è sulla
 `2.28.0-dev.7-arm64` fissata, con il canale Sviluppo scelto e in attesa: la dev.8 è più alta, quindi «Update now» lo
 riporta sul canale `dev-arm64`.
 
-0. [ ] L'aggiornamento dalla dev.7 alla dev.8: il pull scarica solo gli strati di SWS, non la base (voce 1 della
-       dev.6 dal lato che conta: dalla 2.27.0 la base si scaricava comunque).
-1. [ ] Luci: Mansarda e la lampada della stampante 3D (Bad) grigie con il «?»; la lampada del cancelletto (Uncertain)
-       col pallino giallo. Clima: il termostato Studio grigio con il «?».
-2. [ ] Clima: il «?» di Lavanderia ed Esterno nord vicino alle lettere del valore, non a metà riga.
+0. [x] L'aggiornamento dalla dev.7 alla dev.8: il pull scarica solo gli strati di SWS, non la base (voce 1 della
+       dev.6 dal lato che conta: dalla 2.27.0 la base si scaricava comunque). — confermato dal maintainer il 28-11-2026: pull di 28 s (79 s dalla
+       2.27.0), i primi due strati in comune con la dev.7, esito «riuscito». Il journal scrive «Copying blob» anche per
+       i due della base, senza «skipped»: il tempo e gli strati dicono che non sono stati riscaricati.
+1. [x] Luci: Mansarda e la lampada della stampante 3D (Bad) grigie con il «?»; la lampada del cancelletto (Uncertain)
+       col pallino giallo. Clima: il termostato Studio grigio con il «?». — confermato dal maintainer il 28-11-2026 (viewer web, controllato col
+       browser). Il pallino giallo non provabile: il cancelletto era tornato Good, e nessun tag Uncertain ricevuto.
+2. [x] Clima: il «?» di Lavanderia ed Esterno nord vicino alle lettere del valore, non a metà riga. — confermato dal maintainer il 28-11-2026.
 3. [ ] Il cambio di canale: la conferma comincia con «Il canale … ha la …: il pannello la installa adesso», oppure dice
-       che non installa niente.
-4. [ ] «Fix a version…» sulla versione che gira: nessun avviso «Aggiornamento non riuscito» sullo schermo.
-5. [ ] Nell'IDE, la sezione «Quality indicator» c'è anche su un faceplate, con la casella del Bad.
-6. [ ] Poi le voci 2-4 della dev.7 qui sotto (led e tabella, la casella nell'IDE, dove mettere `none` in CasaDomotica).
+       che non installa niente. — confermato dal maintainer il 28-11-2026 (Stabile e Sviluppo, «installs nothing now»; «installa adesso» non
+       provabile dal TC620: la dev.8 è la più alta di tutti i canali, lo copre `updateChannel.test.tsx`).
+4. [x] «Fix a version…» sulla versione che gira: nessun avviso «Aggiornamento non riuscito» sullo schermo. —
+       confermato dal maintainer il 28-11-2026: `in_corso` chiuso senza evento nuovo, fermo di 53 s; poi il ritorno a Sviluppo in attesa, senza
+       riavvio.
+5. [x] Nell'IDE, la sezione «Quality indicator» c'è anche su un faceplate, con la casella del Bad. — confermato dal maintainer il 28-11-2026, con
+       «Anteprima effetti» il faceplate grigio col «?».
+6. [x] Poi le voci 2-4 della dev.7 qui sotto (led e tabella, la casella nell'IDE, dove mettere `none` in CasaDomotica).
+       — 28-11-2026: voci 3 e 4 confermate; la voce 2 resta aperta qui sotto.
+
+Emersi in questo collaudo (piano [`2026-11-28-sigkill-allo-stop.md`](plans/2026-11-28-sigkill-allo-stop.md)):
+- [ ] **il runtime non si ferma col SIGTERM**: «StopSignal SIGTERM failed to stop container sws-runtime in 10 seconds,
+      resorting to SIGKILL», 3 volte su 3 il 28-11 (08:47, 18:45, 19:31). Il 28-07 lo stop durava 1,3 s;
+- [ ] dettagli: «1 versions» e «1 images removed» al plurale; la conferma di «Fix a version» dice «about one minute»
+      (misurati 53 s con l'immagine già presente, circa 2 min con un aggiornamento); la conferma del canale Sviluppo è
+      rossa anche quando non installa niente.
 
 ## Collaudo 2.28.0-dev.7 (TC620 di casa e IDE del cloud) — il Bad visibile di default
 
@@ -54,11 +69,14 @@ dev.6: il TC620 passa direttamente alla dev.7.
        pallino rosso. Un tag Uncertain: solo il pallino giallo. **28-11-2026: non passa** sul TC620 (viewer web) — il «?»
        c'è solo sulle due scritte di Clima, lontano dalle lettere; i faceplate (Luci, termostato Studio) non mostrano
        niente e un valore Bad sembra buono. Corretto nella **2.28.0-dev.8** (voci 1-2 del collaudo dev.8 qui sopra).
-2. [ ] Un led e una tabella con un tag Bad: niente rosso, il valore grigio e il «?».
-3. [ ] Nell'IDE, la casella «Valore Bad: grigio e «?»» accesa di default; spenta scrive `bad_value_style: none` e il
-       segno sparisce. In edit il segno si vede solo con «Anteprima effetti».
-4. [ ] CasaDomotica (TC620_Verticale): dove compare il «?» davvero (per esempio Energy di sera, `host-info`). Il
-       maintainer sceglie dove mettere `none`; si applica solo nel progetto sul cloud, con la copia di sicurezza.
+2. [ ] Un led e una tabella con un tag Bad: niente rosso, il valore grigio e il «?». — 28-11-2026: non provabile su
+       CasaDomotica (nessun led o tabella legge un tag Bad); da provare su una copia di `demo-items-web`.
+3. [x] Nell'IDE, la casella «Valore Bad: grigio e «?»» accesa di default; spenta scrive `bad_value_style: none` e il
+       segno sparisce. In edit il segno si vede solo con «Anteprima effetti». — confermato dal maintainer il 28-11-2026 sulla dev.8.
+4. [x] CasaDomotica (TC620_Verticale): dove compare il «?» davvero (per esempio Energy di sera, `host-info`). Il
+       maintainer sceglie dove mettere `none`; si applica solo nel progetto sul cloud, con la copia di sicurezza. —
+       28-11-2026: 5 oggetti col «?» (Clima: Lavanderia, Esterno nord, termostato Studio; Luci: Mansarda, stampante 3D).
+       Il maintainer: «nessuno, lascia CasaDomotica com'è».
 
 ## Collaudo 2.28.0-dev.6 (da fare, 28-11-2026, TC620 di casa) — l'immagine base, la versione a tendina
 

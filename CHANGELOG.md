@@ -28,7 +28,7 @@ Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
 ### Corretto — il collaudo della 2.28.0-dev.7 sul TC620 (28-11-2026, ramo `fix/collaudo-dev7`)
 
-Piano `docs/plans/2026-11-28-correzioni-collaudo-dev7.md`.
+Piano `docs/archive/2026-11-28-correzioni-collaudo-dev7.md`.
 
 - **Un faceplate mostra il Bad dei tag che legge**, sul web e sul pannello LVGL. Prima il segno guardava solo il campo
   `tag`, e un faceplate legge i suoi tag dai parametri: la lampada della stampante diceva «Spenta» e il termostato

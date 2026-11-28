@@ -12,13 +12,24 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
+## ▶ Riprendere da qui — dev.8 collaudata sul TC620; il piano del SIGKILL allo stop (2026-11-28 sera, `ufficio`)
+
+- **Collaudo 2.28.0-dev.8 del 28-11 sul TC620: 7 passate, 0 anomalie delle correzioni.** Il Bad sui faceplate, il «?»
+  vicino alle lettere, la conferma del canale, niente falso esito, la sezione della qualità del faceplate, la casella;
+  CasaDomotica resta com'è (il maintainer: «nessuno»). Non provabili oggi: il pallino giallo dei faceplate, led e
+  tabella col Bad. Il piano delle correzioni è in archivio.
+- **Anomalia nuova, in corso:** [il SIGKILL allo stop](docs/plans/2026-11-28-sigkill-allo-stop.md). Tre stop su tre
+  finiscono in SIGKILL dopo 10 s: l'uscita si ferma dopo `stop_all`, prima di «sorgenti chiuse, esco». Prossimo passo:
+  la misura dei passi dell'uscita; poi due decisioni del maintainer (il tetto all'uscita, `--stop-timeout`).
+- **TC620**: `2.28.0-dev.8-arm64` fissata, canale Sviluppo scelto e in attesa.
+
 ## ▶ Riprendere da qui — collaudo della dev.7 sul TC620, le sue anomalie corrette nella 2.28.0-dev.8 (2026-11-28, `ufficio`)
 
 - **Collaudo 2.28.0-dev.7 del 28-11 sul TC620 (`pixsys@`): 5 passate, 1 non passata, 3 rimandate alla dev.8.** Passate:
   l'aggiornamento dalla 2.27.0 col canale Sviluppo (10 strati su 11, 79 s), la partenza, le tendine di blocco e
   versione fissata, il blocco tolto, la versione fissata e il ritorno al canale. Non passata: il Bad di default (voce 1
   della dev.7). Esiti in `docs/COLLAUDI_IN_SOSPESO.md`.
-- **Anomalie**, corrette in `bf3333df` (piano `docs/plans/2026-11-28-correzioni-collaudo-dev7.md`):
+- **Anomalie**, corrette in `bf3333df` (piano `docs/archive/2026-11-28-correzioni-collaudo-dev7.md`):
   1. la conferma del cambio di canale non diceva chiaro che installa subito, né quale versione;
   2. «Fissa una versione…» sulla versione che gira scriveva un falso «Aggiornamento non riuscito» (schermo e canali);
   3. il «?» di un testo con `text_wrap` stava lontano dalle lettere;
