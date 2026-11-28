@@ -15,7 +15,7 @@ Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
 ### Corretto — lo spegnimento entro 8 s e lo storico che cresce meno (28-11-2026, ramo `fix/sigkill-allo-stop`)
 
-Piano `docs/plans/2026-11-28-sigkill-allo-stop.md`. Nel collaudo della dev.8 sul TC620 tre stop su tre sono finiti in
+Piano `docs/archive/2026-11-28-sigkill-allo-stop.md`. Nel collaudo della dev.8 sul TC620 tre stop su tre sono finiti in
 SIGKILL dopo i 10 s di podman: l'uscita si fermava dopo le sorgenti. Il maintainer: i pannelli si spengono togliendo
 la corrente e l'UPS dà circa 15 s, quindi SWS deve chiudersi in meno di 10.
 

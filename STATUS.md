@@ -12,13 +12,30 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
+## ▶ Riprendere da qui — dev.9: spegnimento in 26 ms, storico su cambio; collaudata sul TC620 (2026-11-28 notte, `ufficio`)
+
+- **`2.28.0-dev.9` pushata, costruita (85 min, il Rust cambiato in molti crate), gateway sulla dev.9** (`f7580543`,
+  tutti `healthy`). Dentro `6004bfd4`: l'uscita entro 8 s (sorgenti in parallelo, un limite per passo, `process::exit`),
+  `/api/system` con la cache dei campioni, lo storico su cambio più una riga ogni 10 minuti, le medie pesate sul tempo,
+  le metriche host a 60 s, i dettagli della dev.8; e `5c08d56c` (rilettura della scheda, `ricarica.sh`).
+- **Collaudo in autonomia sul TC620** (il maintainer: «riesci a fare tutto il test in autonomia?»): 5 voci su 6
+  passate; lo stop della dev.9 esce in **26 ms** senza SIGKILL. Resta da guardare nell'IDE una media pesata.
+- **Storico del TC620 ripartito da zero** (il maintainer, 28-11): il vecchio (1,69 GB, 39 milioni di righe, i 154
+  eventi d'allarme) in `history/storico-prima-ripartenza-20261128/` sul pannello e in
+  `tmp/test-changes/2026-11-28/storico-tc620-prima-ripartenza-20261128.tar` su `ufficio`.
+- **Progetti del VPS** (il maintainer: «puoi modificare tutti i progetti del vps»): `history_min_interval_ms: 60000`
+  sui tag host dei 12 progetti con una sorgente host, copia `project.yaml.prima-host-intervallo-20261128` accanto. Sul
+  TC620 arriva col **deploy di CasaDomotica (TC620_Verticale)**, da fare dal maintainer.
+- **TC620**: `2.28.0-dev.9-arm64` fissata, canale Sviluppo scelto e in attesa. Piano del SIGKILL in archivio; residui
+  nel seme `2026-11-28-residui-dello-spegnimento-e-dello-storico.md`.
+
 ## ▶ Riprendere da qui — dev.8 collaudata sul TC620; il piano del SIGKILL allo stop (2026-11-28 sera, `ufficio`)
 
 - **Collaudo 2.28.0-dev.8 del 28-11 sul TC620: 7 passate, 0 anomalie delle correzioni.** Il Bad sui faceplate, il «?»
   vicino alle lettere, la conferma del canale, niente falso esito, la sezione della qualità del faceplate, la casella;
   CasaDomotica resta com'è (il maintainer: «nessuno»). Non provabili oggi: il pallino giallo dei faceplate, led e
   tabella col Bad. Il piano delle correzioni è in archivio.
-- **Anomalia nuova, in corso:** [il SIGKILL allo stop](docs/plans/2026-11-28-sigkill-allo-stop.md). Tre stop su tre
+- **Anomalia nuova, in corso:** [il SIGKILL allo stop](docs/archive/2026-11-28-sigkill-allo-stop.md). Tre stop su tre
   finiscono in SIGKILL dopo 10 s: l'uscita si ferma dopo `stop_all`, prima di «sorgenti chiuse, esco». Prossimo passo:
   la misura dei passi dell'uscita; poi due decisioni del maintainer (il tetto all'uscita, `--stop-timeout`).
 - **TC620**: `2.28.0-dev.8-arm64` fissata, canale Sviluppo scelto e in attesa.

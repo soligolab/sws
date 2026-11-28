@@ -27,6 +27,31 @@
 
 ---
 
+## Collaudo 2.28.0-dev.9 (TC620 di casa, 28-11-2026) — lo spegnimento entro 8 s e lo storico su cambio
+
+Piano [`2026-11-28-sigkill-allo-stop.md`](archive/2026-11-28-sigkill-allo-stop.md). Fatto **in autonomia dalla
+sessione**, su richiesta del maintainer («riesci a fare tutto il test in autonomia?»): build, gateway, «Update now» e
+«Fix a version…» dall'IDE del cloud con Chrome, letture sul pannello via ssh. Gateway sulla dev.9 (`f7580543`).
+
+1. [x] L'aggiornamento dalla dev.8 alla dev.9 dall'IDE: esito «riuscito» alle 23:04:12; lo stop della dev.8, col
+       database nuovo, uscito in 40 ms senza SIGKILL. — confermato il 28-11-2026.
+2. [x] Lo stop del processo della dev.9 («Fix a version…» sulla dev.9): annuncio 3 ms, sorgenti 15 ms, coda dello
+       storico 25 ms (46 campioni), «sorgenti chiuse, esco» 26 ms; nessun SIGKILL; fermo completo 33 s. Nessun falso
+       esito; quadlet sull'immagine fissata senza `AutoUpdate`. — confermato il 28-11-2026.
+3. [x] `/api/system` 0,13-0,16 s (prima circa 1 s). — confermato il 28-11-2026.
+4. [x] Lo storico su cambio: in 14,5 minuti `host.serial_number` 3 righe, `host.swap` 51, `temperature.kitchen` 3; CPU,
+       RAM, rete e temperature ancora ogni 2 s, finché il deploy non porta l'intervallo di 60 s. — confermato il
+       28-11-2026.
+5. [x] I dettagli della dev.8: «1 version.», «one or two minutes», la conferma del canale Sviluppo non rossa quando non
+       installa niente; il ritorno a Sviluppo in attesa (`update_channel.json`). — confermato il 28-11-2026.
+6. [ ] Le medie pesate sul tempo in un report e in un trend col valore fermo: da guardare nell'IDE alla prima occasione
+       (i test automatici le coprono).
+
+Residui piccoli nel seme
+[`2026-11-28-residui-dello-spegnimento-e-dello-storico.md`](plans/semi/2026-11-28-residui-dello-spegnimento-e-dello-storico.md):
+l'IDE che resta su «Update to ? started» a fine aggiornamento, «1 old images», il timestamp vicino al 1970
+dell'inverter.
+
 ## Collaudo 2.28.0-dev.8 (TC620 di casa, 28-11-2026) — le correzioni del collaudo della dev.7
 
 Piano [`2026-11-28-correzioni-collaudo-dev7.md`](archive/2026-11-28-correzioni-collaudo-dev7.md). Il TC620 è sulla
@@ -52,10 +77,10 @@ riporta sul canale `dev-arm64`.
 6. [x] Poi le voci 2-4 della dev.7 qui sotto (led e tabella, la casella nell'IDE, dove mettere `none` in CasaDomotica).
        — 28-11-2026: voci 3 e 4 confermate; la voce 2 resta aperta qui sotto.
 
-Emersi in questo collaudo (piano [`2026-11-28-sigkill-allo-stop.md`](plans/2026-11-28-sigkill-allo-stop.md)):
-- [ ] **il runtime non si ferma col SIGTERM**: «StopSignal SIGTERM failed to stop container sws-runtime in 10 seconds,
+Emersi in questo collaudo (piano [`2026-11-28-sigkill-allo-stop.md`](archive/2026-11-28-sigkill-allo-stop.md)):
+- [x] **il runtime non si ferma col SIGTERM**: corretto nella dev.9 (uscita in 26 ms, sezione qui sopra). «StopSignal SIGTERM failed to stop container sws-runtime in 10 seconds,
       resorting to SIGKILL», 3 volte su 3 il 28-11 (08:47, 18:45, 19:31). Il 28-07 lo stop durava 1,3 s;
-- [ ] dettagli: «1 versions» e «1 images removed» al plurale; la conferma di «Fix a version» dice «about one minute»
+- [x] (corretti nella dev.9) dettagli: «1 versions» e «1 images removed» al plurale; la conferma di «Fix a version» dice «about one minute»
       (misurati 53 s con l'immagine già presente, circa 2 min con un aggiornamento); la conferma del canale Sviluppo è
       rossa anche quando non installa niente.
 
