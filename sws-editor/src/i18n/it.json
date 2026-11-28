@@ -3553,7 +3553,10 @@
       "dev": "Sviluppo"
     },
     "canaleCambia": "Cambia canale",
-    "canaleConferma": "Il pannello passa al canale {{canale}}.\n\nSe il canale {{canale}} ha una versione più alta della {{versione}}, il pannello la installa adesso: prima l'istantanea dei dati, poi un riavvio di circa un minuto.\n\nSe no, il pannello resta sulla {{versione}} e passa al canale {{canale}} col primo aggiornamento: un pannello non scende mai di versione.\n\nProcedo?",
+    "canaleConferma": "Il pannello passa al canale {{canale}}.\n\nSe il canale {{canale}} ha una versione più alta della {{versione}}, il pannello la installa adesso: prima l'istantanea dei dati, poi un riavvio di circa un minuto.\n\nSe no, il pannello resta sulla {{versione}} e passa al canale {{canale}} col primo aggiornamento: un pannello non scende mai di versione.",
+    "canaleConfermaOra": "Il canale {{canale}} ha la {{a}}: il pannello la installa adesso.\n\nPrima il pannello copia i suoi dati (l'istantanea per tornare indietro). Poi si riavvia: circa un minuto.",
+    "canaleConfermaAttesa": "Il canale {{canale}} ha la {{a}}, che non è più alta della {{versione}}: adesso il pannello non installa niente.\n\nResta sulla {{versione}} e passa al canale {{canale}} col primo aggiornamento: un pannello non scende mai di versione.",
+    "canaleProcedo": "Procedo?",
     "canaleAvvisoSviluppo": "Il canale di sviluppo porta le versioni di lavoro (-dev): sono di prova e possono avere difetti. Per un impianto vero usa il canale stabile.",
     "canaleInAttesa": "Canale scelto: {{canale}}. Il pannello resta sulla {{versione}} finché il canale {{canale}} non ha una versione più alta.",
     "canaleInAttesaDisponibile": "Canale scelto: {{canale}}. L'aggiornamento passa al canale {{canale}} con la {{a}}.",

@@ -456,8 +456,129 @@ pub fn centro_segno_bad(obj: &SynopticObject, contenuto: &str) -> (f64, f64) {
         let inizio = matches!(obj.text_anchor.as_deref(), None | Some("start"));
         return (if inizio { x + w } else { x }, y);
     }
+    if obj.obj_type.as_deref() == Some("text") {
+        if let Some((x, y, _, _)) = riga_del_testo_a_capo(obj, contenuto) {
+            return (x, y);
+        }
+    }
     let bb = obj.bbox();
     (bb.x1, bb.y1)
+}
+
+/// `text` with every `{…}` placeholder written as `0.0`.
+fn senza_segnaposto(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut dentro = false;
+    for c in text.chars() {
+        match (c, dentro) {
+            ('{', false) => dentro = true,
+            ('}', true) => {
+                dentro = false;
+                out.push_str("0.0");
+            }
+            (_, true) => {}
+            (c, false) => out.push(c),
+        }
+    }
+    out
+}
+
+/// The box the letters of a text with `text_wrap` take, when they fit on one
+/// line: placed by `text_anchor` and `text_valign`. `None` for a text of more
+/// lines: there the box of the object is the right place. Collaudo of the
+/// dev.7 (28-11-2026): the "?" of a value aligned to the right of a 336 px box
+/// sat at the left corner of the box, far from its letters. Twin of
+/// `wrappedLineBox` in `sws-editor/src/canvas/badMark.ts`.
+pub fn riga_del_testo_a_capo(
+    obj: &SynopticObject,
+    contenuto: &str,
+) -> Option<(f64, f64, f64, f64)> {
+    let size = obj.font_size.unwrap_or(14.0);
+    let bw = obj.width.unwrap_or(160.0);
+    let bh = obj.height.unwrap_or(60.0);
+    // The panel draws the mark before the first value: the content here is
+    // the static text or the format. A `{…}` placeholder counts as «0.0», near
+    // what a value takes (`{value:.1f} °C` → `0.0 °C`, as on the web).
+    let w = senza_segnaposto(contenuto).chars().count() as f64 * size * 0.6;
+    if contenuto.contains('\n') || w > bw {
+        return None;
+    }
+    let h = bh.min(size * obj.line_height.unwrap_or(1.25));
+    let x0 = obj.x.unwrap_or(0.0);
+    let y0 = obj.y.unwrap_or(0.0);
+    let x = match obj.text_anchor.as_deref() {
+        Some("end") => x0 + bw - w,
+        Some("middle") => x0 + (bw - w) / 2.0,
+        _ => x0,
+    };
+    let y = match obj.text_valign.as_deref() {
+        Some("bottom") => y0 + bh - h,
+        Some("middle") => y0 + (bh - h) / 2.0,
+        _ => y0,
+    };
+    Some((x, y, w, h))
+}
+
+// ── The quality of a faceplate (collaudo of the dev.7, 28-11-2026) ─────────
+//
+// Plan docs/plans/2026-11-28-correzioni-collaudo-dev7.md. A faceplate has no
+// `tag` of its own: it reads its tags through its parameters. It shows the
+// worst quality of its tags: the parameters of type `tag` and the `tag` of each
+// child, after the parameters are substituted. A tag never received does not
+// count. Twin of `sws-editor/src/canvas/faceplateQuality.ts`.
+
+/// The tags whose quality a faceplate shows, without repeats, in order.
+/// `dichiarati` are the parameters of the definition, `params` the values in
+/// force, `figli` the children after substitution.
+pub fn tag_del_faceplate(
+    dichiarati: Option<&serde_json::Value>,
+    params: &HashMap<String, String>,
+    figli: &[serde_json::Value],
+) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    let mut add = |t: &str| {
+        if !t.is_empty() && !t.contains('{') && !out.iter().any(|o| o == t) {
+            out.push(t.to_string());
+        }
+    };
+    for p in dichiarati.and_then(|d| d.as_array()).into_iter().flatten() {
+        let tipo = p.get("type").and_then(|t| t.as_str());
+        let nome = p.get("name").and_then(|n| n.as_str());
+        if let (Some("tag"), Some(nome)) = (tipo, nome) {
+            if let Some(v) = params.get(nome) {
+                add(v);
+            }
+        }
+    }
+    for f in figli {
+        if let Some(t) = f.get("tag").and_then(|t| t.as_str()) {
+            add(t);
+        }
+    }
+    out
+}
+
+/// The worst state among `tags`: Bad before Uncertain before Good. Tags with no
+/// value and tags never received (`ts` 0 and Uncertain) do not count.
+pub fn qualita_peggiore<'a>(
+    tags: &[String],
+    snap: &'a TagSnapshot,
+) -> Option<&'a TagSnapshotValue> {
+    let rango = |q: &TagQuality| match q {
+        TagQuality::Bad => 2,
+        TagQuality::Uncertain => 1,
+        _ => 0,
+    };
+    tags.iter()
+        .filter_map(|t| snap.get(t))
+        .filter(|v| !(v.ts == 0 && v.quality == TagQuality::Uncertain))
+        .fold(
+            None,
+            |peggiore: Option<&TagSnapshotValue>, v| match peggiore {
+                Some(p) if rango(&p.quality) >= rango(&v.quality) => Some(p),
+                _ => Some(v),
+            },
+        )
 }
 
 /// The nine types that draw the quality dot by default on the web
@@ -764,6 +885,89 @@ mod tests {
             ..testo.clone()
         };
         assert_eq!(centro_segno_bad(&a_destra, "abc"), (58.0, 38.0));
+        // A text with wrap of one line (collaudo of the dev.7, 28-11-2026): the
+        // top left corner of its letters, not of the box. Clima, Lavanderia:
+        // 336×40, size 28, aligned to the right, in the middle.
+        let a_capo = SynopticObject {
+            obj_type: Some("text".into()),
+            x: Some(400.0),
+            y: Some(738.0),
+            width: Some(336.0),
+            height: Some(40.0),
+            font_size: Some(28.0),
+            text_wrap: Some(true),
+            text_anchor: Some("end".into()),
+            text_valign: Some("middle".into()),
+            ..Default::default()
+        };
+        let (x, y) = centro_segno_bad(&a_capo, "{value:.1f} °C");
+        assert!((x - (400.0 + 336.0 - 6.0 * 28.0 * 0.6)).abs() < 1e-9, "{x}");
+        assert!((y - (738.0 + (40.0 - 35.0) / 2.0)).abs() < 1e-9, "{y}");
+        // More than one line: the box of the object, as before.
+        assert_eq!(
+            centro_segno_bad(
+                &a_capo,
+                "a long text that does not fit in one line of the box"
+            ),
+            (400.0, 738.0)
+        );
+    }
+
+    #[test]
+    fn il_faceplate_mostra_la_qualita_peggiore() {
+        use serde_json::json;
+        // The light of CasaDomotica: a parameter of type tag, read by a child.
+        let dichiarati = json!([
+            {"name": "nome", "type": "string"},
+            {"name": "stato", "type": "tag"}
+        ]);
+        let params: HashMap<String, String> = [
+            ("nome".to_string(), "Mansarda".to_string()),
+            ("stato".to_string(), "attic_relay.state".to_string()),
+        ]
+        .into();
+        let figli = vec![
+            json!({"id": "stato", "tag": "attic_relay.state"}),
+            json!({"id": "x"}),
+        ];
+        assert_eq!(
+            tag_del_faceplate(Some(&dichiarati), &params, &figli),
+            vec!["attic_relay.state".to_string()]
+        );
+        // The thermostat: a root of type string, the children read `{radice}.…`.
+        let figli = vec![
+            json!({"tag": "thermostat_study.on"}),
+            json!({"tag": "thermostat_study.temperature"}),
+            json!({"tag": "{radice}.left"}),
+        ];
+        assert_eq!(
+            tag_del_faceplate(None, &HashMap::new(), &figli),
+            vec![
+                "thermostat_study.on".to_string(),
+                "thermostat_study.temperature".to_string()
+            ]
+        );
+        // The worst state, without the tags never received.
+        let v = |quality, ts| TagSnapshotValue {
+            value: TagValue::Float(0.0),
+            quality,
+            ts,
+        };
+        let snap: TagSnapshot = [
+            ("a".to_string(), v(TagQuality::Good, 1)),
+            ("b".to_string(), v(TagQuality::Uncertain, 1)),
+            ("c".to_string(), v(TagQuality::Bad, 1)),
+            ("mai".to_string(), v(TagQuality::Uncertain, 0)),
+        ]
+        .into();
+        let q = |t: &[&str]| {
+            let t: Vec<String> = t.iter().map(|s| s.to_string()).collect();
+            qualita_peggiore(&t, &snap).map(|v| v.quality.clone())
+        };
+        assert_eq!(q(&["a", "b", "c"]), Some(TagQuality::Bad));
+        assert_eq!(q(&["a", "b"]), Some(TagQuality::Uncertain));
+        assert_eq!(q(&["a", "mai"]), Some(TagQuality::Good));
+        assert_eq!(q(&["mai", "x"]), None);
     }
 
     #[test]

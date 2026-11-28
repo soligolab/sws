@@ -236,6 +236,11 @@ pub enum LiveKind {
         /// The tag of the dot: `fill_level_tag` on a pipe, `tag` elsewhere
         /// (`effects::tag_del_pallino`).
         tag_pallino: Option<String>,
+        /// The tags of a faceplate with no status tag (`effects::tag_del_faceplate`):
+        /// grey, "?" and dot follow the worst of them. Empty elsewhere.
+        tag_qualita: Vec<String>,
+        /// `quality_dot: true`: on a faceplate the dot shows a Good value too.
+        pallino_sempre: bool,
         /// The "?" of a Bad value (part C, 24-11-2026), out of `figli`: it
         /// stays in full colour while the object goes grey.
         segno: Option<*mut lvgl_sys::lv_obj_t>,
@@ -3476,11 +3481,26 @@ fn crea_effetti(
 ) -> Option<LiveBinding> {
     let lampeggio = effects::lampeggio_di(obj);
     let vuole_bordo = obj.show_alarm_state == Some(true);
-    let vuole_pallino = effects::vuole_pallino(obj);
+    // A faceplate with no status tag shows the worst quality of the tags it
+    // reads (collaudo of the dev.7, 28-11-2026): the list `render_faceplate`
+    // has just left.
+    let tag_qualita: Vec<String> =
+        if obj.obj_type.as_deref() == Some("faceplate") && obj.tag.is_none() {
+            TAG_DEL_FACEPLATE
+                .with(|t| t.borrow_mut().take())
+                .unwrap_or_default()
+        } else {
+            Vec::new()
+        };
+    let faceplate = !tag_qualita.is_empty();
+    // On a faceplate the dot shows when something is not Good, by default;
+    // `quality_dot: false` turns it off.
+    let vuole_pallino =
+        effects::vuole_pallino(obj) || (faceplate && obj.quality_dot != Some(false));
     // The Bad mark is on by default on every object with a tag (B2,
     // 24-11-2026); `bad_value_style: "none"` gives it up.
-    let vuole_segno =
-        obj.tag.is_some() && effects::segno_bad_attivo(obj.bad_value_style.as_deref());
+    let vuole_segno = (obj.tag.is_some() || faceplate)
+        && effects::segno_bad_attivo(obj.bad_value_style.as_deref());
     let vuole_attenuazione = obj.stale_after_s.is_some() || vuole_segno;
     // Opacità e luminosità legate a un tag, o una luminosità statica: servono
     // anche loro il giro di ogni frame (26-09-2026, parità piena col web).
@@ -3676,6 +3696,8 @@ fn crea_effetti(
             bordo,
             pallino,
             tag_pallino: effects::tag_del_pallino(obj).cloned(),
+            tag_qualita,
+            pallino_sempre: obj.quality_dot == Some(true),
             segno,
             dot_buono: obj.quality_dot_good_color.clone(),
             dot_cattivo: obj.quality_dot_bad_color.clone(),
@@ -17642,8 +17664,10 @@ fn render_faceplate(
         .faceplate_id
         .as_deref()
         .ok_or_else(|| anyhow::anyhow!("faceplate senza faceplate_id"))?;
+    TAG_DEL_FACEPLATE.with(|t| *t.borrow_mut() = None);
     let defn = rt_handle.block_on(client::fetch_faceplate(base_url, id))?;
     let params = parametri_effettivi(defn.params.as_ref(), obj.faceplate_params.as_ref());
+    let mut figli_sostituiti: Vec<serde_json::Value> = Vec::new();
     let origin_x = obj.x.unwrap_or(0.0);
     let origin_y = obj.y.unwrap_or(0.0);
     let scala = scala_del_faceplate(obj, &defn);
@@ -17665,6 +17689,7 @@ fn render_faceplate(
                 }
             }
         }
+        figli_sostituiti.push(v.clone());
         let Ok(mut child) = serde_json::from_value::<SynopticObject>(v) else {
             continue; // figlio malformato: ignorato silenziosamente, stesso principio del resto del parser
         };
@@ -17713,7 +17738,18 @@ fn render_faceplate(
             unsafe { lucchetto_ruolo(r.as_ptr(), destra, child.y.unwrap_or(0.0), &ruolo) };
         }
     }
+    let tag_qualita = effects::tag_del_faceplate(defn.params.as_ref(), &params, &figli_sostituiti);
+    TAG_DEL_FACEPLATE.with(|t| *t.borrow_mut() = Some(tag_qualita));
     Ok(())
+}
+
+thread_local! {
+    /// The tags of the faceplate drawn last (`effects::tag_del_faceplate`):
+    /// `render_faceplate` writes them, and `crea_effetti`, which runs right
+    /// after for the same object, takes them (collaudo of the dev.7,
+    /// 28-11-2026). The LVGL rendering is on one thread.
+    static TAG_DEL_FACEPLATE: std::cell::RefCell<Option<Vec<String>>> =
+        const { std::cell::RefCell::new(None) };
 }
 
 /// Prima pagina di una sessione: registra il display LVGL alla risoluzione
@@ -18409,6 +18445,12 @@ struct LuceViva<'a> {
     fondo_respiro: f64,
 }
 
+/// The quality of a faceplate, for `update_effects`.
+struct FaceplateQ<'a> {
+    tags: &'a [String],
+    pallino_sempre: bool,
+}
+
 #[allow(clippy::too_many_arguments)]
 fn update_effects(
     figli: &[*mut lvgl_sys::lv_obj_t],
@@ -18423,6 +18465,7 @@ fn update_effects(
     bordo: Option<*mut lvgl_sys::lv_obj_t>,
     pallino: Option<*mut lvgl_sys::lv_obj_t>,
     tag_pallino: &Option<String>,
+    faceplate: FaceplateQ<'_>,
     segno: Option<*mut lvgl_sys::lv_obj_t>,
     dot: (&Option<String>, &Option<String>, &Option<String>),
     ultimo: &mut AppliedFx,
@@ -18461,7 +18504,12 @@ fn update_effects(
     } else {
         1.0
     };
-    let tv = tag.as_deref().and_then(|t| tags.get(t));
+    // A faceplate with no status tag: the worst of the tags it reads.
+    let tv = if faceplate.tags.is_empty() {
+        tag.as_deref().and_then(|t| tags.get(t))
+    } else {
+        effects::qualita_peggiore(faceplate.tags, tags)
+    };
     // «Dati in ritardo» (09-11-2026): con la fascia accesa ogni oggetto è
     // grigio, e l'opacità la abbassa il velo di `lvgl_ritardo`.
     let (grigio, opa_attenuata) = effects::non_aggiornato(
@@ -18598,7 +18646,13 @@ fn update_effects(
 
     // ── pallino di qualità ────────────────────────────────────────────────
     if let Some(p) = pallino {
-        let tv = tag_pallino.as_deref().and_then(|t| tags.get(t));
+        let tv = if faceplate.tags.is_empty() {
+            tag_pallino.as_deref().and_then(|t| tags.get(t))
+        } else {
+            // A faceplate: the dot when something is not Good, unless
+            // `quality_dot: true` asks for it always.
+            tv.filter(|v| faceplate.pallino_sempre || v.quality != TagQuality::Good)
+        };
         if tv.is_some() != ultimo.dot_visibile {
             unsafe {
                 if tv.is_some() {
@@ -18708,6 +18762,8 @@ pub fn update_bindings(
             bordo,
             pallino,
             tag_pallino,
+            tag_qualita,
+            pallino_sempre,
             segno,
             dot_buono,
             dot_cattivo,
@@ -18737,6 +18793,10 @@ pub fn update_bindings(
                 *bordo,
                 *pallino,
                 tag_pallino,
+                FaceplateQ {
+                    tags: tag_qualita,
+                    pallino_sempre: *pallino_sempre,
+                },
                 *segno,
                 (dot_buono, dot_cattivo, dot_incerto),
                 ultimo,

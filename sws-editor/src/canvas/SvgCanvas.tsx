@@ -43,6 +43,7 @@ import { dipendenzeOggetto } from "@/runtime-view/collectTagIds";
 import { OggettoLib } from "@/symbols/lib/SimboloLib";
 import { BAD_MARK, badMarkCentre, badMarkShown } from "./badMark";
 import { qualityDotCentre, qualityDotTag } from "./qualityDot";
+import { faceplateQualityTags, worstTagState } from "./faceplateQuality";
 import {
   PAGE_EDGE_RESIST_PX,
   isOffPage,
@@ -2217,7 +2218,12 @@ export function SvgCanvas({
         const [ripiegoW, ripiegoH] = MISURA_DI_RIPIEGO[obj.type] ?? [100, 50];
         const objW = obj.width ?? ripiegoW;
         const objH = obj.height ?? ripiegoH;
-        const tvMain = obj.tag ? tagValues[obj.tag] : undefined;
+        // A faceplate with no status tag shows the worst quality of the tags it
+        // reads (collaudo of the dev.7, 28-11-2026, `faceplateQuality.ts`).
+        const faceplateTv = !obj.tag && obj.type === "faceplate"
+          ? worstTagState(faceplateQualityTags(obj, faceplates.find((f) => f.id === obj.faceplate_id)), tagValues)
+          : undefined;
+        const tvMain = obj.tag ? tagValues[obj.tag] : faceplateTv;
         // fxOn: effetti runtime attivi (sempre a runtime; in edit solo col
         // toggle "Anteprima effetti" — decisione maintainer 2026-08-23).
         const fxOn = !inEdit || previewEffects;
@@ -2242,7 +2248,11 @@ export function SvgCanvas({
         // before); on the others only with `quality_dot: true` and the effects.
         const dotTagId = qualityDotTag(obj);
         const dotTvRaw = dotTagId ? tagValues[dotTagId] : undefined;
-        const dotTv = !dotTvRaw ? undefined
+        const dotTv = faceplateTv
+          // A faceplate: the dot when something is not Good, by default;
+          // always with `quality_dot: true`, never with `false`.
+          ? (fxOn && obj.quality_dot !== false && (obj.quality_dot === true || faceplateTv.quality !== "Good") ? faceplateTv : undefined)
+          : !dotTvRaw ? undefined
           : QDOT_BUILTIN_TYPES.has(obj.type)
             ? (obj.quality_dot !== false && !(obj.type === "text_list" && maiRicevuto(dotTvRaw)) ? dotTvRaw : undefined)
             : (fxOn && obj.quality_dot === true ? dotTvRaw : undefined);

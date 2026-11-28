@@ -95,21 +95,37 @@ export function UpdateChannel({ stato, onChanged, onSwitchStarted, onBusy }: {
     ? t(`aggiornamento.canaleNomeNessuno.${stato.canale === "archivio" ? "archivio" : "fissata"}`)
     : t(`aggiornamento.canaleNome.${c}`);
 
-  const confirmText = (): string => {
+  const confirmText = (fresh: UpdateVersions | null): string => {
     // Back to the image's own channel, or to the pinned image: nothing is
     // installed, the choice that waited goes.
     if (choice === "none" || choice === imageChannel) {
       return t("aggiornamento.canaleConfermaRitorno", { canale: label(choice), versione: stato.versione });
     }
-    const parts = [t("aggiornamento.canaleConferma", { canale: label(choice), versione: stato.versione })];
-    if (choice === "dev") parts.unshift(t("aggiornamento.canaleAvvisoSviluppo"));
+    // The panel says what the channel has (28-11-2026): the first sentence
+    // names the version and says whether it installs now. The collaudo of the
+    // dev.7: «cambiando canale ha fatto subito l'aggiornamento… serve un
+    // avviso». An older panel does not say it: the general text stays.
+    const head = fresh?.channels?.[choice];
+    const main = !head
+      ? t("aggiornamento.canaleConferma", { canale: label(choice), versione: stato.versione })
+      : head.now
+        ? t("aggiornamento.canaleConfermaOra", { canale: label(choice), a: head.version })
+        : t("aggiornamento.canaleConfermaAttesa", { canale: label(choice), a: head.version, versione: stato.versione });
+    const parts = [main];
+    if (choice === "dev") parts.push(t("aggiornamento.canaleAvvisoSviluppo"));
+    parts.push(t("aggiornamento.canaleProcedo"));
     return parts.join("\n\n");
   };
 
   const apply = async () => {
     // Only a real change of channel can start a switch (and its snapshot).
     const mayStartSwitch = choice !== "none" && choice !== imageChannel;
-    if (!(await conferma({ testo: confirmText(), pericolo: choice === "dev" && mayStartSwitch }))) return;
+    // Read again now: the heads of the channels move, and the list loaded
+    // when the page opened can be minutes old.
+    const fresh = mayStartSwitch
+      ? await api.remoteUpdateVersions().catch(() => null)
+      : null;
+    if (!(await conferma({ testo: confirmText(fresh), pericolo: choice === "dev" && mayStartSwitch }))) return;
     setBusy(true);
     if (mayStartSwitch) onBusy?.(true);
     setError(null);

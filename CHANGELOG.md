@@ -13,6 +13,29 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Corretto — il collaudo della 2.28.0-dev.7 sul TC620 (28-11-2026, ramo `fix/collaudo-dev7`)
+
+Piano `docs/plans/2026-11-28-correzioni-collaudo-dev7.md`.
+
+- **Un faceplate mostra il Bad dei tag che legge**, sul web e sul pannello LVGL. Prima il segno guardava solo il campo
+  `tag`, e un faceplate legge i suoi tag dai parametri: la lampada della stampante diceva «Spenta» e il termostato
+  «0.0 °C» con valori Bad. Ora il faceplate senza un `tag` di stato prende la qualità peggiore fra i parametri di tipo
+  `tag` e i `tag` dei figli dopo la sostituzione; un tag mai ricevuto non conta (`canvas/faceplateQuality.ts`,
+  `effects::tag_del_faceplate` e `effects::qualita_peggiore`). Bad: grigio e «?»; Uncertain: il pallino giallo, che
+  sul faceplate compare solo quando qualcosa non è Good. La sezione della qualità del pannello proprietà compare anche
+  sul faceplate, per mettere `bad_value_style: none`.
+- **Il «?» di un testo con `text_wrap` di una riga** sta nell'angolo in alto a sinistra delle lettere stimate
+  (ancoraggio e `text_valign`), non del riquadro: su un valore allineato a destra in un riquadro largo 336 px stava a
+  200 px dalle lettere (`wrappedLineBox`, `effects::riga_del_testo_a_capo`). Su LVGL un segnaposto `{…}` conta come
+  «0.0».
+- **La conferma del cambio di canale nomina la versione**: «Il canale Sviluppo ha la 2.28.0-dev.7: il pannello la
+  installa adesso», oppure che non installa niente. `GET /api/update/versions` dice anche `channels`, la versione
+  dell'etichetta mobile di ogni canale e se la scelta installa subito; l'IDE la rilegge prima della conferma. Con un
+  pannello più vecchio resta il testo di prima.
+- **Niente falso «Aggiornamento non riuscito»** dopo «Fissa una versione…» sulla versione che gira: con `a == da`
+  `decidi()` (`aggiornamento_esito.rs`) non scrive nessun esito. Prima l'avviso arrivava sullo schermo del pannello e
+  sui canali del progetto.
+
 ### Cambiato — il Bad visibile di default (28-11-2026, ramo `feat/bad-by-default`)
 
 Parte C del piano `docs/plans/2026-11-24-residui-rc30-e-bad-di-default.md`, decisioni B2–B4 del 24-11-2026.

@@ -37,6 +37,39 @@ export function badMarkCentre(obj: SynopticObject, content: string): { x: number
     const start = (obj.text_anchor ?? "start") === "start";
     return { x: start ? r.x + r.w : r.x, y: r.y };
   }
+  if (obj.type === "text") {
+    const l = wrappedLineBox(obj, content);
+    if (l) return { x: l.x, y: l.y };
+  }
   const bb = objectBBox(obj);
   return { x: bb.x1, y: bb.y1 };
+}
+
+/** The box the letters of a text with `text_wrap` take, when they fit on one
+ *  line: placed in the box by `text_anchor` and `text_valign`, as the
+ *  foreignObject places them. `null` for a text of more lines: there the box of
+ *  the object is the right place. Before (collaudo of the dev.7, 28-11-2026)
+ *  the "?" of a value aligned to the right of a 336 px box sat at the left
+ *  corner of the box, far from its letters. Twin of `riga_del_testo_a_capo` in
+ *  `sws-lvgl-viewer/src/effects.rs`. */
+export function wrappedLineBox(
+  obj: Pick<SynopticObject, "x" | "y" | "width" | "height" | "font_size" | "line_height" | "text_anchor" | "text_valign">,
+  content: string,
+): { x: number; y: number; w: number; h: number } | null {
+  const size = obj.font_size ?? 14;
+  const bw = obj.width ?? 160;
+  const bh = obj.height ?? 60;
+  const w = content.length * size * 0.6;
+  if (content.includes("\n") || w > bw) return null;
+  const h = Math.min(bh, size * (obj.line_height ?? 1.25));
+  const anchor = obj.text_anchor ?? "start";
+  const valign = obj.text_valign ?? "top";
+  const x0 = obj.x ?? 0;
+  const y0 = obj.y ?? 0;
+  return {
+    x: anchor === "end" ? x0 + bw - w : anchor === "middle" ? x0 + (bw - w) / 2 : x0,
+    y: valign === "bottom" ? y0 + bh - h : valign === "middle" ? y0 + (bh - h) / 2 : y0,
+    w,
+    h,
+  };
 }

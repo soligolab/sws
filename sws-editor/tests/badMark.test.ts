@@ -25,4 +25,19 @@ describe("badMark", () => {
     expect(badMarkCentre(text, "abc")).toEqual({ x: 142, y: 38 });
     expect(badMarkCentre({ ...text, text_anchor: "end" }, "abc")).toEqual({ x: 58, y: 38 });
   });
+
+  it("sits at the letters of a text with wrap of one line (collaudo dev.7)", () => {
+    // Clima, Lavanderia: 336×40, size 28, aligned to the right, in the middle.
+    // The same numbers as the Rust test `il_segno_sta_nell_angolo_in_alto_a_sinistra`.
+    const wrap = {
+      id: "w", type: "text", x: 400, y: 738, width: 336, height: 40, font_size: 28,
+      text_wrap: true, text_anchor: "end", text_valign: "middle",
+    } as SynopticObject;
+    const c = badMarkCentre(wrap, "0.0 °C");
+    expect(c.x).toBeCloseTo(400 + 336 - 6 * 28 * 0.6);
+    expect(c.y).toBeCloseTo(738 + (40 - 35) / 2);
+    // More than one line: the box of the object, as before.
+    expect(badMarkCentre(wrap, "a long text that does not fit in one line of the box"))
+      .toEqual({ x: 400, y: 738 });
+  });
 });

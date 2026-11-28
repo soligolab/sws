@@ -45,8 +45,8 @@ versioni:
     # Il Bad di default (piano docs/plans/2026-11-24-residui-rc30-e-bad-di-default.md, parte C):
     # cambia l'aspetto di ogni oggetto con un tag Bad, quindi è un avviso.
     compatibilita:
-      - it: "Un valore Bad ora si vede su tutti gli oggetti con un tag: grigio e un «?». Dove non serve, togli la casella «Valore Bad: grigio e «?»»."
-        en: "A Bad value now shows on every object with a tag: grey and a «?». Where you do not want it, clear the «Bad value: grey and «?»» box."
+      - it: "Un valore Bad ora si vede su tutti gli oggetti con un tag e sui faceplate: grigio e un «?». Dove non serve, togli la casella «Valore Bad: grigio e «?»»."
+        en: "A Bad value now shows on every object with a tag and on faceplates: grey and a «?». Where you do not want it, clear the «Bad value: grey and «?»» box."
     voci:
       # Il firewall dei dispositivi (piano docs/plans/2026-11-26-firewall-dei-dispositivi.md).
       - it: "Con firewalld (Pixsys OS 2.2.0) l'installazione e il primo avvio aprono le porte 7443 e 7444: il pannello risponde di nuovo dalla rete."
@@ -63,6 +63,15 @@ versioni:
       # Il Bad di default (parte C).
       - it: "Sul led e nella tabella un valore Bad non è più rosso, ma grigio con il «?»: il rosso resta dell'allarme. Sul pannello LVGL il pallino della qualità è acceso di default come sul web."
         en: "On the led and in the table a Bad value is no longer red, but grey with the «?»: red stays for alarms. On the LVGL panel the quality dot is on by default, as on the web."
+      # Le correzioni del collaudo della dev.7 (piano docs/plans/2026-11-28-correzioni-collaudo-dev7.md).
+      - it: "Un faceplate mostra la qualità dei tag che legge: grigio e «?» se uno è Bad, il pallino giallo se uno è Uncertain."
+        en: "A faceplate shows the quality of the tags it reads: grey and «?» if one is Bad, the yellow dot if one is Uncertain."
+      - it: "Su un testo che va a capo, il «?» sta vicino alle lettere, non nell'angolo del riquadro."
+        en: "On a wrapped text, the «?» sits next to the letters, not in the corner of the box."
+      - it: "La conferma del cambio di canale dice quale versione il pannello installa, e se la installa subito."
+        en: "The channel change confirmation says which version the panel installs, and whether it installs it now."
+      - it: "«Fissa una versione…» sulla versione che gira non segnala più un falso «Aggiornamento non riuscito»."
+        en: "«Fix a version…» on the version that runs no longer reports a false «Update failed»."
       # L'immagine base del sistema (piano docs/plans/2026-11-27-immagine-base-del-sistema.md).
       - it: "Un aggiornamento scarica solo i file di SWS: il sistema operativo del pannello si scarica di nuovo solo quando cambia."
         en: "An update downloads only the SWS files: the operating system of the panel downloads again only when it changes."

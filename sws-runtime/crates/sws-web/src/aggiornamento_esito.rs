@@ -71,11 +71,18 @@ pub enum Decisione {
     ConfermaDopo,
     /// È tornata la versione di prima: ritorno indietro.
     NonRiuscito,
-    /// Troppo vecchio: niente esito, si chiude.
+    /// Troppo vecchio, or the same version installed again: no outcome, it closes.
     Scaduto,
 }
 
 pub fn decidi(ic: &InCorso, versione_adesso: &str, adesso_ms: i64) -> Decisione {
+    // The same version installed again («Fix a version…» on the version that
+    // runs, 28-11-2026): the version cannot tell a new start from a rollback,
+    // and either way the panel runs what was asked. No outcome: before, this
+    // case said «update failed» on the screen and on the project channels.
+    if ic.a.as_deref() == Some(ic.da.as_str()) {
+        return Decisione::Scaduto;
+    }
     if versione_adesso != ic.da {
         return Decisione::ConfermaDopo;
     }
@@ -268,6 +275,18 @@ mod tests {
         assert_eq!(
             decidi(&ic("2.12.0-rc.8", 0), "2.12.0-rc.8", 150_000),
             Decisione::NonRiuscito
+        );
+        // The same version installed again: no outcome, never «failed».
+        assert_eq!(
+            decidi(
+                &InCorso {
+                    a: Some("2.28.0-dev.7".into()),
+                    ..ic("2.28.0-dev.7", 0)
+                },
+                "2.28.0-dev.7",
+                60_000
+            ),
+            Decisione::Scaduto
         );
         // Gira la vecchia molto dopo: la richiesta non ha portato a niente.
         assert_eq!(

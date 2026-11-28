@@ -3677,6 +3677,9 @@ export function ObjectProps({
   });
   const { t } = useTranslation();
   const nomePagina = useNomePagina();
+  // The quality dot is on by default on the nine types that have it built in,
+  // and on a faceplate (when something is not Good, 28-11-2026).
+  const dotDefaultOn = QDOT_BUILTIN_TYPES.has(obj.type) || obj.type === "faceplate";
   // Il fatto «il progetto ha utenti», non la modalità dell'istanza: vedi
   // `avvisoRuoloMinimo`.
   const progettoHaUtenti = useAppStore((st) => st.progettoHaUtenti);
@@ -6856,8 +6859,10 @@ export function ObjectProps({
 
       {/* ── La qualità del dato (01-11-2026): sotto «Collegamenti», e solo
           quando c'è il tag che la alimenta. Il «Tag di stato» che stava qui per
-          i tipi senza un dato primario è uno slot di «Collegamenti». */}
-      {obj.tag && <CollapsibleSection
+          i tipi senza un dato primario è uno slot di «Collegamenti». A faceplate
+          shows the worst quality of the tags it reads (28-11-2026): the section
+          is there for it too, so «none» can be set. */}
+      {(obj.tag || obj.type === "faceplate") && <CollapsibleSection
         title={t("props.qualityIndicator")}
         storageKey="quality" gruppo="funzione"
       >
@@ -6866,13 +6871,13 @@ export function ObjectProps({
             <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--brand-text-2, #cbd5e1)", cursor: "pointer" }}>
               <input
                 type="checkbox"
-                checked={QDOT_BUILTIN_TYPES.has(obj.type) ? obj.quality_dot !== false : obj.quality_dot === true}
+                checked={dotDefaultOn ? obj.quality_dot !== false : obj.quality_dot === true}
                 onChange={(e) => onChange({
                   // F4.3: sui tipi col QDot integrato il default resta ON
                   // (undefined=on, false=off); sugli altri è opt-in esplicito
                   // (true=on, undefined=off) — così le pagine esistenti non
                   // si riempiono di pallini a sorpresa.
-                  quality_dot: QDOT_BUILTIN_TYPES.has(obj.type)
+                  quality_dot: dotDefaultOn
                     ? (e.target.checked ? undefined : false)
                     : (e.target.checked ? true : undefined),
                 })}
@@ -6883,7 +6888,7 @@ export function ObjectProps({
             {/* I colori solo col pallino acceso (01-11-2026): prima comparivano
                 anche a casella spenta sui tipi senza il pallino integrato, e la
                 qualità occupava otto righe in testa al ramo della funzione. */}
-            {(QDOT_BUILTIN_TYPES.has(obj.type) ? obj.quality_dot !== false : obj.quality_dot === true) && (
+            {(dotDefaultOn ? obj.quality_dot !== false : obj.quality_dot === true) && (
               <>
                 {field(t("props.colorGood"),    colorInput("quality_dot_good_color"))}
                 {field(t("props.colorUncertain"), colorInput("quality_dot_uncertain_color"))}
@@ -6891,7 +6896,7 @@ export function ObjectProps({
               </>
             )}
             {/* F4.2/F4.3: alarm border and stale (opt-in); the Bad mark is on by default since part C (24-11-2026) */}
-            {field(t("props.showAlarmState"),
+            {obj.tag && field(t("props.showAlarmState"),
               <input type="checkbox" checked={!!obj.show_alarm_state}
                 onChange={(e) => onChange({ show_alarm_state: e.target.checked || undefined })} />
             )}

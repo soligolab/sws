@@ -552,6 +552,10 @@ export interface UpdateVersions {
   arch: string;
   versions: string[];
   cap: string | null;
+  /** Per channel (not the image's own): the version behind its moving tag, and
+   *  whether choosing it installs that version now (28-11-2026). Missing on an
+   *  older panel, or for a channel the registry did not answer for. */
+  channels?: Partial<Record<UpdateChannelName, { version: string; now: boolean }>>;
 }
 
 /** Gemello di `aggiornamento::NovitaVersione`. */

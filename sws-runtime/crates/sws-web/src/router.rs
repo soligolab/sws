@@ -5413,7 +5413,7 @@ async fn published_for_this_panel(
 /// panels that answer this route.
 async fn aggiornamento_versioni(State(s): State<AppState>) -> Response {
     use crate::aggiornamento as agg;
-    let (_, arch, published) = match published_for_this_panel().await {
+    let (image, arch, published) = match published_for_this_panel().await {
         Ok(p) => p,
         Err(r) => return r,
     };
@@ -5424,13 +5424,53 @@ async fn aggiornamento_versioni(State(s): State<AppState>) -> Response {
             .iter()
             .map(agg::formatta)
             .collect();
+    let channels = channel_heads(&image, cap.as_ref()).await;
     Json(serde_json::json!({
         "running": agg::version(),
         "arch": arch,
         "versions": versions,
         "cap": cap.as_ref().map(agg::formatta),
+        "channels": channels,
     }))
     .into_response()
+}
+
+/// For each channel other than the image's own: the version behind its moving
+/// tag and whether choosing it installs that version now (28-11-2026). The
+/// confirmation in the IDE names the version, instead of «if the channel has a
+/// higher version». A channel whose tag the registry does not answer for is
+/// left out: the IDE keeps the general text for it.
+async fn channel_heads(
+    image: &str,
+    cap: Option<&crate::aggiornamento::Versione>,
+) -> serde_json::Map<String, serde_json::Value> {
+    use crate::aggiornamento::{self as agg, Canale};
+    use crate::update_channel::{self as uc, Decision};
+    let (image_channel, _) = agg::canale(Some(image));
+    let names = [
+        ("stable", Canale::Stabile),
+        ("test", Canale::Prova),
+        ("dev", Canale::Sviluppo),
+    ];
+    let answers = futures_util::future::join_all(
+        names
+            .iter()
+            .map(|(_, c)| uc::decide_now(image, &image_channel, c, cap)),
+    )
+    .await;
+    let mut out = serde_json::Map::new();
+    for ((name, _), answer) in names.iter().zip(answers) {
+        if let Ok((_, decision, Some(top))) = answer {
+            out.insert(
+                (*name).to_string(),
+                serde_json::json!({
+                    "version": agg::formatta(&top),
+                    "now": decision == Decision::SwitchNow,
+                }),
+            );
+        }
+    }
+    out
 }
 
 /// `POST /api/update/channel` with `{ "pin": "2.31.0" }` (26-11-2026): the

@@ -3553,7 +3553,10 @@
       "dev": "Development"
     },
     "canaleCambia": "Change channel",
-    "canaleConferma": "The panel moves to the {{canale}} channel.\n\nIf the {{canale}} channel has a version higher than {{versione}}, the panel installs it now: first the data snapshot, then a restart of about one minute.\n\nIf not, the panel stays on {{versione}} and moves to the {{canale}} channel with the first update: a panel never goes down a version.\n\nGo ahead?",
+    "canaleConferma": "The panel moves to the {{canale}} channel.\n\nIf the {{canale}} channel has a version higher than {{versione}}, the panel installs it now: first the data snapshot, then a restart of about one minute.\n\nIf not, the panel stays on {{versione}} and moves to the {{canale}} channel with the first update: a panel never goes down a version.",
+    "canaleConfermaOra": "The {{canale}} channel has {{a}}: the panel installs it now.\n\nFirst the panel copies its data (the snapshot for a rollback). Then it restarts: about one minute.",
+    "canaleConfermaAttesa": "The {{canale}} channel has {{a}}, which is not higher than {{versione}}: the panel installs nothing now.\n\nIt stays on {{versione}} and moves to the {{canale}} channel with the first update: a panel never goes down a version.",
+    "canaleProcedo": "Proceed?",
     "canaleAvvisoSviluppo": "The development channel brings the work versions (-dev): they are for tests and can have defects. For a real plant use the stable channel.",
     "canaleInAttesa": "Chosen channel: {{canale}}. The panel stays on {{versione}} until the {{canale}} channel has a higher version.",
     "canaleInAttesaDisponibile": "Chosen channel: {{canale}}. The update moves to the {{canale}} channel with {{a}}.",
