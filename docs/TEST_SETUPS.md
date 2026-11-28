@@ -366,6 +366,22 @@ ssh-keygen -f ~/.ssh/known_hosts -R <host>
 ssh-copy-id -i ~/.ssh/id_ed25519.pub pixsys@<host>
 ```
 
+Se `ssh-copy-id` si ferma su `Too many authentication failures`, l'agente ssh ha troppe chiavi: le prova tutte prima
+della password, e il pannello chiude dopo 6 tentativi (visto su `ufficio` il 28-11-2026, con 8 chiavi). Il comando
+che prova solo la password:
+
+```sh
+ssh-copy-id -o IdentitiesOnly=yes -o PreferredAuthentications=password -i ~/.ssh/id_ed25519.pub pixsys@<host>
+```
+
+Perché non torni, in `~/.ssh/config` della macchina (su `ufficio` c'è dal 28-11-2026):
+
+```
+Host tc620-* wp630-* plx800-*
+    IdentityFile ~/.ssh/id_ed25519
+    IdentitiesOnly yes
+```
+
 L'agente non esegue questi due comandi: deve aspettare che il maintainer li abbia fatti
 e poi può procedere con `ssh pixsys@<host>` per i comandi successivi.
 

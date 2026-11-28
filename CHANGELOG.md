@@ -13,6 +13,19 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Corretto — le cose emerse durante il collaudo della dev.7 (28-11-2026, ramo `fix/emersi-collaudo-dev7`)
+
+- **L'IDE rilegge lo stato dell'aggiornamento quando la scheda torna visibile** (`AggiornamentoRuntime.tsx`): il blocco
+  tolto nella scheda della console restava «Capped at …» finché non si ricaricava la pagina. Non durante un
+  aggiornamento o un riavvio, che hanno già la loro rilettura.
+- **`ricarica.sh --stato` con un utente diverso da `user`** (per esempio `pixsys@`) legge SWS come `user` con
+  `sudo -n`, e lo dice: prima stampava «nessun quadlet», servizio inactive e versione vuota. Per installare serve
+  sempre `user@`.
+- **`ricarica.sh` riconosce «Too many authentication failures»** (l'agente ssh con troppe chiavi; il pannello chiude
+  dopo 6 tentativi) e stampa il rimedio: `ssh-copy-id -o IdentitiesOnly=yes -o PreferredAuthentications=password` e la
+  voce `IdentitiesOnly` per `~/.ssh/config`. La stessa variante in `docs/TEST_SETUPS.md`.
+- Test nuovi: la conferma del cambio di canale che nomina la versione (dev.8) e la rilettura della scheda.
+
 ### Corretto — il collaudo della 2.28.0-dev.7 sul TC620 (28-11-2026, ramo `fix/collaudo-dev7`)
 
 Piano `docs/plans/2026-11-28-correzioni-collaudo-dev7.md`.

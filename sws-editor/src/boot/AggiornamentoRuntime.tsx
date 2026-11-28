@@ -93,6 +93,22 @@ export function AggiornamentoRuntime() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al montaggio
   }, []);
 
+  // Read again when the tab comes back to view (collaudo of the dev.7,
+  // 28-11-2026): the version cap removed in the console tab still said
+  // «Capped at …» here until a reload. Not while an update is running: the
+  // effect below reads then.
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState !== "visible" || inCorso || channelBusy || riavvio) return;
+      api.remoteStatoAggiornamento()
+        .then(letturaRiuscita)
+        .catch(letturaFallita);
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the two readers change at every render
+  }, [inCorso, channelBusy, riavvio]);
+
   // Con un aggiornamento già in corso, o col pannello che si riavvia, si rilegge
   // finché non arriva l'esito, come fa il viewer.
   const giaPartito = !!stato?.in_corso && !avviato;

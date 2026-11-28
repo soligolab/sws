@@ -129,4 +129,35 @@ describe("the update channel from the IDE", () => {
     await screen.findByText(new RegExp("2.27.0-dev.4"));
     expect(screen.queryByTestId("update-channel")).toBeNull();
   });
+  it("the confirmation names the version of the channel, first (collaudo of the dev.7)", async () => {
+    const onTest: StatoAggiornamento = {
+      versione: "2.27.0", immagine: "ghcr.io/soligolab/sws-runtime:rc-arm64", canale: "prova",
+      disponibile: null, errore: null, cambio_canale: true,
+    };
+    vi.spyOn(api, "remoteStatoAggiornamento").mockResolvedValue(onTest);
+    vi.spyOn(api, "remoteUpdateVersions").mockResolvedValue({
+      running: "2.27.0", arch: "arm64", versions: [], cap: null,
+      channels: { dev: { version: "2.28.0-dev.7", now: true }, stable: { version: "2.27.0", now: false } },
+    });
+    vi.spyOn(api, "remoteCambiaCanale").mockResolvedValue({ ...onTest, canale_scelto: "sviluppo", disponibile: "2.28.0-dev.7", in_corso: true });
+    render(<AggiornamentoRuntime />);
+    fireEvent.change(await screen.findByTestId("update-channel-select"), { target: { value: "dev" } });
+    fireEvent.click(screen.getByTestId("update-channel-apply"));
+    await waitFor(() => expect(dialogs.asked).toHaveLength(1));
+    const dev = i18n.t("aggiornamento.canaleNome.dev");
+    expect(dialogs.asked[0].startsWith(i18n.t("aggiornamento.canaleConfermaOra", { canale: dev, a: "2.28.0-dev.7" }))).toBe(true);
+    expect(dialogs.asked[0]).toContain(i18n.t("aggiornamento.canaleAvvisoSviluppo"));
+  });
+
+  it("reads the status again when the tab comes back to view (collaudo of the dev.7)", async () => {
+    const capped = { ...onDev, cap: "2.27.0-dev.4" } as StatoAggiornamento;
+    const read = vi.spyOn(api, "remoteStatoAggiornamento").mockResolvedValue(capped);
+    render(<AggiornamentoRuntime />);
+    await screen.findByTestId("update-channel-select");
+    expect(read).toHaveBeenCalledTimes(1);
+    read.mockResolvedValue(onDev);
+    Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+    await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+  });
 });

@@ -87,6 +87,15 @@ if ! err="$(ssh "${SSH_OPTS[@]}" "$TARGET" true 2>&1 >/dev/null)"; then
             echo "    La chiave host è cambiata (reset del pannello?). Tocca al maintainer:"
             echo "      ssh-keygen -f ~/.ssh/known_hosts -R $HOST"
             echo "      ssh-copy-id -i ~/.ssh/id_ed25519.pub $TARGET" ;;
+        *"Too many authentication failures"*)
+            # Collaudo of the dev.7 (28-11-2026): the agent held 8 keys, sshd
+            # closes after 6 tries, and ssh-copy-id fails the same way.
+            echo "    L'agente ssh prova troppe chiavi: il pannello chiude dopo 6 tentativi. Tocca al maintainer:"
+            echo "      ssh-copy-id -o IdentitiesOnly=yes -o PreferredAuthentications=password -i ~/.ssh/id_ed25519.pub $TARGET"
+            echo "    E in ~/.ssh/config, perché non torni:"
+            echo "      Host tc620-* wp630-* plx800-*"
+            echo "          IdentityFile ~/.ssh/id_ed25519"
+            echo "          IdentitiesOnly yes" ;;
         *"Permission denied"*)
             echo "    La chiave non è installata sul pannello. Tocca al maintainer:"
             echo "      ssh-copy-id -i ~/.ssh/id_ed25519.pub $TARGET" ;;
@@ -103,10 +112,21 @@ export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 Q="$HOME/.config/containers/systemd/sws-runtime.container"
 echo "utente=$(id -un)"
 echo "arch=$(uname -m)"
-if [ -f "$Q" ]; then echo "immagine=$(sed -n 's/^Image=//p' "$Q" | head -1)"; else echo "immagine="; fi
-echo "versione=$(podman inspect --format '{{index .Config.Labels "org.opencontainers.image.version"}}' sws-runtime 2>/dev/null </dev/null)"
-echo "servizio=$(systemctl --user is-active sws-runtime 2>/dev/null </dev/null)"
-if podman container exists openplc-runtime 2>/dev/null </dev/null; then echo "openplc=si"; else echo "openplc=no"; fi
+# SWS runs as `user`. Logged in as another account (pixsys) with no quadlet of
+# its own, read the one of `user` through sudo (collaudo of the dev.7,
+# 28-11-2026: with pixsys@ the script said «no quadlet, inactive»). Only to
+# read: the checks below still want user@ to install.
+P=""
+if [ ! -f "$Q" ] && [ "$(id -un)" != user ] && id user >/dev/null 2>&1 \
+    && sudo -n -u user true 2>/dev/null </dev/null; then
+    P="sudo -n -u user env XDG_RUNTIME_DIR=/run/user/$(id -u user)"
+    Q="$(awk -F: '$1 == "user" { print $6 }' /etc/passwd)/.config/containers/systemd/sws-runtime.container"
+    echo "letto_come=user"
+fi
+if $P test -f "$Q" </dev/null; then echo "immagine=$($P sed -n 's/^Image=//p' "$Q" </dev/null | head -1)"; else echo "immagine="; fi
+echo "versione=$($P podman inspect --format '{{index .Config.Labels "org.opencontainers.image.version"}}' sws-runtime 2>/dev/null </dev/null)"
+echo "servizio=$($P systemctl --user is-active sws-runtime 2>/dev/null </dev/null)"
+if $P podman container exists openplc-runtime 2>/dev/null </dev/null; then echo "openplc=si"; else echo "openplc=no"; fi
 if [ -f /etc/systemd/system/sws-runtime.service ]; then echo "nativo=si"; else echo "nativo=no"; fi
 SONDA
 }
@@ -130,7 +150,11 @@ stampa_stato() {
     img="$(val immagine)"
     salute="$(curl -fsk --max-time 5 "https://$HOST:7443/health" 2>/dev/null || true)"
     echo "Target:     $TARGET"
-    echo "Utente:     $(val utente)"
+    if [ "$(val letto_come)" = user ]; then
+        echo "Utente:     $(val utente) (SWS letto come «user», con sudo; per installare serve user@$HOST)"
+    else
+        echo "Utente:     $(val utente)"
+    fi
     echo "Arch:       $(val arch)"
     echo "Immagine:   ${img:--} ($(canale_di "$img"))"
     echo "Versione:   $(val versione)"
