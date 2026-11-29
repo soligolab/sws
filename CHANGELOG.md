@@ -13,6 +13,19 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Corretto — il collaudo della 2.28.0-dev.12 (29-11-2026, ramo `fix/collaudo-dev12`)
+
+Le anomalie in `docs/COLLAUDI_IN_SOSPESO.md`, sezione della dev.12.
+
+- **La scheda del simbolo schiacciata nella chat** (`SymbolSheetCard.tsx`): con una conversazione lunga la scheda
+  restava alta una riga e «Conferma» non si vedeva. Nella colonna che scorre un elemento con `overflow: hidden` si
+  comprime fino al titolo; ora ha `flexShrink: 0`.
+- **Gli argomenti illeggibili di uno strumento** (`ai/client.rs`, `ai/chat_completions.rs`, `ai/mod.rs`): un modello
+  ha mandato a `valida` 84 KB col suo ragionamento dentro, il JSON si è rotto e la chat ha mostrato tutto il testo in
+  rosso, chiudendo il turno. Ora la chiamata resta con l'errore e la misura al posto del testo
+  (`UNREADABLE_ARGUMENTS`), il giro la rimanda al modello come risultato con errore, e il modello riprova; nel log
+  restano i primi 200 caratteri.
+
 ### Aggiunto — le foto del simbolo nella chat dell'assistente (29-11-2026, ramo `feat/symbol-assistant-photos`)
 
 La sessione 3 del piano `docs/plans/2026-11-23-assistente-dei-simboli.md`.

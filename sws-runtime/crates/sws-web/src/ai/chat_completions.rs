@@ -596,12 +596,9 @@ impl StreamState {
                         c.name,
                         c.arguments.len()
                     ),
-                    Err(e) => {
-                        // The beginning is enough to recognise it: a whole
-                        // page does not belong in an error message.
-                        let head: String = c.arguments.chars().take(200).collect();
-                        bail!("unreadable arguments for `{}` ({e}): {head}", c.name)
-                    }
+                    // Back to the model as the call's result: it sends the
+                    // call again (collaudo of the dev.12, 29-11-2026).
+                    Err(e) => super::client::unreadable_input(&c.arguments, &e),
                 }
             };
             let id = if c.id.is_empty() {
@@ -975,15 +972,22 @@ mod tests {
             end("length", json!({})),
         ]);
         assert_eq!(play(&s, 32).0.unwrap().stop_reason, "max_tokens");
-        // Broken arguments with a normal end: an error, with the name and the
-        // beginning only.
+        // Broken arguments with a normal end (collaudo of the dev.12): the
+        // call stays, with the error and the size in place of the text, so
+        // the loop gives it back to the model.
         let s = sse(&[
             delta(json!({ "tool_calls": [{ "index": 0, "id": "x12345678",
                 "function": { "name": "valida", "arguments": "{\"a\": tru" } }] })),
             end("tool_calls", json!({})),
         ]);
-        let e = format!("{:#}", play(&s, 32).0.unwrap_err());
-        assert!(e.contains("unreadable arguments for `valida`"), "{e}");
+        let r = play(&s, 32).0.unwrap();
+        assert_eq!(r.stop_reason, "tool_use");
+        let (_, name, input) = r.tool_uses()[0];
+        assert_eq!(name, "valida");
+        let why = input[crate::ai::client::UNREADABLE_ARGUMENTS]
+            .as_str()
+            .unwrap();
+        assert!(why.ends_with("(9 bytes)") && !why.contains("tru"), "{why}");
     }
 
     #[test]

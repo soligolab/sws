@@ -77,6 +77,17 @@ IA. Piano: `docs/plans/2026-11-23-assistente-dei-simboli.md`, sessione 3.
 5. [ ] Un simbolo senza ingresso che cambia: la foto base è uno strato fisso, e non c'è parte segnale.
 6. [ ] La candidata non scelta sta nella libreria delle immagini, fra quelle «non usate».
 
+Esito parziale del 29-11-2026 sera, su CasaDomotica (TC620_Verticale), simbolo «Televisione», modello
+`kimi-k2.7-code`. Il maintainer ha fatto il simbolo; gli esiti delle voci 2–6 non sono ancora stati detti.
+- Voce 1: l'assistente si apre nell'editor dei simboli (visto nelle schermate).
+- **Anomalia A**: la scheda del simbolo schiacciata a una riga nella chat lunga, «Conferma» invisibile. Corretta nel
+  ramo `fix/collaudo-dev12` (`flexShrink: 0`).
+- **Anomalia B**: alla domanda «plug.tv.power … vedo i dati a 0», il modello ha mandato a `valida` 84 KB col suo
+  ragionamento dentro; JSON rotto alla colonna 68025, tutto il testo in rosso e turno chiuso. Corretta nello stesso
+  ramo: l'errore torna al modello, che riprova. Il dato a 0 era vero: la TV era spenta (Home Assistant diceva 0 W).
+- La richiesta che ne è nata: il valore di un tag scritto dentro il simbolo →
+  [il piano del valore nei simboli](plans/2026-11-29-valore-nei-simboli.md).
+
 ## Collaudo 2.28.0-dev.11 (TC620 di casa, 29-11-2026) — le correzioni del collaudo della dev.10
 
 Gateway di sws.soligo.net sulla dev.11 (`0a382540`). Sul TC620: «Fissa una versione…» → 2.28.0-dev.11 dall'IDE del cloud (la sessione, il 29-11 alle

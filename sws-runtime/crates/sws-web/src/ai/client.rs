@@ -1057,6 +1057,21 @@ impl Impostazioni {
     }
 }
 
+/// The key of the input that stands for arguments that are not JSON
+/// (collaudo of the dev.12, 29-11-2026: a model sent 84 KB with its own
+/// reasoning mixed in, and the whole text ended the turn in red). The call
+/// stays in the history with this input, the loop gives the error back to the
+/// model as the call's result, and the model sends it again.
+pub const UNREADABLE_ARGUMENTS: &str = "_unreadable_arguments";
+
+/// The input of a call whose arguments are not JSON: the parser's error and
+/// the size, never the text (it can be a whole project).
+pub fn unreadable_input(text: &str, e: &serde_json::Error) -> Value {
+    let head: String = text.chars().take(200).collect();
+    tracing::warn!(bytes = text.len(), %e, head = %head, "tool arguments are not JSON");
+    json!({ UNREADABLE_ARGUMENTS: format!("{e} ({} bytes)", text.len()) })
+}
+
 /// Quello che il modello ha prodotto in un turno.
 #[derive(Debug, Clone, Serialize)]
 pub struct Risposta {
@@ -1349,9 +1364,10 @@ impl Cliente {
                     json!({})
                 } else {
                     // Mai confrontare la stringa grezza: l'escaping varia.
-                    serde_json::from_str(&testo).with_context(|| {
-                        format!("argomenti dello strumento illeggibili: {testo}")
-                    })?
+                    match serde_json::from_str(&testo) {
+                        Ok(v) => v,
+                        Err(e) => unreadable_input(&testo, &e),
+                    }
                 };
                 b["input"] = parsed;
             }
@@ -1562,6 +1578,19 @@ mod tests {
         assert_eq!(sr, "tool_use");
         assert_eq!(us["output_tokens"], 42);
         assert!(visti.iter().any(|e| e.contains("leggi_pagina")));
+    }
+
+    #[test]
+    fn arguments_that_are_not_json_keep_the_size_not_the_text() {
+        let text = format!(
+            "{{\"project\": {} Need ensure all fields",
+            "x".repeat(84_000)
+        );
+        let e = serde_json::from_str::<Value>(&text).unwrap_err();
+        let input = unreadable_input(&text, &e);
+        let why = input[UNREADABLE_ARGUMENTS].as_str().unwrap();
+        assert!(why.ends_with(&format!("({} bytes)", text.len())), "{why}");
+        assert!(why.len() < 200 && !why.contains("Need ensure"), "{why}");
     }
 
     #[test]

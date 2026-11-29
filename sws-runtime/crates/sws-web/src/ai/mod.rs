@@ -833,6 +833,18 @@ async fn vero_giro(
         let mut risultati: Vec<Value> = Vec::new();
         for (id, nome, input) in usi {
             *misure.strumenti.entry(nome.to_string()).or_insert(0) += 1;
+            if let Some(why) = input
+                .get(client::UNREADABLE_ARGUMENTS)
+                .and_then(Value::as_str)
+            {
+                risultati.push(risultato(
+                    id,
+                    &json!({ "done": false, "error": unreadable_reply(why) }),
+                    true,
+                ));
+                rimanda(tx, nome, "argomenti illeggibili: il modello riprova");
+                continue;
+            }
             if nome == "proponi_modifica" && bozze_in_questo_turno {
                 risultati.push(risultato(
                     id,
@@ -1223,6 +1235,15 @@ fn snapshot_refused() -> Value {
         "eseguita": false,
         "motivo": "questo modello non vede le immagini: usa `valida` per controllare la pagina",
     })
+}
+
+/// What the model reads when its arguments were not JSON.
+fn unreadable_reply(why: &str) -> String {
+    format!(
+        "the arguments of this call are not valid JSON ({why}). Nothing was done. Send the call \
+         again with valid JSON: only the fields that the tool needs, no reasoning inside the \
+         arguments. To change a part of the project, send only that part."
+    )
 }
 
 fn risultato(id: &str, contenuto: &Value, errore: bool) -> Value {

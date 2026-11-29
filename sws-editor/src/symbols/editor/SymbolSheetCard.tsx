@@ -73,7 +73,10 @@ export function SymbolSheetCard({ sheet, confirmed, disabled, onChange, onConfir
 
   return (
     <div data-testid="chat-symbol-sheet" style={{
-      margin: "4px 10px", padding: 10, minWidth: 0, overflow: "hidden", borderRadius: 6, fontSize: 11, color: "var(--brand-text, #e2e8f0)",
+      // flexShrink 0: in the chat's scrolling column a card with overflow
+      // hidden shrinks to its title when the list is long (collaudo of the
+      // dev.12, 29-11-2026: «Confirm» could not be seen).
+      margin: "4px 10px", padding: 10, minWidth: 0, flexShrink: 0, overflow: "hidden", borderRadius: 6, fontSize: 11, color: "var(--brand-text, #e2e8f0)",
       background: "var(--brand-surface, #1e293b)", border: "1px solid var(--brand-surface-2, #334155)",
     }}>
       <div style={{ fontSize: 12, fontWeight: 600, marginBottom: 6 }}>{t("symbolSheet.title")}</div>
