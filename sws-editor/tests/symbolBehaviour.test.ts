@@ -24,6 +24,10 @@ const fx = JSON.parse(readFileSync(resolve(__dirname, "../../tests/fixtures/symb
     rotor_period: [number, number, number, number][];
     transition: [number, number, number, number, number, number][];
   };
+  texts: {
+    parts: SimboloLib["parts"];
+    cases: { name: string; bindings: Record<string, ParteLegata>; tags: Record<string, unknown>; expected: Record<string, unknown> }[];
+  };
 };
 
 describe("valoriParti — the shared cases", () => {
@@ -32,6 +36,15 @@ describe("valoriParti — the shared cases", () => {
       const v = valoriParti(fx.parts, c.bindings, (t) => c.tags[t]);
       // `null` = left out: a rotor or a level not bound follows the symbol.
       for (const [id, want] of Object.entries(c.expected)) expect(v[id] ?? null, id).toEqual(want);
+    });
+  }
+});
+
+describe("the values written in the symbol — the shared cases", () => {
+  for (const c of fx.texts.cases) {
+    it(c.name, () => {
+      const v = valoriParti(fx.texts.parts, c.bindings, (t) => c.tags[t]);
+      for (const [id, want] of Object.entries(c.expected)) expect(v[id], id).toEqual(want);
     });
   }
 });

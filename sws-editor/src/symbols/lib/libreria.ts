@@ -357,7 +357,9 @@ export type ValoreParte =
    *  and how strong (0..1, when it has a `level`). */
   | { active: boolean | null; intensity?: number }
   /** Signal: the index of the entry that matches. */
-  | { entry: number | null };
+  | { entry: number | null }
+  /** Value: what it writes, the unit when shown, and whether it shows. */
+  | { text: string; unit: string | null; visible: boolean };
 
 /** Gli angoli di una leva, col ripiego sulla coppia `open`/`closed` quando il
  *  manifesto non li dichiara. Gemella di `ParteLib::angoli_leva` in
@@ -398,6 +400,9 @@ export function valoriParti(
   parti: SimboloLib["parts"],
   legami: Record<string, ParteLegata> | undefined,
   valore: (tag: string) => unknown,
+  /** How a value written in the symbol reads a tag: a tag never received is
+   *  no value there ("--"), as on the panel. The other parts use `valore`. */
+  valoreTesto: (tag: string) => unknown = valore,
 ): Record<string, ValoreParte> {
   const out: Record<string, ValoreParte> = {};
   for (const p of parti) {
@@ -446,7 +451,54 @@ export function valoriParti(
       out[p.id] = intensity === undefined ? { active: on } : { active: on, intensity };
     } else if (p.kind === "signal") {
       out[p.id] = { entry: v === undefined ? null : signalEntry(p.entries ?? [], v) };
+    } else if (p.kind === "value") {
+      const shown = l?.tag ? valoreTesto(l.tag) : fixed;
+      const decimals = p.decimals ?? (typeof l?.decimals === "number" ? Math.min(6, l.decimals) : undefined);
+      const unit = p.show_unit !== false && typeof l?.unit === "string" && l.unit.trim() !== "" ? l.unit : null;
+      let visible = true;
+      if (p.show_when) {
+        const w = legami?.[p.show_when.input];
+        const n = numeroParte(w?.tag ? valoreTesto(w.tag) : w?.value);
+        visible = n !== null && fxHolds(p.show_when, n);
+      }
+      out[p.id] = { text: valueText(shown, decimals), unit, visible };
     }
   }
   return out;
+}
+
+/** The text of a value: the number with `decimals` (as written when none),
+ *  the text of a text tag, "--" with no value. Twin of `value_text` in
+ *  `symbol_behaviour.rs`. */
+export function valueText(v: unknown, decimals?: number): string {
+  if (typeof v === "number") {
+    if (!Number.isFinite(v)) return "--";
+    return decimals === undefined ? String(v) : v.toFixed(decimals);
+  }
+  if (typeof v === "boolean") return v ? "1" : "0";
+  if (typeof v === "string") return v;
+  return "--";
+}
+
+/** The bindings of the parts with the unit and the decimals of their tag,
+ *  where the binding has none (plan 2026-11-29-valore-nei-simboli): what a
+ *  value written in the symbol shows. Twin of the `symbol_parts` branch of
+ *  `applica_predefiniti_tag` in `sws-web/src/synoptic.rs`. The same object
+ *  when nothing changes. */
+export function partsWithTagDefaults(
+  legami: Record<string, ParteLegata> | undefined,
+  descrizione: (tag: string) => { unit?: string; decimals?: number } | undefined,
+): Record<string, ParteLegata> | undefined {
+  if (!legami) return legami;
+  let out: Record<string, ParteLegata> | undefined;
+  for (const [id, l] of Object.entries(legami)) {
+    const d = l?.tag ? descrizione(l.tag) : undefined;
+    if (!d) continue;
+    const unit = l.unit === undefined && d.unit !== undefined ? d.unit : undefined;
+    const decimals = l.decimals === undefined && d.decimals !== undefined ? d.decimals : undefined;
+    if (unit === undefined && decimals === undefined) continue;
+    out ??= { ...legami };
+    out[id] = { ...l, ...(unit !== undefined && { unit }), ...(decimals !== undefined && { decimals }) };
+  }
+  return out ?? legami;
 }

@@ -5643,7 +5643,8 @@
       "bubbles": "Bubbles",
       "smoke": "Smoke",
       "flame": "Flame",
-      "input": "Input"
+      "input": "Input",
+      "value": "Value"
     },
     "shape": {
       "rect": "Rectangle",
@@ -6028,6 +6029,24 @@
       "button": "AI assistant",
       "title": "Opens the assistant's chat next to the drawing: it asks what you want, draws the symbol and proposes it with «Apply»",
       "close": "Close the assistant"
+    },
+    "value": {
+      "font": "Font",
+      "fontDefault": "Sans (default)",
+      "colour": "Colour",
+      "align": "Alignment",
+      "aligns": {
+        "left": "Left",
+        "center": "Centre",
+        "right": "Right"
+      },
+      "decimals": "Decimals",
+      "decimalsFromTag": "From the tag",
+      "showUnit": "Show the unit of the tag",
+      "showWhen": "Visible only when…",
+      "whenInput": "Input",
+      "whenOp": "Comparison",
+      "note": "The value of the tag bound to this input on the page, written in the box. Unit and decimals come from the tag; the decimals set here win."
     }
   },
   "images": {
@@ -6292,7 +6311,11 @@
     "remove": "Remove",
     "confirm": "Confirm",
     "confirmed": "Confirmed: the assistant works on this one.",
-    "problems": "To fix before confirming: {{names}} (names a-z, 0-9, «-»; each once; effects and motions on parts and inputs that exist)."
+    "problems": "To fix before confirming: {{names}} (names a-z, 0-9, «-»; each once; effects and motions on parts and inputs that exist).",
+    "values": "Values written in the symbol",
+    "valueInput": "Input",
+    "valueWhen": "shown if {{input}} {{op}} {{value}}",
+    "addValue": "value"
   },
   "firewall": {
     "loading": "Reading the firewall…",

@@ -549,6 +549,23 @@ fn disegna_simbolo_def(editor: bool) -> Value {
 /// `symbol_sheet`: the schema of the sheet (`symbol_sheet.rs`).
 fn symbol_sheet_def() -> Value {
     let id = json!({ "type": "string", "description": "a-z, 0-9 e «-», da 2 a 30" });
+    // The values written in the symbol (plan 2026-11-29-valore-nei-simboli),
+    // apart: one `json!` for the whole sheet goes over the macro's limit.
+    let values = json!({ "type": "array", "description": "numeri di un ingresso number scritti nel simbolo come testo, \
+                    per esempio il consumo in W sullo schermo; SWS aggiunge la parte. Mai cifre disegnate come forme.",
+                    "items": { "type": "object", "required": ["input", "x", "y", "w", "h"], "properties": {
+                    "input": { "type": "string", "description": "un ingresso di type number" },
+                    "x": { "type": "number" }, "y": { "type": "number" }, "w": { "type": "number" },
+                    "h": { "type": "number", "description": "il riquadro in unità del simbolo; h è l'altezza delle cifre" },
+                    "font": { "type": "string", "enum": ["sans", "mono", "serif", "segmenti7", "segmenti14", "matrice"],
+                              "description": "solo se la persona chiede un font; senza, Sans" },
+                    "color": { "type": "string", "description": "#rrggbb" },
+                    "decimals": { "type": "integer", "minimum": 0, "maximum": 6, "description": "senza, quelli del tag" },
+                    "show_when": { "type": "object", "required": ["input", "op", "value"],
+                        "description": "visibile solo quando l'ingresso soddisfa il confronto, per esempio acceso eq 1",
+                        "properties": { "input": { "type": "string" },
+                            "op": { "type": "string", "enum": ["gt", "ge", "lt", "le", "eq", "ne"] },
+                            "value": { "type": "number" } } } } } });
     strumento(
         "symbol_sheet",
         "Mostra alla persona la SCHEDA del simbolo, il riassunto dell'intervista: nome, misura, stile, \
@@ -587,7 +604,8 @@ fn symbol_sheet_def() -> Value {
                     "when": { "type": "object", "properties": { "op": { "type": "string", "enum": ["gt", "ge", "lt", "le", "eq", "ne"] },
                                                                 "value": { "type": "number" } } },
                     "level": { "type": "object", "properties": { "min": { "type": "number" }, "max": { "type": "number" } } },
-                    "color": { "type": "string" } } } } } } } }),
+                    "color": { "type": "string" } } } },
+                "values": values } } } }),
     )
 }
 

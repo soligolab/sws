@@ -172,6 +172,18 @@ pub(crate) fn answer_schema() -> Value {
                                     "image": { "type": "string" } } } } }),
                 &[],
             ),
+            // A value written in the symbol (plan 2026-11-29-valore-nei-
+            // simboli): the box, and how the number looks.
+            "value" => (
+                json!({ "x": num, "y": num, "w": num, "h": num,
+                        "font": { "type": "string" }, "color": colour,
+                        "align": { "enum": ["left", "center", "right"] },
+                        "decimals": { "type": "integer", "minimum": 0, "maximum": 6 },
+                        "show_unit": { "type": "boolean" },
+                        "show_when": { "type": "object", "required": ["input", "op", "value"], "properties": {
+                            "input": id, "op": { "enum": ["gt", "ge", "lt", "le", "eq", "ne"] }, "value": num } } }),
+                &["x", "y", "w", "h"],
+            ),
             _ => (json!({}), &[]),
         };
         let geo = json!({ "type": "object", "required": required, "properties": props });

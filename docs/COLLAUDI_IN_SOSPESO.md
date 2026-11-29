@@ -60,6 +60,24 @@ A9, A10, A11 (riga dell'archivio). Restano queste, ognuna con la situazione che 
 8. [ ] **I test 7-12 del collaudo della rc.29 sul WP630**: deploy con un simbolo aggiornato senza ricaricare, benvenuto
        `{{user.name}}`, PIN e cambio password, ruolo minimo di una funzione, LDAP, libreria aziendale.
 
+## Collaudo della prossima dev (da fare) — il valore nei simboli e le anomalie della dev.12
+
+Lavoro del 29-11-2026 notte, in `main` dopo la dev.12, non ancora in un'immagine. Piano:
+[il valore nei simboli](plans/2026-11-29-valore-nei-simboli.md).
+
+1. [ ] Anomalia A della dev.12: in una chat dei simboli lunga la scheda resta intera e «Conferma» si vede.
+2. [ ] Anomalia B della dev.12: una richiesta rotta del modello non chiude il turno; la chat dice «argomenti
+       illeggibili: il modello riprova» e il modello riprova.
+3. [ ] Editor dei simboli: «Struttura ▸ Ingressi ▸ Aggiungi ▸ Valore» chiede il nome; nel riquadro si legge «--»;
+       font, colore, allineamento, decimali, unità e «Visibile solo quando…» cambiano quello che si vede; nella scheda
+       «Prova» il numero scritto compare.
+4. [ ] Template `demo-items-web` e `demo-items-lvgl`, pagina «Base e comandi»: il display scrive la pressione in rosso
+       a sette segmenti, con un decimale, solo mentre `demo.sim.running` è vero; uguale sul web e su LVGL.
+5. [ ] Assistente dei simboli, col prompt della TV e la riga dei W: la scheda ha un valore sull'ingresso del consumo
+       (con `show_when` sull'acceso), l'assistente non disegna cifre, e dopo «Applica» il valore sta sopra le foto.
+6. [ ] CasaDomotica, solo col sì del maintainer e con la copia: la parte `value` nel simbolo «Televisione», legata a
+       `plug.tv.power`, visibile con la TV accesa (pannello web e LVGL).
+
 ## Collaudo 2.28.0-dev.12 (da fare, IDE nel cloud) — le foto del simbolo nella chat dell'assistente
 
 Gateway di sws.soligo.net sulla dev.12 (`0fc748cc`). Si prova nell'editor dei simboli dell'IDE nel cloud, su un

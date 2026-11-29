@@ -16,6 +16,7 @@ import { stileEffettivo, useStileProgetto, type SovrascrittureSimbolo, type Stil
 import type { ManifestLib } from "./manifest";
 import { useHrefImmagini } from "@/canvas/ImmagineSvg";
 import { EffectSvg, FLAME_POSES, isEffect } from "./effects";
+import { cssFamiglia, FONT_PREDEFINITA } from "@/font/famiglie";
 
 export interface ValoriParti {
   /** Colore del corpo (di stato); `null` = colore del materiale. */
@@ -37,6 +38,44 @@ export interface ValoriParti {
   animate?: boolean;
   /** The blink period of a signal entry, in ms (the symbol's blink). */
   blinkMs?: number;
+}
+
+/** The gap between the number and the unit, as a part of the box height.
+ *  Twin of `VALUE_GAP` in `lvgl_render.rs`. */
+export const VALUE_GAP = 0.15;
+
+/** The size of the number for a box `h` tall: 80 % of it, so that the line
+ *  fits. Twin of `value_font_px` in `lvgl_render.rs`. */
+export function valueFontSize(h: number): number {
+  return Math.min(200, Math.max(1, h * 0.8));
+}
+
+type ValuePart = Extract<SimboloLib["parts"][number], { kind: "value" }>;
+
+/** A value part: the number in its font, the unit after it, smaller, in
+ *  Sans, in the box and aligned as the part says. Without a computed value
+ *  (a thumbnail, a part not bound) "--", shown unless it has a condition. */
+export function ValueSvg({ p, v, prefisso }: { p: ValuePart; v: ValoreParte | undefined; prefisso: string }) {
+  const t = v && "text" in v ? v : { text: "--", unit: null, visible: !p.show_when };
+  if (!t.visible) return null;
+  const size = valueFontSize(p.h);
+  const align = p.align ?? "center";
+  const x = align === "left" ? p.x : align === "right" ? p.x + p.w : p.x + p.w / 2;
+  const anchor = align === "left" ? "start" : align === "right" ? "end" : "middle";
+  const fill = p.color ?? "#ffffff";
+  return (
+    <g data-value={p.id}>
+      <clipPath id={`${prefisso}-value-${p.id}`}><rect x={p.x} y={p.y} width={p.w} height={p.h} /></clipPath>
+      <text x={x} y={p.y + p.h / 2} dominantBaseline="central" textAnchor={anchor} fill={fill}
+        fontSize={size} fontFamily={cssFamiglia(p.font ?? FONT_PREDEFINITA)} clipPath={`url(#${prefisso}-value-${p.id})`}
+        style={{ whiteSpace: "pre" }}>
+        {t.text}
+        {t.unit && (
+          <tspan dx={p.h * VALUE_GAP} fontSize={size / 2} fontFamily={cssFamiglia(FONT_PREDEFINITA)}>{t.unit}</tspan>
+        )}
+      </text>
+    </g>
+  );
 }
 
 /** The markup of a layer with another colour on its first line (the layer's
@@ -280,6 +319,9 @@ export function SimboloLibSvg({ sim, svg, manifesto, prefisso, x, y, w, h, valor
           </g>
         );
       })}
+      {/* The values written in the symbol, over every layer (plan
+          2026-11-29-valore-nei-simboli), like the panel's labels. */}
+      {sim.parts.map((p) => (p.kind === "value" ? <ValueSvg key={`value-${p.id}`} p={p} v={valori.parti?.[p.id]} prefisso={prefisso} /> : null))}
     </svg>
   );
 }
@@ -287,7 +329,7 @@ export function SimboloLibSvg({ sim, svg, manifesto, prefisso, x, y, w, h, valor
 /** Il simbolo `lib:` di un oggetto: chiede manifesto e SVG, e finché non ci
  *  sono non disegna niente. Un id che il manifesto non conosce (progetto fatto
  *  con una versione più nuova) mostra il segnaposto, come i builtin ignoti. */
-export function OggettoLib({ symbolId, objId, x, y, w, h, valori, legami, valoreTag, dataAnim, segnaposto, sovrascritture, ripiego }: {
+export function OggettoLib({ symbolId, objId, x, y, w, h, valori, legami, valoreTag, valoreTesto, dataAnim, segnaposto, sovrascritture, ripiego }: {
   symbolId: string;
   objId: string;
   x: number; y: number; w: number; h: number;
@@ -295,6 +337,8 @@ export function OggettoLib({ symbolId, objId, x, y, w, h, valori, legami, valore
   /** `symbol_parts` dell'oggetto, e come leggere un tag. */
   legami?: Record<string, ParteLegata>;
   valoreTag: (tag: string) => unknown;
+  /** How a value written in the symbol reads a tag (never received = none). */
+  valoreTesto?: (tag: string) => unknown;
   dataAnim?: boolean;
   segnaposto: React.ReactNode;
   sovrascritture?: SovrascrittureSimbolo;
@@ -314,7 +358,7 @@ export function OggettoLib({ symbolId, objId, x, y, w, h, valori, legami, valore
   if (ripiego !== undefined && (!manifesto || !sim)) return <>{ripiego}</>;
   if (manifesto && !sim) return <>{segnaposto}</>;
   if (!sim || !svg || !manifesto) return null;
-  const parti = valoriParti(sim.parts, legami, valoreTag);
+  const parti = valoriParti(sim.parts, legami, valoreTag, valoreTesto);
   return (
     <SimboloLibSvg sim={sim} svg={svg} manifesto={manifesto} prefisso={`${prefissoIstanza(objId)}-${istanza}`}
       x={x} y={y} w={w} h={h} valori={{ ...valori, parti }} dataAnim={dataAnim}

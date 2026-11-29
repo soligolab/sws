@@ -21,8 +21,10 @@ export type InputKind = "state" | "level" | "rotor" | "needle" | "lever" | "lamp
   // only so an old symbol can be read and cleaned (`stripOldEffects`).
   | "glow" | "bubbles" | "smoke" | "flame"
   // An input with no layer, that only effects follow (22-11-2026).
-  | "input";
-export const INPUT_KINDS: InputKind[] = ["state", "level", "rotor", "needle", "lever", "lamp", "slide", "vibrate", "pulse", "signal", "input"];
+  | "input"
+  // The value of a tag written in the symbol (plan 2026-11-29-valore-nei-simboli).
+  | "value";
+export const INPUT_KINDS: InputKind[] = ["state", "level", "rotor", "needle", "lever", "lamp", "slide", "vibrate", "pulse", "signal", "input", "value"];
 
 /** What «Anima…» offers, by family (the lamp is a signal now: not offered,
  *  but the symbols that have one keep it). */
@@ -576,6 +578,14 @@ export function addInput(d: DescrizioneSimbolo, kind: InputKind, id?: string): {
   }
   if (id === undefined) id = freePartId(d, kind);
   if (idProblem(id, "input", inputIds(d))) return null;
+  // A value draws itself (the engines write the text): no shape to start
+  // from, and a still layer after it, so that new shapes don't go into it.
+  if (kind === "value") {
+    const at = ops.length;
+    ops.push({ op: "parte", id, kind, geo: partDefaults(kind, { x: r2(w * 0.2), y: r2(h * 0.4), w: r2(w * 0.6), h: r2(h * 0.2) }) },
+      { op: "statico" });
+    return { d: withOps(d, ops), at };
+  }
   const geo: Record<string, unknown> =
     kind === "rotor" ? { cx, cy, symmetry: 120 }
     : partDefaults(kind, { x: r2(w * 0.3), y: r2(h * 0.2), w: r2(w * 0.4), h: r2(h * 0.6) });
@@ -642,6 +652,7 @@ export function partDefaults(kind: InputKind, b: Box, colour?: string): Record<s
     case "bubbles": return { x: r2(b.x), y: r2(b.y), w: r2(Math.max(2, b.w)), h: r2(Math.max(2, b.h)), count: 6, period_ms: 2000 };
     case "smoke": return { x: r2(b.x), y: r2(b.y), w: r2(Math.max(2, b.w)), h: r2(Math.max(2, b.h)), period_ms: 2000 };
     case "flame": return { x: r2(b.x), y: r2(b.y), w: r2(Math.max(2, b.w)), h: r2(Math.max(2, b.h)), period_ms: 800 };
+    case "value": return { x: r2(b.x), y: r2(b.y), w: r2(Math.max(2, b.w)), h: r2(Math.max(2, b.h)), color: "#ffffff" };
     case "signal": return {
       color: colour ?? "#64748b",
       entries: [{ value: 1, color: "#22c55e" }, { value: 2, color: "#ef4444", blink: true }],

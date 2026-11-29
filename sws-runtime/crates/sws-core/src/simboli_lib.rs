@@ -199,11 +199,59 @@ pub enum ParteLib {
     /// An input of the symbol with no layer of its own (22-11-2026): what the
     /// effects of its shapes follow, bound on the page like any part.
     Input { id: String },
+    /// The value of its input written in the box `x y w h`, over the whole
+    /// drawing (plan `2026-11-29-valore-nei-simboli`): the number in `font`,
+    /// the unit of the tag after it, smaller, in Sans. Decimals and unit come
+    /// from the tag bound on the page; `decimals` here wins. Shown while
+    /// `show_when` holds, always without it. See `symbol_behaviour::value_texts`.
+    Value {
+        id: String,
+        x: f64,
+        y: f64,
+        w: f64,
+        h: f64,
+        /// A font id of the IDE (`segmenti7`…); none = Sans.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        font: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        color: Option<String>,
+        #[serde(default)]
+        align: TextAlign,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        decimals: Option<u8>,
+        #[serde(default = "show_unit_default")]
+        show_unit: bool,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        show_when: Option<ShowWhen>,
+    },
     /// A kind this binary doesn't know: a manifest written by a newer runtime.
     /// The layer is drawn still, instead of the whole manifest becoming
     /// unreadable (which turned every project symbol into a placeholder).
     #[serde(other)]
     Unknown,
+}
+
+/// Where the text of a value sits in its box.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum TextAlign {
+    Left,
+    #[default]
+    Center,
+    Right,
+}
+
+/// When a value shows: `input` (a part or an input of the symbol) meets
+/// `op value`, as the condition of an effect.
+#[derive(Debug, Clone, PartialEq, Deserialize, serde::Serialize)]
+pub struct ShowWhen {
+    pub input: String,
+    #[serde(flatten)]
+    pub when: FxWhen,
+}
+
+fn show_unit_default() -> bool {
+    true
 }
 
 /// Where the content of a level comes from.
@@ -354,7 +402,8 @@ impl ParteLib {
             | ParteLib::Bubbles { id, .. }
             | ParteLib::Smoke { id, .. }
             | ParteLib::Flame { id, .. }
-            | ParteLib::Input { id } => id,
+            | ParteLib::Input { id }
+            | ParteLib::Value { id, .. } => id,
             ParteLib::Unknown => "",
         }
     }

@@ -51,7 +51,21 @@ export type ParteLib =
    *  of the base of the box while the input is true. */
   | ({ id: string; kind: "flame"; x: number; y: number; w: number; h: number; color?: string; period_ms?: number } & FxInput)
   /** An input of the symbol with no layer (22-11-2026): what effects follow. */
-  | { id: string; kind: "input" };
+  | { id: string; kind: "input" }
+  /** The value of its input written in the box, over the whole drawing (plan
+   *  2026-11-29-valore-nei-simboli): the number in `font` (an id of
+   *  `font/famiglie.ts`, Sans without), the unit of the tag after it, smaller.
+   *  `decimals` wins over the tag's. Shown while `show_when` holds. */
+  | { id: string; kind: "value"; x: number; y: number; w: number; h: number; font?: string; color?: string;
+      align?: "left" | "center" | "right"; decimals?: number; show_unit?: boolean; show_when?: ShowWhen };
+
+/** When a value shows: `input` (a part or an input) meets `op value`. Twin of
+ *  `ShowWhen` in `simboli_lib.rs`. */
+export interface ShowWhen {
+  input: string;
+  op: "gt" | "ge" | "lt" | "le" | "eq" | "ne";
+  value: number;
+}
 
 /** What an effect follows (22-11-2026, effects as properties of shapes): the
  *  input (a part's id or an `input`), when it is on (else: while true), and

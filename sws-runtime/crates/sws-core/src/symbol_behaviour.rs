@@ -225,6 +225,106 @@ pub fn valori_parti<'a>(
     out
 }
 
+// ── the values written in the symbol ─────────────────────────────────────────
+//
+// Plan `docs/plans/2026-11-29-valore-nei-simboli.md`. The twin is the `value`
+// branch of `valoriParti` in `libreria.ts`; the cases are `texts` in
+// `tests/fixtures/symbol-pieces.json`.
+
+/// What a `value` part writes, and whether it shows.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ValueText {
+    /// The number with its decimals, or the text of a text tag; "--" with no
+    /// value.
+    pub text: String,
+    /// The unit of the tag, when the part shows it.
+    pub unit: Option<String>,
+    pub visible: bool,
+}
+
+/// The input of `key` in the bindings: a tag (its value, or none yet), or the
+/// fixed `value`.
+fn input_of<'a>(
+    legami: Option<&'a serde_json::Value>,
+    key: &str,
+    valore: &impl Fn(&str) -> Option<&'a TagValue>,
+) -> (Option<&'a serde_json::Value>, Option<Scalar<'a>>) {
+    let l = legami.and_then(|m| m.get(key));
+    let tag = l
+        .and_then(|l| l.get("tag"))
+        .and_then(|t| t.as_str())
+        .filter(|t| !t.is_empty());
+    let v = match tag {
+        Some(t) => valore(t).map(Scalar::of_tag),
+        None => l.and_then(|l| l.get("value")).and_then(Scalar::of_json),
+    };
+    (l, v)
+}
+
+/// The text of a value: the number with `decimals` (as written when none),
+/// the text of a text tag, "--" with no value or with a struct or an array.
+pub fn value_text(v: Option<Scalar<'_>>, decimals: Option<u8>) -> String {
+    match v {
+        Some(Scalar::Num(n)) if n.is_finite() => match decimals {
+            Some(d) => format!("{:.*}", d as usize, n),
+            None => js_number_string(n),
+        },
+        Some(Scalar::Bool(b)) => if b { "1" } else { "0" }.to_string(),
+        Some(Scalar::Str(t)) => t.to_string(),
+        _ => "--".to_string(),
+    }
+}
+
+/// The texts of the `value` parts from the bindings of the object
+/// (`symbol_parts`: `{tag?, value?, unit?, decimals?}` per part id; `unit` and
+/// `decimals` come from the tag, put there by the server or the canvas).
+pub fn value_texts<'a>(
+    parti: &[ParteLib],
+    legami: Option<&'a serde_json::Value>,
+    valore: impl Fn(&str) -> Option<&'a TagValue>,
+) -> Vec<(String, ValueText)> {
+    let mut out = Vec::new();
+    for p in parti {
+        let ParteLib::Value {
+            id,
+            decimals,
+            show_unit,
+            show_when,
+            ..
+        } = p
+        else {
+            continue;
+        };
+        let (l, v) = input_of(legami, id, &valore);
+        let decimals = decimals.or_else(|| {
+            l.and_then(|l| l.get("decimals"))
+                .and_then(|d| d.as_u64())
+                .map(|d| d.min(6) as u8)
+        });
+        let unit = l
+            .and_then(|l| l.get("unit"))
+            .and_then(|u| u.as_str())
+            .filter(|u| *show_unit && !u.trim().is_empty())
+            .map(str::to_string);
+        let visible = match show_when {
+            None => true,
+            Some(w) => input_of(legami, &w.input, &valore)
+                .1
+                .and_then(Scalar::number)
+                .is_some_and(|n| w.when.holds(n)),
+        };
+        out.push((
+            id.clone(),
+            ValueText {
+                text: value_text(v, decimals),
+                unit,
+                visible,
+            },
+        ));
+    }
+    out
+}
+
 // ── the timed ones ───────────────────────────────────────────────────────────
 //
 // Every timed effect reads the shared clock (`ms`), so pieces that move at the
@@ -328,6 +428,12 @@ mod tests {
         values: Vec<ValuesCase>,
         signal: Vec<SignalCase>,
         time: Time,
+        texts: Texts,
+    }
+    #[derive(Deserialize)]
+    struct Texts {
+        parts: Vec<ParteLib>,
+        cases: Vec<ValuesCase>,
     }
     #[derive(Deserialize)]
     struct ValuesCase {
@@ -407,6 +513,26 @@ mod tests {
                 // `null` = left out: the part follows the symbol.
                 let have = have.unwrap_or(Value::Null);
                 assert_eq!(floats(&have), floats(want), "{} — {id}", c.name);
+            }
+        }
+    }
+
+    #[test]
+    fn the_value_texts_of_the_shared_cases() {
+        let t = fixture().texts;
+        for c in &t.cases {
+            let tags: Vec<(String, TagValue)> =
+                c.tags.iter().map(|(k, v)| (k.clone(), tag_of(v))).collect();
+            let got = value_texts(&t.parts, Some(&c.bindings), |n| {
+                tags.iter().find(|(k, _)| k == n).map(|(_, v)| v)
+            });
+            for (id, want) in &c.expected {
+                let have = got
+                    .iter()
+                    .find(|(k, _)| k == id)
+                    .map(|(_, v)| serde_json::json!({ "text": v.text, "unit": v.unit, "visible": v.visible }))
+                    .unwrap_or(Value::Null);
+                assert_eq!(&have, want, "{} — {id}", c.name);
             }
         }
     }

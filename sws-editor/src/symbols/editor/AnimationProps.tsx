@@ -6,8 +6,9 @@
 
 import { useTranslation } from "react-i18next";
 import type { DescrizioneSimbolo } from "@/types";
-import type { SignalEntry } from "@/symbols/lib/manifest";
-import { setPartParam, ANIMATE_FAMILIES, type InputKind, type Op } from "./model";
+import type { ShowWhen, SignalEntry } from "@/symbols/lib/manifest";
+import { FAMIGLIE, FONT_PREDEFINITA } from "@/font/famiglie";
+import { inputIds, setPartParam, ANIMATE_FAMILIES, type InputKind, type Op } from "./model";
 import { C, Field, Num, button, input, note } from "./ui";
 import { pickPhoto } from "./photoPicker";
 
@@ -24,6 +25,7 @@ const NUMBERS: Record<string, string[]> = {
   bubbles: ["x", "y", "w", "h", "count", "period_ms"],
   smoke: ["x", "y", "w", "h", "period_ms"],
   flame: ["x", "y", "w", "h", "period_ms"],
+  value: ["x", "y", "w", "h"],
 };
 
 /** What the engines use when a number is left out (`sws-core/src/simboli_lib.rs`). */
@@ -99,9 +101,75 @@ export function AnimationProps({ d, op, commit }: {
         </>
       )}
       {kind === "slide" && <p style={{ margin: 0, color: C.subtle, fontSize: 11 }}>{t("symbolEditor.anim.slideNote")}</p>}
+      {kind === "value" && <ValueProps d={d} id={String(p.id)} g={g} set={set} />}
     </>
   );
 }
+
+/** A value written in the symbol (plan 2026-11-29-valore-nei-simboli): the
+ *  font, the colour, the alignment, the decimals (empty = the tag's), the
+ *  unit, and when it shows. */
+function ValueProps({ d, id, g, set }: {
+  d: DescrizioneSimbolo; id: string; g: Record<string, unknown>; set: (k: string, v: unknown) => void;
+}) {
+  const { t } = useTranslation();
+  const when = g.show_when as ShowWhen | undefined;
+  const others = inputIds(d);
+  return (
+    <>
+      <Field label={t("symbolEditor.value.font")}>
+        <select style={input} value={typeof g.font === "string" ? g.font : ""} data-testid="symbol-value-font"
+          onChange={(e) => set("font", e.target.value || undefined)}>
+          <option value="">{t("symbolEditor.value.fontDefault")}</option>
+          {FAMIGLIE.filter((f) => f.id !== FONT_PREDEFINITA).map((f) => <option key={f.id} value={f.id}>{f.css}</option>)}
+        </select>
+      </Field>
+      <Field label={t("symbolEditor.value.colour")}>
+        <input type="color" style={{ ...input, padding: 0, height: 22 }} data-testid="symbol-value-colour"
+          value={typeof g.color === "string" ? g.color : "#ffffff"} onChange={(e) => set("color", e.target.value)} />
+      </Field>
+      <Field label={t("symbolEditor.value.align")}>
+        <select style={input} value={typeof g.align === "string" ? g.align : "center"} data-testid="symbol-value-align"
+          onChange={(e) => set("align", e.target.value)}>
+          {(["left", "center", "right"] as const).map((a) => <option key={a} value={a}>{t(`symbolEditor.value.aligns.${a}`)}</option>)}
+        </select>
+      </Field>
+      <Field label={t("symbolEditor.value.decimals")}>
+        <select style={input} value={typeof g.decimals === "number" ? String(g.decimals) : ""} data-testid="symbol-value-decimals"
+          onChange={(e) => set("decimals", e.target.value === "" ? undefined : Number(e.target.value))}>
+          <option value="">{t("symbolEditor.value.decimalsFromTag")}</option>
+          {[0, 1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n}</option>)}
+        </select>
+      </Field>
+      <label style={{ display: "flex", gap: 6, alignItems: "center", color: C.muted }}>
+        <input type="checkbox" checked={g.show_unit !== false} data-testid="symbol-value-unit"
+          onChange={(e) => set("show_unit", e.target.checked ? undefined : false)} />
+        {t("symbolEditor.value.showUnit")}
+      </label>
+      <label style={{ display: "flex", gap: 6, alignItems: "center", color: C.muted }}>
+        <input type="checkbox" checked={!!when} data-testid="symbol-value-when"
+          onChange={(e) => set("show_when", e.target.checked ? { input: others.find((o) => o !== id) ?? id, op: "eq", value: 1 } : undefined)} />
+        {t("symbolEditor.value.showWhen")}
+      </label>
+      {when && (
+        <div style={{ display: "flex", gap: 4 }}>
+          <select style={input} value={when.input} aria-label={t("symbolEditor.value.whenInput")} data-testid="symbol-value-when-input"
+            onChange={(e) => set("show_when", { ...when, input: e.target.value })}>
+            {others.map((o) => <option key={o} value={o}>{o}</option>)}
+          </select>
+          <select style={{ ...input, width: 56 }} value={when.op} aria-label={t("symbolEditor.value.whenOp")}
+            onChange={(e) => set("show_when", { ...when, op: e.target.value as ShowWhen["op"] })}>
+            {(["gt", "ge", "lt", "le", "eq", "ne"] as const).map((o) => <option key={o} value={o}>{OP_SIGN[o]}</option>)}
+          </select>
+          <Num value={when.value} step={1} onChange={(n) => set("show_when", { ...when, value: n })} />
+        </div>
+      )}
+      <p style={{ margin: 0, color: C.subtle, fontSize: 11 }}>{t("symbolEditor.value.note")}</p>
+    </>
+  );
+}
+
+const OP_SIGN: Record<ShowWhen["op"], string> = { gt: ">", ge: "≥", lt: "<", le: "≤", eq: "=", ne: "≠" };
 
 /** The entries of a signal, like the states of a symbol: a value or a range,
  *  a colour, blink, hidden. At most 8, as the compiler wants. */

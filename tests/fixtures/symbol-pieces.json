@@ -907,5 +907,179 @@
         0
       ]
     ]
+  },
+  "texts": {
+    "_comment": "The value parts (plan 2026-11-29-valore-nei-simboli): what they write and whether they show. Rust: value_texts in symbol_behaviour.rs; web: the value branch of valoriParti in libreria.ts.",
+    "parts": [
+      {
+        "id": "power",
+        "kind": "value",
+        "x": 10,
+        "y": 20,
+        "w": 60,
+        "h": 20,
+        "font": "segmenti7",
+        "color": "#ef4444",
+        "show_when": {
+          "input": "on",
+          "op": "eq",
+          "value": 1
+        }
+      },
+      {
+        "id": "temp",
+        "kind": "value",
+        "x": 10,
+        "y": 50,
+        "w": 60,
+        "h": 20,
+        "decimals": 1
+      },
+      {
+        "id": "label",
+        "kind": "value",
+        "x": 10,
+        "y": 80,
+        "w": 60,
+        "h": 20,
+        "show_unit": false,
+        "show_when": {
+          "input": "label",
+          "op": "gt",
+          "value": 5
+        }
+      },
+      {
+        "id": "on",
+        "kind": "lamp"
+      }
+    ],
+    "cases": [
+      {
+        "name": "nothing bound: -- and shown, unless a condition cannot be checked",
+        "bindings": {},
+        "tags": {},
+        "expected": {
+          "power": {
+            "text": "--",
+            "unit": null,
+            "visible": false
+          },
+          "temp": {
+            "text": "--",
+            "unit": null,
+            "visible": true
+          },
+          "label": {
+            "text": "--",
+            "unit": null,
+            "visible": false
+          }
+        }
+      },
+      {
+        "name": "decimals and unit from the tag; the part's decimals win; the condition on another input",
+        "bindings": {
+          "power": {
+            "tag": "tv.power",
+            "unit": "W",
+            "decimals": 0
+          },
+          "temp": {
+            "tag": "room.t",
+            "unit": "°C",
+            "decimals": 3
+          },
+          "on": {
+            "tag": "tv.on"
+          }
+        },
+        "tags": {
+          "tv.power": 251.6,
+          "room.t": 21.04,
+          "tv.on": true
+        },
+        "expected": {
+          "power": {
+            "text": "252",
+            "unit": "W",
+            "visible": true
+          },
+          "temp": {
+            "text": "21.0",
+            "unit": "°C",
+            "visible": true
+          }
+        }
+      },
+      {
+        "name": "the condition false hides it; no decimals anywhere: the number as written",
+        "bindings": {
+          "power": {
+            "tag": "tv.power",
+            "unit": "W"
+          },
+          "on": {
+            "tag": "tv.on"
+          }
+        },
+        "tags": {
+          "tv.power": 0.25,
+          "tv.on": false
+        },
+        "expected": {
+          "power": {
+            "text": "0.25",
+            "unit": "W",
+            "visible": false
+          }
+        }
+      },
+      {
+        "name": "a fixed value, a text tag, a unit not shown, the condition on its own input",
+        "bindings": {
+          "temp": {
+            "value": 7
+          },
+          "label": {
+            "tag": "name",
+            "unit": "x"
+          }
+        },
+        "tags": {
+          "name": "ciao"
+        },
+        "expected": {
+          "temp": {
+            "text": "7.0",
+            "unit": null,
+            "visible": true
+          },
+          "label": {
+            "text": "ciao",
+            "unit": null,
+            "visible": false
+          }
+        }
+      },
+      {
+        "name": "a number on its own input over the threshold; an integer tag",
+        "bindings": {
+          "label": {
+            "tag": "n"
+          }
+        },
+        "tags": {
+          "n": 12
+        },
+        "expected": {
+          "label": {
+            "text": "12",
+            "unit": null,
+            "visible": true
+          }
+        }
+      }
+    ]
   }
 }

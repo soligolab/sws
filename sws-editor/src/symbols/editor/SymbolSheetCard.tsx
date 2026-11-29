@@ -8,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import type React from "react";
 import type { SymbolSheet } from "@/types/ai";
 import { CampoNumero } from "@/components/CampoNumero";
+import { FAMIGLIE, FONT_PREDEFINITA } from "@/font/famiglie";
 
 const MOTIONS = ["rotor", "slide", "level", "needle", "lever", "lamp", "vibrate", "pulse", "signal"] as const;
 const SIDES = ["left", "right", "top", "bottom"] as const;
@@ -29,6 +30,10 @@ export function sheetProblems(s: SymbolSheet): string[] {
     if (!inputs.has(f.input)) out.push(f.input || "—");
   }
   for (const p of s.parts) if (p.motion && (!p.input || !inputs.has(p.input))) out.push(p.id);
+  for (const v of s.values ?? []) {
+    if (!inputs.has(v.input)) out.push(v.input || "—");
+    if (v.show_when && !inputs.has(v.show_when.input)) out.push(v.show_when.input || "—");
+  }
   return [...new Set(out)];
 }
 
@@ -66,6 +71,9 @@ export function SymbolSheetCard({ sheet, confirmed, disabled, onChange, onConfir
     set({ [k]: sheet[k].filter((_, j) => j !== i) } as Partial<SymbolSheet>);
   const num = (v: string) => (v.trim() === "" ? undefined : Number(v));
   const inputIds = sheet.inputs.map((i) => i.id);
+  const numberInputs = sheet.inputs.filter((i) => i.type === "number").map((i) => i.id);
+  const setValueAt = (i: number, patch: Partial<NonNullable<SymbolSheet["values"]>[number]>) =>
+    set({ values: (sheet.values ?? []).map((x, j) => (j === i ? { ...x, ...patch } : x)) });
   const partIds = sheet.parts.map((p) => p.id);
   const problems = sheetProblems(sheet);
   const del = (k: "inputs" | "parts" | "ports" | "effects", i: number) =>
@@ -183,6 +191,32 @@ export function SymbolSheetCard({ sheet, confirmed, disabled, onChange, onConfir
         {!ro && <button type="button" style={btn}
           onClick={() => set({ effects: [...sheet.effects, { kind: "flame", part: partIds[0] ?? "", input: inputIds[0] ?? "" }] })}>
           + {t("symbolSheet.addEffect")}</button>}
+
+        {/* The values written in the symbol (plan 2026-11-29-valore-nei-simboli):
+            the input and the font here; the box and the rest in the editor. */}
+        <div style={heading}>{t("symbolSheet.values")}</div>
+        {(sheet.values ?? []).map((x, i) => (
+          <div key={i} style={row} data-testid={`sheet-value-${i}`}>
+            <select style={field} value={x.input} aria-label={t("symbolSheet.valueInput")}
+              onChange={(e) => setValueAt(i, { input: e.target.value })}>
+              <option value="">—</option>
+              {numberInputs.map((id) => <option key={id} value={id}>{id}</option>)}
+            </select>
+            <select style={field} value={x.font ?? ""} aria-label={t("symbolEditor.value.font")}
+              onChange={(e) => setValueAt(i, { font: e.target.value || undefined })}>
+              <option value="">{t("symbolEditor.value.fontDefault")}</option>
+              {FAMIGLIE.filter((f) => f.id !== FONT_PREDEFINITA).map((f) => <option key={f.id} value={f.id}>{f.css}</option>)}
+            </select>
+            {x.show_when && <span>{t("symbolSheet.valueWhen", { input: x.show_when.input, op: x.show_when.op, value: x.show_when.value })}</span>}
+            {!ro && <button type="button" style={btn} title={t("symbolSheet.remove")}
+              onClick={() => set({ values: (sheet.values ?? []).filter((_, j) => j !== i) })}>✕</button>}
+          </div>
+        ))}
+        {!ro && numberInputs.length > 0 && <button type="button" style={btn} data-testid="sheet-add-value"
+          onClick={() => set({ values: [...(sheet.values ?? []), {
+            input: numberInputs[0], x: Math.round(sheet.size.w * 0.25), y: Math.round(sheet.size.h * 0.4),
+            w: Math.round(sheet.size.w * 0.5), h: Math.round(sheet.size.h * 0.2) }] })}>
+          + {t("symbolSheet.addValue")}</button>}
 
         {sheet.style !== "vector" && (
           <>

@@ -2686,6 +2686,11 @@ export interface ParteLegata {
   value?: boolean | number | string;
   min?: number;
   max?: number;
+  /** Of the tag, for a value written in the symbol (plan 2026-11-29-valore-
+   *  nei-simboli): put here by the canvas (`partsWithTagDefaults`) and, for
+   *  LVGL, by the server (`applica_predefiniti_tag`). */
+  unit?: string;
+  decimals?: number;
 }
 
 export interface TextListEntry {

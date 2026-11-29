@@ -1,6 +1,6 @@
 # Il valore nei simboli — una parte che scrive il valore di un tag (29-11-2026)
 
-**Stato: pronto.** Richiesta del maintainer, 29-11-2026, durante il collaudo della dev.12: «alla prossima attività di
+**Stato: fatto, da collaudare** (29-11-2026 notte, squash in `main`; la dev la decide il maintainer). Cosa è andato diverso dal piano è in «Com'è andata», in fondo. Prima: Richiesta del maintainer, 29-11-2026, durante il collaudo della dev.12: «alla prossima attività di
 coding implementa anche la scrittura di valori nei simboli per il caso di questo simbolo», poi «prepariamo ora il
 plan». Si fa dopo la chiusura del collaudo della dev.12 (e del suo eventuale ramo `fix/collaudo-dev12`), in un ramo
 `feat/symbol-value-part` da `main`, e esce in una dev sua.
@@ -95,3 +95,21 @@ stato acceso. Si fa solo col suo sì, con la copia di sicurezza.
   2. l'assistente, col prompt della TV, mette una parte `value` sullo schermo e non disegna cifre;
   3. sul pannello (web e LVGL): il valore cambia col tag, ha i decimali scelti e la «W» piccola, e sparisce a TV
      spenta.
+
+## Com'è andata (29-11-2026, notte)
+
+Fatto tutto il lavoro dei punti 1–8, in un ramo `feat/symbol-value-part` squashato in `main`. Le differenze dal
+piano:
+
+1. **La scheda ha `values`** (punto 6.3): un ingresso `number` e il suo riquadro in unità del simbolo, con font,
+   colore, decimali e `show_when`. SWS mette la parte da sé in `symbol_sheet::complete`, come ingressi ed effetti:
+   il modello non scrive la parte. Nella scheda della chat la persona sceglie ingresso e font; il resto
+   nell'editor.
+2. **Il riquadro si sposta solo coi numeri** (x, y, w, h nel pannello), non trascinandolo sulla tela: nessuna
+   forma lo porta. Se al collaudo serve il trascinamento, è un punto del ramo delle anomalie.
+3. **Un ingresso sì/no scritto** dà «1» o «0»; un tag stringa, il suo testo.
+4. **I decimali** si arrotondano con `format!("{:.N}")` in Rust e `toFixed(N)` sul web: possono dare due cifre diverse
+   solo su un valore esattamente a metà fra due (per esempio 0,125 con 2 decimali). I casi comuni li evitano.
+5. **Un tag mai ricevuto** è «--» su tutti e due i motori, per i soli valori: le altre parti restano come prima.
+6. **In LVGL** il numero e l'unità stanno in una riga flex, allineati in basso: sul web condividono la linea di base.
+   La differenza è di uno o due pixel.

@@ -867,6 +867,12 @@ come…» ne fa un simbolo nuovo.
   Sulle forme di un pezzo la stessa scheda mostra il tipo, i parametri e «Togli animazione». I parametri si cambiano
   anche in «Struttura ▸ Ingressi». Salvando, un pezzo rinominato o tolto che gli oggetti in pagina collegano chiede
   conferma; gli oggetti della pagina seguono la rinomina.
+- **Valore** («Struttura ▸ Ingressi ▸ Aggiungi ▸ Valore»): il simbolo scrive il valore del tag legato all'ingresso,
+  in un riquadro sopra tutto il disegno. Il numero ha il font scelto (Sans se vuoto; per esempio «SWS Segmenti 7»),
+  il colore e l'allineamento del riquadro; l'unità del tag sta dopo, più piccola, in Sans. Unità e decimali vengono
+  dal tag; i decimali scelti nel simbolo hanno la precedenza. «Visibile solo quando…» lo mostra solo se un ingresso
+  soddisfa un confronto (per una TV: il consumo solo con `accesa = 1`). Senza valore si legge «--». Nell'editor il
+  riquadro si vede sempre; nella scheda «Prova» si sceglie il numero.
 - **In pagina** ogni pezzo si collega in «Collegamenti ▸ Parti» a un **tag** o a un **valore fisso** (sì/no, numero,
   testo). Una girante o un livello compaiono lì solo se il simbolo ne ha più di uno: con uno solo valgono «Rotazione» e
   «Livello» del simbolo. Gli effetti a tempo (rotazione, vibrazione, pulsazione, lampeggio) nell'editor si vedono con

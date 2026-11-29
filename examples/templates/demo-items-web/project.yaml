@@ -854,3 +854,70 @@ page_layout:
   # e la data con l'ora, nel piede un bottone per pagina. Il contenuto sta fra
   # le due fasce, da y 56 a 740. La finestra della pompa non ne ha.
   cornice_predefinita: cornice
+simboli:
+# The value written in a symbol (plan docs/plans/2026-11-29-valore-nei-simboli.md):
+# a display that writes the pressure in red seven segments, only while the
+# simulation runs. The same in the two twins.
+- slug: demo-value-display
+  w: 120
+  h: 60
+  tipo: project
+  body: steel-dark
+  it: Display del valore
+  en: Value display
+  ops:
+  - op: corpo
+  - op: forma
+    tag: rect
+    geo:
+    - - x
+      - 2.0
+    - - y
+      - 2.0
+    - - width
+      - 116.0
+    - - height
+      - 56.0
+    - - rx
+      - 6.0
+    mat: null
+    velo: paint-h
+    extra: []
+  - op: statico
+  - op: forma
+    tag: rect
+    geo:
+    - - x
+      - 10.0
+    - - y
+      - 10.0
+    - - width
+      - 100.0
+    - - height
+      - 40.0
+    - - rx
+      - 3.0
+    mat: null
+    velo: null
+    extra:
+    - - fill
+      - '#0b0f14'
+  - op: ingresso
+    id: running
+  - op: parte
+    id: value
+    kind: value
+    geo:
+      x: 14.0
+      y: 16.0
+      w: 92.0
+      h: 28.0
+      font: segmenti7
+      color: '#ef4444'
+      align: right
+      decimals: 1
+      show_when:
+        input: running
+        op: eq
+        value: 1.0
+  - op: statico

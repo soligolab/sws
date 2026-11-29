@@ -12,6 +12,25 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
+## ▶ Riprendere da qui — in `main` le anomalie della dev.12 e il valore nei simboli, senza dev (2026-11-29 notte, `ufficio`)
+
+Il maintainer, prima di dormire: «sistema il problema trovato e implementa il plan del valore nei simboli». Fatto in
+due rami, squashati in `main` uno dopo l'altro. **Niente push, niente build, niente gateway**: sono da chiedere.
+
+- **`fix/collaudo-dev12`** (`297028f5`): la scheda del simbolo non si schiaccia più nella chat lunga (`flexShrink: 0`);
+  gli argomenti illeggibili di uno strumento tornano al modello come errore, e il modello riprova, invece di chiudere
+  il turno con 84 KB in rosso.
+- **`feat/symbol-value-part`**: [il valore nei simboli](docs/plans/2026-11-29-valore-nei-simboli.md), tutto il
+  piano. Parte `value` nel formato, testo comune ai due motori con casi condivisi, web e LVGL, editor dei simboli,
+  `values` nella scheda dell'assistente, esempio nei gemelli `demo-items`. Le differenze dal piano sono nel piano,
+  «Com'è andata».
+- **Il collaudo della dev.12 è a metà**: il maintainer ha fatto il simbolo della TV, ma gli esiti delle voci 2–6 non
+  li ha ancora detti (sezione dev.12 di `docs/COLLAUDI_IN_SOSPESO.md`).
+- **Prossimo passo**: chiedere al maintainer «dev.13, push e gateway?»; poi il collaudo con la sezione «Collaudo della
+  prossima dev» in testa a `docs/COLLAUDI_IN_SOSPESO.md`, e gli esiti delle voci 2–6 della dev.12.
+- **CasaDomotica**: da proporre la parte `value` nel simbolo «Televisione» (voce 6), solo col sì e con la copia.
+- In `main` non pushati: `82931d7b` (il piano), `297028f5` (le anomalie) e lo squash del valore.
+
 ## ▶ Riprendere da qui — 2.28.0-dev.12 costruita, gateway sulla dev.12; da collaudare nel cloud (2026-11-29, `ufficio`)
 
 - **`2.28.0-dev.12`** (`0fc748cc`, pushata col tag, build 18 min 43 s, gateway su `0fc748cc-amd64`). Dentro `6696cc83`:

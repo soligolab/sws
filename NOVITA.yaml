@@ -132,6 +132,9 @@ versioni:
         en: "The KPI can show under the value the mean of its window, weighted on time: box «Show the mean of the window»."
       - it: "Sul pannello la variazione percentuale della KPI non sparisce più quando il valore resta fermo."
         en: "On the panel the percent change of the KPI no longer goes away when the value stays the same."
+      # Il valore nei simboli (piano docs/plans/2026-11-29-valore-nei-simboli.md).
+      - it: "Un simbolo può scrivere il valore di un tag, per esempio il consumo in W sullo schermo di una TV: font a scelta, unità e decimali dal tag, visibile solo quando serve."
+        en: "A symbol can write the value of a tag, for example the power in W on the screen of a TV: font of your choice, unit and decimals from the tag, shown only when needed."
       # Il collaudo della dev.12 (ramo fix/collaudo-dev12).
       - it: "Nella chat dei simboli la scheda resta intera anche in una conversazione lunga, e «Conferma» si vede."
         en: "In the symbol chat the sheet stays whole also in a long conversation, and «Confirm» shows."

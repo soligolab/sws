@@ -13,6 +13,30 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Aggiunto — il valore nei simboli (29-11-2026, ramo `feat/symbol-value-part`)
+
+Il piano `docs/plans/2026-11-29-valore-nei-simboli.md`, nato dal simbolo «Televisione» di CasaDomotica nel collaudo
+della dev.12: il consumo in W scritto sullo schermo della TV.
+
+- **Una parte nuova, `value`** (`sws-core`: `TIPI_PARTE`, `ParteLib::Value`, `TextAlign`, `ShowWhen`): scrive il
+  valore del suo ingresso nel riquadro `x y w h`, sopra tutto il disegno. Font (`font/famiglie.ts`, Sans senza),
+  colore, allineamento, decimali, «Mostra l'unità», `show_when` (un ingresso, un confronto, un numero). Il validatore
+  controlla riquadro, allineamento, decimali (0–6), font e ingresso della condizione.
+- **Un testo solo per i due motori** (`symbol_behaviour::value_texts` e `valoriParti`): il numero con i decimali
+  della parte o del tag, il testo di un tag stringa, «--» senza valore o con un tag mai ricevuto; i casi comuni in
+  `tests/fixtures/symbol-pieces.json` (`texts`).
+- **Unità e decimali dal tag**: il server li mette nei legami delle parti per LVGL (`applica_predefiniti_tag`), il
+  canvas fa lo stesso sul web (`partsWithTagDefaults`).
+- **Web** (`SimboloLib.tsx`, `ValueSvg`): un `<text>` nel riquadro, l'unità in un `<tspan>` alla metà. **LVGL**
+  (`lvgl_render.rs`, `TestoLib`): una riga flex sopra gli strati, il numero col font della parte e l'unità in Sans.
+- **Editor dei simboli**: «Valore» fra gli ingressi (chiede prima il nome, nessuna forma, uno strato fermo dopo), il
+  pannello con font, colore, allineamento, decimali, unità e «Visibile solo quando…», il numero nella scheda «Prova».
+- **Assistente dei simboli**: `values` nella scheda (un ingresso `number` e il suo riquadro), che SWS trasforma nella
+  parte da sé (`symbol_sheet::complete`); lo schema di `disegna_simbolo` e il prompt dicono di non disegnare mai cifre
+  come forme, e di mettere il font solo se la persona lo chiede.
+- **L'esempio** nei gemelli `demo-items-web`/`-lvgl`, pagina «Base e comandi»: un display che scrive la pressione in
+  rosso a sette segmenti, solo in marcia. Un test nuovo compila i simboli di progetto di tutti i template.
+
 ### Corretto — il collaudo della 2.28.0-dev.12 (29-11-2026, ramo `fix/collaudo-dev12`)
 
 Le anomalie in `docs/COLLAUDI_IN_SOSPESO.md`, sezione della dev.12.

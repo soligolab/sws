@@ -3632,6 +3632,34 @@ mod template_tests {
             rotti.join("\n  ")
         );
     }
+
+    /// The project symbols of the templates pass the rules of the compiler
+    /// (29-11-2026, the value display of the demo twins): loading a project
+    /// does not compile its symbols, and a symbol that the rules refuse shows
+    /// as a placeholder on the page.
+    #[test]
+    fn the_symbols_of_the_templates_compile() {
+        let dir =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../examples/templates");
+        let mut rotti = Vec::new();
+        let mut values = 0;
+        for e in std::fs::read_dir(&dir).expect("examples/templates deve esistere") {
+            let p = e.expect("voce leggibile").path();
+            let Ok(prj) = Project::load(&p) else { continue };
+            for s in &prj.simboli {
+                values += s
+                    .ops
+                    .iter()
+                    .filter(|o| matches!(o, crate::simboli_prj::Op::Parte { kind, .. } if kind == "value"))
+                    .count();
+                if let Err(err) = crate::simboli_prj::compila_e_controlla(s) {
+                    rotti.push(format!("{}/{}: {}", p.display(), s.slug, err.join("; ")));
+                }
+            }
+        }
+        assert!(rotti.is_empty(), "{}", rotti.join("\n"));
+        assert_eq!(values, 2, "the value display of the two demo twins");
+    }
 }
 
 /// Il risolutore dei token, sulla **stessa tabella di casi** che leggono il

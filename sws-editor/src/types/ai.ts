@@ -44,6 +44,9 @@ export interface SymbolSheet {
   ports: { id: string; side: "left" | "right" | "top" | "bottom" }[];
   effects: { kind: "flame" | "smoke" | "glow" | "bubbles"; part: string; input: string;
     when?: { op: string; value: number }; level?: { min: number; max: number }; color?: string }[];
+  /** Number inputs written in the symbol (plan 2026-11-29-valore-nei-simboli). */
+  values?: { input: string; x: number; y: number; w: number; h: number; font?: string; color?: string; decimals?: number;
+    show_when?: { input: string; op: "gt" | "ge" | "lt" | "le" | "eq" | "ne"; value: number } }[];
 }
 
 /** A photo attached to a question: JPEG reduced to 1024 px, base64. */

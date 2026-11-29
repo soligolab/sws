@@ -67,6 +67,11 @@ compare, un lampeggio.\n\
 un ingresso: no, acceso/spento, per stati, a gradini (da 3 a 5, ciascuno col suo intervallo).\n\
 4. Le parti coi loro nomi (diventano i nomi dei gruppi e delle parti mobili) e le bocche dei \
 tubi, con il nome e il lato.\n\
+4b. I valori da scrivere nel simbolo (un consumo in W, una temperatura): un ingresso \
+`number` e il suo riquadro in `values` della scheda. SWS scrive il numero come testo, con \
+l'unità e i decimali del tag: non disegnare MAI cifre come forme. Il font (per esempio \
+`segmenti7`) mettilo solo se la persona lo chiede; si cambia poi a mano. Se il valore si vede \
+solo in uno stato (TV accesa), `show_when` su quell'ingresso.\n\
 5. Effetti e movimenti: proponi gli abbinamenti, per esempio la fiamma su `fiamma` quando \
 `acceso`, con l'intensità da `potenza`; il fumo dal `camino`; il bagliore sul `corpo` con \
 `allarme`. Sul pannello LVGL l'intensità ha al più tre livelli: dillo.\n\

@@ -1152,11 +1152,18 @@ function SymbolEditor({ target }: { target: SymbolEditorTarget }) {
       else if (p.kind === "vibrate" || p.kind === "pulse") partValues[p.id] = { active: !!v };
       else if (p.kind === "signal") partValues[p.id] = { entry: typeof v === "number" && v >= 0 ? v : null };
     }
-    // The effects follow their input's test value (22-11-2026), as on a page.
+    // The effects and the values follow their input's test value (22-11-2026;
+    // the values: plan 2026-11-29-valore-nei-simboli), as on a page.
     if (compiled.voce) {
-      const fx = compiled.voce.parts.filter((p) => p.kind === "glow" || p.kind === "bubbles" || p.kind === "smoke" || p.kind === "flame");
+      const fx = compiled.voce.parts.filter((p) => p.kind === "glow" || p.kind === "bubbles" || p.kind === "smoke" || p.kind === "flame" || p.kind === "value");
       const legami = Object.fromEntries(Object.entries(preview.parts).map(([k, v]) => [k, { value: v }]));
       Object.assign(partValues, valoriParti(fx, legami, () => undefined));
+    }
+  } else {
+    // While drawing, a value shows what a page shows with no value yet, its
+    // condition aside: hidden, it could not be seen nor moved.
+    for (const p of compiled.voce?.parts ?? []) {
+      if (p.kind === "value") partValues[p.id] = { text: "--", unit: null, visible: true };
     }
   }
 
@@ -1993,7 +2000,7 @@ function TryProps({ d, parts, hasState, preview, setPreview }: {
               {t("symbolEditor.try.moves")}
             </label>
           )}
-          {p.kind === "input" && (
+          {(p.kind === "input" || p.kind === "value") && (
             <Num value={typeof preview.parts[p.id] === "number" ? (preview.parts[p.id] as number) : 0} step={1}
               onChange={(v) => part(p.id, v)} />
           )}

@@ -201,7 +201,54 @@ pub const TIPI_PARTE: &[&str] = &[
     "level", "rotor", "needle", "lever", "lamp",
     // The animated pieces (plan 2026-11-19-animazioni-dei-simboli).
     "slide", "vibrate", "pulse", "signal",
+    // The value of a tag written in the symbol (plan 2026-11-29-valore-nei-simboli).
+    "value",
 ];
+
+/// What is wrong in the geometry of a `value` part: the box, the alignment,
+/// the decimals, the font and the input of `show_when` (a part or an input of
+/// the symbol). Empty = good.
+fn value_problems(geo: &serde_json::Map<String, Value>, ids: &[&str]) -> Vec<String> {
+    let mut out = Vec::new();
+    let n = |k: &str| geo.get(k).and_then(Value::as_f64);
+    match (n("x"), n("y"), n("w"), n("h")) {
+        (Some(_), Some(_), Some(w), Some(h)) if w > 0.0 && h > 0.0 => {}
+        _ => out.push("it wants x, y and a positive w and h".to_string()),
+    }
+    if let Some(a) = geo.get("align") {
+        if !matches!(a.as_str(), Some("left" | "center" | "right")) {
+            out.push(format!("align {a} is not left, center or right"));
+        }
+    }
+    if let Some(d) = geo.get("decimals") {
+        if d.as_u64().is_none_or(|d| d > 6) {
+            out.push(format!("decimals {d} is not a number from 0 to 6"));
+        }
+    }
+    if let Some(f) = geo.get("font") {
+        if !f.as_str().is_some_and(|f| nome_ammesso(f, 1, 40)) {
+            out.push(format!("font {f} is not a font id (a-z, 0-9, «-»)"));
+        }
+    }
+    if let Some(w) = geo.get("show_when") {
+        let input = w.get("input").and_then(Value::as_str);
+        match input {
+            Some(i) if ids.contains(&i) => {}
+            Some(i) => out.push(format!(
+                "show_when follows the input «{i}», that the symbol has not"
+            )),
+            None => out.push("show_when wants an input".to_string()),
+        }
+        if !matches!(
+            w.get("op").and_then(Value::as_str),
+            Some("gt" | "ge" | "lt" | "le" | "eq" | "ne")
+        ) || w.get("value").and_then(Value::as_f64).is_none()
+        {
+            out.push("show_when wants op (gt, ge, lt, le, eq, ne) and a number value".to_string());
+        }
+    }
+    out
+}
 
 /// Le forme ammesse. Sono le sole che la libreria usa, e le sole che LVGL
 /// disegna senza sorprese.
@@ -1165,8 +1212,26 @@ impl<'a> Costruzione<'a> {
                     attributi,
                     corpo: vec![],
                 });
-                // A moving effect draws itself (`symbol_fx`): its layer
-                // holds an invisible box, so it exists and can be picked.
+                // A moving effect draws itself (`symbol_fx`), and so does a
+                // value (the engines write the text over the drawing): the
+                // layer holds an invisible box, so it exists and can be picked.
+                if kind == "value" {
+                    if let Some(c) = geo.get("color").and_then(Value::as_str) {
+                        if !colore_esadecimale(c) {
+                            return Err(format!(
+                                "part «{id}»: colour «{c}» is not #rgb or #rrggbb"
+                            ));
+                        }
+                    }
+                    let n = |k: &str| geo.get(k).and_then(Value::as_f64).unwrap_or(0.0);
+                    self.metti(format!(
+                        "<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" fill=\"none\" stroke=\"none\" data-value=\"{id}\"/>",
+                        fmt(n("x")),
+                        fmt(n("y")),
+                        fmt(n("w")),
+                        fmt(n("h"))
+                    ));
+                }
                 if matches!(kind.as_str(), "bubbles" | "smoke" | "flame") {
                     let n = |k: &str| geo.get(k).and_then(Value::as_f64).unwrap_or(0.0);
                     self.metti(format!(
@@ -2181,6 +2246,19 @@ pub fn regole(d: &Descrizione, c: &Compilato) -> Vec<String> {
         }
     }
 
+    // ── the values (plan 2026-11-29-valore-nei-simboli) ──
+    for (i, op) in d.ops.iter().enumerate() {
+        if let Op::Parte { id, kind, geo } = op {
+            if kind == "value" {
+                male.extend(
+                    value_problems(geo, &ids_parti)
+                        .into_iter()
+                        .map(|e| format!("operazione {}: value «{id}»: {e}", i + 1)),
+                );
+            }
+        }
+    }
+
     // ── the effects of the groups (22-11-2026) ──
     for (i, op) in d.ops.iter().enumerate() {
         if let Op::Effetto {
@@ -2741,6 +2819,80 @@ mod tests {
             .unwrap_err()
             .join(" ")
             .contains("non esistono più"));
+    }
+
+    /// A value part (plan 2026-11-29-valore-nei-simboli): it compiles with an
+    /// invisible box in its layer, and the rules check its box, alignment,
+    /// decimals, font and the input of `show_when`.
+    #[test]
+    fn a_value_part_compiles_and_is_checked() {
+        use crate::simboli_lib::{ParteLib as P, TextAlign};
+        let d = |geo: Value| -> Descrizione {
+            serde_json::from_value(json!({
+                "slug": "tv-set", "w": 160, "h": 100, "tipo": "project", "body": "body-pump", "it": "TV", "en": "TV",
+                "ops": [{ "op": "corpo" }, { "op": "forma", "tag": "rect", "geo": { "x": 2, "y": 2, "width": 150, "height": 90 } },
+                        { "op": "ingresso", "id": "on" },
+                        { "op": "parte", "id": "power", "kind": "value", "geo": geo }]
+            }))
+            .unwrap()
+        };
+        let good = d(
+            json!({ "x": 40, "y": 30, "w": 80, "h": 24, "font": "segmenti7", "color": "#ef4444",
+                             "align": "right", "decimals": 0, "show_when": { "input": "on", "op": "eq", "value": 1 } }),
+        );
+        let c = compila_e_controlla(&good).unwrap_or_else(|e| panic!("{e:?}"));
+        let s = c.simbolo().unwrap();
+        let v = s.parts.iter().find(|p| p.id() == "power").unwrap();
+        assert!(
+            matches!(v, P::Value { w, align: TextAlign::Right, decimals: Some(0), show_unit: true,
+            show_when: Some(sw), font: Some(f), .. } if *w == 80.0 && sw.input == "on" && f == "segmenti7")
+        );
+        assert!(c.svg.contains("data-value=\"power\""));
+        // Without the optional fields: centred, the unit shown, always visible.
+        let plain = compila_e_controlla(&d(json!({ "x": 0, "y": 0, "w": 50, "h": 10 }))).unwrap();
+        assert!(matches!(
+            plain
+                .simbolo()
+                .unwrap()
+                .parts
+                .iter()
+                .find(|p| p.id() == "power"),
+            Some(P::Value {
+                align: TextAlign::Center,
+                show_unit: true,
+                show_when: None,
+                ..
+            })
+        ));
+        for (geo, word) in [
+            (json!({ "x": 0, "y": 0, "w": 0, "h": 10 }), "positive"),
+            (
+                json!({ "x": 0, "y": 0, "w": 50, "h": 10, "align": "middle" }),
+                "align",
+            ),
+            (
+                json!({ "x": 0, "y": 0, "w": 50, "h": 10, "decimals": 9 }),
+                "decimals",
+            ),
+            (
+                json!({ "x": 0, "y": 0, "w": 50, "h": 10, "font": "DSEG 7" }),
+                "font",
+            ),
+            (
+                json!({ "x": 0, "y": 0, "w": 50, "h": 10, "show_when": { "input": "off", "op": "eq", "value": 1 } }),
+                "«off»",
+            ),
+            (
+                json!({ "x": 0, "y": 0, "w": 50, "h": 10, "show_when": { "input": "on", "op": "is", "value": 1 } }),
+                "op",
+            ),
+        ] {
+            let e = compila_e_controlla(&d(geo.clone()))
+                .map(|_| ())
+                .unwrap_err()
+                .join(" ");
+            assert!(e.contains(word), "{geo}: {e}");
+        }
     }
 
     #[test]

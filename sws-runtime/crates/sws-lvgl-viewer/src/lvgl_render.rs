@@ -15262,6 +15262,18 @@ pub struct SignalLib {
     scritto: u8,
 }
 
+/// A value written in the symbol (plan 2026-11-29-valore-nei-simboli): a row
+/// in the part's box, over the layers, with the number in the part's font and
+/// the unit after it, smaller, in Sans.
+pub struct TestoLib {
+    riga: core::ptr::NonNull<lvgl_sys::lv_obj_t>,
+    numero: core::ptr::NonNull<lvgl_sys::lv_obj_t>,
+    unita: core::ptr::NonNull<lvgl_sys::lv_obj_t>,
+    id: String,
+    /// What is written now: `None` before the first update.
+    mostrato: Option<sws_core::symbol_behaviour::ValueText>,
+}
+
 pub struct VivoLib {
     /// Il contenitore dell'oggetto: i canvas degli strati sono i suoi figli.
     scatola: core::ptr::NonNull<lvgl_sys::lv_obj_t>,
@@ -15273,6 +15285,7 @@ pub struct VivoLib {
     glows: Vec<GlowLib>,
     effetti: Vec<EffettoLib>,
     segnali: Vec<SignalLib>,
+    testi: Vec<TestoLib>,
     /// Le parti del manifesto e i legami dell'oggetto (`symbol_parts`).
     parti: Vec<sws_core::simboli_lib::ParteLib>,
     legami: Option<serde_json::Value>,
@@ -15375,6 +15388,111 @@ unsafe fn contenitore_lib(
     lvgl_sys::lv_obj_set_pos(p, x, y);
     lvgl_sys::lv_obj_set_size(p, w, h);
     Ok(nn)
+}
+
+/// The row of a value part, in its box in pixels (the mirror moves the box,
+/// never the letters), hidden until the first update.
+#[allow(clippy::too_many_arguments)]
+unsafe fn crea_testo_lib(
+    scatola: core::ptr::NonNull<lvgl_sys::lv_obj_t>,
+    view_box: [f64; 2],
+    q: crate::simbolo_lib::Quadro,
+    id: &str,
+    (x, y, w, h): (f64, f64, f64, f64),
+    font: Option<&str>,
+    color: Option<&str>,
+    align: sws_core::simboli_lib::TextAlign,
+) -> anyhow::Result<TestoLib> {
+    use sws_core::simboli_lib::TextAlign;
+    let a = crate::simbolo_lib::in_pixel(view_box, q, x, y);
+    let b = crate::simbolo_lib::in_pixel(view_box, q, x + w, y + h);
+    let (px, py) = (a.0.min(b.0) as f64, a.1.min(b.1) as f64);
+    let (pw, ph) = (((a.0 - b.0).abs() as f64), ((a.1 - b.1).abs() as f64));
+    let riga = contenitore_lib(
+        scatola.as_ptr(),
+        px.round() as i16,
+        py.round() as i16,
+        pw.round().max(1.0) as i16,
+        ph.round().max(1.0) as i16,
+    )?;
+    let r = riga.as_ptr();
+    lvgl_sys::lv_obj_set_flex_flow(r, lvgl_sys::lv_flex_flow_t_LV_FLEX_FLOW_ROW);
+    let main = match align {
+        TextAlign::Left => lvgl_sys::lv_flex_align_t_LV_FLEX_ALIGN_START,
+        TextAlign::Center => lvgl_sys::lv_flex_align_t_LV_FLEX_ALIGN_CENTER,
+        TextAlign::Right => lvgl_sys::lv_flex_align_t_LV_FLEX_ALIGN_END,
+    };
+    // The unit sits on the bottom of the number, as on the web where the two
+    // share the baseline.
+    lvgl_sys::lv_obj_set_flex_align(
+        r,
+        main,
+        lvgl_sys::lv_flex_align_t_LV_FLEX_ALIGN_END,
+        lvgl_sys::lv_flex_align_t_LV_FLEX_ALIGN_CENTER,
+    );
+    lvgl_sys::lv_obj_set_style_pad_column(r, (ph * VALUE_GAP).round() as i16, 0);
+    let rgb = color.and_then(parse_hex_color).unwrap_or((255, 255, 255));
+    let corpo = value_font_px(ph);
+    let etichetta = |px: u16, famiglia: Option<&str>| -> anyhow::Result<_> {
+        let l = lvgl_sys::lv_label_create(r);
+        let nn = core::ptr::NonNull::new(l)
+            .ok_or_else(|| anyhow::anyhow!("lv_label_create ha restituito null"))?;
+        if let Some(f) = crate::lvgl_font::per(famiglia, false, px) {
+            lvgl_sys::lv_obj_set_style_text_font(l, f, 0);
+        }
+        stile::testo(l, rgb, stile::MAIN);
+        lvgl_sys::lv_label_set_text(l, c"".as_ptr());
+        Ok(nn)
+    };
+    let numero = etichetta(corpo, font)?;
+    let unita = etichetta((corpo / 2).max(6), None)?;
+    lvgl_sys::lv_obj_add_flag(r, lvgl_sys::LV_OBJ_FLAG_HIDDEN as lvgl_sys::lv_obj_flag_t);
+    Ok(TestoLib {
+        riga,
+        numero,
+        unita,
+        id: id.to_string(),
+        mostrato: None,
+    })
+}
+
+/// The gap between the number and the unit, as a part of the box height.
+/// Twin of `VALUE_GAP` in `SimboloLib.tsx`.
+const VALUE_GAP: f64 = 0.15;
+
+/// The size of the number for a box `h` pixels tall: 80 % of it, so that the
+/// line fits. Twin of `valueFontSize` in `SimboloLib.tsx`.
+fn value_font_px(h: f64) -> u16 {
+    (h * 0.8).round().clamp(6.0, 200.0) as u16
+}
+
+/// Writes what a value part shows, only when it changes.
+unsafe fn aggiorna_testo_lib(t: &mut TestoLib, v: Option<&sws_core::symbol_behaviour::ValueText>) {
+    if t.mostrato.as_ref() == v {
+        return;
+    }
+    let r = t.riga.as_ptr();
+    match v {
+        Some(v) if v.visible => {
+            testo_etichetta(t.numero.as_ptr(), text_cstring(&v.text).as_ptr());
+            match &v.unit {
+                Some(u) => {
+                    testo_etichetta(t.unita.as_ptr(), text_cstring(u).as_ptr());
+                    lvgl_sys::lv_obj_clear_flag(
+                        t.unita.as_ptr(),
+                        lvgl_sys::LV_OBJ_FLAG_HIDDEN as lvgl_sys::lv_obj_flag_t,
+                    );
+                }
+                None => lvgl_sys::lv_obj_add_flag(
+                    t.unita.as_ptr(),
+                    lvgl_sys::LV_OBJ_FLAG_HIDDEN as lvgl_sys::lv_obj_flag_t,
+                ),
+            }
+            lvgl_sys::lv_obj_clear_flag(r, lvgl_sys::LV_OBJ_FLAG_HIDDEN as lvgl_sys::lv_obj_flag_t);
+        }
+        _ => lvgl_sys::lv_obj_add_flag(r, lvgl_sys::LV_OBJ_FLAG_HIDDEN as lvgl_sys::lv_obj_flag_t),
+    }
+    t.mostrato = v.cloned();
 }
 
 /// Un `lv_canvas` che legge da `buf` (3 byte per pixel, vedi `svg_raster`).
@@ -15579,6 +15697,7 @@ fn render_simbolo_lib(
         glows: Vec::new(),
         effetti: Vec::new(),
         segnali: Vec::new(),
+        testi: Vec::new(),
         parti: sim.parts.clone(),
         legami: obj.symbol_parts.clone(),
         verso: if (obj.flip_h == Some(true)) != (obj.flip_v == Some(true)) {
@@ -15944,6 +16063,38 @@ fn render_simbolo_lib(
             }
         }
     }
+    // The values, over every layer: created last, so drawn on top.
+    for p in &sim.parts {
+        if let ParteLib::Value {
+            id,
+            x,
+            y,
+            w: bw,
+            h: bh,
+            font,
+            color,
+            align,
+            ..
+        } = p
+        {
+            let dove = (*x, *y, *bw, *bh);
+            match unsafe {
+                crea_testo_lib(
+                    scatola,
+                    sim.view_box,
+                    vivo.q,
+                    id,
+                    dove,
+                    font.as_deref(),
+                    color.as_deref(),
+                    *align,
+                )
+            } {
+                Ok(t) => vivo.testi.push(t),
+                Err(e) => eprintln!("[simboli-lib] {}/{id}: {e}", sim.id),
+            }
+        }
+    }
     // La rotazione statica dell'oggetto: sul contenitore, attorno al centro.
     let angolo = angolo_statico(obj.rotation);
     if angolo != 0 {
@@ -16070,6 +16221,18 @@ fn aggiorna_simbolo_lib(v: &mut VivoLib, tags: &TagSnapshot) {
         })
     };
     let val = |id: &str| valori.iter().find(|(i, _)| i == id).map(|(_, x)| *x);
+    // The values written in the symbol: a tag never received is no value.
+    if !v.testi.is_empty() {
+        let testi = sws_core::symbol_behaviour::value_texts(&v.parti, v.legami.as_ref(), |t| {
+            tags.get(t)
+                .filter(|tv| !mai_ricevuto(tv))
+                .map(|tv| &tv.value)
+        });
+        for t in &mut v.testi {
+            let want = testi.iter().find(|(i, _)| *i == t.id).map(|(_, x)| x);
+            unsafe { aggiorna_testo_lib(t, want) };
+        }
+    }
     let ora = unsafe { lvgl_sys::lv_tick_get() } as u64;
     // Livello: come il web, dal tag o dal valore fisso; senza nessuno dei due
     // il disegno com'è (pieno). A level bound per part has its own value.

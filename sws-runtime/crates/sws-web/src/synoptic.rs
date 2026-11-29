@@ -944,6 +944,7 @@ pub fn applica_predefiniti_tag(
         [o.tag.clone(), o.fill_level_tag.clone()]
             .into_iter()
             .flatten()
+            .chain(tags_of_parts(o.symbol_parts.as_ref()))
             .collect::<Vec<_>>()
     };
     for o in objects.iter() {
@@ -985,6 +986,22 @@ pub fn applica_predefiniti_tag(
                 }
             }
         }
+        // The parts of a symbol bound to a tag (plan 2026-11-29-valore-nei-
+        // simboli): unit and decimals, for the values written in the symbol.
+        // The web does the same with `partsWithTagDefaults`.
+        if let Some(parts) = o.symbol_parts.as_mut().and_then(Value::as_object_mut) {
+            for b in parts.values_mut().filter_map(Value::as_object_mut) {
+                let Some(d) = b.get("tag").and_then(Value::as_str).and_then(def_di) else {
+                    continue;
+                };
+                if let (None, Some(u)) = (b.get("unit"), d.unit) {
+                    b.insert("unit".into(), Value::String(u));
+                }
+                if let (None, Some(dec)) = (b.get("decimals"), d.decimals) {
+                    b.insert("decimals".into(), Value::from(dec));
+                }
+            }
+        }
         let Some(def) = o.tag.as_deref().and_then(def_di) else {
             continue;
         };
@@ -997,6 +1014,18 @@ pub fn applica_predefiniti_tag(
         o.warn_high = o.warn_high.or(def.limit_hi);
         o.alarm_high = o.alarm_high.or(def.limit_hi_hi);
     }
+}
+
+/// The tags bound to the parts of a symbol (`symbol_parts`).
+fn tags_of_parts(parts: Option<&Value>) -> Vec<String> {
+    parts
+        .and_then(Value::as_object)
+        .into_iter()
+        .flat_map(|m| m.values())
+        .filter_map(|b| b.get("tag").and_then(Value::as_str))
+        .filter(|t| !t.is_empty())
+        .map(str::to_string)
+        .collect()
 }
 
 /// I campi che passano dal tag (o dal membro di una foglia) all'oggetto.
@@ -1251,6 +1280,33 @@ mod tests_predefiniti_tag {
             (Some(26.0), Some(28.0), None)
         );
         assert_eq!((objs[1].min, objs[1].unit.as_deref()), (None, None));
+    }
+
+    /// The parts of a symbol bound to a tag get its unit and decimals (plan
+    /// 2026-11-29-valore-nei-simboli), for the values written in the symbol on
+    /// LVGL; what the binding writes stays.
+    #[test]
+    fn the_parts_of_a_symbol_get_unit_and_decimals_from_the_tag() {
+        let tags: Vec<sws_core::TagDef> = serde_yaml::from_str(
+            "- { id: tv_power, unit: W, decimals: 0 }\n- { id: room, unit: '°C', decimals: 1 }",
+        )
+        .unwrap();
+        let mut objs: Vec<SynopticObject> = serde_yaml::from_str(
+            "- { id: a, type: symbol, x: 0, y: 0, symbol_parts: { power: { tag: tv_power }, \
+               t: { tag: room, decimals: 2 }, on: { value: 1 } } }",
+        )
+        .unwrap();
+        applica_predefiniti_tag(&mut objs, &tags, &[]);
+        let p = objs[0].symbol_parts.as_ref().unwrap();
+        assert_eq!(
+            p["power"],
+            serde_json::json!({ "tag": "tv_power", "unit": "W", "decimals": 0 })
+        );
+        assert_eq!(
+            p["t"],
+            serde_json::json!({ "tag": "room", "unit": "°C", "decimals": 2 })
+        );
+        assert_eq!(p["on"], serde_json::json!({ "value": 1 }));
     }
 
     /// Un oggetto su una foglia prende unità e decimali dal membro del tipo

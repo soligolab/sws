@@ -5643,7 +5643,8 @@
       "bubbles": "Bollicine",
       "smoke": "Fumo",
       "flame": "Fiamma",
-      "input": "Ingresso"
+      "input": "Ingresso",
+      "value": "Valore"
     },
     "shape": {
       "rect": "Rettangolo",
@@ -6028,6 +6029,24 @@
       "button": "Assistente IA",
       "title": "Apre la chat dell'assistente accanto al disegno: chiede cosa vuoi, disegna il simbolo e te lo propone con «Applica»",
       "close": "Chiudi l'assistente"
+    },
+    "value": {
+      "font": "Font",
+      "fontDefault": "Sans (predefinito)",
+      "colour": "Colore",
+      "align": "Allineamento",
+      "aligns": {
+        "left": "A sinistra",
+        "center": "Al centro",
+        "right": "A destra"
+      },
+      "decimals": "Decimali",
+      "decimalsFromTag": "Dal tag",
+      "showUnit": "Mostra l'unità del tag",
+      "showWhen": "Visibile solo quando…",
+      "whenInput": "Ingresso",
+      "whenOp": "Confronto",
+      "note": "Il valore del tag legato a questo ingresso nella pagina, scritto nel riquadro. Unità e decimali vengono dal tag; i decimali scelti qui hanno la precedenza."
     }
   },
   "images": {
@@ -6292,7 +6311,11 @@
     "remove": "Togli",
     "confirm": "Conferma",
     "confirmed": "Confermata: l'assistente lavora su questa.",
-    "problems": "Da sistemare prima di confermare: {{names}} (nomi a-z, 0-9, «-»; ognuno una volta; effetti e movimenti su parti e ingressi che ci sono)."
+    "problems": "Da sistemare prima di confermare: {{names}} (nomi a-z, 0-9, «-»; ognuno una volta; effetti e movimenti su parti e ingressi che ci sono).",
+    "values": "Valori scritti nel simbolo",
+    "valueInput": "Ingresso",
+    "valueWhen": "visibile se {{input}} {{op}} {{value}}",
+    "addValue": "valore"
   },
   "firewall": {
     "loading": "Lettura del firewall…",

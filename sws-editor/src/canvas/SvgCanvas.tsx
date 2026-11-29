@@ -68,7 +68,7 @@ import { aggiungiOggetto, registraCentroVista } from "@/editor/azioniEditor";
 import { TRASCINA_FACEPLATE } from "@/faceplate/modello";
 import { oggettiNelleFasce } from "@/cornici/fasce";
 import { larghezzaTubo, stileTubo, svgTubo } from "./stiliTubo";
-import { useManifestoLib } from "@/symbols/lib/libreria";
+import { partsWithTagDefaults, useManifestoLib } from "@/symbols/lib/libreria";
 import { cssFamiglia } from "@/font/famiglie";
 import { SliderSvg, type EsitoScrittura } from "./slider/SliderSvg";
 import { MiniTendenza } from "./MiniTendenza";
@@ -6839,8 +6839,9 @@ function SvgObjectCorpo(p: ObjProps) {
       <g style={blinkStyle} data-anim={entryBlink ? "1" : undefined}>
         <OggettoLib symbolId={id} objId={obj.id} x={obj.x} y={obj.y} w={w} h={h}
           dataAnim={spinActive}
-          legami={obj.symbol_parts}
+          legami={partsWithTagDefaults(obj.symbol_parts, (t) => descrizioni?.get(t))}
           valoreTag={(t) => tagValues[t]?.value}
+          valoreTesto={(t) => (maiRicevuto(tagValues[t]) ? undefined : tagValues[t]?.value)}
           segnaposto={segnaposto}
           ripiego={ripiego}
           valori={{

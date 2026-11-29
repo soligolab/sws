@@ -37,6 +37,31 @@ pub struct Sheet {
     pub ports: Vec<Port>,
     #[serde(default)]
     pub effects: Vec<Effect>,
+    /// The values of number inputs written in the symbol (plan
+    /// 2026-11-29-valore-nei-simboli): SWS adds their `value` parts.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub values: Vec<ValueShown>,
+}
+
+/// A number input written in the symbol, in a box of the symbol's units.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ValueShown {
+    /// A `number` input of the sheet: the value part takes its id.
+    pub input: String,
+    pub x: f64,
+    pub y: f64,
+    pub w: f64,
+    pub h: f64,
+    /// A font id of SWS (`segmenti7`…), only when the person asked for one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub font: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub decimals: Option<u8>,
+    /// Shown only while this input meets the condition (an input of the sheet).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub show_when: Option<sws_core::simboli_lib::ShowWhen>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -257,6 +282,55 @@ pub fn check(s: &Sheet) -> Vec<String> {
             ));
         }
     }
+    for v in &s.values {
+        let w = format!("valore «{}»", v.input);
+        match s.inputs.iter().find(|i| i.id == v.input) {
+            Some(i) if i.kind == "number" => {}
+            Some(_) => e.push(format!("{w}: si scrive solo un ingresso di type number")),
+            None => e.push(format!("{w}: l'ingresso non c'è")),
+        }
+        let (sw, sh) = (s.size.w as f64, s.size.h as f64);
+        if !(v.w > 0.0
+            && v.h > 0.0
+            && v.x >= 0.0
+            && v.y >= 0.0
+            && v.x + v.w <= sw
+            && v.y + v.h <= sh)
+        {
+            e.push(format!(
+                "{w}: il riquadro x y w h deve stare dentro {sw}×{sh}"
+            ));
+        }
+        if v.decimals.is_some_and(|d| d > 6) {
+            e.push(format!("{w}: decimals da 0 a 6"));
+        }
+        if let Some(c) = &v.color {
+            if !colour_ok(c) {
+                e.push(format!("{w}: color «{c}» non è #rgb o #rrggbb"));
+            }
+        }
+        if let Some(c) = v
+            .show_when
+            .as_ref()
+            .filter(|c| !inputs.contains(&c.input.as_str()))
+        {
+            e.push(format!(
+                "{w}: show_when sull'ingresso «{}», che non c'è",
+                c.input
+            ));
+        }
+        if s.values.iter().filter(|x| x.input == v.input).count() > 1 {
+            e.push(format!("{w}: un valore solo per ingresso"));
+        }
+        if s.parts
+            .iter()
+            .any(|p| p.input.as_deref() == Some(v.input.as_str()) && p.motion.is_some())
+        {
+            e.push(format!(
+                "{w}: l'ingresso muove già una parte; il valore vuole un ingresso suo"
+            ));
+        }
+    }
     if let Some(v) = s.photo.as_ref().and_then(|p| p.varies_with.as_ref()) {
         if !inputs.contains(&v.input.as_str()) {
             e.push(format!(
@@ -275,6 +349,11 @@ pub fn check(s: &Sheet) -> Vec<String> {
         }
     }
     e
+}
+
+fn colour_ok(c: &str) -> bool {
+    let h = c.strip_prefix('#').unwrap_or("");
+    matches!(h.len(), 3 | 6) && h.chars().all(|c| c.is_ascii_hexdigit())
 }
 
 /// What the drawing model is asked from a sheet: the names it must use and
@@ -327,6 +406,19 @@ pub fn drawing_request(s: &Sheet) -> String {
              added afterwards from the sheet. Only keep the groups named above.\n",
         );
     }
+    if !s.values.is_empty() {
+        t.push_str(
+            "\nSome values are written in the symbol by SWS, as text: never draw digits or \
+             numbers as shapes. Leave these boxes free for them: ",
+        );
+        let vs: Vec<String> = s
+            .values
+            .iter()
+            .map(|v| format!("\"{}\" at x {} y {} w {} h {}", v.input, v.x, v.y, v.w, v.h))
+            .collect();
+        t.push_str(&vs.join(", "));
+        t.push_str(".\n");
+    }
     t
 }
 
@@ -338,6 +430,55 @@ pub fn complete(mut d: Descrizione, s: &Sheet) -> (Descrizione, Vec<String>) {
     let mut notes = Vec::new();
     d.w = s.size.w;
     d.h = s.size.h;
+    // Values (plan 2026-11-29-valore-nei-simboli): a `value` part on top of
+    // the drawing, then a still layer; an `ingresso` of the same input goes,
+    // the part carries it.
+    for v in &s.values {
+        let there = d.ops.iter().find_map(|o| match o {
+            Op::Parte { id, kind, .. } if *id == v.input => Some(kind.as_str()),
+            _ => None,
+        });
+        match there {
+            // Already there (a second call, or put by hand): it stays as it is.
+            Some("value") => continue,
+            Some(_) => {
+                notes.push(format!(
+                    "valore «{}»: il disegno ha già una parte con quell'id",
+                    v.input
+                ));
+                continue;
+            }
+            None => {}
+        }
+        d.ops
+            .retain(|o| !matches!(o, Op::Ingresso { id } if *id == v.input));
+        let mut geo = serde_json::Map::new();
+        for (k, n) in [("x", v.x), ("y", v.y), ("w", v.w), ("h", v.h)] {
+            geo.insert(k.into(), serde_json::json!(n));
+        }
+        if let Some(f) = &v.font {
+            geo.insert("font".into(), Value::String(f.clone()));
+        }
+        geo.insert(
+            "color".into(),
+            Value::String(v.color.clone().unwrap_or_else(|| "#ffffff".into())),
+        );
+        if let Some(n) = v.decimals {
+            geo.insert("decimals".into(), serde_json::json!(n));
+        }
+        if let Some(w) = &v.show_when {
+            geo.insert(
+                "show_when".into(),
+                serde_json::to_value(w).unwrap_or(Value::Null),
+            );
+        }
+        d.ops.push(Op::Parte {
+            id: v.input.clone(),
+            kind: "value".into(),
+            geo,
+        });
+        d.ops.push(Op::Statico);
+    }
     // Inputs: a `parte` with the id carries it already.
     let carried = |d: &Descrizione, id: &str| {
         d.ops
@@ -473,6 +614,83 @@ mod tests {
     }
 
     /// T1 and T4: inputs no part carries, the missing ports, the effects on
+    /// The values of a sheet (plan 2026-11-29-valore-nei-simboli): checked
+    /// against the inputs and the size, then a `value` part on top that
+    /// carries the input; the result compiles, and twice is the same.
+    #[test]
+    fn a_value_of_the_sheet_becomes_a_value_part() {
+        let tv = json!({
+            "name": "Televisione", "size": { "w": 160, "h": 100 }, "style": "photo",
+            "photo": { "description": "a black plasma TV", "varies_with": { "input": "accesa", "mode": "on_off" } },
+            "inputs": [{ "id": "accesa", "type": "bool" }, { "id": "consumo", "type": "number", "unit": "W" }],
+            "values": [{ "input": "consumo", "x": 40, "y": 30, "w": 80, "h": 24, "font": "segmenti7",
+                         "color": "#ef4444", "decimals": 0, "show_when": { "input": "accesa", "op": "eq", "value": 1 } }]
+        });
+        let s = read(&tv).unwrap();
+        let (d, notes) = complete(crate::ai::symbol_photos::empty_drawing(&s), &s);
+        assert!(notes.is_empty(), "{notes:?}");
+        assert!(d.ops.iter().any(|o| matches!(o, Op::Parte { id, kind, geo }
+            if id == "consumo" && kind == "value" && geo["font"] == "segmenti7" && geo["show_when"]["input"] == "accesa")));
+        assert!(!d
+            .ops
+            .iter()
+            .any(|o| matches!(o, Op::Ingresso { id } if id == "consumo")));
+        assert!(d
+            .ops
+            .iter()
+            .any(|o| matches!(o, Op::Ingresso { id } if id == "accesa")));
+        let (again, notes) = complete(d.clone(), &s);
+        assert!(notes.is_empty());
+        assert_eq!(
+            serde_json::to_value(&again).unwrap(),
+            serde_json::to_value(&d).unwrap()
+        );
+        // The TV of CasaDomotica: the photos under, the value on top, shown
+        // while the signal part of the photos says «on».
+        let mut d = d;
+        crate::ai::symbol_photos::place(
+            &mut d,
+            &s,
+            "tv-off.jpg",
+            &[("on".into(), "tv-on.jpg".into())],
+        )
+        .unwrap();
+        let c = sws_core::simboli_prj::compila_e_controlla(&d).unwrap_or_else(|e| panic!("{e:?}"));
+        let parts = c.simbolo().unwrap().parts;
+        let at = |id: &str| parts.iter().position(|p| p.id() == id).unwrap();
+        assert!(at("accesa") < at("consumo"), "the value is over the photos");
+        assert!(drawing_request(&s).contains("never draw digits"));
+        // The mistakes, said.
+        for (values, word) in [
+            (
+                json!([{ "input": "accesa", "x": 0, "y": 0, "w": 10, "h": 10 }]),
+                "number",
+            ),
+            (
+                json!([{ "input": "nessuno", "x": 0, "y": 0, "w": 10, "h": 10 }]),
+                "non c'è",
+            ),
+            (
+                json!([{ "input": "consumo", "x": 100, "y": 0, "w": 80, "h": 10 }]),
+                "riquadro",
+            ),
+            (
+                json!([{ "input": "consumo", "x": 0, "y": 0, "w": 10, "h": 10, "color": "red" }]),
+                "color",
+            ),
+            (
+                json!([{ "input": "consumo", "x": 0, "y": 0, "w": 10, "h": 10,
+                      "show_when": { "input": "spenta", "op": "eq", "value": 1 } }]),
+                "«spenta»",
+            ),
+        ] {
+            let mut bad = tv.clone();
+            bad["values"] = values.clone();
+            let e = read(&bad).unwrap_err().join(" ");
+            assert!(e.contains(word), "{values}: {e}");
+        }
+    }
+
     /// their groups; a group the drawing forgot is said, and the result
     /// compiles.
     #[test]

@@ -327,6 +327,18 @@ objects:
   tag: demo.sim.pressure
   unit: bar
   show_mean: true
+- id: o_symbol_value
+  type: symbol
+  x: 460.0
+  y: 110.0
+  width: 120.0
+  height: 60.0
+  symbol_id: prj:demo-value-display
+  symbol_parts:
+    value:
+      tag: demo.sim.pressure
+    running:
+      tag: demo.sim.running
 - id: c_layers
   type: text
   x: 340.0
