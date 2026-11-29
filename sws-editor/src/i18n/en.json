@@ -5921,16 +5921,6 @@
       "byInputButton": "Change this photo with an input",
       "byInputNote": "The photo becomes a signal: in «Animation» above add the rows «when the input is … show this photo». Try shows it with the input."
     },
-    "aiPhoto": {
-      "title": "Generate photo",
-      "hint": "The image model (the «Sfondi» purpose) photographs an object at the symbol's proportions. The photo is saved at once among the project's images and goes under the drawing.",
-      "placeholder": "For example: white wall-hung condensing boiler, front view",
-      "go": "Generate photo",
-      "busy": "Generating…",
-      "noModel": "No image model configured: AI → One model per purpose → Sfondi.",
-      "done": "Photo {{name}} added ({{cost}} $). This model can't make a transparent background: the photo has a light grey one.",
-      "doneTransparent": "Photo {{name}} added, with a transparent background ({{cost}} $)."
-    },
     "drawFirst": "The symbol is empty: draw a shape or add a photo from the Piece tab.",
     "newDialog": {
       "title": "New symbol",

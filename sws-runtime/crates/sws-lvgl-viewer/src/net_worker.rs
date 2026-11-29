@@ -518,7 +518,7 @@ fn esegui_bloccando(
 
 /// Il rifiuto dell'ultimo comando, se c'è: lo scrive questo thread, lo legge
 /// e lo svuota il ciclo di rendering per mostrarlo a schermo (22-10-2026,
-/// piano `docs/plans/2026-10-22-sessione-che-non-sopravvive-al-deploy.md`).
+/// piano `docs/archive/2026-10-22-sessione-che-non-sopravvive-al-deploy.md`).
 ///
 /// Prima un comando rifiutato finiva **solo** su `stderr`: l'operatore vedeva
 /// un pulsante che non faceva niente e non sapeva perché. «È la differenza fra

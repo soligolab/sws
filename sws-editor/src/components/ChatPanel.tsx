@@ -11,6 +11,7 @@ import { aiErrorText } from "@/ai/errorCodes";
 import type { AttachedPhoto, MsgIn, Riga } from "@/types/ai";
 import { Icona } from "@/components/Icona";
 import { Markdown } from "@/ai/Markdown";
+import { markOwnProjectWrite } from "@/api/client";
 
 /**
  * La chat dell'assistente di progettazione (T-50).
@@ -295,10 +296,13 @@ export function ChatPanel({ open, onClose, editor = editorLocale, avviso, blocca
             .catch((e: unknown) => ch.mandaFoto(m.id, { errore: String((e as Error)?.message ?? e) }));
           break;
         case "sfondo":
+          // A photo of the symbol is already in the project's images: our
+          // own write, not an external change (29-11-2026).
+          if (m.mime) markOwnProjectWrite();
           // Una variante rifatta con la stessa luce prende il posto della vecchia.
           setRighe((r) => [...r.filter((x) => !(x.tipo === "sfondo" && x.id === m.id)),
             { tipo: "sfondo", id: m.id, base: m.base, luce: m.luce, approvata: m.approvata, jpg: m.jpg,
-              w: m.w, h: m.h, facing: m.facing, twin_of: m.twin_of }]);
+              w: m.w, h: m.h, facing: m.facing, twin_of: m.twin_of, mime: m.mime }]);
           break;
         case "sfondo_approvato":
           traccia("sfondo_approvato", m.id, m.ok);
@@ -589,7 +593,7 @@ export function ChatPanel({ open, onClose, editor = editorLocale, avviso, blocca
             // Uno sfondo generato. Sotto una base c'è «Usa come base»: è la
             // persona che sceglie, e senza la sua scelta le varianti di luce non
             // partono (regola dei due passi, 04-11-2026).
-            const src = `data:image/jpeg;base64,${r.jpg}`;
+            const src = `data:${r.mime ?? "image/jpeg"};base64,${r.jpg}`;
             const usa = () => {
               if (attesa) {
                 traccia("approva_sfondo:coda", r.id);

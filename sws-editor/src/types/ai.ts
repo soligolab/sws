@@ -101,7 +101,10 @@ export type MsgIn =
   /** Dal 20-11-2026 con la misura e il verso; `twin_of`: è la gemella (l'altro
    *  verso) di quella base o variante, e si sceglie con lei. */
   | { t: "sfondo"; id: string; base: boolean; luce?: string | null; approvata: boolean; jpg: string;
-      w?: number; h?: number; facing?: "landscape" | "portrait"; twin_of?: string | null }
+      w?: number; h?: number; facing?: "landscape" | "portrait"; twin_of?: string | null;
+      /** A photo of the symbol (29-11-2026): PNG or JPEG, already saved in the
+       *  project's images. A background has none (JPEG, saved on «Apply»). */
+      mime?: string }
   | { t: "sfondo_approvato"; id: string; ok: boolean }
   /** La spesa di un altro modello (quello dei simboli) dentro la conversazione. */
   | { t: "risorse_extra"; costo: number; speso: number; chi: string }
@@ -152,7 +155,7 @@ export type Riga =
   | { tipo: "assistente"; testo: string }
   | { tipo: "strumento"; nome: string; stato: string; messaggio?: string; byte?: number; secondi?: number }
   | { tipo: "sfondo"; id: string; base: boolean; luce?: string | null; approvata: boolean; jpg: string;
-      w?: number; h?: number; facing?: "landscape" | "portrait"; twin_of?: string | null }
+      w?: number; h?: number; facing?: "landscape" | "portrait"; twin_of?: string | null; mime?: string }
   | { tipo: "proposta"; msg: Extract<MsgIn, { t: "proposta" }>;
       /** Il diff calcolato quando la proposta è arrivata, e congelato lì:
        *  ricalcolarlo dopo l'applicazione lo farebbe sparire.

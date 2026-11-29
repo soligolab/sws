@@ -238,6 +238,30 @@ l'archivio `2026-11-19-assistente-ia-simboli.md`).
 - **Sessioni 1 e 2 in `main`** con lo squash del 24-11-2026 (2.27.0-dev.3): i rami `feat/symbol-assistant-chat` e
   `feat/symbol-assistant-interview` sono eliminati. Le sessioni 3 e 4 partono da `main`.
 
+### Sessione 3 — com'è fatta (29-11-2026, decisioni del maintainer)
+
+Ramo `feat/symbol-assistant-photos` da `main`. Ricalca il flusso degli sfondi (`genera_sfondi`, `approva`,
+`varia_sfondi` in `strumenti_scopi.rs`).
+
+- **`generate_symbol_photo` (T2a)**: **due** foto base candidate a chiamata (decisione del maintainer), alla misura della
+  scheda, col modello «Sfondi» (`immagini::genera_foto_simbolo`). Si mostrano in chat come gli sfondi, con «Usa come
+  base»; la persona ne approva una.
+- **`vary_symbol_photo` (T2b)**: solo da una base **approvata** (la guardia, come `varia_sfondi`), una variante per
+  gradino o per stato di `photo.varies_with`, al più 5, con `immagini::varia_simbolo`. Per un ingresso sì/no la base è
+  **lo stato spento** (decisione del maintainer), la variante è «acceso». La variante ha la misura esatta della base.
+- **T2c, codice in `propose_symbol`** (`ai/symbol_photos.rs`, `place`): senza variazione la foto base va in uno strato
+  fisso in fondo; con una variazione va dentro una parte `signal` con l'id dell'ingresso, con una voce per gradino
+  (`value_min`/`value_max`) o per stato (`value` e l'indice), ognuna con la sua `image`. Senza disegno, la foto
+  diventa da sola il simbolo.
+- **Le foto si salvano in `images/` quando nascono**, come faceva «Genera foto» (cambiato durante il lavoro, 29-11-2026):
+  la proposta porta solo i nomi dei file, e «Applica» non carica niente. La chat segnala la scrittura come nostra
+  (`markOwnProjectWrite`), così la barra «il progetto è cambiato» non compare. Una candidata non scelta resta nella
+  libreria delle immagini, fra quelle «non usate»: la persona la toglie da lì.
+- **Il buco dello schema**: `image` nelle voci del segnale in `answer_schema`; `keep_known_photos` guarda anche le voci
+  e toglie le `image` che il progetto non ha.
+- **Via** la rotta `/api/symbols/ai` (i test di `draw()` chiamano `draw()`) e la sezione «Genera foto» dell'editor con
+  la sua rotta `/api/symbols/ai/photo` (decisione del maintainer: tutte e due in questa sessione).
+
 ### Sessioni (un ramo per sessione, annidati se il collaudo arriva dopo)
 1. **`feat/symbol-assistant-chat`**:
    - il pulsante e la colonna con `ChatPanel`;

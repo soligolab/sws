@@ -1,5 +1,5 @@
 /** Dai «dispositivi registrati» ci si connette (ramo 1a del piano
- *  docs/plans/2026-10-14-revisione-ide-collaudo-wp630.md, 17-10-2026). Un dispositivo
+ *  docs/archive/2026-10-14-revisione-ide-collaudo-wp630.md, 17-10-2026). Un dispositivo
  *  nato da «+ Dispositivi» ha l'utente vuoto: prima il campo password non c'era,
  *  l'utente si salvava solo uscendo dal campo, e Connect mandava utente vuoto. */
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";

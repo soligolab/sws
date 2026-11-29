@@ -147,13 +147,14 @@ describe("the symbol editor's own window", () => {
     expect(useAppStore.getState().project?.simboli).toHaveLength(1);
   });
 
-  it("images and «Genera foto» written by the window reach the IDE; symbols, pages and /rename don't; no loop", async () => {
+  it("images and the assistant's photos written by the window reach the IDE; symbols, pages and /rename don't; no loop", async () => {
     if (typeof BroadcastChannel === "undefined") return;
     stop = (await ideAndWindow()).stop;
     const r = rebaselines();
     const write = (path: string) => window.dispatchEvent(new CustomEvent("sws:project-switched", { detail: { path } }));
     write("/api/project/images/x.png?replace=1");
-    write("/api/symbols/ai/photo");
+    write("/api/project/images"); // the assistant's photos (markOwnProjectWrite)
+    write("/api/symbols/ai/photo"); // gone since 29-11-2026: not forwarded
     write("/api/project/images/y%20z.png"); // a DELETE
     write("/api/project/simboli");
     write("/api/synoptics/Home");

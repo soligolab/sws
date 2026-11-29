@@ -44,7 +44,6 @@ import { apriInFinestra, inFinestraSimboli, ricordaStaccato, riportaNellIde, sta
 import { ChatPanel } from "@/components/ChatPanel";
 import type { EditorAi } from "@/ai/editor";
 import { releaseSymbolChannel, symbolChannel } from "@/ws/aiStream";
-import { AiPhoto } from "./AiPhoto";
 import { bindingsOnParts, pipesOnPorts, svgWarningLines, takenSlugs, usage, withSymbol, withoutSymbol, writeSymbols, type SymbolEditorTarget } from "./open";
 import { importSvg, isBlank, looksLikeSvg, placeImport, roomFor, MAX_SVG_BYTES } from "./importSvg";
 import { symbolFileName, symbolFileText, symbolZip } from "./symbolFile";
@@ -1585,9 +1584,6 @@ function SymbolEditor({ target }: { target: SymbolEditorTarget }) {
                       data-testid="symbol-fill-frame-symbol">⛶ {t("symbolEditor.fillFrame")}</button>
                   </Section>
                 )}
-                <Section id="ai-photo" title={t("symbolEditor.aiPhoto.title")}>
-                  <AiPhoto d={d} commit={commit} />
-                </Section>
               </>
             ) : (
               <Section id="try" title={t("symbolEditor.section.try")}>

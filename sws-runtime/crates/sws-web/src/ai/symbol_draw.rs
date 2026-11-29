@@ -164,7 +164,12 @@ pub(crate) fn answer_schema() -> Value {
             ),
             "pulse" => (json!({ "depth": num, "period_ms": num }), &[]),
             "signal" => (
-                json!({ "color": colour, "entries": { "type": "array", "items": { "type": "object" } } }),
+                // `image` (session 3 of the symbol assistant): the photo the
+                // part shows while the entry matches, a file of the project.
+                json!({ "color": colour, "entries": { "type": "array", "items": { "type": "object",
+                    "properties": { "value": {}, "value_min": num, "value_max": num, "color": colour,
+                                    "blink": { "type": "boolean" }, "hidden": { "type": "boolean" },
+                                    "image": { "type": "string" } } } } }),
                 &[],
             ),
             _ => (json!({}), &[]),
@@ -347,6 +352,7 @@ fn unwrapped(v: Value) -> Value {
 
 // ── The symbol editor's AI tab ─────────────────────────────────────────────
 
+#[cfg(test)]
 #[derive(Debug, Deserialize, Clone, Copy, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
 pub enum Mode {
@@ -364,6 +370,7 @@ pub struct Photo {
 }
 
 /// `POST /api/symbols/ai`.
+#[cfg(test)]
 #[derive(Debug, Deserialize)]
 pub struct EditorRequest {
     pub mode: Mode,
@@ -376,10 +383,13 @@ pub struct EditorRequest {
     pub photo: Option<Photo>,
 }
 
+#[cfg(test)]
 /// A photo of a phone, reduced by the editor to 1024 px, is 100–300 KB.
 const PHOTO_MAX_BASE64: usize = 4 * 1024 * 1024;
+#[cfg(test)]
 const INSTRUCTION_MAX_CHARS: usize = 4000;
 
+#[cfg(test)]
 /// The editor's count: the cap of the purpose for one request, as a
 /// conversation has it for the chat.
 struct RequestMeter {
@@ -388,6 +398,7 @@ struct RequestMeter {
     calls: usize,
 }
 
+#[cfg(test)]
 impl Meter for RequestMeter {
     fn may_call(&self) -> Result<(), String> {
         if self.spent_usd >= self.cap_usd {
@@ -401,11 +412,13 @@ impl Meter for RequestMeter {
     }
 }
 
+#[cfg(test)]
 fn refused(code: &str, message: impl Into<String>) -> Value {
     json!({ "ok": false, "code": code, "message": message.into() })
 }
 
 /// What the model is asked, as the editor says it.
+#[cfg(test)]
 fn editor_messages(req: &EditorRequest, d: &Descrizione) -> Value {
     let mut text = match req.mode {
         Mode::New => format!(
@@ -505,6 +518,7 @@ pub(crate) fn readable(d: &Descrizione) -> Value {
 /// it cost. Every outcome is a 200 with `ok` and, when it is false, a `code`
 /// the editor says in its own language: `no_model`, `blind_model`,
 /// `bad_request`, `cap_reached`, `provider`, `invalid`.
+#[cfg(test)]
 pub(crate) async fn editor(
     s: &AppState,
     choice: Option<client::Scelta>,
@@ -589,7 +603,35 @@ pub(crate) fn keep_known_photos(mut drawn: Drawn, known: &[String]) -> Drawn {
         .description
         .ops
         .retain(|op| !matches!(op, Op::Image { src, .. } if !known.contains(src)));
-    if drawn.description.ops.len() != before {
+    // The photos of a signal's entries too (session 3): an invented one goes,
+    // the entry stays without it.
+    let mut entries_changed = false;
+    for op in drawn.description.ops.iter_mut() {
+        let Op::Parte { kind, geo, .. } = op else {
+            continue;
+        };
+        if kind != "signal" {
+            continue;
+        }
+        for e in geo
+            .get_mut("entries")
+            .and_then(Value::as_array_mut)
+            .into_iter()
+            .flatten()
+        {
+            let unknown = e
+                .get("image")
+                .and_then(Value::as_str)
+                .is_some_and(|src| !known.iter().any(|k| k == src));
+            if unknown {
+                if let Some(m) = e.as_object_mut() {
+                    m.remove("image");
+                    entries_changed = true;
+                }
+            }
+        }
+    }
+    if drawn.description.ops.len() != before || entries_changed {
         if let Ok(c) = sws_core::simboli_prj::compila(&drawn.description) {
             drawn.compiled = c;
         }
@@ -626,6 +668,14 @@ mod photo_tests {
         let kept = keep_known_photos(drawn, &known);
         assert!(!kept.compiled.svg.contains("invented.png"));
         assert!(kept.compiled.svg.contains("boiler.jpg"));
+        // The photos of a signal's entries too (29-11-2026, session 3): the
+        // fixture's flame-low/high are not known, so they go from the entries.
+        let images = kept.compiled.voce["images"].to_string();
+        assert!(
+            !images.contains("flame-low.png") && !images.contains("flame-high.png"),
+            "{images}"
+        );
+        assert!(images.contains("flame-off.png"), "{images}");
     }
 }
 
@@ -959,20 +1009,6 @@ mod tests {
         assert!(out["description"].get("overrides").is_none(), "{out}");
     }
 
-    /// A photo for a model that does not see images: refused before calling it.
-    #[tokio::test]
-    async fn a_photo_for_a_blind_model_is_refused_before_paying() {
-        let (out, seen, _dir) = ask(
-            vec![gabbia().to_string()],
-            false,
-            json!({ "mode": "new", "instruction": "", "description": open_symbol(),
-                    "photo": { "media_type": "image/jpeg", "data": "AAAA" } }),
-        )
-        .await;
-        assert_eq!(out["code"], "blind_model", "{out}");
-        assert!(seen.lock().unwrap().is_empty());
-    }
-
     /// A photo for a model that sees: it leaves as an image part.
     #[tokio::test]
     async fn a_photo_reaches_a_model_that_sees() {
@@ -1023,37 +1059,6 @@ mod tests {
             .push(json!({ "op": "tubo_v", "x": 1, "y": 2 }));
         let e = tools::compila_bozza(&json!({ "descrizione": d })).unwrap_err();
         assert!(e[0].contains("ops[2]"), "{e:?}");
-    }
-
-    #[tokio::test]
-    async fn no_model_and_bad_requests_are_said() {
-        let dir = tempfile::tempdir().unwrap();
-        let s = crate::router::stato_di_prova(dir.path()).await;
-        let http = reqwest::Client::new();
-        let req = |v: Value| serde_json::from_value::<EditorRequest>(v).unwrap();
-        let out = editor(
-            &s,
-            None,
-            &http,
-            req(json!({ "mode": "new", "instruction": "x",
-                                                       "description": open_symbol() })),
-        )
-        .await;
-        assert_eq!(out["code"], "no_model");
-        let sc = Some(local("http://127.0.0.1:9/v1/chat/completions", true));
-        let out = editor(
-            &s,
-            sc.clone(),
-            &http,
-            req(json!({ "mode": "new", "instruction": " ",
-                                                             "description": open_symbol() })),
-        )
-        .await;
-        assert_eq!(out["code"], "bad_request");
-        let out = editor(&s, sc, &http, req(json!({ "mode": "new", "instruction": "x",
-                                                     "description": open_symbol(),
-                                                     "photo": { "media_type": "image/gif", "data": "R0" } }))).await;
-        assert_eq!(out["code"], "bad_request");
     }
 
     /// The cap of the purpose holds for one request: a call that passes it

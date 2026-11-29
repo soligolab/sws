@@ -489,50 +489,6 @@ where
     Ok((raw, jpg, w, h))
 }
 
-/// A photo for a project symbol (plan `2026-11-21-simboli-fase-3-foto`), for
-/// the symbol editor: outside a conversation, so with a cap and a bill of its
-/// own, the ones of the «Sfondi» purpose. The bytes as the provider sent them
-/// (a PNG with transparency, or a JPEG) and what it cost.
-pub(crate) async fn symbol_photo(
-    s: &AppState,
-    sc: &scopi::SceltaImmagini,
-    http: &reqwest::Client,
-    bfl_at: &bfl::Endpoint,
-    description: &str,
-    size: (u32, u32),
-) -> Result<(Vec<u8>, f64), String> {
-    let mut banco = Banco::default();
-    let mut misure = Misure::nuove();
-    let request = background_size::request_size(sc.fornitore, &sc.modello, size.0, size.1);
-    let estimate = controlla_tetto_sfondi(
-        &s.config_dir,
-        &banco,
-        &misure,
-        sc,
-        sc.tetto_usd,
-        false,
-        request,
-    )?;
-    let t0 = std::time::Instant::now();
-    let img = match immagini::genera_foto_simbolo(http, bfl_at, sc, description, estimate, request)
-        .await
-    {
-        Ok(img) => img,
-        Err(failed) => {
-            return Err(failed_background(
-                s,
-                &mut banco,
-                &mut misure,
-                sc,
-                failed,
-                t0,
-            ))
-        }
-    };
-    pay_background(s, &mut banco, &mut misure, sc, &img, estimate, t0);
-    Ok((img.jpg, banco.spesa_sfondi))
-}
-
 /// `genera_sfondo`: solo basi candidate, alla misura dell'area della pagina
 /// (plan of 20-11-2026); con `both_orientations` ogni base ha la sua gemella
 /// per il progetto girato. La persona ne approva una in chat.
@@ -924,6 +880,351 @@ pub(crate) fn sfondi_della_proposta(input: &Value, banco: &[immagini::Sfondo]) -
             })
             .collect(),
     )
+}
+
+// ── The photos of the symbol editor's assistant (session 3) ─────────────────
+
+/// A photo saved in the project's `images/` as it arrives: it is paid for
+/// («Genera foto» did the same). `trim`: the empty border goes (a base);
+/// `fit`: the size of the base, so a variant lines up with it. The file name
+/// comes from the content.
+async fn save_symbol_photo(
+    s: &AppState,
+    bytes: Vec<u8>,
+    trim: bool,
+    fit: Option<(u32, u32)>,
+) -> Result<(String, Vec<u8>, u32, u32), String> {
+    let ext = match image::guess_format(&bytes) {
+        Ok(image::ImageFormat::Png) => "png",
+        Ok(image::ImageFormat::Jpeg) => "jpg",
+        Ok(image::ImageFormat::WebP) => "webp",
+        _ => {
+            return Err(
+                "the provider sent something that is not an image; it is paid all the same".into(),
+            )
+        }
+    };
+    let (bytes, w, h) =
+        tokio::task::spawn_blocking(move || -> Result<(Vec<u8>, u32, u32), String> {
+            let trimmed = (trim && ext != "webp")
+                .then(|| crate::simboli_progetto::trim_border(&bytes, ext == "png"))
+                .flatten();
+            let (bytes, w, h) = match trimmed {
+                Some(t) => t,
+                None => {
+                    let i = image::load_from_memory(&bytes).map_err(|e| e.to_string())?;
+                    let (w, h) = (i.width(), i.height());
+                    (bytes, w, h)
+                }
+            };
+            let Some((fw, fh)) = fit.filter(|f| *f != (w, h)) else {
+                return Ok((bytes, w, h));
+            };
+            let i = image::load_from_memory(&bytes)
+                .map_err(|e| e.to_string())?
+                .resize_exact(fw, fh, image::imageops::FilterType::Lanczos3);
+            let mut out = Vec::new();
+            let format = if ext == "jpg" {
+                image::ImageFormat::Jpeg
+            } else {
+                image::ImageFormat::Png
+            };
+            let i = if ext == "jpg" {
+                image::DynamicImage::ImageRgb8(i.into_rgb8())
+            } else {
+                i
+            };
+            i.write_to(&mut std::io::Cursor::new(&mut out), format)
+                .map_err(|e| e.to_string())?;
+            Ok((out, fw, fh))
+        })
+        .await
+        .map_err(|e| e.to_string())??;
+    // A variant fitted to a PNG base is a PNG.
+    let ext = if fit.is_some() && ext == "webp" {
+        "png"
+    } else {
+        ext
+    };
+    let ext = match image::guess_format(&bytes) {
+        Ok(image::ImageFormat::Png) => "png",
+        Ok(image::ImageFormat::Jpeg) => "jpg",
+        _ => ext,
+    };
+    let dir = crate::router::active_dir(s)
+        .await
+        .map(|d| crate::router::images_dir_at(&d))
+        .map_err(|_| "no project is open: the photo cannot be saved".to_string())?;
+    let name = crate::simboli_progetto::photo_name(&bytes, ext);
+    let path = dir.join(&name);
+    let data = bytes.clone();
+    tokio::task::spawn_blocking(move || {
+        std::fs::create_dir_all(&dir).and_then(|_| std::fs::write(path, data))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+    .map_err(|e| format!("the photo arrived but was not saved: {e}"))?;
+    Ok((name, bytes, w, h))
+}
+
+/// The frame of a symbol photo in the chat: the one of a background, so the
+/// chat shows it with «Use as base» (a base) and sends `approva_sfondo`.
+fn show_symbol_photo(tx: &mpsc::UnboundedSender<String>, p: &super::symbol_photos::SymbolPhoto) {
+    let mime = if p.file.ends_with(".png") {
+        "image/png"
+    } else {
+        "image/jpeg"
+    };
+    invia_frame(
+        tx,
+        json!({ "t": "sfondo", "id": p.id, "base": p.base.is_none(), "luce": p.key,
+                "approvata": p.approved, "w": p.w, "h": p.h, "facing": Facing::of(p.w, p.h),
+                "twin_of": Value::Null, "mime": mime,
+                "jpg": base64::engine::general_purpose::STANDARD.encode(&p.bytes) }),
+    );
+}
+
+fn invia_frame(tx: &mpsc::UnboundedSender<String>, v: Value) {
+    let _ = tx.send(v.to_string());
+}
+
+/// A new id for a symbol photo, unique in the conversation.
+fn new_symbol_photo_id(banco: &Banco) -> String {
+    use std::hash::{BuildHasher, Hasher};
+    loop {
+        let mut h = std::collections::hash_map::RandomState::new().build_hasher();
+        h.write_u128(
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0),
+        );
+        let id = format!("photo-{:06x}", h.finish() & 0xff_ffff);
+        if !banco.symbol_photos.iter().any(|p| p.id == id) {
+            return id;
+        }
+    }
+}
+
+/// How many base photos one `generate_symbol_photo` makes (decision of the
+/// maintainer, 29-11-2026).
+const SYMBOL_PHOTO_CANDIDATES: usize = 2;
+
+/// `generate_symbol_photo` (T2a): two candidate base photos at the size of the
+/// sheet, with the image model of the «Sfondi» purpose. The person approves
+/// one in the chat; the model stops.
+pub(crate) async fn generate_symbol_photos(
+    s: &AppState,
+    tx: &mpsc::UnboundedSender<String>,
+    banco: &mut Banco,
+    misure: &mut Misure,
+    ctx: &Contesto,
+    tetto_usd: f64,
+    input: &Value,
+) -> Result<Value, String> {
+    let sc = ctx
+        .sfondi
+        .as_ref()
+        .ok_or("nessun modello di immagini configurato (scopo «Sfondi»)")?;
+    let sheet = banco
+        .sheet
+        .clone()
+        .ok_or("manca la scheda: prima symbol_sheet, confermata dalla persona")?;
+    let description = input
+        .get("description")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|d| !d.is_empty())
+        .map(str::to_string)
+        .or_else(|| sheet.photo.as_ref().map(|p| p.description.trim().to_string()))
+        .filter(|d| !d.is_empty())
+        .ok_or("manca la descrizione della foto: nella scheda (`photo.description`) o in `description`")?;
+    let size = crate::simboli_progetto::photo_size(sheet.size.w, sheet.size.h);
+    let mut made = Vec::new();
+    let mut stopped = None;
+    for _ in 0..SYMBOL_PHOTO_CANDIDATES {
+        let request = background_size::request_size(sc.fornitore, &sc.modello, size.0, size.1);
+        let estimate = match controlla_tetto_sfondi(
+            &s.config_dir,
+            banco,
+            misure,
+            sc,
+            tetto_usd,
+            false,
+            request,
+        ) {
+            Ok(e) => e,
+            Err(e) if made.is_empty() => return Err(e),
+            Err(e) => {
+                stopped = Some(e);
+                break;
+            }
+        };
+        let t0 = std::time::Instant::now();
+        let img = match immagini::genera_foto_simbolo(
+            &ctx.http,
+            &ctx.bfl,
+            sc,
+            &description,
+            estimate,
+            request,
+        )
+        .await
+        {
+            Ok(i) => i,
+            Err(f) => {
+                let e = failed_background(s, banco, misure, sc, f, t0);
+                if made.is_empty() {
+                    return Err(e);
+                }
+                stopped = Some(e);
+                break;
+            }
+        };
+        pay_background(s, banco, misure, sc, &img, estimate, t0);
+        let (file, bytes, w, h) = save_symbol_photo(s, img.jpg, true, None).await?;
+        let p = super::symbol_photos::SymbolPhoto {
+            id: new_symbol_photo_id(banco),
+            file,
+            bytes,
+            w,
+            h,
+            base: None,
+            key: None,
+            approved: false,
+        };
+        show_symbol_photo(tx, &p);
+        made.push(json!({ "id": p.id, "file": p.file, "w": w, "h": h }));
+        banco.symbol_photos.push(p);
+    }
+    Ok(json!({
+        "bases": made,
+        "stopped": stopped,
+        "spesa_sfondi_usd": banco.spesa_sfondi,
+        "note": "Le foto base sono in chat: la persona ne sceglie una con «Usa come base», oppure \
+                 chiede di rigenerare o di cambiare la descrizione. FERMATI qui. Dopo l'approvazione: \
+                 vary_symbol_photo se la scheda ha `photo.varies_with`, poi il disegno se lo stile è \
+                 misto, poi propose_symbol.",
+    }))
+}
+
+/// `vary_symbol_photo` (T2b): the variants of the **approved** base, one per
+/// step or state of the sheet, as edits of the base at its size.
+pub(crate) async fn vary_symbol_photos(
+    s: &AppState,
+    tx: &mpsc::UnboundedSender<String>,
+    banco: &mut Banco,
+    misure: &mut Misure,
+    ctx: &Contesto,
+    tetto_usd: f64,
+    input: &Value,
+) -> Result<Value, String> {
+    use super::symbol_photos as sp;
+    let sc = ctx
+        .sfondi
+        .as_ref()
+        .ok_or("nessun modello di immagini configurato (scopo «Sfondi»)")?;
+    let sheet = banco
+        .sheet
+        .clone()
+        .ok_or("manca la scheda: prima symbol_sheet, confermata dalla persona")?;
+    let base = match input.get("base").and_then(Value::as_str) {
+        Some(id) => banco
+            .symbol_photos
+            .iter()
+            .find(|p| p.id == id && p.base.is_none())
+            .cloned()
+            .ok_or_else(|| format!("la base `{id}` non c'è: le basi vengono da generate_symbol_photo"))?,
+        None => sp::approved_base(&banco.symbol_photos)
+            .cloned()
+            .ok_or("nessuna base approvata: la persona la sceglie col bottone «Usa come base». Chiediglielo e aspetta.")?,
+    };
+    if !base.approved {
+        return Err(format!(
+            "la base `{}` non è approvata: la sceglie la persona col bottone «Usa come base» sotto \
+             la miniatura. Chiediglielo e aspetta.",
+            base.id
+        ));
+    }
+    let descriptions: Vec<String> = input
+        .get("descriptions")
+        .and_then(Value::as_array)
+        .map(|a| {
+            a.iter()
+                .filter_map(Value::as_str)
+                .map(str::to_string)
+                .collect()
+        })
+        .unwrap_or_default();
+    let wanted = sp::wanted_variants(&sheet, &descriptions)?;
+    let mut made = Vec::new();
+    let mut stopped = None;
+    for (key, description) in wanted.iter().take(5) {
+        let request = background_size::request_size(sc.fornitore, &sc.modello, base.w, base.h);
+        let estimate = match controlla_tetto_sfondi(
+            &s.config_dir,
+            banco,
+            misure,
+            sc,
+            tetto_usd,
+            true,
+            request,
+        ) {
+            Ok(e) => e,
+            Err(e) if made.is_empty() => return Err(e),
+            Err(e) => {
+                stopped = Some(e);
+                break;
+            }
+        };
+        let t0 = std::time::Instant::now();
+        let img = match immagini::varia_simbolo(
+            &ctx.http,
+            &ctx.bfl,
+            sc,
+            &base.bytes,
+            description,
+            estimate,
+            request,
+        )
+        .await
+        {
+            Ok(i) => i,
+            Err(f) => {
+                let e = failed_background(s, banco, misure, sc, f, t0);
+                if made.is_empty() {
+                    return Err(e);
+                }
+                stopped = Some(e);
+                break;
+            }
+        };
+        pay_background(s, banco, misure, sc, &img, estimate, t0);
+        let (file, bytes, w, h) =
+            save_symbol_photo(s, img.jpg, false, Some((base.w, base.h))).await?;
+        let p = sp::SymbolPhoto {
+            id: format!("{}-{key}", base.id),
+            file,
+            bytes,
+            w,
+            h,
+            base: Some(base.id.clone()),
+            key: Some(key.clone()),
+            approved: false,
+        };
+        show_symbol_photo(tx, &p);
+        made.push(json!({ "id": p.id, "key": key, "file": p.file }));
+        banco.symbol_photos.retain(|x| x.id != p.id);
+        banco.symbol_photos.push(p);
+    }
+    Ok(json!({
+        "base": base.id,
+        "variants": made,
+        "stopped": stopped,
+        "spesa_sfondi_usd": banco.spesa_sfondi,
+        "note": "Le varianti sono in chat. Non serve metterle nel disegno: propose_symbol le mette da \
+                 sé in una parte segnale sull'ingresso della scheda (la base a riposo).",
+    }))
 }
 
 #[cfg(test)]

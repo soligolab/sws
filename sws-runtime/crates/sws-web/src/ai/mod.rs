@@ -44,6 +44,7 @@ pub mod scopi;
 pub mod spending;
 pub(crate) mod strumenti_scopi;
 pub(crate) mod symbol_draw;
+pub(crate) mod symbol_photos;
 pub(crate) mod symbol_sheet;
 pub mod tools;
 pub mod user_keys;
@@ -283,7 +284,13 @@ async fn sessione(
         // la dà la persona, e passa da qui, non dal modello.
         if v.get("t").and_then(Value::as_str) == Some("approva_sfondo") {
             let id = v.get("id").and_then(Value::as_str).unwrap_or("");
-            let ok = strumenti_scopi::approva(&mut conv.lock().await.banco, id);
+            let ok = {
+                let mut g = conv.lock().await;
+                // A background of the project, or a photo of the symbol
+                // (session 3 of the symbol assistant): the same button.
+                strumenti_scopi::approva(&mut g.banco, id)
+                    || symbol_photos::approve(&mut g.banco.symbol_photos, id)
+            };
             invia(&tx, json!({ "t": "sfondo_approvato", "id": id, "ok": ok }));
             continue;
         }
@@ -1016,6 +1023,32 @@ async fn vero_giro(
                     sfondi_in_questo_turno |= e.is_ok();
                     e
                 }
+                "generate_symbol_photo" => {
+                    let e = strumenti_scopi::generate_symbol_photos(
+                        s,
+                        tx,
+                        banco,
+                        misure,
+                        ctx,
+                        scelta.tetto_usd,
+                        input,
+                    )
+                    .await;
+                    sfondi_in_questo_turno |= e.is_ok();
+                    e
+                }
+                "vary_symbol_photo" => {
+                    strumenti_scopi::vary_symbol_photos(
+                        s,
+                        tx,
+                        banco,
+                        misure,
+                        ctx,
+                        scelta.tetto_usd,
+                        input,
+                    )
+                    .await
+                }
                 "varia_sfondo" => {
                     strumenti_scopi::varia_sfondi(
                         s,
@@ -1423,11 +1456,37 @@ fn propose_symbol(
     banco: &Banco,
 ) -> Result<(), String> {
     let slug = input.get("slug").and_then(Value::as_str).map(str::trim);
-    let d = match slug.filter(|s| !s.is_empty()) {
+    let drawn = match slug.filter(|s| !s.is_empty()) {
         Some(s) => banco.simboli.iter().find(|d| d.slug == s),
         None => banco.simboli.last(),
-    }
-    .ok_or("nessuna bozza da proporre: disegnala prima con disegna_simbolo o bozza_simbolo")?;
+    };
+    // The photos (session 3, T2c): the approved base and its variants, put in
+    // by code. A photographic symbol needs no drawing: the sheet gives its
+    // structure.
+    let base = symbol_photos::approved_base(&banco.symbol_photos);
+    let d = match (drawn, base, banco.sheet.as_ref()) {
+        (Some(d), Some(b), Some(sheet)) => {
+            let mut d = d.clone();
+            let variants = symbol_photos::variants_of(&banco.symbol_photos, &b.id);
+            symbol_photos::place(&mut d, sheet, &b.file, &variants)?;
+            d
+        }
+        (Some(d), _, _) => d.clone(),
+        (None, Some(b), Some(sheet)) => {
+            let (mut d, _) = symbol_sheet::complete(symbol_photos::empty_drawing(sheet), sheet);
+            let variants = symbol_photos::variants_of(&banco.symbol_photos, &b.id);
+            symbol_photos::place(&mut d, sheet, &b.file, &variants)?;
+            d
+        }
+        _ => {
+            return Err(
+                "nessuna bozza da proporre: disegnala prima con disegna_simbolo o \
+                        bozza_simbolo, o per un simbolo fotografico approva una foto base"
+                    .into(),
+            )
+        }
+    };
+    let d = &d;
     let c = sws_core::simboli_prj::compila_e_controlla(d)
         .map_err(|e| format!("la bozza non compila: {}", e.join("; ")))?;
     invia(
@@ -1496,6 +1555,9 @@ pub(crate) struct Banco {
     /// The sheet of the symbol, as the interview decided it and the person
     /// confirmed it (`symbol_sheet`, session 2): the drawing follows it.
     pub sheet: Option<symbol_sheet::Sheet>,
+    /// The photos of the symbol made in this conversation (session 3): bases
+    /// and variants, saved in the project's `images/` as they arrived.
+    pub symbol_photos: Vec<symbol_photos::SymbolPhoto>,
     /// The photo the person attached last, for `disegna_simbolo` with
     /// `with_photo` (the machine to draw, seen for real).
     pub reference_photo: Option<symbol_draw::Photo>,

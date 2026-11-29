@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { api, ImageExistsError } from "../src/api/client";
+import { api, ImageExistsError, markOwnProjectWrite } from "../src/api/client";
 
 // Il 20-09-2026 il pannello proprietà di pagina salvò `page_layout` senza
 // avvisare il sorvegliante del progetto: comparve «il progetto è cambiato» e
@@ -53,7 +53,7 @@ describe("scritture nostre sul progetto", () => {
   });
 });
 
-// rc.30 (test of the rc.29, 23-11-2026): the images, «Genera foto» and the
+// rc.30 (test of the rc.29, 23-11-2026): the images, the AI photos and the
 // lock's heartbeat. The event carries the path, which the symbol editor's own
 // window forwards to the IDE.
 describe("our writes: images, AI photo, lock, backups", () => {
@@ -87,11 +87,11 @@ describe("our writes: images, AI photo, lock, backups", () => {
     expect([...taken.paths, ...failed.paths]).toHaveLength(0);
   });
 
-  it("«Genera foto» writes in images/: it re-fixes the baseline", async () => {
-    const { paths, stop } = withFetch(() => json({ url: "/api/project/images/ai.png" }));
-    await api.symbolAiPhoto({ description: "a stove", w: 100, h: 140 });
+  it("a photo of the symbol assistant, saved by the chat's server, re-fixes the baseline", () => {
+    const { paths, stop } = withFetch(() => json({}));
+    markOwnProjectWrite();
     stop();
-    expect(paths).toEqual(["/api/symbols/ai/photo"]);
+    expect(paths).toEqual(["/api/project/images"]);
   });
 
   it("the lock's heartbeat and its release don't: they write nothing in the project", async () => {

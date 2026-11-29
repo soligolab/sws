@@ -1,4 +1,4 @@
-/** P1 — finestre popup generiche (17-10-2026, piano docs/plans/2026-10-17-finestre-popup.md). */
+/** P1 — finestre popup generiche (17-10-2026, piano docs/archive/2026-10-17-finestre-popup.md). */
 import { describe, it, expect } from "vitest";
 import { pagineNavigabili, paginePerNavigazione } from "../src/boot/tipi";
 import { oggettiFinestra, titoloFinestra } from "../src/finestre/finestra";

@@ -1,5 +1,5 @@
 // How a faceplate's content follows its instance box (25-11-2026, plan
-// docs/plans/2026-11-25-correzioni-collaudo-dev3.md, part B).
+// docs/archive/2026-11-25-correzioni-collaudo-dev3.md, part B).
 //
 // Until the collaudo of 2.27.0-dev.3 the web stretched the content with one
 // SVG transform, axis by axis: a text in a box wider than its definition came

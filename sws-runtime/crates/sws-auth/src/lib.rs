@@ -275,7 +275,7 @@ pub struct AuthState {
     failures: RwLock<HashMap<String, LoginFailures>>,
     /// Utenti e sessioni **messi da parte** da `chiudi()`, con il percorso da
     /// cui venivano (22-10-2026, piano
-    /// `docs/plans/2026-10-22-sessione-che-non-sopravvive-al-deploy.md`).
+    /// `docs/archive/2026-10-22-sessione-che-non-sopravvive-al-deploy.md`).
     ///
     /// Esiste perché ogni deploy **chiude** il progetto, e `close_project`
     /// faceva `clear()`: buttava tutte le sessioni, e il filtro «tieni quelle

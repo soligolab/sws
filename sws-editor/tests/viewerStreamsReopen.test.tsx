@@ -1,6 +1,6 @@
 // A new project opens again the streams that are down (collaudo of
 // 2.27.0-dev.3 on the PLX800, 25-11-2026; plan
-// docs/plans/2026-11-25-correzioni-collaudo-dev3.md, part A).
+// docs/archive/2026-11-25-correzioni-collaudo-dev3.md, part A).
 //
 // After «delete only the project» the runtime answered but refused the
 // sockets: it was never unreachable, so the watcher's «the runtime is back»

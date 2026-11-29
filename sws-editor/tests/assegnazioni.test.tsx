@@ -1,4 +1,4 @@
-/** Il bottone che assegna (11-10-2026, piano docs/plans/2026-10-11-colore-e-assegnazioni.md):
+/** Il bottone che assegna (11-10-2026, piano docs/archive/2026-10-11-colore-e-assegnazioni.md):
  *  al clic scrive ogni variabile del suo elenco, una conferma sola; l'editor
  *  propone il campo giusto per il tipo della variabile. */
 import { render, screen, fireEvent, act } from "@testing-library/react";

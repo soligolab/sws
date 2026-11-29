@@ -1,6 +1,6 @@
 // The viewer page that stayed frozen after «delete only the project» (collaudo
 // of 2.27.0-dev.3 on the PLX800, 25-11-2026; plan
-// docs/plans/2026-11-25-correzioni-collaudo-dev3.md, part A).
+// docs/archive/2026-11-25-correzioni-collaudo-dev3.md, part A).
 //
 // After the reset the runtime answered but refused the sockets for two
 // minutes. The tag socket gave up after six attempts, and the deploy that

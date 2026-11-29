@@ -131,7 +131,7 @@ pub async fn fetch_page(base_url: &str, page_name: &str) -> anyhow::Result<Synop
 }
 
 /// `GET /api/auth/whoami` — **questo token vale ancora?** (22-10-2026, piano
-/// `docs/plans/2026-10-22-sessione-che-non-sopravvive-al-deploy.md`).
+/// `docs/archive/2026-10-22-sessione-che-non-sopravvive-al-deploy.md`).
 ///
 /// Ritorna il nome utente: **vuoto vuol dire che il server non riconosce più
 /// questo token**. Sulla porta del viewer `whoami` sta sotto `optional_auth`,

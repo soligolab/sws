@@ -172,7 +172,7 @@ export function RuntimeViewer() {
         riprovaFlussoTag();
         riprovaFlussoAllarmi();
         // **Chi sono, adesso?** (22-10-2026, piano
-        // `docs/plans/2026-10-22-sessione-che-non-sopravvive-al-deploy.md`).
+        // `docs/archive/2026-10-22-sessione-che-non-sopravvive-al-deploy.md`).
         //
         // Un deploy può aver cambiato gli utenti del progetto, e sulla porta
         // del viewer un token morto NON dà 401: `optional_auth` lo declassa in

@@ -1,5 +1,5 @@
 /** Portare un progetto da una risoluzione a un'altra (15-10-2026, piano
- *  docs/plans/2026-10-15-scalare-tra-risoluzioni.md). */
+ *  docs/archive/2026-10-15-scalare-tra-risoluzioni.md). */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";

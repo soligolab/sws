@@ -41,12 +41,13 @@ export type MessaggioSimboli =
 
 /** The window's writes the IDE takes as its own (`wrote`): the project's
  *  images (upload, replace, delete — not `/rename`, which rewrites pages) and
- *  «Genera foto». Not the symbols (`saved` carries them), not the pages: a
+ *  the photos of the symbol assistant (`markOwnProjectWrite`, the folder
+ *  without a file: 29-11-2026, until then «Genera foto»). Not the symbols (`saved` carries them), not the pages: a
  *  write the IDE hasn't taken into its state must still show the «project
  *  changed» bar. A closed list on purpose: a path left out gives one bar too
  *  many, never a warning lost. */
 export function forwardedWrite(path: string): boolean {
-  return /^\/api\/project\/images\/[^/?]+(\?.*)?$/.test(path) || /^\/api\/symbols\/ai\/photo$/.test(path);
+  return /^\/api\/project\/images(\/[^/?]+)?(\?.*)?$/.test(path);
 }
 
 /** Symbols compared by content, whatever the order of their keys. */
@@ -296,7 +297,7 @@ export async function collegaFinestra(hash: string): Promise<boolean> {
   writeHooks.after = (simboli) => {
     canaleFinestra?.postMessage({ type: "saved", da: mio, a: ide, ref, simboli, versione: versioneProgetto() } satisfies MessaggioSimboli);
   };
-  // The images and «Genera foto» written from here: the IDE takes them as its
+  // The images and the assistant's photos written from here: the IDE takes them as its
   // own (`forwardedWrite`). The event carries the path since rc.30.
   onOwnWrite = (ev: Event) => {
     const path = (ev as CustomEvent<{ path?: string } | null>).detail?.path;

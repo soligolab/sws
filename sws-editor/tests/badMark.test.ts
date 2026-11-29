@@ -1,4 +1,4 @@
-// The Bad mark (part C of docs/plans/2026-11-24-residui-rc30-e-bad-di-default.md):
+// The Bad mark (part C of docs/archive/2026-11-24-residui-rc30-e-bad-di-default.md):
 // same rules as `effects.rs` on the panel (tests `il_segno_bad_*`).
 import { describe, expect, it } from "vitest";
 import { badMarkCentre, badMarkShown } from "@/canvas/badMark";

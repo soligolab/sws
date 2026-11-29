@@ -1,5 +1,5 @@
 // Il configuratore dei moduli (25-10-2026, piano
-// `docs/plans/2026-10-04-configuratore-moduli.md`): il progetto dice com'è
+// `docs/archive/2026-10-04-configuratore-moduli.md`): il progetto dice com'è
 // configurato ogni modulo, e il runtime, a ogni sessione, scrive solo le
 // differenze. Qui le funzioni pure che l'IDE usa per compilare il setup dal
 // catalogo: ogni voce del setup è completa (indirizzo di lettura e di

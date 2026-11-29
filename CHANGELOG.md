@@ -13,6 +13,23 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Aggiunto — le foto del simbolo nella chat dell'assistente (29-11-2026, ramo `feat/symbol-assistant-photos`)
+
+La sessione 3 del piano `docs/plans/2026-11-23-assistente-dei-simboli.md`.
+
+- **Due strumenti nuovi della chat dei simboli** (`ai/strumenti_scopi.rs`, `ai/tools.rs`): `generate_symbol_photo` fa
+  due foto base candidate alla misura della scheda; `vary_symbol_photo`, solo da una base approvata con «Usa come
+  base», fa una variante per gradino o per stato dell'ingresso di `photo.varies_with`, al più 5. Per un ingresso sì/no
+  la base è lo stato spento, la variante è «acceso». Le foto si salvano in `images/` quando nascono; la chat segnala la
+  scrittura come nostra (`markOwnProjectWrite`), così la barra «il progetto è cambiato» non compare.
+- **`propose_symbol` mette le foto nel simbolo** (`ai/symbol_photos.rs`): senza variazione la base è uno strato fisso;
+  con una variazione è una parte `signal` con l'id dell'ingresso e una voce con la sua `image` per gradino o stato.
+  Senza disegno, la foto diventa da sola il simbolo.
+- **Lo schema del disegno chiude il buco**: le voci del segnale dichiarano `image`, e `keep_known_photos` toglie quelle
+  che il progetto non ha.
+- **Tolti** la sezione «Genera foto» dell'editor (`AiPhoto.tsx`, le chiavi `symbolEditor.aiPhoto.*`) e le rotte
+  `/api/symbols/ai` e `/api/symbols/ai/photo`, che nessun altro usava.
+
 ### Corretto — il collaudo della 2.28.0-dev.10 sul TC620 (29-11-2026, ramo `fix/collaudo-dev10`)
 
 Le anomalie in `docs/COLLAUDI_IN_SOSPESO.md`, sezione della dev.10.

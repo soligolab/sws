@@ -1,5 +1,5 @@
 // Whether the live streams (tags, alarms) ever give up (25-11-2026, plan
-// docs/plans/2026-11-25-correzioni-collaudo-dev3.md, part A).
+// docs/archive/2026-11-25-correzioni-collaudo-dev3.md, part A).
 //
 // A `ReconnectingWs` stops after six unstable connections in a row, about a
 // minute. That is right for the IDE: a channel that does not exist must not

@@ -1,4 +1,4 @@
-// The Bad mark (plan docs/plans/2026-11-24-residui-rc30-e-bad-di-default.md,
+// The Bad mark (plan docs/archive/2026-11-24-residui-rc30-e-bad-di-default.md,
 // part C, decisions B2-B4 of 24-11-2026). A Bad value shows by default on every
 // object with a tag: the object goes grey, and a "?" in full colour, out of the
 // grey, sits on the top left corner of its box. An object gives it up with

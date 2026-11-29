@@ -611,6 +611,33 @@ fn symbol_tool_definitions(o: Opzioni) -> Vec<Value> {
     } else {
         v.extend(una("bozza_simbolo"));
     }
+    if o.sfondi {
+        v.push(strumento(
+            "generate_symbol_photo",
+            "Le foto base del simbolo (stile «photo» o «mixed»), dalla descrizione della scheda \
+             confermata: DUE candidate alla misura della scheda, salvate fra le immagini del progetto \
+             e mostrate in chat col bottone «Usa come base». Costano: chiamalo una volta, poi FERMATI \
+             e lascia scegliere la persona. Per rigenerare, richiamalo; `description` cambia la \
+             descrizione.",
+            json!({ "type": "object", "additionalProperties": false, "properties": {
+                "description": { "type": "string",
+                    "description": "omesso = `photo.description` della scheda; in inglese o italiano, \
+                                    l'oggetto da solo, angolazione e stile" } } }),
+        ));
+        v.push(strumento(
+            "vary_symbol_photo",
+            "Le varianti della foto base APPROVATA dalla persona, una per gradino o per stato di \
+             `photo.varies_with` della scheda (per sì/no: la variante «acceso», la base è spento), \
+             come modifiche della base alla sua misura. SWS le mette poi nel simbolo da sé \
+             (propose_symbol). Una base non approvata è rifiutata.",
+            json!({ "type": "object", "additionalProperties": false, "properties": {
+                "base": { "type": "string", "description": "omesso = la base approvata" },
+                "descriptions": { "type": "array", "items": { "type": "string" },
+                    "description": "cosa cambia in ogni variante rispetto alla base, nell'ordine: \
+                                    obbligatorie per sì/no (una) e per gli stati (una per stato dopo il \
+                                    primo); per i gradini, omesse = le descrizioni dei gradini" } } }),
+        ));
+    }
     v.push(strumento(
         "propose_symbol",
         "Propone alla persona una bozza di questa conversazione al posto del simbolo aperto: in \
@@ -667,7 +694,7 @@ pub const SOLA_LETTURA: [&str; 14] = [
 ///
 /// `bozza_simbolo` scrive nel **banco della conversazione**, che vive nel ciclo
 /// della chat e non altrove: fuori da lì una bozza non avrebbe dove stare.
-pub const FUORI_DA_ESEGUI: [&str; 11] = [
+pub const FUORI_DA_ESEGUI: [&str; 13] = [
     "proponi_modifica",
     // Asks the person in the chat (20-11-2026): an MCP client has no card to show it.
     "fai_domande",
@@ -685,6 +712,10 @@ pub const FUORI_DA_ESEGUI: [&str; 11] = [
     "read_symbol",
     "propose_symbol",
     "symbol_sheet",
+    // The photos of the symbol (session 3): they call the image model and
+    // write on the bench, like genera_sfondo.
+    "generate_symbol_photo",
+    "vary_symbol_photo",
 ];
 
 /// Le definizioni dei soli strumenti di sola lettura.
@@ -1535,7 +1566,7 @@ pub fn schema_simbolo() -> Esito {
             "slide": "geo {dx, dy, transition_ms?=300}: the piece moves by (dx, dy) times the fraction of its input (true = all the way): a gate, a piston, a door. Bound in symbol_parts (min/max default 0..1)",
             "vibrate": "geo {amplitude?=1 (0.1–20), axis?: x|y, period_ms?=200 (at least 200)}: the piece shakes while its input is true: a motor running rough, a vibrating screen",
             "pulse": "geo {depth?=0.6 (0.05–1), period_ms?=1000 (at least 200)}: the piece breathes (its opacity goes down and back) while its input is true: a glow, a heater on",
-            "signal": "geo {color: #rrggbb as drawn, entries: [{value | value_min/value_max, color?, blink?, hidden?}] (at most 8)}: the shapes WITHOUT mat take the colour of the first entry the input matches (like the states of a symbol), blink or hide; no entry = as drawn",
+            "signal": "geo {color: #rrggbb as drawn, entries: [{value | value_min/value_max, color?, blink?, hidden?, image?}] (at most 8)}: the shapes WITHOUT mat take the colour of the first entry the input matches (like the states of a symbol), blink or hide; `image` (a file of the project's images) replaces the photos of the part while the entry matches; no entry = as drawn",
         },
         "legame_delle_parti": "in pagina symbol_parts[id] = {tag?, value?, min?, max?}: the tag wins; without a tag, the fixed value; min/max scale a number to the fraction (needle and level 0..100 by default, slide 0..1)",
         "materiali": MATERIALI.iter().map(|(n, c)| json!({ "nome": n, "colore": c })).collect::<Vec<_>>(),
@@ -1935,11 +1966,13 @@ mod tests {
             .iter()
             .map(|d| d["name"].as_str().unwrap().to_string()),
         );
-        // And the symbol editor's own (23-11-2026).
+        // And the symbol editor's own (23-11-2026), with the photos when there
+        // is an image model (29-11-2026).
         tutti.extend(
             definizioni_per(Opzioni {
                 symbol_scope: true,
                 disegna_simboli: true,
+                sfondi: true,
                 ..Default::default()
             })
             .iter()
@@ -2455,6 +2488,7 @@ mod tests_opzioni {
             sfondi: true,
             ..Default::default()
         };
+        // With an image model, the photos of the symbol (29-11-2026, session 3).
         assert_eq!(
             nomi(o),
             [
@@ -2462,6 +2496,8 @@ mod tests_opzioni {
                 "symbol_sheet",
                 "read_symbol",
                 "disegna_simbolo",
+                "generate_symbol_photo",
+                "vary_symbol_photo",
                 "propose_symbol"
             ]
         );

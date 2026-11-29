@@ -327,6 +327,28 @@ pub async fn varia(
     edit(http, bfl_at, s, base_jpg, &prompt, estimate, size).await
 }
 
+/// A variant of a symbol's base photo (plan 2026-11-23-assistente-dei-simboli,
+/// session 3, T2b): the same object in the same frame, with only what
+/// `description` says changed (on, a step, a state). An edit of the base, so
+/// the object stays where it is and the photos line up in the symbol.
+pub async fn varia_simbolo(
+    http: &reqwest::Client,
+    bfl_at: &bfl::Endpoint,
+    s: &SceltaImmagini,
+    base: &[u8],
+    description: &str,
+    estimate: f64,
+    size: (u32, u32),
+) -> Result<Generated, Failed> {
+    let prompt = format!(
+        "Edit this photo of an object. Keep exactly the same object, framing, angle, size, \
+         position and background. Change only this: {}. No text, no logos, no people, no \
+         watermark.",
+        description.trim()
+    );
+    edit(http, bfl_at, s, base, &prompt, estimate, size).await
+}
+
 /// The fixed prompt of the twin: the same scene for the other orientation
 /// (plan of 20-11-2026, «due immagini, una per verso»).
 fn same_scene_turned(facing: Facing) -> String {

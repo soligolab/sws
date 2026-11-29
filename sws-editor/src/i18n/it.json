@@ -5921,16 +5921,6 @@
       "byInputButton": "Cambia questa foto con un ingresso",
       "byInputNote": "La foto diventa un segnale: in «Animazione» qui sopra aggiungi le righe «quando l'ingresso vale … mostra questa foto». In Prova si vede con l'ingresso."
     },
-    "aiPhoto": {
-      "title": "Genera foto",
-      "hint": "Il modello delle immagini (scopo «Sfondi») fotografa un oggetto alle proporzioni del simbolo. La foto si salva subito fra le immagini del progetto e va sotto il disegno.",
-      "placeholder": "Per esempio: caldaia murale bianca a condensazione, vista frontale",
-      "go": "Genera foto",
-      "busy": "Sto generando…",
-      "noModel": "Nessun modello di immagini configurato: IA → Un modello per scopo → Sfondi.",
-      "done": "Foto {{name}} aggiunta ({{cost}} $). Questo modello non fa lo sfondo trasparente: la foto ha un fondo grigio chiaro.",
-      "doneTransparent": "Foto {{name}} aggiunta, con lo sfondo trasparente ({{cost}} $)."
-    },
     "drawFirst": "Il simbolo è vuoto: disegna una forma o aggiungi una foto dalla scheda Pezzo.",
     "newDialog": {
       "title": "Nuovo simbolo",

@@ -1,5 +1,5 @@
 /** The trend shows a Bad tag as invalid, not as a valid line (test of the
- *  rc.29 on the WP630, 23-11-2026; plan `docs/plans/2026-11-23-correzioni-collaudo-rc30.md`, B).
+ *  rc.29 on the WP630, 23-11-2026; plan `docs/archive/2026-11-23-correzioni-collaudo-rc30.md`, B).
  *
  *  History is requested with `ancora: true`, which repeats and prolongs the last
  *  sample: a Bad tag arrives as two Bad samples, and was drawn as a flat line at

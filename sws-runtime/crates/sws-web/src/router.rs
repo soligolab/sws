@@ -536,15 +536,8 @@ pub fn build(
             "/api/symbols/explicit-ports",
             post(crate::simboli_progetto::explicit_ports),
         )
-        // The AI tab of the symbol editor (plan 2026-11-19-assistente-ia-simboli).
-        .route("/api/symbols/ai", post(crate::simboli_progetto::ai))
         // The AI on one IDE field (plan of 20-11-2026).
         .route("/api/ai/field", post(crate::simboli_progetto::ai_field))
-        // «Genera foto» (plan 2026-11-21-simboli-fase-3-foto).
-        .route(
-            "/api/symbols/ai/photo",
-            post(crate::simboli_progetto::ai_photo),
-        )
         .route("/api/project/datastores", put(update_project_datastores))
         .route(
             "/api/project/global-scripts",
@@ -10591,7 +10584,7 @@ async fn ws_tags_handler(
 }
 
 /// Il ruolo **adesso**, non quello catturato all'handshake (22-10-2026, piano
-/// `docs/plans/2026-10-22-sessione-che-non-sopravvive-al-deploy.md`).
+/// `docs/archive/2026-10-22-sessione-che-non-sopravvive-al-deploy.md`).
 ///
 /// Il socket dei tag teneva il `Role` preso al momento della connessione e non
 /// lo rileggeva più. Un deploy non chiude il socket — manda

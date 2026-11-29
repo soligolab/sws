@@ -1,7 +1,7 @@
 //! I parametri `{nome}` di un faceplate o di una pagina-finestra, e la loro
 //! sostituzione — gemello di `substituteFaceplateParams` e
 //! `effectiveFaceplateParams` in `sws-editor/src/canvas/SvgCanvas.tsx`
-//! (22-10-2026, piano `docs/plans/2026-10-22-finestre-modali-su-lvgl.md`).
+//! (22-10-2026, piano `docs/archive/2026-10-22-finestre-modali-su-lvgl.md`).
 //!
 //! # Perché esiste, e perché sostituisce su TUTTO
 //!

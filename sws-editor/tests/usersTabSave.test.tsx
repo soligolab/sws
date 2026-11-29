@@ -1,4 +1,4 @@
-/** The Users page as a draft (25-11-2026, plan `docs/plans/2026-11-25-save-nella-testata.md`).
+/** The Users page as a draft (25-11-2026, plan `docs/archive/2026-11-25-save-nella-testata.md`).
  *  Before, every field saved by itself and «✓ Saved» showed for 2.5 s in the row: the
  *  maintainer saw it at the third attempt. Now the fields write a draft, and the one Save
  *  of the header writes it. The new password stays an action of its own and saves at once. */

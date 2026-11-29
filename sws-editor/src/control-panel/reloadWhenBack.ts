@@ -1,5 +1,5 @@
 // After a reset the page loads itself again (25-11-2026, plan
-// docs/plans/2026-11-25-correzioni-collaudo-dev3.md, part A).
+// docs/archive/2026-11-25-correzioni-collaudo-dev3.md, part A).
 //
 // The reset answers first and starts the runtime again half a second later
 // (`control_panel/reset.rs`). On the PLX800 (collaudo of 2.27.0-dev.3) the

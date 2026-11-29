@@ -1093,7 +1093,7 @@ fn mostra_rifiuto(shared_session: &session::SharedSession, avviso: &aggiornament
 
 /// Controlla che il token del pannello valga ancora, e lo butta se non vale
 /// (22-10-2026, piano
-/// `docs/plans/2026-10-22-sessione-che-non-sopravvive-al-deploy.md`).
+/// `docs/archive/2026-10-22-sessione-che-non-sopravvive-al-deploy.md`).
 ///
 /// Si chiama in due momenti soli, gli unici in cui il token può essere morto
 /// senza che il pannello lo sappia: dopo un deploy, e all'avvio — che copre il
@@ -1147,7 +1147,7 @@ fn da_buttare(esito: &anyhow::Result<String>) -> bool {
 }
 
 /// Serve una richiesta di finestra: apre, sostituisce, chiude (22-10-2026,
-/// piano `docs/plans/2026-10-22-finestre-modali-su-lvgl.md`).
+/// piano `docs/archive/2026-10-22-finestre-modali-su-lvgl.md`).
 ///
 /// Ritorna la finestra che resta aperta dopo l'azione. **Una alla volta**,
 /// come sul web: una seconda apertura chiude la prima — che è anche l'unico

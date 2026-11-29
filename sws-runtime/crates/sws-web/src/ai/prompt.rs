@@ -85,8 +85,19 @@ tengono: le pagine li collegano per nome.\n\
 3. Dopo il disegno FERMATI: la persona guarda la bozza in chat. Quando la conferma, \
 `propose_symbol`: compare «Applica», e il simbolo entra nell'editor come un passo che Ctrl+Z \
 annulla.\n\
-4. Le foto del simbolo, in questa versione, si generano con «Genera foto» nella colonna del \
-simbolo: non prometterle.";
+4. Le foto (stile fotorealistico o misto), dopo la scheda confermata e prima di \
+`propose_symbol`:\n\
+   a. `generate_symbol_photo`: due foto base candidate dalla descrizione della scheda. Poi \
+FERMATI: la persona ne sceglie una con «Usa come base», o chiede di rigenerare o di cambiare la \
+descrizione.\n\
+   b. Se la scheda ha `photo.varies_with`: `vary_symbol_photo` sulla base approvata. Per sì/no la \
+base è lo stato spento e serve UNA descrizione della variante «acceso»; per gli stati una \
+descrizione per stato dopo il primo; per i gradini bastano quelli della scheda. Una base non \
+approvata è rifiutata: non chiamarlo prima della scelta.\n\
+   c. Per lo stile misto disegna poi le parti vive con `disegna_simbolo` (la foto sta sotto).\n\
+   d. `propose_symbol`: SWS mette da sé la base (sotto a tutto) e le varianti (una parte \
+segnale sull'ingresso della scheda). Per lo stile fotorealistico non serve un disegno. Le foto \
+costano: non rigenerarle senza che la persona lo chieda.";
 
 /// Le regole del progetto, incorniciate. Un progetto arriva anche da altri, e
 /// le sue regole non devono poter spegnere quelle del prodotto («proponi, non

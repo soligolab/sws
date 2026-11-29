@@ -268,6 +268,14 @@ function segnalaCambioProgettoNostro(path?: string): void {
   try { window.dispatchEvent(new CustomEvent("sws:project-switched", path ? { detail: { path } } : undefined)); } catch { /* SSR/test */ }
 }
 
+/** A write on the project that did not go through this client: the photos of
+ *  the symbol assistant, saved in `images/` by the chat's server as they
+ *  arrive (29-11-2026, session 3 of the plan). Without it the watcher saw an
+ *  external change at every photo («the project on the runtime changed»). */
+export function markOwnProjectWrite(): void {
+  segnalaCambioProgettoNostro("/api/project/images");
+}
+
 /** Le scritture che questo client fa sul progetto attivo: `project.yaml`
  *  (`/api/project/…`), le pagine, le pagine di boot, i faceplate, le ricette.
  *  Non `/api/projects/…` (plurale): quelle cambiano progetto e hanno il loro
@@ -276,9 +284,10 @@ function segnalaCambioProgettoNostro(path?: string): void {
  *  Not the lock's heartbeat (`/api/project/lock`, `/lock/release`): it writes
  *  nothing in the project, as the server knows (`project_lock.rs`), and every
  *  15 s it re-fixed the baseline, hiding a real external change for up to one
- *  polling period. «Genera foto» (`/api/symbols/ai/photo`) writes in `images/`
- *  (test of the rc.29, 23-11-2026). */
-const SCRITTURE_SUL_PROGETTO = /^\/api\/(project\/(?!lock(?:\/|$|\?))|synoptics|boot-pages|faceplates|cornici|planimetrie|recipes|symbols\/ai\/photo(?:$|\?))/;
+ *  polling period. The photos of the symbol assistant are saved by the chat's
+ *  server, not by this client: the chat calls `markOwnProjectWrite` (29-11-2026;
+ *  until then «Genera foto», `/api/symbols/ai/photo`, was listed here). */
+const SCRITTURE_SUL_PROGETTO = /^\/api\/(project\/(?!lock(?:\/|$|\?))|synoptics|boot-pages|faceplates|cornici|planimetrie|recipes)/;
 
 /** Ogni scrittura riuscita sul progetto fatta **da questo client** rifissa la
  *  baseline del sorvegliante, qui e non nei punti di chiamata.
@@ -339,11 +348,6 @@ export interface LibraryEntry {
   images: string[];
   symbol: DescrizioneSimbolo;
 }
-
-/** What «Genera foto» answers: the photo saved in `images/`, or why not. */
-export type SymbolAiPhotoResult =
-  | { ok: true; name: string; width: number; height: number; cost_usd: number; transparent: boolean }
-  | { ok: false; code: "no_model" | "bad_request" | "provider"; message?: string };
 
 /** An image of the project (`GET /api/project/images`). The size in pixels
  *  when the server can read it (PNG, JPEG, SVG). */
@@ -1871,9 +1875,6 @@ export const api = {
 
   /** «Genera foto» (plan 2026-11-21-simboli-fase-3-foto): the photo is
    *  already saved in the project's images when it answers. */
-  symbolAiPhoto: (req: { description: string; w: number; h: number }, signal?: AbortSignal) =>
-    request<SymbolAiPhotoResult>("/api/symbols/ai/photo", { method: "POST", body: JSON.stringify(req), signal }),
-
   symbolCatalog: () =>
     request<{ materials: { name: string; color: string }[]; veils: { name: string; type: string }[] }>("/api/symbols/catalog"),
 

@@ -4972,7 +4972,7 @@ fn azione_del_bottone(obj: &SynopticObject) -> Option<Navigazione> {
 }
 
 /// Una finestra modale aperta: tutto quello che va distrutto quando si chiude
-/// (22-10-2026, piano `docs/plans/2026-10-22-finestre-modali-su-lvgl.md`).
+/// (22-10-2026, piano `docs/archive/2026-10-22-finestre-modali-su-lvgl.md`).
 ///
 /// `velo` è la radice: contiene il contenitore, che contiene la barra e gli
 /// oggetti. Distruggere il velo distrugge tutto l'albero — ed è per questo che

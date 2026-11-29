@@ -377,7 +377,7 @@ describe("animating a selection", () => {
 });
 
 /** Names, inputs and effects (test of the rc.29, 23-11-2026, anomaly D of
- *  docs/plans/2026-11-23-correzioni-collaudo-rc30.md): what is made and then
+ *  docs/archive/2026-11-23-correzioni-collaudo-rc30.md): what is made and then
  *  called by name has the name asked; inputs keep the order they were made in;
  *  a renamed or removed input takes its effects along. */
 describe("names, inputs and effects (rc.30)", () => {

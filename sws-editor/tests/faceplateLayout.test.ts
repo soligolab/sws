@@ -1,5 +1,5 @@
 // How a faceplate's content follows its box (collaudo of 2.27.0-dev.3 on the
-// PLX800, 25-11-2026; plan docs/plans/2026-11-25-correzioni-collaudo-dev3.md,
+// PLX800, 25-11-2026; plan docs/archive/2026-11-25-correzioni-collaudo-dev3.md,
 // part B). The web stretched the content with one SVG transform and the texts
 // came out wide or narrow; the LVGL viewer kept the fonts by the smaller
 // factor. These tests hold the web to the LVGL rule.

@@ -396,7 +396,7 @@ pub fn colore_filtrato(
 
 // ── The Bad mark (part C, 24-11-2026) ─────────────────────────────────────
 //
-// Plan docs/plans/2026-11-24-residui-rc30-e-bad-di-default.md, decisions
+// Plan docs/archive/2026-11-24-residui-rc30-e-bad-di-default.md, decisions
 // B2-B4. A Bad value shows by default on every object with a tag: the object
 // goes grey and a "?" in full colour, out of the grey, sits on the top left
 // corner of its box. An object gives it up with `bad_value_style: "none"`.

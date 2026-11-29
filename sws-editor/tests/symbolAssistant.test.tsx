@@ -87,9 +87,10 @@ describe("the symbol editor's assistant", () => {
     }));
     render(<SymbolEditorHost />);
     await waitFor(() => expect(api.compilaSimboli).toHaveBeenCalled());
-    // «Disegno con l'IA» is gone; «Genera foto» stays until session 3.
+    // «Disegno con l'IA» and «Genera foto» are gone: the chat does both
+    // (session 3, 29-11-2026).
     expect(screen.queryByTestId("symbol-section-ai-draw")).toBeNull();
-    expect(screen.getByTestId("symbol-section-ai-photo")).toBeTruthy();
+    expect(screen.queryByTestId("symbol-section-ai-photo")).toBeNull();
     expect(screen.queryByTestId("symbol-assistant-column")).toBeNull();
 
     fireEvent.click(screen.getByTestId("symbol-editor-assistant"));
