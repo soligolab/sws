@@ -27,6 +27,33 @@
 
 ---
 
+## Collaudo del 29-11-2026 (TC620 di casa e cloud, `/chiudi-plan-aperti`) — i piani del 24-25-11 e le anomalie nuove
+
+Il PLX800 non è raggiungibile: il maintainer, «puoi usare questo tc620», poi «sul tc620 possiamo fare prove […] con
+qualche attenzione». Prima delle prove, copie complete di CasaDomotica (TC620_Verticale) del cloud e del pannello, anche
+in `tmp/test-changes/2026-11-29/` su `ufficio`. Il progetto **non** ha git (lo ha l'originale `CasaDomotica`).
+
+Gli esiti stanno nelle loro sezioni: cambio di canale voce 6 (sezione 2.27.0), correzioni della dev.3 voci 14-16
+(sezione 2.27.0-dev.3), led e tabella col Bad (sezione dev.7, voce 2).
+
+Le anomalie nuove:
+
+1. [ ] **Il trend inventa una rampa da 0** quando lo storico comincia a metà della finestra: sul TC620, dopo il reset
+       delle 08:52, «Potenze, ultime 24 ore» e «Batteria e inverter» della pagina Energy (e le mini tendenze delle KPI)
+       partono da 0 al bordo sinistro (09:20 del giorno prima) e salgono dritte fino al primo campione vero. L'API
+       `/api/history/<tag>?bucket_ms=600000&ancora=true` risponde bene (4 secchi, dalle 08:50): il punto a 0 lo mette il
+       trend del web. Parente di A9 dei residui rc.30 («tag mai ricevuto: niente linea a 0»).
+2. [ ] **La rinomina nel cloud mostra un progetto vuoto** (voce 15 della dev.3, sopra): subito dopo la rinomina l'IDE
+       mostra «Page 1», «unsaved» e una falsa fascia di conflitto; resta così anche con F5; dall'elenco dei progetti è
+       intero.
+3. [ ] **«Più tardi» nella conferma dell'aggiornamento chiede l'accesso admin** («Applying the update needs a panel
+       administrator») nel viewer web del pannello, e intanto il pulsante «Conferma e pulisci» diventa «Aggiornamento
+       avviato…», che non è vero.
+4. [ ] (nit) **In edit la tabella mostra il «?» del Bad anche senza «Anteprima effetti»**; il led lo mostra solo con
+       l'anteprima (regola UI 1).
+5. [ ] **A2 dei residui rc.30** (pagina Utenti: Zone un carattere alla volta con la virgola, Tab dopo il nome): da fare
+       al maintainer, serve una password. Progetto di prova nel cloud: `collaudo-2911-rinominato`.
+
 ## Collaudo 2.28.0-dev.9 (TC620 di casa, 28-11-2026) — lo spegnimento entro 8 s e lo storico su cambio
 
 Piano [`2026-11-28-sigkill-allo-stop.md`](archive/2026-11-28-sigkill-allo-stop.md). Fatto **in autonomia dalla
@@ -94,8 +121,8 @@ dev.6: il TC620 passa direttamente alla dev.7.
        pallino rosso. Un tag Uncertain: solo il pallino giallo. **28-11-2026: non passa** sul TC620 (viewer web) — il «?»
        c'è solo sulle due scritte di Clima, lontano dalle lettere; i faceplate (Luci, termostato Studio) non mostrano
        niente e un valore Bad sembra buono. Corretto nella **2.28.0-dev.8** (voci 1-2 del collaudo dev.8 qui sopra).
-2. [ ] Un led e una tabella con un tag Bad: niente rosso, il valore grigio e il «?». — 28-11-2026: non provabile su
-       CasaDomotica (nessun led o tabella legge un tag Bad); da provare su una copia di `demo-items-web`.
+2. [x] Un led e una tabella con un tag Bad: niente rosso, il valore grigio e il «?». — 28-11-2026: non provabile su
+       CasaDomotica (nessun led o tabella legge un tag Bad); da provare su una copia di `demo-items-web`. — **29-11-2026: passa** sul viewer web del TC620, con un led e una riga di tabella provvisori su `printer_lamp.state` (Bad) nella pagina «Energy dati»: led grigio col «?», riga col «?», niente rosso; poi tolti e la pagina rimessa dalla copia. LVGL non provato (il TC620 usa il motore web).
 3. [x] Nell'IDE, la casella «Valore Bad: grigio e «?»» accesa di default; spenta scrive `bad_value_style: none` e il
        segno sparisce. In edit il segno si vede solo con «Anteprima effetti». — confermato dal maintainer il 28-11-2026 sulla dev.8.
 4. [x] CasaDomotica (TC620_Verticale): dove compare il «?» davvero (per esempio Energy di sera, `host-info`). Il
@@ -233,7 +260,7 @@ Piano [`docs/archive/2026-11-26-firewall-dei-dispositivi.md`](archive/2026-11-26
 ## Collaudo 2.27.0 (release del 25-11-2026) — il canale degli aggiornamenti dall'IDE
 
 La 2.27.0 sposta `latest-*`, `rc-*` e `dev-*`: tutti e tre i canali portano alla 2.27.0. Piano
-[`docs/plans/2026-11-25-cambio-di-canale-dal-cloud.md`](plans/2026-11-25-cambio-di-canale-dal-cloud.md). La 2.27.0
+[`docs/archive/2026-11-25-cambio-di-canale-dal-cloud.md`](archive/2026-11-25-cambio-di-canale-dal-cloud.md). La 2.27.0
 contiene anche le correzioni della dev.4: le loro voci sono nel piano
 [`docs/plans/2026-11-25-correzioni-collaudo-dev3.md`](plans/2026-11-25-correzioni-collaudo-dev3.md), sezione «Verifica».
 
@@ -258,11 +285,11 @@ contiene anche le correzioni della dev.4: le loro voci sono nel piano
        pannello riparte in circa un minuto sulla 2.27.0, e lo stato dice «canale stabile». Sul pannello
        `grep -E '^(Image|AutoUpdate)|SWS_IMAGE' ~/.config/containers/systemd/sws-runtime.container` mostra
        `latest-arm64` e `AutoUpdate=registry`. Se il pannello torna sulla dev.3 da solo: l'installer ha visto la 2.27.0
-       non sana; il log è in `journalctl --user -u 'sws-quadlet-aggiorna-*'`.
+       non sana; il log è in `journalctl --user -u 'sws-quadlet-aggiorna-*'`. — 29-11-2026: **rimandata al collaudo della 2.28.0**: serve un canale stabile più alto della versione fissata, e oggi la stabile (2.27.0) è sotto la dev.
 5. [ ] **PLX800** dopo la voce 4 (facoltativa, perde i dati scritti dopo il cambio): «Torna alla 2.27.0-dev.3» riporta
-       l'immagine fissata `2.27.0-dev.3-arm64` nel quadlet, non `latest-arm64`.
-6. [ ] Un pannello fissato con un canale in attesa: «Questa versione (fissata)» toglie la scelta, la riga gialla sparisce,
-       il pannello non si riavvia.
+       l'immagine fissata `2.27.0-dev.3-arm64` nel quadlet, non `latest-arm64`. — 29-11-2026: **rimandata al collaudo della 2.28.0**: serve un canale stabile più alto della versione fissata, e oggi la stabile (2.27.0) è sotto la dev.
+6. [x] Un pannello fissato con un canale in attesa: «Questa versione (fissata)» toglie la scelta, la riga gialla sparisce,
+       il pannello non si riavvia. — **confermato il 29-11-2026** sul TC620 (dev.9 fissata, Sviluppo in attesa): `update_channel.json` tolto, riga `update.channel` → `none`, nessun riavvio; l'IDE dice «gets no updates».
 
 ## Collaudo 2.27.0-dev.3 sul PLX800 (25-11-2026)
 
@@ -301,15 +328,15 @@ Le voci non provate:
 
 Le anomalie (la patch, in `STATUS.md`):
 
-14. [ ] 25-11-2026: non passa — dopo «Eliminare solo il progetto, restando nel cloud» e un deploy, la pagina del
+14. [x] 25-11-2026: non passa — dopo «Eliminare solo il progetto, restando nel cloud» e un deploy, la pagina del
         monitor resta ferma (valori fermi, comandi che non partono, fascia «Dati in ritardo» che conta). Un riavvio del
         browser la sblocca. Correzione indicata dal maintainer: dopo «Elimina» si chiude il pannello di controllo e il
-        browser riparte.
+        browser riparte. — **29-11-2026: passa** sul TC620 di casa (il PLX800 non è raggiungibile): «Elimina solo il progetto» dallo schermo, poi il deploy dal cloud; la pagina dello schermo è ripartita da sola (il maintainer: «È ripartito»). Il reset toglie anche lo storico: la copia è su `ufficio`.
 15. [ ] 25-11-2026: non passa — rinominare nel cloud il progetto aperto dà un errore rosso e mostra il progetto vuoto:
-        l'IDE rilegge dal prefisso `/p/-/<nome vecchio>/`.
-16. [ ] 25-11-2026: non passa — «Cambia risoluzione» mette `faceplate_scale` e il contenuto dei faceplate si stira sul
+        l'IDE rilegge dal prefisso `/p/-/<nome vecchio>/`. — **29-11-2026: non passa ancora.** L'errore rosso non c'è più e la rinomina riesce (disco e container a posto), ma l'IDE subito dopo mostra un progetto vuoto («Page 1»), «unsaved», con una falsa fascia di conflitto; anche dopo F5. Riaperto dall'elenco, il progetto è intero. Un salvataggio in quello stato scriverebbe il progetto vuoto.
+16. [x] 25-11-2026: non passa — «Cambia risoluzione» mette `faceplate_scale` e il contenuto dei faceplate si stira sul
         riquadro: i testi si allargano o si schiacciano (sul PLX800 `fresh` 1,54 × 1,35). Le proporzioni degli oggetti
-        vanno tenute.
+        vanno tenute. — **29-11-2026: passa** sul web (progetto di prova `collaudo-2911-demo` nel cloud, 1280×800 → 1920×1080): i testi dei faceplate non si deformano; `faceplate_zoom: 1.35` sui due faceplate senza scala, nessun `faceplate_scale`; il terzo, già `fit`, resta com'era. LVGL non provato.
 17. [ ] 25-11-2026: da guardare — dopo il reset che tiene il cloud il log dice «in attesa di abbinamento» con un codice,
         ma il pannello è abbinato. Da verificare se quel codice permette un secondo abbinamento dalla rete locale.
 18. [ ] 25-11-2026: da guardare — tre conferme di fila in un deploy (utenti, cancellazione, rotazione), la prima con un

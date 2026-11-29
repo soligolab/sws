@@ -12,20 +12,27 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
-## ▶ Riprendere da qui — `/chiudi-plan-aperti`: due piani archiviati, il collaudo sul TC620 (2026-11-29, `ufficio`)
+## ▶ Riprendere da qui — `/chiudi-plan-aperti`: tre piani archiviati, quattro anomalie nuove (2026-11-29, `ufficio`)
 
+- **Collaudo del 29-11 sul TC620 e nel cloud** (sezione in testa a `docs/COLLAUDI_IN_SOSPESO.md`): passano la voce 6
+  del cambio di canale, le correzioni A e B della dev.3, led e tabella col Bad (web). **Non passa** la C della dev.3
+  (la rinomina nel cloud mostra un progetto vuoto). **Anomalie nuove**: il trend del web inventa una rampa da 0 quando
+  lo storico comincia a metà della finestra; «Più tardi» della conferma dell'aggiornamento chiede l'admin; il «?» della
+  tabella in edit senza anteprima.
+- **Archiviato** anche [il cambio di canale dal cloud](docs/archive/2026-11-25-cambio-di-canale-dal-cloud.md) (voci
+  4-5 al collaudo della 2.28.0). Restano vivi: le correzioni della dev.3 (la C) e i residui rc.30 (A1, A2, A3, B1, A8).
+- **Il TC620**: dev.9 fissata, senza canale (prova della voce 6). CasaDomotica rimessa com'era; reset e deploy alle
+  08:52-08:53 (lo storico ripartito: la copia di prima è su `ufficio`); utenti del progetto, l'admin cambia la password
+  al primo accesso. La conferma dell'aggiornamento della dev.9 è ancora da dare.
+- **Nel cloud** due progetti di prova: `collaudo-2911-rinominato` (per la A2) e `collaudo-2911-demo`.
 - **Deploy di CasaDomotica (TC620_Verticale)** fatto il 29-11 alle 08:18 dal cloud, **senza sostituire gli utenti**
   del pannello: sul TC620 22 tag host con `history_min_interval_ms: 60000`, progetto riaperto (193 tag, 10 allarmi).
 - **Ramo aperto `feat/kpi-media-pesata`** (`6fddbc85`, non squashato, niente build): `show_mean` sul `kpi_tile` (la
   media pesata della finestra sotto il valore, web e LVGL) e la variazione LVGL con `covered_ms`. DoD verde tranne la
   conferma. Il maintainer: «prima della build fermati». Uscirà nella dev.10; poi il maintainer sceglie le KPI di
   CasaDomotica dove accenderla (proposte: carico, RAM usata, rete; non le KPI di Energy).
-- **Archiviati** [l'immagine base del sistema](docs/archive/2026-11-27-immagine-base-del-sistema.md) e
+- **Archiviati prima** [l'immagine base del sistema](docs/archive/2026-11-27-immagine-base-del-sistema.md) e
   [la versione fissata e il blocco](docs/archive/2026-11-26-versione-fissata-e-blocco.md): fatti e collaudati.
-- **Il giro continua** (il PLX800 non è raggiungibile, si usa il TC620 di casa e il cloud): cambio di canale dal cloud
-  (voce 6 sul TC620; voci 4-5 col collaudo della 2.28.0), correzioni del collaudo dev.3 (la rinomina nel cloud; A e B
-  chiedono il PLX800), residui rc.30 e Bad di default (led e tabella; A1-A3, B1). Poi gli altri 20 piani, dal più
-  recente.
 
 ## ▶ Riprendere da qui — dev.9: spegnimento in 26 ms, storico su cambio; collaudata sul TC620 (2026-11-28 notte, `ufficio`)
 
@@ -236,7 +243,7 @@
   etichette delle Novità nell'immagine, quadlet (`Image=`, `AutoUpdate`), `cambio_canale` nello stato. Il TC620 si
   raggiunge solo dal cloud o da `ufficio`: le sue voci restano per la sera.
 - **Il canale degli aggiornamenti si cambia dall'IDE, anche nel cloud** (squash `d077bc4c`, piano
-  [`docs/plans/2026-11-25-cambio-di-canale-dal-cloud.md`](docs/plans/2026-11-25-cambio-di-canale-dal-cloud.md)).
+  [`docs/archive/2026-11-25-cambio-di-canale-dal-cloud.md`](docs/archive/2026-11-25-cambio-di-canale-dal-cloud.md)).
   Menu Stabile / Prova / Sviluppo in «Aggiornamento del runtime». Il pannello cambia subito se il canale scelto ha una
   versione più alta (istantanea, `install-container.sh --solo-unita --image-ref`, ritorno all'immagine di prima se la
   nuova non diventa sana). Se no, la scelta aspetta in `config/update_channel.json`: un pannello non scende mai di
@@ -281,7 +288,7 @@
   «Verifica».
 - **Da decidere per la patch dopo**: «Stirando» dal menu scrive `"stretch"`, che un pannello più vecchio della dev.4 non
   legge; proposta: scrivere `true`, così solo «fit» chiede un pannello aggiornato, con una riga di compatibilità in NOVITA.
-- **Seme nuovo**: [cambiare il canale di un pannello dall'IDE del cloud](docs/plans/2026-11-25-cambio-di-canale-dal-cloud.md).
+- **Seme nuovo**: [cambiare il canale di un pannello dall'IDE del cloud](docs/archive/2026-11-25-cambio-di-canale-dal-cloud.md).
   Il TC620 (rc.29, canale di prova) stasera il maintainer lo reinstalla da casa sul canale di sviluppo.
 - **Poi**: il Save nella testata ([piano](docs/archive/2026-11-25-save-nella-testata.md), ultracode consigliato acceso); la
   parte C del piano dei residui rc.30 (il Bad visibile di default); il template PLX800 (tensioni in V, sorgente `host`).

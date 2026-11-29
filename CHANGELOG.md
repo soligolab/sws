@@ -268,7 +268,7 @@ maintainer del 24-11-2026: si è fermata alla `2.26.0-rc.30`). Le versioni di pr
 portare alla 2.27 i pannelli sul canale stabile e su quello di prova.
 
 ### Aggiunto — il canale degli aggiornamenti si cambia dall'IDE, anche nel cloud (25-11-2026, ramo `feat/update-channel`)
-Piano `docs/plans/2026-11-25-cambio-di-canale-dal-cloud.md`. Fino a oggi un pannello cambiava canale solo reinstallandolo
+Piano `docs/archive/2026-11-25-cambio-di-canale-dal-cloud.md`. Fino a oggi un pannello cambiava canale solo reinstallandolo
 in SSH, che dal cloud non si può fare.
 - `POST /api/update/channel` (`stable`, `test`, `dev`), solo Admin, nel registro; dal cloud `/api/remote/update/channel`.
 - Se il canale scelto ha una versione più alta di quella che gira, il pannello cambia subito: istantanea dei dati, poi
