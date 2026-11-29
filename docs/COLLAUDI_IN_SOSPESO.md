@@ -27,6 +27,31 @@
 
 ---
 
+## Al prossimo pannello nuovo o sul WP630 — i residui della rc.30 non provabili sul TC620 (dal 29-11-2026)
+
+Piano archiviato [`2026-11-24-residui-rc30-e-bad-di-default.md`](archive/2026-11-24-residui-rc30-e-bad-di-default.md)
+(codice in `main` dalla 2.27.0-dev.3). Il 29-11 sul TC620 e nel cloud sono passate o coperte dai test A3, A4, A5-A7,
+A9, A10, A11 (riga dell'archivio). Restano queste, ognuna con la situazione che serve:
+
+1. [ ] **A1 — la rotazione in attesa**: un progetto con l'orientamento diverso da quello del pannello, deploy con «No»
+       alla rotazione, poi un secondo deploy entro 10 minuti: non deve chiedere di nuovo la rotazione. Serve un pannello
+       che si può riempire con un progetto di prova (WP630), non il TC620 di CasaDomotica.
+2. [ ] **A2 — la pagina Utenti** (dal maintainer: serve una password): in un progetto di prova del cloud
+       (`collaudo-2911-opcua3`), un utente nuovo, la Zone scritta un carattere alla volta con la virgola, e il Tab dopo
+       il nome: la tabella non si spegne e il fuoco va al campo dopo.
+3. [ ] **A8 — la qualità viva nel trend**: un trend con un tag Bad, spostato indietro (◀) o in una finestra storica:
+       la traccia resta segnata Bad; i cursori di misura saltano i campioni Bad. Serve un tag Bad in un trend, su un
+       progetto di prova (non CasaDomotica).
+4. [ ] **B1 (con A12) — l'Admin del dispositivo all'abbinamento dal cloud**: un pannello nuovo, abbinato dal cloud
+       con utente e password scelti in «Abbina un pannello»: poi il deploy dalla rete locale con quell'Admin funziona.
+5. [ ] **B2 — il 428 durante un deploy partito da un salvataggio**: con «deploy al salvataggio» acceso, un salvataggio
+       che porta un deploy da confermare (rotazione o utenti): l'IDE fa la stessa domanda del deploy a mano; «sì» lo
+       rimanda con la conferma, «no» lo ferma e lo dice.
+6. [ ] (facoltativa) **A5-A7 e A11 nell'interfaccia dell'editor dei simboli**: «Togli ritaglio» ridà colore,
+       materiale e gruppo; un ritaglio di una forma con un effetto toglie l'effetto rimasto senza forme; Ruota e
+       Specchia girano la foto con le forme; ciò che si crea non resta «nuovo» dopo un salvataggio. I test del modello
+       sono verdi; il 29-11 la sessione non è riuscita a disegnare nell'editor dal browser.
+
 ## Collaudo 2.28.0-dev.11 (TC620 di casa, 29-11-2026) — le correzioni del collaudo della dev.10
 
 Gateway di sws.soligo.net sulla dev.11 (`0a382540`). Sul TC620: «Fissa una versione…» → 2.28.0-dev.11 dall'IDE del cloud (la sessione, il 29-11 alle
@@ -98,7 +123,8 @@ Le anomalie nuove:
 4. [ ] (nit) **In edit la tabella mostra il «?» del Bad anche senza «Anteprima effetti»**; il led lo mostra solo con
        l'anteprima (regola UI 1). Corretto nel ramo `fix/collaudo-2911`.
 5. [ ] **A2 dei residui rc.30** (pagina Utenti: Zone un carattere alla volta con la virgola, Tab dopo il nome): da fare
-       al maintainer, serve una password. Progetto di prova nel cloud: `collaudo-2911-rinominato`.
+       al maintainer, serve una password. Progetto di prova nel cloud: `collaudo-2911-opcua3` (ex `collaudo-2911-rinominato`).
+       Spostata nella sezione «Al prossimo pannello nuovo o sul WP630».
 6. [ ] **Il trend col dito** (dal maintainer, sullo schermo del TC620): trascinando col dito per lo zoom la pagina
        cambiava; e una selezione si perdeva quando il trend si ridisegnava, «c'è anche in LVGL». Col mouse funziona.
        Corretto nel ramo `fix/collaudo-2911` (web: eventi pointer con la cattura; LVGL: canvas non scorrevole). Da provare
@@ -163,7 +189,7 @@ Emersi in questo collaudo (piano [`2026-11-28-sigkill-allo-stop.md`](archive/202
 
 ## Collaudo 2.28.0-dev.7 (TC620 di casa e IDE del cloud) — il Bad visibile di default
 
-Piano [`2026-11-24-residui-rc30-e-bad-di-default.md`](plans/2026-11-24-residui-rc30-e-bad-di-default.md), parte C.
+Piano [`2026-11-24-residui-rc30-e-bad-di-default.md`](archive/2026-11-24-residui-rc30-e-bad-di-default.md), parte C.
 Gateway sulla dev.7 (`325860b5`). Da un pannello sulla dev.6 l'arm64 scarica 38,8 MB. Si può fare insieme alla
 dev.6: il TC620 passa direttamente alla dev.7.
 

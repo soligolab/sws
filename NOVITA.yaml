@@ -42,7 +42,7 @@
 versioni:
   # La 2.28.0, da main come dev (26-11-2026).
   - versione: "2.28.0"
-    # Il Bad di default (piano docs/plans/2026-11-24-residui-rc30-e-bad-di-default.md, parte C):
+    # Il Bad di default (piano docs/archive/2026-11-24-residui-rc30-e-bad-di-default.md, parte C):
     # cambia l'aspetto di ogni oggetto con un tag Bad, quindi è un avviso.
     compatibilita:
       - it: "Un valore Bad ora si vede su tutti gli oggetti con un tag e sui faceplate: grigio e un «?». Dove non serve, togli la casella «Valore Bad: grigio e «?»»."

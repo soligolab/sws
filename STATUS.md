@@ -20,8 +20,12 @@
 - **Archiviato** [le correzioni del collaudo della dev.3](docs/archive/2026-11-25-correzioni-collaudo-dev3.md). Sei
   commenti del codice rimandano ancora a `docs/plans/2026-11-25-correzioni-collaudo-dev3.md`
   (`streamPolicy.ts`, `faceplateLayout.ts`, `reloadWhenBack.ts` e tre test): si correggono nel prossimo ramo di codice.
-- **Prossimo piano di `/chiudi-plan-aperti`**: i residui rc.30 e il Bad di default (A1, A2, A3, B1, A8); poi gli altri
-  piani vivi, dal più recente. Il pannello resta sulla dev.11 fissata, con la domanda di conferma ancora aperta.
+- **Archiviato anche** [i residui rc.30 e il Bad di default](docs/archive/2026-11-24-residui-rc30-e-bad-di-default.md):
+  A3, A4, A5-A7, A9, A10, A11 passate o coperte dai test; A1, A2, A8, B1, B2 nella sezione «Al prossimo pannello nuovo
+  o sul WP630» di `docs/COLLAUDI_IN_SOSPESO.md`. Tre commenti del codice rimandano ancora al suo vecchio percorso
+  (`effects.rs`, `badMark.ts`, `badMark.test.ts`): nel prossimo ramo di codice, con quelli della dev.3.
+- **Prossimo piano di `/chiudi-plan-aperti`**: [il template PLX800 SystemInfo](docs/plans/2026-11-23-template-plx800-systeminfo.md)
+  (il più recente dei vivi; chiede il PLX800 per il collaudo), poi gli altri, dal più recente. Il pannello resta sulla dev.11 fissata, con la domanda di conferma ancora aperta.
 - Nel cloud i progetti di prova `collaudo-2911-opcua3` (per la A2, ex `collaudo-2911-rinominato`) e `collaudo-2911-demo2`.
 
 ## ▶ Prima — 2.28.0-dev.11 costruita, gateway sulla dev.11 (2026-11-29, `ufficio`)
@@ -159,7 +163,7 @@
   l'aggiornamento del TC620 che scarica solo gli strati di SWS, la tendina, le voci 2-3 del piano 2.
 - **`/chiudi-plan-aperti`**: piano 1 (immagine base) fatto, da collaudare; piani 2, 3 e 4 aspettano il collaudo;
   **il prossimo da implementare è il piano 5**, la parte C del
-  [Bad di default](docs/plans/2026-11-24-residui-rc30-e-bad-di-default.md) (decisioni B2–B4 prese). CasaDomotica si
+  [Bad di default](docs/archive/2026-11-24-residui-rc30-e-bad-di-default.md) (decisioni B2–B4 prese). CasaDomotica si
   adegua solo nel progetto sul cloud (punto C.8, il maintainer, 27-11).
 - **Il WP630 dell'ufficio resta bloccato alla 2.28.0-dev.4** dalla console: «No cap» perché riprenda gli aggiornamenti.
 
@@ -409,7 +413,7 @@ colonne larghe 760, Test-RC23 solo scalata, le finestre da 800×600 come prima. 
 
 ## ▶ Riprendere da qui — la 2.27.0-dev.2 sul cloud: residui della rc.30, scelte riviste, assistente dei simboli (2026-11-24, `ufficio`)
 
-**Fatto** (piano [`docs/plans/2026-11-24-residui-rc30-e-bad-di-default.md`](docs/plans/2026-11-24-residui-rc30-e-bad-di-default.md),
+**Fatto** (piano [`docs/archive/2026-11-24-residui-rc30-e-bad-di-default.md`](docs/archive/2026-11-24-residui-rc30-e-bad-di-default.md),
 parti A e B; decisioni del maintainer nella tabella in testa):
 - ramo `fix/rc30-leftovers`, annidato su `feat/symbol-assistant-interview` (a sua volta su `feat/symbol-assistant-chat`),
   **pushato** con il tag `2.27.0-dev.2` (`c0c640ab`); dentro c'è un merge di `main` con la chiusura della 2.26;

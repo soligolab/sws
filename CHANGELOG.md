@@ -146,7 +146,7 @@ Piano `docs/archive/2026-11-28-correzioni-collaudo-dev7.md`.
 
 ### Cambiato — il Bad visibile di default (28-11-2026, ramo `feat/bad-by-default`)
 
-Parte C del piano `docs/plans/2026-11-24-residui-rc30-e-bad-di-default.md`, decisioni B2–B4 del 24-11-2026.
+Parte C del piano `docs/archive/2026-11-24-residui-rc30-e-bad-di-default.md`, decisioni B2–B4 del 24-11-2026.
 
 - **Un valore Bad si vede di default su tutti gli oggetti con un tag**, sul web e sul pannello LVGL: l'oggetto diventa
   grigio e un «?» bianco su un cerchio scuro, fuori dal grigio, sta nell'angolo in alto a sinistra del riquadro
@@ -384,7 +384,7 @@ Piano `docs/archive/2026-11-25-correzioni-collaudo-dev3.md`.
   di CasaDomotica, che da oggi segue questi nomi.
 
 ### Corretto — i residui della rc.30 e le sue scelte riviste (24-11-2026, ramo `fix/rc30-leftovers`)
-Piano `docs/plans/2026-11-24-residui-rc30-e-bad-di-default.md`, parti A e B.
+Piano `docs/archive/2026-11-24-residui-rc30-e-bad-di-default.md`, parti A e B.
 - **Rotazione**: `/api/system?screen_rotation=1` dice la rotazione già chiesta e in attesa (`pending`); un secondo
   deploy in quei minuti non la richiede.
 - **Socket dei tag**: rifiuta le scritture sui tag calcolati, come la PUT (T-69).
