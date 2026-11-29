@@ -6361,5 +6361,13 @@
     "ordine_one": "{{count}} version.",
     "ordine_other": "{{count}} versions, the newest at the top, the oldest at the bottom.",
     "applica": "Apply"
+  },
+  "remoteConnect": {
+    "credentials_rejected": "Credentials refused by {{url}}: the user «{{username}}» does not exist or the password is wrong.",
+    "has_users": "{{url}} has its own users: enter the user and the password (those of the deployed project).",
+    "pairing_needed": "{{url}} is a new panel waiting for pairing: enter the code shown on its screen (or in the log), and choose the user and the password of its administrator.",
+    "paired_cloud_no_users": "{{url}} is paired to the cloud and has no users yet: the first deployed project brings them.",
+    "paired_admin": "{{url}} is paired: «{{username}}» is its administrator.",
+    "no_users_connected": "{{url}} has no users: connected without authentication (user and password were ignored)."
   }
 }

@@ -76,6 +76,32 @@ import type { AiErrorCode } from "@/ai/errorCodes";
 import { faceplateAPagina } from "@/faceplate/modello";
 import i18n from "i18next";
 
+/** The answer of `POST /api/remote/connect`. */
+export interface RemoteConnectResult {
+  ok: boolean; error?: string; nota?: string; azione?: string;
+  /** What `error` or `nota` says, as a code with a sentence in the language
+   *  files (`remoteConnect.<codice>`, 29-11-2026): the runtime wrote these
+   *  sentences in Italian, also in an IDE in English. */
+  codice?: string;
+  /** L'impronta SHA-256 del certificato del dispositivo, solo su https.
+   *  Si mostra perché la fiducia al primo contatto era muta: l'impronta
+   *  entrava nell'archivio prima ancora che il codice di abbinamento
+   *  venisse chiesto (decisione del 23-10-2026). */
+  impronta?: string;
+  /** `true` se è stata memorizzata adesso: l'unico momento in cui vale la
+   *  pena guardare lo schermo del pannello. */
+  impronta_nuova?: boolean;
+}
+
+/** The sentence of `codice` in the language of the IDE, in place of the
+ *  runtime's: in `error` when the connection failed, in `nota` when it worked.
+ *  An unknown code keeps the runtime's sentence. */
+export function remoteConnectTradotto(r: RemoteConnectResult, url: string, username?: string): RemoteConnectResult {
+  if (!r.codice || !i18n.exists(`remoteConnect.${r.codice}`)) return r;
+  const testo = i18n.t(`remoteConnect.${r.codice}`, { url, username: username ?? "" });
+  return r.ok ? { ...r, nota: testo } : { ...r, error: testo };
+}
+
 /** A refusal the runtime sends as `{ code, … }` with a sentence in the language
  *  files (`apiError.<code>`): shown translated, not as the server's raw English
  *  with «API /api/…: 422» in front (collaudo of 2.26.0-rc.23, 21-11-2026: a
@@ -3575,17 +3601,7 @@ export const api = {
   /** `codice`: il codice di abbinamento, per un pannello in attesa (11-10-2026):
    *  con utente e password crea il suo amministratore e si collega. */
   remoteConnect: (url: string, username?: string, password?: string, codice?: string) =>
-    request<{
-      ok: boolean; error?: string; nota?: string; azione?: string;
-      /** L'impronta SHA-256 del certificato del dispositivo, solo su https.
-       *  Si mostra perché la fiducia al primo contatto era muta: l'impronta
-       *  entrava nell'archivio prima ancora che il codice di abbinamento
-       *  venisse chiesto (decisione del 23-10-2026). */
-      impronta?: string;
-      /** `true` se è stata memorizzata adesso: l'unico momento in cui vale la
-       *  pena guardare lo schermo del pannello. */
-      impronta_nuova?: boolean;
-    }>("/api/remote/connect", {
+    request<RemoteConnectResult>("/api/remote/connect", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -3594,7 +3610,7 @@ export const api = {
         password: password || undefined,
         codice: codice || undefined,
       }),
-    }),
+    }).then((r) => remoteConnectTradotto(r, url, username)),
 
   /** Toglie dal known_hosts di QUESTO PC la chiave di un dispositivo che ha
    *  cambiato identità (factory reset). Mai automatico. */

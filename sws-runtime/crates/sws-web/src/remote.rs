@@ -49,9 +49,15 @@ pub struct ConnectBody {
     pub codice: Option<String>,
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, Default)]
 pub struct ConnectResult {
     pub ok: bool,
+    /// What `error` or `nota` says, as a code the IDE translates with its
+    /// language files (29-11-2026): the texts of this route were Italian in an
+    /// IDE in English. The IDE knows `url` and the user name: it sent them.
+    /// The sentence in `error`/`nota` stays, for an older IDE.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub codice: Option<&'static str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
     /// Riuscito, ma c'è qualcosa da sapere (es. il dispositivo non ha utenti e
@@ -156,6 +162,7 @@ pub async fn connect_remote(
         return (
             StatusCode::OK,
             Json(ConnectResult {
+                codice: None,
                 ok: false,
                 impronta: None,
                 impronta_nuova: None,
@@ -183,6 +190,7 @@ pub async fn connect_remote(
             return (
                 StatusCode::OK,
                 Json(ConnectResult {
+                    codice: None,
                     ok: false,
                     impronta: None,
                     impronta_nuova: None,
@@ -198,6 +206,8 @@ pub async fn connect_remote(
     // connect without a token (the remote is in no-auth / no-users mode).
     let username = body.username.as_deref().unwrap_or("").trim().to_string();
     let mut nota: Option<String> = None;
+    // The code of `nota`, for the IDE (see `ConnectResult::codice`).
+    let mut nota_codice: Option<&'static str> = None;
 
     // **Un pannello in attesa di abbinamento** (11-10-2026): non ha utenti e
     // non lascia entrare nessuno. Senza codice si dice cosa serve; col codice
@@ -216,6 +226,7 @@ pub async fn connect_remote(
         })
         .unwrap_or(false);
     if cloud_senza_utenti {
+        nota_codice = Some("paired_cloud_no_users");
         nota = Some(format!(
             "{url} è abbinato al cloud e non ha ancora utenti: li porterà il primo progetto distribuito."
         ));
@@ -230,6 +241,7 @@ pub async fn connect_remote(
             return (
                 StatusCode::OK,
                 Json(ConnectResult {
+                    codice: Some("pairing_needed"),
                     ok: false,
                     impronta: None,
                     impronta_nuova: None,
@@ -245,6 +257,7 @@ pub async fn connect_remote(
         }
         match rivendica(&client, &url, codice, &username, password).await {
             Ok(t) => {
+                nota_codice = Some("paired_admin");
                 nota = Some(format!(
                     "{url} abbinato: «{username}» è il suo amministratore."
                 ));
@@ -254,6 +267,7 @@ pub async fn connect_remote(
                 return (
                     StatusCode::OK,
                     Json(ConnectResult {
+                        codice: None,
                         ok: false,
                         impronta: None,
                         impronta_nuova: None,
@@ -278,6 +292,7 @@ pub async fn connect_remote(
         return (
             StatusCode::OK,
             Json(ConnectResult {
+                codice: Some("has_users"),
                 ok: false,
                 impronta: None,
                 impronta_nuova: None,
@@ -308,6 +323,7 @@ pub async fn connect_remote(
                 let testo = format!("{e:?}");
                 if crate::certificati::e_certificato_cambiato(&testo) {
                     return (StatusCode::OK, Json(ConnectResult {
+                        codice: None,
                         ok: false, nota: None,
                         impronta: None, impronta_nuova: None,
                         azione: Some(crate::certificati::AZIONE_CERTIFICATO_CAMBIATO),
@@ -322,6 +338,7 @@ pub async fn connect_remote(
                 return (
                     StatusCode::OK,
                     Json(ConnectResult {
+                        codice: None,
                         ok: false,
                         impronta: None,
                         impronta_nuova: None,
@@ -344,6 +361,7 @@ pub async fn connect_remote(
             // dispositivo precedente, «unauthorized» sullo schermo, e nessun
             // indizio su cosa fare.
             if senza_utenti(&client, &url).await {
+                nota_codice = Some("no_users_connected");
                 nota = Some(format!(
                     "{url} non ha utenti definiti: connesso senza autenticazione \
                      (utente e password sono stati ignorati)."
@@ -353,6 +371,7 @@ pub async fn connect_remote(
                 return (
                     StatusCode::OK,
                     Json(ConnectResult {
+                        codice: Some("credentials_rejected"),
                         ok: false,
                         impronta: None,
                         impronta_nuova: None,
@@ -371,6 +390,7 @@ pub async fn connect_remote(
                 return (
                     StatusCode::OK,
                     Json(ConnectResult {
+                        codice: None,
                         ok: false,
                         impronta: None,
                         impronta_nuova: None,
@@ -387,6 +407,7 @@ pub async fn connect_remote(
                     return (
                         StatusCode::OK,
                         Json(ConnectResult {
+                            codice: None,
                             ok: false,
                             impronta: None,
                             impronta_nuova: None,
@@ -404,6 +425,7 @@ pub async fn connect_remote(
                     return (
                         StatusCode::OK,
                         Json(ConnectResult {
+                            codice: None,
                             ok: false,
                             impronta: None,
                             impronta_nuova: None,
@@ -439,6 +461,7 @@ pub async fn connect_remote(
             return (
                 StatusCode::OK,
                 Json(ConnectResult {
+                    codice: None,
                     ok: false,
                     impronta: None,
                     impronta_nuova: None,
@@ -466,6 +489,7 @@ pub async fn connect_remote(
             return (
                 StatusCode::OK,
                 Json(ConnectResult {
+                    codice: None,
                     ok: false,
                     impronta: None,
                     impronta_nuova: None,
@@ -479,6 +503,7 @@ pub async fn connect_remote(
             return (
                 StatusCode::OK,
                 Json(ConnectResult {
+                    codice: None,
                     ok: false,
                     impronta: None,
                     impronta_nuova: None,
@@ -533,6 +558,7 @@ pub async fn connect_remote(
     (
         StatusCode::OK,
         Json(ConnectResult {
+            codice: nota_codice,
             ok: true,
             error: None,
             nota,

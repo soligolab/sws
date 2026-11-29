@@ -3,9 +3,9 @@
  *  a rename in the cloud — mounted the tab with no project, and it said «not
  *  saved». The store then counted as dirty, and `loadAllPages` kept the empty
  *  default page in place of the real ones. */
-import { act, render } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
+import i18n from "../src/i18n";
 import { describe, expect, it, vi } from "vitest";
-import "../src/i18n";
 
 vi.mock("@/api/client", async () => {
   const actual = await vi.importActual<typeof import("@/api/client")>("@/api/client");
@@ -29,6 +29,20 @@ describe("the Protocols tab before the project", () => {
       });
     });
     expect(selectIsDirty(useAppStore.getState())).toBe(false);
+  });
+
+  it("a second read of the same project gives no conflict (29-11-2026, the IDE reads it twice)", async () => {
+    const progetto = () => ({
+      meta: { name: "p", version: "0.1.0" }, tags: [], types: [], alarms: [], functions: [],
+      // A new array each time, with the same content: what a second GET gives.
+      sources: [{ kind: "opcua", id: "sim", endpoint_url: "opc.tcp://localhost:4840", nodes: [] }],
+    }) as never;
+    useAppStore.setState({ project: null as never, pendingSections: {}, configTab: "protocols", configFocus: null, elenchiConfig: {} });
+    render(<ProtocolsTab />);
+    await act(async () => { useAppStore.setState({ project: progetto() }); });
+    await act(async () => { useAppStore.setState({ project: progetto() }); });
+    expect(selectIsDirty(useAppStore.getState())).toBe(false);
+    expect(screen.queryByText(i18n.t("cfg.sezioneConflitto"), { exact: false })).toBeNull();
   });
 
   it("a project with no sources is not dirty either", async () => {

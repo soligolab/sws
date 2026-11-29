@@ -425,6 +425,14 @@ export function TrendCanvas({
   // The pointer that holds the drag, so the gesture survives a redraw and a
   // finger that leaves the canvas (pointer capture).
   const dragPointerRef = useRef<number | null>(null);
+  // The finger as on the LVGL panel (29-11-2026, collaudo of the dev.10: «se
+  // tocco il grafico per vedere le misure parte lo zoom»): dragging reads the
+  // values, and holding still for half a second then dragging selects a zoom.
+  // `dito` is the finger down: where it started, and whether it now selects.
+  const ditoRef = useRef<{ x0: number; y0: number; seleziona: boolean } | null>(null);
+  const tenutaRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const fermaTenuta = () => { if (tenutaRef.current) { clearTimeout(tenutaRef.current); tenutaRef.current = null; } };
+  useEffect(() => fermaTenuta, []);
   const [series, setSeries] = useState<Sample[][]>(() => tags.map(() => []));
   // F5.2: banda min/max per serie quando i dati arrivano aggregati a bucket
   // (finestre lunghe). Vuoto = dati raw, nessuna banda.
@@ -605,6 +613,9 @@ export function TrendCanvas({
   };
 
   const DRAG_THRESHOLD_PX = 8;
+  /** Hold the finger still this long and the drag selects a zoom
+   *  (`TENUTA_MS` of `sws-lvgl-viewer/src/trend.rs`). */
+  const HOLD_TO_SELECT_MS = 500;
 
   // The canvas is drawn in its own nominal `width`/`height` coordinate space
   // (PAD_LEFT, plotW, xAt(...) are all in that space), but when the synoptic
@@ -1293,12 +1304,36 @@ export function TrendCanvas({
           e.stopPropagation();
           dragPointerRef.current = e.pointerId;
           try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* jsdom */ }
-          handleMouseDown(e);
+          if (e.pointerType === "mouse") { handleMouseDown(e); return; }
+          // A finger or a pen: first it reads; held still, it selects.
+          const x = toCanvasX(e);
+          const y = toCanvasY(e);
+          ditoRef.current = { x0: x, y0: y, seleziona: false };
+          setHoverX(x);
+          fermaTenuta();
+          tenutaRef.current = setTimeout(() => {
+            tenutaRef.current = null;
+            const d = ditoRef.current;
+            if (!d) return;
+            d.seleziona = true;
+            setHoverX(null);
+            setDragStartX(d.x0); setDragCurX(d.x0);
+            dragStartXRef.current = d.x0; dragCurXRef.current = d.x0;
+            dragStartYRef.current = d.y0; dragCurYRef.current = d.y0;
+          }, HOLD_TO_SELECT_MS);
         }}
         onPointerMove={(e) => {
           const x = toCanvasX(e);
           const y = toCanvasY(e);
-          setHoverX(x);
+          const d = dragPointerRef.current === e.pointerId ? ditoRef.current : null;
+          if (d && !d.seleziona) {
+            // Reading: the line follows the finger. A move before the hold
+            // keeps it a reading.
+            if (Math.abs(x - d.x0) > DRAG_THRESHOLD_PX || Math.abs(y - d.y0) > DRAG_THRESHOLD_PX) fermaTenuta();
+            setHoverX(x);
+            return;
+          }
+          if (!d) setHoverX(x);
           if (dragStartXRef.current !== null && dragPointerRef.current === e.pointerId) {
             setDragCurX(x);
             dragCurXRef.current = x;
@@ -1309,6 +1344,22 @@ export function TrendCanvas({
         onPointerUp={(e) => {
           if (dragPointerRef.current !== e.pointerId) return;
           dragPointerRef.current = null;
+          fermaTenuta();
+          const d = ditoRef.current;
+          ditoRef.current = null;
+          if (d && !d.seleziona) {
+            // A reading ends with the finger. A short tap is a click (legend,
+            // measure cursors): the gesture of zero length.
+            const x = toCanvasX(e);
+            const y = toCanvasY(e);
+            if (Math.abs(x - d.x0) <= DRAG_THRESHOLD_PX && Math.abs(y - d.y0) <= DRAG_THRESHOLD_PX) {
+              dragStartXRef.current = d.x0; dragCurXRef.current = d.x0;
+              dragStartYRef.current = d.y0; dragCurYRef.current = d.y0;
+              handleMouseUp();
+            }
+            setHoverX(null);
+            return;
+          }
           handleMouseUp();
           // A finger has no hover: the reading line goes with it.
           if (e.pointerType !== "mouse") setHoverX(null);
@@ -1316,6 +1367,8 @@ export function TrendCanvas({
         onPointerCancel={(e) => {
           if (dragPointerRef.current !== e.pointerId) return;
           dragPointerRef.current = null;
+          fermaTenuta();
+          ditoRef.current = null;
           dragStartXRef.current = null; dragCurXRef.current = null;
           setHoverX(null); setDragStartX(null); setDragCurX(null);
         }}

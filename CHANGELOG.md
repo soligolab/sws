@@ -13,6 +13,24 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Corretto — il collaudo della 2.28.0-dev.10 sul TC620 (29-11-2026, ramo `fix/collaudo-dev10`)
+
+Le anomalie in `docs/COLLAUDI_IN_SOSPESO.md`, sezione della dev.10.
+
+- **Lo schermo che ripiega su LVGL all'avvio** (`display_target.rs`): con il motore web il runtime aspettava 2 s dopo
+  `StartUnit`, che via D-Bus torna prima che il servizio parta; dopo l'aggiornamento Chromium è partito in 3 s, e lo
+  schermo è finito su LVGL. Ora si controlla ogni secondo, per al più 20 s (`attendi_attivo`, test a tempo finto).
+- **Il dito sul trend del web come su LVGL** (`TrendCanvas.tsx`): trascinare legge i valori (la riga segue il dito),
+  mezzo secondo fermo e poi trascinare seleziona lo zoom, un tocco breve è un clic. Il mouse non cambia. Il
+  maintainer: «se tocco il grafico per vedere le misure parte lo zoom».
+- **La scheda Protocols e il falso conflitto** (`ProtocolsTab.tsx`): la causa vera della C della dev.3. L'IDE legge il
+  progetto due volte all'apertura; la seconda lettura dà a `project.sources` un array nuovo con lo stesso contenuto, e
+  la scheda aperta confrontava la bozza con quello: «non salvato», la fascia del conflitto, e dopo una rinomina nel
+  cloud la pagina vuota. Ora la bozza si confronta con l'ultimo valore applicato. Il test cade col codice della dev.10.
+- **Le frasi di «Connetti» nella lingua dell'IDE** (`remote.rs`, `client.ts`): sei frasi della rotta
+  `/api/remote/connect` erano in italiano anche nell'IDE in inglese («credenziali rifiutate…»). Il runtime manda un
+  `codice`, l'IDE lo traduce (`remoteConnect.*` in it/en); la frase del runtime resta per gli IDE vecchi.
+
 ### Corretto — il collaudo del 29-11-2026 sul TC620 (ramo `fix/collaudo-2911`, annidato su `feat/kpi-media-pesata`)
 
 Le anomalie del collaudo in `docs/COLLAUDI_IN_SOSPESO.md` (sezione del 29-11) e quelle che il maintainer ha visto sullo

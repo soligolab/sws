@@ -111,6 +111,13 @@ versioni:
         en: "A project taller than wide with no declared orientation is portrait: the deploy asks to rotate the screen."
       - it: "Le forme d'onda generate (rampa, triangolo, quadra) arrivano davvero al minimo e al massimo: un triangolo 0–100 non si ferma più fra 1 e 99."
         en: "Generated waveforms (ramp, triangle, square) really reach the minimum and the maximum: a triangle 0–100 no longer stops between 1 and 99."
+      # Il collaudo della dev.10 sul TC620 (ramo fix/collaudo-dev10).
+      - it: "Dopo un aggiornamento lo schermo torna al motore del progetto anche se il browser parte lento, invece di restare su LVGL."
+        en: "After an update the screen goes back to the engine of the project also when the browser starts slowly, instead of staying on LVGL."
+      - it: "Sul trend col dito: trascinare legge i valori, tenere fermo mezzo secondo e poi trascinare seleziona lo zoom."
+        en: "On the trend with a finger: dragging reads the values, holding still for half a second then dragging selects a zoom."
+      - it: "La scheda Comunicazione non segna più «non salvato» e un conflitto appena aperta."
+        en: "The Communication tab no longer shows «not saved» and a conflict just after it opens."
       # Il collaudo del 29-11-2026 sul TC620 (ramo fix/collaudo-2911).
       - it: "Sul trend lo zoom si seleziona anche col dito, senza cambiare pagina, e la selezione resta mentre il grafico si aggiorna."
         en: "On the trend the zoom is selected with a finger too, without changing page, and the selection stays while the chart updates."

@@ -515,10 +515,13 @@ async fn commuta(voluto: &'static str, azione: Azione, schema: &str) -> Option<&
     if let Err(e) = bus::unit(&sistema, metodo, BROWSER).await {
         note.push(e);
     }
-    // Un istante per fallire davvero: StartUnit torna quando il servizio è
-    // partito, non quando è stabile.
-    tokio::time::sleep(std::time::Duration::from_secs(2)).await;
-    if !bus::unit_attiva(&sistema, BROWSER).await {
+    // `StartUnit` over D-Bus returns when systemd takes the job, not when the
+    // service runs (29-11-2026, collaudo of the dev.10 on the TC620: Chromium
+    // ran 3 s after the start of the runtime, the check came at 2 s, and the
+    // screen fell back to LVGL with the web wanted). Up to `ATTESA_BROWSER_S`,
+    // one check a second.
+    let attivo = attendi_attivo(ATTESA_BROWSER_S, || bus::unit_attiva(&sistema, BROWSER)).await;
+    if !attivo {
         let _ = bus::unit(&utente, "StartUnit", VIEWER).await;
         note.push("il browser non è attivo dopo l'avvio: a schermo c'è LVGL, NON ciò che il progetto chiede".into());
         registra(voluto, "ripiego_lvgl", Some(note.join("; ")), codesys);
@@ -536,6 +539,25 @@ async fn commuta(voluto: &'static str, azione: Azione, schema: &str) -> Option<&
     Some(WEB)
 }
 
+/// How long the browser has to start before the screen falls back to LVGL.
+const ATTESA_BROWSER_S: u32 = 20;
+
+/// `true` as soon as `attivo` says so, checking once a second for at most
+/// `max_s` seconds (the first check after one second).
+async fn attendi_attivo<F, Fut>(max_s: u32, mut attivo: F) -> bool
+where
+    F: FnMut() -> Fut,
+    Fut: std::future::Future<Output = bool>,
+{
+    for _ in 0..max_s.max(1) {
+        tokio::time::sleep(std::time::Duration::from_secs(1)).await;
+        if attivo().await {
+            return true;
+        }
+    }
+    false
+}
+
 /// Il browser va riavviato (e non solo avviato)? Solo se sta già girando su
 /// un URL diverso: riavviarlo quando mostra già la pagina giusta farebbe solo
 /// lampeggiare lo schermo.
@@ -545,6 +567,25 @@ fn browser_da_riavviare(gia_attivo: bool, url_prima: Option<&str>, url: &str) ->
 
 #[cfg(test)]
 mod tests {
+    /// The browser that starts in 3 s is waited for; one that never starts is
+    /// given up after the limit, not before (29-11-2026).
+    #[tokio::test(start_paused = true)]
+    async fn the_browser_is_waited_for_up_to_the_limit() {
+        let inizio = tokio::time::Instant::now();
+        let mut n = 0;
+        let ok = attendi_attivo(20, || {
+            n += 1;
+            let k = n;
+            async move { k >= 3 }
+        })
+        .await;
+        assert!(ok);
+        assert_eq!(inizio.elapsed().as_secs(), 3);
+        let inizio = tokio::time::Instant::now();
+        assert!(!attendi_attivo(20, || async { false }).await);
+        assert_eq!(inizio.elapsed().as_secs(), 20);
+    }
+
     #[test]
     fn il_browser_si_riavvia_solo_se_mostra_un_altro_url() {
         let sws = "http://127.0.0.1:8443";

@@ -1,4 +1,4 @@
-import { Fragment, useState } from "react";
+import { Fragment, useState, useRef } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { api } from "@/api/client";
 import { emptyHost } from "@/config/sorgenteHost";
@@ -50,6 +50,14 @@ export function ProtocolsTab() {
 
   const storeSources           = storeProject?.sources ?? NO_SOURCES;
   const [sources, setSources]  = useState<SourceDef[]>(storeSources);
+  // The project value the draft was last aligned to (29-11-2026, collaudo of
+  // the dev.10). «Modified» compares the draft with THIS, not with the store
+  // value of the current render: the IDE reads the project twice at load, and
+  // the second read gives the store a new array with the same content. With
+  // the tab open, the draft was then «different» from the store for one
+  // render, and the sync raised a false conflict and «not saved».
+  const applicatoRef           = useRef<SourceDef[]>(storeSources);
+  const applica                = (v: SourceDef[]) => { applicatoRef.current = v; setSources(v); };
   const [saving, setSaving]    = useState(false);
   const [saved, setSaved]      = useState(false);
 
@@ -61,8 +69,8 @@ export function ProtocolsTab() {
   // toccato niente i due sono lo stesso oggetto.
   const sync = useSezioneSincronizzata<SourceDef[]>({
     remoto: storeProject?.sources,
-    applica: setSources,
-    modificato: sources !== storeSources,
+    applica,
+    modificato: sources !== applicatoRef.current,
     progetto: storeProject?.meta?.name,
   });
 
@@ -130,8 +138,8 @@ export function ProtocolsTab() {
     const prossime = sources.some((x) => x.id === bus.id) ? sources.map((x) => (x.id === bus.id ? bus : x)) : [...sources, bus];
     const puliti = sorgentiSenzaRigheVuote(prossime);
     await api.updateSources(puliti);
+    applica(puliti);
     updateProjectSources(puliti);
-    setSources(puliti);
   };
 
   const handleSave = async () => {
@@ -142,6 +150,8 @@ export function ProtocolsTab() {
       const puliti = sorgentiSenzaRigheVuote(sources);
       if (puliti !== sources) setSources(puliti);
       await api.updateSources(puliti);
+      // What is saved is the new base: the store gets the same array.
+      applicatoRef.current = puliti;
       updateProjectSources(puliti);
       setSaved(true);
       // Vedi commento analogo in TagsTab: segnala il salvataggio riuscito
@@ -297,7 +307,7 @@ export function ProtocolsTab() {
         saved={saved}
         savedNotice={t("cfgUi.savedSourcesReconnectedOnThe")}
         section="sources"
-        dirty={sources !== storeSources}
+        dirty={sources !== applicatoRef.current}
       />
       <BarraConflittoSezione sync={sync} t={t} />
       {/* Nel cloud le sorgenti non partono (25-10-2026): l'impianto lo tocca

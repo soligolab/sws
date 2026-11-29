@@ -6361,5 +6361,13 @@
     "ordine_one": "{{count}} versione.",
     "ordine_other": "{{count}} versioni, dall'alto la più recente, in basso la più vecchia.",
     "applica": "Applica"
+  },
+  "remoteConnect": {
+    "credentials_rejected": "Credenziali rifiutate da {{url}}: l'utente «{{username}}» non esiste o la password è sbagliata.",
+    "has_users": "{{url}} ha i suoi utenti: inserisci utente e password (quelli del progetto distribuito).",
+    "pairing_needed": "{{url}} è un pannello nuovo, in attesa di abbinamento: inserisci il codice mostrato sul suo schermo (o nel log) e scegli utente e password del suo amministratore.",
+    "paired_cloud_no_users": "{{url}} è abbinato al cloud e non ha ancora utenti: li porterà il primo progetto distribuito.",
+    "paired_admin": "{{url}} abbinato: «{{username}}» è il suo amministratore.",
+    "no_users_connected": "{{url}} non ha utenti definiti: connesso senza autenticazione (utente e password sono stati ignorati)."
   }
 }
