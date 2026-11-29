@@ -51,6 +51,14 @@ A9, A10, A11 (riga dell'archivio). Restano queste, ognuna con la situazione che 
        materiale e gruppo; un ritaglio di una forma con un effetto toglie l'effetto rimasto senza forme; Ruota e
        Specchia girano la foto con le forme; ciò che si crea non resta «nuovo» dopo un salvataggio. I test del modello
        sono verdi; il 29-11 la sessione non è riuscita a disegnare nell'editor dal browser.
+7. [ ] **Il ricollaudo della rc.30, parte WP630** (piano archiviato
+       [`2026-11-23-correzioni-collaudo-rc30.md`](archive/2026-11-23-correzioni-collaudo-rc30.md)): B (un trend con un
+       tag Bad: «Dato non valido» e linea interrotta, web e LVGL), C (niente barra «progetto cambiato» salvando dalla
+       finestra dei simboli), D (un ingresso nuovo chiede il nome, gli effetti non si scambiano gli ingressi), E («Togli
+       ritaglio» e poi selezionare la forma). La A (un calcolato da un ingresso Bad è Bad) è coperta da 12 test; il 29-11
+       sul TC620 nessun calcolato leggeva un ingresso Bad.
+8. [ ] **I test 7-12 del collaudo della rc.29 sul WP630**: deploy con un simbolo aggiornato senza ricaricare, benvenuto
+       `{{user.name}}`, PIN e cambio password, ruolo minimo di una funzione, LDAP, libreria aziendale.
 
 ## Collaudo 2.28.0-dev.11 (TC620 di casa, 29-11-2026) — le correzioni del collaudo della dev.10
 
@@ -446,14 +454,14 @@ abbinato dal cloud. Gateway 2.26.0-rc.29, IDE locale 8460 dal ramo. Progetto `PL
 ## Collaudo 2.26.0-rc.29 sul WP630 (23-11-2026) — fermo al test 7/12
 
 `user@wp630-a-p3-07a077.local`, progetto `tiny-ty`, IDE nel cloud. Test 1-6 superati; dal test 5 e dal 6 le anomalie
-A-E, corrette nella rc.30 ([piano](plans/2026-11-23-correzioni-collaudo-rc30.md), registro del collaudo in
+A-E, corrette nella rc.30 ([piano](archive/2026-11-23-correzioni-collaudo-rc30.md), registro del collaudo in
 [allegati](plans/allegati/2026-11-23-collaudo-rc29-wp630-anomalie.md)). La registrazione voce per voce la fa la
 sessione del WP630 col sì del maintainer.
 
-1. [ ] Sulla rc.30: ricollaudo di A (tag calcolato Bad da un ingresso Bad), B (trend con «Dato non valido» e linea
+1. [ ] (spostata il 29-11-2026 nella sezione «Al prossimo pannello nuovo o sul WP630», voce 7) Sulla rc.30: ricollaudo di A (tag calcolato Bad da un ingresso Bad), B (trend con «Dato non valido» e linea
        interrotta, web e LVGL), C (niente barra «progetto cambiato» salvando dalla finestra dei simboli), D (un ingresso
        nuovo chiede il nome, gli effetti non si scambiano gli ingressi), E («Togli ritaglio» e poi selezionare la forma).
-2. [ ] Test 7-12: deploy con un simbolo aggiornato senza ricaricare, benvenuto `{{user.name}}`, PIN e cambio password,
+2. [ ] (spostata il 29-11-2026, voce 8 della stessa sezione) Test 7-12: deploy con un simbolo aggiornato senza ricaricare, benvenuto `{{user.name}}`, PIN e cambio password,
        ruolo minimo di una funzione, LDAP, libreria aziendale.
 
 ## Collaudo 2.26.0-rc.23 (22-11-2026) — i sedici rami del 20-22-11

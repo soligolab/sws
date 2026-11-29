@@ -73,7 +73,7 @@ Restano, per dopo la rc (dettaglio, scenari e correzioni proposte nel registro d
 
 ## Pezzo 1 — Correzioni della rc.30 — la parte del collaudo sul WP630 (A, B, C, D, E)
 
-> Pezzo del piano comune `docs/plans/2026-11-23-correzioni-collaudo-rc30.md`, ramo unico `fix/rc30-collaudo` da
+> Pezzo del piano comune `docs/archive/2026-11-23-correzioni-collaudo-rc30.md`, ramo unico `fix/rc30-collaudo` da
 > `release/2.26` (decisione del maintainer del 23-11-2026: «un ramo unico su cui lavoriamo tutti e 3»). Le anomalie 1-6
 > sono nel pezzo della sessione PLX800.
 >
@@ -391,7 +391,7 @@ non fa niente. Correzione piccola, nella stessa zona: in rc.30.
 
 ## Pezzo 2 — Correzioni della rc.30 — la parte dal collaudo del PLX800 (sessione sws-9b)
 
-Pezzo per il piano comune `docs/plans/2026-11-23-correzioni-collaudo-rc30.md`: le anomalie **1, 3, 4, 5, 6, 7**.
+Pezzo per il piano comune `docs/archive/2026-11-23-correzioni-collaudo-rc30.md`: le anomalie **1, 3, 4, 5, 6, 7**.
 La **2** (doppio deploy col 409) sta nella parte di sws-39 insieme alla sua C, per accordo del 23-11.
 Tutte ci sono già nella 2.26 (`origin/release/2.26`), salvo dove è detto. Le cause con file e righe sono qui sotto
 (l'analisi grezza degli agenti è rimasta nella cartella di lavoro di elitedesk, non conservata).

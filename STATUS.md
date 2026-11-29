@@ -27,8 +27,15 @@
 - **`/chiudi-plan-aperti` si ferma qui (29-11-2026, il maintainer: «possiamo chiudere qua per ora»).** I tre piani del
   PLX800 (template SystemInfo e LogicLab «pronti», cioè da fare; SWS e modulo I/O «in corso», che al maintainer
   sembrava funzionare nei test di questi giorni) aspettano il PLX800, che non c'è per alcuni giorni. Alla ripresa: il
-  piano successivo non del PLX800 è [l'assistente dei simboli](docs/plans/2026-11-23-assistente-dei-simboli.md), poi gli
-  altri, dal più recente. Restano 20 piani vivi. Il pannello resta sulla dev.11 fissata, con la domanda di conferma ancora aperta.
+  piano successivo non del PLX800 era [le correzioni della rc.30](docs/archive/2026-11-23-correzioni-collaudo-rc30.md):
+  **archiviato** il 29-11 (fatto nella rc.30; ricollaudo A-E e test 7-12 della rc.29 nella sezione «Al prossimo pannello
+  nuovo o sul WP630»). **Si riprende da** [l'assistente dei simboli](docs/plans/2026-11-23-assistente-dei-simboli.md).
+  Restano 19 piani vivi.
+- **CasaDomotica, da proporre al maintainer**: i quattro `openings.*` leggono 39 tag che non esistono più (i nomi di
+  prima dell'inglese): i conteggi di finestre e tapparelle sono costanti e si presentano Good. Seme
+  [calcolati con ingressi inesistenti](docs/plans/semi/2026-11-29-calcolati-con-ingressi-inesistenti.md). Due test
+  (`symbolEditorModel.test.ts`, `trendQuality.test.tsx`) rimandano al piano della rc.30 in `docs/plans/`: nel prossimo
+  ramo di codice. Il pannello resta sulla dev.11 fissata, con la domanda di conferma ancora aperta.
 - Nel cloud i progetti di prova `collaudo-2911-opcua3` (per la A2, ex `collaudo-2911-rinominato`) e `collaudo-2911-demo2`.
 
 ## ▶ Prima — 2.28.0-dev.11 costruita, gateway sulla dev.11 (2026-11-29, `ufficio`)
@@ -473,7 +480,7 @@ rimozione di `/api/symbols/ai`) può partire annidata anche prima. Mai provato c
 ## ▶ Riprendere da qui — la 2.26.0-rc.30 pubblicata, da collaudare; PLX800 in `main` (2026-11-23 sera, `elitedesk`)
 
 **rc.30** (`a0bff2eb` su `release/2.26`, tag `2.26.0-rc.30` su origin) col piano
-[`docs/plans/2026-11-23-correzioni-collaudo-rc30.md`](docs/plans/2026-11-23-correzioni-collaudo-rc30.md): le correzioni
+[`docs/archive/2026-11-23-correzioni-collaudo-rc30.md`](docs/archive/2026-11-23-correzioni-collaudo-rc30.md): le correzioni
 dei due collaudi del 23-11, fatte da due sessioni su un ramo solo. Sessione WP630: **E** «Togli ritaglio», **A** qualità
 dei tag calcolati, **B** trend con il Bad, **C** barra «progetto cambiato», **2** doppio deploy, **D** ingressi degli
 effetti. Sessione PLX800: **1** la rotazione si chiede prima del deploy (428 `rotate-screen`), **3** il deploy dalla rete

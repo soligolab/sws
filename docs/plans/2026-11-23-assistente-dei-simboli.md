@@ -32,13 +32,13 @@ uscite due cose:
 ## Parte 1 — rc.30: i nomi alla creazione e l'anomalia D (correzione, ramo da `release/2.26`)
 
 > **Superata (23-11-2026, pomeriggio)** dalla sezione D del piano comune
-> `docs/plans/2026-11-23-correzioni-collaudo-rc30.md`, rivista dopo l'analisi avversaria. Fra le differenze, la
+> `docs/archive/2026-11-23-correzioni-collaudo-rc30.md`, rivista dopo l'analisi avversaria. Fra le differenze, la
 > decisione del maintainer: i nomi dei gruppi e la loro rinomina vanno in 2.27.0-dev, non in rc.30. Il testo qui sotto
 > resta come storia; quando il piano va in `docs/plans/`, questa parte si riduce a un rimando.
 
 Va con le anomalie A (tag calcolato Good da un ingresso Bad), B (Bad visibile solo su richiesta) e C (barra «progetto
 cambiato» dopo un salvataggio dalla finestra), tutte in [`allegati/2026-11-23-collaudo-rc29-wp630-anomalie.md`](allegati/2026-11-23-collaudo-rc29-wp630-anomalie.md). Il ramo è
-`fix/rc30-collaudo`, da `release/2.26` (piano comune [`2026-11-23-correzioni-collaudo-rc30.md`](2026-11-23-correzioni-collaudo-rc30.md)). Squash, poi `cherry-pick -x` in `main`.
+`fix/rc30-collaudo`, da `release/2.26` (piano comune [`2026-11-23-correzioni-collaudo-rc30.md`](../archive/2026-11-23-correzioni-collaudo-rc30.md)). Squash, poi `cherry-pick -x` in `main`.
 
 **La causa dello «scambio»**, trovata nel codice:
 - `addIngresso` (`symbols/editor/model.ts:1141`) mette ogni ingresso nuovo **in testa** a `ops`.
