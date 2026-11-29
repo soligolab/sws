@@ -173,7 +173,13 @@ resta 404: così un bundle che manca non torna come HTML con stato 200.
 (`10.89.0.x`): il limite di 20 richieste/s vale per tutti insieme finché non c'è l'indirizzo vero (seme «indirizzo vero
 dietro Traefik»). Si aggiorna con `scripts/manuale/pubblica.sh`.
 
-**Versione in esecuzione: `1e1075a2-amd64` (2.28.0-dev.10)** dal 29-11-2026, su richiesta del maintainer («sì,
+**Versione in esecuzione: `0a382540-amd64` (2.28.0-dev.11)** dal 29-11-2026, su richiesta del maintainer («Ok» a
+squash, dev.11, push e gateway): le correzioni del collaudo della dev.10 (lo schermo che ripiega su LVGL, il dito sul
+trend, il falso conflitto di Protocols, le frasi di «Connetti»). Copia del quadlet di prima in
+`sws-gateway.container.prima-2.28dev11`, poi `daemon-reload` e `restart`. Verificato: gateway e container dei progetti
+su `0a382540`, `SWS_VERSION` = 2.28.0-dev.11, radice 200, `/health` «ok». Ripiego la dev.10 (`1e1075a2-amd64`).
+
+**Prima:** `1e1075a2-amd64` (2.28.0-dev.10) dal 29-11-2026, su richiesta del maintainer («sì,
 squash, dev.10, push e gateway»): la media pesata nella KPI (`show_mean`) e le correzioni del collaudo del 29-11 (il
 trend col dito, la rampa da 0, la scheda Protocols prima del progetto, «Più tardi»). Copia del quadlet di prima in
 `sws-gateway.container.prima-2.28dev10`, poi `daemon-reload` e `restart`. Verificato: gateway, `katodo-Pompa` e

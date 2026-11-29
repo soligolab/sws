@@ -12,6 +12,17 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
+## ▶ Riprendere da qui — 2.28.0-dev.11 costruita, gateway sulla dev.11; da collaudare sul TC620 (2026-11-29, `ufficio`)
+
+- **`2.28.0-dev.11`** (`0a382540`, pushata col tag, build 19 min 51 s, gateway su `0a382540-amd64`). Dentro `9b2f47db`:
+  le anomalie del collaudo della dev.10 (lo schermo che ripiegava su LVGL, il dito sul trend web come su LVGL, il falso
+  conflitto della scheda Protocols, le frasi di «Connetti» tradotte).
+- **Prossimo passo**: «Fissa una versione…» → dev.11 sul TC620 e il collaudo (sezione dev.11 in testa a
+  `docs/COLLAUDI_IN_SOSPESO.md`). Poi `/chiudi-plan-aperti` riprende: le correzioni della dev.3 si archiviano dopo la
+  voce 4 della dev.11; poi i residui rc.30.
+- `.claude/settings.json` ha due regole non committate (aprire ed elencare le schede di Chrome), approvate per errore
+  dal maintainer: da decidere se committarle o toglierle.
+
 ## ▶ Riprendere da qui — 2.28.0-dev.10 costruita, gateway sulla dev.10; da collaudare sul TC620 (2026-11-29, `ufficio`)
 
 - **`2.28.0-dev.10`** (`1e1075a2`, pushata col tag, build 20 min 43 s, gateway su `1e1075a2-amd64`, tutto `healthy`).

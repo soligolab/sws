@@ -27,6 +27,21 @@
 
 ---
 
+## Collaudo 2.28.0-dev.11 (da fare, TC620 di casa) — le correzioni del collaudo della dev.10
+
+Gateway di sws.soligo.net sulla dev.11 (`0a382540`). Sul TC620: «Fissa una versione…» → 2.28.0-dev.11. Dentro
+`9b2f47db`.
+
+1. [ ] Dopo l'aggiornamento lo schermo torna **web**, non LVGL: nel log «display: commutazione — voluto web, esito web».
+2. [ ] La domanda «Confermare l'aggiornamento?»: «Più tardi» chiude la finestra **senza** chiedere l'accesso (dalla
+       dev.10, rimandata).
+3. [ ] Sul trend del web col dito (Energy): **trascinare legge i valori** (la riga segue il dito, la pagina non cambia);
+       **mezzo secondo fermo e poi trascinare** seleziona lo zoom; un tocco breve sulla legenda nasconde la traccia.
+4. [ ] Nell'IDE del cloud, un progetto aperto direttamente sulla scheda Comunicazione (per esempio
+       `collaudo-2911-rinominato/#config/protocols/sim-opcua`): nessun «unsaved», nessuna fascia del conflitto, e
+       pagine e faceplate al loro posto. Poi la rinomina da lì: il progetto intero.
+5. [ ] Connessione → «Connect» con una password sbagliata, nell'IDE in inglese: «Credentials refused by …» in inglese.
+
 ## Collaudo 2.28.0-dev.10 (TC620 di casa, 29-11-2026) — la media pesata nella KPI e le correzioni del 29-11
 
 Gateway di sws.soligo.net sulla dev.10 (`1e1075a2`). Sul TC620: «Fissa una versione…» → 2.28.0-dev.10 dall'IDE del cloud (la sessione, con Chrome, il
