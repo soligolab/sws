@@ -2,7 +2,7 @@
 #
 # The runtime image starts from the SWS base image, pinned by digest.
 #
-# Plan docs/plans/2026-11-27-immagine-base-del-sistema.md. Before 2.28.0-dev.6
+# Plan docs/archive/2026-11-27-immagine-base-del-sistema.md. Before 2.28.0-dev.6
 # each runtime build ran `apt-get install`: a build from another machine, or
 # after a `podman system prune`, gave new system layers, and every panel
 # downloaded 388 MB again (2.27.0 against 2.28.0-dev.5, measured on ghcr.io on

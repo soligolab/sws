@@ -862,6 +862,9 @@ export interface SynopticObject {
   pie_hole_color?: string;
   // ── Sparkline (type === "sparkline") ──────────────────────────────────
   spark_window_s?: number;
+  /** `kpi_tile`: a line under the value with the time-weighted mean of the
+   *  window `spark_window_s` (29-11-2026). Off when absent. */
+  show_mean?: boolean;
   spark_color?: string;
   spark_fill?: boolean;
   spark_fill_opacity?: number;

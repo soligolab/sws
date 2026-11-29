@@ -712,6 +712,10 @@ pub struct SynopticObject {
     // Sparkline (type === "sparkline") — same pre-existing gap as alarm_viewer above.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub spark_window_s: Option<f64>,
+    /// `kpi_tile`: a line under the value with the time-weighted mean of the
+    /// window `spark_window_s` (29-11-2026). Off when absent.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub show_mean: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub spark_color: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]

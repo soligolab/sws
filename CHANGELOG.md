@@ -13,6 +13,25 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Aggiunto — la media pesata nella KPI (29-11-2026, ramo `feat/kpi-media-pesata`)
+
+Richiesta del maintainer dopo il collaudo della dev.9: la media pesata sul tempo si vedeva solo nel report.
+
+- **`show_mean` sul `kpi_tile`**: una riga sotto il valore, «media 1 h: 21.3 °C», con la media della finestra
+  `spark_window_s` pesata sul tempo (`/api/history/:tag/stats`). Web (`KpiWindow` in `SvgCanvas.tsx`, che legge le
+  due finestre una volta per variazione e media) e LVGL (`spawn_kpi_window` in `client.rs`, `KpiMeanLine` in
+  `lvgl_render.rs`). Il testo viene da due gemelli con gli stessi test: `canvas/kpiMean.ts` e
+  `kpi_window_label`/`kpi_mean_text`. La parola «media» è una voce nuova dei testi di sistema (`kpi_mean`, 5 lingue).
+- **Casella «Mostra la media della finestra»** nella sezione scala della KPI; il campo «Finestra confronto (s)» ora si
+  chiama «Finestra (s)», perché vale per variazione, media e mini tendenza.
+- **Esempio** nei gemelli `demo-items-web`/`-lvgl` (la KPI «Pressione»).
+
+### Corretto — la variazione della KPI su LVGL con lo storico su cambio (29-11-2026)
+
+- Su LVGL la variazione percentuale contava solo i campioni della finestra (`count > 0`): con lo storico su cambio un
+  valore fermo non ha righe nella finestra, e la variazione spariva. Ora vale anche `covered_ms`, come sul web dalla
+  dev.9 (`StatisticheStorico::has_mean`).
+
 ### Corretto — lo spegnimento entro 8 s e lo storico che cresce meno (28-11-2026, ramo `fix/sigkill-allo-stop`)
 
 Piano `docs/archive/2026-11-28-sigkill-allo-stop.md`. Nel collaudo della dev.8 sul TC620 tre stop su tre sono finiti in

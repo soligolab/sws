@@ -470,10 +470,12 @@ pub enum LiveKind {
     },
     KpiDelta {
         label: core::ptr::NonNull<lvgl_sys::lv_obj_t>,
-        shared: client::SharedDelta,
-        mostrato: Option<Option<f64>>,
+        shared: client::SharedKpiWindow,
+        mostrato: Option<client::KpiWindow>,
         destra: f64,
         y: f64,
+        /// The line with the time-weighted mean (`show_mean`, 29-11-2026).
+        mean: Option<KpiMeanLine>,
     },
     /// La mini tendenza (`sparkline`, e quella in basso nel `kpi_tile`): il
     /// seme dello storico una volta, poi i valori del socket negli stessi
@@ -12758,6 +12760,38 @@ fn render_data_log(
     })
 }
 
+/// The line with the time-weighted mean of a `kpi_tile` (`show_mean`).
+pub(crate) struct KpiMeanLine {
+    label: core::ptr::NonNull<lvgl_sys::lv_obj_t>,
+    word: &'static str,
+    finestra_s: f64,
+    decimali: usize,
+    unita: String,
+}
+
+/// The short name of a window: «15 min», «1 h», «24 h». Twin of
+/// `kpiWindowLabel` in `canvas/kpiMean.ts`.
+pub(crate) fn kpi_window_label(finestra_s: f64) -> String {
+    let s = finestra_s.max(60.0);
+    if s < 3600.0 {
+        format!("{} min", (s / 60.0).round())
+    } else {
+        let h = s / 3600.0;
+        if (h - h.round()).abs() < 1e-9 {
+            format!("{} h", h.round())
+        } else {
+            format!("{} h", crate::trend::to_fixed(h, 1))
+        }
+    }
+}
+
+/// «media 1 h: 21.3 °C». Twin of `kpiMeanText` in `canvas/kpiMean.ts`.
+pub(crate) fn kpi_mean_text(word: &str, finestra_s: f64, mean: f64, decimali: usize, unita: &str) -> String {
+    let v = crate::trend::to_fixed(mean, decimali);
+    let u = if unita.is_empty() { String::new() } else { format!(" {unita}") };
+    format!("{word} {}: {v}{u}", kpi_window_label(finestra_s))
+}
+
 /// `kpi_tile`: pannello con etichetta, valore grande, unità e sparkline.
 ///
 /// Non ha un widget LVGL suo: è **composto** dai renderer che già esistono,
@@ -12772,8 +12806,6 @@ fn render_data_log(
 /// separata richiederebbe di sapere quanto è largo il valore, che cambia a
 /// ogni aggiornamento.
 ///
-/// Non disegnato: la variazione sulla finestra (`KpiDelta` sul web), che
-/// richiede un secondo passaggio sullo storico a ogni aggiornamento.
 #[allow(clippy::too_many_arguments)]
 fn render_kpi_tile(
     screen: &mut lvgl::Obj,
@@ -12939,18 +12971,43 @@ fn render_kpi_tile(
 
     // La variazione sulla finestra in alto a destra (`KpiDelta` del web,
     // 1-10-2026): ▲ verde o ▼ rosso, media contro la finestra precedente.
+    // With `show_mean` (29-11-2026), the same task gives the time-weighted
+    // mean of the window, on a line under the value (`KpiWindow` on the web).
     if let Some(t) = obj.tag.clone().filter(|t| !t.is_empty()) {
         let mut l = Label::create(screen).map_err(|e| anyhow::anyhow!("Label::create: {e:?}"))?;
         l.set_text(&text_cstring(""))
             .map_err(|e| anyhow::anyhow!("set_text: {e:?}"))?;
         let lp = l.raw().map_err(|e| anyhow::anyhow!("raw: {e:?}"))?;
         unsafe { stile::font(lp.as_ptr(), corpo_etichetta as u16, stile::MAIN) };
-        let shared = client::spawn_kpi_delta(
-            rt_handle,
-            base_url.to_string(),
-            t,
-            obj.spark_window_s.unwrap_or(3600.0),
-        );
+        let finestra_s = obj.spark_window_s.unwrap_or(3600.0);
+        let mean = if obj.show_mean == Some(true) {
+            let mut ml =
+                Label::create(screen).map_err(|e| anyhow::anyhow!("Label::create: {e:?}"))?;
+            ml.set_text(&text_cstring(""))
+                .map_err(|e| anyhow::anyhow!("set_text: {e:?}"))?;
+            let mp = ml.raw().map_err(|e| anyhow::anyhow!("raw: {e:?}"))?;
+            // The web baseline is the value baseline + label size + 4.
+            let base = corpo_etichetta + 5.0 + (corpo_valore * 1.08).round() + corpo_etichetta + 4.0;
+            unsafe {
+                stile::font(mp.as_ptr(), corpo_etichetta as u16, stile::MAIN);
+                stile::testo(mp.as_ptr(), (0x94, 0xa3, 0xb8), stile::MAIN);
+                lvgl_sys::lv_obj_set_pos(
+                    mp.as_ptr(),
+                    (x + 10.0).round() as i16,
+                    (y + base - (corpo_etichetta * 0.85).round()).round() as i16,
+                );
+            }
+            Some(KpiMeanLine {
+                label: mp,
+                word: crate::testi_sistema::testo(crate::testi_sistema::Testo::KpiMean, lingua),
+                finestra_s,
+                decimali: decimali as usize,
+                unita: obj.unit.clone().unwrap_or_default(),
+            })
+        } else {
+            None
+        };
+        let shared = client::spawn_kpi_window(rt_handle, base_url.to_string(), t, finestra_s);
         live.push(LiveBinding {
             kind: LiveKind::KpiDelta {
                 label: lp,
@@ -12958,6 +13015,7 @@ fn render_kpi_tile(
                 mostrato: None,
                 destra: x + w - 6.0,
                 y: y + 6.0,
+                mean,
             },
         });
     }
@@ -19353,11 +19411,19 @@ pub fn update_bindings(
                 mostrato,
                 destra,
                 y,
+                mean,
             } => {
-                let d = *shared.lock().unwrap_or_else(|e| e.into_inner());
-                if *mostrato != Some(d) {
-                    *mostrato = Some(d);
-                    let (testo, colore) = match d {
+                let k = *shared.lock().unwrap_or_else(|e| e.into_inner());
+                if *mostrato != Some(k) {
+                    *mostrato = Some(k);
+                    if let Some(m) = mean {
+                        let testo = k
+                            .mean
+                            .map(|v| kpi_mean_text(m.word, m.finestra_s, v, m.decimali, &m.unita))
+                            .unwrap_or_default();
+                        unsafe { testo_etichetta(m.label.as_ptr(), text_cstring(&testo).as_ptr()) };
+                    }
+                    let (testo, colore) = match k.delta {
                         Some(v) if v >= 0.0 => (
                             format!("▲ {}%", crate::trend::to_fixed(v.abs(), 1)),
                             (0x22, 0xc5, 0x5e),
@@ -23699,5 +23765,22 @@ mod faceplate_tests {
             ruolo_che_serve(&chiesto, &soglie, Some(Role::Supervisor)),
             None
         );
+    }
+}
+
+#[cfg(test)]
+mod kpi_mean_tests {
+    use super::{kpi_mean_text, kpi_window_label};
+
+    /// The same strings as `tests/kpiMean.test.ts` on the web.
+    #[test]
+    fn the_mean_line_is_the_same_as_the_web() {
+        assert_eq!(kpi_window_label(900.0), "15 min");
+        assert_eq!(kpi_window_label(3600.0), "1 h");
+        assert_eq!(kpi_window_label(5400.0), "1.5 h");
+        assert_eq!(kpi_window_label(86400.0), "24 h");
+        assert_eq!(kpi_window_label(10.0), "1 min");
+        assert_eq!(kpi_mean_text("media", 3600.0, 21.34, 1, "°C"), "media 1 h: 21.3 °C");
+        assert_eq!(kpi_mean_text("avg", 900.0, 7.0, 0, ""), "avg 15 min: 7");
     }
 }

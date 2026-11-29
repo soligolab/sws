@@ -768,7 +768,6 @@
       "Background image (URL)",
       "Blink",
       "Brightness (−100…+100 %)",
-      "Compare window (s)",
       "Critical command (password)",
       "Decimals",
       "H",
@@ -786,6 +785,7 @@
       "Visibility tag (override)",
       "W",
       "Warn high",
+      "Window (s)",
       "X",
       "Y",
       "z-index"

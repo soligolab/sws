@@ -111,6 +111,11 @@ versioni:
         en: "A project taller than wide with no declared orientation is portrait: the deploy asks to rotate the screen."
       - it: "Le forme d'onda generate (rampa, triangolo, quadra) arrivano davvero al minimo e al massimo: un triangolo 0–100 non si ferma più fra 1 e 99."
         en: "Generated waveforms (ramp, triangle, square) really reach the minimum and the maximum: a triangle 0–100 no longer stops between 1 and 99."
+      # La media pesata nella KPI (29-11-2026, ramo feat/kpi-media-pesata).
+      - it: "La KPI può mostrare sotto il valore la media della sua finestra, pesata sul tempo: casella «Mostra la media della finestra»."
+        en: "The KPI can show under the value the mean of its window, weighted on time: box «Show the mean of the window»."
+      - it: "Sul pannello la variazione percentuale della KPI non sparisce più quando il valore resta fermo."
+        en: "On the panel the percent change of the KPI no longer goes away when the value stays the same."
   # La 2.26 non ha mai avuto una versione ufficiale (decisione del maintainer, 24-11-2026: «la 26 rc30 sia
   # l'ultima e ora lavoriamo solo alla 27»). Il suo blocco diventa quello della 2.27.0: chi aggiorna dalla 2.25
   # vede tutto qui, e prima della release le voci si sintetizzano insieme al maintainer.

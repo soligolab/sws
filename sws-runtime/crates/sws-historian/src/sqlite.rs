@@ -529,7 +529,7 @@ async fn svuota_coda(conn: &Arc<Mutex<Connection>>, coda: &Arc<CodaScrittura>) -
         let attesa = std::time::Instant::now();
         let mut c = conn.blocking_lock();
         // The wait for the shared connection (plan
-        // docs/plans/2026-11-28-sigkill-allo-stop.md): at shutdown the runtime
+        // docs/archive/2026-11-28-sigkill-allo-stop.md): at shutdown the runtime
         // stops here past podman's 10 s. A wait over 1 s says who is slow.
         let attesa = attesa.elapsed();
         if attesa > std::time::Duration::from_secs(1) {

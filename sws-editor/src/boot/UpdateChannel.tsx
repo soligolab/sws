@@ -1,5 +1,5 @@
 // The update channel of the connected panel, chosen from the IDE (25-11-2026,
-// plan docs/plans/2026-11-25-cambio-di-canale-dal-cloud.md).
+// plan docs/archive/2026-11-25-cambio-di-canale-dal-cloud.md).
 //
 // Until then a panel changed channel only with a reinstallation over SSH, which
 // the cloud cannot do. The maintainer: «switch per saltare da devel a stable con

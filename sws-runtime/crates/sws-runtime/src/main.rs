@@ -2089,7 +2089,7 @@ async fn main() -> anyhow::Result<()> {
     // usciva lasciando ai peer il compito di accorgersene.
     // Prima delle sorgenti, il cloud: un pannello che si spegne in ordine lo
     // dice, e la console lo mostra spento invece che perso (ramo 7 dei residui).
-    // The exit within 8 s (plan docs/plans/2026-11-28-sigkill-allo-stop.md,
+    // The exit within 8 s (plan docs/archive/2026-11-28-sigkill-allo-stop.md,
     // maintainer 28-11-2026): the panels are switched off by cutting the
     // power, the UPS gives about 15 s, and the system has to close after SWS.
     // Before, the exit stopped after the sources, past podman's 10 s, and ended

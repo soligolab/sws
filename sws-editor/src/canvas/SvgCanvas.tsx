@@ -72,6 +72,7 @@ import { useManifestoLib } from "@/symbols/lib/libreria";
 import { cssFamiglia } from "@/font/famiglie";
 import { SliderSvg, type EsitoScrittura } from "./slider/SliderSvg";
 import { MiniTendenza } from "./MiniTendenza";
+import { kpiMeanText } from "./kpiMean";
 /** Il valore che un oggetto del viewer scrive in un tag. */
 type ValoreScritto = string | number | boolean;
 /** - `senzaConferma`: niente `require_confirm` (il momentaneo, la molla);
@@ -3399,12 +3400,21 @@ function TestoOrologio({ formato, secondi, modello, lingua }: {
   return <>{testoOrologio(componentiDi(ora), formato, secondi, modello, lingua)}</>;
 }
 
-function KpiDelta({ tag, windowS, corpo = 11, aggiorna = true }: {
+/** What a `kpi_tile` reads from its window, every 30 s: the change in percent
+ *  of the mean against the window before (top right), and with `show_mean`
+ *  (29-11-2026) the time-weighted mean of the window on a line under the
+ *  value. One read of the two windows for both. Twin of `spawn_kpi_window`
+ *  in `sws-lvgl-viewer/src/client.rs`. */
+function KpiWindow({ tag, windowS, corpo = 11, aggiorna = true, delta: deltaAt, mean: meanAt }: {
   tag: string; windowS: number; corpo?: number;
   /** Falso in edit: una richiesta al montaggio e basta. */
   aggiorna?: boolean;
+  /** Where the change goes: the right edge and the top. */
+  delta: { right: number; y: number };
+  /** Where the mean goes, and what it writes. Absent: no mean line. */
+  mean?: { x: number; baseline: number; word: string; decimals: number; unit?: string };
 }) {
-  const [delta, setDelta] = useState<number | null>(null);
+  const [k, setK] = useState<{ delta: number | null; mean: number | null }>({ delta: null, mean: null });
   useEffect(() => {
     if (!tag) return;
     let cancelled = false;
@@ -3421,11 +3431,12 @@ function KpiDelta({ tag, windowS, corpo = 11, aggiorna = true }: {
         // (`covered_ms`, 28-11-2026: with the history on change a steady
         // value has no rows in the window).
         const has = (x: typeof cur) => x.count > 0 || (x.covered_ms ?? 0) > 0;
-        if (has(cur) && has(prev) && prev.avg !== 0) {
-          setDelta(((cur.avg - prev.avg) / Math.abs(prev.avg)) * 100);
-        } else {
-          setDelta(null);
-        }
+        setK({
+          delta: has(cur) && has(prev) && prev.avg !== 0
+            ? ((cur.avg - prev.avg) / Math.abs(prev.avg)) * 100
+            : null,
+          mean: has(cur) ? cur.avg : null,
+        });
       } catch { /* stats non disponibili: nessun confronto */ }
     };
     load();
@@ -3433,12 +3444,24 @@ function KpiDelta({ tag, windowS, corpo = 11, aggiorna = true }: {
     return () => { cancelled = true; clearInterval(id); };
   }, [tag, windowS, aggiorna]);
 
-  if (delta === null) return null;
-  const up = delta >= 0;
+  const up = (k.delta ?? 0) >= 0;
   return (
-    <span style={{ fontSize: corpo, fontWeight: 700, color: up ? "var(--brand-success, #22c55e)" : "var(--brand-danger, #ef4444)" }}>
-      {up ? "▲" : "▼"} {Math.abs(delta).toFixed(1)}%
-    </span>
+    <>
+      {k.delta !== null && (
+        <foreignObject x={deltaAt.right - 68} y={deltaAt.y} width={68} height={18} style={{ pointerEvents: "none" }}>
+          <div style={{ textAlign: "right" }}>
+            <span style={{ fontSize: corpo, fontWeight: 700, color: up ? "var(--brand-success, #22c55e)" : "var(--brand-danger, #ef4444)" }}>
+              {up ? "▲" : "▼"} {Math.abs(k.delta).toFixed(1)}%
+            </span>
+          </div>
+        </foreignObject>
+      )}
+      {meanAt && k.mean !== null && (
+        <text x={meanAt.x} y={meanAt.baseline} fill="#94a3b8" fontSize={corpo} style={{ pointerEvents: "none" }}>
+          {kpiMeanText(meanAt.word, windowS, k.mean, meanAt.decimals, meanAt.unit)}
+        </text>
+      )}
+    </>
   );
 }
 
@@ -6525,11 +6548,15 @@ function SvgObjectCorpo(p: ObjProps) {
             kpi senza variazione né mini tendenza. In edit niente polling. */}
         {obj.tag && (
           <>
-            <foreignObject x={obj.x + w - 74} y={obj.y + 6} width={68} height={18} style={{ pointerEvents: "none" }}>
-              <div style={{ textAlign: "right" }}>
-                <KpiDelta tag={obj.tag} windowS={windowS} corpo={corpoEtichetta} aggiorna={!isEditMode} />
-              </div>
-            </foreignObject>
+            <KpiWindow tag={obj.tag} windowS={windowS} corpo={corpoEtichetta} aggiorna={!isEditMode}
+              delta={{ right: obj.x + w - 6, y: obj.y + 6 }}
+              mean={obj.show_mean ? {
+                x: obj.x + 10,
+                baseline: yValore + corpoEtichetta + 4,
+                word: testoSistema("kpi_mean", lingua.lang),
+                decimals: obj.decimals ?? 1,
+                unit: obj.unit,
+              } : undefined} />
             <foreignObject x={obj.x + 6} y={obj.y + h - 34} width={w - 12} height={30} style={{ pointerEvents: "none" }}>
               <MiniTendenza
                 tag={obj.tag} windowS={windowS} width={w - 12} height={30}

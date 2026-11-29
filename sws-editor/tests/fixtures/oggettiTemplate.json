@@ -866,7 +866,8 @@
        "height": 110.0,
        "label": "{{t0045}}",
        "tag": "demo.sim.pressure",
-       "unit": "bar"
+       "unit": "bar",
+       "show_mean": true
       },
       {
        "id": "o_symbol3",
@@ -2790,7 +2791,8 @@
        "height": 110.0,
        "label": "{{t0045}}",
        "tag": "demo.sim.pressure",
-       "unit": "bar"
+       "unit": "bar",
+       "show_mean": true
       },
       {
        "id": "c_layers",

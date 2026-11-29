@@ -246,7 +246,7 @@ pub struct SystemStatus {
 /// nemmeno quello. Usato dall'annuncio mDNS e da `SystemStatus`, così i due
 /// dicono lo stesso nome.
 /// How old the cached number of history samples can be (plan
-/// docs/plans/2026-11-28-sigkill-allo-stop.md, decision 2).
+/// docs/archive/2026-11-28-sigkill-allo-stop.md, decision 2).
 const CACHE_CAMPIONI: std::time::Duration = std::time::Duration::from_secs(300);
 
 /// The number of history samples for `/api/system`, from a cache refreshed in

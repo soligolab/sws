@@ -2,7 +2,7 @@
 #
 # Build the SWS base image: the operating system of the panels, without SWS.
 #
-# Plan docs/plans/2026-11-27-immagine-base-del-sistema.md, procedure in
+# Plan docs/archive/2026-11-27-immagine-base-del-sistema.md, procedure in
 # docs/HOWTO.md §36. The runtime image starts FROM this image, pinned by
 # digest in deploy/container/BASE. A new base is a decision (security fixes,
 # a library change), not a side effect of a build: so this script runs by hand,

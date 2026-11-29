@@ -1,5 +1,5 @@
 //! The update channel chosen from the IDE (25-11-2026, plan
-//! `docs/plans/2026-11-25-cambio-di-canale-dal-cloud.md`).
+//! `docs/archive/2026-11-25-cambio-di-canale-dal-cloud.md`).
 //!
 //! The channel of a panel is the tag of its image: `latest-<arch>` stable,
 //! `rc-<arch>` test, `dev-<arch>` development (`aggiornamento::canale`). Until

@@ -4742,7 +4742,7 @@ async fn tag_history_stats(
     Path(tag): Path<String>,
     Query(q): Query<StatsQuery>,
 ) -> impl IntoResponse {
-    // Weighted by time (plan docs/plans/2026-11-28-sigkill-allo-stop.md): with
+    // Weighted by time (plan docs/archive/2026-11-28-sigkill-allo-stop.md): with
     // the history on change an unchanged value has few rows, and a plain mean
     // of the rows leans toward the moments when the value moves. The last
     // sample before the window gives the value in force at its start.

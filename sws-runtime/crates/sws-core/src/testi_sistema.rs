@@ -149,6 +149,8 @@ pub enum Testo {
     RoleOperator,
     RoleSupervisor,
     RoleAdmin,
+    // The time-weighted mean under the value of a `kpi_tile` (29-11-2026, `show_mean`).
+    KpiMean,
 }
 
 /// Tutte le voci, per i test che devono iterarle senza ripetere l'elenco a
@@ -234,6 +236,7 @@ pub const TUTTI: &[Testo] = &[
     Testo::RoleOperator,
     Testo::RoleSupervisor,
     Testo::RoleAdmin,
+    Testo::KpiMean,
 ];
 
 /// Dal nome nella fixture alla voce. `None` = la fixture ha una voce che
@@ -320,6 +323,7 @@ pub fn da_nome(nome: &str) -> Option<Testo> {
         "role_operator" => Testo::RoleOperator,
         "role_supervisor" => Testo::RoleSupervisor,
         "role_admin" => Testo::RoleAdmin,
+        "kpi_mean" => Testo::KpiMean,
         _ => return None,
     })
 }
@@ -772,6 +776,12 @@ pub fn testo(t: Testo, lingua: &str) -> &'static str {
         (RoleAdmin, "fr") => "Administrateur",
         (RoleAdmin, "es") => "Administrador",
         (RoleAdmin, _) => "Administrator",
+
+        (KpiMean, "it") => "media",
+        (KpiMean, "de") => "Mittel",
+        (KpiMean, "fr") => "moy.",
+        (KpiMean, "es") => "media",
+        (KpiMean, _) => "avg",
     }
 }
 

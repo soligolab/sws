@@ -675,7 +675,7 @@ fn tratti(
 }
 
 /// Min, max, mean, deviation and number of samples of a tag in `[da, a)`,
-/// **weighted by time** (plan docs/plans/2026-11-28-sigkill-allo-stop.md,
+/// **weighted by time** (plan docs/archive/2026-11-28-sigkill-allo-stop.md,
 /// decision of the maintainer of 28-11-2026). Each value counts for the time it
 /// held. `samples` is in time order and can start before `da`: the last sample
 /// before the window gives the value in force at its start. Without any time

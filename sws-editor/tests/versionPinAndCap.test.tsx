@@ -1,5 +1,5 @@
 // Fix a version and the version cap (26-11-2026, plan
-// docs/plans/2026-11-26-versione-fissata-e-blocco.md). The IDE fixes a panel
+// docs/archive/2026-11-26-versione-fissata-e-blocco.md). The IDE fixes a panel
 // to a version («Fix a version…» in the channel menu, only for panels that
 // answer `/api/update/versions`); the console sets a cap that never updates
 // the panel.

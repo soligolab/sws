@@ -315,6 +315,9 @@ pub struct SynopticObject {
     // render_sparkline: una sola serie, nessuna decorazione asse/griglia)
     pub spark_window_s: Option<f64>,
     pub spark_color: Option<String>,
+    /// `kpi_tile`: a line under the value with the time-weighted mean of the
+    /// window `spark_window_s` (29-11-2026). Off when absent.
+    pub show_mean: Option<bool>,
 
     // ── faceplate ── (composito di oggetti ordinari, non contiene SVG — non
     // bloccato dal vincolo che ferma `symbol`, Q15)

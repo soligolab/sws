@@ -50,7 +50,7 @@ export function metricheSenzaParametro(s: HostSource): number {
 }
 
 /** The minimum interval between two history samples of a host metric (plan
- *  docs/plans/2026-11-28-sigkill-allo-stop.md, maintainer 28-11-2026): one a
+ *  docs/archive/2026-11-28-sigkill-allo-stop.md, maintainer 28-11-2026): one a
  *  minute. On the TC620 the 15 host tags of CasaDomotica, read every 2 s, made
  *  30 of the 39 million rows of the history. It applies when someone turns the
  *  history on: the tag is born without history, as before. */

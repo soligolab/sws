@@ -53,7 +53,7 @@ impl TagFilter {
     }
 
     /// The samples to write for an update: none, the update, or the held
-    /// sample and the update (plan docs/plans/2026-11-28-sigkill-allo-stop.md,
+    /// sample and the update (plan docs/archive/2026-11-28-sigkill-allo-stop.md,
     /// decision 3). Deadband and minimum interval come first, as before; then a
     /// sample with the same value and quality as the last one written is held
     /// back, unless `HEARTBEAT_MS` has passed. On the TC620 the serial number,

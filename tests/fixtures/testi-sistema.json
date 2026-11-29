@@ -601,6 +601,13 @@
       "fr": "Administrateur",
       "es": "Administrador",
       "en": "Administrator"
+    },
+    "kpi_mean": {
+      "it": "media",
+      "de": "Mittel",
+      "fr": "moy.",
+      "es": "media",
+      "en": "avg"
     }
   }
 }

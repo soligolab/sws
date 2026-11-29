@@ -95,7 +95,9 @@ export type VoceSistema =
   | "keypad_below_min"
   | "keypad_above_max"
   // The role of who is signed in, for `{{user.role}}` (22-11-2026).
-  | "role_viewer" | "role_operator" | "role_supervisor" | "role_admin";
+  | "role_viewer" | "role_operator" | "role_supervisor" | "role_admin"
+  // The time-weighted mean under the value of a `kpi_tile` (29-11-2026).
+  | "kpi_mean";
 
 export const LINGUE_SISTEMA = ["it", "de", "fr", "es", "en"] as const;
 export type LinguaSistema = (typeof LINGUE_SISTEMA)[number];
@@ -358,6 +360,7 @@ export const TESTI_SISTEMA: Record<VoceSistema, Record<LinguaSistema, string>> =
   role_operator: { it: "Operatore", de: "Bediener", fr: "Opérateur", es: "Operador", en: "Operator" },
   role_supervisor: { it: "Supervisore", de: "Supervisor", fr: "Superviseur", es: "Supervisor", en: "Supervisor" },
   role_admin: { it: "Amministratore", de: "Administrator", fr: "Administrateur", es: "Administrador", en: "Administrator" },
+  kpi_mean: { it: "media", de: "Mittel", fr: "moy.", es: "media", en: "avg" },
   allarme_attivo: {
     it: "🔴 ALLARME ATTIVO", de: "🔴 ALARM AKTIV", fr: "🔴 ALARME ACTIVE", es: "🔴 ALARMA ACTIVA", en: "🔴 ALARM ACTIVE",
   },

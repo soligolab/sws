@@ -1519,6 +1519,18 @@ pub fn spawn_trend_poller(
 struct StatisticheStorico {
     count: u64,
     avg: f64,
+    /// The time that a value covers in the window (28-11-2026). With the
+    /// history on change, a steady value has no rows in the window but a mean.
+    #[serde(default)]
+    covered_ms: u64,
+}
+
+impl StatisticheStorico {
+    /// A window has a mean when it has samples or a value in force, as
+    /// `has()` in `KpiDelta` on the web.
+    fn has_mean(&self) -> bool {
+        self.count > 0 || self.covered_ms > 0
+    }
 }
 
 async fn fetch_media(
@@ -1549,19 +1561,39 @@ async fn fetch_media(
         .await?)
 }
 
-/// La variazione percentuale del `kpi_tile` (`KpiDelta` sul web): la media
-/// della finestra contro quella della finestra prima, ogni 30 s. `None` se
-/// una delle due è vuota o la precedente vale zero. Si ferma quando la pagina
-/// se ne va, come il poller del trend.
-pub type SharedDelta = Arc<Mutex<Option<f64>>>;
+/// What the `kpi_tile` reads from its window (`KpiWindow` on the web), every
+/// 30 s: the change in percent of the mean against the window before, and the
+/// time-weighted mean of the window (`show_mean`, 29-11-2026). `delta` is
+/// `None` when one of the two windows has no mean or the previous one is zero.
+/// The task stops when the page goes, as the trend poller does.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct KpiWindow {
+    pub delta: Option<f64>,
+    pub mean: Option<f64>,
+}
 
-pub fn spawn_kpi_delta(
+pub type SharedKpiWindow = Arc<Mutex<KpiWindow>>;
+
+/// The two numbers from the statistics of the two windows. Pure, for the test.
+fn kpi_window(cur: Option<&StatisticheStorico>, prev: Option<&StatisticheStorico>) -> KpiWindow {
+    let cur = cur.filter(|c| c.has_mean());
+    let prev = prev.filter(|p| p.has_mean());
+    KpiWindow {
+        delta: match (cur, prev) {
+            (Some(c), Some(p)) if p.avg != 0.0 => Some((c.avg - p.avg) / p.avg.abs() * 100.0),
+            _ => None,
+        },
+        mean: cur.map(|c| c.avg),
+    }
+}
+
+pub fn spawn_kpi_window(
     rt_handle: &tokio::runtime::Handle,
     base_url: String,
     tag: String,
     finestra_s: f64,
-) -> SharedDelta {
-    let shared: SharedDelta = Arc::new(Mutex::new(None));
+) -> SharedKpiWindow {
+    let shared: SharedKpiWindow = Arc::new(Mutex::new(KpiWindow::default()));
     let bg = shared.clone();
     rt_handle.spawn(async move {
         loop {
@@ -1578,13 +1610,8 @@ pub fn spawn_kpi_delta(
                 ora.saturating_sub(w),
             )
             .await;
-            let delta = match (cur, prev) {
-                (Ok(c), Ok(p)) if c.count > 0 && p.count > 0 && p.avg != 0.0 => {
-                    Some((c.avg - p.avg) / p.avg.abs() * 100.0)
-                }
-                _ => None,
-            };
-            *bg.lock().unwrap_or_else(|e| e.into_inner()) = delta;
+            let k = kpi_window(cur.as_ref().ok(), prev.as_ref().ok());
+            *bg.lock().unwrap_or_else(|e| e.into_inner()) = k;
             tokio::time::sleep(std::time::Duration::from_secs(30)).await;
         }
     });
@@ -2622,5 +2649,34 @@ mod prove_funzioni {
         let e = esito_della_funzione(&serde_json::json!({"ok": false, "error": "NameError: x"}))
             .unwrap_err();
         assert_eq!(e.to_string(), "NameError: x");
+    }
+}
+
+#[cfg(test)]
+mod kpi_window_tests {
+    use super::*;
+
+    fn st(count: u64, avg: f64, covered_ms: u64) -> StatisticheStorico {
+        StatisticheStorico { count, avg, covered_ms }
+    }
+
+    /// A steady value has no rows in the window, but a value in force: the
+    /// change and the mean stay (before 29-11-2026 the change went blank).
+    #[test]
+    fn a_steady_value_keeps_change_and_mean() {
+        let k = kpi_window(Some(&st(0, 22.0, 3_600_000)), Some(&st(0, 20.0, 3_600_000)));
+        assert_eq!(k.mean, Some(22.0));
+        assert!((k.delta.unwrap() - 10.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn an_empty_window_has_no_mean_and_no_change() {
+        let k = kpi_window(Some(&st(0, 0.0, 0)), Some(&st(3, 20.0, 1000)));
+        assert_eq!(k, KpiWindow::default());
+        let k = kpi_window(Some(&st(2, 5.0, 1000)), None);
+        assert_eq!(k.mean, Some(5.0));
+        assert_eq!(k.delta, None);
+        let k = kpi_window(Some(&st(2, 5.0, 1000)), Some(&st(2, 0.0, 1000)));
+        assert_eq!(k.delta, None, "a previous mean of zero gives no percent");
     }
 }

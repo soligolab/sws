@@ -1,5 +1,5 @@
 // The update channel chosen from the IDE (25-11-2026, plan
-// docs/plans/2026-11-25-cambio-di-canale-dal-cloud.md). The maintainer:
+// docs/archive/2026-11-25-cambio-di-canale-dal-cloud.md). The maintainer:
 // «switch per saltare da devel a stable con opportuni warning». The panel
 // decides: a higher version on the chosen channel → it switches now; otherwise
 // the choice waits and the panel never goes down a version.

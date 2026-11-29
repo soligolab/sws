@@ -14,10 +14,11 @@ cinque punti brevi, nessuno urgente.
    copia in `tmp/test-changes/2026-11-28/storico-tc620-prima-ripartenza-20261128.tar` su `ufficio`): da capire se lo
    scrive la sorgente Modbus `inverter-zcs` o il registratore, e se succede ancora col database nuovo.
 4. **I commenti del codice** che rimandano a `docs/plans/2026-11-28-sigkill-allo-stop.md` (sws-historian, sws-web,
-   sws-runtime, `sorgenteHost.ts`): il piano è in `docs/archive/`. Si correggono nel primo ramo che tocca quei file.
+   sws-runtime, `sorgenteHost.ts`): il piano è in `docs/archive/`. **Fatto il 29-11-2026** nel ramo
+   `feat/kpi-media-pesata`, insieme ai rimandi dei piani dell'immagine base e della versione fissata.
 5. **Il deploy di CasaDomotica (TC620_Verticale)** porta sul pannello `history_min_interval_ms: 60000` sui tag
-   `host.*` (già nel progetto sul cloud): fino ad allora CPU, RAM, rete e temperature si scrivono ogni 2 s. Lo fa il
-   maintainer.
+   `host.*` (già nel progetto sul cloud): fino ad allora CPU, RAM, rete e temperature si scrivono ogni 2 s. **Fatto il
+   29-11-2026** alle 08:18, dal cloud, senza sostituire gli utenti del pannello: 22 tag host a 60 s sul TC620.
 
 Quando questo lavoro comincia, il primo passo è una sessione di plan dedicata e approfondita per definirne ogni
 dettaglio.

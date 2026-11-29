@@ -5613,6 +5613,11 @@ export function ObjectProps({
         {field(t("props.unit"), <BindableInput obj={obj} propName="unit" onChange={onChange}>{textInput("unit", "")}</BindableInput>)}
         {field(t("props.decimals"), <BindableInput obj={obj} propName="decimals" onChange={onChange}>{numInput("decimals", 1)}</BindableInput>)}
         {field(t("props.kpiWindow"), numInput("spark_window_s", 3600))}
+        <label style={{ fontSize: 11, color: "var(--brand-text-muted, #94a3b8)", display: "flex", gap: 3, alignItems: "center" }}
+          title={t("props.kpiShowMeanHelp")}>
+          <input type="checkbox" checked={!!obj.show_mean} onChange={(e) => onChange({ show_mean: e.target.checked })} />
+          {t("props.kpiShowMean")}
+        </label>
       </>);
       metti("stati", <>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>

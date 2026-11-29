@@ -326,6 +326,7 @@ objects:
   label: "{{t0045}}"
   tag: demo.sim.pressure
   unit: bar
+  show_mean: true
 - id: c_layers
   type: text
   x: 340.0

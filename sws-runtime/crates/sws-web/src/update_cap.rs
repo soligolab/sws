@@ -1,5 +1,5 @@
 //! The version cap set by the platform (26-11-2026, plan
-//! `docs/plans/2026-11-26-versione-fissata-e-blocco.md`).
+//! `docs/archive/2026-11-26-versione-fissata-e-blocco.md`).
 //!
 //! The platform administrator sets a **ceiling** for a panel from the
 //! gateway console: «not above 2.31.0». The cap never updates and never

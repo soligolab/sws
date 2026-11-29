@@ -153,7 +153,7 @@ AUTOSTART=1
 SOLO_UNITA=0
 # `--image-ref` (25-11-2026), only with `--solo-unita`: the image to write in the
 # units instead of the one installed. The runtime passes the moving tag of the
-# channel chosen from the IDE (plan docs/plans/2026-11-25-cambio-di-canale-dal-cloud.md).
+# channel chosen from the IDE (plan docs/archive/2026-11-25-cambio-di-canale-dal-cloud.md).
 IMAGE_REF=""
 OLD_TAG=""
 OLD_ID=""

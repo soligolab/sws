@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Make an SWS base image from the system layers of a published runtime image.
 
-Plan docs/plans/2026-11-27-immagine-base-del-sistema.md, point 6. The first
+Plan docs/archive/2026-11-27-immagine-base-del-sistema.md, point 6. The first
 `sws-base` must have the same layers that the panels already have, so that the
 first update on the new base downloads only the SWS layers. A new `apt-get`
 would give new layers, and every panel would download 388 MB again.

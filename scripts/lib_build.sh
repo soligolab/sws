@@ -102,7 +102,7 @@ sys.exit(0 if r.piu_nuova('$v', '$arch', '$c', sys.stdin.read().split()) else 1)
 }
 
 # The SWS base image of an architecture (arm64 or amd64), pinned by digest in
-# deploy/container/BASE (plan docs/plans/2026-11-27-immagine-base-del-sistema.md).
+# deploy/container/BASE (plan docs/archive/2026-11-27-immagine-base-del-sistema.md).
 # Prints the full reference. Without a line with a digest for that
 # architecture it says so and returns 1: the build must stop, because a base
 # that changes by itself is the defect that the base image removes.
