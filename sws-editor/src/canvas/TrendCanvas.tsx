@@ -7,6 +7,7 @@ import type { AlarmEvent, BucketSample, Sample, TagQuality, TrendSeriesStyle } f
 import { useLinguaContenuti } from "@/i18n/linguaContenuti";
 import { resolveMsg } from "@/i18n/projectI18n";
 import { testoSistema } from "@/i18n/testiSistema";
+import { useDitoTrattenuto } from "@/canvas/puntatore";
 
 /**
  * Multi-tag trend chart on a 2D canvas. Polls GET /api/history/:tag for each
@@ -417,6 +418,13 @@ export function TrendCanvas({
     alwaysShowDate: dtAlwaysShowDate ?? DEFAULT_DT_CONFIG.alwaysShowDate,
   };
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  // The finger stays on the chart (29-11-2026, collaudo on the TC620): without
+  // this, Chromium took a drag on a touch panel for a page scroll, the page
+  // swipe changed page, and the gesture was cancelled.
+  useDitoTrattenuto(canvasRef, !editPreview);
+  // The pointer that holds the drag, so the gesture survives a redraw and a
+  // finger that leaves the canvas (pointer capture).
+  const dragPointerRef = useRef<number | null>(null);
   const [series, setSeries] = useState<Sample[][]>(() => tags.map(() => []));
   // F5.2: banda min/max per serie quando i dati arrivano aggregati a bucket
   // (finestre lunghe). Vuoto = dati raw, nessuna banda.
@@ -446,6 +454,11 @@ export function TrendCanvas({
   // selection box redraws are already driven by dragCurX's state updates).
   const dragStartYRef = useRef(0);
   const dragCurYRef = useRef(0);
+  // The X of the drag too, for the pointer-up (29-11-2026): a pointer-up that
+  // came before the render of the last move read the old state, and the drag
+  // became a tap. The states drive the drawing, the refs the gesture.
+  const dragStartXRef = useRef<number | null>(null);
+  const dragCurXRef = useRef<number | null>(null);
   // Shared-scale mapping captured at the last draw, so mouse-up can invert
   // screen-Y → value without re-deriving the whole domain outside the effect.
   const sharedScaleRef = useRef<{ yLo: number; yHi: number; plotH: number; padTop: number; hasShared: boolean } | null>(null);
@@ -627,11 +640,17 @@ export function TrendCanvas({
     const y = toCanvasY(e);
     setDragStartX(x);
     setDragCurX(x);
+    dragStartXRef.current = x;
+    dragCurXRef.current = x;
     dragStartYRef.current = y;
     dragCurYRef.current = y;
   };
 
   const handleMouseUp = () => {
+    const dragStartX = dragStartXRef.current;
+    const dragCurX = dragCurXRef.current;
+    dragStartXRef.current = null;
+    dragCurXRef.current = null;
     if (dragStartX === null || dragCurX === null) {
       return;
     }
@@ -1261,23 +1280,51 @@ export function TrendCanvas({
   const hasSeries = series.some((s) => s.length > 0);
 
   return (
-    <div style={{ position: "relative", width, height, display: "block" }}>
+    <div style={{ position: "relative", width, height, display: "block" }} data-gesto-proprio="">
       <canvas
         ref={canvasRef}
-        style={{ width, height, display: "block", cursor: overLegend ? "pointer" : onRangeSelect ? "crosshair" : "default" }}
-        onMouseDown={(e) => { e.stopPropagation(); handleMouseDown(e); }}
-        onMouseMove={(e) => {
+        style={{ width, height, display: "block", touchAction: "none", cursor: overLegend ? "pointer" : onRangeSelect ? "crosshair" : "default" }}
+        // Pointer events, not mouse events (29-11-2026): mouse, finger and pen
+        // with one code, as the slider (`canvas/puntatore.ts`). On a touch
+        // panel a finger drag gave no mouse events: the drag-to-zoom did not
+        // start, and the page swipe changed page under it.
+        onPointerDown={(e) => {
+          if (e.pointerType === "mouse" && e.button !== 0) return;
+          e.stopPropagation();
+          dragPointerRef.current = e.pointerId;
+          try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* jsdom */ }
+          handleMouseDown(e);
+        }}
+        onPointerMove={(e) => {
           const x = toCanvasX(e);
           const y = toCanvasY(e);
           setHoverX(x);
-          if (dragStartX !== null) {
+          if (dragStartXRef.current !== null && dragPointerRef.current === e.pointerId) {
             setDragCurX(x);
+            dragCurXRef.current = x;
             dragCurYRef.current = y;
           }
           setOverLegend(hitLegend(x, y) !== null);
         }}
-        onMouseUp={handleMouseUp}
-        onMouseLeave={() => { setHoverX(null); setDragStartX(null); setDragCurX(null); setOverLegend(false); }}
+        onPointerUp={(e) => {
+          if (dragPointerRef.current !== e.pointerId) return;
+          dragPointerRef.current = null;
+          handleMouseUp();
+          // A finger has no hover: the reading line goes with it.
+          if (e.pointerType !== "mouse") setHoverX(null);
+        }}
+        onPointerCancel={(e) => {
+          if (dragPointerRef.current !== e.pointerId) return;
+          dragPointerRef.current = null;
+          dragStartXRef.current = null; dragCurXRef.current = null;
+          setHoverX(null); setDragStartX(null); setDragCurX(null);
+        }}
+        onPointerLeave={() => {
+          // With the capture a drag in progress does not leave: only the hover goes.
+          if (dragPointerRef.current !== null) return;
+          dragStartXRef.current = null; dragCurXRef.current = null;
+          setHoverX(null); setDragStartX(null); setDragCurX(null); setOverLegend(false);
+        }}
       />
       {hasSeries && (
         <div style={{ position: "absolute", top: 4, right: 4, display: "flex", gap: 4 }}>

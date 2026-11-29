@@ -2657,7 +2657,11 @@ mod kpi_window_tests {
     use super::*;
 
     fn st(count: u64, avg: f64, covered_ms: u64) -> StatisticheStorico {
-        StatisticheStorico { count, avg, covered_ms }
+        StatisticheStorico {
+            count,
+            avg,
+            covered_ms,
+        }
     }
 
     /// A steady value has no rows in the window, but a value in force: the

@@ -56,6 +56,8 @@ enum Azione {
     /// La configurazione del servizio (02-10-2026).
     AggiornaQuadlet,
     PiuTardiQuadlet,
+    /// «Più tardi» on the question after an update: closes the window only.
+    PiuTardiConferma,
     /// Dopo un aggiornamento (03-10-2026): la risposta che va al runtime
     /// (`pulisci`, `dopo_riavvio`, `piu_tardi`, `ritorna`)…
     Conferma(&'static str),
@@ -107,6 +109,7 @@ unsafe extern "C" fn sws_avviso_cb(e: *mut lvgl_sys::lv_event_t) {
             }
         },
         Azione::PiuTardiQuadlet => aggiornamento::rimanda_quadlet(&ctx.stato),
+        Azione::PiuTardiConferma => aggiornamento::rimanda_conferma(&ctx.stato),
         Azione::Conferma(scelta) => match token() {
             Some(t) => aggiornamento::rispondi_conferma(&ctx.stato, &ctx.base_url, Some(t), scelta),
             None => aggiornamento::chiedi_accesso(
@@ -862,7 +865,7 @@ impl Overlay {
                         ),
                         (
                             testo(Testo::AggPiuTardi, lingua).to_string(),
-                            Azione::Conferma("piu_tardi"),
+                            Azione::PiuTardiConferma,
                             false,
                         ),
                         (

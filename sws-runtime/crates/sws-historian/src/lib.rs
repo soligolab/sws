@@ -330,8 +330,11 @@ impl Historian {
 /// (`prima`) si ripete all'inizio (`da`), e l'ultimo noto si prolunga fino alla
 /// fine (`a`, già limitata ad adesso da chi chiama). Un campione già esattamente
 /// sui bordi non si duplica.
+///
+/// A `prima` with timestamp 0 is «never received», not a value: it is not
+/// repeated (29-11-2026: a 0 of 1970 drew a ramp from 0 across the window).
 pub fn ancora(mut campioni: Vec<Sample>, prima: Option<Sample>, da: u64, a: u64) -> Vec<Sample> {
-    if let Some(p) = prima {
+    if let Some(p) = prima.filter(|p| p.ts_ms > 0) {
         if campioni.first().is_none_or(|s| s.ts_ms > da) {
             campioni.insert(0, Sample { ts_ms: da, ..p });
         }
@@ -354,6 +357,20 @@ mod test_ancora {
             value: TagValue::Float(v),
             quality: TagQuality::Good,
         }
+    }
+
+    #[test]
+    fn a_never_received_sample_is_not_repeated() {
+        let mai = Sample {
+            ts_ms: 0,
+            value: TagValue::Float(0.0),
+            quality: TagQuality::Uncertain,
+        };
+        let r = ancora(vec![s(1500, 7.0)], Some(mai), 1000, 2000);
+        assert_eq!(
+            r.iter().map(|x| x.ts_ms).collect::<Vec<_>>(),
+            vec![1500, 2000]
+        );
     }
 
     #[test]

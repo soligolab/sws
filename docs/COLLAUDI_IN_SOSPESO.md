@@ -42,17 +42,26 @@ Le anomalie nuove:
        delle 08:52, «Potenze, ultime 24 ore» e «Batteria e inverter» della pagina Energy (e le mini tendenze delle KPI)
        partono da 0 al bordo sinistro (09:20 del giorno prima) e salgono dritte fino al primo campione vero. L'API
        `/api/history/<tag>?bucket_ms=600000&ancora=true` risponde bene (4 secchi, dalle 08:50): il punto a 0 lo mette il
-       trend del web. Parente di A9 dei residui rc.30 («tag mai ricevuto: niente linea a 0»).
+       trend del web. Parente di A9 dei residui rc.30 («tag mai ricevuto: niente linea a 0»). **Causa e correzione** (ramo
+       `fix/collaudo-2911`): nello storico c'era un campione con timestamp 0 («mai ricevuto»), e l'àncora lo ripeteva al
+       bordo della finestra. Ora non si scrive e non si ripete. Da provare sulla dev.10.
 2. [ ] **La rinomina nel cloud mostra un progetto vuoto** (voce 15 della dev.3, sopra): subito dopo la rinomina l'IDE
        mostra «Page 1», «unsaved» e una falsa fascia di conflitto; resta così anche con F5; dall'elenco dei progetti è
-       intero.
+       intero. **Causa e correzione** (ramo `fix/collaudo-2911`): la rinomina tiene la scheda aperta nell'indirizzo, e la
+       scheda Protocols montata prima del progetto si diceva «non salvata»; lo store teneva allora la pagina vuota.
+       Da provare sulla dev.10.
 3. [ ] **«Più tardi» nella conferma dell'aggiornamento chiede l'accesso admin** («Applying the update needs a panel
        administrator») nel viewer web del pannello, e intanto il pulsante «Conferma e pulisci» diventa «Aggiornamento
-       avviato…», che non è vero.
+       avviato…», che non è vero. Il maintainer: ««Più tardi» chiude solo la finestra». Corretto nel ramo
+       `fix/collaudo-2911`, sul web e su LVGL. Da provare sulla dev.10.
 4. [ ] (nit) **In edit la tabella mostra il «?» del Bad anche senza «Anteprima effetti»**; il led lo mostra solo con
-       l'anteprima (regola UI 1).
+       l'anteprima (regola UI 1). Corretto nel ramo `fix/collaudo-2911`.
 5. [ ] **A2 dei residui rc.30** (pagina Utenti: Zone un carattere alla volta con la virgola, Tab dopo il nome): da fare
        al maintainer, serve una password. Progetto di prova nel cloud: `collaudo-2911-rinominato`.
+6. [ ] **Il trend col dito** (dal maintainer, sullo schermo del TC620): trascinando col dito per lo zoom la pagina
+       cambiava; e una selezione si perdeva quando il trend si ridisegnava, «c'è anche in LVGL». Col mouse funziona.
+       Corretto nel ramo `fix/collaudo-2911` (web: eventi pointer con la cattura; LVGL: canvas non scorrevole). Da provare
+       sulla dev.10, sul TC620 (web) e su un pannello LVGL.
 
 ## Collaudo 2.28.0-dev.9 (TC620 di casa, 28-11-2026) — lo spegnimento entro 8 s e lo storico su cambio
 

@@ -9989,6 +9989,13 @@ fn render_trend(
             canvas_ptr.as_ptr(),
             lvgl_sys::LV_OBJ_FLAG_SCROLL_CHAIN_HOR | lvgl_sys::LV_OBJ_FLAG_SCROLL_CHAIN_VER,
         );
+        // Nor the canvas itself (29-11-2026): the axis labels are its
+        // children, and a redraw that put one past the edge made the canvas
+        // scrollable. The finger then scrolled the canvas, LVGL stopped the
+        // PRESSING events, and the zoom selection was lost (collaudo on the
+        // TC620: «se mentre sto selezionando una zona cambia il disegno del
+        // trend perdo il focus»).
+        lvgl_sys::lv_obj_clear_flag(canvas_ptr.as_ptr(), lvgl_sys::LV_OBJ_FLAG_SCROLLABLE);
         let ctx: &'static CodaTocchi = Box::leak(Box::new(tocchi.clone()));
         for code in [
             lvgl_sys::lv_event_code_t_LV_EVENT_PRESSED,
@@ -12786,9 +12793,19 @@ pub(crate) fn kpi_window_label(finestra_s: f64) -> String {
 }
 
 /// «media 1 h: 21.3 °C». Twin of `kpiMeanText` in `canvas/kpiMean.ts`.
-pub(crate) fn kpi_mean_text(word: &str, finestra_s: f64, mean: f64, decimali: usize, unita: &str) -> String {
+pub(crate) fn kpi_mean_text(
+    word: &str,
+    finestra_s: f64,
+    mean: f64,
+    decimali: usize,
+    unita: &str,
+) -> String {
     let v = crate::trend::to_fixed(mean, decimali);
-    let u = if unita.is_empty() { String::new() } else { format!(" {unita}") };
+    let u = if unita.is_empty() {
+        String::new()
+    } else {
+        format!(" {unita}")
+    };
     format!("{word} {}: {v}{u}", kpi_window_label(finestra_s))
 }
 
@@ -12987,7 +13004,8 @@ fn render_kpi_tile(
                 .map_err(|e| anyhow::anyhow!("set_text: {e:?}"))?;
             let mp = ml.raw().map_err(|e| anyhow::anyhow!("raw: {e:?}"))?;
             // The web baseline is the value baseline + label size + 4.
-            let base = corpo_etichetta + 5.0 + (corpo_valore * 1.08).round() + corpo_etichetta + 4.0;
+            let base =
+                corpo_etichetta + 5.0 + (corpo_valore * 1.08).round() + corpo_etichetta + 4.0;
             unsafe {
                 stile::font(mp.as_ptr(), corpo_etichetta as u16, stile::MAIN);
                 stile::testo(mp.as_ptr(), (0x94, 0xa3, 0xb8), stile::MAIN);
@@ -23780,7 +23798,10 @@ mod kpi_mean_tests {
         assert_eq!(kpi_window_label(5400.0), "1.5 h");
         assert_eq!(kpi_window_label(86400.0), "24 h");
         assert_eq!(kpi_window_label(10.0), "1 min");
-        assert_eq!(kpi_mean_text("media", 3600.0, 21.34, 1, "°C"), "media 1 h: 21.3 °C");
+        assert_eq!(
+            kpi_mean_text("media", 3600.0, 21.34, 1, "°C"),
+            "media 1 h: 21.3 °C"
+        );
         assert_eq!(kpi_mean_text("avg", 900.0, 7.0, 0, ""), "avg 15 min: 7");
     }
 }

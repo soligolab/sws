@@ -5811,7 +5811,10 @@ function SvgObjectCorpo(p: ObjProps) {
           // A Bad value: grey and the "?" (B4, 24-11-2026), not red — the red
           // is the alarm's — and not a threshold colour either: the number is
           // not valid, so it is not above or under anything.
-          const bad = tv?.quality === "Bad";
+          // In edit only with «Anteprima effetti», as the other objects (rule
+          // UI 1; 29-11-2026: the table showed it always), and never with
+          // `bad_value_style: "none"`.
+          const bad = (!isEditMode || fxPreview) && badMarkShown(obj, tv);
           const color = bad ? BAD_CELL_GREY : thr
             ?? (tv ? (tv.quality === "Good" ? "var(--synoptic-text, var(--brand-text, #e2e8f0))" : "#eab308")
                    : "var(--brand-border, #475569)");

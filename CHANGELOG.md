@@ -13,6 +13,36 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Corretto — il collaudo del 29-11-2026 sul TC620 (ramo `fix/collaudo-2911`, annidato su `feat/kpi-media-pesata`)
+
+Le anomalie del collaudo in `docs/COLLAUDI_IN_SOSPESO.md` (sezione del 29-11) e quelle che il maintainer ha visto sullo
+schermo del TC620: «trascinando col dito è cambiata la pagina», e «se mentre sto selezionando una zona cambia il disegno
+del trend perdo il focus […] c'è anche in LVGL».
+
+- **Il trend col dito, sul web** (`TrendCanvas.tsx`): eventi pointer con la cattura al posto degli eventi del mouse,
+  `touch-action: none`, `useDitoTrattenuto` e `data-gesto-proprio`, come lo slider. Prima un trascinamento col dito non
+  dava eventi del mouse: lo zoom non partiva e lo scorrimento delle pagine cambiava pagina. La X del trascinamento sta in
+  un ref: un rilascio arrivato prima del render dell'ultimo movimento leggeva lo stato vecchio e il trascinamento
+  diventava un tocco. Col mouse funzionava già (il maintainer: «col mouse funziona bene»). Test `trendTouch.test.tsx`.
+- **Il trend su LVGL** (`lvgl_render.rs`): il canvas non è più `SCROLLABLE`. Le etichette degli assi sono sue figlie, e
+  un ridisegno che ne portava una oltre il bordo rendeva il canvas scorrevole: il dito lo scorreva, LVGL smetteva di
+  mandare `PRESSING`, e la selezione si perdeva. Non provato su un pannello LVGL.
+- **La rampa da 0 nei trend** (`sws-historian`): un campione con timestamp 0 («mai ricevuto», il seme di `TagDb::semina`)
+  non va più nello storico su disco (`DatastoreRegistry::record`, come già `Historian::record` in RAM), e l'àncora dei
+  trend (`ancora`) non lo ripete. Sul TC620, dopo il reset, i trend di Energy salivano dritti da 0 al bordo sinistro
+  della finestra. Era anche il residuo 3 del seme dello spegnimento («un timestamp vicino al 1970»).
+- **La scheda Protocols aperta prima del progetto** (`ProtocolsTab.tsx`): un collegamento diretto (`#config/protocols/…`,
+  anche l'indirizzo dopo una rinomina nel cloud) montava la scheda senza progetto, e `[] !== undefined` la diceva «non
+  salvata». Lo store risultava modificato, `loadAllPages` teneva la pagina vuota di default, e un deploy avrebbe salvato
+  il progetto vuoto. Ora la base del confronto è una costante vuota. Era la C della dev.3 («rinomina nel cloud: progetto
+  vuoto»). Test `protocolliPrimaDelProgetto.test.tsx`.
+- **«Più tardi» sulla domanda dopo un aggiornamento** chiude solo la finestra, sul web e su LVGL: niente accesso Admin e
+  niente richiesta (il maintainer: «"Più tardi" chiude solo la finestra»). La domanda torna al prossimo avvio. Sul web
+  «in corso» resta sul pulsante premuto: prima «Conferma e pulisci» diventava «Aggiornamento avviato…» mentre «Più
+  tardi» aspettava il login.
+- **Il «?» della tabella in edit** solo con «Anteprima effetti», come gli altri oggetti (regola UI 1), e mai con
+  `bad_value_style: none`. Test `tabellaBadInEdit.test.tsx`.
+
 ### Aggiunto — la media pesata nella KPI (29-11-2026, ramo `feat/kpi-media-pesata`)
 
 Richiesta del maintainer dopo il collaudo della dev.9: la media pesata sul tempo si vedeva solo nel report.

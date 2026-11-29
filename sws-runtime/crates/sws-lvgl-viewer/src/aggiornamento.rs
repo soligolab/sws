@@ -593,6 +593,17 @@ pub fn rimanda(s: &SharedAvviso) {
     }
 }
 
+/// «Più tardi» on the question after an update (29-11-2026, the maintainer:
+/// «"Più tardi" chiude solo la finestra»): it only closes the window on this
+/// panel, with no login and no request. The question comes back at the next
+/// start. Before, it went to the runtime as an Admin answer, and asked a login.
+pub fn rimanda_conferma(s: &SharedAvviso) {
+    if let Ok(mut g) = s.lock() {
+        g.conferma_chiusa = true;
+        g.cambiato();
+    }
+}
+
 /// «Più tardi» sulla configurazione del servizio.
 pub fn rimanda_quadlet(s: &SharedAvviso) {
     if let Ok(mut g) = s.lock() {
@@ -883,6 +894,18 @@ mod tests {
             ..Default::default()
         });
         s
+    }
+
+    /// «Più tardi» on the question after an update closes the window here,
+    /// with no request (no login): the question comes back at the next start.
+    #[test]
+    fn later_on_the_question_only_closes_the_window() {
+        let s: SharedAvviso = Default::default();
+        let prima = s.lock().unwrap().generazione;
+        rimanda_conferma(&s);
+        let g = s.lock().unwrap();
+        assert!(g.conferma_chiusa);
+        assert_ne!(g.generazione, prima, "the window is redrawn");
     }
 
     #[test]

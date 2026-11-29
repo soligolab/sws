@@ -12,7 +12,9 @@ cinque punti brevi, nessuno urgente.
    the update». Gli altri due («1 version», «1 image removed») sono corretti nella dev.9.
 3. **I tag dell'inverter hanno un campione con un timestamp vicino al 1970** (misurato sul vecchio storico del TC620,
    copia in `tmp/test-changes/2026-11-28/storico-tc620-prima-ripartenza-20261128.tar` su `ufficio`): da capire se lo
-   scrive la sorgente Modbus `inverter-zcs` o il registratore, e se succede ancora col database nuovo.
+   scrive la sorgente Modbus `inverter-zcs` o il registratore, e se succede ancora col database nuovo. **Chiarito il
+   29-11-2026**: era il seme «mai ricevuto» dei tag (timestamp 0) che il registratore su disco scriveva; nei trend dava
+   una rampa da 0. Corretto nel ramo `fix/collaudo-2911` (non si scrive, e l'àncora non lo ripete).
 4. **I commenti del codice** che rimandano a `docs/plans/2026-11-28-sigkill-allo-stop.md` (sws-historian, sws-web,
    sws-runtime, `sorgenteHost.ts`): il piano è in `docs/archive/`. **Fatto il 29-11-2026** nel ramo
    `feat/kpi-media-pesata`, insieme ai rimandi dei piani dell'immagine base e della versione fissata.

@@ -315,6 +315,9 @@ impl DatastoreRegistry {
     /// Record a sample.  Applies deadband/interval filter and routes to the
     /// correct backend. No-op for tags not in the route table (history disabled).
     pub async fn record(&self, tag_id: &str, sample: &Sample) {
+        if never_received(sample) {
+            return;
+        }
         let mut routes = self.routes.write().await;
         let Some(route) = routes.get_mut(tag_id) else {
             return;
@@ -563,6 +566,15 @@ impl DatastoreRegistry {
         })
     }
 }
+/// A sample with timestamp 0 is «never received» (`TagDb::semina` seeds every
+/// tag so at project open), not a reading: it does not go to disk
+/// (29-11-2026). `Historian::record` drops it from the RAM ring since
+/// 12-11-2026, but this path wrote it to SQLite, and the trend anchored a 0
+/// of 1970 at the start of the window (collaudo of the dev.9 on the TC620).
+pub(crate) fn never_received(sample: &Sample) -> bool {
+    sample.ts_ms == 0
+}
+
 #[cfg(test)]
 mod su_cambio_tests {
     use super::*;
@@ -578,6 +590,13 @@ mod su_cambio_tests {
 
     fn ts(out: &[Sample]) -> Vec<u64> {
         out.iter().map(|x| x.ts_ms).collect()
+    }
+
+    #[test]
+    fn a_never_received_sample_is_not_a_reading() {
+        assert!(never_received(&s(0, 0.0, TagQuality::Uncertain)));
+        assert!(never_received(&s(0, 5.0, TagQuality::Good)));
+        assert!(!never_received(&s(1, 0.0, TagQuality::Uncertain)));
     }
 
     #[test]

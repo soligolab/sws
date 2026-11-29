@@ -29,6 +29,15 @@ import { segnalaSalvataggioFallito } from "@/config/salvataggioFallito";
 
 // ── PROTOCOLS tab ─────────────────────────────────────────────────────────────
 
+/** The sources of a project that has none yet, or is not loaded yet: one
+ *  constant, so «modified» (a reference compare) is false until someone
+ *  touches the list (29-11-2026). With `[]` here and `undefined` in the store,
+ *  the tab opened from a direct link (`#config/protocols/…`) before the
+ *  project arrived said «not saved», and the IDE kept the empty default
+ *  project in place of the real one (collaudo of the dev.9, rename in the
+ *  cloud: the rename keeps the tab in the address). */
+const NO_SOURCES: SourceDef[] = [];
+
 export function ProtocolsTab() {
   const { t }                  = useTranslation();
   const storeProject           = useAppStore((s) => s.project);
@@ -39,7 +48,8 @@ export function ProtocolsTab() {
   const tagInAttesa            = useAppStore((s) => s.tagInAttesa);
   const handleCreateTag        = useAppStore((s) => s.aggiungiTagInAttesa);
 
-  const [sources, setSources]  = useState<SourceDef[]>(storeProject?.sources ?? []);
+  const storeSources           = storeProject?.sources ?? NO_SOURCES;
+  const [sources, setSources]  = useState<SourceDef[]>(storeSources);
   const [saving, setSaving]    = useState(false);
   const [saved, setSaved]      = useState(false);
 
@@ -52,7 +62,7 @@ export function ProtocolsTab() {
   const sync = useSezioneSincronizzata<SourceDef[]>({
     remoto: storeProject?.sources,
     applica: setSources,
-    modificato: sources !== storeProject?.sources,
+    modificato: sources !== storeSources,
     progetto: storeProject?.meta?.name,
   });
 
@@ -287,7 +297,7 @@ export function ProtocolsTab() {
         saved={saved}
         savedNotice={t("cfgUi.savedSourcesReconnectedOnThe")}
         section="sources"
-        dirty={sources !== storeProject?.sources}
+        dirty={sources !== storeSources}
       />
       <BarraConflittoSezione sync={sync} t={t} />
       {/* Nel cloud le sorgenti non partono (25-10-2026): l'impianto lo tocca

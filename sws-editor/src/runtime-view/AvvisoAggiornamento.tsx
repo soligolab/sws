@@ -105,6 +105,10 @@ export function AvvisoAggiornamento() {
   const [esitoVisto, setEsitoVisto] = useState(false);
   const [novitaAperte, setNovitaAperte] = useState(false);
   const [inCorso, setInCorso] = useState(false);
+  // Which answer is running (29-11-2026): «in progress» goes on that button only.
+  // Before, «Più tardi» waiting for a login turned «Conferma e pulisci» into
+  // «Aggiornamento avviato…».
+  const [sceltaInCorso, setSceltaInCorso] = useState<SceltaConferma | null>(null);
   // Dal tocco su «Aggiorna ora» alla risposta di `/api/update/apply`, login
   // compreso (09-11-2026): il pulsante e il login dicono «Aggiornamento in
   // avvio…». Prima diceva «avviato» quando ancora non lo era, e il login in
@@ -300,6 +304,7 @@ export function AvvisoAggiornamento() {
     const daA = { da: domanda.da, a: domanda.a };
     const rispondi = async (scelta: SceltaConferma) => {
       setInCorso(true);
+      setSceltaInCorso(scelta);
       setErrore(null);
       try {
         await daAdmin(() => api.confermaAggiornamento(scelta));
@@ -337,7 +342,7 @@ export function AvvisoAggiornamento() {
                 </button>
                 <button type="button" onClick={() => void rispondi("ritorna")} disabled={inCorso}
                   style={{ fontWeight: 600, background: "var(--brand-danger, #b91c1c)", color: "#fff", border: "none", borderRadius: 5, padding: "6px 14px", cursor: "pointer" }}>
-                  {inCorso ? testoSistema("agg_in_corso", lang) : testoSistemaCon("conf_ritorna", lang, daA)}
+                  {inCorso && sceltaInCorso === "ritorna" ? testoSistema("agg_in_corso", lang) : testoSistemaCon("conf_ritorna", lang, daA)}
                 </button>
               </>
             ) : (
@@ -345,7 +350,10 @@ export function AvvisoAggiornamento() {
                 <button type="button" onClick={() => setRitornoChiesto(true)} disabled={inCorso}>
                   {testoSistemaCon("conf_ritorna", lang, daA)}
                 </button>
-                <button type="button" onClick={() => void rispondi("piu_tardi")} disabled={inCorso}>
+                {/* «Più tardi» only closes the window (29-11-2026, the maintainer:
+                    «"Più tardi" chiude solo la finestra»): no login, no request. The
+                    question comes back at the next start of the page. */}
+                <button type="button" onClick={() => setConfermaChiusa(true)} disabled={inCorso}>
                   {testoSistema("agg_piu_tardi", lang)}
                 </button>
                 <button type="button" onClick={() => void rispondi("dopo_riavvio")} disabled={inCorso}>
@@ -353,7 +361,7 @@ export function AvvisoAggiornamento() {
                 </button>
                 <button type="button" onClick={() => void rispondi("pulisci")} disabled={inCorso}
                   style={{ fontWeight: 600, background: "#1d4ed8", color: "#fff", border: "1px solid var(--brand-primary-hover, #2563eb)", borderRadius: 5, padding: "6px 14px", cursor: "pointer" }}>
-                  {inCorso ? testoSistema("agg_in_corso", lang) : testoSistema("conf_pulisci", lang)}
+                  {inCorso && sceltaInCorso === "pulisci" ? testoSistema("agg_in_corso", lang) : testoSistema("conf_pulisci", lang)}
                 </button>
               </>
             )}

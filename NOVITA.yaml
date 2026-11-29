@@ -111,6 +111,15 @@ versioni:
         en: "A project taller than wide with no declared orientation is portrait: the deploy asks to rotate the screen."
       - it: "Le forme d'onda generate (rampa, triangolo, quadra) arrivano davvero al minimo e al massimo: un triangolo 0–100 non si ferma più fra 1 e 99."
         en: "Generated waveforms (ramp, triangle, square) really reach the minimum and the maximum: a triangle 0–100 no longer stops between 1 and 99."
+      # Il collaudo del 29-11-2026 sul TC620 (ramo fix/collaudo-2911).
+      - it: "Sul trend lo zoom si seleziona anche col dito, senza cambiare pagina, e la selezione resta mentre il grafico si aggiorna."
+        en: "On the trend the zoom is selected with a finger too, without changing page, and the selection stays while the chart updates."
+      - it: "I trend non disegnano più una salita da 0 quando lo storico comincia a metà della finestra."
+        en: "Trends no longer draw a rise from 0 when the history starts in the middle of the window."
+      - it: "«Più tardi» sulla conferma di un aggiornamento chiude solo la finestra, senza chiedere l'accesso."
+        en: "«Later» on the confirmation of an update only closes the window, with no login."
+      - it: "Nel cloud, dopo una rinomina, l'IDE mostra il progetto intero e non una pagina vuota."
+        en: "In the cloud, after a rename, the IDE shows the whole project and not an empty page."
       # La media pesata nella KPI (29-11-2026, ramo feat/kpi-media-pesata).
       - it: "La KPI può mostrare sotto il valore la media della sua finestra, pesata sul tempo: casella «Mostra la media della finestra»."
         en: "The KPI can show under the value the mean of its window, weighted on time: box «Show the mean of the window»."

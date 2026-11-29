@@ -300,6 +300,19 @@ describe("avviso di aggiornamento sul pannello", () => {
     await waitFor(() => expect(screen.queryByText(testoSistema("conf_titolo", L))).toBeNull());
   });
 
+  it("«Più tardi» closes the question only: no request, no login (29-11-2026)", async () => {
+    statoAggiornamento.mockResolvedValue({ ...NUOVA, disponibile: null, novita: [] });
+    // A panel with users: an answer to the runtime would ask an Admin login.
+    getSystemStatus.mockResolvedValue({ auth_required: true, uptime_s: 300, conferma_aggiornamento: CONFERMA });
+    confermaAggiornamento.mockClear();
+    render(<AvvisoAggiornamento />);
+    expect(await screen.findByText(testoSistema("conf_titolo", L))).toBeTruthy();
+    fireEvent.click(screen.getByText(testoSistema("agg_piu_tardi", L)));
+    await waitFor(() => expect(screen.queryByText(testoSistema("conf_titolo", L))).toBeNull());
+    expect(confermaAggiornamento).not.toHaveBeenCalled();
+    expect(screen.queryByText(testoSistema("conf_pulisci", L))).toBeNull();
+  });
+
   it("«Torna» chiede conferma prima di partire, e si può annullare", async () => {
     statoAggiornamento.mockResolvedValue({ ...NUOVA, disponibile: null, novita: [] });
     getSystemStatus.mockResolvedValue({ auth_required: false, uptime_s: 300, conferma_aggiornamento: CONFERMA });
