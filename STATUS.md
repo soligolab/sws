@@ -12,6 +12,21 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
+## ▶ Riprendere da qui — `/chiudi-plan-aperti`: due piani archiviati, il collaudo sul TC620 (2026-11-29, `ufficio`)
+
+- **Deploy di CasaDomotica (TC620_Verticale)** fatto il 29-11 alle 08:18 dal cloud, **senza sostituire gli utenti**
+  del pannello: sul TC620 22 tag host con `history_min_interval_ms: 60000`, progetto riaperto (193 tag, 10 allarmi).
+- **Ramo aperto `feat/kpi-media-pesata`** (`6fddbc85`, non squashato, niente build): `show_mean` sul `kpi_tile` (la
+  media pesata della finestra sotto il valore, web e LVGL) e la variazione LVGL con `covered_ms`. DoD verde tranne la
+  conferma. Il maintainer: «prima della build fermati». Uscirà nella dev.10; poi il maintainer sceglie le KPI di
+  CasaDomotica dove accenderla (proposte: carico, RAM usata, rete; non le KPI di Energy).
+- **Archiviati** [l'immagine base del sistema](docs/archive/2026-11-27-immagine-base-del-sistema.md) e
+  [la versione fissata e il blocco](docs/archive/2026-11-26-versione-fissata-e-blocco.md): fatti e collaudati.
+- **Il giro continua** (il PLX800 non è raggiungibile, si usa il TC620 di casa e il cloud): cambio di canale dal cloud
+  (voce 6 sul TC620; voci 4-5 col collaudo della 2.28.0), correzioni del collaudo dev.3 (la rinomina nel cloud; A e B
+  chiedono il PLX800), residui rc.30 e Bad di default (led e tabella; A1-A3, B1). Poi gli altri 20 piani, dal più
+  recente.
+
 ## ▶ Riprendere da qui — dev.9: spegnimento in 26 ms, storico su cambio; collaudata sul TC620 (2026-11-28 notte, `ufficio`)
 
 - **`2.28.0-dev.9` pushata, costruita (85 min, il Rust cambiato in molti crate), gateway sulla dev.9** (`f7580543`,
@@ -106,7 +121,7 @@
 - **Ramo aperto: `fix/scelta-versione`** (commit `3721c544`): il blocco di versione della console e «Fissa una
   versione…» dell'IDE con un menù a tendina dalla più recente alla più vecchia. Definition of done verde tranne la
   conferma. Raccoglie le anomalie del collaudo del piano 2; poi squash e `2.28.0-dev.6` col sì del maintainer.
-- **Piano 2, [la versione fissata e il blocco](docs/plans/2026-11-26-versione-fissata-e-blocco.md)**: test 1 passato
+- **Piano 2, [la versione fissata e il blocco](docs/archive/2026-11-26-versione-fissata-e-blocco.md)**: test 1 passato
   sul WP630 (il blocco dalla console). **Test 2 e 3 nel fine settimana sul TC620 di casa** (`docs/COLLAUDI_IN_SOSPESO.md`,
   sezione «Collaudo della versione fissata e del blocco»): togliere il blocco, «Fissa una versione…» e ritorno al canale.
 - **Il WP630 dell'ufficio resta bloccato alla 2.28.0-dev.4** dalla console: va tolto il blocco («No cap») perché
@@ -117,7 +132,7 @@
   `pnpm lint`, `pnpm type-check`.
 - **Oggi, in breve**: dev.4 (cambio di nome del progetto, Save nella testata, tema chiaro, sezioni di Tags) e dev.5 (le
   anomalie della dev.4), tutte e due collaudate sul WP630; gateway sulla dev.5; piani archiviati: Save nella testata e
-  cambio di nome; piano nuovo pronto: [l'immagine base del sistema](docs/plans/2026-11-27-immagine-base-del-sistema.md);
+  cambio di nome; piano nuovo pronto: [l'immagine base del sistema](docs/archive/2026-11-27-immagine-base-del-sistema.md);
   semi: il Live value grezzo o formattato, la finestra del cambio di nome (punto 3 del seme delle conferme).
 
 ## ▶ Riprendere da qui — 2.28.0-dev.4 uscita e collaudata sul WP630; `/chiudi-plan-aperti` al piano 1 (2026-11-27, `elitebook`)
@@ -131,13 +146,13 @@
   1. «New deploy» rimette la spunta su «Replace users too»: `users-pending` non ricorda il «no»;
   2. «It is the same plant» dice «utenti conservati», poi il deploy chiede di sostituirli.
 - **Piani archiviati oggi**: il Save nella testata, il cambio di nome del progetto. **Piano nuovo, pronto**:
-  [l'immagine base del sistema](docs/plans/2026-11-27-immagine-base-del-sistema.md) (proposte approvate). **Seme
+  [l'immagine base del sistema](docs/archive/2026-11-27-immagine-base-del-sistema.md) (proposte approvate). **Seme
   nuovo**: [il Live value grezzo o formattato](docs/plans/semi/2026-11-27-valore-live-grezzo-o-formattato.md).
 - **`2.28.0-dev.5`** (le due anomalie della dev.4) pushata, costruita, gateway aggiornato; **collaudo dal cloud: 2 su 2**.
   La finestra «un progetto con un altro nome» si legge male: punto 3 del seme delle conferme di un deploy, «alla
   prossima occasione».
 - **`/chiudi-plan-aperti`**: piano 1 chiuso; ora il piano 2,
-  [la versione fissata e il blocco](docs/plans/2026-11-26-versione-fissata-e-blocco.md).
+  [la versione fissata e il blocco](docs/archive/2026-11-26-versione-fissata-e-blocco.md).
 - **CasaDomotica**: al primo deploy dalla dev.4 non ha `plant_id` e arriva la domanda con 3 scelte: va scelto «stesso
   impianto», altrimenti si perde lo storico.
 - **PLX800**: aggiornato e riportato alle condizioni di fabbrica dal maintainer (27-11), non disponibile.
@@ -167,7 +182,7 @@
 
 - **`main` è la `2.28.0-dev.3`** (`183e33d4`, tag e push fatti, immagini su ghcr, `dev-*` spostati). Contiene:
   il firewall dei dispositivi e il suo fix (`firewall.expired`); la versione fissata dall'IDE e il blocco di versione
-  dalla console (piano `docs/plans/2026-11-26-versione-fissata-e-blocco.md`); l'esito dell'aggiornamento che
+  dalla console (piano `docs/archive/2026-11-26-versione-fissata-e-blocco.md`); l'esito dell'aggiornamento che
   ingrigisce lo schermo (web e LVGL); il viewer che lascia il sinottico dopo «Delete project on the runtime»; niente
   falso «simbolo sconosciuto» per un `prj:` dopo quella cancellazione.
 - **Gateway di sws.soligo.net sulla dev.3.** La dev.2 non è mai andata su un pannello né sul gateway.

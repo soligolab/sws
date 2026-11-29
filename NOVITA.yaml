@@ -53,7 +53,7 @@ versioni:
         en: "With firewalld (Pixsys OS 2.2.0) the installation and the first start open ports 7443 and 7444: the panel answers from the network again."
       - it: "Firewall in Device → Firewall dell'IDE e nel pannello di controllo: servizi, porte e regole per sorgente, anche del sistema, da attivare o disattivare; ogni modifica si conferma entro 60 s."
         en: "Firewall in the IDE's Device → Firewall and in the control panel: services, ports and source rules, also the system ones, to enable or disable; confirm each change within 60 s."
-      # Versione fissata e blocco di versione (piano docs/plans/2026-11-26-versione-fissata-e-blocco.md).
+      # Versione fissata e blocco di versione (piano docs/archive/2026-11-26-versione-fissata-e-blocco.md).
       - it: "Nel menu Canale dell'IDE, «Fissa una versione…»: il pannello passa a una versione scelta e non si aggiorna più da solo."
         en: "In the IDE's Channel menu, «Fix a version…»: the panel goes to the version you select and does not update by itself."
       - it: "La console della piattaforma può bloccare un pannello fino a una versione: il blocco non aggiorna e non riavvia niente."
@@ -81,7 +81,7 @@ versioni:
         en: "The means of reports, statistics and trends weigh each value by how long it lasted."
       - it: "Una metrica host nuova registra nello storico al più un campione al minuto."
         en: "A new host metric writes at most one sample a minute to the history."
-      # L'immagine base del sistema (piano docs/plans/2026-11-27-immagine-base-del-sistema.md).
+      # L'immagine base del sistema (piano docs/archive/2026-11-27-immagine-base-del-sistema.md).
       - it: "Un aggiornamento scarica solo i file di SWS: il sistema operativo del pannello si scarica di nuovo solo quando cambia."
         en: "An update downloads only the SWS files: the operating system of the panel downloads again only when it changes."
       # Le anomalie del collaudo del 26-11-2026 sul PLX800.

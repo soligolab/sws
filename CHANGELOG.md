@@ -197,7 +197,7 @@ e il registro diceva «Utenti: non toccati».
   vedeva fra 1 e 99 fino al riavvio successivo.
 
 ### Aggiunto — fissare una versione a un pannello, e il blocco di versione (26-11-2026, ramo `feat/version-pin`)
-Piano `docs/plans/2026-11-26-versione-fissata-e-blocco.md`.
+Piano `docs/archive/2026-11-26-versione-fissata-e-blocco.md`.
 
 - **Fissare una versione, dall'IDE.** Nel menu Canale c'è la voce «Fissa una versione…». L'elenco viene da
   `GET /api/update/versions` (proxy `/api/remote/update/versions`): le versioni pubblicate per l'architettura del

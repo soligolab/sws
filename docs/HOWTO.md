@@ -2527,7 +2527,7 @@ Dalla 2.28.0-dev.6. L'immagine del runtime ha due parti:
 La base è fissata al digest in `deploy/container/BASE`, una riga per architettura. Una build del runtime prende sempre
 quella base, da qualunque macchina. Così un aggiornamento di SWS scarica solo i circa 100 MB dei file di SWS. Il
 sistema (388 MB sull'arm64) si scarica solo quando la base cambia. Piano:
-[l'immagine base del sistema](plans/2026-11-27-immagine-base-del-sistema.md).
+[l'immagine base del sistema](archive/2026-11-27-immagine-base-del-sistema.md).
 
 ### Quando si cambia la base
 
