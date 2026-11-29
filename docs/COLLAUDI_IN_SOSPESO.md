@@ -27,23 +27,31 @@
 
 ---
 
-## Collaudo 2.28.0-dev.10 (da fare, TC620 di casa) — la media pesata nella KPI e le correzioni del 29-11
+## Collaudo 2.28.0-dev.10 (TC620 di casa, 29-11-2026) — la media pesata nella KPI e le correzioni del 29-11
 
-Gateway di sws.soligo.net sulla dev.10 (`1e1075a2`). Sul TC620: «Fissa una versione…» → 2.28.0-dev.10 (il pannello è
-sulla dev.9 fissata, senza canale). Dentro: `6abe332c` (media pesata) e `724700d7` (correzioni).
+Gateway di sws.soligo.net sulla dev.10 (`1e1075a2`). Sul TC620: «Fissa una versione…» → 2.28.0-dev.10 dall'IDE del cloud (la sessione, con Chrome, il
+29-11 alle 11:06): esito «riuscito», stop della dev.9 in 9 ms senza SIGKILL, quadlet senza `AutoUpdate`; poi il
+maintainer ha confermato («Conferma e pulisci»: 1 immagine tolta, 721 MB). Dentro: `6abe332c` (media pesata) e `724700d7` (correzioni).
 
-1. [ ] Sullo schermo del TC620, un trend (Energy, «Potenze, ultime 24 ore»): **trascinare col dito** seleziona lo zoom,
-       la pagina **non** cambia, e la selezione resta anche se il trend si aggiorna nel frattempo; «⟲» toglie lo zoom.
-2. [ ] I trend di Energy **non** salgono più da 0 al bordo sinistro: la linea comincia dove comincia lo storico.
+1. [x] Sullo schermo del TC620, un trend (Energy, «Potenze, ultime 24 ore»): **trascinare col dito** seleziona lo zoom,
+       la pagina **non** cambia, e la selezione resta anche se il trend si aggiorna nel frattempo; «⟲» toglie lo zoom. — **passa** sul web (il maintainer, 29-11-2026: «lo zoom col dito funziona e la pagina non cambia»). **Anomalia:** sul web col dito il trascinamento fa subito lo zoom, e non si leggono più i valori; su LVGL trascinare legge e mezzo secondo fermo fa lo zoom. Da allineare (ramo `fix/collaudo-dev10`).
+2. [x] I trend di Energy **non** salgono più da 0 al bordo sinistro: la linea comincia dove comincia lo storico. — confermato dal maintainer il 29-11-2026.
 3. [ ] La domanda «Confermare l'aggiornamento?» (arriva dopo il passaggio alla dev.10): «Più tardi» chiude la finestra
-       **senza** chiedere l'accesso; «Conferma e pulisci» resta com'è. La domanda torna al prossimo avvio della pagina.
-4. [ ] Nell'IDE del cloud, una KPI con «Mostra la media della finestra»: sotto il valore «media 1 h: …», nell'editor e
+       **senza** chiedere l'accesso; «Conferma e pulisci» resta com'è. La domanda torna al prossimo avvio della pagina. — 29-11-2026: **rimandata**: il maintainer aveva già risposto («Conferma e pulisci») prima della prova. Alla prossima versione.
+4. [x] Nell'IDE del cloud, una KPI con «Mostra la media della finestra»: sotto il valore «media 1 h: …», nell'editor e
        sul pannello. Il maintainer sceglie in quali KPI di CasaDomotica (proposte: carico, RAM usata, rete), con la copia
-       di sicurezza prima.
+       di sicurezza prima. — **passa** sul viewer web del pannello il 29-11-2026, verificata dalla sessione: «media 1 h: 2.3» sotto «Carico 1 min», «3.2 kB/s» e «51.9 kB/s» sotto la rete. In CasaDomotica (TC620_Verticale) accesa su sette KPI (carico ×2, RAM usata, rete ×4), copie `*.prima-media-kpi-20261129`. Nell'editor del cloud media e variazione non compaiono: le statistiche le dà lo storico del container del cloud, vuoto (le sorgenti lì non girano).
 5. [ ] Nel cloud, rinominare il progetto aperto stando su una scheda di configurazione (per esempio Comunicazione): dopo
-       la rinomina il progetto è intero, senza «unsaved» (progetto di prova `collaudo-2911-demo2`).
-6. [ ] (LVGL, quando c'è un pannello LVGL) lo zoom del trend col dito non si perde a un ridisegno; «Più tardi» chiude
-       senza accesso.
+       la rinomina il progetto è intero, senza «unsaved» (progetto di prova `collaudo-2911-demo2`). — 29-11-2026: **non passa**: la fascia del conflitto e «Not saved: Protocols» ci sono ancora, anche solo aprendo il progetto sulla scheda Protocols. La causa vera: l'IDE legge il progetto due volte al caricamento, e la seconda lettura dà a `project.sources` un array nuovo con lo stesso contenuto; la scheda aperta confrontava la bozza col valore nuovo. Corretto nel ramo `fix/collaudo-dev10` (il confronto con l'ultimo valore applicato).
+6. [x] (LVGL, quando c'è un pannello LVGL) lo zoom del trend col dito non si perde a un ridisegno; «Più tardi» chiude
+       senza accesso. — lo zoom **passa** sul TC620, che dopo l'aggiornamento era finito in LVGL (il maintainer: «la selezione resta e lo zoom funziona»). «Più tardi» non provato.
+7. [ ] **Anomalia: dopo l'aggiornamento lo schermo è finito su LVGL**, con il progetto che chiede il web. Il log:
+       «display: commutazione — voluto web, esito ripiego_lvgl: il browser non è attivo dopo l'avvio». `commuta()` aspetta
+       2 s dopo `StartUnit`, che torna prima che il servizio sia partito; Chromium è partito 3 s dopo. Rimesso in web con un
+       deploy (11:20, esito «web»). Da correggere nel ramo `fix/collaudo-dev10`.
+8. [ ] (piccola) **«credenziali rifiutate da … l'utente «admin» non esiste o la password è sbagliata»** in italiano in
+       un IDE in inglese (Connessione → Connect).
+
 
 ## Collaudo del 29-11-2026 (TC620 di casa e cloud, `/chiudi-plan-aperti`) — i piani del 24-25-11 e le anomalie nuove
 

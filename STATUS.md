@@ -19,7 +19,11 @@
   sul web (pointer con cattura) e su LVGL (canvas non scorrevole), il campione «mai ricevuto» fuori dallo storico (la
   rampa da 0), la scheda Protocols prima del progetto (il progetto vuoto dopo una rinomina), «Più tardi» senza accesso,
   il «?» della tabella in edit.
-- **Prossimo passo**: il collaudo della dev.10 sul TC620 (sezione in testa a `docs/COLLAUDI_IN_SOSPESO.md`), poi le KPI
+- **Collaudo 2.28.0-dev.10 del 29-11 sul TC620: 5 passate, 1 rimandata («Più tardi»), 1 non passata (la rinomina: la
+  causa vera era la doppia lettura del progetto), più 3 anomalie nuove** (il ripiego su LVGL all'avvio, il dito sul trend
+  web che non legge i valori, un messaggio in italiano). Tutte nel ramo `fix/collaudo-dev10`, da `main`.
+- CasaDomotica: `show_mean` su sette KPI (copie `*.prima-media-kpi-20261129`); deploy senza utenti alle 12:25.
+- **Prossimo passo** (prima del collaudo): il collaudo della dev.10 sul TC620 (sezione in testa a `docs/COLLAUDI_IN_SOSPESO.md`), poi le KPI
   di CasaDomotica con la media, scelte dal maintainer. Poi `/chiudi-plan-aperti` riprende dai piani vivi: le correzioni
   della dev.3 (da archiviare dopo la voce 5 della dev.10) e i residui rc.30.
 - **Nel cloud** restano i progetti di prova `collaudo-2911-rinominato` (per la A2) e `collaudo-2911-demo2`: da cestinare
