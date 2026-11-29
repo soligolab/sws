@@ -24,8 +24,11 @@
   A3, A4, A5-A7, A9, A10, A11 passate o coperte dai test; A1, A2, A8, B1, B2 nella sezione «Al prossimo pannello nuovo
   o sul WP630» di `docs/COLLAUDI_IN_SOSPESO.md`. Tre commenti del codice rimandano ancora al suo vecchio percorso
   (`effects.rs`, `badMark.ts`, `badMark.test.ts`): nel prossimo ramo di codice, con quelli della dev.3.
-- **Prossimo piano di `/chiudi-plan-aperti`**: [il template PLX800 SystemInfo](docs/plans/2026-11-23-template-plx800-systeminfo.md)
-  (il più recente dei vivi; chiede il PLX800 per il collaudo), poi gli altri, dal più recente. Il pannello resta sulla dev.11 fissata, con la domanda di conferma ancora aperta.
+- **`/chiudi-plan-aperti` si ferma qui (29-11-2026, il maintainer: «possiamo chiudere qua per ora»).** I tre piani del
+  PLX800 (template SystemInfo e LogicLab «pronti», cioè da fare; SWS e modulo I/O «in corso», che al maintainer
+  sembrava funzionare nei test di questi giorni) aspettano il PLX800, che non c'è per alcuni giorni. Alla ripresa: il
+  piano successivo non del PLX800 è [l'assistente dei simboli](docs/plans/2026-11-23-assistente-dei-simboli.md), poi gli
+  altri, dal più recente. Restano 20 piani vivi. Il pannello resta sulla dev.11 fissata, con la domanda di conferma ancora aperta.
 - Nel cloud i progetti di prova `collaudo-2911-opcua3` (per la A2, ex `collaudo-2911-rinominato`) e `collaudo-2911-demo2`.
 
 ## ▶ Prima — 2.28.0-dev.11 costruita, gateway sulla dev.11 (2026-11-29, `ufficio`)
