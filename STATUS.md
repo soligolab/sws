@@ -12,6 +12,19 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
+## ▶ Riprendere da qui — 2.28.0-dev.12 costruita, gateway sulla dev.12; da collaudare nel cloud (2026-11-29, `ufficio`)
+
+- **`2.28.0-dev.12`** (`0fc748cc`, pushata col tag, build 18 min 43 s, gateway su `0fc748cc-amd64`). Dentro `6696cc83`:
+  la sessione 3 del [piano dell'assistente dei simboli](docs/plans/2026-11-23-assistente-dei-simboli.md), le foto del
+  simbolo nella chat (`generate_symbol_photo`, `vary_symbol_photo`, le foto messe da `propose_symbol`); tolti «Genera
+  foto» e le rotte `/api/symbols/ai` e `/api/symbols/ai/photo`. Nello stesso commit i rimandi del codice ai piani
+  archiviati (dev.3, Bad, rc.30 e altri più vecchi) puntano a `docs/archive/`.
+- **Cambiato durante il lavoro**: le foto si salvano in `images/` quando nascono, non con «Applica»; la candidata non
+  scelta resta fra le immagini «non usate».
+- **Prossimo passo**: il collaudo nell'editor dei simboli del cloud (sezione dev.12 in testa a
+  `docs/COLLAUDI_IN_SOSPESO.md`). Poi la sessione 4 del piano (chiusura: T5, manuale, seme della dissolvenza).
+- Non pushati prima di questo blocco, ora su origin con `main`: i commit di documenti `5551321b`…`edc2a5ee`.
+
 ## ▶ Riprendere da qui — dev.11 collaudata sul TC620, piano della dev.3 archiviato (2026-11-29, `ufficio`)
 
 - **Collaudo 2.28.0-dev.11 del 29-11 sul TC620: 5 passate, 0 anomalie.** Lo schermo resta web dopo l'aggiornamento,

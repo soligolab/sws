@@ -60,6 +60,23 @@ A9, A10, A11 (riga dell'archivio). Restano queste, ognuna con la situazione che 
 8. [ ] **I test 7-12 del collaudo della rc.29 sul WP630**: deploy con un simbolo aggiornato senza ricaricare, benvenuto
        `{{user.name}}`, PIN e cambio password, ruolo minimo di una funzione, LDAP, libreria aziendale.
 
+## Collaudo 2.28.0-dev.12 (da fare, IDE nel cloud) — le foto del simbolo nella chat dell'assistente
+
+Gateway di sws.soligo.net sulla dev.12 (`0fc748cc`). Si prova nell'editor dei simboli dell'IDE nel cloud, su un
+progetto di prova (per esempio `collaudo-2911-demo2`), **non** su CasaDomotica. Serve il modello «Sfondi» nelle chiavi
+IA. Piano: `docs/plans/2026-11-23-assistente-dei-simboli.md`, sessione 3.
+
+1. [ ] L'editor dei simboli non ha più la sezione «Genera foto»; il pulsante dell'assistente apre la chat.
+2. [ ] Chiedi un simbolo fotografico con un ingresso sì/no (per esempio una lampada): dopo la scheda, in chat arrivano
+       **due** foto candidate con «Usa come base». Nessuna barra «il progetto è cambiato», anche con l'editor dei
+       simboli in una finestra sua.
+3. [ ] Prima di «Usa come base» l'assistente non fa varianti. Dopo, fa la variante «acceso»: stesso oggetto,
+       inquadratura e misura della base.
+4. [ ] «Applica»: il simbolo ha una parte segnale con l'id dell'ingresso; in anteprima l'ingresso a 0 mostra la foto
+       spenta, a 1 quella accesa.
+5. [ ] Un simbolo senza ingresso che cambia: la foto base è uno strato fisso, e non c'è parte segnale.
+6. [ ] La candidata non scelta sta nella libreria delle immagini, fra quelle «non usate».
+
 ## Collaudo 2.28.0-dev.11 (TC620 di casa, 29-11-2026) — le correzioni del collaudo della dev.10
 
 Gateway di sws.soligo.net sulla dev.11 (`0a382540`). Sul TC620: «Fissa una versione…» → 2.28.0-dev.11 dall'IDE del cloud (la sessione, il 29-11 alle
