@@ -173,7 +173,14 @@ resta 404: così un bundle che manca non torna come HTML con stato 200.
 (`10.89.0.x`): il limite di 20 richieste/s vale per tutti insieme finché non c'è l'indirizzo vero (seme «indirizzo vero
 dietro Traefik»). Si aggiorna con `scripts/manuale/pubblica.sh`.
 
-**Versione in esecuzione: `f7580543-amd64` (2.28.0-dev.9)** dal 28-11-2026, su richiesta del maintainer («Si» a
+**Versione in esecuzione: `1e1075a2-amd64` (2.28.0-dev.10)** dal 29-11-2026, su richiesta del maintainer («sì,
+squash, dev.10, push e gateway»): la media pesata nella KPI (`show_mean`) e le correzioni del collaudo del 29-11 (il
+trend col dito, la rampa da 0, la scheda Protocols prima del progetto, «Più tardi»). Copia del quadlet di prima in
+`sws-gateway.container.prima-2.28dev10`, poi `daemon-reload` e `restart`. Verificato: gateway, `katodo-Pompa` e
+`collaudo-2911-rinominato` `healthy` su `1e1075a2`, `SWS_VERSION` = 2.28.0-dev.10, radice 200, `/health` «ok». Ripiego
+la dev.9 (`f7580543-amd64`).
+
+**Prima:** `f7580543-amd64` (2.28.0-dev.9) dal 28-11-2026, su richiesta del maintainer («Si» a
 squash, dev.9, push e gateway): l'uscita entro 8 s, lo storico su cambio, le medie pesate sul tempo. Sequenza solita da
 `ufficio`, copia `sws-gateway.container.prima-2.28dev9`. Verificato: gateway, `katodo-Pompa` e `CasaDomotica
 (TC620_Verticale)` `healthy` su `f7580543`, `SWS_VERSION` = 2.28.0-dev.9, radice 200, `/health` «ok». Ripiego la dev.8

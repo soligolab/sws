@@ -12,6 +12,19 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
+## ▶ Riprendere da qui — 2.28.0-dev.10 costruita, gateway sulla dev.10; da collaudare sul TC620 (2026-11-29, `ufficio`)
+
+- **`2.28.0-dev.10`** (`1e1075a2`, pushata col tag, build 20 min 43 s, gateway su `1e1075a2-amd64`, tutto `healthy`).
+  Dentro: la media pesata nella KPI (`6abe332c`) e le correzioni del collaudo del 29-11 (`724700d7`): il trend col dito
+  sul web (pointer con cattura) e su LVGL (canvas non scorrevole), il campione «mai ricevuto» fuori dallo storico (la
+  rampa da 0), la scheda Protocols prima del progetto (il progetto vuoto dopo una rinomina), «Più tardi» senza accesso,
+  il «?» della tabella in edit.
+- **Prossimo passo**: il collaudo della dev.10 sul TC620 (sezione in testa a `docs/COLLAUDI_IN_SOSPESO.md`), poi le KPI
+  di CasaDomotica con la media, scelte dal maintainer. Poi `/chiudi-plan-aperti` riprende dai piani vivi: le correzioni
+  della dev.3 (da archiviare dopo la voce 5 della dev.10) e i residui rc.30.
+- **Nel cloud** restano i progetti di prova `collaudo-2911-rinominato` (per la A2) e `collaudo-2911-demo2`: da cestinare
+  dopo.
+
 ## ▶ Riprendere da qui — `/chiudi-plan-aperti`: tre piani archiviati, quattro anomalie nuove (2026-11-29, `ufficio`)
 
 - **Collaudo del 29-11 sul TC620 e nel cloud** (sezione in testa a `docs/COLLAUDI_IN_SOSPESO.md`): passano la voce 6

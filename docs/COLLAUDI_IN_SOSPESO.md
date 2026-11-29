@@ -27,6 +27,24 @@
 
 ---
 
+## Collaudo 2.28.0-dev.10 (da fare, TC620 di casa) — la media pesata nella KPI e le correzioni del 29-11
+
+Gateway di sws.soligo.net sulla dev.10 (`1e1075a2`). Sul TC620: «Fissa una versione…» → 2.28.0-dev.10 (il pannello è
+sulla dev.9 fissata, senza canale). Dentro: `6abe332c` (media pesata) e `724700d7` (correzioni).
+
+1. [ ] Sullo schermo del TC620, un trend (Energy, «Potenze, ultime 24 ore»): **trascinare col dito** seleziona lo zoom,
+       la pagina **non** cambia, e la selezione resta anche se il trend si aggiorna nel frattempo; «⟲» toglie lo zoom.
+2. [ ] I trend di Energy **non** salgono più da 0 al bordo sinistro: la linea comincia dove comincia lo storico.
+3. [ ] La domanda «Confermare l'aggiornamento?» (arriva dopo il passaggio alla dev.10): «Più tardi» chiude la finestra
+       **senza** chiedere l'accesso; «Conferma e pulisci» resta com'è. La domanda torna al prossimo avvio della pagina.
+4. [ ] Nell'IDE del cloud, una KPI con «Mostra la media della finestra»: sotto il valore «media 1 h: …», nell'editor e
+       sul pannello. Il maintainer sceglie in quali KPI di CasaDomotica (proposte: carico, RAM usata, rete), con la copia
+       di sicurezza prima.
+5. [ ] Nel cloud, rinominare il progetto aperto stando su una scheda di configurazione (per esempio Comunicazione): dopo
+       la rinomina il progetto è intero, senza «unsaved» (progetto di prova `collaudo-2911-demo2`).
+6. [ ] (LVGL, quando c'è un pannello LVGL) lo zoom del trend col dito non si perde a un ridisegno; «Più tardi» chiude
+       senza accesso.
+
 ## Collaudo del 29-11-2026 (TC620 di casa e cloud, `/chiudi-plan-aperti`) — i piani del 24-25-11 e le anomalie nuove
 
 Il PLX800 non è raggiungibile: il maintainer, «puoi usare questo tc620», poi «sul tc620 possiamo fare prove […] con
