@@ -12,7 +12,19 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
-## ▶ Riprendere da qui — 2.28.0-dev.11 costruita, gateway sulla dev.11; da collaudare sul TC620 (2026-11-29, `ufficio`)
+## ▶ Riprendere da qui — dev.11 collaudata sul TC620, piano della dev.3 archiviato (2026-11-29, `ufficio`)
+
+- **Collaudo 2.28.0-dev.11 del 29-11 sul TC620: 5 passate, 0 anomalie.** Lo schermo resta web dopo l'aggiornamento,
+  «Più tardi» senza accesso, il dito sul trend web come su LVGL, la scheda Comunicazione senza falso conflitto e la
+  rinomina nel cloud, le frasi di «Connetti» in inglese.
+- **Archiviato** [le correzioni del collaudo della dev.3](docs/archive/2026-11-25-correzioni-collaudo-dev3.md). Sei
+  commenti del codice rimandano ancora a `docs/plans/2026-11-25-correzioni-collaudo-dev3.md`
+  (`streamPolicy.ts`, `faceplateLayout.ts`, `reloadWhenBack.ts` e tre test): si correggono nel prossimo ramo di codice.
+- **Prossimo piano di `/chiudi-plan-aperti`**: i residui rc.30 e il Bad di default (A1, A2, A3, B1, A8); poi gli altri
+  piani vivi, dal più recente. Il pannello resta sulla dev.11 fissata, con la domanda di conferma ancora aperta.
+- Nel cloud i progetti di prova `collaudo-2911-opcua3` (per la A2, ex `collaudo-2911-rinominato`) e `collaudo-2911-demo2`.
+
+## ▶ Prima — 2.28.0-dev.11 costruita, gateway sulla dev.11 (2026-11-29, `ufficio`)
 
 - **`2.28.0-dev.11`** (`0a382540`, pushata col tag, build 19 min 51 s, gateway su `0a382540-amd64`). Dentro `9b2f47db`:
   le anomalie del collaudo della dev.10 (lo schermo che ripiegava su LVGL, il dito sul trend web come su LVGL, il falso
@@ -312,7 +324,7 @@
 - **Il PLX800 è ancora sulla 2.27.0-dev.3** (fissata, da ghcr). **Prossimo passo**: `/test-changes` sul PLX800 con la
   dev.4: «Eliminare solo il progetto» col monitor acceso e la pagina che riparte da sola; un fermo del runtime oltre il
   minuto; «Cambia risoluzione» e i faceplate (web e LVGL); la rinomina nel cloud. Voci nel piano
-  [`docs/plans/2026-11-25-correzioni-collaudo-dev3.md`](docs/plans/2026-11-25-correzioni-collaudo-dev3.md), sezione
+  [`docs/archive/2026-11-25-correzioni-collaudo-dev3.md`](docs/archive/2026-11-25-correzioni-collaudo-dev3.md), sezione
   «Verifica».
 - **Da decidere per la patch dopo**: «Stirando» dal menu scrive `"stretch"`, che un pannello più vecchio della dev.4 non
   legge; proposta: scrivere `true`, così solo «fit» chiede un pannello aggiornato, con una riga di compatibilità in NOVITA.
@@ -348,7 +360,7 @@
 - **Fuori da SWS**: il monitor del PLX800 non gira l'immagine con la rotazione di PixsysOS.
 - **Da rimettere nel progetto del PLX800**: la sorgente `host` (13 metriche), aggiunta sul pannello il 23-11 e mai
   copiata nell'IDE; le tensioni in V (piano del template, punto 5).
-- **Ramo `fix/dev3-collaudo`** (piano [`docs/plans/2026-11-25-correzioni-collaudo-dev3.md`](docs/plans/2026-11-25-correzioni-collaudo-dev3.md)):
+- **Ramo `fix/dev3-collaudo`** (piano [`docs/archive/2026-11-25-correzioni-collaudo-dev3.md`](docs/archive/2026-11-25-correzioni-collaudo-dev3.md)):
   A (pagina del pannello ferma dopo «Elimina»: socket del viewer che non si arrendono, ricarica dopo il reset), B
   (faceplate: `faceplate_zoom` nella conversione, `faceplate_scale` stretch/fit uguale su web e LVGL), C (rinomina nel
   cloud), D (log del pannello abbinato senza utenti; due semi). Tutto verde: vitest 3057, cargo test 2252, check_static

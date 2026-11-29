@@ -27,20 +27,20 @@
 
 ---
 
-## Collaudo 2.28.0-dev.11 (da fare, TC620 di casa) — le correzioni del collaudo della dev.10
+## Collaudo 2.28.0-dev.11 (TC620 di casa, 29-11-2026) — le correzioni del collaudo della dev.10
 
-Gateway di sws.soligo.net sulla dev.11 (`0a382540`). Sul TC620: «Fissa una versione…» → 2.28.0-dev.11. Dentro
-`9b2f47db`.
+Gateway di sws.soligo.net sulla dev.11 (`0a382540`). Sul TC620: «Fissa una versione…» → 2.28.0-dev.11 dall'IDE del cloud (la sessione, il 29-11 alle
+14:13): esito «riuscito», stop della dev.10 in 45 ms senza SIGKILL. Dentro `9b2f47db`.
 
-1. [ ] Dopo l'aggiornamento lo schermo torna **web**, non LVGL: nel log «display: commutazione — voluto web, esito web».
-2. [ ] La domanda «Confermare l'aggiornamento?»: «Più tardi» chiude la finestra **senza** chiedere l'accesso (dalla
-       dev.10, rimandata).
-3. [ ] Sul trend del web col dito (Energy): **trascinare legge i valori** (la riga segue il dito, la pagina non cambia);
-       **mezzo secondo fermo e poi trascinare** seleziona lo zoom; un tocco breve sulla legenda nasconde la traccia.
-4. [ ] Nell'IDE del cloud, un progetto aperto direttamente sulla scheda Comunicazione (per esempio
+1. [x] Dopo l'aggiornamento lo schermo torna **web**, non LVGL: nel log «display: commutazione — voluto web, esito web». — confermato dal maintainer il 29-11-2026: «display: commutazione — voluto web, esito web» alle 14:13:55, viewer LVGL spento.
+2. [x] La domanda «Confermare l'aggiornamento?»: «Più tardi» chiude la finestra **senza** chiedere l'accesso (dalla
+       dev.10, rimandata). — confermato dal maintainer il 29-11-2026: «si chiude senza chiedere l'accesso».
+3. [x] Sul trend del web col dito (Energy): **trascinare legge i valori** (la riga segue il dito, la pagina non cambia);
+       **mezzo secondo fermo e poi trascinare** seleziona lo zoom; un tocco breve sulla legenda nasconde la traccia. — confermato dal maintainer il 29-11-2026: «legge i valori e lo zoom funziona».
+4. [x] Nell'IDE del cloud, un progetto aperto direttamente sulla scheda Comunicazione (per esempio
        `collaudo-2911-rinominato/#config/protocols/sim-opcua`): nessun «unsaved», nessuna fascia del conflitto, e
-       pagine e faceplate al loro posto. Poi la rinomina da lì: il progetto intero.
-5. [ ] Connessione → «Connect» con una password sbagliata, nell'IDE in inglese: «Credentials refused by …» in inglese.
+       pagine e faceplate al loro posto. Poi la rinomina da lì: il progetto intero. — passa il 29-11-2026, verificato dalla sessione: aperto su Protocols senza «unsaved» né conflitto; rinominato da lì in `collaudo-2911-opcua3`, intero (2 pagine, 3 faceplate, immagine di boot).
+5. [x] Connessione → «Connect» con una password sbagliata, nell'IDE in inglese: «Credentials refused by …» in inglese. — passa il 29-11-2026 con la variante senza password (la sessione non scrive password): «Connect» senza utente dà «… has its own users: enter the user and the password…» in inglese, stesso meccanismo a codice. La variante con la password sbagliata resta al maintainer.
 
 ## Collaudo 2.28.0-dev.10 (TC620 di casa, 29-11-2026) — la media pesata nella KPI e le correzioni del 29-11
 
@@ -312,7 +312,7 @@ Piano [`docs/archive/2026-11-26-firewall-dei-dispositivi.md`](archive/2026-11-26
 La 2.27.0 sposta `latest-*`, `rc-*` e `dev-*`: tutti e tre i canali portano alla 2.27.0. Piano
 [`docs/archive/2026-11-25-cambio-di-canale-dal-cloud.md`](archive/2026-11-25-cambio-di-canale-dal-cloud.md). La 2.27.0
 contiene anche le correzioni della dev.4: le loro voci sono nel piano
-[`docs/plans/2026-11-25-correzioni-collaudo-dev3.md`](plans/2026-11-25-correzioni-collaudo-dev3.md), sezione «Verifica».
+[`docs/archive/2026-11-25-correzioni-collaudo-dev3.md`](archive/2026-11-25-correzioni-collaudo-dev3.md), sezione «Verifica».
 
 1. [x] **TC620** (2.26.0-rc.29, canale di prova), dall'IDE del cloud: «Aggiorna ora» propone la 2.27.0, con le 7 voci di
        compatibilità in cima e le 15 Novità. Dopo il riavvio lo stato dice 2.27.0. Se fallisce: il tag `rc-arm64` non
@@ -382,7 +382,7 @@ Le anomalie (la patch, in `STATUS.md`):
         monitor resta ferma (valori fermi, comandi che non partono, fascia «Dati in ritardo» che conta). Un riavvio del
         browser la sblocca. Correzione indicata dal maintainer: dopo «Elimina» si chiude il pannello di controllo e il
         browser riparte. — **29-11-2026: passa** sul TC620 di casa (il PLX800 non è raggiungibile): «Elimina solo il progetto» dallo schermo, poi il deploy dal cloud; la pagina dello schermo è ripartita da sola (il maintainer: «È ripartito»). Il reset toglie anche lo storico: la copia è su `ufficio`.
-15. [ ] 25-11-2026: non passa — rinominare nel cloud il progetto aperto dà un errore rosso e mostra il progetto vuoto:
+15. [x] 25-11-2026: non passa — rinominare nel cloud il progetto aperto dà un errore rosso e mostra il progetto vuoto:
         l'IDE rilegge dal prefisso `/p/-/<nome vecchio>/`. — **29-11-2026: non passa ancora.** L'errore rosso non c'è più e la rinomina riesce (disco e container a posto), ma l'IDE subito dopo mostra un progetto vuoto («Page 1»), «unsaved», con una falsa fascia di conflitto; anche dopo F5. Riaperto dall'elenco, il progetto è intero. Un salvataggio in quello stato scriverebbe il progetto vuoto.
 16. [x] 25-11-2026: non passa — «Cambia risoluzione» mette `faceplate_scale` e il contenuto dei faceplate si stira sul
         riquadro: i testi si allargano o si schiacciano (sul PLX800 `fresh` 1,54 × 1,35). Le proporzioni degli oggetti

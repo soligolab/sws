@@ -349,7 +349,7 @@ in SSH, che dal cloud non si può fare.
   di sviluppo (`boot/UpdateChannel.tsx`).
 
 ### Corretto — le anomalie del collaudo della 2.27.0-dev.3 sul PLX800 (25-11-2026, ramo `fix/dev3-collaudo`)
-Piano `docs/plans/2026-11-25-correzioni-collaudo-dev3.md`.
+Piano `docs/archive/2026-11-25-correzioni-collaudo-dev3.md`.
 - **La pagina del pannello restava ferma dopo «Elimina solo il progetto».** Il runtime rifiutava i socket per due
   minuti, il socket dei tag si arrendeva dopo sei tentativi, e il deploy successivo ricaricava le pagine ma non i
   valori. Nel viewer i socket di tag e allarmi non si arrendono più (`ws/streamPolicy.ts`); a ogni cambio di progetto
