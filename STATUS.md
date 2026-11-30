@@ -22,7 +22,10 @@
   `…prima-prese-zigbee-…`, `…prima-attesa-zigbee-…`, `…prima-deploy-…`, `…prima-sandokan-off-20261130`): TV in sola
   lettura; lo script `zigbee_plugs` per TV, piastra e Sandokan (potenza effettiva, accesa, kWh di oggi, reporting perso
   con allarme Warning); 10 minuti di attesa sui 7 allarmi di disponibilità Zigbee. La dev.17 confermata sul TC620
-  («Confirm and clean up»: tolta un'immagine vecchia, la dev.11 resta come ripiego).
+  («Confirm and clean up»: tolta un'immagine vecchia, la dev.11 resta come ripiego). Il simbolo «Televisore» della
+  pagina Energy ha tutte le parti collegate (deploy delle 20:47 UTC, copia `…prima-simbolo-tv-20261130`): `accesa` e
+  `lamp-schermo` → `tv.on`, `lamp-spia` → `tv.relay_on` (tag nuovo, `plug.tv.state == 'ON'`: un testo «OFF» per una
+  lampada vale vero), `potenza` → `tv.effective_power`.
 - **Il ramo del silenzio dei dispositivi MQTT** è stato abbandonato: il topic `availability` di Zigbee2MQTT esiste
   (letto sul broker). Piano in archivio come superato; resta la sezione DISPOSITIVI del manuale (`b49b430d`).
 - **Sandokan, allarme spento per la stagione** (scelta del maintainer, 30-11-2026): `sandokan_power_on` tolto da
