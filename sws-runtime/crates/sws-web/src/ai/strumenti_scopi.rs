@@ -1360,16 +1360,17 @@ mod tests {
             }))
             .unwrap(),
         );
-        b.symbol_photos.push(super::super::symbol_photos::SymbolPhoto {
-            id: "photo-a64ca5".into(),
-            file: "photo-a64ca5.png".into(),
-            bytes: png(1203, 767),
-            w: 1203,
-            h: 767,
-            base: None,
-            key: None,
-            approved: true,
-        });
+        b.symbol_photos
+            .push(super::super::symbol_photos::SymbolPhoto {
+                id: "photo-a64ca5".into(),
+                file: "photo-a64ca5.png".into(),
+                bytes: png(1203, 767),
+                w: 1203,
+                h: 767,
+                base: None,
+                key: None,
+                approved: true,
+            });
         b
     }
 

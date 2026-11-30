@@ -255,7 +255,14 @@ impl GitDeploy {
         };
         let righe = git_out(
             &dir,
-            &["diff-tree", "--root", "--no-commit-id", "--name-status", "-r", "HEAD"],
+            &[
+                "diff-tree",
+                "--root",
+                "--no-commit-id",
+                "--name-status",
+                "-r",
+                "HEAD",
+            ],
         )?;
         for riga in righe.lines() {
             let mut campi = riga.split('\t');
@@ -2005,8 +2012,12 @@ mod tests {
         assert!(!e_file_di_dati("project.yaml"));
         assert!(!e_file_di_dati("synoptics/db.yaml"));
         // The safety copies, of the project and of a page.
-        assert!(e_file_di_dati("project.yaml.prima-host-intervallo-20261128"));
-        assert!(e_file_di_dati("synoptics/Energy dati.yaml.prima-prova-bad-20261129"));
+        assert!(e_file_di_dati(
+            "project.yaml.prima-host-intervallo-20261128"
+        ));
+        assert!(e_file_di_dati(
+            "synoptics/Energy dati.yaml.prima-prova-bad-20261129"
+        ));
         assert!(!e_file_di_dati("synoptics/Prima pagina.yaml"));
     }
 
@@ -2024,9 +2035,19 @@ mod tests {
         let gd = GitDeploy::new(p.to_path_buf());
         std::fs::write(p.join("project.yaml"), "meta: {name: p}\nx: 1\n").unwrap();
         gd.commit("next").unwrap();
-        assert_eq!(git_out(&dir, &["ls-files"]).unwrap().lines().filter(|l| l.contains(".prima-")).count(), 0);
+        assert_eq!(
+            git_out(&dir, &["ls-files"])
+                .unwrap()
+                .lines()
+                .filter(|l| l.contains(".prima-"))
+                .count(),
+            0
+        );
         assert!(p.join("project.yaml.prima-tv-20261130").exists());
-        assert_eq!(gd.last_commit_summary().unwrap().deleted, ["project.yaml.prima-tv-20261130"]);
+        assert_eq!(
+            gd.last_commit_summary().unwrap().deleted,
+            ["project.yaml.prima-tv-20261130"]
+        );
     }
 
     /// L'identità del repository: si imposta, si legge nello stato, si toglie
@@ -2133,7 +2154,11 @@ mod tests {
     }
 
     fn head_message(gd: &GitDeploy) -> String {
-        git_out(&gd.project_dir.to_string_lossy(), &["log", "-1", "--format=%s"]).unwrap()
+        git_out(
+            &gd.project_dir.to_string_lossy(),
+            &["log", "-1", "--format=%s"],
+        )
+        .unwrap()
     }
 
     /// Collaudo of the dev.13: «Update to 2» left with an Enter pressed too
