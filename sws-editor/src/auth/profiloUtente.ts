@@ -1,5 +1,5 @@
 // Who is signed in, for the `{{user.*}}` placeholders of the pages (plan
-// docs/plans/2026-11-22-rc29-collaudo-utente-editor-simboli.md, block B).
+// docs/archive/2026-11-22-rc29-collaudo-utente-editor-simboli.md, block B).
 //
 // The name to show and the previous login come from `whoami`, asked again
 // whenever the session changes (a login, a logout, a deploy that renews it).

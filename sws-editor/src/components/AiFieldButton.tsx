@@ -1,4 +1,4 @@
-/** The AI on one IDE field (plan `docs/plans/2026-11-20-ia-sui-campi.md`).
+/** The AI on one IDE field (plan `docs/archive/2026-11-20-ia-sui-campi.md`).
  *
  *  A small sparkle next to a hard field — a tag's expression, a display
  *  format. A click opens a window: the person says what they want, the model of

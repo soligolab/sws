@@ -1,5 +1,5 @@
 // The symbol editor: a full-screen workspace on one project symbol (plan
-// docs/plans/2026-11-18-editor-dei-simboli.md, phase 1).
+// docs/archive/2026-11-18-editor-dei-simboli.md, phase 1).
 //
 // WYSIWYG: the drawing in the middle is `SimboloLibSvg` on the SVG the runtime
 // compiled, the same component the canvas and the viewer use. The compile

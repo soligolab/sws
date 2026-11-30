@@ -1,4 +1,4 @@
-/** Photos in project symbols (plan docs/plans/2026-11-21-simboli-fase-3-foto.md):
+/** Photos in project symbols (plan docs/archive/2026-11-21-simboli-fase-3-foto.md):
  *  the model of the editor, the drawing on the web, where a photo is used, and
  *  the names of the photos that arrive inside a file. */
 import { describe, it, expect } from "vitest";

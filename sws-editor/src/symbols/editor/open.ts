@@ -1,5 +1,5 @@
 // Opening, saving and counting for the symbol editor (plan
-// docs/plans/2026-11-18-editor-dei-simboli.md, phase 1).
+// docs/archive/2026-11-18-editor-dei-simboli.md, phase 1).
 //
 // Three ways in: a project symbol (`prj:`) is edited as it is; a library
 // symbol (`lib:`, or a builtin alias like `pump`) is edited as a **variant**

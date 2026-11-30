@@ -1,4 +1,4 @@
-/** The symbol editor's model (plan docs/plans/2026-11-18-editor-dei-simboli.md,
+/** The symbol editor's model (plan docs/archive/2026-11-18-editor-dei-simboli.md,
  *  phase 1): pure edits on a project symbol description. */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";

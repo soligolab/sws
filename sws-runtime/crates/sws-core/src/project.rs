@@ -2830,7 +2830,7 @@ pub struct Project {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub control_panel: Option<ControlPanelConfig>,
     /// The last panel the IDE was connected to with this project open (plan
-    /// `docs/plans/2026-11-20-dispositivo-ricordato-per-progetto.md`). On open
+    /// `docs/archive/2026-11-20-dispositivo-ricordato-per-progetto.md`). On open
     /// the IDE asks whether to reconnect to it. Never the password.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_device: Option<LastDevice>,

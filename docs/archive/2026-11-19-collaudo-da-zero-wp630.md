@@ -1,5 +1,7 @@
 # Il collaudo da zero sul WP630 — factory reset, rc.22, tutto il sospeso
 
+> **In archivio dal 30-11-2026.** **SUPERATO**: il WP630 è stato reinstallato e collaudato con la rc.29 (23-11), la rc.30 e la dev.13 (30-11-2026). Il giro unico dal factory reset non si è fatto in questa forma. Le voci che elencava restano in `COLLAUDI_IN_SOSPESO.md`, ognuna nella sua sezione.
+
 > **Stato**: pronto. Si fa al lavoro (`theobroma` + WP630), con `/test-changes`.
 > **Origine**: il maintainer, 19-11-2026, notte: «il collaudo lo riprendo a lavoro e lo faremo da 0 partendo dal
 > factory reset». Perimetro scelto: **tutto il sospeso**, non solo l'editor dei simboli.

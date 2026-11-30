@@ -227,7 +227,7 @@ pub fn valori_parti<'a>(
 
 // ── the values written in the symbol ─────────────────────────────────────────
 //
-// Plan `docs/plans/2026-11-29-valore-nei-simboli.md`. The twin is the `value`
+// Plan `docs/archive/2026-11-29-valore-nei-simboli.md`. The twin is the `value`
 // branch of `valoriParti` in `libreria.ts`; the cases are `texts` in
 // `tests/fixtures/symbol-pieces.json`.
 

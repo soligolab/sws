@@ -1,5 +1,5 @@
 //! The size of a generated page background (plan
-//! `docs/plans/2026-11-20-sfondi-alla-misura-della-pagina.md`).
+//! `docs/archive/2026-11-20-sfondi-alla-misura-della-pagina.md`).
 //!
 //! Until 20-11-2026 every background was 1536×1024: on a portrait page
 //! (TY570, 600×1024) the `cover` crop left about 40 % of it. Now the size comes

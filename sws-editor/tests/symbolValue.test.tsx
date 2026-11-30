@@ -1,4 +1,4 @@
-// The value written in a symbol (plan docs/plans/2026-11-29-valore-nei-simboli.md):
+// The value written in a symbol (plan docs/archive/2026-11-29-valore-nei-simboli.md):
 // the web side. What the value says is in the shared cases
 // (`tests/fixtures/symbol-pieces.json`, `texts`), checked by symbolBehaviour.test.ts.
 import { describe, expect, it } from "vitest";

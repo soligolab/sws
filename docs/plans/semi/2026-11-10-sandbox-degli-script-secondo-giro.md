@@ -17,7 +17,7 @@
 > fa per gli script.
 
 > **Aggiornamento del 21-11-2026.** C1, C2, C3 e A3 sono fatti nel piano
-> [lock, Salva come, sorgenti, sandbox](../2026-11-21-lock-salva-come-sorgenti-sandbox.md), ramo `fix/sandbox-small`.
+> [lock, Salva come, sorgenti, sandbox](../../archive/2026-11-21-lock-salva-come-sorgenti-sandbox.md), ramo `fix/sandbox-small`.
 > Restano A4, A5, B2, il controllo delle espressioni nell'IDE e il debug passo-passo.
 
 ## Da dove nasce

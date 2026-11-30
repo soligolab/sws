@@ -1,4 +1,4 @@
-/** «Dominio (LDAP)» in the Users tab (plan docs/plans/2026-11-21-p6-2fa-e-ldap.md). */
+/** «Dominio (LDAP)» in the Users tab (plan docs/archive/2026-11-21-p6-2fa-e-ldap.md). */
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import "../src/i18n/index";

@@ -3,7 +3,7 @@ import { api, type CopyRepository } from "@/api/client";
 import { chiedi, scegli } from "@/finestraAvviso/finestraAvviso";
 
 /** «Save as…» on a project that is a git repository (21-11-2026, plan
- *  `docs/plans/2026-11-21-lock-salva-come-sorgenti-sandbox.md`): what the copy
+ *  `docs/archive/2026-11-21-lock-salva-come-sorgenti-sandbox.md`): what the copy
  *  does with it.
  *
  *  `undefined` = the project is not a repository, nothing to ask; `null` = the

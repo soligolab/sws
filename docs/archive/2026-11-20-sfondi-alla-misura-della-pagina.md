@@ -1,5 +1,7 @@
 # Sfondi generati alla misura della pagina, con l'intervista; il pulsante «Assistente IA» nella barra
 
+> **In archivio dal 30-11-2026.** **FATTO**, in `main` (`5d363c43a`), uscito nella `2.26.0-rc.22`; collaudo in sospeso. Sfondi alla misura della pagina, intervista nella chat, il pulsante «Assistente IA». Manca la prova vera col fornitore: 5 voci aperte in `COLLAUDI_IN_SOSPESO.md`, sezione del 20-11-2026.
+
 > Piano del 20-11-2026, sessione di plan col maintainer, approvato lo stesso giorno. Nasce dal seme dello stesso giorno
 > («il generatore di sfondi deve considerare l'orientamento della pagina e le proporzioni perché ora genera una
 > immagine landscape e poi la taglia ma il risultato è parziale»), poi la richiesta: «L'ideale è generarlo

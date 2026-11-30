@@ -1,5 +1,7 @@
 # L'IA sui campi dell'IDE — una piccola icona che apre un pop-up per scrivere il campo
 
+> **In archivio dal 30-11-2026.** **FATTO** per l'espressione λ e il Formato (`feat/ai-fields`), uscito nella `2.26.0-rc.23`; collaudo in sospeso. Gli altri campi sono nel seme `semi/2026-11-20-ia-sui-campi-altri-campi.md`. 1 voce aperta in `COLLAUDI_IN_SOSPESO.md`, sezione rc.23 «L'IA sui campi».
+
 > Seme del 20-11-2026, dal maintainer, durante il collaudo: «introdurre una piccola icona "IA", che come forma richiama
 > quella del menù laterale, su ogni campo dell'IDE che permette di aprire un piccolo pop-up per editare il campo. Un
 > esempio è il campo "λ expression" nell'elenco dei tag dove per esempio vorrei chiedere all'assistente di convertire

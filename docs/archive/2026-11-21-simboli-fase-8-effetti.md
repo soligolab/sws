@@ -1,5 +1,7 @@
 # Editor dei simboli, fase 8 — gli effetti — piano
 
+> **In archivio dal 30-11-2026.** **SUPERATO** il 22-11-2026 dal collaudo della rc.28: gli effetti sono proprietà di forme e gruppi. Il seguito è nel piano della rc.29 (archiviato lo stesso giorno). 3 voci aperte in `COLLAUDI_IN_SOSPESO.md`, sezione rc.23 «Gli effetti».
+
 > Sessione di plan del 21-11-2026 (sera), gruppo 2, ultimo dopo la [fase 3](2026-11-21-simboli-fase-3-foto.md), la
 > [fase 7](2026-11-21-simboli-fase-7-libreria-aziendale.md) e [P6](2026-11-21-p6-2fa-e-ldap.md). Piano madre:
 > [editor dei simboli](2026-11-18-editor-dei-simboli.md), decisione 8 del 18-11: «effetti difficili in una fase loro,
@@ -42,4 +44,4 @@ forme della parte**. Come sono fatti:
   (`PezzoStrato::Effetto`, nel budget delle animazioni). Le bolle sul pannello sono fotogrammi, non `lv_obj` con
   `lv_anim` come scriveva il piano: una strada sola per i tre effetti.
 - **Misure**: sul TC620 adesso, sul TY570 da lunedì 24-11 (il maintainer). Il seme
-  [funzioni per prodotto di destinazione](semi/2026-11-22-funzioni-per-prodotto-di-destinazione.md) è nato qui.
+  [funzioni per prodotto di destinazione](../plans/semi/2026-11-22-funzioni-per-prodotto-di-destinazione.md) è nato qui.

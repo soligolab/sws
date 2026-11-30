@@ -1,4 +1,4 @@
-/** The effects of the symbols on the web (plan docs/plans/2026-11-21-simboli-fase-8-effetti.md). */
+/** The effects of the symbols on the web (plan docs/archive/2026-11-21-simboli-fase-8-effetti.md). */
 import { render, cleanup } from "@testing-library/react";
 import { describe, it, expect, afterEach } from "vitest";
 import { SimboloLibSvg, type ValoriParti } from "../src/symbols/lib/SimboloLib";

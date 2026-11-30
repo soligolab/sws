@@ -1,5 +1,7 @@
 # La scheda Git per flusso di lavoro, e i comandi per l'ultimo commit
 
+> **In archivio dal 30-11-2026.** **FATTO**, in `main` il 30-11-2026 (`8dc8192b`), uscito nella `2.28.0-dev.15`; collaudo in sospeso. La scheda Git per flusso, «Correggi il messaggio» e «Annulla il commit, tieni le modifiche» finché il commit non è pubblicato, Invio che va a capo, `*.prima-*` fuori da git. Le 6 voci sono in `COLLAUDI_IN_SOSPESO.md`, sezione dev.15.
+
 > Stato: **in corso** (30-11-2026, ramo `feat/git-tab`). Uscita prevista: 2.28.0-dev.15.
 
 ## Da dove nasce

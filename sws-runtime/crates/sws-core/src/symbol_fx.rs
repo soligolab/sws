@@ -1,4 +1,4 @@
-//! The moving effects of the symbols (plan `docs/plans/2026-11-21-simboli-fase-8-effetti.md`):
+//! The moving effects of the symbols (plan `docs/archive/2026-11-21-simboli-fase-8-effetti.md`):
 //! bubbles, smoke, flame. Decision of the maintainer (21-11-2026): **native on
 //! each engine** — continuous SVG animations in the browser
 //! (`sws-editor/src/symbols/lib/effects.tsx`, SMIL), frames on the panel drawn

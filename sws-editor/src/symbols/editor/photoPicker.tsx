@@ -1,4 +1,4 @@
-// Choosing a photo for a symbol (plan docs/plans/2026-11-21-simboli-fase-3-foto.md):
+// Choosing a photo for a symbol (plan docs/archive/2026-11-21-simboli-fase-3-foto.md):
 // the image library of the project, opened from anywhere in the symbol editor
 // — the toolbar, a photo's properties, the entries of a signal — and answered
 // as a promise, so none of them has to carry the dialog's state.

@@ -54,7 +54,7 @@ provata sul pannello LVGL (`check_simboli_lvgl.sh`) e a volume 0.
 
 ## Aggiunta del 18-11-2026 — L'editor dei simboli: esplodere, animare, farsi aiutare dall'IA
 
-> **Diventata un piano il 18-11-2026**: [l'editor dei simboli](../2026-11-18-editor-dei-simboli.md). Il testo qui sotto è
+> **Diventata un piano il 18-11-2026**: [l'editor dei simboli](../../archive/2026-11-18-editor-dei-simboli.md). Il testo qui sotto è
 > l'appunto originale; le decisioni stanno nel piano. Il resto di questo seme (più dettaglio nei disegni della libreria)
 > resta seme.
 
@@ -69,3 +69,20 @@ Un editor dei simboli vero, con queste capacità:
 
 - Seme [libreria dei simboli più ricca](2026-11-03-libreria-simboli-piu-ricca.md) e piano archiviato dell'[assistente che disegna i simboli](../../archive/2026-11-03-assistente-genera-simboli-e-sinottici.md): la sorgente dei simboli e l'IA che li disegna esistono già.
 - Da decidere nella sessione di plan: dove vive l'animazione (dato del simbolo o dell'oggetto), la parità con il motore LVGL (regola WYSIWYG e due motori), il costo sui pannelli piccoli.
+
+## Aggiunta del 30-11-2026 — il residuo del piano dell'editor dei simboli
+
+Il piano [editor dei simboli](../../archive/2026-11-18-editor-dei-simboli.md) (18-11-2026) è in archivio dal 30-11-2026.
+Le fasi 1, 2, 3, 6, 7 e 8 sono fatte; il formato `sym:` non si fa (decisione del 21-11-2026: si estendono le
+descrizioni `prj:`). Le animazioni agganciate ai tag sono entrate il 19-11-2026, come anticipo della fase 5.
+Restano tre punti, che il piano chiamava fasi 4 e 5:
+
+1. **I pezzi generici con l'ancoraggio** (fase 4): ogni componente del simbolo con le sue proprietà, e la conversione
+   dei pezzi storici in pezzi generici.
+2. **Le regole e le animazioni che mancano** (fasi 4 e 5): oggi ci sono la foto per stato, gli effetti come proprietà
+   di forme e gruppi (rc.29) e le animazioni del 19-11. Prima di tutto si misura cosa manca rispetto all'elenco del
+   piano (colore, visibile, opacità, lampeggio; rotazione, oscillazione, vibrazione, pulsazione, riempimento,
+   spostamento), sui due motori.
+3. **La sfocatura**, l'unico effetto della fase 8 che non ha avuto un ramo.
+
+Quando questo lavoro comincia, il primo passo è una sessione di plan approfondita, come per il resto del seme.

@@ -1,7 +1,7 @@
 // The symbol editor's model: pure functions on a project symbol description
 // (`DescrizioneSimbolo`, compiled by `sws-core/src/simboli_prj.rs`).
 //
-// Plan: docs/plans/2026-11-18-editor-dei-simboli.md, phase 1. A description is
+// Plan: docs/archive/2026-11-18-editor-dei-simboli.md, phase 1. A description is
 // a list of operations; a layer starts at `statico`, `corpo` or `parte` and the
 // shapes after it belong to it. The editor never writes SVG: it changes the
 // operations and asks the runtime to compile them, so the drawing is the same

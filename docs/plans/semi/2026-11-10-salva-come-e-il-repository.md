@@ -8,7 +8,7 @@
 > misure sul codice del 10-11-2026, non un progetto.
 
 > **Aggiornamento del 21-11-2026.** Le tre scelte (ramo nuovo, repository nuovo, nessuno) sono fatte nel piano
-> [lock, Salva come, sorgenti, sandbox](../2026-11-21-lock-salva-come-sorgenti-sandbox.md), ramo `feat/save-as-git`.
+> [lock, Salva come, sorgenti, sandbox](../../archive/2026-11-21-lock-salva-come-sorgenti-sandbox.md), ramo `feat/save-as-git`.
 > Resta qui **portare le differenze fra rami** (merge o cherry-pick dalla scheda Git, conflitti senza terminale) e la
 > scelta del ramo sul pannello al deploy.
 

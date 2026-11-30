@@ -1,5 +1,7 @@
 # Il valore nei simboli — una parte che scrive il valore di un tag (29-11-2026)
 
+> **In archivio dal 30-11-2026.** **FATTO**, in `main` il 29-11-2026 (`54cc8b36`), uscito nella `2.28.0-dev.13`; collaudo in sospeso. La parte `value` che scrive il valore di un tag nel simbolo, web e LVGL, editor e assistente. Le voci sono in `COLLAUDI_IN_SOSPESO.md`, sezione dev.13 (IDE nel cloud).
+
 **Stato: fatto, da collaudare** (29-11-2026 notte, squash in `main`; la dev la decide il maintainer). Cosa è andato diverso dal piano è in «Com'è andata», in fondo. Prima: Richiesta del maintainer, 29-11-2026, durante il collaudo della dev.12: «alla prossima attività di
 coding implementa anche la scrittura di valori nei simboli per il caso di questo simbolo», poi «prepariamo ora il
 plan». Si fa dopo la chiusura del collaudo della dev.12 (e del suo eventuale ramo `fix/collaudo-dev12`), in un ramo
@@ -10,7 +12,7 @@ plan». Si fa dopo la chiusura del collaudo della dev.12 (e del suo eventuale ra
 Il simbolo «Televisione» di CasaDomotica (TC620_Verticale): una TV al plasma fotografica, spenta (schermo nero, spia
 spenta) o accesa (schermo azzurro, spia accesa). Quando è accesa, sullo schermo si vede il consumo in W con un font a
 7 segmenti rosso. Le due foto le fa già l'assistente (sessione 3 del
-[piano dell'assistente dei simboli](2026-11-23-assistente-dei-simboli.md)); il consumo, oggi, no.
+[piano dell'assistente dei simboli](../plans/2026-11-23-assistente-dei-simboli.md)); il consumo, oggi, no.
 
 ## Cosa c'è oggi (misurato il 29-11-2026)
 

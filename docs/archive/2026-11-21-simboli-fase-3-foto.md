@@ -1,7 +1,9 @@
 # Editor dei simboli, fase 3 — le foto nei simboli — piano
 
+> **In archivio dal 30-11-2026.** **FATTO**, il 22-11-2026 (`feat/symbol-photo`), uscito nella `2.26.0-rc.23`; collaudo in sospeso. Le foto nelle descrizioni `prj:` (sfondo, ritagli, foto per stato), «Genera foto», `.swsym` zip. 1 voce passata, 5 aperte in `COLLAUDI_IN_SOSPESO.md`, sezione rc.23 «Le foto nei simboli».
+
 > Sessione di plan del 21-11-2026 (sera), sul «gruppo 2» scelto dal maintainer: fasi 3, 7, 8 dell'[editor dei
-> simboli](2026-11-18-editor-dei-simboli.md) e P6 del [piano prima fascia](2026-10-15-piano-prima-fascia-e-cra.md), in
+> simboli](2026-11-18-editor-dei-simboli.md) e P6 del [piano prima fascia](../plans/2026-10-15-piano-prima-fascia-e-cra.md), in
 > quest'ordine: **3 → 7 → P6 → 8**. Un ramo alla volta, annidati su `feat/project-lock` finché gli otto rami del 20 e
 > 21-11 aspettano il collaudo. Piani gemelli: [fase 7](2026-11-21-simboli-fase-7-libreria-aziendale.md),
 > [P6](2026-11-21-p6-2fa-e-ldap.md), [fase 8](2026-11-21-simboli-fase-8-effetti.md).

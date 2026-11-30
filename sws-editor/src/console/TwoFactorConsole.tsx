@@ -1,4 +1,4 @@
-// Two-factor authentication in the console (plan docs/plans/2026-11-21-p6-2fa-e-ldap.md):
+// Two-factor authentication in the console (plan docs/archive/2026-11-21-p6-2fa-e-ldap.md):
 // a company requires it of its members, the platform of every account, and a
 // reset for someone who lost the phone. Each saved at once, with a question
 // first where it closes sessions or takes a protection away.

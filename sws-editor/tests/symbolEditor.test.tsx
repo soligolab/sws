@@ -1,4 +1,4 @@
-/** The symbol editor mounted (plan docs/plans/2026-11-18-editor-dei-simboli.md,
+/** The symbol editor mounted (plan docs/archive/2026-11-18-editor-dei-simboli.md,
  *  phase 1): it compiles with the trace, saves into the project, and «save as»
  *  makes an independent symbol and moves the object it was opened from. */
 import { render, act, fireEvent, waitFor, screen } from "@testing-library/react";

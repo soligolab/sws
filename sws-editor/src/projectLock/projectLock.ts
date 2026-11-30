@@ -5,7 +5,7 @@ import { useAppStore } from "@/store";
 import { avviso, conferma, scegli } from "@/finestraAvviso/finestraAvviso";
 
 /** The project lock, IDE side (21-11-2026, plan
- *  `docs/plans/2026-11-21-lock-salva-come-sorgenti-sandbox.md`; server side in
+ *  `docs/archive/2026-11-21-lock-salva-come-sorgenti-sandbox.md`; server side in
  *  `project_lock.rs`).
  *
  *  One id per browser tab, kept in `sessionStorage` so a reload of the same

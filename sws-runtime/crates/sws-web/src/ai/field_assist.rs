@@ -1,4 +1,4 @@
-//! The AI on a single IDE field (plan `docs/plans/2026-11-20-ia-sui-campi.md`).
+//! The AI on a single IDE field (plan `docs/archive/2026-11-20-ia-sui-campi.md`).
 //!
 //! A small icon next to a field that is hard to write — a tag's expression, a
 //! display format — opens a pop-up: the person says what they want («convert

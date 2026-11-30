@@ -445,7 +445,7 @@ pub fn trim_border(bytes: &[u8], png: bool) -> Option<(Vec<u8>, u32, u32)> {
 }
 
 /// `POST /api/ai/field` — the AI on one IDE field (plan
-/// `docs/plans/2026-11-20-ia-sui-campi.md`): the model of the `fields` purpose
+/// `docs/archive/2026-11-20-ia-sui-campi.md`): the model of the `fields` purpose
 /// proposes the field's value and its neighbours', or asks one question.
 /// Nothing is saved. IDE only, like the AI on symbols.
 pub async fn ai_field(

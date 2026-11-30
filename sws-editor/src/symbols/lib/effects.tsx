@@ -1,5 +1,5 @@
 // The moving effects of the symbols in the browser (plan
-// docs/plans/2026-11-21-simboli-fase-8-effetti.md): bubbles, smoke, flame. The
+// docs/archive/2026-11-21-simboli-fase-8-effetti.md): bubbles, smoke, flame. The
 // maintainer chose native animations on each engine: here SVG's own (SMIL),
 // continuous; the panel draws frames from `sws-core/src/symbol_fx.rs`. The two
 // share the numbers — where each bubble is, how big, how far it goes — and

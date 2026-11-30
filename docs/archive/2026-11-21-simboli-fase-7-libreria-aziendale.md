@@ -1,5 +1,7 @@
 # Editor dei simboli, fase 7 — la libreria aziendale — piano
 
+> **In archivio dal 30-11-2026.** **FATTO**, il 22-11-2026 (`feat/symbol-library`), uscito nella `2.26.0-rc.23`; collaudo in sospeso. La libreria dei simboli dell'azienda, con la copia nel progetto e l'avviso di versione più nuova. 3 voci aperte in `COLLAUDI_IN_SOSPESO.md`, sezione rc.23 «La libreria aziendale».
+
 > Sessione di plan del 21-11-2026 (sera), gruppo 2, secondo ramo dopo la [fase 3](2026-11-21-simboli-fase-3-foto.md).
 > Piano madre: [editor dei simboli](2026-11-18-editor-dei-simboli.md), che rimandava «a inizio fase 7» le domande sul
 > cloud (chi vede cosa, azienda).

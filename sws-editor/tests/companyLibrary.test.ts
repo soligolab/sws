@@ -1,5 +1,5 @@
 /** The company's symbol library in the IDE (plan
- *  docs/plans/2026-11-21-simboli-fase-7-libreria-aziendale.md): which copies are
+ *  docs/archive/2026-11-21-simboli-fase-7-libreria-aziendale.md): which copies are
  *  out of date, and where a copy goes. */
 import { describe, it, expect } from "vitest";
 import { outdated, placeCopy } from "../src/symbols/library/companyLibrary";

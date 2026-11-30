@@ -1,4 +1,4 @@
-//! The routes of two-factor authentication (plan `docs/plans/2026-11-21-p6-2fa-e-ldap.md`);
+//! The routes of two-factor authentication (plan `docs/archive/2026-11-21-p6-2fa-e-ldap.md`);
 //! the logic is in `sws_identita::two_factor`.
 //!
 //! - **At login** (pre-auth, like `/api/auth/login`): a right password with

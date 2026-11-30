@@ -26,7 +26,7 @@
 ## ▶ Riprendere da qui — 2.28.0-dev.15 nel cloud: la scheda Git per flusso; collaudi della dev.14 e dev.15 da fare (2026-11-30, `ufficio`)
 
 - **`2.28.0-dev.15`** (`545ee85e`, pushata col tag, solo amd64, 9 min 51 s; gateway su `545ee85e-amd64`). Dentro
-  `8dc8192b`: [la scheda Git per flusso](docs/plans/2026-11-30-scheda-git-per-flusso.md). «Correggi il messaggio» e
+  `8dc8192b`: [la scheda Git per flusso](docs/archive/2026-11-30-scheda-git-per-flusso.md). «Correggi il messaggio» e
   «Annulla il commit, tieni le modifiche» finché l'ultimo commit non è pubblicato (`head_published`); Invio nel
   messaggio va a capo, Ctrl+Invio registra; una riga di riassunto al posto dell'uscita di git; impostazioni e Rollback
   chiusi in fondo; `*.prima-*` fuori da git (sì del maintainer).
@@ -58,14 +58,14 @@
   quando la RAM libera è poca. La dev.14 è stata costruita con `--solo amd64`.
 - **Collaudo della dev.13 su CasaDomotica** («Televisore», stile misto): due anomalie, corrette nella **dev.14**
   (`d400a1d5`, pushata col tag, gateway sulla dev.14). Piano
-  [correzioni del collaudo della dev.13](docs/plans/2026-11-30-correzioni-collaudo-dev13.md). L'editor dei simboli
+  [correzioni del collaudo della dev.13](docs/archive/2026-11-30-correzioni-collaudo-dev13.md). L'editor dei simboli
   disegna sempre con `disegna_simbolo`, la foto base va al modello che disegna, le fermate hanno una domanda.
 - **CasaDomotica**: il maintainer ha messo Kimi per la chat e Opus per i simboli, e ha fatto il primo commit git
   dall'IDE. Il messaggio «Update to 2» è corretto con `--amend` in «Update to 2.28.0-dev.13» (`389f49a`, non
   pubblicato). Il commit contiene 9 copie `project.yaml.prima-*`.
 - **Prossimo passo**: il collaudo della dev.14 (sezione in testa a `docs/COLLAUDI_IN_SOSPESO.md`). Poi
   `feat/git-tab`: la scheda Git per flusso di lavoro, con «Correggi il messaggio» e «Annulla il commit, tieni le
-  modifiche» (decisione del maintainer del 30-11; piano da scrivere in `docs/plans/2026-11-30-scheda-git-per-flusso.md`).
+  modifiche» (decisione del maintainer del 30-11; piano da scrivere in `docs/archive/2026-11-30-scheda-git-per-flusso.md`).
 
 ## ▶ Prima — in `main` le anomalie della dev.12 e il valore nei simboli, senza dev (2026-11-29 notte, `ufficio`)
 
@@ -75,7 +75,7 @@ due rami, squashati in `main` uno dopo l'altro. **Niente push, niente build, nie
 - **`fix/collaudo-dev12`** (`297028f5`): la scheda del simbolo non si schiaccia più nella chat lunga (`flexShrink: 0`);
   gli argomenti illeggibili di uno strumento tornano al modello come errore, e il modello riprova, invece di chiudere
   il turno con 84 KB in rosso.
-- **`feat/symbol-value-part`**: [il valore nei simboli](docs/plans/2026-11-29-valore-nei-simboli.md), tutto il
+- **`feat/symbol-value-part`**: [il valore nei simboli](docs/archive/2026-11-29-valore-nei-simboli.md), tutto il
   piano. Parte `value` nel formato, testo comune ai due motori con casi condivisi, web e LVGL, editor dei simboli,
   `values` nella scheda dell'assistente, esempio nei gemelli `demo-items`. Le differenze dal piano sono nel piano,
   «Com'è andata».
@@ -623,7 +623,7 @@ pannelli abbinati dal cloud, registro delle scritture raggruppato.
 ## ▶ Riprendere da qui — la 2.26.0-rc.29 pubblicata, da collaudare (2026-11-23 notte, `ufficio`)
 
 **rc.29** (`02f6de07`, da `release/2.26`, tag **locale**) col piano notturno
-[`docs/plans/2026-11-22-rc29-collaudo-utente-editor-simboli.md`](docs/plans/2026-11-22-rc29-collaudo-utente-editor-simboli.md),
+[`docs/archive/2026-11-22-rc29-collaudo-utente-editor-simboli.md`](docs/archive/2026-11-22-rc29-collaudo-utente-editor-simboli.md),
 tutti i blocchi dentro: **A** le correzioni del collaudo della rc.28 (avvisi raggruppati, foto e disegno che riempiono
 il riquadro + «Riempi il riquadro», foto oltre il riquadro tagliata, simboli dopo il deploy, ruolo minimo per funzione,
 anteprime della libreria aziendale, cambio password dopo il PIN); **B** l'utente corrente (`{{user.name}}`,
@@ -788,9 +788,9 @@ Per fare spazio alla build tolta la cache incrementale di cargo (`sws-runtime/ta
 ## Il lavoro dentro la rc.23 — sedici rami, il gruppo 2 tutto fatto (2026-11-22 notte, `ufficio`)
 
 **Gruppo 2, sessione di plan fatta** (la sera del 21-11): quattro piani in `docs/plans/`, ordine deciso dal maintainer
-**3 → 7 → P6 → 8** — [fase 3, le foto](docs/plans/2026-11-21-simboli-fase-3-foto.md),
-[fase 7, la libreria aziendale](docs/plans/2026-11-21-simboli-fase-7-libreria-aziendale.md),
-[P6, 2FA e LDAP](docs/plans/2026-11-21-p6-2fa-e-ldap.md), [fase 8, gli effetti](docs/plans/2026-11-21-simboli-fase-8-effetti.md).
+**3 → 7 → P6 → 8** — [fase 3, le foto](docs/archive/2026-11-21-simboli-fase-3-foto.md),
+[fase 7, la libreria aziendale](docs/archive/2026-11-21-simboli-fase-7-libreria-aziendale.md),
+[P6, 2FA e LDAP](docs/archive/2026-11-21-p6-2fa-e-ldap.md), [fase 8, gli effetti](docs/archive/2026-11-21-simboli-fase-8-effetti.md).
 9. `feat/symbol-photo` (annidato su `feat/project-lock`) — **le foto nei simboli**: un'operazione `image` nelle
    descrizioni `prj:` (foto di `images/`), sfondo o ritaglio dentro una parte viva, una foto per ogni voce di un
    segnale; web e pannello; «Foto…» nell'editor, «Genera foto» con l'IA, «Importa SVG» che tiene le foto, `.swsym`
@@ -862,7 +862,7 @@ docker.io/osixia/openldap:1.5.0` più un utente e un gruppo, come nel test `a_re
 
 **Niente è in `main`.** Otto rami, uno sull'altro, **non pushati**: i quattro del 20-11 qui sotto, poi i quattro del
 «gruppo 1» (i difetti che possono far perdere lavoro), scelti dal maintainer la sera del 21-11 con una sessione di
-plan breve ([piano](docs/plans/2026-11-21-lock-salva-come-sorgenti-sandbox.md)). Si squashano in ordine dopo il
+plan breve ([piano](docs/archive/2026-11-21-lock-salva-come-sorgenti-sandbox.md)). Si squashano in ordine dopo il
 collaudo. Il gruppo 1, dal basso:
 5. `fix/sandbox-small` — negli script le costanti di primo livello si vedono nei `def`, `f(*a, **k)` va sul
    pannello, il `print` di un giro fallito arriva nel registro, un parametro non può coprire `state`/`tags`/`_…`;
@@ -886,8 +886,8 @@ I quattro del 20-11, dal basso:
 4. `feat/ai-fields` — la scintilla IA accanto all'espressione λ dei tag e al «Formato» degli oggetti, scopo nuovo
    «IA sui campi». Condizioni d'allarme, animazioni e codice Python in un seme.
 
-Piani: [dispositivo per progetto](docs/plans/2026-11-20-dispositivo-ricordato-per-progetto.md) e
-[IA sui campi](docs/plans/2026-11-20-ia-sui-campi.md), decisi col maintainer la sera del 20-11. Definition of done
+Piani: [dispositivo per progetto](docs/archive/2026-11-20-dispositivo-ricordato-per-progetto.md) e
+[IA sui campi](docs/archive/2026-11-20-ia-sui-campi.md), decisi col maintainer la sera del 20-11. Definition of done
 verde su ogni ramo tranne la conferma del maintainer.
 
 **Il collaudo, cosa guardare** (IDE da `start_editor_develop.sh` sul ramo in cima, `feat/ai-fields`; TC620 di casa):
@@ -980,7 +980,7 @@ nell'import) → `00f6c4cb1` l'intervista prima di lavorare (scheda IA e chat) e
   rettangoli all'import. Restano aperte le prove sul pannello e l'intervista della chat.
 - **Prossimo**: la rc.22 (`NOVITA.yaml` it/en, build, tag quando si costruisce). Annotato per dopo: «Salva e chiudi /
   Esci senza salvare / Annulla» alla chiusura dell'editor dei simboli. Poi CasaDomotica con le funzioni nuove.
-- **Piano nuovo, in corso**: [sfondi alla misura della pagina](docs/plans/2026-11-20-sfondi-alla-misura-della-pagina.md)
+- **Piano nuovo, in corso**: [sfondi alla misura della pagina](docs/archive/2026-11-20-sfondi-alla-misura-della-pagina.md)
   — gli sfondi generati sono sempre 1536×1024, e su una pagina verticale se ne vede circa il 40 %. Con l'intervista
   nella chat e il pulsante «Assistente IA» nella barra, sul ramo `feat/backgrounds-page-size`.
 
@@ -991,7 +991,7 @@ nell'import) → `00f6c4cb1` l'intervista prima di lavorare (scheda IA e chat) e
   non si legge. Con qwen3.5:9b le risposte leggibili passano da 0 su 8 a 8 su 8; dalla scheda IA i simboli validi da
   2 su 9 a 5 su 14. I disegni restano poveri: serve un modello più grande. Misure nel piano dell'assistente IA. Gli
   IDE 8462 e 8464 girano su questo ramo. Definition of done verde (cargo test 2088, clippy, fmt, check_static 58/58).
-- **Seme nuovo dal maintainer**: [il dispositivo ricordato per progetto](docs/plans/2026-11-20-dispositivo-ricordato-per-progetto.md)
+- **Seme nuovo dal maintainer**: [il dispositivo ricordato per progetto](docs/archive/2026-11-20-dispositivo-ricordato-per-progetto.md)
   — cambiando progetto nell'IDE locale il collegamento resta sul pannello di prima (rischio di deploy sbagliato).
   Chiesto come seme; per la regola del 09-11 è del tipo che passa davanti, decide il maintainer quando.
 
@@ -1129,7 +1129,7 @@ gateway corretto nel cloud. Il collaudo resta da fare.
 
 ## ▶ Riprendere da qui — il collaudo da zero sul WP630, con l'editor dei simboli dentro (2026-11-19, ufficio → lavoro)
 
-**Il prossimo passo è il piano [collaudo da zero sul WP630](docs/plans/2026-11-19-collaudo-da-zero-wp630.md)**, al
+**Il prossimo passo è il piano [collaudo da zero sul WP630](docs/archive/2026-11-19-collaudo-da-zero-wp630.md)**, al
 lavoro su `theobroma`: l'editor dei simboli dal ramo, poi squash e **rc.22** (la rc.21 è uscita il 18-11 sera, blocco sopra), factory reset del WP630, installazione,
 abbinamento, deploy, IA nel cloud, il pannello come dispositivo. Il maintainer ha scelto il perimetro «tutto il
 sospeso»; l'ordine e le esclusioni (il TC620, «Aggiorna ora», l'hardware che manca) sono nel piano.
@@ -1139,7 +1139,7 @@ sessione 3 del CRA. Sul ramo c'è la stessa correzione (`c9690f53`), più un `ca
 `git merge-tree`, il ramo si unisce al `main` nuovo senza conflitti nel codice (solo CHANGELOG, STATUS e README).
 
 **L'editor dei simboli, fase 1, è sul ramo `feat/symbol-def`** (pushato il 19-11 apposta per arrivare su `theobroma`,
-non mergiato). Piano [l'editor dei simboli](docs/plans/2026-11-18-editor-dei-simboli.md), sessione di plan col
+non mergiato). Piano [l'editor dei simboli](docs/archive/2026-11-18-editor-dei-simboli.md), sessione di plan col
 maintainer il 18-11 (decisioni 1-12: comportamento nel simbolo, varianti della libreria che la sostituiscono, «Salva
 come…», foto ed SVG nelle fasi dopo). Definition of done verde tranne la conferma del maintainer: `cargo test`,
 `pnpm build`, vitest, `check_static.sh` 57/57. Dettaglio nel CHANGELOG del ramo.

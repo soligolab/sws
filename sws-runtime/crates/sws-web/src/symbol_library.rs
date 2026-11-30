@@ -1,5 +1,5 @@
 //! The company's symbol library (plan
-//! `docs/plans/2026-11-21-simboli-fase-7-libreria-aziendale.md`).
+//! `docs/archive/2026-11-21-simboli-fase-7-libreria-aziendale.md`).
 //!
 //! Symbols drawn once and used in every project of a company: a pump in the
 //! company's style, a variant of a SWS library symbol. Decisions of the

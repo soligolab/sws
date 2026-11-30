@@ -1,5 +1,7 @@
 # rc.29 della 2.26: correzioni del collaudo, utente corrente, editor dei simboli rifatto (notte 22→23-11-2026)
 
+> **In archivio dal 30-11-2026.** **FATTO**, nella `2.26.0-rc.29` (23-11-2026); le correzioni del suo collaudo nella rc.30, ricollaudate sul WP630 il 30-11-2026. I cinque blocchi e la fiamma spenta. Il collaudo della rc.29 sul WP630 si è fermato al test 7/12: le voci 7-12 restano in `COLLAUDI_IN_SOSPESO.md`, sezione rc.29.
+
 ## Contesto
 Collaudo della rc.28 sul TC620 (22-11): test 1-9 superati, 12 anomalie in `tmp/test-changes/2026-11-22/anomalie.md`;
 test 10 (LDAP) pronto, server `ldap.soligo.net` creato. Il maintainer va a dormire e vuole **la rc.29 pronta per le
@@ -12,7 +14,7 @@ test 10 (LDAP) pronto, server `ldap.soligo.net` creato. Il maintainer va a dormi
 **Ripiego deciso**: si lavora a blocchi; ogni blocco entra in `release/2.26` (squash) solo quando è verde. Alle ~8:00
 si costruisce la rc.29 con i blocchi finiti; un blocco a metà resta sul suo ramo e va in STATUS.
 
-**Primo passo**: questo piano in `docs/plans/2026-11-22-rc29-collaudo-utente-editor-simboli.md` (riga in
+**Primo passo**: questo piano in `docs/archive/2026-11-22-rc29-collaudo-utente-editor-simboli.md` (riga in
 `docs/plans/README.md`; il piano fase 8 effetti e i semi toccati rimandano qui), commit meta sul primo ramo.
 
 ## Ordine e rami (uno alla volta, ciascuno da `release/2.26`, squash, eliminato, cherry-pick `-x` in `main`)

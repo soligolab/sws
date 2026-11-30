@@ -1,5 +1,5 @@
 //! When each user last signed in on this device (plan
-//! `docs/plans/2026-11-22-rc29-collaudo-utente-editor-simboli.md`, block B).
+//! `docs/archive/2026-11-22-rc29-collaudo-utente-editor-simboli.md`, block B).
 //!
 //! A page can say «Welcome Mario — last login 21-11-2026 18:30»: the login
 //! **before** this one, as banks do. The time is a fact of the device, not of

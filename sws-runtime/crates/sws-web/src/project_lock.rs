@@ -1,5 +1,5 @@
 //! The project lock (21-11-2026, plan
-//! `docs/plans/2026-11-21-lock-salva-come-sorgenti-sandbox.md`).
+//! `docs/archive/2026-11-21-lock-salva-come-sorgenti-sandbox.md`).
 //!
 //! Two IDEs could open the same project and both save: `If-Match` (Q30) kept
 //! one from silently overwriting the other, but nothing told the second one

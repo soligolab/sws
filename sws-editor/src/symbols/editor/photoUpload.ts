@@ -1,6 +1,6 @@
 // The photos that arrive inside something — an imported SVG, a `.swsym` file —
 // go to the project's images before the symbol uses them (plan
-// docs/plans/2026-11-21-simboli-fase-3-foto.md): a symbol only ever names a
+// docs/archive/2026-11-21-simboli-fase-3-foto.md): a symbol only ever names a
 // file in `images/`.
 
 import { api } from "@/api/client";

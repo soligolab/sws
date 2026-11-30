@@ -1,5 +1,5 @@
 // Groups, effects and photo masks of the selected shapes (plan
-// docs/plans/2026-11-22-rc29-collaudo-utente-editor-simboli.md, block C).
+// docs/archive/2026-11-22-rc29-collaudo-utente-editor-simboli.md, block C).
 //
 // The maintainer, at the rc.28 test run: the effects «dovrebbero essere
 // proprietà che posso assegnare ad oggetti o gruppi di oggetti». So they live

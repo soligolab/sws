@@ -4,7 +4,7 @@
 
 > Piano del 19-11-2026 (notte), sessione di plan col maintainer: «implementa il prossimo step dell'editor dei
 > simboli, dovrebbe essere l'assistente IA». È la fase 6 del piano di fondo
-> ([editor dei simboli](../plans/2026-11-18-editor-dei-simboli.md)), anticipata sulla sessione 3 della fase 2 (importa SVG,
+> ([editor dei simboli](2026-11-18-editor-dei-simboli.md)), anticipata sulla sessione 3 della fase 2 (importa SVG,
 > esporta/importa), che viene dopo. Ramo `feat/symbol-ai`, **annidato su `feat/image-library`** (i rami aperti
 > aspettano il collaudo). Codice nuovo in inglese.
 

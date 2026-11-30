@@ -1,4 +1,4 @@
-// The second factor at login (plan docs/plans/2026-11-21-p6-2fa-e-ldap.md).
+// The second factor at login (plan docs/archive/2026-11-21-p6-2fa-e-ldap.md).
 //
 // A right password (or PIN) of an account with 2FA answers with a challenge
 // instead of a session. `api.login` and `api.accediConPin` hand it here, so

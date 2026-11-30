@@ -1,7 +1,7 @@
 // The file of a symbol, `.swsym` (plan
 // docs/archive/2026-11-20-importa-svg-e-file-del-simbolo.md): the description as
 // JSON, to take a symbol from one project to another. With photos (plan
-// docs/plans/2026-11-21-simboli-fase-3-foto.md) it is a zip: `symbol.json`, the
+// docs/archive/2026-11-21-simboli-fase-3-foto.md) it is a zip: `symbol.json`, the
 // same JSON, and `images/<name>` for each photo. The reader tells one from the
 // other by the first bytes, so the JSON files written before stay readable.
 

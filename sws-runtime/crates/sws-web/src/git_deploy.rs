@@ -1399,7 +1399,7 @@ const SUFFISSO_SSH: &str =
 pub const CHIAVE_PROGETTO: &str = "@sws";
 
 /// The three answers to «the project is a repository: what about the copy?»
-/// (21-11-2026, plan `docs/plans/2026-11-21-lock-salva-come-sorgenti-sandbox.md`).
+/// (21-11-2026, plan `docs/archive/2026-11-21-lock-salva-come-sorgenti-sandbox.md`).
 #[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize)]
 #[serde(tag = "mode", rename_all = "snake_case")]
 pub enum CopyRepository {

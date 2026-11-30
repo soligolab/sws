@@ -16,7 +16,7 @@
 //!
 //! Fino al 20-11-2026 sempre 1536×1024; da allora la misura dell'area della
 //! pagina, o una volta e mezza, nei due versi se serve (`ai/background_size.rs`,
-//! piano `docs/plans/2026-11-20-sfondi-alla-misura-della-pagina.md`). Le
+//! piano `docs/archive/2026-11-20-sfondi-alla-misura-della-pagina.md`). Le
 //! funzioni qui ricevono la misura da chiedere al fornitore; il taglio alla
 //! misura finale lo fa chi le chiama. In pagina l'immagine copre l'area con
 //! `cover` sul web e su LVGL (`sws-lvgl-viewer/src/svg_assets.rs`).

@@ -1,12 +1,14 @@
 # Lock del progetto, «Salva come…» col repository, sorgenti spegnibili, sandbox piccola — piano
 
+> **In archivio dal 30-11-2026.** **FATTO**, i quattro rami del 21-22-11-2026, usciti nella `2.26.0-rc.23`; collaudo in sospeso. Sandbox piccola, sorgenti con «attiva», «Salva come…» col repository, lock del progetto. Le parti non prese stanno nei quattro semi d'origine. 6 voci aperte in `COLLAUDI_IN_SOSPESO.md`, sezione rc.23.
+
 > Sessione di plan del 21-11-2026 (sera), sul «gruppo 1» scelto dal maintainer: i difetti che possono far perdere
 > lavoro. Quattro rami annidati sopra `feat/ai-fields`, dal più piccolo al più grosso. Nascono da quattro semi, che
 > restano vivi per le parti non prese qui:
-> [due editor](semi/2026-10-21-due-editor-sullo-stesso-progetto.md),
-> [Salva come e il repository](semi/2026-11-10-salva-come-e-il-repository.md),
-> [sorgenti](semi/2026-11-10-sorgenti-spegnere-assenze-e-inverter.md),
-> [sandbox, secondo giro](semi/2026-11-10-sandbox-degli-script-secondo-giro.md).
+> [due editor](../plans/semi/2026-10-21-due-editor-sullo-stesso-progetto.md),
+> [Salva come e il repository](../plans/semi/2026-11-10-salva-come-e-il-repository.md),
+> [sorgenti](../plans/semi/2026-11-10-sorgenti-spegnere-assenze-e-inverter.md),
+> [sandbox, secondo giro](../plans/semi/2026-11-10-sandbox-degli-script-secondo-giro.md).
 
 ## 1. Sandbox degli script, la parte piccola — `fix/sandbox-small`
 Scelta del maintainer: C1 + C2 + C3 + A3 del seme.

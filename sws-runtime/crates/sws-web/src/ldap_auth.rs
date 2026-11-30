@@ -1,5 +1,5 @@
 //! The panel's users from an LDAP / Active Directory server (plan
-//! `docs/plans/2026-11-21-p6-2fa-e-ldap.md`).
+//! `docs/archive/2026-11-21-p6-2fa-e-ldap.md`).
 //!
 //! Decision of the maintainer (21-11-2026): for the **users of the panel** (the
 //! project's): an operator signs in with the domain account, the role comes
@@ -277,7 +277,7 @@ mod tests {
     }
 
     /// Against a real directory: an OpenLDAP in a container, as
-    /// `docs/plans/2026-11-21-p6-2fa-e-ldap.md` describes it.
+    /// `docs/archive/2026-11-21-p6-2fa-e-ldap.md` describes it.
     /// `SWS_LDAP_TEST_URL=ldap://127.0.0.1:13389 cargo test -p sws-web ldap_auth -- --ignored`
     #[tokio::test]
     #[ignore]

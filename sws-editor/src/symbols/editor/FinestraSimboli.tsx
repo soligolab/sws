@@ -1,5 +1,5 @@
 // The symbol editor in a window of its own (plan
-// docs/plans/2026-11-22-rc29-collaudo-utente-editor-simboli.md, block E).
+// docs/archive/2026-11-22-rc29-collaudo-utente-editor-simboli.md, block E).
 // The page asks the IDE that opened it for the symbol and the project
 // (`ponteSimboli.ts`), then is the editor; closing the editor closes it.
 import { useEffect, useState } from "react";

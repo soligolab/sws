@@ -1,5 +1,5 @@
 // The company's symbol library in the IDE (plan
-// docs/plans/2026-11-21-simboli-fase-7-libreria-aziendale.md).
+// docs/archive/2026-11-21-simboli-fase-7-libreria-aziendale.md).
 //
 // The library is the company's: the gateway serves it in the cloud, the IDE
 // itself locally (`symbol_library.rs`). A symbol taken from it is **copied**

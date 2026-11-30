@@ -34,7 +34,7 @@ pub enum Scopo {
     Simboli,
     Traduzione,
     Sfondi,
-    /// The AI on a single IDE field (plan `docs/plans/2026-11-20-ia-sui-campi.md`).
+    /// The AI on a single IDE field (plan `docs/archive/2026-11-20-ia-sui-campi.md`).
     Fields,
 }
 

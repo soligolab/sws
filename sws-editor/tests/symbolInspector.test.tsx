@@ -1,5 +1,5 @@
 /** The symbol editor's right column follows the selection, and effects are
- *  properties of shapes (plan docs/plans/2026-11-22-rc29-collaudo-utente-editor-simboli.md,
+ *  properties of shapes (plan docs/archive/2026-11-22-rc29-collaudo-utente-editor-simboli.md,
  *  blocks C and D). */
 import { render, act, fireEvent, waitFor, screen } from "@testing-library/react";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";

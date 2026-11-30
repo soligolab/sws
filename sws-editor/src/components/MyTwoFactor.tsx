@@ -1,5 +1,5 @@
 // The account's own two-factor authentication, in a window (menu 👤 →
-// «Two-factor authentication»; plan docs/plans/2026-11-21-p6-2fa-e-ldap.md):
+// «Two-factor authentication»; plan docs/archive/2026-11-21-p6-2fa-e-ldap.md):
 // on with the QR and the first code, the recovery codes shown once; off with
 // the password and a code (not while a company or the platform requires it);
 // ten new codes with a code.

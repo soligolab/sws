@@ -1,5 +1,5 @@
 /** The panel each project remembers (plan
- *  `docs/plans/2026-11-20-dispositivo-ricordato-per-progetto.md`).
+ *  `docs/archive/2026-11-20-dispositivo-ricordato-per-progetto.md`).
  *
  *  Until 20-11-2026 the connection belonged to the IDE, not to the project:
  *  closing a project and opening another kept the panel of the first, and a

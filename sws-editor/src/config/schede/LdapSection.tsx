@@ -1,4 +1,4 @@
-// «Dominio (LDAP)» in the Users tab (plan docs/plans/2026-11-21-p6-2fa-e-ldap.md):
+// «Dominio (LDAP)» in the Users tab (plan docs/archive/2026-11-21-p6-2fa-e-ldap.md):
 // the panel's operators sign in with their domain account, the role from their
 // group. The local users above stay, and win on the same name. The service
 // account's password goes to the project's secrets, like every other.

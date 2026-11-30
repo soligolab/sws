@@ -13334,7 +13334,7 @@ async fn guard_project_lock(State(s): State<AppState>, req: Request, next: Next)
 }
 
 /// `PUT /api/project/last-device` — the panel this project was last connected
-/// to (plan `docs/plans/2026-11-20-dispositivo-ricordato-per-progetto.md`).
+/// to (plan `docs/archive/2026-11-20-dispositivo-ricordato-per-progetto.md`).
 /// Body `{url, username}`, or `null` to forget it. Never a password.
 async fn update_project_last_device(
     State(s): State<AppState>,

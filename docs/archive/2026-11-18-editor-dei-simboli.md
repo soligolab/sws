@@ -1,7 +1,9 @@
 # L'editor dei simboli — piano
 
+> **In archivio dal 30-11-2026.** **FATTO** nelle fasi 1, 2, 3, 6, 7 e 8 (19-22-11-2026, fino alla `2.26.0-rc.23`), poi continuato dal piano dell'assistente dei simboli. Il formato `sym:` non si fa (decisione del 21-11). Il residuo (i pezzi generici e le regole della fase 4, le animazioni della fase 5 non ancora fatte, la sfocatura) è nel seme `semi/2026-11-03-libreria-simboli-piu-ricca.md`, aggiunta del 30-11-2026.
+
 > **Piano, in corso.** Nato il 18-11-2026 dalla sessione di plan sull'«Aggiunta del 18-11-2026» del seme
-> [libreria dei simboli più ricca](semi/2026-11-03-libreria-simboli-piu-ricca.md), con le decisioni del maintainer qui
+> [libreria dei simboli più ricca](../plans/semi/2026-11-03-libreria-simboli-piu-ricca.md), con le decisioni del maintainer qui
 > sotto. Le fasi dopo la prima si riverificano col maintainer prima di aprire il ramo.
 
 ## Contesto
@@ -155,12 +157,12 @@ Ogni fase mette un esempio nei gemelli `demo-items-*`; in CasaDomotica entra sol
 (regola di `CLAUDE.md`, rivista il 25-11-2026). La fase 1 è quella da cui si parte; le altre si riverificano col
 maintainer prima di aprirle.
 
-**Riverifica del 19-11-2026** (piano [fase 2](../archive/2026-11-19-editor-dei-simboli-fase-2.md)): la fase 1 è su `main`
+**Riverifica del 19-11-2026** (piano [fase 2](2026-11-19-editor-dei-simboli-fase-2.md)): la fase 1 è su `main`
 (`8b7bb6a30`) ma sulle descrizioni `prj:`, non sul formato `sym:`, e così si continua finché non servono le foto. La
 fase 2 diventa tre sessioni: bocche dei tubi e strumenti (con la vista esplosa e l'anteprima degli ingressi), poi le
 animazioni agganciate ai tag (che anticipano le fasi 4 e 5), poi l'import SVG e il file del simbolo.
 
-**Fase 6 anticipata (19/20-11-2026)**, piano [assistente IA dei simboli](../archive/2026-11-19-assistente-ia-simboli.md): la
+**Fase 6 anticipata (19/20-11-2026)**, piano [assistente IA dei simboli](2026-11-19-assistente-ia-simboli.md): la
 scheda «IA» (disegna nuovo, modifica quello aperto, da una foto) sulle descrizioni `prj:`, prima della sessione 3 della
 fase 2. «Genera foto» resta alla fase 3, che le foto ancora non le ha.
 

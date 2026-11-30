@@ -1,4 +1,4 @@
-/** The Git tab by workflow (plan docs/plans/2026-11-30-scheda-git-per-flusso.md).
+/** The Git tab by workflow (plan docs/archive/2026-11-30-scheda-git-per-flusso.md).
  *  Collaudo of the dev.13: an Enter pressed too soon recorded «Update to 2»,
  *  and the tab had no way to correct an unpublished commit. */
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";

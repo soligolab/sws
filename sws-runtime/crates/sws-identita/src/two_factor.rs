@@ -1,4 +1,4 @@
-//! Two-factor authentication of the accounts (plan `docs/plans/2026-11-21-p6-2fa-e-ldap.md`).
+//! Two-factor authentication of the accounts (plan `docs/archive/2026-11-21-p6-2fa-e-ldap.md`).
 //!
 //! Decisions of the maintainer (21-11-2026): for the **accounts of the IDE and
 //! the cloud** (this database), not for the users of a project; **optional,

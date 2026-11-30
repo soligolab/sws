@@ -1218,7 +1218,7 @@ pub async fn remote_certificati_dimentica(
 
 /// Closing or switching project closes the connection to the panel, outside
 /// the cloud: no project inherits the panel of the one before (plan
-/// `docs/plans/2026-11-20-dispositivo-ricordato-per-progetto.md`). In the cloud
+/// `docs/archive/2026-11-20-dispositivo-ricordato-per-progetto.md`). In the cloud
 /// the container *is* the project, and its panel stays (`dispositivo.yaml`).
 pub(crate) async fn drop_on_project_change(s: &AppState) {
     if s.supervisor.e_nel_cloud() {

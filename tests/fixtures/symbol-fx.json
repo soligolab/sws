@@ -1,5 +1,5 @@
 {
-  "_doc": "The moving effects of the symbols, shared by the panel (sws-core/src/symbol_fx.rs) and the browser (sws-editor/src/symbols/lib/effects.tsx): plan docs/plans/2026-11-21-simboli-fase-8-effetti.md. Bubble: [cx, cy0, r, travel]. Puff: [cx0, cx1, cy0, cy1, r0, r1]. Flame: scale [t, sx, sy] between FLAME_POSES; path of half-width a and height hh.",
+  "_doc": "The moving effects of the symbols, shared by the panel (sws-core/src/symbol_fx.rs) and the browser (sws-editor/src/symbols/lib/effects.tsx): plan docs/archive/2026-11-21-simboli-fase-8-effetti.md. Bubble: [cx, cy0, r, travel]. Puff: [cx0, cx1, cy0, cy1, r0, r1]. Flame: scale [t, sx, sy] between FLAME_POSES; path of half-width a and height hh.",
   "bubbles": [
     {
       "i": 0,

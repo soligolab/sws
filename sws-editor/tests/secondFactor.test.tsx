@@ -1,4 +1,4 @@
-/** The second factor at login (plan docs/plans/2026-11-21-p6-2fa-e-ldap.md):
+/** The second factor at login (plan docs/archive/2026-11-21-p6-2fa-e-ldap.md):
  *  the window asks the code, and setting 2FA up shows the recovery codes
  *  before the session. */
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";

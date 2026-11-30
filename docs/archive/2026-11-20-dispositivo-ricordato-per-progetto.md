@@ -1,5 +1,7 @@
 # Il dispositivo ricordato per progetto — un difetto, con il rischio del deploy sbagliato
 
+> **In archivio dal 30-11-2026.** **FATTO**, il 21-11-2026 (`feat/device-per-project`), uscito nella `2.26.0-rc.23`; collaudo in sospeso. `last_device` in `project.yaml`, il collegamento chiuso a ogni cambio di progetto, la domanda «Ricollegarsi?». 1 voce aperta in `COLLAUDI_IN_SOSPESO.md`, sezione rc.23 «Il progetto e il suo pannello».
+
 > Seme del 20-11-2026, dal maintainer: «Quando cambio progetto chiudendo e riaprendo uno nuovo la connessione rimane
 > sul dispositivo precedente col rischio concreto di caricare il progetto sul dispositivo sbagliato. Ogni progetto deve
 > ricordare a che dispositivo era connesso l'ultima volta che è stato chiuso e, all'apertura, chiedere se ci si vuole

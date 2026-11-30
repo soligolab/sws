@@ -1,5 +1,7 @@
 # Le correzioni del collaudo della dev.13: l'assistente dei simboli che non sa disegnare
 
+> **In archivio dal 30-11-2026.** **FATTO**, in `main` il 30-11-2026 (`56f6841a`), uscito nella `2.28.0-dev.14`; collaudo in sospeso. L'editor dei simboli disegna sempre con `disegna_simbolo`, la foto base al modello che disegna, le fermate con una domanda. Le 4 voci sono in `COLLAUDI_IN_SOSPESO.md`, sezione dev.14.
+
 > Stato: **in corso** (30-11-2026, ramo `fix/collaudo-dev13`). Uscita prevista: 2.28.0-dev.14.
 
 ## Il difetto

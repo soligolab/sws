@@ -1,7 +1,7 @@
 # L'IA sui campi — i campi rimasti fuori dal primo giro
 
 > Seme del 20-11-2026, nato aprendo il ramo `feat/ai-fields` (piano
-> [l'IA sui campi](../2026-11-20-ia-sui-campi.md)). Il maintainer aveva scelto «i campi difficili»: espressione λ dei
+> [l'IA sui campi](../../archive/2026-11-20-ia-sui-campi.md)). Il maintainer aveva scelto «i campi difficili»: espressione λ dei
 > tag, condizioni d'allarme, formati, regole delle animazioni. Il primo giro ne copre due; gli altri chiedono una cosa
 > diversa da un campo di testo, ed è meglio deciderla che improvvisarla.
 >

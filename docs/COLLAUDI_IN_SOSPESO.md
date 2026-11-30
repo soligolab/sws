@@ -87,7 +87,7 @@ A9, A10, A11 (riga dell'archivio). Restano queste, ognuna con la situazione che 
 ## Collaudo 2.28.0-dev.15 (da fare, IDE nel cloud) — la scheda Git per flusso di lavoro
 
 Gateway di sws.soligo.net sulla dev.15 (`545ee85e`) dal 30-11-2026. Piano:
-[la scheda Git per flusso](plans/2026-11-30-scheda-git-per-flusso.md). Le voci 1–5 su un progetto di prova con un
+[la scheda Git per flusso](archive/2026-11-30-scheda-git-per-flusso.md). Le voci 1–5 su un progetto di prova con un
 repository (anche senza remoto); la voce 6 su CasaDomotica.
 
 1. [ ] La scheda in ordine: lo stato in una riga, «Registra una versione», «L'ultimo commit», Pubblica e Scarica,
@@ -104,7 +104,7 @@ repository (anche senza remoto); la voce 6 su CasaDomotica.
 ## Collaudo 2.28.0-dev.14 (da fare, IDE nel cloud) — l'assistente dei simboli che disegna
 
 Gateway di sws.soligo.net sulla dev.14 (`d400a1d5`) dal 30-11-2026. Piano:
-[le correzioni del collaudo della dev.13](plans/2026-11-30-correzioni-collaudo-dev13.md). Si prova rifacendo la
+[le correzioni del collaudo della dev.13](archive/2026-11-30-correzioni-collaudo-dev13.md). Si prova rifacendo la
 «Televisore» di CasaDomotica col prompt della TV, e con le voci della dev.13 qui sotto.
 
 1. [ ] Con **un modello solo** per la chat e i simboli, l'editor dei simboli disegna la bozza con `disegna_simbolo`
@@ -117,7 +117,7 @@ Gateway di sws.soligo.net sulla dev.14 (`d400a1d5`) dal 30-11-2026. Piano:
 ## Collaudo 2.28.0-dev.13 (in corso, IDE nel cloud) — il valore nei simboli e le anomalie della dev.12
 
 Lavoro del 29-11-2026 notte, nella dev.13 (`7cdf2e5a`). Piano:
-[il valore nei simboli](plans/2026-11-29-valore-nei-simboli.md).
+[il valore nei simboli](archive/2026-11-29-valore-nei-simboli.md).
 
 Esito parziale del 30-11-2026, su CasaDomotica, simbolo nuovo «Televisore» in stile misto, modello
 `claude-opus-5-5` per la chat e per i simboli: la scheda, le due foto base e la variante «accesa» sono arrivate.
@@ -166,7 +166,7 @@ Esito parziale del 29-11-2026 sera, su CasaDomotica (TC620_Verticale), simbolo �
   ragionamento dentro; JSON rotto alla colonna 68025, tutto il testo in rosso e turno chiuso. Corretta nello stesso
   ramo: l'errore torna al modello, che riprova. Il dato a 0 era vero: la TV era spenta (Home Assistant diceva 0 W).
 - La richiesta che ne è nata: il valore di un tag scritto dentro il simbolo →
-  [il piano del valore nei simboli](plans/2026-11-29-valore-nei-simboli.md).
+  [il piano del valore nei simboli](archive/2026-11-29-valore-nei-simboli.md).
 
 ## Collaudo 2.28.0-dev.11 (TC620 di casa, 29-11-2026) — le correzioni del collaudo della dev.10
 
@@ -660,7 +660,7 @@ Squash in `main` prima del collaudo (regola «rc prima del collaudo»), tag `2.2
 
 ## Gli sfondi alla misura della pagina e il pulsante «Assistente IA» (20-11-2026)
 
-Dal piano [sfondi alla misura della pagina](plans/2026-11-20-sfondi-alla-misura-della-pagina.md), ramo
+Dal piano [sfondi alla misura della pagina](archive/2026-11-20-sfondi-alla-misura-della-pagina.md), ramo
 `feat/backgrounds-page-size`. Gli sfondi costano: le prove con il fornitore vero le fa il maintainer, sull'IDE 8462 e
 sul progetto TY570 verticale.
 

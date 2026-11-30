@@ -15,7 +15,7 @@ Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
 ### Cambiato — la scheda Git per flusso di lavoro (30-11-2026, ramo `feat/git-tab`)
 
-Il piano `docs/plans/2026-11-30-scheda-git-per-flusso.md`. Su CasaDomotica un Invio premuto a metà ha registrato il
+Il piano `docs/archive/2026-11-30-scheda-git-per-flusso.md`. Su CasaDomotica un Invio premuto a metà ha registrato il
 commit «Update to 2», e la scheda non aveva un modo per correggerlo.
 
 - **Runtime** (`git_deploy.rs`): `GitStatus.head_published` (un ramo remoto contiene HEAD); `amend_message` e
@@ -34,7 +34,7 @@ commit «Update to 2», e la scheda non aveva un modo per correggerlo.
 
 ### Corretto — collaudo della dev.13 (30-11-2026, ramo `fix/collaudo-dev13`)
 
-Il piano `docs/plans/2026-11-30-correzioni-collaudo-dev13.md`. Su CasaDomotica la «Televisore» in stile misto: la
+Il piano `docs/archive/2026-11-30-correzioni-collaudo-dev13.md`. Su CasaDomotica la «Televisore» in stile misto: la
 bozza rifiutata due volte, «qui non ho né disegna_simbolo né lo schema dei simboli».
 
 - **Nell'editor dei simboli si disegna sempre con `disegna_simbolo`** (`Contesto::for_scope`). Prima la chat lo
@@ -50,7 +50,7 @@ bozza rifiutata due volte, «qui non ho né disegna_simbolo né lo schema dei si
 
 ### Aggiunto — il valore nei simboli (29-11-2026, ramo `feat/symbol-value-part`)
 
-Il piano `docs/plans/2026-11-29-valore-nei-simboli.md`, nato dal simbolo «Televisione» di CasaDomotica nel collaudo
+Il piano `docs/archive/2026-11-29-valore-nei-simboli.md`, nato dal simbolo «Televisione» di CasaDomotica nel collaudo
 della dev.12: il consumo in W scritto sullo schermo della TV.
 
 - **Una parte nuova, `value`** (`sws-core`: `TIPI_PARTE`, `ParteLib::Value`, `TextAlign`, `ShowWhen`): scrive il
@@ -843,14 +843,14 @@ riportano qui con `cherry-pick`; la data arriva con la release.
   (`<animate>`), in continuo, solo con gli effetti accesi («Anteprima effetti» nell'editor). Il pannello disegna 16
   fotogrammi del periodo (`PezzoStrato::Effetto`, nel budget delle animazioni) e li alterna come la girante; spenta,
   la tela è nascosta. Lo strato di un effetto porta un riquadro invisibile (`data-fx`), così esiste anche senza forme.
-- **Effetti nei simboli, il bagliore** (ramo `feat/symbol-fx-glow`, piano `docs/plans/2026-11-21-simboli-fase-8-effetti.md`).
+- **Effetti nei simboli, il bagliore** (ramo `feat/symbol-fx-glow`, piano `docs/archive/2026-11-21-simboli-fase-8-effetti.md`).
   Parte nuova `glow` (`ParteLib::Glow { color?, radius }`, ingresso acceso/spento come la pulsazione): mentre
   l'ingresso è vero le forme della parte hanno un alone sfocato, del colore dato o del loro. Scelte del maintainer:
   animazioni native per motore, e il bagliore attorno alle forme della parte. Browser: un filtro SVG
   (`feGaussianBlur`, `feFlood`, `feMerge`) sullo strato. Pannello: l'alone pre-disegnato da resvg con lo stesso filtro
   (`svg_alone`), in un canvas sotto lo strato, mostrato e nascosto; conta nel budget delle animazioni della pagina.
   Editor: famiglia «Effetti» in «Anima…», raggio e colore dell'alone.
-- **Gli utenti del pannello da LDAP / Active Directory** (ramo `feat/ldap`, piano `docs/plans/2026-11-21-p6-2fa-e-ldap.md`).
+- **Gli utenti del pannello da LDAP / Active Directory** (ramo `feat/ldap`, piano `docs/archive/2026-11-21-p6-2fa-e-ldap.md`).
   `project.yaml` ha una sezione `ldap` (`LdapConfig`: server `ldaps://` o `ldap://` con STARTTLS, account di servizio,
   base e filtro degli utenti, gruppi → ruolo e zone); la password dell'account di servizio sta in `secrets.yaml`
   (`CAMPI_COPERTI` sale a dieci). Al login del pannello, dopo gli utenti del progetto e l'Admin del dispositivo e solo
@@ -863,7 +863,7 @@ riportano qui con `cherry-pick`; la data arriva con la release.
   pannelli). IDE: «Dominio (LDAP)» nella scheda Utenti, con «Prova connessione» (`POST /api/auth/ldap/test`, anche con
   un utente per vedere il ruolo che avrebbe). Provato contro un OpenLDAP vero in `podman` (test `a_real_directory`,
   ignorato senza `SWS_LDAP_TEST_URL`).
-- **L'autenticazione a due fattori degli account** (ramo `feat/2fa`, piano `docs/plans/2026-11-21-p6-2fa-e-ldap.md`,
+- **L'autenticazione a due fattori degli account** (ramo `feat/2fa`, piano `docs/archive/2026-11-21-p6-2fa-e-ldap.md`,
   la P6 del piano prima fascia). `sws_identita::two_factor`: TOTP RFC 6238 (HMAC-SHA1 di `ring`, passi di 30 s, 6
   cifre, ±1 passo, base32 scritto a mano: nessun crate nuovo; un codice già usato si rifiuta), segreto cifrato con la
   chiave delle chiavi IA, dieci codici di recupero come impronta, schema 9 (`recovery_codes`, `platform_settings`,
@@ -879,7 +879,7 @@ riportano qui con `cherry-pick`; la data arriva con la release.
   finestra del codice (`auth/secondFactor.tsx`) la apre `api.login`/`api.accediConPin`, quindi vale per ogni strada
   d'accesso; menu 👤 → «Autenticazione a due fattori»; gli interruttori nella console (azienda, installazione).
 - **La libreria aziendale dei simboli** (ramo `feat/symbol-library`, piano
-  `docs/plans/2026-11-21-simboli-fase-7-libreria-aziendale.md`, fase 7 dell'editor dei simboli). La libreria è
+  `docs/archive/2026-11-21-simboli-fase-7-libreria-aziendale.md`, fase 7 dell'editor dei simboli). La libreria è
   dell'azienda (personale per chi è solo, l'implicita nell'IDE locale) e sta accanto ai suoi progetti:
   `<radice>/<cartella azienda>/.ambiente/symbols/<slug>/` con `symbol.json` (la busta del `.swsym`) e le foto.
   `symbol_library.rs`: `GET /api/library/:company/symbols`, `GET|PUT|DELETE …/:slug`, `GET …/:slug/images/:name`,
@@ -891,7 +891,7 @@ riportano qui con `cherry-pick`; la data arriva con la release.
   nell'editor dei simboli, e la barra «In libreria ci sono versioni più nuove di N simboli» con «Aggiorna» all'apertura
   del progetto. La copia porta `library: {slug, version}` (campo nuovo di `Descrizione`), le foto entrano in `images/`
   con nomi propri (`lib-…`), e l'aggiornamento tiene lo slug, quindi oggetti e tag restano collegati.
-- **Le foto nei simboli del progetto** (ramo `feat/symbol-photo`, piano `docs/plans/2026-11-21-simboli-fase-3-foto.md`,
+- **Le foto nei simboli del progetto** (ramo `feat/symbol-photo`, piano `docs/archive/2026-11-21-simboli-fase-3-foto.md`,
   fase 3 dell'editor dei simboli). Le descrizioni `prj:` hanno un'operazione nuova, `image {src, geo, opacity?}`: un
   file di `images/` del progetto (nome controllato come all'upload, png/jpg/webp, al più 8 per simbolo), nello strato
   aperto — sotto il disegno è uno sfondo, dentro una parte viva gira, si sposta, lampeggia con lei. Il compilatore la
@@ -910,7 +910,7 @@ riportano qui con `cherry-pick`; la data arriva con la release.
   di una foto che non c'è. Il deploy si ferma, senza mandare niente, verso un pannello che non dichiara
   `symbol_photos` in `/api/system`: non riuscirebbe nemmeno a leggere `project.yaml`. Da ora un'operazione
   sconosciuta (`Op::Unknown`) non rende illeggibile il progetto.
-- **Il lock del progetto** (ramo `feat/project-lock`, piano `docs/plans/2026-11-21-lock-salva-come-sorgenti-sandbox.md`,
+- **Il lock del progetto** (ramo `feat/project-lock`, piano `docs/archive/2026-11-21-lock-salva-come-sorgenti-sandbox.md`,
   richiesta del maintainer del 21-11-2026: «proteggere l'apertura una seconda volta»). Il runtime che serve il
   progetto tiene, per progetto, quale scheda dell'IDE può scrivere (`project_lock.rs`, in memoria): la scheda lo
   prende all'apertura (`POST /api/project/lock`, Admin come ogni scrittura di progetto), lo tiene vivo con un battito
@@ -926,7 +926,7 @@ riportano qui con `cherry-pick`; la data arriva con la release.
   senza ✕ (`onChiudi` facoltativo in `BarraAvviso`). Le proposte dell'assistente passano dai salvataggi del
   browser, quindi dal lock anche loro.
 - **«Salva come…» e il repository git** (ramo `feat/save-as-git`, piano
-  `docs/plans/2026-11-21-lock-salva-come-sorgenti-sandbox.md`). La copia si portava dietro `.git` intero: `origin`, il
+  `docs/archive/2026-11-21-lock-salva-come-sorgenti-sandbox.md`). La copia si portava dietro `.git` intero: `origin`, il
   ramo e la chiave del progetto, e un Push dalla copia pubblicava sul repository dell'originale. Ora, se il progetto
   è un repository, l'IDE chiede (`components/copyRepository.ts`): **un ramo nuovo** dello stesso repository (nome
   proposto da quello della copia; la chiave del progetto ripuntata sulla copia; il primo Push imposta l'upstream,
@@ -936,7 +936,7 @@ riportano qui con `cherry-pick`; la data arriva con la release.
   «repository nuovo» — anche per il ⧉ dell'elenco dei progetti, che non chiede. «Porta qui le modifiche di un altro
   ramo» resta nel seme.
 - **Le sorgenti si spengono senza cancellarle, e Modbus tollera le risposte perse** (ramo `feat/source-enabled`,
-  piano `docs/plans/2026-11-21-lock-salva-come-sorgenti-sandbox.md`). Campo `enabled` su tutte e nove le sorgenti
+  piano `docs/archive/2026-11-21-lock-salva-come-sorgenti-sandbox.md`). Campo `enabled` su tutte e nove le sorgenti
   (default vero, scritto solo quando è falso): `SourceSupervisor::reload` non avvia quelle spente, ferma quelle che lo
   diventano, marca `Bad` i loro tag e scrive `<id>.disponibile` falso (`disponibilita_da_scrivere` con l'elenco delle
   spente). Nell'IDE l'interruttore «Attiva» sta nella testata comune alle schede (`TestataSorgente`), e a scheda
@@ -951,7 +951,7 @@ riportano qui con `cherry-pick`; la data arriva con la release.
   sembrava fuori dal disegno e la parte spariva. Con delle immagini il riquadro ora si calcola qui, dalla misura vera.
   E `ritaglio_di` sottraeva prima di controllare un riquadro vuoto (`then_some`): in debug andava in overflow.
 - **La sandbox degli script, la parte piccola** (ramo `fix/sandbox-small`, piano
-  `docs/plans/2026-11-21-lock-salva-come-sorgenti-sandbox.md`, punti C1, C2, C3 e A3 del seme della sandbox).
+  `docs/archive/2026-11-21-lock-salva-come-sorgenti-sandbox.md`, punti C1, C2, C3 e A3 del seme della sandbox).
   Lo script gira con un dizionario solo (`exec(codice, globali)`), quindi un `def` vede le costanti di primo livello e
   una funzione dello script può chiamarne un'altra; il dizionario si rifà a ogni giro, niente sopravvive. `_apply_`
   fornito: `f(*lista)` e `f(**diz)` davano `NameError` solo sul pannello. Il `print` di un giro finito in errore o in
@@ -960,7 +960,7 @@ riportano qui con `cherry-pick`; la data arriva con la release.
   (`param_name_shadows`). Testi aggiornati in `schema_python` e `docs/HOWTO.md` §15.
 
 ### Aggiunto
-- **L'IA sui campi** (piano `docs/plans/2026-11-20-ia-sui-campi.md`, ramo `feat/ai-fields`). Accanto all'espressione
+- **L'IA sui campi** (piano `docs/archive/2026-11-20-ia-sui-campi.md`, ramo `feat/ai-fields`). Accanto all'espressione
   λ di un tag e al «Formato» di un oggetto c'è una piccola scintilla: si scrive cosa si vuole («la RAM in MB con due
   decimali») e il modello propone il valore del campo e, se serve, dei vicini (unità e decimali del tag), mostrati
   come prima → dopo e applicati tutti o nessuno. Se la richiesta è ambigua (kB o KiB?) fa prima una domanda con le
@@ -971,7 +971,7 @@ riportano qui con `cherry-pick`; la data arriva con la release.
   vanno nel modulo e si salva come sempre. Condizioni d'allarme, regole delle animazioni e codice Python restano per
   dopo (seme `docs/plans/semi/2026-11-20-ia-sui-campi-altri-campi.md`).
 - **Gli sfondi generati hanno la misura della pagina, con l'intervista e la gemella per il progetto girato** (ramo
-  `feat/backgrounds-page-size`, piano `docs/plans/2026-11-20-sfondi-alla-misura-della-pagina.md`). Erano sempre
+  `feat/backgrounds-page-size`, piano `docs/archive/2026-11-20-sfondi-alla-misura-della-pagina.md`). Erano sempre
   1536×1024, e su una pagina verticale (TY570, 600×1024) se ne vedeva il 40 %. Ora il server calcola la misura
   dall'area fra testata e piede della cornice (`ai/background_size.rs`): esatta, o una volta e mezza. Al fornitore
   chiede le stesse proporzioni in multipli di 16, almeno un megapixel ed entro i suoi limiti (FLUX 4 MP e 2048 di
@@ -1002,7 +1002,7 @@ riportano qui con `cherry-pick`; la data arriva con la release.
 
 ### Cambiato
 - **Ogni progetto ricorda il suo pannello, e cambiare progetto chiude il collegamento** (piano
-  `docs/plans/2026-11-20-dispositivo-ricordato-per-progetto.md`, ramo `feat/device-per-project`). Nell'IDE locale il
+  `docs/archive/2026-11-20-dispositivo-ricordato-per-progetto.md`, ramo `feat/device-per-project`). Nell'IDE locale il
   collegamento era dell'istanza: chiudendo un progetto e aprendone un altro restava sul pannello di prima, e un deploy
   mandava il progetto nuovo al pannello sbagliato. Ora `open_project` e `close_project` lo chiudono
   (`remote::drop_on_project_change`, non nel cloud, dove il container è il progetto). Il progetto ricorda l'ultimo
@@ -1179,7 +1179,7 @@ riportano qui con `cherry-pick`; la data arriva con la release.
   Uno verso una pagina che non c'è o una pagina-finestra non si disegna. Logica in `voci_navigatore` / `vociNavigatore`
   con i casi nuovi in `tests/fixtures/navigatore-pagine.json`; web, LVGL e il pannello proprietà («+ Pulsante»); conta
   per le pagine orfane.
-- **L'editor dei simboli, fase 1** (piano `docs/plans/2026-11-18-editor-dei-simboli.md`, ramo `feat/symbol-def`).
+- **L'editor dei simboli, fase 1** (piano `docs/archive/2026-11-18-editor-dei-simboli.md`, ramo `feat/symbol-def`).
   - Un editor a tutto schermo per i simboli del progetto: si apre da «Modifica simbolo» nel pannello proprietà di un
     simbolo, dalla matita sui simboli del progetto in Strumenti ▸ Simboli e da «+ Nuovo simbolo» nella stessa famiglia.
     Disegno al centro con lo stesso `SimboloLibSvg` del canvas (WYSIWYG), strati e forme a sinistra, schede «Pezzo» e

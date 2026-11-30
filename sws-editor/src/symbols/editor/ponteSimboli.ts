@@ -1,5 +1,5 @@
 // The bridge between the IDE and the symbol editor in a window of its own
-// (plan docs/plans/2026-11-22-rc29-collaudo-utente-editor-simboli.md, block E;
+// (plan docs/archive/2026-11-22-rc29-collaudo-utente-editor-simboli.md, block E;
 // the maintainer: «deve diventare un pop-up perché è utile poter lavorare al
 // progetto ed avere l'editor dei simboli aperto»).
 //
