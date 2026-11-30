@@ -60,10 +60,31 @@ A9, A10, A11 (riga dell'archivio). Restano queste, ognuna con la situazione che 
 8. [ ] **I test 7-12 del collaudo della rc.29 sul WP630**: deploy con un simbolo aggiornato senza ricaricare, benvenuto
        `{{user.name}}`, PIN e cambio password, ruolo minimo di una funzione, LDAP, libreria aziendale.
 
-## Collaudo della prossima dev (da fare) — il valore nei simboli e le anomalie della dev.12
+## Collaudo 2.28.0-dev.14 (da fare, IDE nel cloud) — l'assistente dei simboli che disegna
 
-Lavoro del 29-11-2026 notte, in `main` dopo la dev.12, non ancora in un'immagine. Piano:
+Gateway di sws.soligo.net sulla dev.14 (`d400a1d5`) dal 30-11-2026. Piano:
+[le correzioni del collaudo della dev.13](plans/2026-11-30-correzioni-collaudo-dev13.md). Si prova rifacendo la
+«Televisore» di CasaDomotica col prompt della TV, e con le voci della dev.13 qui sotto.
+
+1. [ ] Con **un modello solo** per la chat e i simboli, l'editor dei simboli disegna la bozza con `disegna_simbolo`
+       (la riga dello strumento lo dice), senza errori «operazione che questa versione non conosce».
+2. [ ] Stile misto: lo schermo e la spia della bozza cadono sopra lo schermo e la spia della foto base.
+3. [ ] Dopo la variante «accesa» la chat chiude il turno con una domanda e i pulsanti per andare avanti, non solo con
+       «Done: your turn.».
+4. [ ] Con due modelli diversi (la configurazione di CasaDomotica del 30-11) tutto come prima.
+
+## Collaudo 2.28.0-dev.13 (in corso, IDE nel cloud) — il valore nei simboli e le anomalie della dev.12
+
+Lavoro del 29-11-2026 notte, nella dev.13 (`7cdf2e5a`). Piano:
 [il valore nei simboli](plans/2026-11-29-valore-nei-simboli.md).
+
+Esito parziale del 30-11-2026, su CasaDomotica, simbolo nuovo «Televisore» in stile misto, modello
+`claude-opus-5-5` per la chat e per i simboli: la scheda, le due foto base e la variante «accesa» sono arrivate.
+- **Anomalia A**: dopo la variante la chat si ferma con «Done: your turn.»; non si capisce che aspetta una risposta.
+- **Anomalia B**: la bozza rifiutata due volte («operazione 2: an operation this version of SWS doesn't know», «manca
+  lo strato body»). Senza un modello dei simboli separato la chat aveva `bozza_simbolo` ma non `schema_simbolo`.
+- Tutte e due corrette nella dev.14 (sezione qui sopra). Il maintainer ha poi messo Kimi per la chat e Opus per i
+  simboli in CasaDomotica. Le voci 1–6 restano da provare sulla dev.14.
 
 1. [ ] Anomalia A della dev.12: in una chat dei simboli lunga la scheda resta intera e «Conferma» si vede.
 2. [ ] Anomalia B della dev.12: una richiesta rotta del modello non chiude il turno; la chat dice «argomenti

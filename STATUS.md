@@ -23,7 +23,23 @@
   restano anche gli esiti delle voci 2–6 della dev.12.
 - **CasaDomotica**: da proporre la parte `value` nel simbolo «Televisione» (voce 6), solo col sì e con la copia.
 
-## ▶ Riprendere da qui — in `main` le anomalie della dev.12 e il valore nei simboli, senza dev (2026-11-29 notte, `ufficio`)
+## ▶ Riprendere da qui — 2.28.0-dev.14 nel cloud; prossimo la scheda Git (2026-11-30, `ufficio`)
+
+- **Il PC si è bloccato** alle 04:09 durante la build della dev.13: RAM esaurita, con le due gambe che compilano
+  `sws_web` insieme (circa 5 GB ciascuna). Ripartita dopo il riavvio, riuscita. Da decidere: le gambe in sequenza
+  quando la RAM libera è poca. La dev.14 è stata costruita con `--solo amd64`.
+- **Collaudo della dev.13 su CasaDomotica** («Televisore», stile misto): due anomalie, corrette nella **dev.14**
+  (`d400a1d5`, pushata col tag, gateway sulla dev.14). Piano
+  [correzioni del collaudo della dev.13](docs/plans/2026-11-30-correzioni-collaudo-dev13.md). L'editor dei simboli
+  disegna sempre con `disegna_simbolo`, la foto base va al modello che disegna, le fermate hanno una domanda.
+- **CasaDomotica**: il maintainer ha messo Kimi per la chat e Opus per i simboli, e ha fatto il primo commit git
+  dall'IDE. Il messaggio «Update to 2» è corretto con `--amend` in «Update to 2.28.0-dev.13» (`389f49a`, non
+  pubblicato). Il commit contiene 9 copie `project.yaml.prima-*`.
+- **Prossimo passo**: il collaudo della dev.14 (sezione in testa a `docs/COLLAUDI_IN_SOSPESO.md`). Poi
+  `feat/git-tab`: la scheda Git per flusso di lavoro, con «Correggi il messaggio» e «Annulla il commit, tieni le
+  modifiche» (decisione del maintainer del 30-11; piano da scrivere in `docs/plans/2026-11-30-scheda-git-per-flusso.md`).
+
+## ▶ Prima — in `main` le anomalie della dev.12 e il valore nei simboli, senza dev (2026-11-29 notte, `ufficio`)
 
 Il maintainer, prima di dormire: «sistema il problema trovato e implementa il plan del valore nei simboli». Fatto in
 due rami, squashati in `main` uno dopo l'altro. **Niente push, niente build, niente gateway**: sono da chiedere.
