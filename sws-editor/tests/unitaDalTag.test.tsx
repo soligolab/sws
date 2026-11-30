@@ -33,6 +33,13 @@ describe("in Tag una variabile strutturata", () => {
     expect(screen.getByTestId("foglia-inverter.battery_soc").textContent).toContain("0..100");
   });
 
+  it("the id filter finds a leaf path and opens the variable on it", () => {
+    render(<TagsTab scheda="tags" />);
+    fireEvent.change(screen.getAllByPlaceholderText(i18n.t("cfg.filterPh"))[0], { target: { value: "inverter.battery" } });
+    expect(screen.getByTestId("foglia-inverter.battery_soc")).toBeTruthy();
+    expect(screen.queryByTestId("foglia-inverter.grid_power")).toBeNull();
+  });
+
   it("il dettaglio porta al tipo invece di offrire campi che non fanno niente", () => {
     render(<TagsTab scheda="tags" />);
     fireEvent.click(screen.getByTitle(i18n.t("cfg.tagMeta")));

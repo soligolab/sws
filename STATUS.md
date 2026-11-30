@@ -21,7 +21,11 @@
 - Semi nuovi: lo storico di una sola foglia; «_» nei nomi dei simboli.
 - **Parte E della rc.30 sul WP630: passata** il 30-11 («Togli ritaglio» non ferma l'editor, l'ellisse torna col suo
   colore, la foto si sposta con la forma). Il ricollaudo della rc.30 è chiuso.
-- **Prossimo passo**: il ramo `fix/collaudo-dev13`.
+- **Ramo `fix/collaudo-3011`** (da `main`, non mergiato): la scheda Git come un browser di file (confermata dal
+  maintainer nell'IDE 8460, progetto di prova `Prova_Git` in `.run-editor/projects`), più le 4 anomalie del WP630.
+  Definition of done verde (cargo check, pnpm build, 59 guardie, cargo test 2347, vitest 3162).
+- **14 piani in archivio** il 30-11 (`63513373`); restano 8 piani vivi.
+- **Prossimo passo**: squash in `main` e la dev.16, poi il collaudo sul WP630 di Novità, rotazione, filtro e nomi.
 
 ## ▶ Riprendere da qui — 2.28.0-dev.15 nel cloud: la scheda Git per flusso; collaudi della dev.14 e dev.15 da fare (2026-11-30, `ufficio`)
 

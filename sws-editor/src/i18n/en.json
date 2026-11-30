@@ -3467,6 +3467,7 @@
     "nessunFile": "No files changed.",
     "tutti": "All files ({{n}})",
     "diffVuoto": "No text differences (or a binary file).",
+    "scegliFile": "Choose a file on the left to see its differences.",
     "stato": {
       "A": "added",
       "M": "modified",
@@ -3549,6 +3550,9 @@
     "tipoNonValido": "type `{{tipo}}` is not valid"
   },
   "aggiornamento": {
+    "altreNovita": "more news below",
+    "nNovita_one": "· {{count}} entry",
+    "nNovita_other": "· {{count}} entries",
     "titolo": "Runtime update",
     "carico": "Asking the device…",
     "illeggibile": "Cannot read the update status.",
@@ -5601,6 +5605,7 @@
   "symbolEditor": {
     "scaleDrawing": "A new size scales the drawing, the parts and the ports",
     "id": {
+      "hint": "Only lowercase letters, digits and «-» (no «_», no spaces).",
       "rule": "2 to 30 characters: lowercase letters, digits and «-», but not at the start or the end.",
       "reserved": "This name belongs to the symbol: body, state, layer-… and fx-… can't be used.",
       "taken": "A part or an input already has this name."

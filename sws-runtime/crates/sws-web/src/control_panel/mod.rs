@@ -522,7 +522,20 @@ pub async fn enforce_rotation(config_dir: &std::path::Path, portrait: bool) {
             );
             if let Err(e) = backend().set_system_rotation(wanted).await {
                 tracing::warn!("control panel: cannot rotate the screen: {e}");
+                return;
             }
+            // Since PixsysOS 2.2.0 the rotation does not restart the panel by
+            // itself: the new rotation applies only after a restart, so SWS
+            // asks for it. A short delay lets the deploy answer reach the IDE
+            // first. An older PixsysOS restarts on SetRotation and never gets
+            // here (test of the 2.28.0-dev.13 on the WP630, 30-11-2026).
+            tokio::spawn(async {
+                tokio::time::sleep(std::time::Duration::from_secs(3)).await;
+                tracing::info!("control panel: restarting the panel to apply the rotation");
+                if let Err(e) = backend().reboot().await {
+                    tracing::warn!("control panel: cannot restart after the rotation: {e}");
+                }
+            });
         }
     }
 }

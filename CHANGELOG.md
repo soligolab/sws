@@ -13,6 +13,21 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Corretto — i collaudi della dev.13 sul WP630 e della dev.15 (30-11-2026, ramo `fix/collaudo-3011`)
+
+- **Scheda Git** (`GitFileBrowser.tsx`, nuovo): i file di un commit come un browser, l'albero a sinistra con la lettera
+  (A, M, D, U) e le differenze del file scelto a destra; il primo file si apre da solo. Al collaudo i file erano un
+  muro di pulsanti.
+- **Novità prima di aggiornare** (`boot/NewsText.tsx`, nuovo): il numero delle voci accanto alla versione, il
+  riquadro a 260 px, una sfumatura con «altre novità sotto» finché la fine non si vede. Il riquadro scorreva già, ma
+  sembrava tagliato.
+- **Rotazione** (`control_panel/mod.rs`): con PixsysOS 2.2.0 la `SetRotation` non riavvia più il pannello; SWS chiede
+  il riavvio 3 s dopo, così la risposta del deploy arriva prima all'IDE.
+- **Tags**: il filtro per nome trova anche il percorso di una foglia (`mcm280x_1.ingressi.ai1`) e apre la variabile
+  sulle foglie trovate.
+- **Editor dei simboli**: la regola dei nomi («solo minuscole, cifre e «-»») sotto i campi di ingressi, bocche e
+  categoria, e nelle domande del nome. Il seme «_» nei nomi resta aperto per la decisione.
+
 ### Cambiato — la scheda Git per flusso di lavoro (30-11-2026, ramo `feat/git-tab`)
 
 Il piano `docs/archive/2026-11-30-scheda-git-per-flusso.md`. Su CasaDomotica un Invio premuto a metà ha registrato il

@@ -39,7 +39,10 @@ export async function askId(t: T, o: { ns: IdNamespace; title: string; text?: st
     const p = idProblem(normalizeId(v), o.ns, taken);
     return p && idMessage(t, o.ns, p);
   };
-  const v = await chiedi({ titolo: o.title, testo: o.text, iniziale: o.proposed, valida: why });
+  // The rule is said before the first wrong key, not only after it (test of
+  // the 2.28.0-dev.13, 30-11-2026: «_» was refused, and nothing said why).
+  const text = [o.text, t("symbolEditor.id.hint")].filter(Boolean).join("\n\n");
+  const v = await chiedi({ titolo: o.title, testo: text, iniziale: o.proposed, valida: why });
   return v === null || why(v) ? null : normalizeId(v);
 }
 

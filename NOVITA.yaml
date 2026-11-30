@@ -161,6 +161,18 @@ versioni:
   # Le voci qui sotto sono quelle della 2.25.2, riportate in avanti: la 2.25.2 è stata
   # registrata (tag e push) senza costruire l'immagine, per scelta del maintainer il
   # 05-11-2026, quindi non stanno nell'etichetta di nessuna immagine. Le vedrà la prossima.
+      # Il collaudo della dev.13 sul WP630 e della dev.15 (30-11-2026).
+      - it: "Scheda Git: i file di un commit come in un esplora file, l'albero con la lettera della modifica a sinistra e le differenze a destra."
+        en: "Git tab: the files of a commit as in a file browser, the tree with the change letter on the left and the differences on the right."
+      - it: "Le Novità prima di aggiornare dicono quante voci hanno, e una sfumatura mostra che sotto ce ne sono altre."
+        en: "The news before an update tells how many entries it has, and a fade shows that there are more below."
+      - it: "Con Pixsys OS 2.2.0 il pannello si riavvia da solo dopo la rotazione dello schermo chiesta dal progetto."
+        en: "With Pixsys OS 2.2.0 the panel restarts by itself after the screen rotation that the project asks for."
+      - it: "In Tags il filtro per nome trova anche una foglia di una variabile strutturata (es. mcm280x_1.ingressi.ai1) e la mostra."
+        en: "In Tags the name filter also finds a leaf of a structured variable (e.g. mcm280x_1.ingressi.ai1) and shows it."
+      - it: "Nell'editor dei simboli i nomi di ingressi e bocche dicono la regola: solo minuscole, cifre e «-»."
+        en: "In the symbol editor the names of inputs and ports tell the rule: only lowercase letters, digits and «-»."
+
   - versione: "2.27.0"
     # Il cron in ora del pannello (10-11-2026): un orario scritto pensando a UTC
     # cambia ora, ed è proprio ciò che il pannello deve dire prima di aggiornare.

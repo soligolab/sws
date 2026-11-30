@@ -229,10 +229,22 @@ export function TagsTab({ scheda }: { scheda: IdScheda }) {
   );
 
   // Vista derivata: filtro → sort; ogni riga conserva origIdx per l'editing.
-  const view = useMemo(() => {
+  const { rows: view, leafHits } = useMemo(() => {
     let rows = tags.map((tag, origIdx) => ({ tag, origIdx }));
     const has = (v: string | undefined, q: string) => (v ?? "").toLowerCase().includes(q.toLowerCase());
-    if (fltId) rows = rows.filter((r) => has(r.tag.id, fltId));
+    // A structured variable also matches by the path of a leaf
+    // (`mcm280x_1.ingressi.ai1`), and then it opens on the leaves that match
+    // (test of the 2.28.0-dev.13 on the WP630, 30-11-2026: nothing came up).
+    const leafHits = new Map<string, Set<string>>();
+    if (fltId) {
+      rows = rows.filter((r) => {
+        if (has(r.tag.id, fltId)) return true;
+        const hits = foglieDiTolleranti(r.tag, storeProject?.types ?? [])
+          .filter((f) => has(f.percorso, fltId)).map((f) => f.percorso);
+        if (hits.length) leafHits.set(r.tag.id, new Set(hits));
+        return hits.length > 0;
+      });
+    }
     if (fltDesc) rows = rows.filter((r) => has(r.tag.description, fltDesc));
     if (fltType) rows = rows.filter((r) => normalizzaTipo(r.tag.data_type) === fltType);
     if (fltHist) rows = rows.filter((r) => (r.tag.history ? "yes" : "no") === fltHist);
@@ -270,7 +282,7 @@ export function TagsTab({ scheda }: { scheda: IdScheda }) {
         return String(va).localeCompare(String(vb), undefined, { sensitivity: "base", numeric: true }) * dir;
       });
     }
-    return rows;
+    return { rows, leafHits };
   }, [tags, sort, fltId, fltDesc, fltType, fltHist, fltUse, usedTagInfo, tagValues, storeProject?.types]);
 
   const filtersActive = !!(fltId || fltDesc || fltType || fltHist || fltUse);
@@ -505,8 +517,10 @@ export function TagsTab({ scheda }: { scheda: IdScheda }) {
             // perché il riquadro dentro l'albero «creava confusione»
             // (maintainer, 25-09-2026). Una foglia evidenzia la sua radice.
             const scelta = radiceScelta !== null && tag.id === radiceScelta;
-            const foglie = foglieDiTolleranti(tag, storeProject?.types ?? []);
-            const aperta = foglie.length > 0 && aperte.has(tag.id);
+            const hits = leafHits.get(tag.id);
+            const tutte = foglieDiTolleranti(tag, storeProject?.types ?? []);
+            const foglie = hits && !aperte.has(tag.id) ? tutte.filter((f) => hits.has(f.percorso)) : tutte;
+            const aperta = foglie.length > 0 && (aperte.has(tag.id) || !!hits);
             // The detail rows (meta, expression, generator) belong to the
             // variable above them (27-11-2026, the maintainer: «sembra un pezzo
             // scollegato dalla variabile»). They take the background of their

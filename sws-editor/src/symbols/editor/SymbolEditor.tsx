@@ -2057,6 +2057,7 @@ export function CategorySelect({ value, onChange }: { value: string; onChange: (
         <input style={input} value={value} maxLength={30} aria-label={t("symbolEditor.categoryOther")}
           onChange={(e) => onChange(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))} />
       )}
+      {showText && <p style={{ margin: 0, color: C.subtle, fontSize: 11 }}>{t("symbolEditor.id.hint")}</p>}
     </>
   );
 }
@@ -2192,7 +2193,8 @@ function InputName({ d, inp, commit, onRename }: {
           onChange={(e) => setV(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))}
           onBlur={apply} onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} />
       </Field>
-      {problem && <p style={{ margin: 0, color: C.danger, fontSize: 11 }} data-testid="symbol-input-name-error">{idMessage(t, "input", problem)}</p>}
+      {problem ? <p style={{ margin: 0, color: C.danger, fontSize: 11 }} data-testid="symbol-input-name-error">{idMessage(t, "input", problem)}</p>
+        : <p style={{ margin: 0, color: C.subtle, fontSize: 11 }} data-testid="symbol-id-hint">{t("symbolEditor.id.hint")}</p>}
     </>
   );
 }
@@ -2216,7 +2218,8 @@ function PortProps({ d, port, pipes, commit, onRename, onDel }: {
           onBlur={() => { if (ok && id !== port.id) { onRename(port.id, id); commit(setPort(d, port.op, { id })); } else setId(port.id); }}
           onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} />
       </Field>
-      {problem && <p style={{ margin: 0, color: C.danger, fontSize: 11 }}>{idMessage(t, "port", problem)}</p>}
+      {problem ? <p style={{ margin: 0, color: C.danger, fontSize: 11 }}>{idMessage(t, "port", problem)}</p>
+        : <p style={{ margin: 0, color: C.subtle, fontSize: 11 }} data-testid="symbol-id-hint">{t("symbolEditor.id.hint")}</p>}
       <Field label={t("symbolEditor.port.sideLabel")}>
         <select style={input} value={port.side} onChange={(e) => commit(setPort(d, port.op, { side: e.target.value as Side }))}>
           {SIDES.map((s) => <option key={s} value={s}>{t(`symbolEditor.port.side.${s}`)}</option>)}

@@ -6,6 +6,7 @@ import { useAppStore } from "@/store";
 import { conferma } from "@/finestraAvviso/finestraAvviso";
 import { Icona } from "@/components/Icona";
 import { UpdateChannel } from "./UpdateChannel";
+import { NewsText, countNews } from "./NewsText";
 // Le due frasi sull'esito le scrive il runtime e le mostrano tre posti (qui,
 // il viewer web, il pannello LVGL): stanno nella tabella del testo di sistema,
 // una volta sola. Qui però la lingua è quella dell'**IDE** — questa è una
@@ -264,6 +265,9 @@ export function AggiornamentoRuntime() {
             <div key={n.versione} style={{ marginBottom: 8 }}>
               <div style={{ fontSize: 11, fontWeight: 700, color: "var(--brand-text-2, #cbd5e1)" }}>
                 {n.versione}
+                <span style={{ fontWeight: 400, color: "var(--brand-text-subtle, #64748b)", marginLeft: 6 }}>
+                  {t("aggiornamento.nNovita", { count: countNews(nl(n).testo) })}
+                </span>
               </div>
               {nl(n).compatibilita && (
                 <div style={{
@@ -273,12 +277,7 @@ export function AggiornamentoRuntime() {
                   ⚠ {nl(n).compatibilita}
                 </div>
               )}
-              <div style={{
-                fontSize: 11, color: "var(--brand-text-muted, #94a3b8)",
-                whiteSpace: "pre-wrap", maxHeight: 180, overflowY: "auto",
-              }}>
-                {nl(n).testo}
-              </div>
+              <NewsText text={nl(n).testo} />
             </div>
           ))}
         </div>

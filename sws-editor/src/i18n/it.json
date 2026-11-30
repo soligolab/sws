@@ -3467,6 +3467,7 @@
     "nessunFile": "Nessun file cambiato.",
     "tutti": "Tutti i file ({{n}})",
     "diffVuoto": "Nessuna differenza di testo (o un file binario).",
+    "scegliFile": "Scegli un file a sinistra per vederne le differenze.",
     "stato": {
       "A": "aggiunto",
       "M": "modificato",
@@ -3549,6 +3550,9 @@
     "tipoNonValido": "tipo `{{tipo}}` non valido"
   },
   "aggiornamento": {
+    "altreNovita": "altre novità sotto",
+    "nNovita_one": "· {{count}} novità",
+    "nNovita_other": "· {{count}} novità",
     "titolo": "Aggiornamento del runtime",
     "carico": "Chiedo al dispositivo…",
     "illeggibile": "Non riesco a leggere lo stato dell'aggiornamento.",
@@ -5601,6 +5605,7 @@
   "symbolEditor": {
     "scaleDrawing": "Cambiando la misura, scala il disegno, i pezzi e le bocche",
     "id": {
+      "hint": "Solo lettere minuscole, cifre e «-» (non «_» né spazi).",
       "rule": "Da 2 a 30 caratteri: lettere minuscole, cifre e «-», ma non all'inizio né alla fine.",
       "reserved": "Questo nome è del simbolo: body, state, layer-… e fx-… non si possono usare.",
       "taken": "C'è già una parte o un ingresso con questo nome."

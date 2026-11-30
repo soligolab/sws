@@ -10,6 +10,7 @@ import { api, type CommitInfo, type FileCambiato } from "@/api/client";
 import { selectIsDirty, useAppStore } from "@/store";
 import { conferma } from "@/finestraAvviso/finestraAvviso";
 import { Icona } from "@/components/Icona";
+import { GitFileBrowser, treeOrder } from "./GitFileBrowser";
 
 /** Cosa si sta guardando. */
 type Scelta =
@@ -22,41 +23,7 @@ const PAGINA = 30;
 const estremi = (s: Scelta): { from?: string; to?: string } =>
   s.kind === "wip" ? {} : s.kind === "commit" ? { to: s.sha } : { from: s.from, to: s.to };
 
-/** La chiave i18n dello stato di un file: le lettere comuni, «nuovo» per un
- *  file mai aggiunto, «altro» per il resto (T, U, X…). */
-const chiaveStato = (s: string) => (s === "?" ? "nuovo" : ["A", "M", "D"].includes(s) ? s : "altro");
-
 const stessa = (a: Scelta | null, b: Scelta) => JSON.stringify(a) === JSON.stringify(b);
-
-const COLORE_STATO: Record<string, string> = {
-  A: "var(--sws-success-text, #34d399)", "?": "var(--sws-success-text, #34d399)", M: "var(--sws-warning-text, #fbbf24)", D: "var(--brand-danger-soft, #fca5a5)",
-};
-
-/** Il diff unificato, riga per riga, colorato come in un terminale. */
-export function VistaDiff({ testo }: { testo: string }) {
-  const { t } = useTranslation();
-  if (!testo.trim()) return <div style={{ fontSize: 12, color: "var(--brand-text-subtle, #64748b)", fontStyle: "italic" }}>{t("gitStoria.diffVuoto")}</div>;
-  return (
-    <pre style={{
-      margin: 0, maxHeight: 460, overflow: "auto", fontSize: 11, lineHeight: 1.45,
-      background: "var(--brand-bg, #020617)", border: "1px solid var(--brand-surface-2, #334155)", borderRadius: 4, padding: "6px 0",
-    }}>
-      {testo.split("\n").map((riga, i) => {
-        const testata = /^(diff |index |--- |\+\+\+ |new file|deleted file|similarity|rename )/.test(riga);
-        const colore = testata ? "var(--brand-text-subtle, #64748b)"
-          : riga.startsWith("@@") ? "var(--sws-select-text, #93c5fd)"
-          : riga.startsWith("+") ? "var(--sws-success-text, #34d399)"
-          : riga.startsWith("-") ? "var(--brand-danger-soft, #fca5a5)"
-          : "var(--brand-text-muted, #94a3b8)";
-        const sfondo = testata ? undefined
-          : riga.startsWith("+") ? "rgba(52,211,153,0.08)"
-          : riga.startsWith("-") ? "rgba(248,113,113,0.08)"
-          : undefined;
-        return <div key={i} style={{ color: colore, background: sfondo, padding: "0 8px", whiteSpace: "pre" }}>{riga || " "}</div>;
-      })}
-    </pre>
-  );
-}
 
 /** `versione` cambia quando cambia il repository (sha o albero pulito/sporco):
  *  la storia si ricarica dopo un Commit, un Deploy, un Rollback. */
@@ -154,17 +121,21 @@ export function GitStoria({ versione, pulito, inProva }: { versione: string; pul
   const scegli = async (s: Scelta) => {
     setScelta(s); setFile(null); setFileScelto(null); setDiff(null); setErrore(null);
     try {
-      setFile(await api.gitChanges(estremi(s)));
+      const list = await api.gitChanges(estremi(s));
+      setFile(list);
+      // The first file opens at once: the diff pane is never empty for nothing.
+      const first = treeOrder(list)[0];
+      if (first) await apriFile(first.path, s);
     } catch (e: any) {
       setErrore(String(e?.message ?? e));
     }
   };
 
-  const apriFile = async (path: string | null) => {
-    if (!scelta) return;
+  const apriFile = async (path: string | null, s: Scelta | null = scelta) => {
+    if (!s) return;
     setFileScelto(path); setDiff(null);
     try {
-      setDiff((await api.gitDiff({ ...estremi(scelta), path: path ?? undefined })).diff);
+      setDiff((await api.gitDiff({ ...estremi(s), path: path ?? undefined })).diff);
     } catch (e: any) {
       setErrore(String(e?.message ?? e));
     }
@@ -306,25 +277,9 @@ export function GitStoria({ versione, pulito, inProva }: { versione: string; pul
         );
       })()}
 
-      {scelta && file && (
-        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-          {file.length === 0 ? (
-            <div style={{ fontSize: 12, color: "var(--brand-text-subtle, #64748b)", fontStyle: "italic" }}>{t("gitStoria.nessunFile")}</div>
-          ) : (
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
-              <button type="button" onClick={() => void apriFile(null)} style={{ ...riga(fileScelto === null && diff !== null), border: "1px solid var(--brand-surface-2, #334155)", color: "var(--brand-text-2, #cbd5e1)", fontSize: 11 }}>
-                {t("gitStoria.tutti", { n: file.length })}
-              </button>
-              {file.map((f) => (
-                <button key={f.path} type="button" onClick={() => void apriFile(f.path)} style={{ ...riga(fileScelto === f.path), border: "1px solid var(--brand-surface-2, #334155)", color: "var(--brand-text-2, #cbd5e1)", fontSize: 11 }} title={t(`gitStoria.stato.${chiaveStato(f.status)}`)}>
-                  <b style={{ color: COLORE_STATO[f.status] ?? "var(--brand-text-subtle, #64748b)" }}>{f.status}</b> {f.path}
-                </button>
-              ))}
-            </div>
-          )}
-          {diff !== null && <VistaDiff testo={diff} />}
-        </div>
-      )}
+      {scelta && file && (file.length === 0
+        ? <div style={{ fontSize: 12, color: "var(--brand-text-subtle, #64748b)", fontStyle: "italic" }}>{t("gitStoria.nessunFile")}</div>
+        : <GitFileBrowser files={file} selected={fileScelto} diff={diff} onSelect={(p) => void apriFile(p)} />)}
     </div>
   );
 }
