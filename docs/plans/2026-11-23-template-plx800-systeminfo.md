@@ -1,6 +1,6 @@
 # Il template `plx800-io` a 1920×1080, con le pagine SystemInfo di CasaDomotica
 
-> **Stato: pronto, rimandato.** Richiesta del maintainer del 23-11-2026, durante il collaudo di `feat/plx800-io` sul
+> **Stato: in corso nel progetto del cloud** (30-11-2026, sezione in fondo). Prima: **pronto, rimandato.** Richiesta del maintainer del 23-11-2026, durante il collaudo di `feat/plx800-io` sul
 > PLX800: «Nel progetto template riprendi la scheda Systeminfo che ho su casadomotica ed inserisci le informazioni che
 > hai messo nella pagina del demo plx800 graficando i dati di temperatura e tensione», e poi «come schermo, sul PLX,
 > configuralo a 1920x1080». Lo stesso giorno il maintainer ha scelto di chiudere subito `feat/plx800-io` e di fare
@@ -69,3 +69,27 @@
 `./scripts/check_static.sh` (in particolare `check_templates.sh` e `check_demo_templates.sh`), il test che apre ogni
 pagina di ogni template (`istantanea.rs`, `ogni_pagina_del_template`), `cargo test`, `pnpm exec vitest run`, e la prova
 sul PLX800 con il monitor a 1920×1080: un progetto nuovo dal template, tutte le pagine, i trend che si riempiono.
+
+## Com'è andata (30-11-2026): la demo unica nel progetto del cloud
+
+Il maintainer, 30-11-2026: «modifica https://sws.soligo.net/p/-/PLX800_Orizzontale per integrare logiclab e [questo
+piano] in una demo unica. Non creare progetti nuovi ma lavoriamo su quello». Il lavoro è andato **nel progetto del
+cloud**, non nel template `plx800-io`: le regole R1 e R3 dei template non valgono, e le domande di «Decisioni da
+chiedere» non servono più. Decisioni dello stesso giorno: finestre **1080×810**; tensioni in V con **tag calcolati**;
+LogicLab **aspetta la sorgente diretta** (fase 1 del [piano LogicLab](2026-11-23-logiclab-memoria-diretta.md)).
+
+- Lo script `tmp/demo-plx800/script/costruisci.py` (non versionato) parte dalla copia del progetto e di CasaDomotica.
+- **Pagine**: «Modulo I/O» con le tensioni in V (`{value:.2f} V`) e due tensioni in più (alimentazione secondaria,
+  SuperCap di commutazione), i simboli spostati di 97 px a destra; **«Alimentazioni e temperatura»** (`io_power`): trend
+  delle alimentazioni (0-30 V), della SuperCap (0-6 V) e della temperatura della scheda, sei riquadri KPI; **«Sistema»**
+  (`si_main`), la SystemInfo di CasaDomotica a 1920×1080 (fattore 1,35 e bande di 96 px); le cinque finestre a 1080×810,
+  con un pulsante «Español» in più nella finestra della lingua.
+- **Tag**: `io.supply_sec_mv` e `io.vcap_switch_mv` mappati; cinque tag calcolati `io.*_v` (`round(mV / 1000, 2)`,
+  unità V, storico a 10 s); i 26 tag `host.*` e il tipo `core` di CasaDomotica, con la sua sorgente `host`. Le etichette
+  `t0008`-`t0010` hanno perso «[mV]»; 48 chiavi nuove (`t0037`-`t0084`) in italiano, inglese e spagnolo.
+- **Cornice**: un `page_navigator` nella testata, con le cinque finestre nascoste.
+- Verificato con `ogni_pagina_del_template` su una copia temporanea: 8 pagine disegnate, nessuna nota del viewer.
+- Sul VPS: copia di sicurezza `~/sws-vps/progetti/PLX800_Orizzontale-prima-demo-unica-20261130-152929.tgz`, poi
+  `project.yaml`, `synoptics/` e `cornici/` sostituiti, container del progetto ricreato.
+- **Resta**: la prova sul PLX800 (SWS da reinstallare, poi il deploy); la pagina LogicLab quando c'è la sorgente; il
+  template `plx800-io` resta com'era (portarci la demo è una scelta da fare).
