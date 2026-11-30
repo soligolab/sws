@@ -75,7 +75,7 @@ A9, A10, A11 (riga dell'archivio). Restano queste, ognuna con la situazione che 
        materiale e gruppo; un ritaglio di una forma con un effetto toglie l'effetto rimasto senza forme; Ruota e
        Specchia girano la foto con le forme; ciò che si crea non resta «nuovo» dopo un salvataggio. I test del modello
        sono verdi; il 29-11 la sessione non è riuscita a disegnare nell'editor dal browser.
-7. [ ] **Il ricollaudo della rc.30, parte WP630** (30-11-2026: B, C e D confermate dal maintainer sul WP630; resta la E) (piano archiviato
+7. [x] **Il ricollaudo della rc.30, parte WP630** (B, C, D ed E confermate dal maintainer sul WP630 il 30-11-2026; nella E i pulsanti di rotazione restano spenti su una foto sola, con il testo d'aiuto, come voluto) (piano archiviato
        [`2026-11-23-correzioni-collaudo-rc30.md`](archive/2026-11-23-correzioni-collaudo-rc30.md)): B (un trend con un
        tag Bad: «Dato non valido» e linea interrotta, web e LVGL), C (niente barra «progetto cambiato» salvando dalla
        finestra dei simboli), D (un ingresso nuovo chiede il nome, gli effetti non si scambiano gli ingressi), E («Togli

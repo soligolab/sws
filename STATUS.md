@@ -19,7 +19,9 @@
   filtro dei tag senza le foglie; «_» cambiato in «-» nei nomi dei simboli senza dirlo.
 - Il WP630 non è più bloccato (blocco tolto dalla console) ed è sulla dev.13; progetto `Slider_WP630`, orizzontale.
 - Semi nuovi: lo storico di una sola foglia; «_» nei nomi dei simboli.
-- **Prossimo passo**: la parte E della rc.30 sul WP630, poi il ramo `fix/collaudo-dev13`.
+- **Parte E della rc.30 sul WP630: passata** il 30-11 («Togli ritaglio» non ferma l'editor, l'ellisse torna col suo
+  colore, la foto si sposta con la forma). Il ricollaudo della rc.30 è chiuso.
+- **Prossimo passo**: il ramo `fix/collaudo-dev13`.
 
 ## ▶ Riprendere da qui — 2.28.0-dev.15 nel cloud: la scheda Git per flusso; collaudi della dev.14 e dev.15 da fare (2026-11-30, `ufficio`)
 
