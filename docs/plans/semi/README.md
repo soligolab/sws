@@ -29,6 +29,7 @@
 <!-- RIGHE-NUOVI-SEMI -->
 | Seme | Origine | Cosa resta |
 |---|---|---|
+| [2026-11-30-sezione-device-connessione-e-rubrica.md](2026-11-30-sezione-device-connessione-e-rubrica.md) | il maintainer, 30-11-2026, aggiornando il TC620 alla dev.17 dall'IDE del cloud | **seme — decisione** — «Device» contiene «Connessione» (il pannello collegato) e «Dispositivi» (una rubrica di pannelli, vuota nel cloud): unire, nascondere nel cloud o rinominare |
 | [2026-11-30-trattino-basso-nei-nomi-dei-simboli.md](2026-11-30-trattino-basso-nei-nomi-dei-simboli.md) | il maintainer, 30-11-2026, al collaudo della dev.13 (voce D della rc.30) | **seme — decisione** — i nomi di ingressi, parti e bocche accettano solo `[a-z0-9-]`, i tag anche «_» e «.»: accettare «_» nei simboli, o solo dirlo |
 | [2026-11-30-storico-per-foglia-di-una-variabile-strutturata.md](2026-11-30-storico-per-foglia-di-una-variabile-strutturata.md) | il maintainer, 30-11-2026, al collaudo della dev.13 sul WP630 (due MCM280X in `Slider_WP630`) | **seme — decisione** — lo storico di una foglia si sceglie solo nel tipo, per tutte le istanze; un'eccezione per istanza, o lo storico chiesto da chi lo usa |
 | [2026-11-30-build-che-esaurisce-la-ram.md](2026-11-30-build-che-esaurisce-la-ram.md) | il PC `ufficio` bloccato durante la build della 2.28.0-dev.13, 30-11-2026: due gambe che compilano `sws_web` insieme, circa 5 GB ciascuna | **seme — decisione** — gambe in sequenza sotto una soglia di RAM, un limite di `CARGO_BUILD_JOBS`, o solo un avviso nell'aiuto |
