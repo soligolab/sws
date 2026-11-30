@@ -12,6 +12,15 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
+## ▶ Riprendere da qui — collaudo della dev.13 sul WP630, 4 anomalie per `fix/collaudo-dev13` (2026-11-30, `elitebook`)
+
+- **Collaudo 2.28.0-dev.13 del 30-11 sul WP630: 6 passate, 4 anomalie** (`docs/COLLAUDI_IN_SOSPESO.md`, sezione
+  dev.13): il riquadro delle Novità che non mostra lo scorrimento; la rotazione che con PixsysOS 2.2.0 non riavvia; il
+  filtro dei tag senza le foglie; «_» cambiato in «-» nei nomi dei simboli senza dirlo.
+- Il WP630 non è più bloccato (blocco tolto dalla console) ed è sulla dev.13; progetto `Slider_WP630`, orizzontale.
+- Semi nuovi: lo storico di una sola foglia; «_» nei nomi dei simboli.
+- **Prossimo passo**: la parte E della rc.30 sul WP630, poi il ramo `fix/collaudo-dev13`.
+
 ## ▶ Riprendere da qui — 2.28.0-dev.15 nel cloud: la scheda Git per flusso; collaudi della dev.14 e dev.15 da fare (2026-11-30, `ufficio`)
 
 - **`2.28.0-dev.15`** (`545ee85e`, pushata col tag, solo amd64, 9 min 51 s; gateway su `545ee85e-amd64`). Dentro

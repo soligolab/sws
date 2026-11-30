@@ -27,31 +27,55 @@
 
 ---
 
+## Collaudo 2.28.0-dev.13 sul WP630 (30-11-2026)
+
+Pannello `user@wp630-a-p3-07a077.local`, aggiornato da `2.28.0-dev.4` a `2.28.0-dev.13` dopo aver tolto il blocco
+dalla console; gateway sulla `2.28.0-dev.15`. Progetto `Slider_WP630`. Letture via ssh, azioni dall'IDE del cloud.
+
+1. [x] Il blocco tolto (`update.cap` con `max: null`) e l'aggiornamento: i due strati di `sws-base` già sul pannello,
+       pull di 13 s — confermato dal maintainer il 30-11-2026.
+2. [x] A1, A8 (con la parte B della rc.30: «(Dato non valido)» nella legenda, web e LVGL), B2, rc.30 C e D: vedi la
+       sezione qui sotto — confermati dal maintainer il 30-11-2026.
+
+Anomalie, per il ramo `fix/collaudo-dev13`:
+- [ ] il riquadro delle Novità (`boot/AggiornamentoRuntime.tsx`, `maxHeight: 180`) scorre ma non lo fa vedere: il
+      maintainer ha creduto che le voci finissero alla decima;
+- [ ] con PixsysOS 2.2.0 `SetRotation` non riavvia più il pannello (il maintainer: «ora la rotazione non forza il
+      riavvio e deve essere chiesto specificatamente»): dopo la rotazione SWS deve chiedere il riavvio (`dbus::reboot`);
+- [ ] il filtro della scheda Tags non trova il percorso di una foglia (`mcm280x_1.ingressi.ai1`);
+- [ ] il nome di un ingresso, di una parte o di una bocca del simbolo cambia «_» in «-» senza dirlo: una riga sotto il
+      campo dice la regola. Accettare «_» è il seme
+      [«_» nei nomi dei simboli](plans/semi/2026-11-30-trattino-basso-nei-nomi-dei-simboli.md).
+
+Seme nato dal collaudo: [lo storico di una sola foglia](plans/semi/2026-11-30-storico-per-foglia-di-una-variabile-strutturata.md).
+
 ## Al prossimo pannello nuovo o sul WP630 — i residui della rc.30 non provabili sul TC620 (dal 29-11-2026)
 
 Piano archiviato [`2026-11-24-residui-rc30-e-bad-di-default.md`](archive/2026-11-24-residui-rc30-e-bad-di-default.md)
 (codice in `main` dalla 2.27.0-dev.3). Il 29-11 sul TC620 e nel cloud sono passate o coperte dai test A3, A4, A5-A7,
 A9, A10, A11 (riga dell'archivio). Restano queste, ognuna con la situazione che serve:
 
-1. [ ] **A1 — la rotazione in attesa**: un progetto con l'orientamento diverso da quello del pannello, deploy con «No»
+1. [x] **A1 — la rotazione in attesa**: un progetto con l'orientamento diverso da quello del pannello, deploy con «No»
        alla rotazione, poi un secondo deploy entro 10 minuti: non deve chiedere di nuovo la rotazione. Serve un pannello
-       che si può riempire con un progetto di prova (WP630), non il TC620 di CasaDomotica.
+       che si può riempire con un progetto di prova (WP630), non il TC620 di CasaDomotica. — confermato dal maintainer il
+       30-11-2026 sul WP630 (`Slider_WP630`): il secondo deploy non chiede. Il pannello però non si è riavviato: anomalia 2
+       della sezione dev.13.
 2. [ ] **A2 — la pagina Utenti** (dal maintainer: serve una password): in un progetto di prova del cloud
        (`collaudo-2911-opcua3`), un utente nuovo, la Zone scritta un carattere alla volta con la virgola, e il Tab dopo
        il nome: la tabella non si spegne e il fuoco va al campo dopo.
-3. [ ] **A8 — la qualità viva nel trend**: un trend con un tag Bad, spostato indietro (◀) o in una finestra storica:
+3. [x] **A8 — la qualità viva nel trend**: un trend con un tag Bad, spostato indietro (◀) o in una finestra storica:
        la traccia resta segnata Bad; i cursori di misura saltano i campioni Bad. Serve un tag Bad in un trend, su un
        progetto di prova (non CasaDomotica).
 4. [ ] **B1 (con A12) — l'Admin del dispositivo all'abbinamento dal cloud**: un pannello nuovo, abbinato dal cloud
        con utente e password scelti in «Abbina un pannello»: poi il deploy dalla rete locale con quell'Admin funziona.
-5. [ ] **B2 — il 428 durante un deploy partito da un salvataggio**: con «deploy al salvataggio» acceso, un salvataggio
+5. [x] **B2 — il 428 durante un deploy partito da un salvataggio**: con «deploy al salvataggio» acceso, un salvataggio
        che porta un deploy da confermare (rotazione o utenti): l'IDE fa la stessa domanda del deploy a mano; «sì» lo
        rimanda con la conferma, «no» lo ferma e lo dice.
 6. [ ] (facoltativa) **A5-A7 e A11 nell'interfaccia dell'editor dei simboli**: «Togli ritaglio» ridà colore,
        materiale e gruppo; un ritaglio di una forma con un effetto toglie l'effetto rimasto senza forme; Ruota e
        Specchia girano la foto con le forme; ciò che si crea non resta «nuovo» dopo un salvataggio. I test del modello
        sono verdi; il 29-11 la sessione non è riuscita a disegnare nell'editor dal browser.
-7. [ ] **Il ricollaudo della rc.30, parte WP630** (piano archiviato
+7. [ ] **Il ricollaudo della rc.30, parte WP630** (30-11-2026: B, C e D confermate dal maintainer sul WP630; resta la E) (piano archiviato
        [`2026-11-23-correzioni-collaudo-rc30.md`](archive/2026-11-23-correzioni-collaudo-rc30.md)): B (un trend con un
        tag Bad: «Dato non valido» e linea interrotta, web e LVGL), C (niente barra «progetto cambiato» salvando dalla
        finestra dei simboli), D (un ingresso nuovo chiede il nome, gli effetti non si scambiano gli ingressi), E («Togli
