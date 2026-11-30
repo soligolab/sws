@@ -37,13 +37,18 @@ Gateway di sws.soligo.net sulla dev.17 (`4dc7e2c8`). Sul TC620: «Fix a version�
    «alarm history: open rows resumed from the previous run» (3 righe), nessuna riga chiusa come interrotta, **nessun
    Telegram** dopo l'avvio. La riga di `sandokan_power_on` è ancora quella delle 04:36:24, aperta. — verificato dalla
    sessione sul registro e sullo storico del pannello; confermato dal maintainer il 30-11-2026: «0 messaggi».
-2. [ ] Un deploy di CasaDomotica dal cloud: nessun Critical del Sandokan (la memoria degli allarmi segue anche una
-   rinomina della cartella).
+2. [x] Un deploy di CasaDomotica dal cloud: nessun Critical del Sandokan (la memoria degli allarmi segue anche una
+   rinomina della cartella). — deploy della sessione alle 20:25 UTC, su richiesta del maintainer («Prosegui col
+   deploy»): la riga del Sandokan resta quella delle 04:36:24, aperta; nessun Telegram dopo il deploy. Le due righe
+   Warning (piastra, tapparella SX) si sono chiuse come interrotte: la loro definizione cambiava (attesa 600 s), ed è
+   il comportamento voluto. La rinomina non c'era (la cartella si chiamava già `CasaDomotica`): resta coperta dal test
+   `the_state_follows_a_renamed_folder`.
 3. [ ] Un allarme che rientra dopo un riavvio (per esempio una tapparella offline per più di 10 minuti, poi online): il
    rientro arriva su Telegram come prima.
 4. [ ] Il deploy porta anche le modifiche di CasaDomotica del 30-11: la TV in sola lettura, lo script `zigbee_plugs`
    (potenza effettiva, accesa, kWh di oggi, reporting perso) e i 10 minuti di attesa sugli allarmi di disponibilità
-   Zigbee.
+   Zigbee. — deploy fatto, 207 tag e 13 allarmi, `zigbee_plugs` gira senza errori; da guardare dal maintainer: la
+   pagina Energy (gauge della TV su `tv.effective_power`, simbolo acceso con `tv.on`) e domani i kWh di oggi.
 
 ## Collaudo 2.28.0-dev.13 sul WP630 (30-11-2026)
 
