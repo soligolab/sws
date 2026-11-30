@@ -208,3 +208,11 @@ armhf con la Linaro 6.5 di Axel (glibc 2.23, flag di `setenvRV1106.sh`); aarch64
 - Se STOPPLC arriva prima di `ResetPlcIEC`, e da quale thread.
 - Se il servizio di ritenzione salva le scritture fatte da un plugin.
 - Sul TY570: la versione di LLExec, i percorsi sotto `/data/plcsys`, come parte `runLLExec.sh`.
+- (30-11-2026, dal banco) Un plugin che non carica (`.so` mancante, simbolo non risolto, `InitializePlugin` FALSE) fa
+  uscire LLExec con stato 14, e `Restart=on-abort` non lo riavvia: il PLC resta fermo. LLExec può saltare il plugin? Un
+  drop-in nostro può cambiare `Restart=` e i limiti di riavvio di `logiclab.service`?
+- (30-11-2026) Con LLExec 3.2.46 sul PLX800, 16-28 s dopo un download a caldo LLExec va in SIGSEGV, anche senza plugin
+  di terzi, e systemd lo riavvia. È voluto quando cambiano certe parti del codice (il maintainer pensa di sì), o è un
+  difetto? Il processo muore senza STOPPLC né SHUTDOWN.
+- (30-11-2026) Dopo Stop, Hot, Warm e Cold restart LogicLab resta bloccato alcuni secondi: sembra un timeout troppo
+  breve. Si può allungare, lato LogicLab o lato LLExec?
