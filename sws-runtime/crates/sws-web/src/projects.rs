@@ -1611,6 +1611,19 @@ pub async fn apply_loaded_project(
         // storico non si scrive: non sono eventi d'impianto.
         alarms.clear_journal_callback().await;
     } else if let Some(store) = historian.sqlite_store().await {
+        // The rows a previous run left open are resumed first, in silence
+        // (30-11-2026, plan `2026-11-30-allarmi-che-sopravvivono-al-riavvio.md`):
+        // an alarm still active after a restart keeps its row and sends no new
+        // notification. `carica` has already resumed what it kept in memory.
+        let resumed = alarms
+            .resume_from_journal(store.open_alarm_events().await)
+            .await;
+        if !resumed.is_empty() {
+            info!(
+                count = resumed.len(),
+                "alarm history: open rows resumed from the previous run"
+            );
+        }
         // Ciò che una caduta ha lasciato aperto si chiude come interrotto,
         // prima che gli allarmi di questo giro comincino a scrivere — tranne
         // gli scatti che `carica` ha appena ripreso, ancora in corso.
@@ -2732,6 +2745,9 @@ pub async fn rename_project(
             .into_response();
     }
     crate::gateway::progetti::segui_rinomina(&s.projects_root, &old_dir, &new_dir).await;
+    // The alarm state follows the folder (30-11-2026): the deploy renames the
+    // panel project between the close and the reopen.
+    s.alarms.project_moved(&old_dir, &new_dir).await;
     // Keep meta.name in sync with the folder/registry name — otherwise a
     // project renamed while open would keep showing its old name in the UI
     // (GET /api/project serves project.yaml as-is, never reconciled against

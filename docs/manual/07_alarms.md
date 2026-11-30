@@ -437,10 +437,14 @@ aggiorna a ogni passaggio:
 Una riga resta **aperta** finché l'allarme non è rientrato **e** confermato: nel widget web si legge
 «Attivo» / «Non confermato», sul pannello LVGL nella colonna **Stato** (Attivo, Da confermare, Chiuso).
 
-**Righe interrotte.** Se il runtime si spegne o cade, o se gli allarmi vengono ricaricati (anche una
-modifica dagli allarmi nell'IDE) mentre una riga è aperta, la riga si chiude come **interrotta**: il
-rientro indicato è l'ora dell'interruzione, non un rientro vero. Se l'allarme è ancora vero, riscatta
-subito e apre una riga nuova.
+**Dopo un riavvio** (dal 30-11-2026). Quando il runtime riparte, un allarme che era attivo riprende la sua riga
+aperta: stessa ora d'inizio, stessa conferma, **nessuna notifica nuova**. Il primo valore buono decide come sempre: se
+la condizione è ancora vera l'allarme resta attivo, se è falsa rientra. Lo stesso vale quando un deploy rinomina il
+progetto sul pannello. Prima, ogni riavvio faceva riscattare gli allarmi ancora veri, con un Telegram ogni volta.
+
+**Righe interrotte.** Una riga si chiude come **interrotta** quando non si può riprendere: l'allarme è stato tolto o
+la sua definizione è cambiata (anche una modifica dagli allarmi nell'IDE). Il rientro indicato è l'ora
+dell'interruzione, non un rientro vero. Se l'allarme è ancora vero, riscatta subito e apre una riga nuova.
 
 Fino al 2026-09-25 la riga nasceva solo a evento completo, cioè dopo la conferma: un allarme che
 scattava, notificava e rientrava senza che nessuno lo confermasse non compariva mai nello storico.

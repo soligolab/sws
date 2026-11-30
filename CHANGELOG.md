@@ -13,6 +13,19 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Corretto — gli allarmi in corso sopravvivono al riavvio e alla rinomina (30-11-2026, ramo `fix/alarms-survive-restart`)
+
+- **Riavvio** (`AlarmDb::resume_from_journal`, `SqliteStore::open_alarm_events`): all'avvio le righe aperte dello
+  storico si riprendono prima di chiudere le altre come interrotte. L'allarme riprende stato, ora d'inizio e conferma,
+  senza trasmettere niente: nessuna notifica nuova. Il primo valore buono decide come sempre.
+- **Rinomina** (`AlarmDb::project_moved` in `rename_project`): la memoria degli allarmi segue la cartella che il
+  deploy rinomina fra chiusura e riapertura.
+- **Notifiche**: il compito delle notifiche parte con gli allarmi già attivi, così il rientro di un allarme ripreso si
+  notifica.
+- Misurato sul TC620 di CasaDomotica: `sandokan_power_on` (Critical, pompa ferma da settimane) mandava un Telegram a
+  ogni avvio del runtime, 16 avvii dal 23 al 30-11, e uno al deploy del 30-11 che ha rinominato
+  `CasaDomotica (TC620_Verticale)` in `CasaDomotica`.
+
 ### Corretto — i collaudi della dev.13 sul WP630 e della dev.15 (30-11-2026, ramo `fix/collaudo-3011`)
 
 - **Scheda Git** (`GitFileBrowser.tsx`, nuovo): i file di un commit come un browser, l'albero a sinistra con la lettera

@@ -500,6 +500,15 @@ impl NotificationSupervisor {
             // Task A: subscribe to alarm broadcasts, notify on activation and
             // (29-09-2026) on return to normal, per la tabella eventi × canali.
             let mut alarm_rx = alarm_db.subscribe();
+            // The alarms already active when the task starts: those resumed
+            // from the history after a restart (30-11-2026) are not broadcast,
+            // and without this their return to normal would not be notified.
+            let attivi_iniziali: HashMap<String, bool> = alarm_db
+                .snapshot()
+                .await
+                .into_iter()
+                .map(|s| (s.def.id.clone(), s.active))
+                .collect();
             let smtp_a = smtp.clone();
             let tg_a = telegram.clone();
             let cancel_a = cancel_clone.clone();
@@ -510,7 +519,7 @@ impl NotificationSupervisor {
             let tab_a = tabella.clone();
             tokio::spawn(async move {
                 // Chi era attivo: il rientro è il passaggio da attivo a non attivo.
-                let mut attivi: HashMap<String, bool> = HashMap::new();
+                let mut attivi: HashMap<String, bool> = attivi_iniziali;
                 loop {
                     tokio::select! {
                         res = alarm_rx.recv() => {

@@ -937,6 +937,28 @@ impl SqliteStore {
         }
     }
 
+    /// The rows a previous run left open (no return to normal, or no
+    /// acknowledgement) and not interrupted: the last one for each alarm,
+    /// oldest alarm first (30-11-2026, plan
+    /// `docs/plans/2026-11-30-allarmi-che-sopravvivono-al-riavvio.md`). The
+    /// alarm engine resumes them at start-up, before
+    /// [`Self::chiudi_eventi_interrotti`] closes the others.
+    pub async fn open_alarm_events(&self) -> Vec<AlarmEvent> {
+        let mut out: Vec<AlarmEvent> = Vec::new();
+        let mut seen = std::collections::HashSet::new();
+        // Newest first, so the first row of each alarm is its last one.
+        for ev in self.query_alarm_events(None, None, None, 100_000).await {
+            if ev.interrotto || (ev.ts_normalized_ms.is_some() && ev.ts_acked_ms.is_some()) {
+                continue;
+            }
+            if seen.insert(ev.alarm_id.clone()) {
+                out.push(ev);
+            }
+        }
+        out.reverse();
+        out
+    }
+
     /// Query alarm events with optional filters. Returns events newest-first, up to `limit`.
     pub async fn query_alarm_events(
         &self,
@@ -1348,6 +1370,91 @@ mod tests {
             store.query_alarm_events(None, None, None, 10).await.len(),
             2
         );
+    }
+
+    /// The open rows of a previous run, the last one for each alarm: not the
+    /// complete ones, not the interrupted ones (30-11-2026).
+    #[tokio::test]
+    async fn the_open_rows_are_the_last_open_one_of_each_alarm() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = SqliteStore::open(dir.path().join("a.db")).await.unwrap();
+        let mut old = riga("pump", 1000);
+        old.interrotto = true;
+        old.ts_normalized_ms = Some(1500);
+        store.upsert_alarm_event(&old).await;
+        store.upsert_alarm_event(&riga("pump", 2000)).await;
+        let mut not_acked = riga("shutter", 3000);
+        not_acked.ts_normalized_ms = Some(3500);
+        store.upsert_alarm_event(&not_acked).await;
+        let mut complete = riga("done", 4000);
+        complete.ts_acked_ms = Some(4100);
+        complete.ts_normalized_ms = Some(4200);
+        store.upsert_alarm_event(&complete).await;
+
+        let open = store.open_alarm_events().await;
+        let keys: Vec<(&str, u64)> = open
+            .iter()
+            .map(|e| (e.alarm_id.as_str(), e.ts_activated_ms))
+            .collect();
+        assert_eq!(keys, vec![("pump", 2000), ("shutter", 3000)]);
+    }
+
+    /// The whole restart with the real store (30-11-2026): first run, the
+    /// alarm fires and its row is written; the runtime stops; the next run
+    /// resumes the row, closes nothing, and the same value sends nothing.
+    #[tokio::test]
+    async fn a_restart_keeps_the_row_and_sends_nothing() {
+        use sws_core::{AlarmDb, AlarmDef, TagState};
+        let dir = tempfile::tempdir().unwrap();
+        let store = Arc::new(SqliteStore::open(dir.path().join("a.db")).await.unwrap());
+        let def: AlarmDef = serde_yaml::from_str(
+            "id: pump\ntag: pump.power\nlevels:\n- condition: {kind: below, threshold: 0.1}\n  severity: Critical\n  message: pump OFF\n",
+        )
+        .unwrap();
+        let zero = TagState {
+            value: TagValue::Float(0.0),
+            quality: TagQuality::Good,
+            timestamp_ms: 1,
+        };
+        let project = Some(dir.path().to_path_buf());
+
+        // First run.
+        let first = AlarmDb::new(16);
+        first.carica(vec![def.clone()], project.clone()).await;
+        let s1 = store.clone();
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<AlarmEvent>();
+        first
+            .set_journal_callback(move |ev| {
+                let _ = tx.send(ev);
+            })
+            .await;
+        first.evaluate("pump.power", &zero).await;
+        let row = rx.recv().await.unwrap();
+        s1.upsert_alarm_event(&row).await;
+
+        // Second run: a new process, the same store.
+        let second = AlarmDb::new(16);
+        second.carica(vec![def], project).await;
+        let resumed = second
+            .resume_from_journal(store.open_alarm_events().await)
+            .await;
+        assert_eq!(resumed, vec![("pump".to_string(), row.ts_activated_ms)]);
+        let alive = second.eventi_aperti().await;
+        assert_eq!(
+            store
+                .chiudi_eventi_interrotti(sws_core::now_ms(), &alive)
+                .await,
+            0
+        );
+        let mut notify = second.subscribe();
+        second.evaluate("pump.power", &zero).await;
+        assert!(
+            notify.try_recv().is_err(),
+            "no new activation, no notification"
+        );
+        let rows = store.query_alarm_events(Some("pump"), None, None, 10).await;
+        assert_eq!(rows.len(), 1, "one row, not interrupted: {rows:?}");
+        assert!(!rows[0].interrotto);
     }
 
     /// Le righe aperte da un giro precedente (una caduta) si chiudono come

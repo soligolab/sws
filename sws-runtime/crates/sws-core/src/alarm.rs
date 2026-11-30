@@ -764,6 +764,84 @@ impl AlarmDb {
         *self.progetto.write().await = progetto;
     }
 
+    /// The project folder moved (a rename, also the one a deploy does before
+    /// it replaces the files): the state kept by `chiudi`, and the open
+    /// project, follow it (30-11-2026). Before this, the deploy of 30-11 on
+    /// the TC620 renamed `CasaDomotica (TC620_Verticale)` to `CasaDomotica`
+    /// between the close and the reopen, `carica` did not find the memory, and
+    /// an alarm active for weeks sent a new Critical notification.
+    pub async fn project_moved(&self, old: &std::path::Path, new: &std::path::Path) {
+        if let Some(m) = self.memoria.write().await.as_mut() {
+            if m.progetto == old {
+                m.progetto = new.to_path_buf();
+            }
+        }
+        let mut open = self.progetto.write().await;
+        if open.as_deref() == Some(old) {
+            *open = Some(new.to_path_buf());
+        }
+    }
+
+    /// Resumes the rows the alarm history left open from the previous run of
+    /// the runtime (30-11-2026, plan
+    /// `docs/plans/2026-11-30-allarmi-che-sopravvivono-al-riavvio.md`;
+    /// maintainer's choice: «resumes in silence», as ISA-18.2 asks — no flood
+    /// of alarms at start-up).
+    ///
+    /// The state of the alarms lives in memory: before this, every restart
+    /// closed the open rows as interrupted, and the first good value of a
+    /// condition still true made the alarm fire again, with a new row and a
+    /// new notification. On the TC620 of CasaDomotica: a Critical «pump OFF»
+    /// at every restart, with the pump off for weeks.
+    ///
+    /// A row is resumed when its alarm still exists, is at rest with no open
+    /// row (so `carica` did not resume it from memory), and still has the level
+    /// of the row (severity and message). The alarm takes the state of the
+    /// row: active (acknowledged or not), or back to normal and waiting for
+    /// the acknowledgement; same activation time. **Nothing is broadcast**:
+    /// the notifications do not see a new activation. The first good value
+    /// decides as usual: still true, nothing changes; false, the normal return.
+    ///
+    /// Returns the (alarm id, activation time) of the resumed rows.
+    pub async fn resume_from_journal(&self, rows: Vec<AlarmEvent>) -> Vec<(String, u64)> {
+        let mut states = self.states.write().await;
+        let mut open = self.open_events.write().await;
+        let mut resumed = Vec::new();
+        for ev in rows {
+            let Some(s) = states.get_mut(&ev.alarm_id) else {
+                continue;
+            };
+            if s.isa_state != IsaState::Normal || open.contains_key(&ev.alarm_id) {
+                continue;
+            }
+            let Some((idx, level)) = s
+                .def
+                .livelli()
+                .into_iter()
+                .enumerate()
+                .find(|(_, l)| l.severity == ev.severity && l.message == ev.alarm_message)
+            else {
+                continue;
+            };
+            s.isa_state = match (ev.ts_normalized_ms, ev.ts_acked_ms) {
+                (None, None) => IsaState::ActiveUnacked,
+                (None, Some(_)) => IsaState::ActiveAcked,
+                (Some(_), None) => IsaState::NormalUnacked,
+                (Some(_), Some(_)) => continue,
+            };
+            s.activated_at_ms = Some(ev.ts_activated_ms);
+            s.ack_at_ms = ev.ts_acked_ms;
+            s.normalized_at_ms = ev.ts_normalized_ms;
+            s.severity = level.severity;
+            s.message = level.message;
+            s.level = Some(idx);
+            s.sync_compat();
+            resumed.push((ev.alarm_id.clone(), ev.ts_activated_ms));
+            open.insert(ev.alarm_id.clone(), ev);
+        }
+        resumed
+    }
+
     /// Lo stato vivo, tolto dalle mappe (che `carica` riempie subito dopo).
     async fn stato_vivo(&self) -> MemoriaAllarmi {
         MemoriaAllarmi {
@@ -1432,6 +1510,108 @@ mod tests {
             db.journal_snapshot(10).await.iter().all(|e| !e.interrotto),
             "nessuna riga interrotta"
         );
+    }
+
+    /// The open row of the pump alarm, as the history left it.
+    fn open_row(id: &str, message: &str, acked: Option<u64>) -> AlarmEvent {
+        AlarmEvent {
+            alarm_id: id.into(),
+            alarm_message: message.into(),
+            severity: AlarmSeverity::Warning,
+            ts_activated_ms: 1_000,
+            ts_acked_ms: acked,
+            ts_normalized_ms: None,
+            duration_s: None,
+            acked_by: acked.map(|_| "op".into()),
+            interrotto: false,
+        }
+    }
+
+    /// 30-11-2026, the Sandokan pump of CasaDomotica: after a restart the
+    /// alarm resumes its row in silence; the first value still true sends
+    /// nothing, the first false one is the normal return.
+    #[tokio::test]
+    async fn a_restart_resumes_the_open_row_in_silence() {
+        let db = AlarmDb::new(64);
+        db.carica(vec![soglia()], dir("a")).await;
+        let mut rx = db.subscribe();
+        let resumed = db
+            .resume_from_journal(vec![open_row("t", "t fired", None)])
+            .await;
+        assert_eq!(resumed, vec![("t".to_string(), 1_000)]);
+        assert_eq!(db.eventi_aperti().await, vec![("t".to_string(), 1_000)]);
+        let st = &db.snapshot().await[0];
+        assert!(st.active && !st.acknowledged);
+        assert_eq!(st.activated_at_ms, Some(1_000));
+        assert!(rx.try_recv().is_err(), "resuming broadcasts nothing");
+
+        db.evaluate("tag", &ts(TagValue::Float(90.0))).await;
+        assert!(rx.try_recv().is_err(), "still true: no new activation");
+        assert_eq!(db.snapshot().await[0].activated_at_ms, Some(1_000));
+
+        db.evaluate("tag", &ts(TagValue::Float(10.0))).await;
+        let back = rx.try_recv().expect("the return to normal is broadcast");
+        assert_eq!(back.isa_state, IsaState::NormalUnacked);
+    }
+
+    /// An acknowledged row stays acknowledged; a row whose level is no longer
+    /// in the definition, or of an alarm that no longer exists, is not
+    /// resumed; an alarm already resumed from memory keeps that state.
+    #[tokio::test]
+    async fn what_resumes_and_what_does_not() {
+        let db = AlarmDb::new(64);
+        db.carica(vec![soglia()], dir("a")).await;
+        db.resume_from_journal(vec![open_row("t", "t fired", Some(2_000))])
+            .await;
+        let st = &db.snapshot().await[0];
+        assert!(st.active && st.acknowledged);
+        assert_eq!(st.ack_at_ms, Some(2_000));
+
+        let db = AlarmDb::new(64);
+        db.carica(vec![soglia()], dir("a")).await;
+        let resumed = db
+            .resume_from_journal(vec![
+                open_row("t", "an old message", None),
+                open_row("gone", "gone fired", None),
+            ])
+            .await;
+        assert!(resumed.is_empty());
+        assert!(!db.snapshot().await[0].active);
+
+        let db = attivo_riconosciuto().await;
+        let before = db.snapshot().await[0].activated_at_ms;
+        db.resume_from_journal(vec![open_row("t", "t fired", None)])
+            .await;
+        assert_eq!(db.snapshot().await[0].activated_at_ms, before);
+    }
+
+    /// The deploy of 30-11 renamed the folder between close and reopen: the
+    /// state follows the folder.
+    #[tokio::test]
+    async fn the_state_follows_a_renamed_folder() {
+        let db = attivo_riconosciuto().await;
+        let mut rx = db.subscribe();
+        db.chiudi().await;
+        db.project_moved(
+            std::path::Path::new("/progetti/a"),
+            std::path::Path::new("/progetti/b"),
+        )
+        .await;
+        db.carica(vec![soglia()], dir("b")).await;
+        let st = &db.snapshot().await[0];
+        assert!(st.active && st.acknowledged, "the state is resumed");
+        db.evaluate("tag", &ts(TagValue::Float(91.0))).await;
+        assert!(rx.try_recv().is_err(), "no new activation");
+
+        // Renaming the open project: a later reload keeps the state too.
+        let db = attivo_riconosciuto().await;
+        db.project_moved(
+            std::path::Path::new("/progetti/a"),
+            std::path::Path::new("/progetti/c"),
+        )
+        .await;
+        db.carica(vec![soglia()], dir("c")).await;
+        assert!(db.snapshot().await[0].active);
     }
 
     #[tokio::test]
