@@ -34,7 +34,11 @@
 - **`/chiudi-plan-aperti`, piano 1 chiuso**: gli allarmi che sopravvivono al riavvio, archiviato (test del punto 5 in
   `58e34620`). I rimandi a `docs/plans/2026-11-30-allarmi-…` nei commenti di `sqlite.rs`, `notifications.rs` e
   `alarm.rs` vanno corretti in `docs/archive/` nel prossimo ramo di codice.
-- **Prossimo passo**: `/chiudi-plan-aperti` dal piano 2, `2026-11-23-template-plx800-systeminfo.md` (in corso).
+- **`/chiudi-plan-aperti`, piani 2-4 saltati** (PLX800, modulo I/O, LogicLab: li segue l'altra sessione, ramo
+  `origin/feat/logiclab-read` aperto). **Piano 5, l'assistente dei simboli: da fare**, residuo di 5 punti scritto nel
+  piano (sezione «Il residuo»), con le tre anomalie della prova della «Televisore» sulla dev.14.
+- **Prossimo passo**: `/chiudi-plan-aperti` dal piano 5, sessione intera (scelta del maintainer): ramo
+  `fix/symbol-assistant-closure` da `main`, i punti 1-3 per primi.
 
 ## ▶ Riprendere da qui — collaudo della dev.13 sul WP630, 4 anomalie per `fix/collaudo-dev13` (2026-11-30, `elitebook`)
 

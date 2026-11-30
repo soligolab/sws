@@ -278,6 +278,26 @@ Ramo `feat/symbol-assistant-photos` da `main`. Ricalca il flusso degli sfondi (`
    - manuale, `NOVITA.yaml` e `CHANGELOG.md`;
    - il seme «dissolvenza fra le foto del simbolo» in `docs/plans/semi/`.
 
+### Il residuo (30-11-2026, analisi di `/chiudi-plan-aperti`)
+
+Sessioni 1, 2 e 3 in `main` (`b80fbb98`, `6696cc83`); le correzioni del collaudo della dev.13 nella dev.14
+(`56f6841a`). La prima prova della «Televisore» sulla dev.14 (CasaDomotica, 30-11-2026, `kimi-k2.7-code`) è annotata
+dall'altra sessione sul ramo `feat/logiclab-read` (`9a294a67`, `COLLAUDI_IN_SOSPESO.md`, sezione della dev.14). Il
+maintainer ha scelto: «Domani, sessione intera». Il residuo, in un ramo `fix/symbol-assistant-closure` da `main`:
+
+1. **La chiusura con una domanda.** Alla fine della bozza la chat chiude ancora con «Done: your turn.», senza
+   `fai_domande` né pulsanti: il punto 5 del prompt `SYMBOL_EDITOR` della dev.14 non basta. Serve una guardia nel
+   codice, come per gli sfondi (`sfondi_in_questo_turno`), non solo il testo.
+2. **Il valore nell'anteprima dell'editor.** La parte `potenza` (`value`, `show_when: accesa eq 1`) non si vede quando
+   si anima il simbolo nell'editor; sul pannello si vede (189 W il 30-11 sera, pagina Energy). Da guardare: anteprima,
+   ingressi, ordine degli strati.
+3. **Le parti sugli ingressi della scheda.** Il disegno ha fatto `lamp-schermo` e `lamp-spia` come ingressi propri,
+   mentre la scheda li legava ad `accesa`. Il 30-11 in CasaDomotica le due lampade sono collegate a mano (`tv.on`,
+   `tv.relay_on`).
+4. **T5**: gli stati (spento, acceso, 50 %) mostrati in chat con `fotografa` prima di «Applica».
+5. **La chiusura del piano**: il capitolo del manuale, `CHANGELOG.md`, `NOVITA.yaml`, il seme «dissolvenza fra le foto
+   del simbolo». Poi una dev e il collaudo con la «Televisore».
+
 ---
 
 ## Verifica
