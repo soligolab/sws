@@ -12,6 +12,22 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
+## ▶ Riprendere da qui — 2.28.0-dev.17 nel cloud e sul TC620: gli allarmi in corso sopravvivono al riavvio (2026-11-30 sera, `ufficio`)
+
+- **Le notifiche «pompa SPENTA» del Sandokan** a ogni riavvio del TC620 (16 avvii in una settimana) e al deploy che
+  rinomina la cartella: corrette in `0b366abb` (piano `docs/plans/2026-11-30-allarmi-che-sopravvivono-al-riavvio.md`).
+  Dev.17 (`4dc7e2c8`) sul gateway del cloud e sul TC620; verificato sul pannello: righe riprese, nessun Telegram.
+  Resta il collaudo (sezione dev.17 in testa a `docs/COLLAUDI_IN_SOSPESO.md`).
+- **CasaDomotica nel cloud, non ancora mandata al pannello** (copie `project.yaml.prima-presa-tv-20261130`,
+  `…prima-prese-zigbee-20261130`, `…prima-attesa-zigbee-20261130`): TV in sola lettura; lo script `zigbee_plugs` per TV,
+  piastra e Sandokan (potenza effettiva, accesa, kWh di oggi, reporting perso con allarme Warning); 10 minuti di attesa
+  sui 7 allarmi di disponibilità Zigbee. Il deploy lo decide il maintainer.
+- **Il ramo del silenzio dei dispositivi MQTT** è stato abbandonato: il topic `availability` di Zigbee2MQTT esiste
+  (letto sul broker). Piano in archivio come superato; resta la sezione DISPOSITIVI del manuale (`b49b430d`).
+- **Sandokan, ancora da decidere col maintainer**: la pompa è ferma da settimane e `sandokan_power_on` resta Critical
+  attivo. Dopo la dev.17 non notifica più a ogni riavvio; resta da capire che allarme serve davvero.
+- **Prossimo passo**: `/riprendi` (non fatto a inizio sessione), poi il collaudo della dev.17.
+
 ## ▶ Riprendere da qui — collaudo della dev.13 sul WP630, 4 anomalie per `fix/collaudo-dev13` (2026-11-30, `elitebook`)
 
 - **Collaudo 2.28.0-dev.13 del 30-11 sul WP630: 6 passate, 4 anomalie** (`docs/COLLAUDI_IN_SOSPESO.md`, sezione

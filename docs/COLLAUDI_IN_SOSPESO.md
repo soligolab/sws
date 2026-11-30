@@ -27,6 +27,25 @@
 
 ---
 
+## Collaudo 2.28.0-dev.17 (TC620 di casa, 30-11-2026) — gli allarmi in corso dopo il riavvio
+
+Gateway di sws.soligo.net sulla dev.17 (`4dc7e2c8`). Sul TC620: «Fix a version…» → 2.28.0-dev.17 dall'IDE del cloud
+(la sessione, con Chrome, il 30-11 alle 20:14 UTC; il maintainer ha fatto «Connect»). Piano:
+`docs/plans/2026-11-30-allarmi-che-sopravvivono-al-riavvio.md`.
+
+1. [x] L'aggiornamento stesso è il riavvio della prova: il runtime dev.17 è partito alle 20:15:17 UTC, il registro dice
+   «alarm history: open rows resumed from the previous run» (3 righe), nessuna riga chiusa come interrotta, **nessun
+   Telegram** dopo l'avvio. La riga di `sandokan_power_on` è ancora quella delle 04:36:24, aperta. — verificato dalla
+   sessione sul registro e sullo storico del pannello; da confermare dal maintainer: nessun «pompa SPENTA» su Telegram
+   alle 21:15 di casa.
+2. [ ] Un deploy di CasaDomotica dal cloud: nessun Critical del Sandokan (la memoria degli allarmi segue anche una
+   rinomina della cartella).
+3. [ ] Un allarme che rientra dopo un riavvio (per esempio una tapparella offline per più di 10 minuti, poi online): il
+   rientro arriva su Telegram come prima.
+4. [ ] Il deploy porta anche le modifiche di CasaDomotica del 30-11: la TV in sola lettura, lo script `zigbee_plugs`
+   (potenza effettiva, accesa, kWh di oggi, reporting perso) e i 10 minuti di attesa sugli allarmi di disponibilità
+   Zigbee.
+
 ## Collaudo 2.28.0-dev.13 sul WP630 (30-11-2026)
 
 Pannello `user@wp630-a-p3-07a077.local`, aggiornato da `2.28.0-dev.4` a `2.28.0-dev.13` dopo aver tolto il blocco

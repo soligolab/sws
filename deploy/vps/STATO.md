@@ -173,7 +173,13 @@ resta 404: così un bundle che manca non torna come HTML con stato 200.
 (`10.89.0.x`): il limite di 20 richieste/s vale per tutti insieme finché non c'è l'indirizzo vero (seme «indirizzo vero
 dietro Traefik»). Si aggiorna con `scripts/manuale/pubblica.sh`.
 
-**Versione in esecuzione: `20adb5f9-amd64` (2.28.0-dev.16)** dal 30-11-2026, su richiesta del maintainer («procedi» a
+**Versione in esecuzione: `4dc7e2c8-amd64` (2.28.0-dev.17)** dal 30-11-2026 sera, su richiesta del maintainer («Fai
+pure squash, push e aggiorna tutto»): gli allarmi in corso che sopravvivono al riavvio e alla rinomina del deploy. Build
+amd64 e arm64, una gamba alla volta (10 min 47 s + 12 min 15 s). Sequenza solita da `ufficio`, copia
+`sws-gateway.container.prima-2.28dev17`, `podman rm -f` di `sws-p---CasaDomotica`. Verificato: gateway e CasaDomotica
+`healthy` su `4dc7e2c8`, `SWS_VERSION` = 2.28.0-dev.17, radice 200, `/health` «ok». Ripiego la dev.16 (`20adb5f9-amd64`).
+
+**Prima: `20adb5f9-amd64` (2.28.0-dev.16)** dal 30-11-2026, su richiesta del maintainer («procedi» a
 squash, dev.16, push e gateway): la scheda Git come un browser di file e le quattro correzioni del collaudo della dev.13
 sul WP630. Build amd64 e arm64, una gamba alla volta (11 min 30 s + 11 min 23 s). Sequenza solita da
 `ut1-HP-EliteBook-850-G6`, copia `sws-gateway.container.prima-2.28dev16`, `podman rm -f` di `sws-p---CasaDomotica`
