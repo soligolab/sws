@@ -22,6 +22,12 @@
 - **Collaudo**: le sezioni dev.15 e dev.14 in testa a `docs/COLLAUDI_IN_SOSPESO.md`. La dev.14 non ha ancora un esito.
 - **CasaDomotica**: `389f49a` non è pubblicato e contiene 9 copie `.prima-*`. Il consiglio al maintainer: «Annulla il
   commit, tieni le modifiche» e un commit nuovo, così le copie non entrano mai nella storia.
+- **Chiusura della giornata** (`/finalizza-giornata`): definition of done e controlli della CI verdi; `cargo fmt` aveva
+  5 blocchi del lavoro di oggi, formattati in `9df8c63f`. Il blocco del PC durante la build della dev.13 è un seme:
+  [la build che esaurisce la RAM](docs/plans/semi/2026-11-30-build-che-esaurisce-la-ram.md). Fino alla decisione, le
+  dev si costruiscono con `--solo`, una gamba alla volta.
+- **Prossimo passo**: gli esiti dei collaudi della dev.14 (la «Televisore») e della dev.15 (la scheda Git). Poi la
+  sessione 4 del [piano dell'assistente dei simboli](docs/plans/2026-11-23-assistente-dei-simboli.md).
 
 ## ▶ Prima — 2.28.0-dev.13 costruita, gateway aggiornato; collaudo da fare (2026-11-30, `ufficio`)
 
