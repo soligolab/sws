@@ -227,10 +227,10 @@ Il controllore compatto della LAN ufficio, raggiungibile da `elitedesk`. È il d
 
 | | |
 |---|---|
-| Host | `plx800-a-p3-l2-a2-0891bc.local` |
+| Host | `plx800-a-p3-l2-a2-0891bc.local`; il 30-11-2026 rispondeva solo all'indirizzo **`192.168.1.70`** (il nome mDNS no) |
 | Utenti | **`pixsys@`** (indicato dal maintainer il 23-11, sudoer senza password); `user` uid 1000 per i container rootless |
-| Sistema | PLX800-A-P3-L2-A2, RK3399 aarch64, **PixsysOS 2.1.3**, kernel 6.12 PREEMPT_RT, glibc 2.39, 2 GB, 6 core, podman 5.0.2 |
-| PLC | LogicLab: `logiclab.service` (LLExec **3.2.29** da root, `/data/logiclab`) e `logiclab-opcua.service`; anche atvise (`PlcEngine` di `user`) |
+| Sistema | PLX800-A-P3-L2-A2, RK3399 aarch64, **PixsysOS 2.2.0** dal 30-11-2026 (prima 2.1.3), kernel 6.12 PREEMPT_RT, glibc 2.39, 2 GB, 6 core, podman 5.0.2 |
+| PLC | LogicLab: `logiclab.service` (LLExec **3.2.46** dal 30-11-2026, prima 3.2.29, da root, `/data/logiclab`) e `logiclab-opcua.service`; anche atvise (`PlcEngine` di `user`) |
 | Modulo I/O | `/dev/shm/qmb800_registers` (176 B, 0666), servizio `qmb800-shm-bridge`; riferimento in `/home/ut1/Git/openplc` |
 | SWS | **2.27.0-dev.3** da ghcr (`2.27.0-dev.3-arm64`, versione fissata) dal 25-11-2026; prima la dev.0 da archivio (23-11). Progetto `PLX800_Verticale`, abbinato al cloud |
 | Alimentazioni | **due, separate**: quella del sistema e quella della **sezione ingressi e uscite**. Senza la seconda le uscite non si accendono, anche se il modulo le riporta accese (25-11-2026) |

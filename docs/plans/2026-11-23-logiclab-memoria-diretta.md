@@ -30,6 +30,40 @@
   blocchi di sistema anche su heap). Il progetto di prova ha tre variabili utente: `cnt` nell'area dati, `ProvaInt` e
   `ProvaBool` sul blocco 101.
 
+## Fase 0, sessione 1 (30-11-2026, `ut1-HP-EliteBook-850-G6`, sola lettura)
+
+Il PLX800 risponde solo all'indirizzo `pixsys@192.168.1.70` (il nome mDNS no). Artefatti in
+`sws/tmp/logiclab/2026-11-30/`. Niente è stato cambiato sul dispositivo.
+
+- **Il dispositivo è cambiato dal 23-11**: **PixsysOS 2.2.0** (era 2.1.3) e **LLExec 3.2.46** (era 3.2.29; sha256
+  `7cfb86b1…`). SWS non gira più sul PLX800: ci sono solo i due container di atvise.
+- **Le aree del PLC hanno gli stessi indirizzi del 23-11**, con un'altra versione di LLExec e dopo riavvii: DATA+RETAIN
+  `0x7f7571000000` (1028 KB), codice e debug `0x7f7579000000` (8448 KB), datablock `0x7f7581000000` (168 KB). Oggi le tre
+  aree sono `rwxp`. È un indizio forte di indirizzi fissi, ma non una prova: il confronto fra due riavvii della stessa
+  versione resta da fare.
+- **I blocchi di sistema 65000-65006 non stanno in quelle aree**: 65000-65003 e 65019 sono sullo stack del processo
+  (`0xffffbe7a…`), 65004-65006 e 65015 sullo heap (`0xaaaacc…`). Il piano li esclude già (solo DATA, RETAIN e i memo
+  della conf).
+- **La lettura da root via `/proc/992/mem` funziona**: `cnt` (INT a `0x7F7571000014`) sale di 200 al secondo e
+  ricomincia da -32768; `sysTimer` sale di 1000 al secondo; `sysHours/Minutes/Seconds/Year` danno l'ora del pannello.
+  L'indirizzo `Addr` di `PLC.sym.xml` è l'indirizzo vero nel processo (`DataRelocation="none"`).
+- **`PLC.sym.xml`**: `Version="1.5"`, `CodeId="0x6F9287DB"`, `dataSignature="0x32177333"`, `is64bit="true"`; 95
+  datablock, 55 globali, 19 strutture, 30 enum. Il progetto `TestVar` ha una sola variabile utente, `cnt`. Il file è
+  stato riscritto alle 13:00 con LLExec acceso dalle 8:29: è un download, e gli indirizzi di stack e heap scritti nel
+  file sono quelli del processo in corso.
+- **I thread di LLExec** (32): `ControlTask` SCHED_FIFO 20, `IOTimerHandler` FIFO 60, `LLScheduledTask` FIFO 36, i task
+  CANopen ed EtherCAT fino a FIFO 71, tutti sulla CPU 0; i thread non real-time (WebServer, MQTT, GDB, LLScanServer) sulle
+  CPU 1-3. Il thread helper del plugin (SCHED_OTHER) starà con questi ultimi.
+- **Il formato `<plugin>`**: `<plugin filename="…/lib/X.so"/>`, con i parametri in un attributo `params="…"`
+  (`LLXPlugin_Alarms`) o in un elemento figlio (`<WebServer http_port="9090" …/>`).
+- **`configs/` è scrivibile**: `/data` è un overlay con la parte scrivibile in `/mnt/data/overlay/upper`, e anche `/etc`
+  è un overlay. `/usr/lib/logiclab` (dove sta `setup-logiclab.sh`) è sulla squashfs in sola lettura.
+- **I plugin di Pixsys sono C++ e chiedono GLIBC_2.38** (`LLXPlugin_PixsysRk3399.so`, `LLXPlugin_Alarms.so`):
+  esportano `InitializePlugin`, `GetFunctionDefs`, `GetDataBlockDefs` e anche `GetPluginParDatabase`. Sull'arm64 non serve
+  una toolchain con glibc vecchia: basta una glibc non più nuova di quella del dispositivo (2.39). Il vincolo di glibc 2.23
+  resta per il TY570 armhf.
+- **Il carico**: load average 6,5 su 6 core, quasi tutto atvise (`atserver` 22 %), Chromium e weston; LLExec 4 %.
+
 ## Architettura
 
 ### Il plugin `LLXPlugin_SwsBridge.so`
