@@ -64,6 +64,43 @@ Il PLX800 risponde solo all'indirizzo `pixsys@192.168.1.70` (il nome mDNS no). A
   resta per il TY570 armhf.
 - **Il carico**: load average 6,5 su 6 core, quasi tutto atvise (`atserver` 22 %), Chromium e weston; LLExec 4 %.
 
+## Fase 0, sessione 1 — il banco dei guasti (30-11-2026, col sì del maintainer)
+
+Un plugin sonda in C (`tmp/logiclab/probe/`, cross gcc aarch64 di Ubuntu 24.04, glibc 2.34 richiesta) e lo script
+`banco.sh`: copia la conf originale in `LLExecLinux.conf.prima-sws-20261130`, aggiunge **una** riga `<plugin>` fra
+marcatori, riavvia `logiclab`. Alla fine la conf è tornata identica all'originale (`diff` vuoto), il PLC gira e i due
+`.so` di prova sono stati tolti da `/data/logiclab/lib`.
+
+| Caso | Esito |
+|---|---|
+| plugin sano (`params="ok"`) | carica; il PLC gira |
+| `.so` che non c'è | **LLExec esce con stato 14**, `Restart=on-abort` non riparte: **PLC fermo finché qualcuno non interviene** |
+| simbolo non risolto | uguale: stato 14, PLC fermo |
+| `InitializePlugin` → FALSE | uguale: stato 14, PLC fermo |
+| SIGSEGV in `INIT_L0` | systemd riparte 5 volte in 10 s, poi «Start request repeated too quickly»: **PLC fermo** |
+| SIGSEGV nel thread helper, 3 s dopo l'avvio | ciclo di riavvii: il PLC gira 3 s per volta |
+
+**La sequenza delle chiamate** (plugin sano):
+- avvio: `InitializePlugin` e `GetFunctionDefs` nel thread principale (SCHED_OTHER); `RTNOTIFY ev=10` (PLC_ENDLOAD) da
+  `ControlTask` (FIFO 20); poi da `LLSystemTask` (FIFO 1) `ev=6` (STARTRT, `rt=65535`), `INIT_L0`…`INIT_L5`, `ev=11`
+  (WARMRESTART), `ev=1` (STARTPLC);
+- arresto: `ev=8` (STOPPINGRT), `ev=2` (STOPPLC), `SHUTDOWN`, `ev=7` (STOPPEDRT) da `LLSystemTask`, poi `DestroyPlugin`
+  nel thread principale. **STOPPLC arriva prima dello shutdown**;
+- un thread creato in `INIT_L0` con `PTHREAD_EXPLICIT_SCHED` e SCHED_OTHER parte come SCHED_OTHER: l'helper non eredita
+  la priorità real-time di `LLSystemTask`.
+
+**Cosa vuol dire.** È il caso che il piano chiama «un guasto che lascia il PLC fermo senza rimedio automatico». Il
+piano prevede già le difese, e il banco dice quali bastano:
+1. `.so` mancante, simbolo non risolto: li ferma solo la **prevenzione**. `llx-ensure.sh` in `ExecStartPre` mette la
+   riga solo se il preflight `dlopen` in un processo a parte riesce. Dopo, nessuno riparte da solo.
+2. FALSE: il plugin **restituisce sempre TRUE** (già nel piano).
+3. SIGSEGV: con `Restart=on-abort` systemd riesegue `ExecStartPre`. `llx-ensure.sh` può contare gli avvii sporchi
+   (2 in 10 minuti) e **togliere la riga** prima del terzo avvio: il PLC riparte senza il plugin. È più forte del
+   plugin «inerte» del piano, perché vale anche per un crash dentro LLExec causato dal plugin. Il limite di systemd (5
+   avvii in 10 s) arriva prima, se il crash è immediato: il drop-in deve alzare `StartLimitBurst` o contare dal primo.
+4. Quello che resta a Pixsys: se un drop-in nostro può cambiare `Restart=` e i limiti di `logiclab.service`, e se
+   preferiscono che LLExec salti un plugin che non carica invece di uscire.
+
 ## Architettura
 
 ### Il plugin `LLXPlugin_SwsBridge.so`
