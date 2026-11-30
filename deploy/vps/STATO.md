@@ -173,7 +173,12 @@ resta 404: così un bundle che manca non torna come HTML con stato 200.
 (`10.89.0.x`): il limite di 20 richieste/s vale per tutti insieme finché non c'è l'indirizzo vero (seme «indirizzo vero
 dietro Traefik»). Si aggiorna con `scripts/manuale/pubblica.sh`.
 
-**Versione in esecuzione: `d400a1d5-amd64` (2.28.0-dev.14)** dal 30-11-2026, su richiesta del maintainer («ok» al
+**Versione in esecuzione: `545ee85e-amd64` (2.28.0-dev.15)** dal 30-11-2026, su richiesta del maintainer («sì» alla
+dev.15): la scheda Git per flusso di lavoro. Build della sola gamba amd64. Sequenza solita, copia
+`sws-gateway.container.prima-2.28dev15`, `podman rm -f` di `sws-p---CasaDomotica`. Verificato: gateway `healthy` su
+`545ee85e`, `SWS_VERSION` = 2.28.0-dev.15, radice 200, `/health` «ok». Ripiego la dev.14 (`d400a1d5-amd64`).
+
+Prima: **Versione in esecuzione: `d400a1d5-amd64` (2.28.0-dev.14)** dal 30-11-2026, su richiesta del maintainer («ok» al
 push e alla dev.14): l'assistente dei simboli che disegna sempre con `disegna_simbolo`. Build della sola gamba amd64
 (la dev.13 aveva esaurito la RAM con due gambe insieme). Sequenza solita, copia `sws-gateway.container.prima-2.28dev14`,
 `podman rm -f` di `sws-p---CasaDomotica` (era aperto). Verificato: gateway e CasaDomotica `healthy` su `d400a1d5`,

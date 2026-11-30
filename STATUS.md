@@ -12,7 +12,18 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
-## ▶ Riprendere da qui — 2.28.0-dev.13 costruita, gateway aggiornato; collaudo da fare (2026-11-30, `ufficio`)
+## ▶ Riprendere da qui — 2.28.0-dev.15 nel cloud: la scheda Git per flusso; collaudi della dev.14 e dev.15 da fare (2026-11-30, `ufficio`)
+
+- **`2.28.0-dev.15`** (`545ee85e`, pushata col tag, solo amd64, 9 min 51 s; gateway su `545ee85e-amd64`). Dentro
+  `8dc8192b`: [la scheda Git per flusso](docs/plans/2026-11-30-scheda-git-per-flusso.md). «Correggi il messaggio» e
+  «Annulla il commit, tieni le modifiche» finché l'ultimo commit non è pubblicato (`head_published`); Invio nel
+  messaggio va a capo, Ctrl+Invio registra; una riga di riassunto al posto dell'uscita di git; impostazioni e Rollback
+  chiusi in fondo; `*.prima-*` fuori da git (sì del maintainer).
+- **Collaudo**: le sezioni dev.15 e dev.14 in testa a `docs/COLLAUDI_IN_SOSPESO.md`. La dev.14 non ha ancora un esito.
+- **CasaDomotica**: `389f49a` non è pubblicato e contiene 9 copie `.prima-*`. Il consiglio al maintainer: «Annulla il
+  commit, tieni le modifiche» e un commit nuovo, così le copie non entrano mai nella storia.
+
+## ▶ Prima — 2.28.0-dev.13 costruita, gateway aggiornato; collaudo da fare (2026-11-30, `ufficio`)
 
 - **`2.28.0-dev.13`** (`7cdf2e5a`, le anomalie della dev.12 e il valore nei simboli): la build della notte si era
   fermata a metà; ripresa e finita (arm64 e amd64, 26 min), immagini su ghcr sulla base `sws-base:2026.11.1`; dalla
@@ -23,7 +34,7 @@
   restano anche gli esiti delle voci 2–6 della dev.12.
 - **CasaDomotica**: da proporre la parte `value` nel simbolo «Televisione» (voce 6), solo col sì e con la copia.
 
-## ▶ Riprendere da qui — 2.28.0-dev.14 nel cloud; prossimo la scheda Git (2026-11-30, `ufficio`)
+## ▶ Prima — 2.28.0-dev.14 nel cloud; prossimo la scheda Git (2026-11-30, `ufficio`)
 
 - **Il PC si è bloccato** alle 04:09 durante la build della dev.13: RAM esaurita, con le due gambe che compilano
   `sws_web` insieme (circa 5 GB ciascuna). Ripartita dopo il riavvio, riuscita. Da decidere: le gambe in sequenza

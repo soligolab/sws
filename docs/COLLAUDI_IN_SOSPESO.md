@@ -60,6 +60,23 @@ A9, A10, A11 (riga dell'archivio). Restano queste, ognuna con la situazione che 
 8. [ ] **I test 7-12 del collaudo della rc.29 sul WP630**: deploy con un simbolo aggiornato senza ricaricare, benvenuto
        `{{user.name}}`, PIN e cambio password, ruolo minimo di una funzione, LDAP, libreria aziendale.
 
+## Collaudo 2.28.0-dev.15 (da fare, IDE nel cloud) — la scheda Git per flusso di lavoro
+
+Gateway di sws.soligo.net sulla dev.15 (`545ee85e`) dal 30-11-2026. Piano:
+[la scheda Git per flusso](plans/2026-11-30-scheda-git-per-flusso.md). Le voci 1–5 su un progetto di prova con un
+repository (anche senza remoto); la voce 6 su CasaDomotica.
+
+1. [ ] La scheda in ordine: lo stato in una riga, «Registra una versione», «L'ultimo commit», Pubblica e Scarica,
+       Storia, Tag; impostazioni del repository e zona di pericolo chiuse in fondo.
+2. [ ] Nel messaggio Invio va a capo e non registra; Ctrl+Invio registra. Dopo il commit c'è una riga di riassunto
+       («Commit … : N file nuovi, N cambiati, N tolti»), con i file in «I file del commit».
+3. [ ] «Correggi il messaggio» apre il campo col messaggio di adesso; «Salva il messaggio» cambia solo il messaggio
+       (stessi file nella Storia).
+4. [ ] «Annulla il commit, tieni le modifiche»: il commit sparisce dalla Storia, i file restano fra quelli cambiati.
+5. [ ] Dopo «Pubblica» la sezione «L'ultimo commit» non c'è più.
+6. [ ] CasaDomotica, `389f49a` non pubblicato con 9 copie `.prima-*`: «Annulla il commit, tieni le modifiche», poi un
+       commit nuovo. Il commit nuovo non contiene le copie, e le copie restano sul disco.
+
 ## Collaudo 2.28.0-dev.14 (da fare, IDE nel cloud) — l'assistente dei simboli che disegna
 
 Gateway di sws.soligo.net sulla dev.14 (`d400a1d5`) dal 30-11-2026. Piano:
