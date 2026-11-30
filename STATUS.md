@@ -12,6 +12,17 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
+## ▶ Riprendere da qui — 2.28.0-dev.13 costruita, gateway aggiornato; collaudo da fare (2026-11-30, `ufficio`)
+
+- **`2.28.0-dev.13`** (`7cdf2e5a`, le anomalie della dev.12 e il valore nei simboli): la build della notte si era
+  fermata a metà; ripresa e finita (arm64 e amd64, 26 min), immagini su ghcr sulla base `sws-base:2026.11.1`; dalla
+  dev.12 si scaricano 39,1 MB (arm64). **Gateway di sws.soligo.net sulla dev.13**, `healthy`.
+- **`build_dev.sh` si fermava** per una modifica non committata in `.claude/settings.json` (due permessi di Claude in
+  Chrome): committata col sì del maintainer (`e9964326`).
+- **Collaudo**: la sezione «Collaudo della prossima dev» in testa a `docs/COLLAUDI_IN_SOSPESO.md` vale per la dev.13;
+  restano anche gli esiti delle voci 2–6 della dev.12.
+- **CasaDomotica**: da proporre la parte `value` nel simbolo «Televisione» (voce 6), solo col sì e con la copia.
+
 ## ▶ Riprendere da qui — in `main` le anomalie della dev.12 e il valore nei simboli, senza dev (2026-11-29 notte, `ufficio`)
 
 Il maintainer, prima di dormire: «sistema il problema trovato e implementa il plan del valore nei simboli». Fatto in

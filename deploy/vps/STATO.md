@@ -173,7 +173,13 @@ resta 404: così un bundle che manca non torna come HTML con stato 200.
 (`10.89.0.x`): il limite di 20 richieste/s vale per tutti insieme finché non c'è l'indirizzo vero (seme «indirizzo vero
 dietro Traefik»). Si aggiorna con `scripts/manuale/pubblica.sh`.
 
-**Versione in esecuzione: `0fc748cc-amd64` (2.28.0-dev.12)** dal 29-11-2026, su richiesta del maintainer («sì, squash,
+**Versione in esecuzione: `7cdf2e5a-amd64` (2.28.0-dev.13)** dal 30-11-2026, su richiesta del maintainer («sì» al
+gateway dopo la build): le anomalie della dev.12 e il valore nei simboli. Build ripresa da `ufficio` (la prima si era
+fermata a metà). Sequenza solita, copia `sws-gateway.container.prima-2.28dev13`. Verificato: gateway `healthy` su
+`7cdf2e5a`, `SWS_VERSION` = 2.28.0-dev.13, radice 200, `/health` «ok»; nessun container di progetto acceso in quel
+momento. Ripiego la dev.12 (`0fc748cc-amd64`).
+
+Prima: **Versione in esecuzione: `0fc748cc-amd64` (2.28.0-dev.12)** dal 29-11-2026, su richiesta del maintainer («sì, squash,
 dev.12, push e gateway»): le foto del simbolo nella chat dell'assistente (sessione 3 del piano dell'assistente dei
 simboli). Copia del quadlet di prima in `sws-gateway.container.prima-2.28dev12`, poi `daemon-reload` e `restart`.
 Verificato: gateway e `katodo-Pompa` `healthy` su `0fc748cc`, `SWS_VERSION` = 2.28.0-dev.12, radice 200, `/health`
