@@ -120,6 +120,32 @@ Progetto `TestVar` in LogicLab (sul PC del maintainer): le globali `cnt` e `arr`
   ricollega. Nessun core dump: `core_pattern` è `/bin/false`. **La causa non è il plugin.** Per il ponte vuol dire che un
   download a caldo è, oggi, un riavvio del processo: il socket si chiude, la sorgente va Bad e si ricollega.
 
+## Fase 0, sessione 1 — stop e restart da LogicLab, con la sonda (30-11-2026)
+
+LogicLab 3.2.46 non ha «Start» dopo uno stop: offre Hot, Warm e Cold restart. Ogni comando lascia LogicLab bloccato
+alcuni secondi (domanda per Axel). Il processo di LLExec resta lo stesso per tutta la prova (nessun riavvio).
+
+| Azione | Notifiche (tutte da `ControlTask`, FIFO 20) | Variabili |
+|---|---|---|
+| Stop | `ev=2` STOPPLC | `cnt` fermo, `sysTimer` continua; la memoria si legge |
+| Hot restart | `ev=10` ENDLOAD, `ev=12` HOTRESTART, `ev=1` STARTPLC | tutte conservate (`cnt` riparte da dove era) |
+| Warm restart | `ev=10`, `ev=11` WARMRESTART, `ev=1` | non ritentive azzerate |
+| Cold restart | `ev=10`, **`ev=11`**, `ev=1` | non ritentive azzerate |
+
+- **Warm e Cold danno la stessa notifica** (`ev=11`): dal plugin non si distinguono. Per il ponte non serve: dopo
+  `ev=11` e `ev=12` i valori si rileggono comunque.
+- **Il ponte segue tre stati**: STOPPLC → Uncertain (valori fermi ma letti); ENDLOAD → si rilegge `PLC.sym.xml` e si
+  confronta `CodeId`; STARTPLC → Good. Un download a caldo, oggi, è un riavvio del processo senza notifiche (sezione
+  sopra).
+- **I ritentivi** li gestisce `MemoryBackUpFile`: carica e salva da `/data/logiclab/retain/` le aree a indirizzo fisso
+  (RETAIN `0x7f7571100000`, i datablock M2, M3, M4). L'area degli allarmi sta sullo heap e si sposta a ogni avvio
+  (`0xffff94003480` → `0xffff60003480`). Che una scrittura del ponte finisca nel file resta da provare.
+- **Un dettaglio da capire**: dopo Warm e Cold `swsReal` (locale di `main`) ha decimali che non vengono da passi di 0,25
+  partendo da 0 (823,18; 974,97). Forse le locali non si azzerano come le globali. Non cambia il ponte.
+
+**Resta della fase 0**: il prototipo dell'helper letto da un container rootless per 30 minuti, senza overtime. Serve
+SWS di nuovo sul PLX800 (oggi non c'è) e un helper col socket: è la prossima sessione.
+
 ## Architettura
 
 ### Il plugin `LLXPlugin_SwsBridge.so`
