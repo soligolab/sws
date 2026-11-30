@@ -101,6 +101,25 @@ piano prevede già le difese, e il banco dice quali bastano:
 4. Quello che resta a Pixsys: se un drop-in nostro può cambiare `Restart=` e i limiti di `logiclab.service`, e se
    preferiscono che LLExec salti un plugin che non carica invece di uscire.
 
+## Fase 0, sessione 1 — il primo download col progetto di prova (30-11-2026)
+
+Progetto `TestVar` in LogicLab (sul PC del maintainer): le globali `cnt` e `arr` (`ARRAY[0..9] OF INT`), e le locali di
+`main` `swsReal`, `swsLReal`, `swsBool`, `swsDword`, `swsString` (`STRING[20]`), `swsTime`, `swsDT`. I nomi corti
+(`r`, `s`, `st`, `dt`) LogicLab li rifiuta: non distingue maiuscole e minuscole, e sono parole del linguaggio.
+
+- **Le locali** stanno in `Programs/Prog Name="MAIN"/Var`, con l'indirizzo assoluto nell'area dati come le globali. Una
+  variabile che il codice non usa (`swsDT`) **non è nella tabella**.
+- **I layout, letti da `/proc/PID/mem`**: REAL, LREAL, DWORD, INT little-endian; BOOL un byte (0/1); l'array è
+  contiguo; **TIME è un intero a 32 bit in millisecondi**; **STRING[20] è un testo chiuso da zero, senza byte di
+  lunghezza**, in 22 byte. DATE_AND_TIME resta da misurare (serve una variabile usata dal codice).
+- **`CodeId` cambia a ogni download** (`0x6F9287DB` → `0x34DA69E4` → `0x3C5F9296`): è l'identità del codice che serve alle
+  scritture, e sta nel file dei simboli.
+- **LLExec 3.2.46 va in crash dopo un download a caldo**: SIGSEGV 28 s dopo il download con la sonda, **e 16 s dopo anche
+  senza la sonda** (14:54:00 → 14:54:16; conf originale). Il processo muore **senza notifiche** (niente STOPPLC né
+  SHUTDOWN); systemd lo riavvia in 0,4 s e il PLC riparte da zero (`cnt` da 0). LogicLab mostra «connected» rosso e si
+  ricollega. Nessun core dump: `core_pattern` è `/bin/false`. **La causa non è il plugin.** Per il ponte vuol dire che un
+  download a caldo è, oggi, un riavvio del processo: il socket si chiude, la sorgente va Bad e si ricollega.
+
 ## Architettura
 
 ### Il plugin `LLXPlugin_SwsBridge.so`
