@@ -17,6 +17,7 @@ venga riletto come vero.
 
 | Piano | Stato | Evidenza |
 |---|---|---|
+| [2026-11-30-silenzio-dei-dispositivi-mqtt.md](2026-11-30-silenzio-dei-dispositivi-mqtt.md) | **SUPERATO** il 30-11-2026, ramo eliminato senza merge | Il silenzio massimo per dispositivo MQTT, per la presa TV di CasaDomotica «senza topic di disponibilità»: il topic invece esisteva (letto sul broker la stessa sera). Resta la sezione DISPOSITIVI del manuale |
 | [2026-11-30-scheda-git-per-flusso.md](2026-11-30-scheda-git-per-flusso.md) | **FATTO**, in `main` il 30-11-2026 (`8dc8192b`), uscito nella `2.28.0-dev.15`; collaudo in sospeso | La scheda Git per flusso, «Correggi il messaggio» e «Annulla il commit, tieni le modifiche» finché il commit non è pubblicato, Invio che va a capo, `*.prima-*` fuori da git. Le 6 voci sono in `COLLAUDI_IN_SOSPESO.md`, sezione dev.15 |
 | [2026-11-30-correzioni-collaudo-dev13.md](2026-11-30-correzioni-collaudo-dev13.md) | **FATTO**, in `main` il 30-11-2026 (`56f6841a`), uscito nella `2.28.0-dev.14`; collaudo in sospeso | L'editor dei simboli disegna sempre con `disegna_simbolo`, la foto base al modello che disegna, le fermate con una domanda. Le 4 voci sono in `COLLAUDI_IN_SOSPESO.md`, sezione dev.14 |
 | [2026-11-29-valore-nei-simboli.md](2026-11-29-valore-nei-simboli.md) | **FATTO**, in `main` il 29-11-2026 (`54cc8b36`), uscito nella `2.28.0-dev.13`; collaudo in sospeso | La parte `value` che scrive il valore di un tag nel simbolo, web e LVGL, editor e assistente. Le voci sono in `COLLAUDI_IN_SOSPESO.md`, sezione dev.13 (IDE nel cloud) |

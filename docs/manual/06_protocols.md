@@ -459,8 +459,27 @@ della validazione, perché non direbbe mai che è vivo.
 
 **Il limite di Zigbee2MQTT, da sapere.** Con la configurazione di fabbrica Zigbee2MQTT pubblica la disponibilità
 **del bridge**, non di ogni dispositivo (`availability.enabled: false`). Quindi la preimpostazione dice se Zigbee2MQTT
-è acceso, non se una singola lampadina risponde. La disponibilità per dispositivo va accesa in Zigbee2MQTT, e in SWS
-arriverà dopo.
+è acceso, non se una singola lampadina risponde. Per il singolo dispositivo c'è la sezione DISPOSITIVI, qui sotto.
+
+#### I dispositivi dietro lo stesso broker (dal 08-11-2026)
+
+Una sorgente sola serve tutta la casa. La sezione **DISPOSITIVI** della card dà a ogni dispositivo il suo topic di
+disponibilità. Quando un dispositivo non risponde, passano a qualità Bad solo le righe che hanno quel dispositivo nella
+colonna «Dispositivo», e il tag `<sorgente>.<dispositivo>.disponibile` va a falso. Il resto della sorgente non cambia.
+
+Le impostazioni pronte (Zigbee2MQTT, Tuya, Tasmota, Shelly, ESPHome, Bridge Modbus, Frigate) compilano il topic col
+nome del dispositivo. Il pulsante **Raggruppa per dispositivo** crea i dispositivi dai topic delle righe e assegna le
+righe.
+
+```yaml
+    dispositivi:
+      - id: presa.sandokan
+        disponibilita: { topic: zigbee2mqtt/presa.sandokan/availability, json_path: state, vivo: online }
+```
+
+Zigbee2MQTT dichiara `offline` un dispositivo alimentato da rete quando non risponde al suo controllo periodico. Una
+caduta breve dà quindi un allarme vero ma breve: per non riceverne la notifica, date all'allarme un'attesa più lunga
+(per esempio 600 s).
 
 #### L'allarme
 
