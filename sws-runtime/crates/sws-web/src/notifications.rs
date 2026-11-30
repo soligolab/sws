@@ -926,3 +926,65 @@ mod ripiego_tests {
         );
     }
 }
+
+/// The return of an alarm resumed after a restart (30-11-2026, plan
+/// `docs/plans/2026-11-30-allarmi-che-sopravvivono-al-riavvio.md`, point 5).
+/// A resumed alarm is not broadcast, so the task must start knowing it is
+/// active: otherwise its return to normal is not seen as a return, and the
+/// notification does not go out.
+#[cfg(test)]
+mod resumed_alarm_tests {
+    use super::*;
+    use std::time::Duration;
+    use sws_core::{AlarmEvent, AlarmSeverity, TabellaEventi, TagQuality, TagState, TagValue};
+
+    #[tokio::test]
+    async fn the_return_of_a_resumed_alarm_is_notified() {
+        let db = Arc::new(AlarmDb::new(16));
+        let def: sws_core::AlarmDef = serde_yaml::from_str(
+            "id: pump\ntag: pump.power\nlevels:\n- condition: {kind: below, threshold: 0.1}\n  severity: Critical\n  message: pump OFF\n",
+        )
+        .unwrap();
+        db.carica(vec![def], Some("/p".into())).await;
+        let resumed = db
+            .resume_from_journal(vec![AlarmEvent {
+                alarm_id: "pump".into(),
+                alarm_message: "pump OFF".into(),
+                severity: AlarmSeverity::Critical,
+                ts_activated_ms: 1_000,
+                ts_acked_ms: Some(1_500),
+                ts_normalized_ms: None,
+                duration_s: None,
+                acked_by: Some("op".into()),
+                interrotto: false,
+            }])
+            .await;
+        assert_eq!(resumed.len(), 1);
+
+        let mut tabella = TabellaEventi::default();
+        tabella.rientro.telegram = true;
+        let config = NotificationConfig {
+            eventi: Some(tabella),
+            ..Default::default()
+        };
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        let supervisor =
+            NotificationSupervisor::start(db.clone(), config, Some(tx), LanguageTable::default());
+        // The task subscribes and reads the active alarms when it runs.
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        assert!(rx.try_recv().is_err(), "resuming sends nothing");
+
+        let back = TagState {
+            value: TagValue::Float(5.0),
+            quality: TagQuality::Good,
+            timestamp_ms: 1,
+        };
+        db.evaluate("pump.power", &back).await;
+        let msg = tokio::time::timeout(Duration::from_secs(2), rx.recv())
+            .await
+            .expect("the return is notified")
+            .expect("the channel is open");
+        assert!(msg.text.contains("pump OFF"), "{}", msg.text);
+        supervisor.stop();
+    }
+}
