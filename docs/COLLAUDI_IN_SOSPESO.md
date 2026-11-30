@@ -84,6 +84,21 @@ A9, A10, A11 (riga dell'archivio). Restano queste, ognuna con la situazione che 
 8. [ ] **I test 7-12 del collaudo della rc.29 sul WP630**: deploy con un simbolo aggiornato senza ricaricare, benvenuto
        `{{user.name}}`, PIN e cambio password, ruolo minimo di una funzione, LDAP, libreria aziendale.
 
+## Collaudo 2.28.0-dev.16 (da fare, WP630 e IDE nel cloud) — le correzioni del 30-11-2026
+
+Dalla `2.28.0-dev.16` (`20adb5f9`, arm64 e amd64; gateway sulla dev.16). Sul WP630 con «Aggiorna ora», canale Sviluppo.
+
+1. [x] **La scheda Git come un browser di file**: albero con la lettera a sinistra, differenze a destra (confermato dal
+   maintainer nell'IDE 8460 il 30-11-2026, prima della dev).
+2. [x] **Il filtro dei tag sulle foglie** (`mcm280x_1.ingressi.ai1`): confermato dal maintainer nell'IDE 8460 il
+   30-11-2026.
+3. [ ] **Le Novità prima di aggiornare**: il numero delle voci accanto alla versione; la sfumatura con «altre novità
+   sotto» finché la fine non si vede. Dal WP630 (ha la dev.13: la dev.16 porta le voci di 3 versioni).
+4. [ ] **Il riavvio dopo la rotazione** (PixsysOS 2.2.0): un deploy di un progetto con l'altro orientamento, «Conferma»;
+   il pannello si riavvia da solo entro pochi secondi e lo schermo esce girato.
+5. [ ] **La regola dei nomi nei simboli**: sotto il nome di un ingresso e di una bocca, e nella domanda «Nome del nuovo
+   ingresso», la frase «Solo lettere minuscole, cifre e «-»».
+
 ## Collaudo 2.28.0-dev.15 (da fare, IDE nel cloud) — la scheda Git per flusso di lavoro
 
 Gateway di sws.soligo.net sulla dev.15 (`545ee85e`) dal 30-11-2026. Piano:

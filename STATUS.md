@@ -25,7 +25,11 @@
   maintainer nell'IDE 8460, progetto di prova `Prova_Git` in `.run-editor/projects`), più le 4 anomalie del WP630.
   Definition of done verde (cargo check, pnpm build, 59 guardie, cargo test 2347, vitest 3162).
 - **14 piani in archivio** il 30-11 (`63513373`); restano 8 piani vivi.
-- **Prossimo passo**: squash in `main` e la dev.16, poi il collaudo sul WP630 di Novità, rotazione, filtro e nomi.
+- **`2.28.0-dev.16`** (`20adb5f9`, pushata col tag, arm64 e amd64, una gamba alla volta, 12 + 12 min); gateway del VPS
+  sulla dev.16. Squash `f67fae03`, ramo `fix/collaudo-3011` eliminato.
+- **Prossimo passo**: il collaudo della dev.16 sul WP630 (sezione in testa a `COLLAUDI_IN_SOSPESO.md`). Poi la fase 0
+  del [piano LogicLab](docs/plans/2026-11-23-logiclab-memoria-diretta.md) sul PLX800: chieste al maintainer tre risposte
+  (ssh a `pixsys@`, le domande per Axel, la toolchain aarch64).
 
 ## ▶ Riprendere da qui — 2.28.0-dev.15 nel cloud: la scheda Git per flusso; collaudi della dev.14 e dev.15 da fare (2026-11-30, `ufficio`)
 
