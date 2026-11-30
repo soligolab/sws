@@ -4,7 +4,8 @@
 > pannello, con la pompa ferma da settimane. Scelte del maintainer, lo stesso giorno: «Riprende in silenzio»;
 > «Subito, poi dev.17». Regola «un'anomalia che rovina l'uso passa davanti».
 >
-> **Stato: in corso** — ramo `fix/alarms-survive-restart`.
+> **Stato: FATTO** — in `main` il 30-11-2026 (`0b366abb`, il test del punto 5 in `58e34620`), uscito nella
+> `2.28.0-dev.17`; collaudato sul TC620 di casa il 30-11-2026. Archiviato lo stesso giorno.
 
 ## Il fatto, misurato sul TC620 di casa (2.28.0-dev.11)
 

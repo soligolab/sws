@@ -15,7 +15,7 @@
 ## ▶ Riprendere da qui — 2.28.0-dev.17 nel cloud e sul TC620: gli allarmi in corso sopravvivono al riavvio (2026-11-30 sera, `ufficio`)
 
 - **Le notifiche «pompa SPENTA» del Sandokan** a ogni riavvio del TC620 (16 avvii in una settimana) e al deploy che
-  rinomina la cartella: corrette in `0b366abb` (piano `docs/plans/2026-11-30-allarmi-che-sopravvivono-al-riavvio.md`).
+  rinomina la cartella: corrette in `0b366abb` (piano `docs/archive/2026-11-30-allarmi-che-sopravvivono-al-riavvio.md`).
   Dev.17 (`4dc7e2c8`) sul gateway del cloud e sul TC620; verificato sul pannello: righe riprese, nessun Telegram.
   Resta il collaudo (sezione dev.17 in testa a `docs/COLLAUDI_IN_SOSPESO.md`).
 - **CasaDomotica, nel cloud e sul TC620** (deploy delle 20:25 e 20:34 UTC; copie `project.yaml.prima-presa-tv-20261130`,
@@ -31,7 +31,10 @@
 - **Sandokan, allarme spento per la stagione** (scelta del maintainer, 30-11-2026): `sandokan_power_on` tolto da
   CasaDomotica; la definizione è in `project.yaml.prima-sandokan-off-20261130` sul VPS, da rimettere quando riparte il
   nebulizzatore. `sandokan.running` e lo script restano.
-- **Prossimo passo**: `/riprendi` (non fatto a inizio sessione), poi il collaudo della dev.17.
+- **`/chiudi-plan-aperti`, piano 1 chiuso**: gli allarmi che sopravvivono al riavvio, archiviato (test del punto 5 in
+  `58e34620`). I rimandi a `docs/plans/2026-11-30-allarmi-…` nei commenti di `sqlite.rs`, `notifications.rs` e
+  `alarm.rs` vanno corretti in `docs/archive/` nel prossimo ramo di codice.
+- **Prossimo passo**: `/chiudi-plan-aperti` dal piano 2, `2026-11-23-template-plx800-systeminfo.md` (in corso).
 
 ## ▶ Riprendere da qui — collaudo della dev.13 sul WP630, 4 anomalie per `fix/collaudo-dev13` (2026-11-30, `elitebook`)
 
