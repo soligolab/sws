@@ -140,6 +140,11 @@ versioni:
         en: "In the symbol chat the sheet stays whole also in a long conversation, and «Confirm» shows."
       - it: "Quando il modello manda una richiesta rotta, l'assistente gliela fa ripetere invece di fermarsi con un errore lunghissimo."
         en: "When the model sends a broken request, the assistant makes it send the request again instead of stopping with a very long error."
+      # Il collaudo della dev.13 (ramo fix/collaudo-dev13).
+      - it: "Nell'editor dei simboli l'assistente disegna anche quando il modello dei simboli è lo stesso della chat; nello stile misto le parti cadono sulla foto."
+        en: "In the symbol editor the assistant draws also when the symbol model is the same as the chat model; in the mixed style the parts go on the photo."
+      - it: "Quando l'assistente dei simboli aspetta che tu approvi un passo, lo chiede con una domanda e i pulsanti per andare avanti."
+        en: "When the symbol assistant waits for you to approve a step, it asks a question with the buttons to continue."
       # Le foto del simbolo nella chat dell'assistente (piano docs/plans/2026-11-23-assistente-dei-simboli.md, sessione 3).
       - it: "Nell'editor dei simboli l'assistente fa le foto: due candidate, scegli la base, poi una foto per ogni stato o gradino. La sezione «Genera foto» non c'è più."
         en: "In the symbol editor the assistant makes the photos: two candidates, you select the base, then one photo for each state or step. The «Generate photo» section is gone."

@@ -41,9 +41,26 @@ impl Contesto {
         in_cloud: bool,
         assistant: Option<&client::Scelta>,
     ) -> Self {
-        let mut simboli = scopi::ha_scelta_propria_con(config_dir, scopi::Scopo::Simboli, user)
-            .then(|| scopi::carica_per_con(config_dir, scopi::Scopo::Simboli, user))
-            .flatten();
+        Self::for_scope(config_dir, user, in_cloud, assistant, false)
+    }
+
+    /// `symbol_scope` = the chat of the symbol editor. There the drawing is
+    /// always `disegna_simbolo`: with no symbol model of its own, the
+    /// assistant's model draws (`carica_per_con` falls back to it). The sheet
+    /// becomes the drawing request only on that way, and the chat alone does not
+    /// know the description format (collaudo of the dev.13, 30-11-2026). Outside
+    /// the editor the same model still draws by itself with `bozza_simbolo`.
+    pub fn for_scope(
+        config_dir: &std::path::Path,
+        user: &client::UserKeys,
+        in_cloud: bool,
+        assistant: Option<&client::Scelta>,
+        symbol_scope: bool,
+    ) -> Self {
+        let mut simboli = (symbol_scope
+            || scopi::ha_scelta_propria_con(config_dir, scopi::Scopo::Simboli, user))
+        .then(|| scopi::carica_per_con(config_dir, scopi::Scopo::Simboli, user))
+        .flatten();
         let sfondi = scopi::carica_sfondi_con(config_dir, user);
         let http_base = || reqwest::Client::builder().timeout(std::time::Duration::from_secs(300));
         let http = http_base().build().unwrap_or_default();
@@ -65,7 +82,7 @@ impl Contesto {
                 disegna_simboli: simboli.is_some(),
                 sfondi: sfondi.is_some(),
                 no_snapshot: assistant.is_some_and(|a| !a.sees_images),
-                symbol_scope: false,
+                symbol_scope,
             },
             simboli,
             sfondi,
@@ -188,22 +205,12 @@ pub(crate) async fn disegna(
             "Disegna questo simbolo.\nslug: {slug}\nit: {it}\nen: {en}\n{misure_dette}\n{cosa}"
         ),
     };
-    // The photo of the machine the person attached, for a model that sees.
-    let foto = if input.get("with_photo").and_then(Value::as_bool) == Some(true) {
-        let p = banco
-            .reference_photo
-            .clone()
-            .ok_or("nessuna foto allegata in questa conversazione")?;
-        if !sc.sees_images {
-            return Err(format!(
-                "il modello dei simboli ({}) non vede le immagini: disegna dalle parole",
-                sc.modello
-            ));
+    let foto = match drawing_photo(banco, sc, input)? {
+        Some((p, note)) => {
+            richiesta.push_str(note);
+            Some(p)
         }
-        richiesta.push_str(symbol_draw::PHOTO_NOTE);
-        Some(p)
-    } else {
-        None
+        None => None,
     };
     let contenuto = match foto {
         None => json!(richiesta),
@@ -280,6 +287,80 @@ pub(crate) async fn disegna(
             ultimi.join("; ")
         )),
     }
+}
+
+/// What the drawing model is told of the approved base photo.
+pub(crate) const BASE_PHOTO_NOTE: &str =
+    "\nThe photo is the base of this symbol: it fills the symbol box from (0, 0) to (w, h), \
+     stretched. Put each part exactly where it is in the photo. Do not fill the body: the photo \
+     must stay visible under the drawing.\n";
+
+/// The longest side of the base photo sent to the drawing model.
+const BASE_PHOTO_MAX_PX: u32 = 1024;
+
+/// The photo that goes with the drawing request, and the note about it.
+/// - `with_photo: true`: the photo the person attached.
+/// - Else, for a sheet in the `photo` or `mixed` style with an approved base:
+///   that base, made smaller. The live parts go on top of it, so the model
+///   must see where they are (collaudo of the dev.13, 30-11-2026).
+/// - A model that does not see images gets no base photo, and the drawing
+///   comes from the words.
+fn drawing_photo(
+    banco: &Banco,
+    sc: &client::Scelta,
+    input: &Value,
+) -> Result<Option<(symbol_draw::Photo, &'static str)>, String> {
+    if input.get("with_photo").and_then(Value::as_bool) == Some(true) {
+        let p = banco
+            .reference_photo
+            .clone()
+            .ok_or("nessuna foto allegata in questa conversazione")?;
+        if !sc.sees_images {
+            return Err(format!(
+                "il modello dei simboli ({}) non vede le immagini: disegna dalle parole",
+                sc.modello
+            ));
+        }
+        return Ok(Some((p, symbol_draw::PHOTO_NOTE)));
+    }
+    let photo_style = banco
+        .sheet
+        .as_ref()
+        .is_some_and(|s| matches!(s.style.as_str(), "photo" | "mixed"));
+    if !photo_style || !sc.sees_images {
+        return Ok(None);
+    }
+    let Some(base) = super::symbol_photos::approved_base(&banco.symbol_photos) else {
+        return Ok(None);
+    };
+    match smaller_jpeg(&base.bytes, BASE_PHOTO_MAX_PX) {
+        Some(jpg) => Ok(Some((
+            symbol_draw::Photo {
+                media_type: "image/jpeg".into(),
+                data: base64::engine::general_purpose::STANDARD.encode(jpg),
+            },
+            BASE_PHOTO_NOTE,
+        ))),
+        None => {
+            tracing::warn!(photo = %base.id, "the base photo cannot be read: drawn without it");
+            Ok(None)
+        }
+    }
+}
+
+/// The image as a JPEG with its longest side at most `max` px.
+fn smaller_jpeg(bytes: &[u8], max: u32) -> Option<Vec<u8>> {
+    let img = image::load_from_memory(bytes).ok()?;
+    let img = if img.width().max(img.height()) > max {
+        img.resize(max, max, image::imageops::FilterType::Triangle)
+    } else {
+        img
+    };
+    let mut buf = Vec::new();
+    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut buf, 85)
+        .encode_image(&img.into_rgb8())
+        .ok()?;
+    Some(buf)
 }
 
 /// I conti di `disegna_simbolo` nella chat: il tetto della conversazione,
@@ -1242,6 +1323,111 @@ mod tests {
             h: 930,
             twin: None,
         }
+    }
+
+    fn claude(sees_images: bool) -> client::Scelta {
+        client::Scelta {
+            fornitore: client::Fornitore::Anthropic,
+            chiave: "sk-ant-prova".into(),
+            source: client::KeySource::Project,
+            modello: "claude-opus-5-5".into(),
+            tetto_usd: 10.0,
+            endpoint: None,
+            sees_images,
+        }
+    }
+
+    fn png(w: u32, h: u32) -> Vec<u8> {
+        let img = image::RgbImage::from_pixel(w, h, image::Rgb([20, 20, 20]));
+        let mut buf = Vec::new();
+        img.write_to(&mut std::io::Cursor::new(&mut buf), image::ImageFormat::Png)
+            .unwrap();
+        buf
+    }
+
+    /// A conversation of the symbol editor with a confirmed sheet in `style`
+    /// and an approved base photo of 1203×767, like the TV of the collaudo.
+    fn tv_bench(style: &str) -> Banco {
+        let mut b = Banco::default();
+        b.sheet = Some(
+            symbol_sheet::read(&json!({
+                "name": "Televisore", "size": { "w": 160, "h": 100 }, "style": style,
+                "inputs": [{ "id": "acceso", "type": "bool" }],
+                "photo": { "description": "a black flat TV",
+                           "varies_with": { "input": "acceso", "mode": "on_off" } },
+            }))
+            .unwrap(),
+        );
+        b.symbol_photos.push(super::super::symbol_photos::SymbolPhoto {
+            id: "photo-a64ca5".into(),
+            file: "photo-a64ca5.png".into(),
+            bytes: png(1203, 767),
+            w: 1203,
+            h: 767,
+            base: None,
+            key: None,
+            approved: true,
+        });
+        b
+    }
+
+    /// Collaudo of the dev.13 (30-11-2026): in the mixed style the drawing
+    /// model sees the approved base, made smaller, so the parts go on it.
+    #[test]
+    fn the_mixed_drawing_sees_the_approved_base() {
+        let b = tv_bench("mixed");
+        let (p, note) = drawing_photo(&b, &claude(true), &json!({ "from_sheet": true }))
+            .unwrap()
+            .expect("the base photo");
+        assert_eq!(p.media_type, "image/jpeg");
+        assert_eq!(note, BASE_PHOTO_NOTE);
+        let jpg = base64::engine::general_purpose::STANDARD
+            .decode(&p.data)
+            .unwrap();
+        let img = image::load_from_memory(&jpg).unwrap();
+        assert_eq!((img.width(), img.height()), (1024, 653));
+    }
+
+    #[test]
+    fn no_base_photo_without_a_photo_style_an_approval_or_eyes() {
+        let input = json!({ "from_sheet": true });
+        // A vector sheet has no photo under the drawing.
+        assert!(drawing_photo(&tv_bench("vector"), &claude(true), &input)
+            .unwrap()
+            .is_none());
+        // A model that does not see images draws from the words.
+        assert!(drawing_photo(&tv_bench("mixed"), &claude(false), &input)
+            .unwrap()
+            .is_none());
+        // A base the person did not choose is not the base.
+        let mut b = tv_bench("mixed");
+        b.symbol_photos[0].approved = false;
+        assert!(drawing_photo(&b, &claude(true), &input).unwrap().is_none());
+        // The photo the person attached wins, with its own note.
+        let mut b = tv_bench("mixed");
+        b.reference_photo = Some(symbol_draw::Photo {
+            media_type: "image/jpeg".into(),
+            data: "AA==".into(),
+        });
+        let (p, note) = drawing_photo(&b, &claude(true), &json!({ "with_photo": true }))
+            .unwrap()
+            .unwrap();
+        assert_eq!((p.data.as_str(), note), ("AA==", symbol_draw::PHOTO_NOTE));
+    }
+
+    /// Collaudo of the dev.13: with the same model for the chat and the
+    /// symbols, the symbol editor still draws with `disegna_simbolo`; the
+    /// project chat keeps drawing by itself.
+    #[test]
+    fn the_symbol_editor_draws_with_the_assistant_s_model() {
+        let d = tempfile::tempdir().unwrap();
+        std::fs::write(d.path().join("anthropic.key"), "sk-ant-prova").unwrap();
+        let user = client::UserKeys::default();
+        let editor = Contesto::for_scope(d.path(), &user, false, None, true);
+        assert!(editor.opzioni.disegna_simboli && editor.opzioni.symbol_scope);
+        assert!(editor.simboli.is_some());
+        let chat = Contesto::da_con(d.path(), &user, false, None);
+        assert!(!chat.opzioni.disegna_simboli && !chat.opzioni.symbol_scope);
     }
 
     #[test]

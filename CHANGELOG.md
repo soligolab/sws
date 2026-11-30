@@ -13,6 +13,22 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Corretto — collaudo della dev.13 (30-11-2026, ramo `fix/collaudo-dev13`)
+
+Il piano `docs/plans/2026-11-30-correzioni-collaudo-dev13.md`. Su CasaDomotica la «Televisore» in stile misto: la
+bozza rifiutata due volte, «qui non ho né disegna_simbolo né lo schema dei simboli».
+
+- **Nell'editor dei simboli si disegna sempre con `disegna_simbolo`** (`Contesto::for_scope`). Prima la chat lo
+  riceveva solo con un modello dei simboli diverso da quello dell'assistente; altrimenti aveva `bozza_simbolo` senza
+  `schema_simbolo`, e indovinava il formato. Ora, senza un modello dei simboli suo, disegna quello dell'assistente.
+  Fuori dall'editor non cambia niente. Se il modello dei simboli è un indirizzo che il cloud rifiuta, la chat riceve
+  `schema_simbolo` con `bozza_simbolo`.
+- **Il disegno vede la foto base approvata** (`drawing_photo`): per lo stile `photo` e `mixed`, con un modello che
+  vede le immagini, la base va al modello che disegna, in JPEG di al più 1024 px, con la nota `BASE_PHOTO_NOTE`.
+  Le parti vive cadono sulla foto. Una foto allegata con `with_photo` ha la precedenza.
+- **Ogni fermata dell'assistente dei simboli si chiude con `fai_domande`** (`prompt::SYMBOL_EDITOR`, punto 5): dopo
+  la variante «accesa» la chat finiva su «Done: your turn.», e non si capiva che aspettava una risposta.
+
 ### Aggiunto — il valore nei simboli (29-11-2026, ramo `feat/symbol-value-part`)
 
 Il piano `docs/plans/2026-11-29-valore-nei-simboli.md`, nato dal simbolo «Televisione» di CasaDomotica nel collaudo

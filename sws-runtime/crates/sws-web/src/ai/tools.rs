@@ -627,6 +627,9 @@ fn symbol_tool_definitions(o: Opzioni) -> Vec<Value> {
     if o.disegna_simboli {
         v.push(disegna_simbolo_def(true));
     } else {
+        // Only when no symbol model can be reached (a local address the cloud
+        // refuses): the chat draws by itself, and it must know the format.
+        v.extend(una("schema_simbolo"));
         v.extend(una("bozza_simbolo"));
     }
     if o.sfondi {
@@ -2496,6 +2499,7 @@ mod tests_opzioni {
                 "fai_domande",
                 "symbol_sheet",
                 "read_symbol",
+                "schema_simbolo",
                 "bozza_simbolo",
                 "propose_symbol"
             ]

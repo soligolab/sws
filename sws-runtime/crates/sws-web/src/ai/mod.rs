@@ -251,9 +251,13 @@ async fn sessione(
 
     // Gli scopi configurati decidono gli strumenti in più: una volta, qui, così
     // l'elenco resta lo stesso per tutta la conversazione (la cache regge).
-    let mut ctx =
-        strumenti_scopi::Contesto::da_con(&s.config_dir, &user_keys, s.in_cloud(), scelta.as_ref());
-    ctx.opzioni.symbol_scope = symbol_scope;
+    let ctx = strumenti_scopi::Contesto::for_scope(
+        &s.config_dir,
+        &user_keys,
+        s.in_cloud(),
+        scelta.as_ref(),
+        symbol_scope,
+    );
 
     // Il socket lo legge un compito a parte: la foto di un progetto web
     // (`foto_ide`) torna dal browser mentre il turno è in corso, cioè mentre

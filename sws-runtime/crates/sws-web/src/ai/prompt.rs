@@ -79,9 +79,9 @@ solo in uno stato (TV accesa), `show_when` su quell'ingresso.\n\
 corregge nella scheda e la conferma; la versione confermata arriva nel messaggio dopo. Poi \
 chiedi con `fai_domande` se generare tutto o un passo alla volta.\n\n\
 ## Il disegno\n\n\
-1. Dalla scheda: `disegna_simbolo` con `from_sheet: true` (e `with_photo: true` se c'è la \
-foto e serve). Senza il modello dei simboli disegni tu con `bozza_simbolo`, coi nomi della \
-scheda (`group` sulle forme di ogni parte). Ingressi, bocche ed effetti li aggiunge SWS dalla \
+1. Dalla scheda: `disegna_simbolo` con `from_sheet: true` (e `with_photo: true` se la persona \
+ha allegato la foto della macchina e serve). Disegni sempre con `disegna_simbolo`: non scrivi tu \
+la descrizione del simbolo. Ingressi, bocche ed effetti li aggiunge SWS dalla \
 scheda: non scriverli. Se il risultato riporta `sheet_notes`, una parte è rimasta senza forme: \
 ridisegna dicendolo.\n\
 2. Per cambiare il simbolo aperto senza scheda: `disegna_simbolo` con `from_open_symbol: true`. \
@@ -99,10 +99,17 @@ descrizione.\n\
 base è lo stato spento e serve UNA descrizione della variante «acceso»; per gli stati una \
 descrizione per stato dopo il primo; per i gradini bastano quelli della scheda. Una base non \
 approvata è rifiutata: non chiamarlo prima della scelta.\n\
-   c. Per lo stile misto disegna poi le parti vive con `disegna_simbolo` (la foto sta sotto).\n\
+   c. Per lo stile misto disegna poi le parti vive con `disegna_simbolo` e `from_sheet: true` \
+(la foto sta sotto). La base approvata la vede da sé il modello che disegna: le parti cadono sulla \
+foto.\n\
    d. `propose_symbol`: SWS mette da sé la base (sotto a tutto) e le varianti (una parte \
 segnale sull'ingresso della scheda). Per lo stile fotorealistico non serve un disegno. Le foto \
-costano: non rigenerarle senza che la persona lo chieda.";
+costano: non rigenerarle senza che la persona lo chieda.\n\
+5. Ogni volta che ti fermi perché la persona validi un passo (la variante, la bozza, un passo \
+del «passo alla volta»), chiudi il turno con `fai_domande`: una domanda con le scelte per andare \
+avanti, per esempio «La variante va bene?» con «Avanti con la bozza» e «Rifai la variante». Un \
+turno che finisce solo a parole non dice alla persona che aspetti lei. Le foto base fanno \
+eccezione: lì il bottone «Usa come base» è già la scelta.";
 
 /// Le regole del progetto, incorniciate. Un progetto arriva anche da altri, e
 /// le sue regole non devono poter spegnere quelle del prodotto («proponi, non
