@@ -59,6 +59,21 @@ pub struct GitStatus {
     /// Prova in corso (Fase 2 del gestore): il progetto è stato riportato a un
     /// commit vecchio per provarlo, e salvare è bloccato. `None` = no.
     pub prova: Option<ProvaInfo>,
+    /// A remote branch contains HEAD: the last commit is published, and its
+    /// message or the commit itself must not change any more. Not the same as
+    /// `unpushed_commits == 0`, which is also 0 with no upstream at all.
+    pub head_published: bool,
+}
+
+/// What a commit recorded, for the one-line summary in the IDE (plan
+/// `2026-11-30-scheda-git-per-flusso.md`): before it, the IDE showed the raw
+/// output of git, one line per file.
+#[derive(Debug, Clone, Default, serde::Serialize, PartialEq)]
+pub struct CommitSummary {
+    pub sha: String,
+    pub added: Vec<String>,
+    pub modified: Vec<String>,
+    pub deleted: Vec<String>,
 }
 
 /// Il commit che si sta provando, e il ramo a cui si torna.
@@ -189,7 +204,73 @@ impl GitDeploy {
             identita_locale: git_out(&dir, &["config", "--local", "user.name"]).is_ok()
                 || git_out(&dir, &["config", "--local", "user.email"]).is_ok(),
             prova: self.prova(),
+            head_published: ha_commit && self.head_published(),
         })
+    }
+
+    /// A remote-tracking branch contains HEAD.
+    pub fn head_published(&self) -> bool {
+        let dir = self.project_dir.to_string_lossy().to_string();
+        git_out(&dir, &["branch", "-r", "--contains", "HEAD"])
+            .map(|s| !s.trim().is_empty())
+            .unwrap_or(false)
+    }
+
+    /// Change the message of the last commit, and nothing else
+    /// (`--only` with no paths: what is staged stays out). Refused when the
+    /// commit is published: the remote would then refuse the next push.
+    pub fn amend_message(&self, message: &str) -> anyhow::Result<CommitSummary> {
+        let dir = self.project_dir.to_string_lossy().to_string();
+        git_out(&dir, &["rev-parse", "--verify", "-q", "HEAD"])
+            .map_err(|_| anyhow::anyhow!("no commit to change"))?;
+        if self.head_published() {
+            anyhow::bail!(LAST_COMMIT_PUBLISHED);
+        }
+        git_out(&dir, &["commit", "--amend", "--only", "-q", "-m", message])?;
+        info!(dir = %self.project_dir.display(), "git amend: new message");
+        self.last_commit_summary()
+    }
+
+    /// Take the last commit away and keep its changes in the project
+    /// (`reset --soft HEAD~1`). Refused for a published commit and for the
+    /// first commit, which has no commit before it.
+    pub fn undo_last_commit(&self) -> anyhow::Result<()> {
+        let dir = self.project_dir.to_string_lossy().to_string();
+        if self.head_published() {
+            anyhow::bail!(LAST_COMMIT_PUBLISHED);
+        }
+        git_out(&dir, &["rev-parse", "--verify", "-q", "HEAD~1"])
+            .map_err(|_| anyhow::anyhow!("the first commit cannot be undone"))?;
+        git_out(&dir, &["reset", "--soft", "-q", "HEAD~1"])?;
+        info!(dir = %self.project_dir.display(), "git undo of the last commit, changes kept");
+        Ok(())
+    }
+
+    /// The files of the last commit, by kind of change.
+    pub fn last_commit_summary(&self) -> anyhow::Result<CommitSummary> {
+        let dir = self.project_dir.to_string_lossy().to_string();
+        let mut s = CommitSummary {
+            sha: git_out(&dir, &["log", "-1", "--format=%h"])?,
+            ..Default::default()
+        };
+        let righe = git_out(
+            &dir,
+            &["diff-tree", "--root", "--no-commit-id", "--name-status", "-r", "HEAD"],
+        )?;
+        for riga in righe.lines() {
+            let mut campi = riga.split('\t');
+            let (Some(stato), Some(primo)) = (campi.next(), campi.next()) else {
+                continue;
+            };
+            // A rename (`R100\told\tnew`) or a copy counts as a change of the new path.
+            let path = campi.next().unwrap_or(primo).to_string();
+            match stato.chars().next() {
+                Some('A') => s.added.push(path),
+                Some('D') => s.deleted.push(path),
+                _ => s.modified.push(path),
+            }
+        }
+        Ok(s)
     }
 
     /// `git pull` in the project directory.
@@ -252,6 +333,16 @@ impl GitDeploy {
     /// ritornato lo dice a chiare lettere — il rimedio vero è ruotare le
     /// credenziali che quel file porta.
     pub fn commit(&self, message: &str) -> anyhow::Result<String> {
+        let (stdout, warnings) = self.commit_with_warnings(message)?;
+        Ok(std::iter::once(stdout)
+            .chain(warnings)
+            .collect::<Vec<_>>()
+            .join("\n\n"))
+    }
+
+    /// [`Self::commit`] with the output of git and the warnings apart: the IDE
+    /// shows the warnings and a summary, not the output of git.
+    pub fn commit_with_warnings(&self, message: &str) -> anyhow::Result<(String, Vec<String>)> {
         let dir = self.project_dir.to_string_lossy().to_string();
         assicura_gitignore(&dir)?;
         // `git rm --cached` solo se serve davvero: su un repository sano è una
@@ -341,11 +432,7 @@ impl GitDeploy {
             if avviso.is_some() {
                 warn!(dir = %self.project_dir.display(), "secrets.yaml era tracciato in git: tolto dall'indice con questo commit");
             }
-            Ok(std::iter::once(stdout)
-                .chain(avviso)
-                .chain(avviso_dati)
-                .collect::<Vec<_>>()
-                .join("\n\n"))
+            Ok((stdout, avviso.into_iter().chain(avviso_dati).collect()))
         } else {
             Err(anyhow::anyhow!("git commit failed: {stderr}"))
         }
@@ -1089,6 +1176,10 @@ fn git_out(dir: &str, args: &[&str]) -> anyhow::Result<String> {
     }
 }
 
+/// The error of `amend_message` and `undo_last_commit` on a published commit.
+/// The router answers 409 for it, and the IDE says it with its own words.
+pub const LAST_COMMIT_PUBLISHED: &str = "the last commit is already published";
+
 /// Il file in `.git/` che ricorda il ramo da cui una prova è partita.
 const MARCATORE_PROVA: &str = "sws-prova";
 
@@ -1149,10 +1240,13 @@ const LIMITE_PUSH_MB: u64 = 100;
 /// I percorsi tracciati che sono dati del runtime e non progetto — gli stessi
 /// che [`RIGHE_GITIGNORE_DATI`] esclude.
 fn e_file_di_dati(percorso: &str) -> bool {
+    let nome = percorso.rsplit('/').next().unwrap_or(percorso);
     percorso.starts_with("backups/")
         || [".db", ".db-wal", ".db-shm", ".db-journal"]
             .iter()
             .any(|e| percorso.ends_with(e))
+        // A safety copy (`*.prima-*` in the `.gitignore`).
+        || nome.contains(".prima-")
 }
 
 /// Lista `-z` di git → percorsi. `-z` e non righe: senza, git mette fra
@@ -1439,6 +1533,10 @@ const RIGHE_GITIGNORE_DATI: &[&str] = &[
     // La miniatura della pagina iniziale (29-10-2026): si rifà a ogni
     // salvataggio dalle pagine, che sono già nel repository.
     "/anteprima.png",
+    // The safety copies made before a change by hand (`project.yaml.prima-<what>-<date>`,
+    // also of a page): git already keeps the versions. The first commit of
+    // CasaDomotica took 9 of them (30-11-2026, decision of the maintainer).
+    "*.prima-*",
 ];
 
 /// Assicura che `<dir>/.gitignore` contenga [`RIGA_GITIGNORE`]: la crea se
@@ -1635,7 +1733,7 @@ mod tests {
         let gi = std::fs::read_to_string(tmp.path().join(".gitignore")).unwrap();
         assert_eq!(
             gi,
-            "*.log\nsecrets.yaml\nbackups/\n*.db\n*.db-wal\n*.db-shm\n*.db-journal\nhistory/ritenzione.json\n/anteprima.png\n"
+            "*.log\nsecrets.yaml\nbackups/\n*.db\n*.db-wal\n*.db-shm\n*.db-journal\nhistory/ritenzione.json\n/anteprima.png\n*.prima-*\n"
         );
     }
 
@@ -1906,6 +2004,29 @@ mod tests {
         assert!(e_file_di_dati("backups/2026-09-26T06-34-51Z/project.yaml"));
         assert!(!e_file_di_dati("project.yaml"));
         assert!(!e_file_di_dati("synoptics/db.yaml"));
+        // The safety copies, of the project and of a page.
+        assert!(e_file_di_dati("project.yaml.prima-host-intervallo-20261128"));
+        assert!(e_file_di_dati("synoptics/Energy dati.yaml.prima-prova-bad-20261129"));
+        assert!(!e_file_di_dati("synoptics/Prima pagina.yaml"));
+    }
+
+    /// The copies a commit of before the 30-11-2026 took leave the index with
+    /// the next commit, and stay on the disk.
+    #[test]
+    fn the_safety_copies_leave_git_and_stay_on_the_disk() {
+        let tmp = repo_di_prova();
+        let p = tmp.path();
+        let dir = p.to_string_lossy().to_string();
+        std::fs::write(p.join("project.yaml"), "meta: {name: p}\n").unwrap();
+        std::fs::write(p.join("project.yaml.prima-tv-20261130"), "old\n").unwrap();
+        run_git(&dir, &["add", "-A"]).unwrap();
+        run_git(&dir, &["commit", "-q", "-m", "with a copy"]).unwrap();
+        let gd = GitDeploy::new(p.to_path_buf());
+        std::fs::write(p.join("project.yaml"), "meta: {name: p}\nx: 1\n").unwrap();
+        gd.commit("next").unwrap();
+        assert_eq!(git_out(&dir, &["ls-files"]).unwrap().lines().filter(|l| l.contains(".prima-")).count(), 0);
+        assert!(p.join("project.yaml.prima-tv-20261130").exists());
+        assert_eq!(gd.last_commit_summary().unwrap().deleted, ["project.yaml.prima-tv-20261130"]);
     }
 
     /// L'identità del repository: si imposta, si legge nello stato, si toglie
@@ -1988,6 +2109,101 @@ mod tests {
         assert!(git_out(&dir, &["rev-parse", "--verify", "-q", "@{upstream}"]).is_ok());
         assert_eq!(gd.unpushed_count(), 0);
         gd.push().unwrap(); // il secondo usa l'upstream già impostato
+    }
+
+    // ── The last commit, before it is published (30-11-2026) ──────────────
+
+    /// A repository with a bare remote and two commits, only the first one
+    /// pushed. The second adds `b.yaml` and changes `project.yaml`.
+    fn repo_with_an_unpushed_commit() -> (TempDir, TempDir, GitDeploy) {
+        let remote = tempfile::tempdir().unwrap();
+        let r = remote.path().to_string_lossy().to_string();
+        run_git(&r, &["init", "-q", "--bare"]).unwrap();
+        let tmp = repo_di_prova();
+        let p = tmp.path().to_path_buf();
+        run_git(&p.to_string_lossy(), &["remote", "add", "origin", &r]).unwrap();
+        std::fs::write(p.join("project.yaml"), "meta: {name: p}\n").unwrap();
+        let gd = GitDeploy::new(p.clone());
+        gd.commit("first").unwrap();
+        gd.push().unwrap();
+        std::fs::write(p.join("project.yaml"), "meta: {name: p}\nx: 1\n").unwrap();
+        std::fs::write(p.join("b.yaml"), "b: 1\n").unwrap();
+        gd.commit("Update to 2").unwrap();
+        (remote, tmp, gd)
+    }
+
+    fn head_message(gd: &GitDeploy) -> String {
+        git_out(&gd.project_dir.to_string_lossy(), &["log", "-1", "--format=%s"]).unwrap()
+    }
+
+    /// Collaudo of the dev.13: «Update to 2» left with an Enter pressed too
+    /// soon. Only the message changes: the same files, still to push.
+    #[test]
+    fn the_message_of_an_unpushed_commit_changes_and_nothing_else() {
+        let (_r, _t, gd) = repo_with_an_unpushed_commit();
+        assert!(!gd.head_published());
+        let before = gd.last_commit_summary().unwrap();
+        let after = gd.amend_message("Update to 2.28.0-dev.13").unwrap();
+        assert_eq!(head_message(&gd), "Update to 2.28.0-dev.13");
+        assert_eq!(
+            (&after.added, &after.modified, &after.deleted),
+            (&before.added, &before.modified, &before.deleted)
+        );
+        assert_eq!(gd.unpushed_count(), 1);
+        assert!(gd.status().unwrap().clean);
+    }
+
+    #[test]
+    fn undo_takes_the_commit_away_and_keeps_the_changes() {
+        let (_r, t, gd) = repo_with_an_unpushed_commit();
+        gd.undo_last_commit().unwrap();
+        assert_eq!(head_message(&gd), "first");
+        assert_eq!(gd.unpushed_count(), 0);
+        let s = gd.status().unwrap();
+        assert!(!s.clean, "the changes are still there");
+        assert!(s.head_published, "HEAD is now the pushed commit");
+        assert_eq!(
+            std::fs::read_to_string(t.path().join("b.yaml")).unwrap(),
+            "b: 1\n"
+        );
+    }
+
+    #[test]
+    fn a_published_commit_is_not_changed_nor_undone() {
+        let (_r, _t, gd) = repo_with_an_unpushed_commit();
+        gd.push().unwrap();
+        assert!(gd.head_published());
+        let e = gd.amend_message("other").unwrap_err().to_string();
+        assert_eq!(e, LAST_COMMIT_PUBLISHED);
+        let e = gd.undo_last_commit().unwrap_err().to_string();
+        assert_eq!(e, LAST_COMMIT_PUBLISHED);
+        assert_eq!(head_message(&gd), "Update to 2");
+    }
+
+    /// The first commit has nothing before it; with no remote it is not
+    /// published, and its summary lists every file as new.
+    #[test]
+    fn the_first_commit_is_not_undone_and_its_files_are_new() {
+        let tmp = repo_di_prova();
+        std::fs::write(tmp.path().join("project.yaml"), "meta: {name: p}\n").unwrap();
+        let gd = GitDeploy::new(tmp.path().to_path_buf());
+        gd.commit("first").unwrap();
+        assert!(!gd.status().unwrap().head_published);
+        assert!(gd.undo_last_commit().is_err());
+        let s = gd.last_commit_summary().unwrap();
+        assert!(s.added.contains(&"project.yaml".to_string()), "{s:?}");
+        assert!(s.modified.is_empty() && s.deleted.is_empty());
+    }
+
+    #[test]
+    fn the_summary_tells_new_changed_and_deleted_files() {
+        let (_r, t, gd) = repo_with_an_unpushed_commit();
+        let s = gd.last_commit_summary().unwrap();
+        assert_eq!(s.added, ["b.yaml"]);
+        assert_eq!(s.modified, ["project.yaml"]);
+        std::fs::remove_file(t.path().join("b.yaml")).unwrap();
+        gd.commit("remove b").unwrap();
+        assert_eq!(gd.last_commit_summary().unwrap().deleted, ["b.yaml"]);
     }
 
     // ── Fase 1 del gestore: storia e diff ──────────────────────────────────

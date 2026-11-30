@@ -13,6 +13,25 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Cambiato — la scheda Git per flusso di lavoro (30-11-2026, ramo `feat/git-tab`)
+
+Il piano `docs/plans/2026-11-30-scheda-git-per-flusso.md`. Su CasaDomotica un Invio premuto a metà ha registrato il
+commit «Update to 2», e la scheda non aveva un modo per correggerlo.
+
+- **Runtime** (`git_deploy.rs`): `GitStatus.head_published` (un ramo remoto contiene HEAD); `amend_message` e
+  `undo_last_commit` (`--amend --only`, `reset --soft HEAD~1`), rifiutati con 409 su un commit pubblicato; il
+  riassunto del commit (`CommitSummary`: file nuovi, cambiati, tolti). Rotte `POST /api/project/git/amend` e
+  `/api/project/git/undo-commit`, Supervisor come il commit, ferme durante una prova.
+- **IDE** (`GitTab.tsx`): lo stato in una riga; «Registra una versione» con i file cambiati e il messaggio su più
+  righe (Invio va a capo, Ctrl+Invio registra); «L'ultimo commit» finché non è pubblicato, con «Correggi il messaggio»
+  e «Annulla il commit, tieni le modifiche»; «Pubblica» e «Scarica dal remoto»; le impostazioni del repository e il
+  Rollback («Scarta l'ultimo commit e le modifiche») chiusi in fondo. Dopo un commit una riga di riassunto al posto
+  dell'uscita di git. Test `tests/gitTab.test.tsx`.
+- **Le copie di sicurezza fuori da git** (sì del maintainer, 30-11-2026): `*.prima-*` fra le righe del `.gitignore`
+  che l'IDE mantiene (`RIGHE_GITIGNORE_DATI`) e fra i file di dati (`e_file_di_dati`). Le copie già tracciate escono
+  dall'indice col commit dopo e restano sul disco. Il primo commit di CasaDomotica ne aveva 9.
+- `Contesto::da_con` solo nei test (il warning della dev.14).
+
 ### Corretto — collaudo della dev.13 (30-11-2026, ramo `fix/collaudo-dev13`)
 
 Il piano `docs/plans/2026-11-30-correzioni-collaudo-dev13.md`. Su CasaDomotica la «Televisore» in stile misto: la

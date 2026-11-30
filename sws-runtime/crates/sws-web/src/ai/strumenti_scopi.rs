@@ -35,6 +35,8 @@ impl Contesto {
     /// project's alone. `in_cloud` = a container behind the gateway.
     /// `assistant` = the model of the conversation: one that does not read
     /// images gets no page snapshot.
+    /// The project chat's context; the socket uses [`Self::for_scope`].
+    #[cfg(test)]
     pub fn da_con(
         config_dir: &std::path::Path,
         user: &client::UserKeys,

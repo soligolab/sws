@@ -1197,6 +1197,14 @@ export interface CommitInfo {
 }
 
 /** Un file cambiato: lettera di git (A, M, D…) o «?» per un file nuovo mai aggiunto. */
+/** What a commit recorded, by kind of change (`git_deploy::CommitSummary`). */
+export interface CommitSummary {
+  sha: string;
+  added: string[];
+  modified: string[];
+  deleted: string[];
+}
+
 export interface FileCambiato {
   path: string;
   status: string;
@@ -3395,11 +3403,25 @@ export const api = {
 
   /** POST /api/project/git/commit — git add -A && git commit -m <message>. */
   commitProject: (message: string) =>
-    request<{ message: string }>("/api/project/git/commit", {
+    request<{ message: string; warnings?: string[]; summary?: CommitSummary | null }>("/api/project/git/commit", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ message }),
     }),
+
+  /** POST /api/project/git/amend — a new message for the last commit, if it is
+   *  not published (409 if it is). */
+  amendCommit: (message: string) =>
+    request<{ summary: CommitSummary }>("/api/project/git/amend", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message }),
+    }),
+
+  /** POST /api/project/git/undo-commit — the last commit goes, its changes stay
+   *  in the project (409 if it is published). */
+  undoCommit: () =>
+    request<{ message: string }>("/api/project/git/undo-commit", { method: "POST" }),
 
   /** POST /api/project/git/push — git push to default remote/branch. */
   pushProject: () =>

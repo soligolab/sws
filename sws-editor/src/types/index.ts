@@ -2637,6 +2637,9 @@ export interface GitStatus {
   identita_locale: boolean;
   /** Prova di un commit vecchio in corso: salvare è bloccato finché dura. */
   prova: ProvaInfo | null;
+  /** A remote branch contains the last commit: it can no longer be changed or
+   *  undone. Missing from a runtime older than the 2.28.0-dev.15. */
+  head_published?: boolean;
 }
 
 /** Il commit che si sta provando, e il ramo a cui si torna. */

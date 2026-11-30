@@ -1208,6 +1208,10 @@ pub fn build(
         )
         // Git commit: stage all changes and create a commit.
         .route("/api/project/git/commit", post(git_commit))
+        // The last commit, while it is not published: a new message, or undone
+        // with its changes kept. Same risk class as the commit.
+        .route("/api/project/git/amend", post(git_amend))
+        .route("/api/project/git/undo-commit", post(git_undo_commit))
         // Crea un tag — stessa classe di rischio del commit (scrittura locale).
         .route("/api/project/git/tags", post(create_git_tag))
         .route_layer(middleware::from_fn(require_supervisor));
@@ -12420,9 +12424,76 @@ async fn git_commit(
     if message.is_empty() {
         return (StatusCode::BAD_REQUEST, "commit message is required").into_response();
     }
-    match tokio::task::spawn_blocking(move || gd.commit(&message)).await {
-        Ok(Ok(msg)) => Json(serde_json::json!({ "message": msg })).into_response(),
+    let done = tokio::task::spawn_blocking(move || {
+        let (stdout, warnings) = gd.commit_with_warnings(&message)?;
+        Ok::<_, anyhow::Error>((stdout, warnings, gd.last_commit_summary().ok()))
+    })
+    .await;
+    match done {
+        // `message` keeps the old shape (output of git, then the warnings) for
+        // other clients; the IDE reads `summary` and `warnings`.
+        Ok(Ok((stdout, warnings, summary))) => Json(serde_json::json!({
+            "message": std::iter::once(stdout).chain(warnings.iter().cloned()).collect::<Vec<_>>().join("\n\n"),
+            "warnings": warnings,
+            "summary": summary,
+        }))
+        .into_response(),
         Ok(Err(e)) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+    }
+}
+
+/// An error of the last-commit commands as a response: 409 for a published
+/// commit (the IDE says it in its own words), 400 for the rest.
+fn last_commit_error(e: anyhow::Error) -> Response {
+    let text = e.to_string();
+    let code = if text == crate::git_deploy::LAST_COMMIT_PUBLISHED {
+        StatusCode::CONFLICT
+    } else {
+        StatusCode::BAD_REQUEST
+    };
+    (code, text).into_response()
+}
+
+/// `POST /api/project/git/amend` — a new message for the last commit, if it
+/// is not published (plan `2026-11-30-scheda-git-per-flusso.md`).
+async fn git_amend(
+    State(s): State<AppState>,
+    Json(body): Json<GitCommitBody>,
+) -> impl IntoResponse {
+    let dir = match active_dir(&s).await {
+        Ok(d) => d,
+        Err(c) => return c.into_response(),
+    };
+    let gd = crate::git_deploy::GitDeploy::new(dir);
+    if !gd.is_git_repo() {
+        return (StatusCode::BAD_REQUEST, "not a git repository").into_response();
+    }
+    let message = body.message.trim().to_string();
+    if message.is_empty() {
+        return (StatusCode::BAD_REQUEST, "commit message is required").into_response();
+    }
+    match tokio::task::spawn_blocking(move || gd.amend_message(&message)).await {
+        Ok(Ok(summary)) => Json(serde_json::json!({ "summary": summary })).into_response(),
+        Ok(Err(e)) => last_commit_error(e),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+    }
+}
+
+/// `POST /api/project/git/undo-commit` — the last commit goes, its changes
+/// stay in the project. The files do not change: no reload.
+async fn git_undo_commit(State(s): State<AppState>) -> impl IntoResponse {
+    let dir = match active_dir(&s).await {
+        Ok(d) => d,
+        Err(c) => return c.into_response(),
+    };
+    let gd = crate::git_deploy::GitDeploy::new(dir);
+    if !gd.is_git_repo() {
+        return (StatusCode::BAD_REQUEST, "not a git repository").into_response();
+    }
+    match tokio::task::spawn_blocking(move || gd.undo_last_commit()).await {
+        Ok(Ok(())) => Json(serde_json::json!({ "message": "ok" })).into_response(),
+        Ok(Err(e)) => last_commit_error(e),
         Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
     }
 }
