@@ -30,7 +30,11 @@
 - **Semi nuovi**: [datetime in ora locale nei widget](docs/plans/semi/2026-12-01-datetime-in-ora-locale-nei-widget.md),
   [OpenPLC a memoria diretta](docs/plans/semi/2026-12-01-openplc-memoria-diretta.md). Nel piano dell'assistente dei
   simboli: prima del ramo una sessione di plan con tre semi (nomi con «_», chat in JSON, modello IA visibile).
-- **Prossimo passo**: il collaudo della dev.19 (deploy dal cloud di `PLX800_Orizzontale`); poi la fase 2 di LogicLab
+- **Dev.19 sul PLX800 e nel cloud, 01-12-2026 pomeriggio**: la tabella «Fase 2a» (tag `plc2a.*`, tipi `sws_inner`,
+  `sws_outer`) aggiunta a `PLX800_Orizzontale` nel cloud (copia `PLX800_Orizzontale-prima-tabella-2a-20261201-153504.tgz`,
+  script `tmp/demo-plx800/script/aggiungi_tabella_2a.py`); deploy del maintainer passato: 18 punti, 26 foglie Good, i
+  punti di prova `plc50.*` tolti. Il deploy dal cloud ora porta la sorgente `logiclab` intera.
+- **Prossimo passo**: la fase 2 di LogicLab
   (scritture) o il piano 5 (assistente dei simboli), a scelta del maintainer.
 
 ## ▶ Riprendere da qui — 2.28.0-dev.17 nel cloud e sul TC620: gli allarmi in corso sopravvivono al riavvio (2026-11-30 sera, `ufficio`)
