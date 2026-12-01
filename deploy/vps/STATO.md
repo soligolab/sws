@@ -173,7 +173,15 @@ resta 404: così un bundle che manca non torna come HTML con stato 200.
 (`10.89.0.x`): il limite di 20 richieste/s vale per tutti insieme finché non c'è l'indirizzo vero (seme «indirizzo vero
 dietro Traefik»). Si aggiorna con `scripts/manuale/pubblica.sh`.
 
-**Versione in esecuzione: `4dc7e2c8-amd64` (2.28.0-dev.17)** dal 30-11-2026 sera, su richiesta del maintainer («Fai
+**Versione in esecuzione: `3bbeaab0-amd64` (2.28.0-dev.18)** dal 01-12-2026 mattina, su richiesta del maintainer («sì,
+confermo la fase 1: squash e dev.18»): la sorgente LogicLab a memoria diretta, fase 1. Build amd64 e arm64, una gamba
+alla volta (11 min 36 s + 18 s: il Rust arm64 era già compilato). Da `ut1-HP-EliteBook-850-G6`: copia maestra e
+macchina uguali, `podman pull`, copia `~/sws-vps/sws-gateway.container.prima-2.28dev18`, `sed` del commit,
+`daemon-reload`, `restart`. Il container di CasaDomotica è ripartito da solo sulla dev.18 col gateway. Verificato:
+gateway e CasaDomotica su `3bbeaab0`, `SWS_VERSION` = 2.28.0-dev.18, radice 200, `/health` «ok». Ripiego la dev.17
+(`4dc7e2c8-amd64`).
+
+Prima: **Versione in esecuzione: `4dc7e2c8-amd64` (2.28.0-dev.17)** dal 30-11-2026 sera, su richiesta del maintainer («Fai
 pure squash, push e aggiorna tutto»): gli allarmi in corso che sopravvivono al riavvio e alla rinomina del deploy. Build
 amd64 e arm64, una gamba alla volta (10 min 47 s + 12 min 15 s). Sequenza solita da `ufficio`, copia
 `sws-gateway.container.prima-2.28dev17`, `podman rm -f` di `sws-p---CasaDomotica`. Verificato: gateway e CasaDomotica
