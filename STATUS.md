@@ -23,7 +23,9 @@
 - **Fase A1 fatta** (01-12-2026 sera): squash `84812b05`, `2.28.0-dev.20` (`a5d39bae`), gateway del cloud sulla
   dev.20. Il pulsante ⤓ «Esporta la chat (JSON)» e «modello · dal progetto» in testata. Collaudo in sospeso: 5 voci in
   `docs/COLLAUDI_IN_SOSPESO.md`, sezione dev.20. Solo amd64: nessuna immagine arm64.
-- **Prossimo passo**: la fase A2, ramo `fix/symbol-assistant-closure` da `main`.
+- **Prossimo passo**: la fase A2, ramo `fix/symbol-assistant-closure` da `main`. L'analisi dei punti 1, 2 e 3 è nel
+  piano («Analisi del 01-12-2026 sera»): la causa del punto 2 è trovata; il punto 3 è un limite del formato e chiede
+  una decisione (fase sua, A2b). La sessione si è fermata alle 23:00 come chiesto, senza ramo aperto.
 
 ## ▶ Riprendere da qui — LogicLab fase 2a in `main` (2.28.0-dev.19): tutti i tipi, la discovery, array_start e value_labels (2026-12-01, `ut1-HP-EliteBook-850-G6`)
 

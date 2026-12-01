@@ -85,6 +85,31 @@ Il dettaglio è nel piano [assistente dei simboli](2026-11-23-assistente-dei-sim
    propri per le parti che la scheda lega a un ingresso esistente.
 4. **T5.** Gli stati (spento, acceso, 50 %) mostrati in chat con `fotografa` prima di «Applica».
 
+**Analisi del 01-12-2026 sera** (solo lettura del codice e del simbolo «Televisore» di CasaDomotica; nessun codice
+scritto):
+
+- **Punto 1, la guardia.** Il ciclo del turno (`vero_giro`, `ai/mod.rs`) ha già due solleciti: `SILENT_NUDGE` (turno
+  chiuso senza testo) e `ANNOUNCED_NUDGE` (annuncio senza la chiamata). Proposta: un terzo sollecito, solo con
+  `symbol_scope`. Un turno che ha disegnato o generato foto (`bozze_in_questo_turno`, `sfondi_in_questo_turno`) e
+  chiude con testo libero, senza `fai_domande` in quel turno, riceve **una** richiesta di chiudere con `fai_domande`.
+  Costa un giro in più. Il test si scrive come `tests_silent_turn` (fornitore finto in sequenza).
+- **Punto 2, la causa trovata.** Nella «Televisore» `accesa` è una parte `signal` (le foto) e `potenza` è una parte
+  `value` con `show_when: accesa eq 1`. Nella scheda «Prova» (`SymbolEditor.tsx`, riga 1153 circa) il menu di una
+  parte `signal` salva l'**indice della voce** (0 per la foto «acceso»), e lo stesso numero passa a `valoriParti`
+  come valore dell'ingresso (riga 1159). `0 eq 1` è falso: il valore resta nascosto. Sul pannello arriva il valore del
+  tag (1) e funziona. Correzione proposta: per le condizioni dei valori e degli effetti, la voce scelta diventa un
+  valore di prova della voce (`value`; il centro di `value_min…value_max`; con il solo `value_min` 0,5 → 1); «come
+  disegnato» resta senza valore. Solo editor, con un test vitest.
+- **Punto 3, è un limite del formato.** Una parte mobile ha come ingresso il proprio `id`
+  (`symbol_sheet::drawing_request`: «a `parte` layer with id = l'ingresso»), e un ingresso porta una parte sola. Nella
+  «Televisore» `accesa` è già la parte delle foto: le due lampade non lo potevano usare, e il modello ha fatto
+  `lamp-schermo` e `lamp-spia` con ingressi propri. Il web è già pronto a metà: `valoriParti` legge
+  `p.input ?? p.id` per ogni tipo di parte. Mancano: il campo `input` sulle parti `lamp`, `lever`, `rotor`… nel
+  formato (`simboli_prj.rs`, `simboli_lib.rs`), il gemello Rust `valori_parti`, LVGL, gli slot dei collegamenti nel
+  pannello proprietà (uno per ingresso, non uno per parte), la scheda «Prova», poi `drawing_request` e `complete`.
+  **È lavoro vero sui due motori: può valere una fase sua (A2b).** Da decidere col maintainer.
+- **Punto 4 (T5):** non analizzato.
+
 **Verifica:** il simbolo «Televisore» rifatto su una **copia** o su un template, mai in CasaDomotica. La chat di
 prova si consegna con il JSON di A1.
 
@@ -235,7 +260,7 @@ Le misure sono nel seme [permessi per istanza](semi/2026-11-10-permessi-per-ista
 | Fase | Ramo | Stato |
 |---|---|---|
 | A1 chat in JSON, «chi risponde» | `feat/chat-export` | in `main` il 01-12-2026 (`84812b05`), uscita nella `2.28.0-dev.20`, gateway aggiornato; collaudo in sospeso (5 voci) |
-| A2 residuo dell'assistente | `fix/symbol-assistant-closure` | da fare |
+| A2 residuo dell'assistente | `fix/symbol-assistant-closure` | analisi dei punti 1, 2 e 3 fatta il 01-12-2026 sera; codice da fare |
 | A3 chiusura del piano dell'assistente | — | da fare |
 | B1 spessore in px veri | `fix/pipe-thickness` | da fare |
 | B2 percorso: punti e tratti | `feat/pipe-path-editing` | da fare |
