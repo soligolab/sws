@@ -114,6 +114,13 @@ Progetto `TestVar` in LogicLab (sul PC del maintainer): le globali `cnt` e `arr`
   lunghezza**, in 22 byte. DATE_AND_TIME resta da misurare (serve una variabile usata dal codice).
 - **`CodeId` cambia a ogni download** (`0x6F9287DB` → `0x34DA69E4` → `0x3C5F9296`): è l'identità del codice che serve alle
   scritture, e sta nel file dei simboli.
+- **Correzione delle 16:30 (30-11-2026): il crash non era del download a caldo, era del programma di prova.** Il codice
+  che ho dato al maintainer scrive `arr[cnt MOD 10]`, con `cnt` INT che sale di 200 al secondo. Dopo 32767 `cnt` diventa
+  negativo, `cnt MOD 10` dà un indice negativo e il programma scrive **fuori dall'array**: LLExec va in SIGSEGV. Con
+  `cnt` che riparte da 0 a ogni avvio, il crash si ripete **ogni 195 s** dalle 14:54 alle 16:28 (19 volte), con la sonda,
+  col ponte e senza niente. Il download a caldo delle 14:50 conservava un `cnt` già negativo: per questo il crash è
+  arrivato 28 s dopo. Il ponte ha retto ogni riavvio (Bad, poi di nuovo Good in circa 1,5 s). La riga giusta:
+  `arr[(cnt MOD 10 + 10) MOD 10] := cnt;`. La frase qui sotto resta com'era scritta, ed è sbagliata:
 - **LLExec 3.2.46 va in crash dopo un download a caldo**: SIGSEGV 28 s dopo il download con la sonda, **e 16 s dopo anche
   senza la sonda** (14:54:00 → 14:54:16; conf originale). Il processo muore **senza notifiche** (niente STOPPLC né
   SHUTDOWN); systemd lo riavvia in 0,4 s e il PLC riparte da zero (`cnt` da 0). LogicLab mostra «connected» rosso e si
@@ -145,6 +152,48 @@ alcuni secondi (domanda per Axel). Il processo di LLExec resta lo stesso per tut
 
 **Resta della fase 0**: il prototipo dell'helper letto da un container rootless per 30 minuti, senza overtime. Serve
 SWS di nuovo sul PLX800 (oggi non c'è) e un helper col socket: è la prossima sessione.
+
+## Fase 1, sessione 1 (30-11-2026, ramo `feat/logiclab-read`) — la lettura end-to-end
+
+Disegno rivisto col maintainer prima di scrivere: **la v1 non usa nessuna API di LLExec**. Gli indirizzi vengono da
+`PLC.sym.xml` (`DataRelocation="none"`), e il plugin legge con `process_vm_readv` sul proprio processo: un indirizzo non
+mappato dà EFAULT, mai un SIGSEGV dentro LLExec. Per le scritture (fase 2) servono guardie più forti.
+
+- **Plugin** `llexec-plugin/sws_llx.c` (C, circa 400 righe), `scripts/build_llx_plugin.sh` col compilatore
+  dell'immagine builder aarch64 (glibc 2.39), guardia `scripts/check_llx_plugin.sh` (quattro simboli, solo libc, glibc
+  ≤ 2.39). Thread helper SCHED_OTHER, socket astratto `@sws-llx-0`, uid 1000 e root, **fino a 4 client** (il quinto è
+  rifiutato: la prima versione buttava fuori il client precedente, e il client di prova staccava SWS). Messaggi HELLO,
+  GET_SYM (l'fd di `PLC.sym.xml`), READ, EVENT (battito a 1 Hz e notifiche di LLExec).
+- **Sorgente** `kind: logiclab` (crate `sws-plugin-logiclab`): i punti per nome (`cnt`, `main.swsReal`, `arr[5]`), letti
+  ogni 100 ms in una richiesta, `ingest` solo dei valori o delle qualità che cambiano; rilegge i simboli quando cambia la
+  generazione. Nell'IDE c'è solo il tipo: la scheda in Protocolli manca.
+- **Sul PLX800**, demo `PLX800_Orizzontale`, pagina «LogicLab» con 9 punti di `TestVar`:
+
+| Criterio | Esito |
+|---|---|
+| Good a 10 Hz | sì: 9 punti il 30-11; **50 punti il 01-12** (50 aggiornamenti di `cnt` in 5 s), più 6 rifiutati (sotto) |
+| PLC fermo → Uncertain | sì: STOPPLC arriva, la qualità cambia, i valori restano leggibili |
+| Download a freddo | i simboli si rileggono (nuovo `CodeId`), senza passare da Bad |
+| Hot restart | i valori ripartono da dove erano, Good |
+| LLExec che muore | Bad subito, di nuovo connesso dopo circa 1,5 s (19 crash del programma di prova, e i riavvii del banco) |
+| Overtime | **nessuno** in 120 s con SWS che legge: ciclo I/O di 5 ms, durata mediana 33 µs, massima 79 µs; periodo reale 4910-5081 µs. Con 56 punti (01-12): mediana 35 µs, 99 % 75 µs, massima 98 µs; periodo 4902-5127 µs |
+
+- **Il gateway del cloud deve conoscere la sorgente**: il deploy passa dal gateway, che rilegge `project.yaml`; un
+  gateway più vecchio la scarta senza dirlo (successo con la dev.16). Fino alla dev con la gamba amd64, la sorgente sul
+  PLX800 è stata aggiunta a mano (`project.yaml.prima-logiclab-20261130` la copia di prima).
+
+- **La prova con 50 punti (01-12-2026)** ha usato i simboli che c'erano già: `cnt`, `arr[0..9]`, i 6 `sws*` di
+  `main`, e variabili di sistema (`sysTimer`, l'orologio, `sysDigitalInputs/Outputs[0..7]`, `sysUserDataBlock[0..7]`).
+  Ha trovato due difetti, corretti nel ramo:
+  - un indirizzo illeggibile (EFAULT) faceva saltare tutta la richiesta: gli altri punti restavano fermi, con un avviso
+    ogni 100 ms. Ora quel punto va in Bad ed esce dalla lettura fino al download successivo;
+  - **i blocchi di sistema fuori dalle aree fisse si spostano a ogni avvio di LLExec** (`DbRelocation="patch"`): 60040,
+    60041, 60200, 60311 (`sysAlarm*`, `FS_LastError`, `sysMQTTLastJsonSent`) hanno in `PLC.sym.xml` un indirizzo
+    `0xFFFF…` che dopo un riavvio dà EFAULT o, peggio, altri byte. La sorgente non risolve una variabile
+    `OnDataBlock` fuori dalla finestra di 4 GiB dell'area DATA, e lo dice con un avviso suo. Leggerle davvero chiede
+    `LLGetDataBlockAddress` dal plugin: domanda per la fase 2.
+
+**Resta della fase 1**: la dev con le due gambe e il gateway. La scheda nell'IDE e `llx-ensure.sh` sono fatti.
 
 ## Architettura
 
@@ -237,8 +286,7 @@ armhf con la Linaro 6.5 di Axel (glibc 2.23, flag di `setenvRV1106.sh`); aarch64
 - (30-11-2026, dal banco) Un plugin che non carica (`.so` mancante, simbolo non risolto, `InitializePlugin` FALSE) fa
   uscire LLExec con stato 14, e `Restart=on-abort` non lo riavvia: il PLC resta fermo. LLExec può saltare il plugin? Un
   drop-in nostro può cambiare `Restart=` e i limiti di riavvio di `logiclab.service`?
-- (30-11-2026) Con LLExec 3.2.46 sul PLX800, 16-28 s dopo un download a caldo LLExec va in SIGSEGV, anche senza plugin
-  di terzi, e systemd lo riavvia. È voluto quando cambiano certe parti del codice (il maintainer pensa di sì), o è un
-  difetto? Il processo muore senza STOPPLC né SHUTDOWN.
+- ~~(30-11-2026) LLExec in SIGSEGV dopo un download a caldo~~: ritirata, era il programma di prova che scriveva fuori
+  da un array (sezione «il primo download»). Resta una domanda più piccola: LLExec non controlla gli indici degli array?
 - (30-11-2026) Dopo Stop, Hot, Warm e Cold restart LogicLab resta bloccato alcuni secondi: sembra un timeout troppo
   breve. Si può allungare, lato LogicLab o lato LLExec?

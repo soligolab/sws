@@ -6206,6 +6206,15 @@
     "role": "Role",
     "last_login": "Previous login (date and time)"
   },
+  "logiclab": {
+    "add": "+ Add LogicLab PLC",
+    "intro": "The variables of the LogicLab PLC on the same device, read from the memory of LLExec through the plugin LLXPlugin_SwsBridge, without a protocol. Read only. The symbol is the name of the variable in LogicLab: a global (cnt), a local (main.swsReal), an array element (arr[5]).",
+    "summary": "{{n}} variables · read only",
+    "poll": "Read interval (ms)",
+    "socket": "Plugin socket",
+    "symbolPh": "symbol (e.g. main.swsReal)",
+    "addPoint": "+ Variable"
+  },
   "plx800": {
     "add": "+ Add PLX800 I/O module",
     "intro": "Inputs, outputs, PWM, LEDs, PoE, voltages and temperature of the I/O module of a PLX800, read from the system shared memory. Outputs are commanded only with «Command the outputs».",

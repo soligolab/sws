@@ -175,6 +175,9 @@ versioni:
         en: "In Tags the name filter also finds a leaf of a structured variable (e.g. mcm280x_1.ingressi.ai1) and shows it."
       - it: "Nell'editor dei simboli i nomi di ingressi e bocche dicono la regola: solo minuscole, cifre e «-»."
         en: "In the symbol editor the names of inputs and ports tell the rule: only lowercase letters, digits and «-»."
+      # LogicLab a memoria diretta, fase 1 (ramo feat/logiclab-read, 30-11-2026).
+      - it: "Nuova sorgente LogicLab: SWS legge le variabili del PLC LogicLab dello stesso dispositivo, senza protocolli, con un plugin dentro LLExec."
+        en: "New LogicLab source: SWS reads the variables of the LogicLab PLC on the same device, without a protocol, through a plugin inside LLExec."
 
   - versione: "2.27.0"
     # Il cron in ora del pannello (10-11-2026): un orario scritto pensando a UTC

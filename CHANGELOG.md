@@ -13,6 +13,19 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Aggiunto — la sorgente LogicLab a memoria diretta, fase 1 (30-11-2026, ramo `feat/logiclab-read`, non ancora in `main`)
+
+- **Plugin** `llexec-plugin/sws_llx.c` (`LLXPlugin_SwsBridge.so`): dentro LLExec, senza API di LLExec; legge con
+  `process_vm_readv` sul proprio processo gli indirizzi di `PLC.sym.xml`; socket astratto `@sws-llx-0`, uid 1000 e
+  root, fino a 4 client; messaggi HELLO, GET_SYM (passa l'fd), READ, EVENT. Build `scripts/build_llx_plugin.sh`,
+  controllo `scripts/check_llx_plugin.sh`.
+- **Sorgente** `kind: logiclab` (crate `sws-plugin-logiclab`): punti per nome (`cnt`, `main.swsReal`, `arr[5]`), qualità
+  dallo stato del PLC, simboli riletti a ogni download, ricollegamento ogni 500 ms. Schema delle sorgenti rigenerato;
+  sorgente locale come `host`.
+- **IDE**: la scheda «PLC LogicLab» nella scheda Protocolli (id, socket, lettura in ms, i punti tag ↔ simbolo).
+- **Installazione** `llexec-plugin/install/install.sh` (`--enable`, `--remove`): un drop-in di `logiclab.service`
+  lancia `llx-ensure.sh` prima di LLExec. Lo script mette la riga del plugin nella conf solo se il `.so` c'è e carica,
+  la toglie se manca, e dopo 3 avvii in 10 minuti la disabilita: un plugin guasto non ferma mai il PLC.
 ### Corretto — gli allarmi in corso sopravvivono al riavvio e alla rinomina (30-11-2026, ramo `fix/alarms-survive-restart`)
 
 - **Riavvio** (`AlarmDb::resume_from_journal`, `SqliteStore::open_alarm_events`): all'avvio le righe aperte dello

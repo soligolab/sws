@@ -582,6 +582,8 @@ pub enum SourceDef {
     Host(HostConfig),
     #[serde(rename = "plx800_io")]
     Plx800Io(Plx800IoConfig),
+    #[serde(rename = "logiclab")]
+    LogicLab(LogicLabConfig),
 }
 
 /// Home Assistant integration source.
@@ -1909,6 +1911,43 @@ pub struct Plx800IoConfig {
     pub writes: bool,
     #[serde(default)]
     pub points: Vec<Plx800PointMapping>,
+}
+
+fn default_logiclab_poll_ms() -> u64 {
+    100
+}
+
+fn default_logiclab_socket() -> String {
+    "sws-llx-0".into()
+}
+
+/// Binds a variable of the LogicLab PLC to a tag. `symbol` is the name the
+/// symbol table gives: a global (`cnt`), a local of a program (`main.swsReal`),
+/// an array element (`arr[3]`). Names are not case sensitive, like LogicLab.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LogicLabMapping {
+    pub tag: String,
+    pub symbol: String,
+}
+
+/// Source `logiclab`: the variables of a LogicLab PLC on the same device,
+/// read from the memory of LLExec through the plugin `LLXPlugin_SwsBridge`
+/// (plan docs/plans/2026-11-23-logiclab-memoria-diretta.md). Read only in
+/// version 1. The names resolve against `PLC.sym.xml` at every download.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LogicLabConfig {
+    pub id: String,
+    /// `false` = kept in the project but not started (see `HostConfig`).
+    #[serde(default = "bool_true", skip_serializing_if = "is_true")]
+    pub enabled: bool,
+    /// Read interval in milliseconds.
+    #[serde(default = "default_logiclab_poll_ms")]
+    pub poll_interval_ms: u64,
+    /// Name of the abstract socket of the plugin (its `sock=` parameter).
+    #[serde(default = "default_logiclab_socket")]
+    pub socket: String,
+    #[serde(default)]
+    pub points: Vec<LogicLabMapping>,
 }
 
 // ── EtherNet/IP (Allen-Bradley / CIP) config ─────────────────────────────────
@@ -3870,6 +3909,7 @@ impl SourceDef {
             SourceDef::EnIp(c) => c.enabled,
             SourceDef::Host(c) => c.enabled,
             SourceDef::Plx800Io(c) => c.enabled,
+            SourceDef::LogicLab(c) => c.enabled,
         }
     }
 
@@ -3906,6 +3946,8 @@ impl SourceDef {
             // PLX800: one switch for the whole source; without it the source
             // does not even take the writer lock.
             SourceDef::Plx800Io(c) => c.writes = false,
+            // LogicLab: read only in version 1.
+            SourceDef::LogicLab(_) => {}
             // Modbus e OPC-UA: la scrittura non passa da un campo della
             // sorgente ma dal registro/nodo mappato, e il divieto vero sta a
             // valle in `write_tag`. Dichiarato qui perché un `_ => {}` muto

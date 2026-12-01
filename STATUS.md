@@ -39,6 +39,43 @@
   piano (sezione «Il residuo»), con le tre anomalie della prova della «Televisore» sulla dev.14.
 - **Prossimo passo**: `/chiudi-plan-aperti` dal piano 5, sessione intera (scelta del maintainer): ramo
   `fix/symbol-assistant-closure` da `main`, i punti 1-3 per primi.
+## ▶ Riprendere da qui — LogicLab fase 1 sul ramo `feat/logiclab-read`; la demo unica PLX800 nel cloud (2026-11-30, `ut1-HP-EliteBook-850-G6`)
+
+- **Ramo aperto `feat/logiclab-read`** (pushato, non mergiato): il plugin `llexec-plugin/sws_llx.c` (sola lettura, socket
+  astratto `@sws-llx-0`, fino a 4 client, `process_vm_readv`), la sorgente `kind: logiclab` (crate
+  `sws-plugin-logiclab`), `scripts/build_llx_plugin.sh` e `check_llx_plugin.sh`. Esiti nel
+  [piano LogicLab](docs/plans/2026-11-23-logiclab-memoria-diretta.md): Good a 10 Hz, Uncertain a PLC fermo, simboli
+  riletti al download, Bad e ricollegamento in 1,5 s se LLExec muore, nessun overtime in 120 s.
+- **Fase 0 chiusa**: banco dei guasti (un plugin che non carica o va in crash ferma il PLC), sequenza delle notifiche,
+  layout di TIME e STRING. Il crash «dopo il download a caldo» era il programma di prova (`arr[cnt MOD 10]` con `cnt`
+  negativo): ritirato.
+- **Il PLX800 (`pixsys@`/`user@192.168.1.70`, PixsysOS 2.2.0, LLExec 3.2.46)**:
+  - SWS da archivio locale costruito dal ramo (`localhost/sws-runtime:2.28.0-dev.16-arm64`, commit `958d08c6`): **non è
+    la dev.16 di ghcr**; abbinato al cloud come `plx800-a-p3-l2-a2-0891bc`;
+  - il plugin è installato con `llexec-plugin/install/install.sh`: il drop-in `50-sws-llx.conf` lancia
+    `llx-ensure.sh` prima di LLExec, che mette la riga fra i marcatori `sws-llx` solo se il `.so` c'è e carica, e la
+    toglie dopo 3 avvii in 10 minuti. Provato il 30-11: `.so` tolto → riga tolta e PLC in marcia; `.so` rimesso → riga
+    di nuovo e SWS ricollegato. `banco.sh` non serve più; `install.sh --remove` toglie tutto;
+  - la sorgente `logiclab` è nel `project.yaml` del pannello **a mano** (copia `project.yaml.prima-logiclab-20261130`):
+    il gateway sulla dev.16 la scarta a ogni deploy dal cloud.
+- **La demo unica `PLX800_Orizzontale` nel cloud**: Modulo I/O con le tensioni in V, «Alimentazioni e temperatura»,
+  «Sistema» (la SystemInfo di CasaDomotica, 5 finestre) e «LogicLab». Copie di sicurezza sul VPS
+  `PLX800_Orizzontale-prima-demo-unica-20261130-152929.tgz` e `-prima-logiclab-*.tgz`. **Non premere Save nella scheda
+  Protocolli** finché il gateway non conosce `logiclab`.
+- **Collaudo della dev.16 sul WP630**: le Novità, la rotazione col riavvio e la regola dei nomi restano da provare
+  (sezione in `docs/COLLAUDI_IN_SOSPESO.md`).
+- **Fatti anche**: la scheda «PLC LogicLab» nella scheda Protocolli dell'IDE; la definition of done del ramo è verde
+  (cargo test 2351, vitest 3163, 59 guardie, e i controlli della CI: fmt, clippy, audit, lint, type-check).
+- **Il simbolo «Televisore»** (dev.14) e il consumo della TV che CasaDomotica non mostra più (`plug.tv.power`) si
+  guardano a casa: nota in `docs/COLLAUDI_IN_SOSPESO.md`, sezione della dev.14. Prima la sorgente, poi il simbolo.
+- **Seme nuovo**: [esportare una chat IA in JSON](docs/plans/semi/2026-11-30-esportare-una-chat-ia-in-json.md).
+- **01-12-2026, prova con 50 punti passata** (50 Good a 10 Hz, 6 rifiutati, nessun overtime in 120 s), con due
+  correzioni della sorgente: un indirizzo illeggibile non ferma più gli altri punti; i blocchi di sistema che si
+  spostano a ogni avvio di LLExec non si leggono (dettagli nel piano). Il PLX800 gira l'archivio locale
+  `localhost/sws-runtime:2.28.0-dev.17-arm64` costruito dal ramo; il `project.yaml` del pannello ha 47 punti `plc50.*`
+  di prova (copia `project.yaml.prima-50-20261201`).
+- **Prossimo passo**: la conferma del maintainer, poi squash e una dev con le due gambe e il gateway; le domande per
+  Axel stanno nel piano, da mandare.
 
 ## ▶ Riprendere da qui — collaudo della dev.13 sul WP630, 4 anomalie per `fix/collaudo-dev13` (2026-11-30, `elitebook`)
 

@@ -632,6 +632,7 @@ MAPPINGS = {
     "S7Config":         ["S7TagMapping"],
     "EnIpConfig":       ["EnIpTagMapping"],
     "Plx800IoConfig":   ["Plx800PointMapping"],
+    "LogicLabConfig":   ["LogicLabMapping"],
 }
 
 

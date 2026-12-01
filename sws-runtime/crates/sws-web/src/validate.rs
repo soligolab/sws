@@ -2796,6 +2796,11 @@ fn mappature_tag(src: &SourceDef) -> Vec<(String, &str)> {
                 out.push((format!("points[{i}].tag"), m.tag.as_str()));
             }
         }
+        SourceDef::LogicLab(c) => {
+            for (i, m) in c.points.iter().enumerate() {
+                out.push((format!("points[{i}].tag"), m.tag.as_str()));
+            }
+        }
         SourceDef::Mqtt(_) => {}
     }
     out
@@ -2951,6 +2956,7 @@ fn source_id(s: &SourceDef) -> &str {
         SourceDef::EnIp(c) => &c.id,
         SourceDef::Host(c) => &c.id,
         SourceDef::Plx800Io(c) => &c.id,
+        SourceDef::LogicLab(c) => &c.id,
     }
 }
 

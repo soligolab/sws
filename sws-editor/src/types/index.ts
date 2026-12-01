@@ -1827,7 +1827,27 @@ export interface Plx800IoSource {
   points: Plx800PointMapping[];
 }
 
-export type SourceDef = ModbusTcpSource | ModbusRtuSource | MqttSource | OpcUaSource | OpcUaServerSource | HomeAssistantSource | S7Source | EnIpSource | HostSource | Plx800IoSource;
+/** A variable of a LogicLab PLC bound to a tag: `symbol` as the symbol table
+ *  names it (`cnt`, `main.swsReal`, `arr[3]`), not case sensitive. */
+export interface LogicLabMapping {
+  tag: string;
+  symbol: string;
+}
+
+/** Source `logiclab`: the PLC on the same device, read from the memory of
+ *  LLExec through the plugin LLXPlugin_SwsBridge. Read only (phase 1). */
+export interface LogicLabSource {
+  /** `false` = kept in the project but not started; absent = on. */
+  enabled?: boolean;
+  kind: 'logiclab';
+  id: string;
+  poll_interval_ms: number;
+  /** Abstract socket of the plugin; default `sws-llx-0`. */
+  socket?: string;
+  points: LogicLabMapping[];
+}
+
+export type SourceDef = ModbusTcpSource | ModbusRtuSource | MqttSource | OpcUaSource | OpcUaServerSource | HomeAssistantSource | S7Source | EnIpSource | HostSource | Plx800IoSource | LogicLabSource;
 
 // ── HomeAssistant entity browser ───────────────────────────────────────────
 

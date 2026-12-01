@@ -98,6 +98,7 @@ CON_STACK=(
     check_simboli_lvgl check_contrasto check_tipo_scrittura check_ricette check_mqtt_topic_vuoto check_chiave_host check_connessione_remota
     check_target_progetto check_primo_utente check_segreti_e2e check_git_progetto check_luce_lvgl check_manuale_sito check_fade_raster check_forme_lvgl check_ide_quieto check_allarmi_ricarica
     check_tubo_segue_lvgl check_mcp check_accesso_lvgl check_pezzi_lvgl
+    check_llx_plugin        # the built LogicLab plugin (needs podman): build_llx_plugin.sh runs it
 )
 
 # ── nessuna guardia resta fuori in silenzio ───────────────────────────────────

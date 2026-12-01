@@ -3878,7 +3878,9 @@ pub(crate) fn lingua_iniziale(lang: Option<&str>) -> sws_core::LanguageTable {
 /// `plx800_io` reads the PLX800 I/O module of the same machine through its
 /// fixed shared-memory segment: there is no address to review (23-11-2026,
 /// found on the PLX800 with the `plx800-io` template).
-const SORGENTI_LOCALI: &[&str] = &["host", "plx800_io"];
+/// `logiclab` reads the PLC of the same machine through the plugin inside
+/// LLExec (30-11-2026): no address either.
+const SORGENTI_LOCALI: &[&str] = &["host", "plx800_io", "logiclab"];
 
 /// Il progetto ha almeno una sorgente che parla con qualcun altro (un PLC, un
 /// broker, un server): solo allora gli indirizzi dell'esempio vanno rivisti.

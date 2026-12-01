@@ -1,0 +1,13 @@
+[package]
+name    = "sws-plugin-logiclab"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+tokio.workspace   = true
+tracing.workspace = true
+tokio-util.workspace = true
+libc = "0.2"
+roxmltree = "0.20"
+sws-core = { path = "../sws-core" }

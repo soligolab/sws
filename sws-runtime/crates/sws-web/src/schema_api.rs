@@ -522,6 +522,7 @@ fn mapping_json(kind: &str) -> Value {
         "s7" => sch::SOURCE_S7_S7TAGMAPPING_FIELDS,
         "enip" => sch::SOURCE_ENIP_ENIPTAGMAPPING_FIELDS,
         "plx800_io" => sch::SOURCE_PLX800_IO_PLX800POINTMAPPING_FIELDS,
+        "logiclab" => sch::SOURCE_LOGICLAB_LOGICLABMAPPING_FIELDS,
         _ => &[],
     };
     json!(campi.iter().map(campo_json).collect::<Vec<_>>())

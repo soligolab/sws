@@ -6206,6 +6206,15 @@
     "role": "Ruolo",
     "last_login": "Accesso precedente (data e ora)"
   },
+  "logiclab": {
+    "add": "+ Aggiungi PLC LogicLab",
+    "intro": "Le variabili del PLC LogicLab dello stesso dispositivo, lette dalla memoria di LLExec con il plugin LLXPlugin_SwsBridge, senza protocolli. Sola lettura. Il simbolo è il nome della variabile in LogicLab: una globale (cnt), una locale (main.swsReal), un elemento di array (arr[5]).",
+    "summary": "{{n}} variabili · sola lettura",
+    "poll": "Lettura (ms)",
+    "socket": "Socket del plugin",
+    "symbolPh": "simbolo (es. main.swsReal)",
+    "addPoint": "+ Variabile"
+  },
   "plx800": {
     "add": "+ Aggiungi modulo I/O PLX800",
     "intro": "Ingressi, uscite, PWM, LED, PoE, tensioni e temperatura del modulo I/O di un PLX800, letti dalla memoria condivisa del sistema. Le uscite si comandano solo con «Comanda le uscite».",

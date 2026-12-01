@@ -147,11 +147,21 @@ Gateway di sws.soligo.net sulla dev.14 (`d400a1d5`) dal 30-11-2026. Piano:
 [le correzioni del collaudo della dev.13](archive/2026-11-30-correzioni-collaudo-dev13.md). Si prova rifacendo la
 «Televisore» di CasaDomotica col prompt della TV, e con le voci della dev.13 qui sotto.
 
+**30-11-2026, prima prova** (CasaDomotica, modello `kimi-k2.7-code`, prompt della TV nuovo): «il risultato è buono».
+La chat è nelle schermate del maintainer; il simbolo è `prj:televisore` nel progetto. Visto:
+- la bozza passa da `disegna_simbolo`; la prima volta non compila («il gruppo "spia" ha una fiamma o un bagliore ma sta
+  nella parte "accesa"»), e l'assistente toglie il bagliore dalla scheda;
+- alla fine la chat chiude ancora con **«Done: your turn.»**, senza domanda né pulsanti (voce 3: non passa);
+- **il valore della potenza non si vede** quando si anima il simbolo nell'editor (non ancora provato sul pannello). Nel
+  simbolo salvato la parte `potenza` (`value`, 7 segmenti rossi, `show_when: accesa eq 1`) c'è; le due lampade sono
+  `lamp-schermo` e `lamp-spia`, cioè ingressi propri e non `accesa` come diceva la scheda. Da capire alla prossima
+  sessione: anteprima, ingressi, ordine degli strati.
+
 1. [ ] Con **un modello solo** per la chat e i simboli, l'editor dei simboli disegna la bozza con `disegna_simbolo`
        (la riga dello strumento lo dice), senza errori «operazione che questa versione non conosce».
 2. [ ] Stile misto: lo schermo e la spia della bozza cadono sopra lo schermo e la spia della foto base.
 3. [ ] Dopo la variante «accesa» la chat chiude il turno con una domanda e i pulsanti per andare avanti, non solo con
-       «Done: your turn.».
+       «Done: your turn.». 30-11-2026: non passa — alla fine della bozza la chat chiude ancora con «Done: your turn.».
 4. [ ] Con due modelli diversi (la configurazione di CasaDomotica del 30-11) tutto come prima.
 
 ## Collaudo 2.28.0-dev.13 (in corso, IDE nel cloud) — il valore nei simboli e le anomalie della dev.12
@@ -179,6 +189,11 @@ Esito parziale del 30-11-2026, su CasaDomotica, simbolo nuovo «Televisore» in 
        (con `show_when` sull'acceso), l'assistente non disegna cifre, e dopo «Applica» il valore sta sopra le foto.
 6. [ ] CasaDomotica, solo col sì del maintainer e con la copia: la parte `value` nel simbolo «Televisione», legata a
        `plug.tv.power`, visibile con la TV accesa (pannello web e LVGL).
+
+30-11-2026 sera, a casa: in CasaDomotica il simbolo «Televisore» ha tutte le parti collegate (`potenza` →
+`tv.effective_power`, le lampade su `tv.on` e `tv.relay_on`) e sul pannello il consumo si vede (189 W). Il valore che
+non si vede nell'anteprima dell'editor resta: punto 2 del residuo del
+[piano dell'assistente dei simboli](plans/2026-11-23-assistente-dei-simboli.md).
 
 ## Collaudo 2.28.0-dev.12 (da fare, IDE nel cloud) — le foto del simbolo nella chat dell'assistente
 

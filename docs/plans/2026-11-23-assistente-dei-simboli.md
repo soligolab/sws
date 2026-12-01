@@ -298,6 +298,12 @@ maintainer ha scelto: «Domani, sessione intera». Il residuo, in un ramo `fix/s
 5. **La chiusura del piano**: il capitolo del manuale, `CHANGELOG.md`, `NOVITA.yaml`, il seme «dissolvenza fra le foto
    del simbolo». Poi una dev e il collaudo con la «Televisore».
 
+**Prima del ramo, una sessione di plan** (il maintainer, 01-12-2026): si ripassa il residuo e si valuta se inglobare tre
+semi che riguardano l'assistente e l'editor dei simboli:
+[«_» nei nomi dei simboli](semi/2026-11-30-trattino-basso-nei-nomi-dei-simboli.md),
+[esportare una chat IA in JSON](semi/2026-11-30-esportare-una-chat-ia-in-json.md),
+[quale modello IA risponde, e un modello per scopo nell'account](semi/2026-11-22-ia-scelta-visibile-e-scopi-account.md).
+
 ---
 
 ## Verifica

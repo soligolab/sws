@@ -1240,6 +1240,7 @@ pub const SOURCE_KINDS: &[&str] = &[
     "enip",
     "host",
     "plx800_io",
+    "logiclab",
 ];
 
 pub const SOURCE_FIELDS: &[(&str, &[Field])] = &[
@@ -1253,6 +1254,7 @@ pub const SOURCE_FIELDS: &[(&str, &[Field])] = &[
     ("enip", SOURCE_ENIP_FIELDS),
     ("host", SOURCE_HOST_FIELDS),
     ("plx800_io", SOURCE_PLX800_IO_FIELDS),
+    ("logiclab", SOURCE_LOGICLAB_FIELDS),
 ];
 
 /// Campi della sorgente `modbus_tcp` (ModbusTcpConfig).
@@ -1587,6 +1589,63 @@ pub const SOURCE_PLX800_IO_PLX800POINTMAPPING_FIELDS: &[Field] = &[
     Field {
         name: "point",
         ty: "Plx800Point",
+        required: true,
+        group: "",
+        doc: "",
+    },
+];
+
+/// Campi della sorgente `logiclab` (LogicLabConfig).
+pub const SOURCE_LOGICLAB_FIELDS: &[Field] = &[
+    Field {
+        name: "id",
+        ty: "string",
+        required: true,
+        group: "",
+        doc: "",
+    },
+    Field {
+        name: "enabled",
+        ty: "bool",
+        required: false,
+        group: "",
+        doc: "`false` = kept in the project but not started (see `HostConfig`).",
+    },
+    Field {
+        name: "poll_interval_ms",
+        ty: "number",
+        required: false,
+        group: "",
+        doc: "Read interval in milliseconds.",
+    },
+    Field {
+        name: "socket",
+        ty: "string",
+        required: false,
+        group: "",
+        doc: "Name of the abstract socket of the plugin (its `sock=` parameter).",
+    },
+    Field {
+        name: "points",
+        ty: "LogicLabMapping[]",
+        required: false,
+        group: "",
+        doc: "",
+    },
+];
+
+/// Campi di `LogicLabMapping`, usato dentro la sorgente `logiclab`.
+pub const SOURCE_LOGICLAB_LOGICLABMAPPING_FIELDS: &[Field] = &[
+    Field {
+        name: "tag",
+        ty: "string",
+        required: true,
+        group: "",
+        doc: "",
+    },
+    Field {
+        name: "symbol",
+        ty: "string",
         required: true,
         group: "",
         doc: "",

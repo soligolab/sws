@@ -495,6 +495,12 @@ impl SourceSupervisor {
                     sws_plugin_plx800::run(cfg, db, bus, cancel_for_task, stato).await;
                 })
             }
+            SourceDef::LogicLab(cfg) => {
+                info!(source = %id_for_log, "starting LogicLab task");
+                motore.spawn(async move {
+                    sws_plugin_logiclab::run(cfg, db, cancel_for_task).await;
+                })
+            }
         };
 
         let previous = self.sources.lock().await.insert(
@@ -578,6 +584,7 @@ pub(crate) fn source_id(s: &SourceDef) -> &str {
         SourceDef::EnIp(c) => &c.id,
         SourceDef::Host(c) => &c.id,
         SourceDef::Plx800Io(c) => &c.id,
+        SourceDef::LogicLab(c) => &c.id,
     }
 }
 
@@ -614,6 +621,7 @@ fn tags_of(s: &SourceDef) -> Vec<String> {
         SourceDef::EnIp(c) => c.tags.iter().map(|t| t.tag.clone()).collect(),
         SourceDef::Host(c) => c.metrics.iter().map(|m| m.tag.clone()).collect(),
         SourceDef::Plx800Io(c) => c.points.iter().map(|m| m.tag.clone()).collect(),
+        SourceDef::LogicLab(c) => c.points.iter().map(|m| m.tag.clone()).collect(),
     }
 }
 
@@ -1013,5 +1021,6 @@ fn nome_motore(def: &SourceDef) -> &'static str {
         SourceDef::EnIp(_) => "sws-enip",
         SourceDef::Host(_) => "sws-host",
         SourceDef::Plx800Io(_) => "sws-plx800",
+        SourceDef::LogicLab(_) => "sws-logiclab",
     }
 }
