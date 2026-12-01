@@ -1,0 +1,243 @@
+# Assistente dei simboli, pipe, foglie delle variabili strutturate — piano unico a fasi
+
+> Nato il 01-12-2026. Il maintainer: «partiamo dai semi [pipe, storico per foglia, chat IA in JSON], verifica se ci
+> sono altri semi o piani su questi argomenti e organizzali tutti in un piano unico a fasi ben ordinato».
+>
+> **Stato: pronto.** Dieci fasi in tre blocchi. Ogni fase ha un ramo suo da `main`, la definition of done, una dev e
+> il collaudo con `/test-changes`. Una fase comincia quando la fase prima è in `main` e il suo ramo è eliminato.
+>
+> **Prima di ogni fase**: un ripasso breve con il maintainer dei punti segnati «da confermare». Le domande si fanno a
+> risposta multipla.
+
+## Cosa raccoglie
+
+| Da dove | Cosa entra | Cosa resta fuori |
+|---|---|---|
+| seme [chat IA in JSON](../archive/2026-11-30-esportare-una-chat-ia-in-json.md) | tutto → fase A1 | — |
+| piano [assistente dei simboli](2026-11-23-assistente-dei-simboli.md), «Il residuo» | i 5 punti → fasi A2 e A3 | — |
+| seme [quale modello IA risponde](semi/2026-11-22-ia-scelta-visibile-e-scopi-account.md) | la parte 1, la riga «chi risponde» → fase A1 | le parti 2, 3 e 4 restano nel seme |
+| seme [«_» nei nomi dei simboli](../archive/2026-11-30-trattino-basso-nei-nomi-dei-simboli.md) | chiuso senza codice: resta la regola di oggi | — |
+| seme [pipe](../archive/2026-12-01-pipe-diramazioni-spessore-valori-percorso.md) | tutto → fasi B1…B4 | — |
+| seme [storico per foglia](../archive/2026-11-30-storico-per-foglia-di-una-variabile-strutturata.md) | tutto → fase C2 | — |
+| seme [permessi per istanza](semi/2026-11-10-permessi-per-istanza-e-soglie-di-progetto.md) | la parte A, il ruolo per foglia → fase C3 | la parte B (soglie di progetto) resta nel seme |
+| seme [valore grezzo o formattato](../archive/2026-11-27-valore-live-grezzo-o-formattato.md) | tutto → fase C1 | — |
+
+Guardati e lasciati fuori:
+
+- [movimento su percorso con trigger](semi/2026-11-18-movimento-su-percorso-con-trigger.md): condivide con il pipe solo
+  le maniglie dei punti. La fase B2 scrive le maniglie in modo che il movimento le possa riusare.
+- [prestazioni del viewer](semi/2026-11-10-viewer-prestazioni-e-protocollo.md), punti A1 e B1: il costo del flusso e
+  del corpo del tubo. Le fasi B non lo peggiorano; la misura si rifà alla fine di B4.
+
+## Le decisioni del maintainer (01-12-2026)
+
+1. **Ordine**: assistente, poi pipe, poi foglie.
+2. **Diramazioni**: il capo di un pipe si aggancia a un punto di un altro pipe. Nessun oggetto «giunto».
+3. **Spessore**: «Spessore px» vale in px veri della pagina, anche dentro un faceplate scalato.
+4. **Storico per foglia**: un'eccezione per istanza, scritta nella variabile, che vince sul tipo.
+5. **Ruolo per foglia**: entra nel piano, con lo stesso meccanismo dello storico.
+6. **Live value**: un interruttore «grezzo / formattato» nell'intestazione della colonna.
+7. **«_» nei nomi dei simboli**: resta la regola di oggi (`[a-z0-9-]`). La riga sotto il campo la dice dalla dev.14.
+8. **Modello IA**: solo la riga «chi risponde».
+
+---
+
+## Blocco A — L'assistente
+
+### A1. La chat in JSON e la riga «chi risponde» — `feat/chat-export`
+
+Viene per prima: serve a collaudare A2 senza schermate.
+
+**Misure (01-12-2026).**
+- La testata della chat è in `sws-editor/src/components/ChatPanel.tsx` (riga 441 circa): i pulsanti risorse, «nuova
+  chat» e chiudi. Nessun pulsante salva la conversazione.
+- Il server tiene la conversazione in `sws-web/src/ai/conversazioni.rs`: `messaggi: Vec<Value>` (con le chiamate agli
+  strumenti e i risultati), `misure` (token) e `banco`. L'IDE tiene solo le righe disegnate.
+- Il modello di uno scopo si sceglie in `sws-web/src/ai/scopi.rs` (`carica_per_con`): progetto, poi assistente del
+  progetto, poi account.
+
+**Cosa si fa.**
+1. Una rotta che dà la conversazione corrente come JSON, solo a chi l'ha aperta.
+2. Il file: `format_version`, versione di SWS, ora, ambito, modello e fornitore, chi ha scelto il modello (progetto o
+   account), token e costo, i messaggi interi con le chiamate agli strumenti (argomenti e risultati). Le foto per
+   riferimento (id e nome), non i byte.
+3. Fuori dal file: chiavi, token, password. Un filtro sui risultati degli strumenti, con un test.
+4. Un pulsante «Esporta la chat (JSON)» nella testata, accanto a «nuova chat». Scarica il file.
+5. La riga «modello: X (id), scelto dal progetto / dal tuo account» nella chat e nella chat dell'editor dei simboli.
+
+**Da confermare:** se il file contiene il prompt di sistema; il nome del file.
+
+**Verifica:** una chat con una chiamata a uno strumento, esportata e riletta; nessuna chiave nel file (test Rust);
+la riga del modello giusta con CasaDomotica (Kimi dal progetto).
+
+### A2. Il residuo dell'assistente dei simboli — `fix/symbol-assistant-closure`
+
+Il dettaglio è nel piano [assistente dei simboli](2026-11-23-assistente-dei-simboli.md), sezione «Il residuo».
+
+1. **La chiusura con una domanda.** Una guardia nel codice: un turno che finisce una bozza senza `fai_domande` non
+   chiude con testo libero. Stesso schema di `sfondi_in_questo_turno`.
+2. **Il valore nell'anteprima dell'editor.** La parte `value` con `show_when` non si vede nell'anteprima animata; sul
+   pannello sì. Si cerca fra anteprima, ingressi e ordine degli strati.
+3. **Le parti sugli ingressi della scheda.** Il disegno usa gli ingressi che la scheda ha deciso; non ne crea di
+   propri per le parti che la scheda lega a un ingresso esistente.
+4. **T5.** Gli stati (spento, acceso, 50 %) mostrati in chat con `fotografa` prima di «Applica».
+
+**Verifica:** il simbolo «Televisore» rifatto su una **copia** o su un template, mai in CasaDomotica. La chat di
+prova si consegna con il JSON di A1.
+
+### A3. La chiusura del piano dell'assistente — sul ramo di A2, o commit di documenti
+
+1. Il capitolo del manuale, `CHANGELOG.md`, `NOVITA.yaml`.
+2. Il seme «dissolvenza fra le foto del simbolo».
+3. Il piano dell'assistente passa in `docs/archive/`, con i rimandi riscritti. I rimandi nei commenti del codice
+   (`symbol_sheet.rs`, `symbol_photos.rs`, `prompt.rs`, `tools.rs`) si correggono nel ramo di A2.
+
+---
+
+## Blocco B — Il pipe
+
+Le misure del 01-12-2026 sono nel [seme archiviato](../archive/2026-12-01-pipe-diramazioni-spessore-valori-percorso.md).
+Ogni fase tocca i due motori (web e LVGL), l'anteprima dell'editor e i gemelli `demo-items-web`/`-lvgl`.
+L'ordine va dal più semplice al più difficile.
+
+### B1. Lo spessore in px veri — `fix/pipe-thickness`
+
+1. Dentro un faceplate in «fit» o con `faceplate_zoom`, il pipe si disegna con lo spessore dichiarato, non scalato.
+   Web: il fattore si toglie dal tratto del pipe (corpo, velo, contorno, flusso, estremità). LVGL: lo stesso conto in
+   `scala_figlio` e in `tubo.rs`.
+2. Il campo «Spessore px» passa accanto a «Stile» nel pannello proprietà. Resta uno solo (regola UI 2).
+3. **Compatibilità.** I pipe dentro i faceplate scalati cambiano aspetto. La fase porta l'elenco dei pipe di
+   CasaDomotica che cambiano, con lo spessore da mettere per tenere l'aspetto di oggi. Si applica dopo il sì.
+
+**Da confermare:** se anche le estremità (flange, frecce) seguono la stessa regola; se la regola vale per `line` e
+`polyline`.
+
+**Verifica:** la pagina Energy su una copia: il cavo del faceplate e il cavo della TV uguali con lo stesso numero.
+
+### B2. Il percorso: punti e tratti — `feat/pipe-path-editing`
+
+1. Un «+» al centro di ogni tratto quando il pipe è selezionato: un clic inserisce un punto lì.
+2. Il trascinamento di un tratto sposta i suoi due punti insieme. In `orthogonal` il tratto resta orizzontale o
+   verticale.
+3. Clic destro su un punto: «Togli il punto». Il «−» della tabella resta.
+4. In `orthogonal` le maniglie stanno sugli angoli che si vedono, non solo sui punti dichiarati.
+5. Le maniglie si scrivono come componente unico, usabile anche da `motion_path` e `polyline`.
+
+Solo editor: il formato del progetto non cambia.
+
+**Verifica:** vitest sulle tre operazioni; a mano, il cavo della TV ridisegnato con un tratto in più.
+
+### B3. I valori sul tubo — `feat/pipe-labels`
+
+1. Un elenco `pipe_labels: [{ text, tag, format, position, offset }]`. `position` va da 0 a 1 lungo il percorso.
+2. Il valore usa il formato del tag (decimali e unità) quando `format` è vuoto: stessa funzione della fase C1.
+3. Sul canvas ogni etichetta si trascina lungo il tubo (cambia `position`) e di lato (cambia `offset`).
+4. Nel pannello: la sezione «Etichette», un elenco con «+». Sostituisce la sezione dell'etichetta sola (regola UI 2).
+5. **Compatibilità.** `pipe_label`, `pipe_label_tag`, `pipe_label_format`, `pipe_label_offset` diventano la prima
+   voce dell'elenco. Niente alias in lettura (regola di `CLAUDE.md`): i template del repo si aggiornano nel ramo;
+   per CasaDomotica la fase porta l'elenco dei pipe da aggiornare, dopo il sì.
+6. I tag delle etichette entrano in `collectTagIds.ts` e in `slotTag.ts`. Lo schema per l'IA si rigenera
+   (`check_synoptic_schema`).
+
+**Da confermare:** colore e dimensione per etichetta o per pipe; uno sfondo dietro il testo.
+
+**Verifica:** su un template, un cavo con potenza e tensione in due punti, uguale su web e LVGL.
+
+### B4. Le diramazioni — `feat/pipe-branches`
+
+La fase più difficile. Si fa per ultima perché usa `position` di B3 e le maniglie di B2.
+
+1. Un capo si aggancia a un altro pipe: `from_obj_id`/`to_obj_id` è il pipe, `from_port`/`to_port` è la posizione
+   lungo il percorso (per esempio `at:0.42`). `bersagli()` in `tubazioni.ts` e il gemello `sws-core/src/tubazioni.rs`
+   offrono i pipe come posti d'aggancio; i casi vanno in `tests/fixtures/tubazioni.json`.
+2. Il ramo segue il tubo quando il tubo si sposta o cambia percorso. La direzione d'uscita è perpendicolare al tratto.
+3. Nel punto d'innesto un raccordo disegnato secondo lo stile del tubo (una T per `metallo`, niente per `cavo`).
+4. **Attraverso il faceplate.** Il caso di CasaDomotica: il primo cavo sta dentro un faceplate, il ramo sulla pagina.
+   Serve un aggancio a un figlio di un'istanza (istanza + id del figlio), con le trasformazioni dell'istanza.
+5. Un ciclo (A agganciato a B e B ad A) si rifiuta nell'editor e nel validatore.
+
+**Da confermare:** la forma dell'id del figlio di un'istanza; se il flusso animato passa dal tubo al ramo; se il
+punto 4 esce nella stessa dev o in una seconda.
+
+**Verifica:** su un template, un ramo che segue il tubo spostato; la pagina Energy su una copia, col faceplate
+spostato e il ramo che resta attaccato. Alla fine, la misura del costo dei tubi (seme delle prestazioni, A1 e B1).
+
+---
+
+## Blocco C — Le foglie delle variabili strutturate
+
+### C1. «Live value» grezzo o formattato — `feat/tags-live-formatted`
+
+1. Un interruttore «grezzo / formattato» nell'intestazione della colonna, in `TagsTab.tsx`. Vale per tutta la
+   tabella e si ricorda per persona (preferenza dell'IDE).
+2. Il formattato usa `decimals` e `unit` del tag; per una foglia, quelli del membro del tipo. Senza `decimals`, il
+   numero com'è. `string` e `bool` non cambiano.
+3. La funzione del formato è una sola, la stessa di `formatValue` dei widget e delle etichette di B3.
+
+Fuori: il valore del protocollo prima della scalatura (opzione 3 del seme, non scelta).
+
+### C2. Lo storico di una foglia per istanza — `feat/leaf-history`
+
+**Misure.** Lo storico di una foglia è `history` della variabile **e** `history` del membro
+(`sws-historian/src/registry.rs`, righe 153-195). L'interruttore della variabile accende circa 40 foglie di un MCM280X.
+
+1. Nel tag, una mappa per istanza: percorso della foglia → acceso o spento (nome proposto `member_history`). Vince
+   sul membro del tipo, in tutti e due i versi.
+2. La variabile con `history` spento e una foglia accesa nella mappa registra solo quella foglia.
+3. Nella scheda Tags, un interruttore History accanto a ogni foglia della variabile aperta. Scrive la mappa
+   dell'istanza, non il membro: il testo d'aiuto lo dice (regola UI 2: è un dato diverso).
+4. Il validatore avvisa di una voce che punta a un membro che non c'è più (tipo cambiato). L'import e l'export CSV
+   portano la mappa.
+
+**Da confermare:** il nome della chiave; banda morta e intervallo minimo per foglia nella stessa mappa, o solo
+acceso/spento; cosa fa la rinomina di un membro.
+
+**Compatibilità.** Nessun progetto cambia comportamento: senza la mappa vale la regola di oggi. Proposta per
+CasaDomotica, dopo il sì: spegnere le foglie che non servono nello storico (540 MB).
+
+**Verifica:** `Slider_WP630`: lo storico solo su `mcm280x_1.ingressi.ai1`, non su `mcm280x_1_2`; il trend la mostra.
+
+### C3. Il ruolo di scrittura di una foglia per istanza — `feat/leaf-write-role`
+
+Le misure sono nel seme [permessi per istanza](semi/2026-11-10-permessi-per-istanza-e-soglie-di-progetto.md), parte A.
+
+1. Nel tag, una mappa per istanza: percorso della foglia → ruolo (nome proposto `member_write_roles`). Stessa forma
+   e stesso posto nell'IDE della mappa di C2.
+2. L'ordine proposto: foglia dell'istanza, poi membro, poi radice, poi `Operator`.
+3. Quattro lettori, una regola: `soglie_di_scrittura` in `sws-core` (server e LVGL), `sogliaScritturaTag` nel viewer
+   web, il validatore (`validate.rs`). I test esistenti (`la_soglia_del_membro_…`, `permessoScrittura.test.ts`)
+   prendono i casi nuovi.
+4. Il lucchetto dei due viewer segue da sé: legge la stessa mappa.
+
+**Da confermare:** se l'istanza può anche **chiudere** una foglia (alzare la soglia) o solo aprirla.
+
+**Verifica:** `pompa1.comando` aperto a Viewer, `pompa2.comando` no, su web e LVGL, con il lucchetto giusto.
+
+---
+
+## Regole che valgono per tutte le fasi
+
+- Un ramo alla volta. Il 01-12-2026 su origin c'è `feat/logiclab-write` di un'altra sessione: la fase A1 comincia
+  quando quel ramo è chiuso, o il maintainer dice di procedere.
+- Il codice nuovo è in inglese; i testi dell'IDE stanno nei file di lingua, `it` e `en`.
+- CasaDomotica non si tocca senza il sì; gli esempi vanno nei template (`demo-items-*`, guardia
+  `check_demo_templates.sh`). Le prove si fanno su una copia.
+- A ogni dev: `CHANGELOG.md`, `NOVITA.yaml`, le voci in `docs/COLLAUDI_IN_SOSPESO.md`, e l'elenco delle novità utili
+  alla casa.
+- Quando resta una fase sola o due punti brevi, il piano si chiude secondo la regola «un piano quasi finito si
+  chiude» di `CLAUDE.md`.
+
+## Stato delle fasi
+
+| Fase | Ramo | Stato |
+|---|---|---|
+| A1 chat in JSON, «chi risponde» | `feat/chat-export` | da fare |
+| A2 residuo dell'assistente | `fix/symbol-assistant-closure` | da fare |
+| A3 chiusura del piano dell'assistente | — | da fare |
+| B1 spessore in px veri | `fix/pipe-thickness` | da fare |
+| B2 percorso: punti e tratti | `feat/pipe-path-editing` | da fare |
+| B3 valori sul tubo | `feat/pipe-labels` | da fare |
+| B4 diramazioni | `feat/pipe-branches` | da fare |
+| C1 Live value formattato | `feat/tags-live-formatted` | da fare |
+| C2 storico per foglia | `feat/leaf-history` | da fare |
+| C3 ruolo per foglia | `feat/leaf-write-role` | da fare |

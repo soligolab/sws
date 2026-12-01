@@ -1,5 +1,8 @@
 # Permessi: il ruolo di scrittura per una sola istanza, e le soglie di progetto per allarmi, ricette e funzioni (seme)
 
+> **01-12-2026**: la parte A (il ruolo per foglia di un'istanza) è nella fase C3 del
+> [piano unico](../2026-12-01-assistente-pipe-e-foglie.md). Qui resta la parte B, le soglie di progetto.
+
 > Nato il 10-11-2026 da `Appunti.txt` (punti del 03-11-2026 e del 04-11-2026), quando il maintainer ha chiesto di
 > trasformare gli appunti in semi e piani e di eliminare il file.
 

@@ -300,9 +300,12 @@ maintainer ha scelto: «Domani, sessione intera». Il residuo, in un ramo `fix/s
 
 **Prima del ramo, una sessione di plan** (il maintainer, 01-12-2026): si ripassa il residuo e si valuta se inglobare tre
 semi che riguardano l'assistente e l'editor dei simboli:
-[«_» nei nomi dei simboli](semi/2026-11-30-trattino-basso-nei-nomi-dei-simboli.md),
-[esportare una chat IA in JSON](semi/2026-11-30-esportare-una-chat-ia-in-json.md),
+[«_» nei nomi dei simboli](../archive/2026-11-30-trattino-basso-nei-nomi-dei-simboli.md),
+[esportare una chat IA in JSON](../archive/2026-11-30-esportare-una-chat-ia-in-json.md),
 [quale modello IA risponde, e un modello per scopo nell'account](semi/2026-11-22-ia-scelta-visibile-e-scopi-account.md).
+
+**Fatta il 01-12-2026**: il residuo è nelle fasi A1, A2 e A3 del
+[piano unico](2026-12-01-assistente-pipe-e-foglie.md). Questo piano passa in archivio alla fine della fase A3.
 
 ---
 

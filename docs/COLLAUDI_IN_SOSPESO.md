@@ -70,9 +70,9 @@ Anomalie, per il ramo `fix/collaudo-dev13`:
 - [ ] il filtro della scheda Tags non trova il percorso di una foglia (`mcm280x_1.ingressi.ai1`);
 - [ ] il nome di un ingresso, di una parte o di una bocca del simbolo cambia «_» in «-» senza dirlo: una riga sotto il
       campo dice la regola. Accettare «_» è il seme
-      [«_» nei nomi dei simboli](plans/semi/2026-11-30-trattino-basso-nei-nomi-dei-simboli.md).
+      [«_» nei nomi dei simboli](archive/2026-11-30-trattino-basso-nei-nomi-dei-simboli.md).
 
-Seme nato dal collaudo: [lo storico di una sola foglia](plans/semi/2026-11-30-storico-per-foglia-di-una-variabile-strutturata.md).
+Seme nato dal collaudo: [lo storico di una sola foglia](archive/2026-11-30-storico-per-foglia-di-una-variabile-strutturata.md).
 
 ## Al prossimo pannello nuovo o sul WP630 — i residui della rc.30 non provabili sul TC620 (dal 29-11-2026)
 

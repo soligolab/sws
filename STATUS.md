@@ -12,6 +12,17 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
+## ▶ Riprendere da qui — il piano unico: assistente, pipe, foglie (2026-12-01, `ufficio`)
+
+- **Solo documenti, nessun codice.** Il [piano unico](docs/plans/2026-12-01-assistente-pipe-e-foglie.md) raccoglie
+  cinque semi interi (chat IA in JSON, pipe, storico per foglia, Live value, «_» nei nomi) e parti di due (modello IA,
+  permessi per istanza), più il residuo dell'assistente dei simboli. I semi assorbiti sono in `docs/archive/`.
+- **Dieci fasi, una dev per fase**: A1 chat in JSON e «chi risponde», A2 residuo dell'assistente, A3 chiusura di quel
+  piano; B1 spessore del pipe in px veri, B2 punti e tratti, B3 valori sul tubo, B4 diramazioni; C1 Live value
+  formattato, C2 storico per foglia, C3 ruolo per foglia. Le otto decisioni del maintainer sono nel piano.
+- **Prossimo passo**: la fase A1, ramo `feat/chat-export` da `main`, dopo la chiusura di `feat/logiclab-write`
+  (altra sessione, su origin) o con il sì del maintainer.
+
 ## ▶ Riprendere da qui — LogicLab fase 2a in `main` (2.28.0-dev.19): tutti i tipi, la discovery, array_start e value_labels (2026-12-01, `ut1-HP-EliteBook-850-G6`)
 
 - **Fase 1 in `main`** (squash `4eeb68ca`, dev.18) dopo la prova con 50 punti sul PLX800, con due correzioni (un
@@ -93,7 +104,7 @@
   (cargo test 2351, vitest 3163, 59 guardie, e i controlli della CI: fmt, clippy, audit, lint, type-check).
 - **Il simbolo «Televisore»** (dev.14) e il consumo della TV che CasaDomotica non mostra più (`plug.tv.power`) si
   guardano a casa: nota in `docs/COLLAUDI_IN_SOSPESO.md`, sezione della dev.14. Prima la sorgente, poi il simbolo.
-- **Seme nuovo**: [esportare una chat IA in JSON](docs/plans/semi/2026-11-30-esportare-una-chat-ia-in-json.md).
+- **Seme nuovo**: [esportare una chat IA in JSON](docs/archive/2026-11-30-esportare-una-chat-ia-in-json.md).
 - **01-12-2026, prova con 50 punti passata** (50 Good a 10 Hz, 6 rifiutati, nessun overtime in 120 s), con due
   correzioni della sorgente: un indirizzo illeggibile non ferma più gli altri punti; i blocchi di sistema che si
   spostano a ogni avvio di LLExec non si leggono (dettagli nel piano). Il PLX800 gira l'archivio locale
@@ -395,7 +406,7 @@ due rami, squashati in `main` uno dopo l'altro. **Niente push, niente build, nie
   2. «It is the same plant» dice «utenti conservati», poi il deploy chiede di sostituirli.
 - **Piani archiviati oggi**: il Save nella testata, il cambio di nome del progetto. **Piano nuovo, pronto**:
   [l'immagine base del sistema](docs/archive/2026-11-27-immagine-base-del-sistema.md) (proposte approvate). **Seme
-  nuovo**: [il Live value grezzo o formattato](docs/plans/semi/2026-11-27-valore-live-grezzo-o-formattato.md).
+  nuovo**: [il Live value grezzo o formattato](docs/archive/2026-11-27-valore-live-grezzo-o-formattato.md).
 - **`2.28.0-dev.5`** (le due anomalie della dev.4) pushata, costruita, gateway aggiornato; **collaudo dal cloud: 2 su 2**.
   La finestra «un progetto con un altro nome» si legge male: punto 3 del seme delle conferme di un deploy, «alla
   prossima occasione».

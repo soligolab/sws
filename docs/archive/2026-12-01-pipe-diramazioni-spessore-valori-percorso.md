@@ -1,5 +1,7 @@
 # Il pipe: diramazioni, spessore, valori sul tubo, percorso — seme
 
+> **CONFLUITO il 01-12-2026** nel [piano unico](../plans/2026-12-01-assistente-pipe-e-foglie.md), fasi B1…B4.
+
 > Nato il 01-12-2026 dalla pagina «Energy» di CasaDomotica. Il maintainer ha aggiunto il cavo verso il simbolo della
 > TV accanto al cavo che esiste già nel faceplate della casa (casa → condizionatore). Le quattro richieste sono sue.
 >

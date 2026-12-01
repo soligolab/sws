@@ -1,5 +1,7 @@
 # Esportare una chat dell'assistente IA in JSON (seme, 30-11-2026)
 
+> **CONFLUITO il 01-12-2026** nel [piano unico](../plans/2026-12-01-assistente-pipe-e-foglie.md), fase A1.
+
 > **Seme — decisione.** Quando questo lavoro comincia, il primo passo è una sessione di plan approfondita, per
 > definire ogni dettaglio.
 
