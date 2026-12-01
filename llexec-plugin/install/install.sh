@@ -18,7 +18,10 @@ case "${1:-}" in
     rm -f /data/logiclab/lib/LLXPlugin_SwsBridge.so
     echo "removed; restart logiclab to unload the plugin"; exit 0 ;;
 esac
-install -D -m 0755 "$HERE/LLXPlugin_SwsBridge.so" /data/logiclab/lib/LLXPlugin_SwsBridge.so
+# A new file and a rename: LLExec may have the old library mapped, and writing
+# over a mapped library stops LLExec with SIGBUS.
+install -D -m 0755 "$HERE/LLXPlugin_SwsBridge.so" /data/logiclab/lib/.LLXPlugin_SwsBridge.so.new
+mv -f /data/logiclab/lib/.LLXPlugin_SwsBridge.so.new /data/logiclab/lib/LLXPlugin_SwsBridge.so
 install -D -m 0755 "$HERE/llx-ensure.sh" "$DIR/llx-ensure.sh"
 mkdir -p "$(dirname "$DROPIN")"
 cat > "$DROPIN" <<CONF

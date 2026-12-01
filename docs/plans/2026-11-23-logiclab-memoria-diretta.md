@@ -195,6 +195,110 @@ mappato dà EFAULT, mai un SIGSEGV dentro LLExec. Per le scritture (fase 2) serv
 
 **Resta della fase 1**: la dev con le due gambe e il gateway. La scheda nell'IDE e `llx-ensure.sh` sono fatti.
 
+## Fase 2a — tutti i tipi, le prime misure (01-12-2026, ramo `feat/logiclab-types`)
+
+Programma di prova del maintainer, progetto `sws_test2` (`CodeId` 0xF7BBC171), copia in `tmp/logiclab/tipi/`. Come lo
+descrive `PLC.sym.xml`:
+- **array a più dimensioni**: da 0, `Dims="3,4"`; con un limite basso diverso, `idxMin0="1" idx0="2" idxMin1=… idx1=…`
+  per ogni dimensione (anche `ARRAY[5..9]` ha `idxMin0="5" idx0="9"` e nessun `Dims`). Oggi la sorgente legge un
+  `tstOff[6]` come fuori dai limiti (nessun valore sbagliato);
+- **strutture**: `Structures/Stru` con `Size` e i campi `Addr="0x0[offset]" Attribs="relative"`; una struttura dentro
+  l'altra ha il `Type` della struttura; `swsOuter` = 44 byte (`name` STRING[16] a 4, `inner` a 24, `vals` a 32,
+  `color` a 40). Un array di strutture ha `Dims` sulla variabile;
+- **enum**: la variabile ha `Type="DINT"` e `Range="swsColor"`; `Enums/Enum` ha `baseType` e i valori;
+- **function block**: `FunctionBlocks/FBlock` con `FrameSize`; i campi sono `VarI`/`VarO`/`Var`/`VarExt`, con
+  `Addr="0x7[offset]"`. Il `TON` del PLX800 ha `PT` e `ET` **UDINT** (ms), non TIME;
+- **date e ore**: TIME, DATE, TIME_OF_DAY, DATE_AND_TIME a 4 byte; LTIME, LDATE, LTIME_OF_DAY, LDATE_AND_TIME a 8.
+  WSTRING[20] ha `length="20"`;
+- **i byte, letti col plugin dopo l'accensione** (`tmp/logiclab/tipi/dump.txt`), tutti little endian e tutti uguali ai
+  valori scritti dal programma:
+  - TIME e TIME_OF_DAY in **ms** (u32); LTIME e LTIME_OF_DAY in **ns** (u64);
+  - DATE e DATE_AND_TIME in **secondi dal 1970** (u32), LDATE e LDATE_AND_TIME in **ns dal 1970** (u64); il valore
+    è l'ora scritta nel programma, senza fuso (DT#…12:34:56 → 12:34:56 UTC);
+  - WSTRING in **UTF-16LE**, 2 byte per carattere, finita da 0: WSTRING[20] occupa 42 byte;
+  - gli array a più dimensioni **per righe** (l'ultimo indice corre più veloce), anche con i limiti bassi diversi da 0;
+  - le strutture con l'allineamento naturale: in `swsOuter` dopo `name` (17 byte, da 4 a 20) ci sono 3 byte di
+    riempimento, `inner` sta a 24; i valori di `tstSt` e di `tstASt[1]` sono quelli scritti;
+  - il `TON`: `timStart` a 0, `IN` a 4, `PT` a 8 (2000), `Q` a 12, `ET` a 16; le istanze si leggono come una struttura;
+  - l'enum è un DINT con il valore (BLUE = 2).
+
+  Tutto si decodifica dal solo `PLC.sym.xml`: tipi, offset e dimensioni ci sono. Restano decisioni di SWS (i nomi delle
+  foglie, il tipo SWS di ogni tipo IEC, l'enum come numero o come testo), per la sessione di plan;
+- **i blocchi che si spostano**: dopo l'accensione del mattino `FS_LastError` è passato da `0xFFFFBACB0650` a
+  `0xFFFF87700650`. Conferma la regola della fase 1.
+
+**La discovery entra nella fase 2a** (il maintainer, 01-12-2026: «sì, la discovery entra nella fase 2a»): nella
+scheda della sorgente, «Sfoglia le variabili del PLC» apre l'albero dei simboli (dal plugin, attraverso il pannello;
+oppure da un `PLC.sym.xml` caricato dal PC), con ricerca, filtri, valore attuale e caselle; «Collega» crea tag, tipi e
+righe tag ↔ simbolo; dopo un download la finestra mostra le variabili nuove e quelle sparite. I dettagli nella sessione
+di plan della fase 2a, prima del codice.
+
+**Difetto del plugin**: dopo il download di un progetto **diverso** il thread `sws-llx` non c'era più (la libreria sì)
+e LLExec restava in marcia: SWS in Bad fino al riavvio di LLExec. Correzione nel ramo: `SHUTDOWN` non ferma l'helper,
+`INIT_L0` lo fa ripartire, un errore di `poll` non lo fa uscire. Il syslog di LLExec non arriva al journal: il plugin
+scrive anche `/run/sws-llx/plugin.log`.
+
+**Provata il 01-12-2026** col log del plugin, scaricando `TestVar` e poi `sws_test2`: al cambio di progetto LLExec manda
+STOPPLC, ENDLOAD, STOPPINGRT, **SHUTDOWN**, STOPPEDRT (due volte), ENDLOAD, STARTRT, WARM, STARTPLC, e **non chiama più
+`INIT_L0`**: per questo il vecchio plugin restava senza helper. Con la correzione il canale resta aperto, SWS rilegge i
+simboli a ogni generazione nuova e torna Good in circa 3 s (50 Good, i 6 blocchi che si spostano in Bad).
+
+## Fase 2a — il piano (sessione di plan del 01-12-2026)
+
+**Decisioni del maintainer (01-12-2026)**:
+1. **Una struttura diventa un tag strutturato**: «Collega» su `tstSt : swsOuter` crea il tipo SWS `swsOuter` (TypeDef,
+   con `swsInner` dentro) e il tag `plc.tstSt` di quel tipo; le foglie sono `plc.tstSt.inner.a`. Lo stesso per i
+   function block (un `TON` è una struttura con IN, PT, Q, ET).
+2. **Gli indici come in LogicLab**: `plc.tstOff[5]…[9]`, `plc.tstM3[1][1][1]`. Il tipo SWS tiene il limite basso di
+   ogni dimensione (campo nuovo accanto a `array`); senza il campo, da 0 come oggi.
+3. **Le date con l'ora locale del pannello**: DATE, DATE_AND_TIME, LDATE, LDATE_AND_TIME sono ore di orologio senza
+   fuso; diventano `datetime` (ms UTC) leggendole come ora locale del pannello. TIME, LTIME, TIME_OF_DAY, LTIME_OF_DAY
+   diventano numeri in ms con l'unità.
+4. **Un enum è un numero con le etichette**: il tag vale 2, i nomi (`RED`, `GREEN`, `BLUE`) vengono dal PLC e si
+   mostrano come testo dove il valore si legge (campo nuovo del tag e del membro: valore → etichetta).
+
+**Le sessioni** (una per ramo di lavoro, tutte sul ramo `feat/logiclab-types`):
+1. **La sorgente legge tutti i tipi.** `sym.rs`: `Structures`, `FunctionBlocks`, `Enums`, `Dims="3,4"`,
+   `idxMin`/`idx`; percorsi `a.b[1][2]` risolti in indirizzo, tipo e dimensione. Codec: date in ora locale, L* in ns,
+   WSTRING in UTF-16. Un punto su una struttura o un array intero legge il blocco in una richiesta e scrive il valore
+   composito del tag. Test con il `PLC.sym.xml` di `sws_test2` e i byte di `tmp/logiclab/tipi/dump.txt`.
+2. **Il modello di SWS**: il limite basso degli array e le etichette dei valori, in `sws-core` (validatore, percorsi),
+   nell'IDE (scheda Tags e tipi) e dove il valore si mostra (web e LVGL). Campi nuovi e facoltativi: CasaDomotica non
+   cambia.
+3. **La discovery.** Sul pannello `GET /api/logiclab/symbols` (l'albero dal plugin, con i valori attuali) e il proxy
+   dall'IDE; il caricamento di un `PLC.sym.xml` dal PC. Nell'IDE, nella scheda della sorgente, «Sfoglia le variabili
+   del PLC»: albero (globali per gruppo, programmi, strutture, array), ricerca, filtri (variabili di sistema nascoste),
+   caselle; «Collega» crea tipi, tag e righe tag ↔ simbolo con nomi proposti e modificabili; dopo un download, le
+   variabili nuove e quelle sparite.
+   **Sessione 1 fatta il 01-12-2026** (`5e1f6277`), provata sul PLX800 con l'archivio locale costruito dal ramo e 24
+   punti `plc2a.*` nel progetto del pannello (copia `project.yaml.prima-2a-20261201`): tutti Good e con i valori del
+   programma. Date: `DT#2026-12-01-12:34:56` → 12:34:56 ora locale; LTIME e LTOD in ms; WSTRING «Ciao WSTRING»;
+   `tstM3[2,1,3]` = 213, `tstOff[7]` = 700, `tstASt[1].name` = «second»; la struttura `tstSt` intera, il `TON` intero
+   e l'array `tstM2` 3×4 intero arrivano come tag strutturati di SWS, foglia per foglia.
+   **Sessione 2 fatta il 01-12-2026** (`a27f7355`, `abe11935`): `array_start` e `value_labels` nel modello, nell'IDE
+   (schede Tags e Tipi) e nei viewer (testi, righe delle tabelle, etichette dei tubi). Confermata dal maintainer sul
+   PLX800 nel web: «colore: BLUE», `tstSt.color` = GREEN, `tstOff[5]`…`[9]` = 500…900. Il `datetime` nei widget resta
+   UTC (11:34:56): seme [datetime in ora locale](semi/2026-12-01-datetime-in-ora-locale-nei-widget.md).
+4. **Collaudo e chiusura**: sul PLX800 con `sws_test2`, un esempio nel template `plx800-io`, il manuale, una dev.
+
+   **Sessione 3 fatta il 01-12-2026** (`1f6d49aa`, `23406e2a`, `277a137c`, `d7fd763b`), confermata dal maintainer
+   nell'IDE 8460 collegato al PLX800. Dal collaudo: i nomi senza `main.` (il programma è il titolo del gruppo) e il
+   limite per una variabile collegata intera.
+4. Sessione 4 il 01-12-2026: manuale (06, «LogicLab»), pagina «PLC LogicLab» nel template `plx800-io`, dev.19.
+
+**I limiti di una variabile collegata intera, e chi li fissa** (il maintainer, 01-12-2026: «basta sapere che è una cosa
+che abbiamo fissato noi in caso ci siano contestazioni»):
+- **64 KB** (65 504 byte di dati): li fissa **il nostro protocollo**, non LogicLab né LLExec. `MAX_MSG 65536` in
+  `llexec-plugin/sws_llx.c` è la misura di un messaggio fra plugin e SWS, e dei due buffer statici del plugin dentro
+  LLExec. La sorgente unisce già molti punti piccoli in più letture; il limite pesa su **una** variabile più grande.
+  Si supera senza toccare il plugin facendo dividere alla sorgente una variabile grande in più intervalli (non fatto,
+  scelta del maintainer: «per adesso lasciamo così»).
+- **4096 foglie**: le fissa **l'IDE** (`MAX_FOGLIE` in `config/sorgenti/logiclab/discovery.ts`), perché ogni foglia è
+  un tag che passa dal database dei tag, dal WebSocket e dallo storico. Nato dal collaudo: un `ARRAY[0..100, 0..50,
+  0..25] OF INT` intero (133 926 foglie) rendeva l'IDE quasi inutilizzabile. Un array grande si collega per parti.
+
+Le scritture (fase 2) restano dopo la 2a.
+
 ## Architettura
 
 ### Il plugin `LLXPlugin_SwsBridge.so`

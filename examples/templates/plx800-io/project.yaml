@@ -66,6 +66,26 @@ sources:
     point: fresh
   - tag: io.writer_active
     point: writer_active
+- kind: logiclab
+  id: plc
+  poll_interval_ms: 100
+  points:
+  - tag: plc.sys_timer
+    symbol: sysTimer
+  - tag: plc.hours
+    symbol: sysHours
+  - tag: plc.minutes
+    symbol: sysMinutes
+  - tag: plc.seconds
+    symbol: sysSeconds
+  - tag: plc.day
+    symbol: sysDay
+  - tag: plc.month
+    symbol: sysMonth
+  - tag: plc.year
+    symbol: sysYear
+  - tag: plc.dow
+    symbol: sysDayOfWeek
 tags:
 - id: io.in0
   data_type: bool
@@ -168,6 +188,31 @@ tags:
 - id: io.writer_active
   data_type: bool
   description: SWS comanda il modulo
+- id: plc.sys_timer
+  data_type: u32
+  unit: ms
+  description: LogicLab sysTimer (ms dall'avvio del PLC)
+- id: plc.hours
+  data_type: u8
+  description: LogicLab sysHours
+- id: plc.minutes
+  data_type: u8
+  description: LogicLab sysMinutes
+- id: plc.seconds
+  data_type: u8
+  description: LogicLab sysSeconds
+- id: plc.day
+  data_type: u8
+  description: LogicLab sysDay
+- id: plc.month
+  data_type: u8
+  description: LogicLab sysMonth
+- id: plc.year
+  data_type: u16
+  description: LogicLab sysYear
+- id: plc.dow
+  data_type: u8
+  description: LogicLab sysDayOfWeek
 alarms:
 - id: board_hot
   tag: io.board_temp_c
@@ -182,6 +227,7 @@ page_layout:
   home_page_id: io_page1
   page_tree:
   - id: io_page1
+  - id: plc_page
   cornice_predefinita: cornice
 languages:
   default: it
@@ -370,3 +416,58 @@ languages:
       it: OUT7
       en: OUT7
       es: OUT7
+  - key: t0037
+    values:
+      it: 'PLC LogicLab'
+      en: 'LogicLab PLC'
+      es: 'PLC LogicLab'
+  - key: t0038
+    values:
+      it: 'Le variabili del PLC LogicLab dello stesso dispositivo, lette dalla memoria di LLExec con il plugin LLXPlugin_SwsBridge, senza protocolli. Qui le variabili di sistema, che ogni programma ha: per le variabili del tuo programma, nella sorgente «plc» usa «Sfoglia le variabili del PLC».'
+      en: 'The variables of the LogicLab PLC of the same device, read from the memory of LLExec with the plugin LLXPlugin_SwsBridge, without a protocol. Here the system variables, which every program has: for the variables of your program, use «Browse the PLC variables» in the source «plc».'
+      es: 'Las variables del PLC LogicLab del mismo dispositivo, leídas de la memoria de LLExec con el plugin LLXPlugin_SwsBridge, sin protocolos. Aquí las variables de sistema, que todo programa tiene: para las variables de tu programa, en la fuente «plc» usa «Examinar las variables del PLC».'
+  - key: t0039
+    values:
+      it: 'Orologio del PLC'
+      en: 'PLC clock'
+      es: 'Reloj del PLC'
+  - key: t0047
+    values:
+      it: 'Ore'
+      en: 'Hours'
+      es: 'Horas'
+  - key: t0048
+    values:
+      it: 'Minuti'
+      en: 'Minutes'
+      es: 'Minutos'
+  - key: t0049
+    values:
+      it: 'Secondi'
+      en: 'Seconds'
+      es: 'Segundos'
+  - key: t0050
+    values:
+      it: 'Giorno'
+      en: 'Day'
+      es: 'Día'
+  - key: t0051
+    values:
+      it: 'Mese'
+      en: 'Month'
+      es: 'Mes'
+  - key: t0052
+    values:
+      it: 'Anno'
+      en: 'Year'
+      es: 'Año'
+  - key: t0053
+    values:
+      it: 'Giorno della settimana'
+      en: 'Day of the week'
+      es: 'Día de la semana'
+  - key: t0054
+    values:
+      it: 'Tempo dall''avvio [ms]'
+      en: 'Time since start [ms]'
+      es: 'Tiempo desde el arranque [ms]'

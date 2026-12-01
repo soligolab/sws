@@ -369,6 +369,8 @@ pub const TAG_FIELDS: &[Field] = &[
     Field { name: "limit_hi_hi", ty: "number", required: false, group: "possibile); prima erano ridichiarati su ogni oggetto e divergevano.", doc: "" },
     Field { name: "type_ref", ty: "string", required: false, group: "possibile); prima erano ridichiarati su ogni oggetto e divergevano.", doc: "Fase 1b (22-09-2026): il tag è un'**istanza** di un tipo struttura dichiarato in `types:`. Le foglie si raggiungono per percorso (`motore1.velocita`); scala, unità e storico vengono dal membro. Con `type_ref` `data_type` non conta." },
     Field { name: "array", ty: "number[]", required: false, group: "possibile); prima erano ridichiarati su ogni oggetto e divergevano.", doc: "Il tag è un array (D8: più dimensioni, `[4]` o `[2, 3]`) di elementi `type_ref` o `data_type`. `valvole[3].stato`, `matrice[1][2]`." },
+    Field { name: "array_start", ty: "number[]", required: false, group: "possibile); prima erano ridichiarati su ogni oggetto e divergevano.", doc: "The first index of each dimension of `array`, when it is not 0 (a PLC `ARRAY[5..9]` is `array: [5]`, `array_start: [5]`: the leaves are `[5]`…`[9]`). Absent = every dimension starts at 0." },
+    Field { name: "value_labels", ty: "object", required: false, group: "possibile); prima erano ridichiarati su ogni oggetto e divergevano.", doc: "Labels for the values of an integer tag (an enum of a PLC: `0: RED`, `1: GREEN`): the viewers show the label in place of the number." },
 ];
 
 /// Tutti i tipi di oggetto che l'editor sa creare (dalla union TS).
@@ -2232,6 +2234,7 @@ pub const TYPE_USAGE: &[(&str, &[&str])] = &[
     (
         "table",
         &[
+            "font_size",
             "height",
             "id",
             "label",
@@ -2376,6 +2379,7 @@ pub const SOURCE_EXAMPLES: &[(&str, &str)] = &[
     ("en_ip", "kind: en_ip\nid: enip-plc\nip: 192.0.2.10\nslot: 0\npoll_interval_ms: 500\ntags:\n- tag: pump.speed\n  plc_tag: Pump_Speed\n  data_type: real\n  writable: true\n- tag: valve.open\n  plc_tag: Valve_Open\n  data_type: bool\n  writable: true\n- tag: sensor.temp\n  plc_tag: Temperature\n  data_type: real\n  writable: false"),
     ("homeassistant", "kind: homeassistant\nid: ha-demo\nurl: http://homeassistant.local:8123\ntoken_env: HA_TOKEN\nentities:\n- tag: sala.temperatura\n  entity_id: sensor.sensoreambientesoggiorno_temperature\n- tag: luce.esterno\n  entity_id: switch.lampada_cancelletto_mauro\n  write_domain: switch\n  write_service: turn_on\n- tag: sole.elevazione\n  entity_id: sun.sun\n  attribute: elevation"),
     ("host", "kind: host\nid: host1\npoll_interval_ms: 2000\nmetrics:\n- tag: host.cpu_pct\n  metric: cpu_pct\n- tag: host.mem_used_pct\n  metric: mem_used_pct\n- tag: host.temp_cpu\n  metric: temp\n  param: cpu-thermal"),
+    ("logiclab", "kind: logiclab\nid: plc\npoll_interval_ms: 100\npoints:\n- tag: plc.sys_timer\n  symbol: sysTimer\n- tag: plc.hours\n  symbol: sysHours\n- tag: plc.minutes\n  symbol: sysMinutes\n- tag: plc.seconds\n  symbol: sysSeconds\n- tag: plc.day\n  symbol: sysDay\n- tag: plc.month\n  symbol: sysMonth\n- tag: plc.year\n  symbol: sysYear\n- tag: plc.dow\n  symbol: sysDayOfWeek"),
     ("modbus_tcp", "kind: modbus_tcp\nid: openplc\nhost: 127.0.0.1\nport: 1502\npoll_interval_ms: 1000\ndevices:\n- unit_id: 1\n  nome: impianto\n  registers:\n  - tag: pompa1.comando\n    address: 0\n    scale: 1.0\n    area: coil\n  - tag: pompa1.in_marcia\n    address: 1\n    scale: 1.0\n    area: coil\n  - tag: allarme_livello\n    address: 2\n    scale: 1.0\n    area: coil\n  - tag: livello\n    address: 0\n    scale: 1.0\n  - tag: soglia_alta\n    address: 1\n    scale: 1.0\n  - tag: pompa1.portata\n    address: 2\n    scale: 1.0"),
     ("mqtt", "kind: mqtt\nid: mqtt-sandokan\nhost: mqtt.example.invalid\nport: 1883\nclient_id: sws-sandokan\ntopics:\n- tag: sandokan.state\n  topic: zigbee2mqtt/presa.sandokan\n  json_path: state\n  publish_topic: zigbee2mqtt/presa.sandokan/set/state\n- tag: sandokan.power\n  topic: zigbee2mqtt/presa.sandokan\n  json_path: power\n- tag: sandokan.current\n  topic: zigbee2mqtt/presa.sandokan\n  json_path: current"),
     ("opcua_client", "kind: opcua_client\nid: openplc-opcua\nendpoint_url: opc.tcp://127.0.0.1:14840/openplc/opcua\nsecurity_policy: Basic256Sha256\nauth:\n  kind: username_password\n  username: sws\nsubscription_interval_ms: 500\nnodes:\n- tag: livello_opcua\n  node_id: ns=2;s=impianto.livello\n  description: livello\ntrust_all_certs: false"),

@@ -56,15 +56,24 @@ function conArray(
   percorsoBase: string,
   dims: number[] | undefined,
   foglia: (percorso: string) => FogliaTag[],
+  starts?: number[],
 ): FogliaTag[] {
   if (!dims || dims.length === 0) return foglia(percorsoBase);
   if (dims.some((d) => !Number.isInteger(d) || d <= 0)) {
     throw new FormaNonValida(i18n.t("forma.dimensioneZero"), "dimensione-zero");
   }
   const [primo, ...resto] = dims;
+  const [inizio = 0, ...restoInizi] = starts ?? [];
   const out: FogliaTag[] = [];
   for (let i = 0; i < primo; i++) {
-    out.push(...conArray(`${percorsoBase}[${i}]`, resto.length ? resto : undefined, foglia));
+    out.push(
+      ...conArray(
+        `${percorsoBase}[${inizio + i}]`,
+        resto.length ? resto : undefined,
+        foglia,
+        restoInizi.length ? restoInizi : undefined,
+      ),
+    );
   }
   return out;
 }
@@ -93,7 +102,7 @@ function foglieDelTipo(
       }
       return [{ percorso: p, tipo: m.data_type, membro: m }];
     };
-    out.push(...conArray(base, m.array, espandi));
+    out.push(...conArray(base, m.array, espandi, m.array_start));
   }
   pila.pop();
   return out;
@@ -111,18 +120,27 @@ export function foglieDi(tag: TagDef, types: readonly TypeDef[] = []): FogliaTag
     }
     return [{ percorso: p, tipo: tag.data_type ?? "f64" }];
   };
-  return conArray(tag.id, tag.array, espandi);
+  return conArray(tag.id, tag.array, espandi, tag.array_start);
 }
 
 /** Come `foglieDi`, ma un tipo malformato dà un elenco vuoto invece di
  *  lanciare: l'interfaccia deve continuare a disegnarsi mentre qualcuno sta
  *  scrivendo un tipo a metà, e il rilievo lo dà il validatore. */
-export function foglieDiTolleranti(tag: TagDef, types: readonly TypeDef[] = []): FogliaTag[] {
+const cacheFoglie = new WeakMap<TagDef, { types: readonly TypeDef[]; foglie: FogliaTag[] }>();
+export function foglieDiTolleranti(tag: TagDef, types: readonly TypeDef[] = NESSUN_TIPO): FogliaTag[] {
+  // One list per tag object and types (01-12-2026): the Tags tab, the tree and
+  // the pickers ask for it at every draw, and an array of a PLC can have
+  // thousands of leaves.
+  const c = cacheFoglie.get(tag);
+  if (c && c.types === types) return c.foglie;
+  let foglie: FogliaTag[];
   try {
-    return foglieDi(tag, types);
+    foglie = foglieDi(tag, types);
   } catch {
-    return [];
+    foglie = [];
   }
+  cacheFoglie.set(tag, { types, foglie });
+  return foglie;
 }
 
 /** Tutte le foglie del progetto, in ordine di dichiarazione dei tag. */
@@ -136,7 +154,8 @@ export function foglieDelProgetto(
 /** Quello che un widget eredita da una variabile: unità, decimali, campo e
  *  limiti. `TagDef` e `Membro` hanno gli stessi nomi, quindi vale per tutte e due. */
 export type DescrizioneTag = Pick<TagDef,
-  "unit" | "decimals" | "range_lo" | "range_hi" | "limit_lo_lo" | "limit_lo" | "limit_hi" | "limit_hi_hi">;
+  "unit" | "decimals" | "range_lo" | "range_hi" | "limit_lo_lo" | "limit_lo" | "limit_hi" | "limit_hi_hi"
+  | "value_labels">;
 
 /** I campi dell'oggetto che prendono il predefinito dal tag, e da dove
  *  (F1.2; 02-11-2026 per il pannello proprietà). Un elenco solo: lo usano
@@ -155,7 +174,7 @@ export const PREDEFINITI_DAL_TAG = {
 
 /** Il predefinito che il tag dà al campo `chiave` dell'oggetto, se c'è. */
 export function dalTag(d: DescrizioneTag, chiave: string): string | number | undefined {
-  const campo = (PREDEFINITI_DAL_TAG as Record<string, keyof DescrizioneTag>)[chiave];
+  const campo = (PREDEFINITI_DAL_TAG as Record<string, Exclude<keyof DescrizioneTag, "value_labels">>)[chiave];
   return campo ? d[campo] : undefined;
 }
 
@@ -174,8 +193,30 @@ export function descrizioniDeiTag(tags: readonly TagDef[], types: readonly TypeD
   const c = cacheDescrizioni.get(tags);
   if (c && c.types === types) return c.mappa;
   const mappa = new Map<string, DescrizioneTag>();
-  for (const t of tags) mappa.set(t.id, t);
-  for (const f of foglieDelProgetto(tags, types)) if (f.membro) mappa.set(f.percorso, f.membro);
+  for (const t of tags) {
+    mappa.set(t.id, t);
+    // An element of an array declared on the tag has no member: it takes the
+    // labels of its tag (an `ARRAY[..] OF swsColor` of a PLC).
+    for (const f of foglieDiTolleranti(t, types)) {
+      if (f.membro) mappa.set(f.percorso, f.membro);
+      else if (t.value_labels) mappa.set(f.percorso, { value_labels: t.value_labels });
+    }
+  }
   cacheDescrizioni.set(tags, { types, mappa });
   return mappa;
+}
+
+/** The label of a value, when the tag (or leaf) `id` has `value_labels` and the
+ *  value is an integer: `2` → `BLUE`. `undefined` otherwise. */
+export function etichettaDelValore(
+  descrizioni: Map<string, DescrizioneTag> | undefined,
+  id: string | undefined,
+  value: unknown,
+): string | undefined {
+  if (!descrizioni || !id) return undefined;
+  const labels = descrizioni.get(id)?.value_labels;
+  if (!labels) return undefined;
+  const n = typeof value === "number" ? value : typeof value === "string" ? Number(value) : NaN;
+  if (!Number.isInteger(n)) return undefined;
+  return labels[String(n)];
 }

@@ -325,7 +325,7 @@ pub fn definizione_struttura(
     for (nome, f) in membri {
         let (tipo, rank, dimensioni) = match f {
             Forma::Scalare(t) => (t, -1i32, None),
-            Forma::Array(n, interno) => match interno.as_ref() {
+            Forma::Array(n, _, interno) => match interno.as_ref() {
                 Forma::Scalare(t) => (t, 1, Some(vec![*n as u32])),
                 _ => return None,
             },
@@ -683,7 +683,7 @@ mod prove_definizione_struttura {
     fn un_array_a_un_livello_si_dichiara_rank_uno() {
         let forma = Forma::Struttura(vec![(
             "allarmi".into(),
-            Forma::Array(8, Box::new(scal("bool"))),
+            Forma::Array(8, 0, Box::new(scal("bool"))),
         )]);
         let def = definizione_struttura(&forma, &enc()).expect("si pubblica");
         let c = campi(&def);
@@ -709,7 +709,7 @@ mod prove_definizione_struttura {
 
         let array_annidato = Forma::Struttura(vec![(
             "matrice".into(),
-            Forma::Array(2, Box::new(Forma::Array(3, Box::new(scal("u16"))))),
+            Forma::Array(2, 0, Box::new(Forma::Array(3, 0, Box::new(scal("u16"))))),
         )]);
         assert!(
             definizione_struttura(&array_annidato, &enc()).is_none(),
@@ -721,7 +721,7 @@ mod prove_definizione_struttura {
             "uno scalare non è una struttura"
         );
         assert!(
-            definizione_struttura(&Forma::Array(4, Box::new(scal("u16"))), &enc()).is_none(),
+            definizione_struttura(&Forma::Array(4, 0, Box::new(scal("u16"))), &enc()).is_none(),
             "un array di scalari è una radice, ma non una struttura"
         );
         assert!(

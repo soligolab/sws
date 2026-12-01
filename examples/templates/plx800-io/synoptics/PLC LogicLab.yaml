@@ -1,0 +1,43 @@
+# The LogicLab PLC of the device (phase 2a, 01-12-2026): the system variables that every program has.
+id: plc_page
+name: '{{t0037}}'
+width: 1280.0
+height: 800.0
+background: '#0f172a'
+objects:
+- id: nota
+  type: text
+  x: 24.0
+  y: 66.0
+  width: 1232.0
+  height: 48.0
+  text_wrap: true
+  text_valign: middle
+  text: '{{t0038}}'
+  font_size: 12.0
+  color: '#94a3b8'
+- id: tab
+  type: table
+  x: 24.0
+  y: 130.0
+  width: 600.0
+  height: 340.0
+  label: '{{t0039}}'
+  font_size: 14.0
+  table_rows:
+  - label: '{{t0047}}'
+    tag: plc.hours
+  - label: '{{t0048}}'
+    tag: plc.minutes
+  - label: '{{t0049}}'
+    tag: plc.seconds
+  - label: '{{t0050}}'
+    tag: plc.day
+  - label: '{{t0051}}'
+    tag: plc.month
+  - label: '{{t0052}}'
+    tag: plc.year
+  - label: '{{t0053}}'
+    tag: plc.dow
+  - label: '{{t0054}}'
+    tag: plc.sys_timer

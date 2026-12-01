@@ -4544,7 +4544,7 @@ fn contenuto_testo(
             testo.cloned().unwrap_or_default()
         }
         Some(t) => resolve_msg(
-            &format_value(&t.value, format.or(Some("{value}"))),
+            &format_value(&con_etichetta(tag, &t.value), format.or(Some("{value}"))),
             lingua,
             lang_table,
         ),
@@ -4553,6 +4553,18 @@ fn contenuto_testo(
             .or_else(|| tag.cloned())
             .unwrap_or_else(|| "Testo".to_string()),
     }
+}
+
+/// The value to show for the tag `id`: its label when it has one (2 →
+/// «BLUE»), otherwise the value itself. The twin of `conEtichetta` in
+/// `SvgCanvas.tsx`.
+fn con_etichetta(id: Option<&String>, v: &TagValue) -> TagValue {
+    id.and_then(|id| {
+        ETICHETTE_VALORI.with(|e| {
+            sws_core::etichetta_del_valore(&e.borrow(), id, v).map(|s| TagValue::Str(s.to_string()))
+        })
+    })
+    .unwrap_or_else(|| v.clone())
 }
 
 /// Quanto il carattere sale sopra la linea di base, in pixel: `line_height`
@@ -8684,8 +8696,13 @@ fn riga_tabella(r: &TableRow, colonne: &[ColTab], tags: &TagSnapshot) -> crate::
         _ => None,
     });
     let con_unita = colonne.contains(&ColTab::Unita);
+    let etichetta = tv.and_then(|t| match con_etichetta(Some(&r.tag), &t.value) {
+        TagValue::Str(s) if !matches!(t.value, TagValue::Str(_)) => Some(s),
+        _ => None,
+    });
     let testo_valore = match tv {
         None => "—".to_string(),
+        Some(_) if etichetta.is_some() => etichetta.clone().unwrap_or_default(),
         Some(t) => {
             match (&r.format, num, r.decimals) {
                 (Some(f), _, _) => format_value(&t.value, Some(f)),
@@ -13378,7 +13395,10 @@ fn render_pipe(
     let etichetta = if etichetta_tag.is_some() || fisso.is_some() {
         let mut l = Label::create(screen).map_err(|e| anyhow::anyhow!("Label::create: {e:?}"))?;
         let testo = match lookup(tags, &etichetta_tag) {
-            Some(t) => format_value(&t.value, Some(&formato)),
+            Some(t) => format_value(
+                &con_etichetta(etichetta_tag.as_ref(), &t.value),
+                Some(&formato),
+            ),
             None => fisso.clone().unwrap_or_default(),
         };
         l.set_text(&text_cstring(&testo))
@@ -13665,6 +13685,12 @@ thread_local! {
     /// pagina, le leggono anche i figli dei faceplate. `None` = niente
     /// lucchetti (runtime senza utenti, o progetto non leggibile).
     static LUCCHETTI: RefCell<Option<Lucchetti>> = const { RefCell::new(None) };
+
+    /// Tag or leaf → labels of its values (`value_labels`, 01-12-2026): an
+    /// enum of a PLC shows «BLUE» in place of 2. Taken once per page, like
+    /// `LUCCHETTI`.
+    static ETICHETTE_VALORI: RefCell<std::collections::HashMap<String, std::collections::BTreeMap<i64, String>>> =
+        RefCell::new(std::collections::HashMap::new());
 
     /// I diametri delle bocche ai due capi di ogni tubo della pagina in corso di
     /// disegno, per id: li calcola il ciclo, che vede tutti gli oggetti, e li
@@ -14050,7 +14076,10 @@ impl PipeCorpo {
             x.disegna(c, f);
         }
         if let (Some(p), Some(t)) = (self.etichetta, lookup(tags, &self.etichetta_tag)) {
-            let testo = format_value(&t.value, Some(&self.formato));
+            let testo = format_value(
+                &con_etichetta(self.etichetta_tag.as_ref(), &t.value),
+                Some(&self.formato),
+            );
             unsafe { testo_etichetta(p.as_ptr(), text_cstring(&testo).as_ptr()) };
         }
     }
@@ -18234,12 +18263,30 @@ fn rendi_oggetti_in(
                 || o.on_press_fn.as_deref().is_some_and(|n| !n.trim().is_empty())
                 || o.on_release_fn.as_deref().is_some_and(|n| !n.trim().is_empty())
     });
-    let soglie = if auth_required && comanda {
-        rt_handle.block_on(client::fetch_soglie_scrittura(base_url))
+    // The labels of the values (`value_labels`, 01-12-2026) serve a page that
+    // shows a tag as text: a text, a table, the label of a pipe.
+    let mostra_testi = page.objects.iter().any(|o| {
+        matches!(
+            o.obj_type.as_deref(),
+            Some("text" | "table" | "pipe" | "faceplate")
+        )
+    });
+    let definizioni = if (auth_required && comanda) || mostra_testi {
+        rt_handle.block_on(client::fetch_definizioni(base_url))
     } else {
         None
     };
+    let soglie = definizioni
+        .as_ref()
+        .filter(|_| auth_required && comanda)
+        .map(client::soglie_scrittura);
     LUCCHETTI.with(|l| *l.borrow_mut() = soglie.map(|s| (s, viewer_role)));
+    ETICHETTE_VALORI.with(|e| {
+        *e.borrow_mut() = definizioni
+            .as_ref()
+            .map(|d| sws_core::etichette_dei_valori(&d.tags, &d.types))
+            .unwrap_or_default()
+    });
     for obj in sort_by_z(&page.objects) {
         let (Some(id), Some(obj_type)) = (obj.id.as_deref(), obj.obj_type.as_deref()) else {
             continue; // oggetto senza id/type: dato malformato, ignorato silenziosamente

@@ -135,6 +135,15 @@ pub struct TagDef {
     /// `type_ref` o `data_type`. `valvole[3].stato`, `matrice[1][2]`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub array: Option<Vec<u32>>,
+    /// The first index of each dimension of `array`, when it is not 0 (a PLC
+    /// `ARRAY[5..9]` is `array: [5]`, `array_start: [5]`: the leaves are
+    /// `[5]`…`[9]`). Absent = every dimension starts at 0.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub array_start: Option<Vec<u32>>,
+    /// Labels for the values of an integer tag (an enum of a PLC: `0: RED`,
+    /// `1: GREEN`): the viewers show the label in place of the number.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub value_labels: Option<std::collections::BTreeMap<i64, String>>,
 }
 
 /// Un tipo struttura riusabile (Fase 1b): i suoi membri, con i metadati che
@@ -166,6 +175,12 @@ pub struct Membro {
     pub type_ref: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub array: Option<Vec<u32>>,
+    /// As `TagDef::array_start`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub array_start: Option<Vec<u32>>,
+    /// As `TagDef::value_labels`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub value_labels: Option<std::collections::BTreeMap<i64, String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub unit: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -308,6 +323,8 @@ impl Membro {
             data_type: None,
             type_ref: None,
             array: None,
+            array_start: None,
+            value_labels: None,
             unit: None,
             decimals: None,
             raw_min: None,
@@ -362,6 +379,8 @@ impl TagDef {
             limit_hi_hi: None,
             type_ref: None,
             array: None,
+            array_start: None,
+            value_labels: None,
         }
     }
 

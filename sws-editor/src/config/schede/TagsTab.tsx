@@ -1,4 +1,6 @@
 import type { IdScheda } from "@/config/schede";
+import { CampoEtichette } from "@/components/CampoEtichette";
+import { leggiInizi, testoInizi } from "@/tag/etichetteValori";
 import React, { useMemo, useRef, useState } from "react";
 import { AzioniTestata } from "@/config/slotTestata";
 import { Trans, useTranslation } from "react-i18next";
@@ -23,6 +25,11 @@ import { segnalaSalvataggioFallito } from "@/config/salvataggioFallito";
 import { CampoNumero } from "@/components/CampoNumero";
 import { Icona } from "@/components/Icona";
 import { AiFieldButton } from "@/components/AiFieldButton";
+
+/** The leaves listed under an open variable (01-12-2026): an array of a PLC
+ *  can have thousands, and the tab must stay usable; the filter by name finds
+ *  the others. */
+const MAX_FOGLIE_VISIBILI = 200;
 
 // ── TAG tab ───────────────────────────────────────────────────────────────────
 
@@ -699,7 +706,7 @@ export function TagsTab({ scheda }: { scheda: IdScheda }) {
               {/* Le foglie di una variabile strutturata, in sola lettura: unità,
                   decimali e intervallo stanno nei membri del tipo, e si cambiano
                   lì (una sezione per dato). */}
-              {aperta && foglie.map((f) => {
+              {aperta && foglie.slice(0, MAX_FOGLIE_VISIBILI).map((f) => {
                 const v = tagValues[f.percorso];
                 const m = f.membro;
                 const intervallo = m?.range_lo !== undefined || m?.range_hi !== undefined
@@ -741,6 +748,14 @@ export function TagsTab({ scheda }: { scheda: IdScheda }) {
                   </tr>
                 );
               })}
+              {aperta && foglie.length > MAX_FOGLIE_VISIBILI && (
+                <tr data-testid={`foglie-altre-${tag.id}`}>
+                  <td style={S.td} />
+                  <td colSpan={7} style={{ ...S.td, fontSize: 12, color: "var(--brand-text-subtle, #94a3b8)", paddingLeft: 30 }}>
+                    {t("cfg.tagFoglieAltre", { n: foglie.length - MAX_FOGLIE_VISIBILI })}
+                  </td>
+                </tr>
+              )}
               {/* Il dettaglio della variabile scelta dall'albero: dove è
                   usata, raggruppato. Qui c'è la larghezza per leggerlo. */}
               {scelta && (
@@ -797,6 +812,24 @@ export function TagsTab({ scheda }: { scheda: IdScheda }) {
                                   const valido = v.length > 0 && v.every((n) => Number.isInteger(n) && n > 0);
                                   updateTag(i, { array: valido ? v : undefined });
                                 }} />
+                            </label>
+                            {tag.array && (
+                              <label style={{ display: "flex", flexDirection: "column", gap: 2, fontSize: 10, color: "var(--brand-text-subtle, #64748b)", width: 90 }}
+                                     title={t("cfg.tagArrayStartHint")}>
+                                {t("cfg.tagArrayStart")}
+                                <input style={{ ...S.input, fontSize: 12, fontFamily: "monospace" }} placeholder="0"
+                                  value={testoInizi(tag.array_start)}
+                                  spellCheck={false}
+                                  onChange={(e) => updateTag(i, { array_start: leggiInizi(e.target.value) })} />
+                              </label>
+                            )}
+                            <label style={{ display: "flex", flexDirection: "column", gap: 2, fontSize: 10, color: "var(--brand-text-subtle, #64748b)", width: 200 }}
+                                   title={t("cfg.tagValueLabelsHint")}>
+                              {t("cfg.tagValueLabels")}
+                              <CampoEtichette style={{ ...S.input, fontSize: 12, fontFamily: "monospace" }}
+                                placeholder="0=OFF, 1=ON"
+                                value={tag.value_labels}
+                                onChange={(v) => updateTag(i, { value_labels: v })} />
                             </label>
                             {numCell("Range lo", "range_lo")}
                             {numCell("Range hi", "range_hi")}

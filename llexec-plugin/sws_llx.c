@@ -90,6 +90,7 @@ static unsigned g_uid = 1000;
 static atomic_uint g_generation = 1;
 static atomic_int g_plc_state = PLC_UNKNOWN;
 static atomic_int g_stop = 0;
+static atomic_int g_helper_done = 0;   /* the helper thread has returned */
 static int g_wake[2] = {-1, -1};     /* the notify callback wakes the helper */
 static pthread_t g_thread;
 static atomic_int g_thread_started = 0;
@@ -98,6 +99,17 @@ static void logm(int prio, const char *fmt, ...) {
   char buf[256];
   va_list ap; va_start(ap, fmt); vsnprintf(buf, sizeof buf, fmt, ap); va_end(ap);
   syslog(prio, "sws-llx: %s", buf);
+  /* The syslog of LLExec does not reach the journal on the PLX800 (measured on
+     01-12-2026): a copy goes to a small file in /run, cut at 64 KiB. */
+  int fd = open("/run/sws-llx/plugin.log", O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC, 0644);
+  if (fd < 0) return;
+  struct stat st;
+  if (fstat(fd, &st) == 0 && st.st_size > 65536) { if (ftruncate(fd, 0) < 0) { /* ignore */ } }
+  struct timespec ts; clock_gettime(CLOCK_REALTIME, &ts);
+  char line[320];
+  int n = snprintf(line, sizeof line, "%lld.%03ld %d %s\n", (long long)ts.tv_sec, ts.tv_nsec / 1000000, prio, buf);
+  if (n > 0) { ssize_t w = write(fd, line, (size_t)(n < (int)sizeof line ? n : (int)sizeof line - 1)); (void)w; }
+  close(fd);
 }
 
 /* ── parameters ─────────────────────────────────────────────────────────── */
@@ -255,15 +267,20 @@ static void *helper(void *arg) {
     for (int i = 0; i < MAX_CLIENTS; i++)
       if (cli[i] >= 0) { p[np].fd = cli[i]; p[np].events = POLLIN; slot[np++] = i; }
     int r = poll(p, (nfds_t)np, 250);
-    if (r < 0 && errno != EINTR) break;
+    if (r < 0) {                                   /* never leave the loop for an error */
+      if (errno != EINTR) { logm(LOG_WARNING, "poll: %s", strerror(errno)); usleep(100000); }
+      continue;
+    }
     double t = now_s();
     for (int k = 0; k < np && r > 0; k++) {
       if (!p[k].revents) continue;
       if (slot[k] == -1) {
         uint32_t ev;
-        while (read(g_wake[0], &ev, sizeof ev) == (ssize_t)sizeof ev)
+        while (read(g_wake[0], &ev, sizeof ev) == (ssize_t)sizeof ev) {
+          if (ev) logm(LOG_INFO, "notify %u (generation %u)", ev, (unsigned)atomic_load(&g_generation));
           for (int i = 0; i < MAX_CLIENTS; i++)
             if (cli[i] >= 0 && send_event(cli[i], ev) < 0) { close(cli[i]); cli[i] = -1; }
+        }
       } else if (slot[k] == -2) {
         int c = accept4(lst, NULL, NULL, SOCK_CLOEXEC | SOCK_NONBLOCK);
         if (c < 0) continue;
@@ -294,6 +311,8 @@ static void *helper(void *arg) {
   }
   for (int i = 0; i < MAX_CLIENTS; i++) if (cli[i] >= 0) close(cli[i]);
   if (lst >= 0) close(lst);
+  logm(LOG_INFO, "helper stopped");
+  atomic_store(&g_helper_done, 1);
   return NULL;
 }
 
@@ -303,9 +322,20 @@ static void wake(uint32_t ev) {
   if (g_wake[1] >= 0) { ssize_t r = write(g_wake[1], &ev, sizeof ev); (void)r; }
 }
 
+/* Measured on 01-12-2026: after the download of a different project the
+   socket was gone and LLExec kept running. INIT_L0 can come again in the same
+   process, so it starts a new helper when the old one has stopped. */
 static bool_t init_l0(void) {
-  if (atomic_load(&g_thread_started)) return 1;
+  if (atomic_load(&g_thread_started)) {
+    if (!atomic_load(&g_helper_done)) return 1;   /* the helper runs: nothing to do */
+    pthread_join(g_thread, NULL);
+    atomic_store(&g_thread_started, 0);
+  }
+  for (int i = 0; i < 2; i++) if (g_wake[i] >= 0) { close(g_wake[i]); g_wake[i] = -1; }
+  atomic_store(&g_stop, 0);
+  atomic_store(&g_helper_done, 0);
   if (pipe2(g_wake, O_CLOEXEC | O_NONBLOCK) < 0) { logm(LOG_ERR, "pipe: %s", strerror(errno)); return 1; }
+  logm(LOG_INFO, "INIT_L0: starting the helper");
   pthread_attr_t a; pthread_attr_init(&a);
   pthread_attr_setinheritsched(&a, PTHREAD_EXPLICIT_SCHED);
   pthread_attr_setschedpolicy(&a, SCHED_OTHER);
@@ -337,7 +367,15 @@ static void stop_helper(void) {
   atomic_store(&g_thread_started, 0);
 }
 
-static void shutdown_fn(void) { stop_helper(); }
+/* SHUTDOWN does not stop the helper: LLExec can go on in the same process
+   (a new project), and the clients would lose the channel until a restart.
+   The helper stops only in DestroyPlugin, before the library goes away. */
+static void shutdown_fn(void) {
+  logm(LOG_INFO, "SHUTDOWN");
+  atomic_store(&g_plc_state, PLC_STOPPING);
+  atomic_fetch_add(&g_generation, 1);
+  wake(LLNOTIFY_STOPPEDRT);
+}
 
 static LLEXEC_FUNDEF g_defs[] = {
   {LLFUNCT_INIT_L0, (void *)init_l0, "SwsBridge_InitL0"},
@@ -353,7 +391,7 @@ EXPORT bool_t InitializePlugin(const void *api, const char *params) {
   logm(LOG_INFO, "loaded (socket @%s, uid %u, symbols %s)", g_sock, g_uid, g_sym);
   return 1;
 }
-EXPORT void DestroyPlugin(void) { stop_helper(); }
+EXPORT void DestroyPlugin(void) { logm(LOG_INFO, "DestroyPlugin"); stop_helper(); }
 EXPORT bool_t GetFunctionDefs(int *num, LLEXEC_FUNDEF **defs) {
   *num = (int)(sizeof g_defs / sizeof g_defs[0]); *defs = g_defs; return 1;
 }

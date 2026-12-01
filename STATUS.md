@@ -12,6 +12,27 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
+## ▶ Riprendere da qui — LogicLab fase 2a in `main` (2.28.0-dev.19): tutti i tipi, la discovery, array_start e value_labels (2026-12-01, `ut1-HP-EliteBook-850-G6`)
+
+- **Fase 1 in `main`** (squash `4eeb68ca`, dev.18) dopo la prova con 50 punti sul PLX800, con due correzioni (un
+  indirizzo illeggibile non ferma gli altri punti; i blocchi di sistema che si spostano a ogni avvio non si leggono).
+- **Fase 2a** (ramo `feat/logiclab-types`, squashato per la dev.19), le quattro sessioni del
+  [piano LogicLab](docs/plans/2026-11-23-logiclab-memoria-diretta.md), con le decisioni del maintainer:
+  1. la sorgente legge strutture, FB, enum, array a più dimensioni e con limiti ≠ 0, date (ora locale), L*, WSTRING;
+     una struttura o un array interi diventano un tag strutturato;
+  2. `array_start` e `value_labels` nel modello dei tag, nell'IDE e nei viewer (testi, tabelle, tubi);
+  3. la discovery: «Sfoglia le variabili del PLC», «Collega»; anche da un PLC.sym.xml del PC;
+  4. manuale (06, «LogicLab»), pagina «PLC LogicLab» nel template `plx800-io`.
+  Confermata dal maintainer sul PLX800 e nell'IDE 8460. Dal collaudo: i nomi senza `main.`; un array grande si collega
+  per parti (limiti 64 KB del nostro protocollo e 4096 foglie dell'IDE, scritti nel piano).
+- **Plugin**: il canale resta aperto al cambio di progetto (LLExec manda SHUTDOWN e non richiama INIT_L0); log in
+  `/run/sws-llx/plugin.log`. Installato sul PLX800 (`pixsys@192.168.1.70`, chiave `~/.ssh/id_ed25519`).
+- **Semi nuovi**: [datetime in ora locale nei widget](docs/plans/semi/2026-12-01-datetime-in-ora-locale-nei-widget.md),
+  [OpenPLC a memoria diretta](docs/plans/semi/2026-12-01-openplc-memoria-diretta.md). Nel piano dell'assistente dei
+  simboli: prima del ramo una sessione di plan con tre semi (nomi con «_», chat in JSON, modello IA visibile).
+- **Prossimo passo**: il collaudo della dev.19 (deploy dal cloud di `PLX800_Orizzontale`); poi la fase 2 di LogicLab
+  (scritture) o il piano 5 (assistente dei simboli), a scelta del maintainer.
+
 ## ▶ Riprendere da qui — 2.28.0-dev.17 nel cloud e sul TC620: gli allarmi in corso sopravvivono al riavvio (2026-11-30 sera, `ufficio`)
 
 - **Le notifiche «pompa SPENTA» del Sandokan** a ogni riavvio del TC620 (16 avvii in una settimana) e al deploy che

@@ -2506,6 +2506,50 @@ pub async fn remote_plx800_status(State(s): State<AppState>) -> Response {
     proxy_get_json(&s, "/api/plx800/status").await
 }
 
+/// `POST /api/remote/logiclab/symbols` — the variables of the LogicLab PLC of
+/// the connected device (01-12-2026): the body passes as it is, and the
+/// answer of the device too, with its status (503 = no plugin there).
+pub async fn remote_logiclab_symbols(
+    State(s): State<AppState>,
+    Json(body): Json<serde_json::Value>,
+) -> Response {
+    ripristina_se_serve(&s).await;
+    let target = match s.remote_target.read().await.clone() {
+        Some(t) => t,
+        None => return (StatusCode::BAD_REQUEST, "No remote runtime connected").into_response(),
+    };
+    let client = make_remote_client(&s, &target.url);
+    let base = target.url.trim_end_matches('/');
+    let mut req = client
+        .post(format!("{base}/api/logiclab/symbols"))
+        .json(&body);
+    if !target.token.is_empty() {
+        req = req.header("Authorization", format!("Bearer {}", target.token));
+    }
+    match req.send().await {
+        Ok(r) => {
+            let code = StatusCode::from_u16(r.status().as_u16()).unwrap_or(StatusCode::BAD_GATEWAY);
+            if code.is_success() {
+                let body: serde_json::Value = r.json().await.unwrap_or_default();
+                (code, Json(body)).into_response()
+            } else if code == StatusCode::NOT_FOUND {
+                (
+                    StatusCode::BAD_GATEWAY,
+                    "the device runs a version of SWS without the LogicLab discovery",
+                )
+                    .into_response()
+            } else {
+                (code, r.text().await.unwrap_or_default()).into_response()
+            }
+        }
+        Err(e) => (
+            StatusCode::BAD_GATEWAY,
+            format!("Richiesta al dispositivo fallita: {e}"),
+        )
+            .into_response(),
+    }
+}
+
 /// `GET /api/remote/cron/prossime?espressione=…` — le prossime esecuzioni di un
 /// cron nel fuso **del dispositivo connesso** (10-11-2026): gli script partono
 /// lì, e il fuso del PC di chi disegna non dice niente su quello del pannello.

@@ -123,7 +123,10 @@ pub fn scrivi(v: &mut TagValue, segmenti: &[Segmento], nuovo: TagValue) -> Resul
 pub enum Forma {
     Scalare(TipoScalare),
     Struttura(Vec<(String, Forma)>),
-    Array(usize, Box<Forma>),
+    /// Elements, first index (0, or the `array_start` of a PLC array), and
+    /// the form of each element. Inside the value the elements are always
+    /// from 0: `interni` turns the indices of a path into those.
+    Array(usize, usize, Box<Forma>),
 }
 
 /// Una foglia della forma con il membro che la descrive (scala, ruolo,
@@ -149,22 +152,43 @@ impl Forma {
                     .ok_or_else(|| format!("tipo `{}` non valido", tag.data_type))?,
             ),
         };
-        Ok(Some(Forma::con_array(elemento, tag.array.as_deref())?))
+        Ok(Some(Forma::con_array(
+            elemento,
+            tag.array.as_deref(),
+            tag.array_start.as_deref(),
+        )?))
     }
 
-    fn con_array(elemento: Forma, dims: Option<&[u32]>) -> Result<Forma, String> {
+    fn con_array(
+        elemento: Forma,
+        dims: Option<&[u32]>,
+        starts: Option<&[u32]>,
+    ) -> Result<Forma, String> {
         let Some(dims) = dims else {
+            if starts.is_some() {
+                return Err("array_start without array".into());
+            }
             return Ok(elemento);
         };
         if dims.is_empty() {
             return Err("array senza dimensioni".into());
         }
+        if let Some(s) = starts {
+            if s.len() != dims.len() {
+                return Err(format!(
+                    "array_start has {} values, array has {} dimensions",
+                    s.len(),
+                    dims.len()
+                ));
+            }
+        }
         let mut f = elemento;
-        for d in dims.iter().rev() {
+        for (k, d) in dims.iter().enumerate().rev() {
             if *d == 0 {
                 return Err("array con una dimensione zero".into());
             }
-            f = Forma::Array(*d as usize, Box::new(f));
+            let start = starts.map_or(0, |s| s[k]) as usize;
+            f = Forma::Array(*d as usize, start, Box::new(f));
         }
         Ok(f)
     }
@@ -193,7 +217,10 @@ impl Forma {
                     return Err(format!("membro `{}` senza data_type né type_ref", m.name))
                 }
             };
-            membri.push((m.name.clone(), Forma::con_array(base, m.array.as_deref())?));
+            membri.push((
+                m.name.clone(),
+                Forma::con_array(base, m.array.as_deref(), m.array_start.as_deref())?,
+            ));
         }
         pila.pop();
         Ok(Forma::Struttura(membri))
@@ -207,7 +234,9 @@ impl Forma {
                     .map(|(n, f)| (n.clone(), f.valore_iniziale()))
                     .collect::<BTreeMap<_, _>>(),
             ),
-            Forma::Array(n, f) => TagValue::Array((0..*n).map(|_| f.valore_iniziale()).collect()),
+            Forma::Array(n, _, f) => {
+                TagValue::Array((0..*n).map(|_| f.valore_iniziale()).collect())
+            }
         }
     }
 
@@ -248,7 +277,7 @@ impl Forma {
                         .collect::<BTreeMap<_, _>>(),
                 )
             }
-            Forma::Array(n, f) => {
+            Forma::Array(n, _, f) => {
                 let vecchi = match attuale {
                     TagValue::Array(v) => Some(v),
                     _ => None,
@@ -287,8 +316,9 @@ impl Forma {
                 tipo: t.clone(),
                 membro: membro.cloned(),
             }),
-            Forma::Array(n, f) => {
+            Forma::Array(n, start, f) => {
                 for i in 0..*n {
+                    let i = start + i;
                     f.raccogli(&format!("{percorso}[{i}]"), membro, types, out);
                 }
             }
@@ -315,7 +345,7 @@ impl Forma {
         for seg in segmenti {
             cur = match (seg, cur) {
                 (Segmento::Campo(c), Forma::Struttura(m)) => &m.iter().find(|(n, _)| n == c)?.1,
-                (Segmento::Indice(i), Forma::Array(n, f)) if *i < *n => f,
+                (Segmento::Indice(i), Forma::Array(n, s, f)) if *i >= *s && *i - *s < *n => f,
                 _ => return None,
             };
         }
@@ -324,6 +354,79 @@ impl Forma {
             _ => None,
         }
     }
+
+    /// The indices of a path as written (`tstOff[5]` with `array_start: [5]`)
+    /// → the positions inside the value (`[0]`). A segment that does not
+    /// follow the form stays as it is, and an index out of the bounds becomes
+    /// `usize::MAX`: `leggi` and `scrivi` then refuse the path, as for a
+    /// member that does not exist.
+    pub fn interni(&self, segmenti: &[Segmento]) -> Vec<Segmento> {
+        let mut cur = Some(self);
+        segmenti
+            .iter()
+            .map(|seg| match (seg, cur) {
+                (Segmento::Campo(c), Some(Forma::Struttura(m))) => {
+                    cur = m.iter().find(|(n, _)| n == c).map(|(_, f)| f);
+                    seg.clone()
+                }
+                (Segmento::Indice(i), Some(Forma::Array(n, s, f))) => {
+                    cur = Some(f);
+                    if *i >= *s && *i - *s < *n {
+                        Segmento::Indice(*i - *s)
+                    } else {
+                        Segmento::Indice(usize::MAX)
+                    }
+                }
+                _ => {
+                    cur = None;
+                    seg.clone()
+                }
+            })
+            .collect()
+    }
+}
+
+/// Leaf or tag id → labels of its values (`value_labels`), for the roots, the
+/// leaves of the types, and the elements of an array declared on the tag (they
+/// take the labels of their tag). The twin of `descrizioniDeiTag` in
+/// `sws-editor/src/tag/forma.ts`.
+pub fn etichette_dei_valori(
+    tags: &[TagDef],
+    types: &[TypeDef],
+) -> HashMap<String, BTreeMap<i64, String>> {
+    let mut out = HashMap::new();
+    for t in tags {
+        if let Some(l) = &t.value_labels {
+            out.insert(t.id.clone(), l.clone());
+        }
+        let Ok(Some(forma)) = Forma::da_tag(t, types) else {
+            continue;
+        };
+        for f in forma.foglie(&t.id, types) {
+            let l = match &f.membro {
+                Some(m) => m.value_labels.as_ref(),
+                None => t.value_labels.as_ref(),
+            };
+            if let Some(l) = l {
+                out.insert(f.percorso, l.clone());
+            }
+        }
+    }
+    out
+}
+
+/// The label of an integer value of the tag `id` (2 → «BLUE»), if it has one.
+pub fn etichetta_del_valore<'a>(
+    etichette: &'a HashMap<String, BTreeMap<i64, String>>,
+    id: &str,
+    v: &TagValue,
+) -> Option<&'a str> {
+    let n = match v {
+        TagValue::Int(i) => *i,
+        TagValue::Float(f) if f.fract() == 0.0 && f.is_finite() => *f as i64,
+        _ => return None,
+    };
+    etichette.get(id)?.get(&n).map(String::as_str)
 }
 
 /// Un membro genera questa forma? Serve a ritrovare i metadati del membro
@@ -340,12 +443,49 @@ fn forma_del_membro_coincide(m: &Membro, f: &Forma, types: &[TypeDef]) -> bool {
         },
         (None, None) => return false,
     };
-    matches!(Forma::con_array(base, m.array.as_deref()), Ok(x) if &x == f)
+    matches!(
+        Forma::con_array(base, m.array.as_deref(), m.array_start.as_deref()),
+        Ok(x) if &x == f
+    )
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_labels_reach_the_leaves() {
+        let tags: Vec<TagDef> = serde_yaml::from_str(
+            r#"
+- { id: col, data_type: i32, value_labels: { 0: RED, 2: BLUE } }
+- { id: cols, data_type: i32, array: [2], array_start: [1], value_labels: { 1: GREEN } }
+- { id: st, type_ref: S }
+"#,
+        )
+        .unwrap();
+        let types: Vec<TypeDef> = serde_yaml::from_str(
+            "- { id: S, members: [ { name: color, data_type: i32, value_labels: { 2: BLUE } } ] }",
+        )
+        .unwrap();
+        let e = etichette_dei_valori(&tags, &types);
+        assert_eq!(
+            etichetta_del_valore(&e, "col", &TagValue::Int(2)),
+            Some("BLUE")
+        );
+        assert_eq!(etichetta_del_valore(&e, "col", &TagValue::Int(1)), None);
+        assert_eq!(
+            etichetta_del_valore(&e, "cols[2]", &TagValue::Int(1)),
+            Some("GREEN")
+        );
+        assert_eq!(
+            etichetta_del_valore(&e, "st.color", &TagValue::Int(2)),
+            Some("BLUE")
+        );
+        assert_eq!(
+            etichetta_del_valore(&e, "st.color", &TagValue::Str("2".into())),
+            None
+        );
+    }
 
     fn tipi() -> Vec<TypeDef> {
         serde_yaml::from_str(

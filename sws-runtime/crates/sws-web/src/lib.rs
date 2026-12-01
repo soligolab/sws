@@ -33,6 +33,7 @@ pub mod launcher_dbus;
 pub mod ldap_auth;
 pub mod limiti;
 pub mod logica_plc;
+pub mod logiclab_api;
 pub mod marchi;
 pub mod mcp;
 pub mod metrics;

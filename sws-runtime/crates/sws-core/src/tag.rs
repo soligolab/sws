@@ -289,8 +289,10 @@ impl TagDb {
         }
         let forme = self.forme.read().await;
         for (radice, resto) in candidati(id) {
-            if forme.contains_key(radice) {
-                let segmenti = parse_segmenti(resto)?;
+            if let Some(forma) = forme.get(radice) {
+                // The indices as written (`[5]` of an `array_start: [5]`) →
+                // the positions inside the value.
+                let segmenti = forma.interni(&parse_segmenti(resto)?);
                 return Some((radice.to_string(), segmenti));
             }
         }
@@ -572,11 +574,11 @@ impl TagDb {
             .iter()
             .filter_map(|f| {
                 let rel = f.percorso.strip_prefix(update.id.as_str())?;
-                let segmenti = parse_segmenti(rel)?;
+                let segmenti = forma.interni(&parse_segmenti(rel)?);
                 let valore = leggi(&update.state.value, &segmenti)?.clone();
                 let (quality, timestamp_ms) = Self::qualita_della_foglia(
                     per_foglia,
-                    rel,
+                    &crate::percorso::testo_segmenti(&segmenti),
                     &update.state.quality,
                     update.state.timestamp_ms,
                 );
@@ -966,6 +968,44 @@ mod percorsi_tests {
         );
         // e non ha creato nessuna radice «pv1»
         assert!(db.get("pv1").await.is_none());
+    }
+
+    /// A PLC array `ARRAY[5..9] OF DINT` (01-12-2026): the leaves are named
+    /// with the indices of the PLC, the value inside starts at 0.
+    #[tokio::test]
+    async fn an_array_with_a_start_uses_the_indices_of_the_plc() {
+        let db = TagDb::new(16);
+        let t: TagDef =
+            serde_yaml::from_str("{ id: off, data_type: i32, array: [5], array_start: [5] }")
+                .unwrap();
+        let f = Forma::da_tag(&t, &[]).unwrap().unwrap();
+        db.set("off".into(), f.valore_iniziale(), TagQuality::Uncertain)
+            .await;
+        db.set_forme(HashMap::from([("off".to_string(), f)])).await;
+        db.set("off[7]".into(), TagValue::Int(700), TagQuality::Good)
+            .await;
+        assert_eq!(db.get("off[7]").await.unwrap().value, TagValue::Int(700));
+        assert!(db.get("off[4]").await.is_none(), "below the start");
+        assert!(db.get("off[10]").await.is_none(), "after the end");
+        assert_eq!(
+            db.get("off").await.unwrap().value,
+            TagValue::Array(vec![
+                TagValue::Int(0),
+                TagValue::Int(0),
+                TagValue::Int(700),
+                TagValue::Int(0),
+                TagValue::Int(0)
+            ])
+        );
+        let upd = TagUpdate {
+            id: "off".into(),
+            state: db.get("off").await.unwrap(),
+        };
+        let leaves = db.espandi_foglie(&upd).await;
+        let names: Vec<_> = leaves.iter().map(|(id, _)| id.as_str()).collect();
+        assert_eq!(names, ["off[5]", "off[6]", "off[7]", "off[8]", "off[9]"]);
+        assert_eq!(leaves[2].1.value, TagValue::Int(700));
+        assert_eq!(leaves[2].1.quality, TagQuality::Good);
     }
 
     #[tokio::test]

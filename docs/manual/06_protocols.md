@@ -860,6 +860,68 @@ com'era. Sono comandabili le uscite, i LED A1/A2/ERROR/RUN, il PoE, `run_led_mod
 
 ---
 
+## LogicLab — il PLC dello stesso dispositivo (dal 01-12-2026)
+
+La sorgente `logiclab` legge le variabili del PLC LogicLab che gira **sullo stesso dispositivo** (oggi il PLX800, con
+LLExec). Non usa un protocollo: un plugin dentro LLExec, `LLXPlugin_SwsBridge`, legge la memoria del PLC e la passa a
+SWS su un socket locale. La mappa delle variabili viene da `PLC.sym.xml`, il file che LogicLab scrive a ogni
+download. La sorgente è in **sola lettura**.
+
+**Installazione del plugin** (una volta per dispositivo, come root; il PLC si ferma per alcuni secondi al riavvio):
+
+1. Copia sul dispositivo la cartella del plugin (`LLXPlugin_SwsBridge.so`, `install.sh`, `llx-ensure.sh`).
+2. Lancia `sudo sh install.sh`.
+3. Lancia `sudo systemctl restart logiclab`.
+
+Prima di ogni avvio di LLExec, `llx-ensure.sh` mette il plugin nella configurazione solo se la libreria c'è e si
+carica. Dopo 3 avvii in 10 minuti lo disabilita (`install.sh --enable` lo riaccende). Un plugin guasto non ferma mai il
+PLC. `install.sh --remove` toglie tutto.
+
+```yaml
+sources:
+  - kind: logiclab
+    id: plc
+    poll_interval_ms: 100        # lettura ogni 100 ms
+    points:
+      - { tag: plc.cnt, symbol: cnt }                 # una globale
+      - { tag: plc_tstSt, symbol: main.tstSt }        # una locale del programma main, struttura intera
+      - { tag: plc.inner_b, symbol: main.tstSt.inner.b }
+      - { tag: plc_tstOff, symbol: main.tstOff }      # ARRAY[5..9]: il tag ha array: [5], array_start: [5]
+      - { tag: plc.m, symbol: "main.tstM2[1,2]" }     # oppure main.tstM2[1][2]
+```
+
+**La discovery.** Nella scheda della sorgente, **«Sfoglia le variabili del PLC»** apre l'albero delle variabili: dal
+dispositivo connesso all'IDE, oppure da un `PLC.sym.xml` caricato dal PC (per preparare il progetto senza il PLC). Le
+variabili globali sono divise per gruppo di LogicLab, le locali per programma; strutture, function block e array si
+aprono; ogni riga mostra tipo e valore attuale. Scegli le variabili con le caselle, controlla i nomi proposti
+(`plc_tstSt`) e premi **«Collega»**: SWS crea i tipi delle strutture, i tag e le righe della sorgente. Premi Save per
+salvarle. Dopo un download in LogicLab, la finestra dice quali variabili collegate non esistono più.
+
+| Tipo LogicLab | In SWS |
+|---|---|
+| BOOL, SINT…LINT, USINT…ULINT, BYTE…LWORD, REAL, LREAL | il tipo numerico corrispondente (`i16`, `u32`, `f64`…) |
+| TIME, TIME_OF_DAY | `u32` in ms |
+| LTIME, LTIME_OF_DAY | `i64` in ms |
+| DATE, DATE_AND_TIME, LDATE, LDATE_AND_TIME | `datetime`, letto come **ora locale del pannello** |
+| STRING, WSTRING | `string` |
+| enum | il numero, con le **etichette dei valori** (`value_labels`): testi, tabelle e tubi mostrano il nome |
+| struttura, function block | un tag strutturato, con un tipo SWS per ogni tipo di LogicLab |
+| ARRAY, anche a 2 o 3 dimensioni | un array, con gli indici di LogicLab (`array_start`) |
+
+**Qualità.** Good mentre il PLC è in marcia; Uncertain a PLC fermo (i valori restano leggibili); Bad senza il plugin.
+Dopo un download SWS rilegge i simboli da sola: un download che tiene gli stessi nomi non chiede un nuovo deploy.
+
+**Limiti di oggi.**
+- Le variabili di sistema su blocchi che LLExec mette in memoria a ogni avvio (`sysAlarm*`, `FS_LastError`,
+  `sysMQTTLastJsonSent`) non si leggono: il loro indirizzo in `PLC.sym.xml` non vale dopo un riavvio.
+- Un `datetime` nei widget si legge in UTC (vale per tutte le sorgenti).
+- Le scritture verso il PLC arrivano in una fase successiva.
+
+Il template `plx800-io` ha una pagina «PLC LogicLab» con l'orologio del PLC: le variabili di sistema che ogni programma
+ha.
+
+---
+
 ## Configurazione tramite UI
 
 Tutte le sorgenti possono essere configurate senza editare YAML:

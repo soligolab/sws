@@ -11,6 +11,8 @@
 // Sta in un file suo e non dentro `ConfigView.tsx`, che è già a 11 600 righe
 // (vedi il seme `docs/plans/semi/2026-09-22-riorganizzare-i-file-dell-editor.md`).
 
+import { CampoEtichette } from "@/components/CampoEtichette";
+import { leggiInizi, testoInizi } from "@/tag/etichetteValori";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api/client";
@@ -375,6 +377,20 @@ export function TipiTab({ incorporata = false, onIstanzaCreata, variabiliToccate
                                     onTesto={(e) => patchMembro(i, { [campo]: e === "" ? undefined : Number(e) } as Partial<Membro>)} />
                                 </label>
                               ))}
+                              {m.array && (
+                                <label style={{ display: "flex", flexDirection: "column", gap: 2, width: 96 }} title={t("cfg.tagArrayStartHint")}>
+                                  <span style={{ color: "var(--brand-text-subtle, #64748b)" }}>{t("cfg.tagArrayStart")}</span>
+                                  <input style={{ ...IN, fontFamily: "monospace" }} value={testoInizi(m.array_start)} placeholder="0"
+                                    spellCheck={false}
+                                    onChange={(e) => patchMembro(i, { array_start: leggiInizi(e.target.value) })} />
+                                </label>
+                              )}
+                              <label style={{ display: "flex", flexDirection: "column", gap: 2, width: 200 }} title={t("cfg.tagValueLabelsHint")}>
+                                <span style={{ color: "var(--brand-text-subtle, #64748b)" }}>{t("cfg.tagValueLabels")}</span>
+                                <CampoEtichette style={{ ...IN, fontFamily: "monospace" }} placeholder="0=OFF, 1=ON"
+                                  value={m.value_labels}
+                                  onChange={(v) => patchMembro(i, { value_labels: v })} />
+                              </label>
                               <label style={{ display: "flex", flexDirection: "column", gap: 2, width: 130 }}>
                                 <span style={{ color: "var(--brand-text-subtle, #64748b)" }}>{t("tipiTab.ruoloScrittura")}</span>
                                 <select style={{ ...IN, cursor: "pointer" }} value={m.write_min_role ?? ""}

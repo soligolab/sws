@@ -5,7 +5,7 @@ import { ImmagineSvg } from "@/canvas/ImmagineSvg";
 import { defaultObjectSubtleColor, defaultObjectTextColor } from "@/theme";
 import { coloreEffettivo, predefinito } from "@/coloriPredefiniti";
 import { Fragment, memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
-import { dalTag, descrizioniDeiTag, PREDEFINITI_DAL_TAG, type DescrizioneTag } from "@/tag/forma";
+import { dalTag, descrizioniDeiTag, etichettaDelValore, PREDEFINITI_DAL_TAG, type DescrizioneTag } from "@/tag/forma";
 import { useTranslation } from "react-i18next";
 import { PALETTE, TrendCanvas } from "@/canvas/TrendCanvas";
 import { TrendExpandedModal } from "@/canvas/TrendExpanded";
@@ -577,14 +577,28 @@ export function formatValue(value: number | string | boolean, format?: string): 
   });
 }
 
+/** The value to show for the tag `id`: its label (`value_labels`, an enum of
+ *  a PLC: 2 → «BLUE») when it has one, otherwise the value itself. */
+function conEtichetta(
+  descrizioni: Map<string, DescrizioneTag> | undefined,
+  id: string | undefined,
+  value: number | string | boolean,
+): number | string | boolean {
+  return etichettaDelValore(descrizioni, id, value) ?? value;
+}
+
 /** Il testo che un oggetto `text` mostra davvero: valore del tag formattato se
  *  ce n'è uno, altrimenti il testo statico, altrimenti il segnaposto. Estratto
  *  perché lo usano sia il disegno sia il riquadro delle maniglie, e devono
  *  concordare. */
-function contenutoTesto(obj: SynopticObject, tagValues: Record<string, TagState>): string {
+function contenutoTesto(
+  obj: SynopticObject,
+  tagValues: Record<string, TagState>,
+  descrizioni?: Map<string, DescrizioneTag>,
+): string {
   const tv = obj.tag ? tagValues[obj.tag] : undefined;
   return tv != null
-    ? formatValue(tv.value, obj.format ?? "{value}")
+    ? formatValue(conEtichetta(descrizioni, obj.tag, tv.value), obj.format ?? "{value}")
     : (obj.text ?? obj.tag ?? "Testo");
 }
 
@@ -895,6 +909,8 @@ export function SvgCanvas({
   const tagsProgetto = useAppStore((s) => s.project?.tags);
   const tipiProgetto = useAppStore((s) => s.project?.types);
   const funzioniProgetto = useAppStore((s) => s.project?.functions);
+  // The labels of the values (`value_labels`) for the texts measured here.
+  const descrizioniProgetto = tagsProgetto ? descrizioniDeiTag(tagsProgetto, tipiProgetto) : undefined;
   // D (2026-08-23): cattura waypoint dal canvas (motion_path). Esc esce.
   const captureTarget = useAppStore((s) => s.capturePathTarget);
   // Polilinea a clic (26-09-2026): come la cattura, i clic non selezionano ma
@@ -2424,7 +2440,7 @@ export function SvgCanvas({
               role, but not the grey. */}
           {(dotTv || isBadGray) && (() => {
             const ro = resolveObject(obj, tagValues);
-            const content = obj.type === "text" ? contenutoTesto(ro, tagValues) : "";
+            const content = obj.type === "text" ? contenutoTesto(ro, tagValues, descrizioniProgetto) : "";
             const dot = !dotTv ? null : QDOT_BUILTIN_TYPES.has(obj.type)
               ? qualityDotCentre(ro, content, obj.type === "pipe"
                 ? percorsoTubo(ro, objects, (o) => resolveObject(o, tagValues)) : undefined)
@@ -2774,7 +2790,7 @@ export function SvgCanvas({
         // area zero su un testo appena creato, con le otto maniglie sovrapposte
         // in un punto). Qui si usa il riquadro che il testo occupa davvero.
         const testoSemplice = obj.type === "text" && !obj.text_wrap;
-        const rt = testoSemplice ? riquadroTestoSemplice(obj, contenutoTesto(obj, tagValues)) : null;
+        const rt = testoSemplice ? riquadroTestoSemplice(obj, contenutoTesto(obj, tagValues, descrizioniProgetto)) : null;
         const bb = rt
           ? { x1: rt.x, y1: rt.y, x2: rt.x + rt.w, y2: rt.y + rt.h }
           : objBBox(obj);
@@ -4703,7 +4719,7 @@ function SvgObjectCorpo(p: ObjProps) {
     // Label
     const labelTv = obj.pipe_label_tag ? tagValues[obj.pipe_label_tag] : undefined;
     const labelText = labelTv
-      ? formatValue(labelTv.value, obj.pipe_label_format ?? "{value}")
+      ? formatValue(conEtichetta(descrizioni, obj.pipe_label_tag, labelTv.value), obj.pipe_label_format ?? "{value}")
       : (obj.pipe_label ?? obj.label);
 
     // Marker size
@@ -4866,7 +4882,7 @@ function SvgObjectCorpo(p: ObjProps) {
     // Senza un `text`, resta vuota: il nome del tag lì non dice niente.
     const vuoto = tv != null && (tv.value === "" || maiRicevuto(tv));
     const content = tv != null && !vuoto
-      ? resolveMsg(formatValue(tv.value, obj.format ?? "{value}"), lingua.lang, lingua.table)
+      ? resolveMsg(formatValue(conEtichetta(descrizioni, obj.tag, tv.value), obj.format ?? "{value}"), lingua.lang, lingua.table)
       : vuoto ? (obj.text ?? "") : (obj.text ?? obj.tag ?? "Testo");
     const size      = obj.font_size ?? 14;
     const family    = cssFamiglia(obj.font_family);
@@ -5761,6 +5777,8 @@ function SvgObjectCorpo(p: ObjProps) {
     const rowText = (r: TableRow): string => {
       const tv = tagValues[r.tag];
       if (tv == null) return "—";
+      const etichetta = etichettaDelValore(descrizioni, r.tag, tv.value);
+      if (etichetta !== undefined) return etichetta;
       if (r.format) return formatValue(tv.value, r.format);
       const n = rowNum(r);
       const dec = r.decimals ?? descrizioni?.get(r.tag)?.decimals;

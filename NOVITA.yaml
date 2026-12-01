@@ -178,6 +178,13 @@ versioni:
       # LogicLab a memoria diretta, fase 1 (ramo feat/logiclab-read, 30-11-2026).
       - it: "Nuova sorgente LogicLab: SWS legge le variabili del PLC LogicLab dello stesso dispositivo, senza protocolli, con un plugin dentro LLExec."
         en: "New LogicLab source: SWS reads the variables of the LogicLab PLC on the same device, without a protocol, through a plugin inside LLExec."
+      # LogicLab fase 2a (ramo feat/logiclab-types, 01-12-2026).
+      - it: "LogicLab: «Sfoglia le variabili del PLC» mostra tutte le variabili del programma e le collega con un clic, anche strutture, array e date."
+        en: "LogicLab: «Browse the PLC variables» shows all the variables of the program and links them with one click, also structures, arrays and dates."
+      - it: "Un tag con le etichette dei valori (0=SPENTO, 1=ACCESO) mostra il nome al posto del numero nei testi, nelle tabelle e sui tubi."
+        en: "A tag with value labels (0=OFF, 1=ON) shows the name in place of the number in texts, tables and pipes."
+      - it: "Un array può partire da un indice diverso da 0, come un ARRAY[5..9] del PLC: le variabili si chiamano off[5]…off[9]."
+        en: "An array can start at an index other than 0, like a PLC ARRAY[5..9]: the variables are named off[5]…off[9]."
 
   - versione: "2.27.0"
     # Il cron in ora del pannello (10-11-2026): un orario scritto pensando a UTC

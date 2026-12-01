@@ -1134,6 +1134,10 @@ export interface Membro {
   data_type?: TagDataType;
   type_ref?: string;
   array?: number[];
+  /** As `TagDef.array_start`. */
+  array_start?: number[];
+  /** As `TagDef.value_labels`. */
+  value_labels?: Record<string, string>;
   unit?: string;
   decimals?: number;
   raw_min?: number;
@@ -1163,6 +1167,12 @@ export interface TagDef {
   type_ref?: string;
   /** Il tag è un array, anche a più dimensioni: `[4]`, `[2, 3]`. */
   array?: number[];
+  /** The first index of each dimension, when it is not 0 (a PLC
+   *  `ARRAY[5..9]`: `array: [5]`, `array_start: [5]`, leaves `[5]`…`[9]`). */
+  array_start?: number[];
+  /** Labels for the values of an integer tag (an enum of a PLC): value → text.
+   *  The viewers show the label in place of the number. */
+  value_labels?: Record<string, string>;
   /** Storage type. Optional in the wire format; defaults to "float" server-side. */
   data_type?: TagDataType;
   /** Tipo dichiarato per il valore SCRITTO, quando diverge da `data_type`

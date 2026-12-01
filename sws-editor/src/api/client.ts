@@ -3695,6 +3695,21 @@ export const api = {
    *  Fails without a device, or with a runtime older than 23-11-2026. */
   remotePlx800Status: () => request<import("@/config/sourcePlx800").Plx800Status>("/api/remote/plx800/status"),
 
+  /** POST /api/logiclab/symbols — the variables of the LogicLab PLC of
+   *  **this** machine, or of an uploaded PLC.sym.xml (`xml`). */
+  logiclabSymbols: (body: Record<string, unknown>) =>
+    request<import("@/config/sorgenti/logiclab/discovery").RispostaSimboli>("/api/logiclab/symbols", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
+  /** POST /api/remote/logiclab/symbols — the same, of the **connected device**. */
+  remoteLogiclabSymbols: (body: Record<string, unknown>) =>
+    request<import("@/config/sorgenti/logiclab/discovery").RispostaSimboli>("/api/remote/logiclab/symbols", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+
   /** GET /api/cron/prossime — le prossime esecuzioni di un cron nel fuso di
    *  **questa** macchina (10-11-2026). Un'espressione non valida è un 400 col
    *  perché nel testo. */

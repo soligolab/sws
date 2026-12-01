@@ -935,6 +935,12 @@ pub fn build(
         .route("/api/host/catalog", get(crate::system::get_host_catalog))
         // The PLX800 I/O segment of this machine (23-11-2026).
         .route("/api/plx800/status", get(crate::system::get_plx800_status))
+        // The variables of the LogicLab PLC of this machine, or of a
+        // PLC.sym.xml the IDE sends (phase 2a, 01-12-2026).
+        .route(
+            "/api/logiclab/symbols",
+            post(crate::logiclab_api::post_symbols),
+        )
         // Le porte seriali che questo runtime vede e può aprire (04-10-2026).
         .route("/api/host/seriali", get(crate::system::get_porte_seriali))
         .route("/api/system/tls", get(crate::system::get_tls_status))
@@ -1013,6 +1019,11 @@ pub fn build(
         .route(
             "/api/remote/plx800/status",
             get(crate::remote::remote_plx800_status),
+        )
+        // The LogicLab discovery of the connected device (01-12-2026).
+        .route(
+            "/api/remote/logiclab/symbols",
+            post(crate::remote::remote_logiclab_symbols),
         )
         // Le prossime esecuzioni di un cron nel fuso del dispositivo connesso:
         // gli script partono lì, non su questa macchina (10-11-2026).
@@ -2094,6 +2105,12 @@ fn deploy_only_app(state: AppState) -> Router<AppState> {
         // The PLX800 I/O segment, for the source card of the connected
         // editor (23-11-2026). Read only, no secrets.
         .route("/api/plx800/status", get(crate::system::get_plx800_status))
+        // The variables of the LogicLab PLC, for the discovery of the
+        // connected editor (01-12-2026). Read only.
+        .route(
+            "/api/logiclab/symbols",
+            post(crate::logiclab_api::post_symbols),
+        )
         // Le porte seriali che questo runtime vede e può aprire (04-10-2026).
         .route("/api/host/seriali", get(crate::system::get_porte_seriali))
         // Lo stato delle sorgenti e dei dispositivi (04-10-2026): l'IDE connesso

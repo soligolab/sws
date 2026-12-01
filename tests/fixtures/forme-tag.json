@@ -248,6 +248,78 @@
           "tipo": "string(16)"
         }
       ]
+    },
+    {
+      "nome": "array con il primo indice del PLC (ARRAY[5..7], ARRAY[1..2, 0..1])",
+      "tag": {
+        "id": "off",
+        "data_type": "i32",
+        "array": [
+          3
+        ],
+        "array_start": [
+          5
+        ]
+      },
+      "types": [],
+      "foglie": [
+        {
+          "percorso": "off[5]",
+          "tipo": "i32"
+        },
+        {
+          "percorso": "off[6]",
+          "tipo": "i32"
+        },
+        {
+          "percorso": "off[7]",
+          "tipo": "i32"
+        }
+      ]
+    },
+    {
+      "nome": "membro array con il primo indice",
+      "tag": {
+        "id": "m",
+        "type_ref": "Riga"
+      },
+      "types": [
+        {
+          "id": "Riga",
+          "members": [
+            {
+              "name": "v",
+              "data_type": "u8",
+              "array": [
+                2,
+                2
+              ],
+              "array_start": [
+                1,
+                0
+              ]
+            }
+          ]
+        }
+      ],
+      "foglie": [
+        {
+          "percorso": "m.v[1][0]",
+          "tipo": "u8"
+        },
+        {
+          "percorso": "m.v[1][1]",
+          "tipo": "u8"
+        },
+        {
+          "percorso": "m.v[2][0]",
+          "tipo": "u8"
+        },
+        {
+          "percorso": "m.v[2][1]",
+          "tipo": "u8"
+        }
+      ]
     }
   ],
   "errori": [

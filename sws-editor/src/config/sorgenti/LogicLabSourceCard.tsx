@@ -6,6 +6,7 @@ import type { LogicLabMapping, LogicLabSource, TagDef } from "@/types";
 import { S } from "@/config/comuni";
 import { SezioneSorgente } from "@/config/sorgenti/card/SezioneSorgente";
 import { TestataSorgente } from "@/config/sorgenti/card/TestataSorgente";
+import { DiscoveryLogicLab } from "@/config/sorgenti/logiclab/DiscoveryLogicLab";
 
 // ── LogicLab (memory of LLExec) ───────────────────────────────────────────────
 // Plan docs/plans/2026-11-23-logiclab-memoria-diretta.md, phase 1: the PLC on
@@ -28,6 +29,7 @@ export function LogicLabSourceCard({
 }) {
   const { t } = useTranslation();
   const [collapsed, setCollapsed] = useState(false);
+  const [sfoglia, setSfoglia] = useState(false);
   const upd = (patch: Partial<LogicLabSource>) => onChange({ ...source, ...patch });
   const updPoint = (idx: number, patch: Partial<LogicLabMapping>) =>
     upd({ points: source.points.map((p, i) => (i === idx ? { ...p, ...patch } : p)) });
@@ -68,6 +70,9 @@ export function LogicLabSourceCard({
             </div>
           </SezioneSorgente>
           <SezioneSorgente titolo={`${t("sorgenti.sezioni.variabili")} (${source.points.length})`}>
+            <button style={{ ...S.btn("primary"), marginBottom: 8 }} data-testid="logiclab-browse"
+              onClick={() => setSfoglia(true)}>{t("logiclab.browse")}</button>
+            {sfoglia && <DiscoveryLogicLab source={source} onChange={onChange} onClose={() => setSfoglia(false)} />}
             {source.points.map((p, idx) => (
               <div key={idx} data-testid="logiclab-point" style={{ display: "flex", gap: 6, alignItems: "center", marginBottom: 6, flexWrap: "wrap" }}>
                 <TagInput value={p.tag} onChange={(v) => updPoint(idx, { tag: v })} placeholder={t("cfg.swsTagIdPh")}

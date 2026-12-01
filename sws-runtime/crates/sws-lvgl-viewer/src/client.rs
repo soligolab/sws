@@ -1056,13 +1056,15 @@ async fn fetch_home_page_id(base_url: &str) -> Option<String> {
         .home_page_id
 }
 
-/// Chi può scrivere cosa (04-11-2026, lucchetto della regola R7): la mappa
-/// percorso → ruolo del runtime (`sws_core::soglie_di_scrittura`), calcolata
-/// qui da tag e tipi del progetto. `None` se il progetto non si legge: niente
-/// lucchetti, come prima — il server resta l'unico che fa rispettare il ruolo.
-pub async fn fetch_soglie_scrittura(
-    base_url: &str,
-) -> Option<std::collections::HashMap<String, String>> {
+/// The definitions of the project that a page needs besides the page: tags,
+/// types and functions. `None` if the project does not read.
+pub struct Definizioni {
+    pub tags: Vec<sws_core::TagDef>,
+    pub types: Vec<sws_core::TypeDef>,
+    pub functions: Vec<sws_core::FunctionDef>,
+}
+
+pub async fn fetch_definizioni(base_url: &str) -> Option<Definizioni> {
     #[derive(serde::Deserialize)]
     struct Progetto {
         #[serde(default)]
@@ -1085,13 +1087,24 @@ pub async fn fetch_soglie_scrittura(
         .json::<Progetto>()
         .await
         .ok()?;
-    let mut soglie = sws_core::soglie_di_scrittura(&p.tags, &p.types);
+    Some(Definizioni {
+        tags: p.tags,
+        types: p.types,
+        functions: p.functions,
+    })
+}
+
+/// Chi può scrivere cosa (04-11-2026, lucchetto della regola R7): la mappa
+/// percorso → ruolo del runtime (`sws_core::soglie_di_scrittura`), calcolata
+/// qui da tag e tipi del progetto.
+pub fn soglie_scrittura(d: &Definizioni) -> std::collections::HashMap<String, String> {
+    let mut soglie = sws_core::soglie_di_scrittura(&d.tags, &d.types);
     // The functions' thresholds (22-11-2026) travel in the same map, under
     // `fn:<name>`: a tag id never starts with `fn:`.
-    for f in &p.functions {
+    for f in &d.functions {
         soglie.insert(format!("fn:{}", f.name), f.role_needed().to_string());
     }
-    Some(soglie)
+    soglie
 }
 
 pub async fn resolve_page_by_id(

@@ -4136,8 +4136,10 @@ dependencies = [
 name = "sws-plugin-logiclab"
 version = "2.28.0"
 dependencies = [
+ "chrono",
  "libc",
  "roxmltree",
+ "serde",
  "sws-core",
  "tokio",
  "tokio-util",

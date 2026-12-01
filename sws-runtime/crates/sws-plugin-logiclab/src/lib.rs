@@ -1,12 +1,16 @@
 //! Source `logiclab`: the variables of a LogicLab PLC on the same device, read
 //! from the memory of LLExec through the plugin `LLXPlugin_SwsBridge`
-//! (plan docs/plans/2026-11-23-logiclab-memoria-diretta.md, phase 1, read only).
+//! (plan docs/plans/2026-11-23-logiclab-memoria-diretta.md, phases 1 and 2a,
+//! read only). A point is a scalar, a field, an element, or a whole structure
+//! or array (one range, one composite value).
 //!
 //! Quality: Good while the PLC runs; Uncertain while it is stopped (the values
 //! stay readable but do not move); Bad without the channel. A hot download
 //! restarts LLExec without a notice (measured on 30-11-2026): the channel
 //! closes, the tags go Bad, and the source connects again every 500 ms.
 
+pub mod codec;
+pub mod discovery;
 pub mod sym;
 pub mod transport;
 
@@ -16,55 +20,25 @@ use sws_core::{LogicLabConfig, TagDb, TagQuality, TagValue};
 use tokio_util::sync::CancellationToken;
 use tracing::{info, warn};
 
-use sym::{IecType, SymTable};
+use sym::{Layout, SymTable};
 use transport::{Conn, PlcState, Status, MAX_RANGES, MAX_READ};
-
-/// The value of a scalar in the bytes of the PLC (little endian).
-pub fn decode(ty: IecType, b: &[u8]) -> Option<TagValue> {
-    let arr = |n: usize| -> Option<[u8; 8]> {
-        let mut a = [0u8; 8];
-        a[..n].copy_from_slice(b.get(..n)?);
-        Some(a)
-    };
-    Some(match ty {
-        IecType::Bool => TagValue::Bool(*b.first()? != 0),
-        IecType::Sint => TagValue::Int(*b.first()? as i8 as i64),
-        IecType::Usint | IecType::Byte => TagValue::Int(*b.first()? as i64),
-        IecType::Int => TagValue::Int(i16::from_le_bytes([b[0], *b.get(1)?]) as i64),
-        IecType::Uint | IecType::Word => {
-            TagValue::Int(u16::from_le_bytes([b[0], *b.get(1)?]) as i64)
-        }
-        IecType::Dint => TagValue::Int(i32::from_le_bytes(arr(4)?[..4].try_into().ok()?) as i64),
-        IecType::Udint | IecType::Dword | IecType::Time => {
-            TagValue::Int(u32::from_le_bytes(arr(4)?[..4].try_into().ok()?) as i64)
-        }
-        IecType::Lint | IecType::Ulint | IecType::Lword => {
-            TagValue::Int(i64::from_le_bytes(arr(8)?))
-        }
-        IecType::Real => TagValue::Float(f32::from_le_bytes(arr(4)?[..4].try_into().ok()?) as f64),
-        IecType::Lreal => TagValue::Float(f64::from_le_bytes(arr(8)?)),
-        IecType::Str(_) => {
-            let end = b.iter().position(|&c| c == 0).unwrap_or(b.len());
-            TagValue::Str(String::from_utf8_lossy(&b[..end]).into_owned())
-        }
-    })
-}
 
 /// A point of the project, resolved against the symbol table.
 #[derive(Debug, Clone)]
-struct Resolved {
+struct Point {
     tag: String,
     addr: u64,
-    ty: IecType,
+    layout: Layout,
+    size: u32,
 }
 
 /// The READ requests for the points: at most `MAX_RANGES` ranges and
 /// `MAX_READ` bytes each.
-fn batches(points: &[Resolved]) -> Vec<Vec<usize>> {
+fn batches(points: &[Point]) -> Vec<Vec<usize>> {
     let mut out: Vec<Vec<usize>> = vec![];
     let (mut cur, mut bytes) = (vec![], 0usize);
     for (i, p) in points.iter().enumerate() {
-        let n = p.ty.size() as usize;
+        let n = p.size as usize;
         if !cur.is_empty() && (cur.len() == MAX_RANGES || bytes + n > MAX_READ) {
             out.push(std::mem::take(&mut cur));
             bytes = 0;
@@ -160,12 +134,17 @@ fn session(
         let mut points = vec![];
         for p in &cfg.points {
             match table.resolve(&p.symbol) {
-                Some((addr, ty)) => points.push(Resolved {
+                Some(r) if r.size as usize > MAX_READ => {
+                    warn!(source = %cfg.id, symbol = %p.symbol, bytes = r.size, "logiclab: the symbol is larger than one read: link its parts");
+                    rt.block_on(db.marca_qualita(&p.tag, TagQuality::Bad));
+                }
+                Some(r) => points.push(Point {
                     tag: p.tag.clone(),
-                    addr,
-                    ty,
+                    addr: r.addr,
+                    layout: r.layout,
+                    size: r.size,
                 }),
-                None if table.moving.contains(&p.symbol.trim().to_ascii_uppercase()) => {
+                None if table.is_moving(&p.symbol) => {
                     warn!(source = %cfg.id, symbol = %p.symbol, "logiclab: the symbol is on a data block that moves at each start of LLExec: not read");
                     rt.block_on(db.marca_qualita(&p.tag, TagQuality::Bad));
                 }
@@ -186,7 +165,7 @@ fn session(
             for g in &groups {
                 let ranges: Vec<(u64, u32)> = g
                     .iter()
-                    .map(|&i| (points[i].addr, points[i].ty.size()))
+                    .map(|&i| (points[i].addr, points[i].size))
                     .collect();
                 let data = conn.read(&ranges, &mut |s, _| latest = s)?;
                 latest = data.status;
@@ -205,8 +184,11 @@ fn session(
                 let mut off = 0usize;
                 for &i in g {
                     let p = &points[i];
-                    let n = p.ty.size() as usize;
-                    let v = decode(p.ty, &data.bytes[off..off + n]);
+                    let n = p.size as usize;
+                    let v = data
+                        .bytes
+                        .get(off..off + n)
+                        .and_then(|b| codec::decode(&table, &chrono::Local, &p.layout, b));
                     off += n;
                     let Some(v) = v else { continue };
                     if last.get(&p.tag) != Some(&(v.clone(), q.clone())) {
@@ -238,51 +220,21 @@ mod tests {
     use super::*;
 
     #[test]
-    fn decodes_the_measured_layouts() {
-        assert_eq!(
-            decode(IecType::Int, &(-18012i16).to_le_bytes()),
-            Some(TagValue::Int(-18012))
-        );
-        assert_eq!(decode(IecType::Bool, &[1]), Some(TagValue::Bool(true)));
-        assert_eq!(
-            decode(IecType::Real, &301.5f32.to_le_bytes()),
-            Some(TagValue::Float(301.5))
-        );
-        assert_eq!(
-            decode(IecType::Time, &3015u32.to_le_bytes()),
-            Some(TagValue::Int(3015))
-        );
-        assert_eq!(
-            decode(IecType::Dword, &0x25b0u32.to_le_bytes()),
-            Some(TagValue::Int(0x25b0))
-        );
-        assert_eq!(
-            decode(IecType::Lreal, &0.603f64.to_le_bytes()),
-            Some(TagValue::Float(0.603))
-        );
-        let mut s = b"SWS".to_vec();
-        s.resize(21, 0);
-        assert_eq!(
-            decode(IecType::Str(20), &s),
-            Some(TagValue::Str("SWS".into()))
-        );
-        assert_eq!(decode(IecType::Int, &[1]), None, "too few bytes");
-    }
-
-    #[test]
     fn splits_large_reads() {
-        let p = |n: u32| Resolved {
+        let p = |n: u32| Point {
             tag: String::new(),
             addr: 0,
-            ty: IecType::Str(n),
+            layout: Layout::Scalar(sym::IecType::Str(n)),
+            size: n + 1,
         };
         let points = vec![p(40000), p(40000), p(10)];
         assert_eq!(batches(&points), vec![vec![0], vec![1, 2]]);
-        let many: Vec<Resolved> = (0..MAX_RANGES + 1)
-            .map(|_| Resolved {
+        let many: Vec<Point> = (0..MAX_RANGES + 1)
+            .map(|_| Point {
                 tag: String::new(),
                 addr: 0,
-                ty: IecType::Bool,
+                layout: Layout::Scalar(sym::IecType::Bool),
+                size: 1,
             })
             .collect();
         assert_eq!(batches(&many).len(), 2);

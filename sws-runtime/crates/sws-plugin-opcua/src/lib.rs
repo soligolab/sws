@@ -1520,7 +1520,7 @@ pub(crate) async fn tipi_pubblicati(
             .iter()
             .filter_map(|(n, f)| match f {
                 Forma::Scalare(t) => Some((n.clone(), t.nome())),
-                Forma::Array(_, interno) => match interno.as_ref() {
+                Forma::Array(_, _, interno) => match interno.as_ref() {
                     Forma::Scalare(t) => Some((n.clone(), t.nome())),
                     _ => None,
                 },

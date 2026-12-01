@@ -13,7 +13,24 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
-### Aggiunto — la sorgente LogicLab a memoria diretta, fase 1 (30-11-2026, ramo `feat/logiclab-read`, non ancora in `main`)
+### Aggiunto — LogicLab, fase 2a: tutti i tipi, la discovery, `array_start` e `value_labels` (01-12-2026, ramo `feat/logiclab-types`)
+
+- **Tutti i tipi** (`sws-plugin-logiclab`, `sym.rs`, `codec.rs`): strutture, function block, enum, array a più
+  dimensioni e con limiti diversi da 0, TIME/TOD (ms), LTIME/LTOD (ns → ms), date come ora locale del pannello, WSTRING
+  (UTF-16). Un punto può essere una struttura o un array interi (un tag strutturato). Misure sul PLX800 nel piano.
+- **Correzioni della fase 1** trovate dalla prova con 50 punti: un indirizzo illeggibile non ferma più gli altri punti;
+  le variabili di sistema su blocchi che LLExec sposta a ogni avvio non si leggono (davano byte di altre cose).
+- **Plugin**: il canale resta aperto dopo il download di un progetto **diverso** (LLExec manda SHUTDOWN e non richiama
+  INIT_L0); log anche in `/run/sws-llx/plugin.log`; `install.sh` sostituisce il `.so` con un rename.
+- **Modello dei tag**: `array_start` (il primo indice di ogni dimensione: `off[5]`…`off[9]`) e `value_labels` (valore →
+  etichetta) su tag e membri; schede Tags e Tipi; i viewer web e LVGL mostrano l'etichetta nei testi, nelle tabelle e
+  nei tubi.
+- **Discovery**: `POST /api/logiclab/symbols` (e `/api/remote/…` dall'IDE) e la finestra «Sfoglia le variabili del
+  PLC»: albero per gruppo e programma, valori attuali, caselle, «Collega» crea tipi, tag e righe; anche da un
+  `PLC.sym.xml` del PC; dopo un download, le variabili collegate che non esistono più.
+- **Template** `plx800-io`: la pagina «PLC LogicLab» con l'orologio del PLC. **Manuale**: capitolo 06, «LogicLab».
+
+### Aggiunto — la sorgente LogicLab a memoria diretta, fase 1 (30-11-2026, in `main` dalla dev.18)
 
 - **Plugin** `llexec-plugin/sws_llx.c` (`LLXPlugin_SwsBridge.so`): dentro LLExec, senza API di LLExec; legge con
   `process_vm_readv` sul proprio processo gli indirizzi di `PLC.sym.xml`; socket astratto `@sws-llx-0`, uid 1000 e
