@@ -41,7 +41,7 @@
   `fix/symbol-assistant-closure` da `main`, i punti 1-3 per primi.
 ## ▶ Riprendere da qui — LogicLab fase 1 sul ramo `feat/logiclab-read`; la demo unica PLX800 nel cloud (2026-11-30, `ut1-HP-EliteBook-850-G6`)
 
-- **Ramo aperto `feat/logiclab-read`** (pushato, non mergiato): il plugin `llexec-plugin/sws_llx.c` (sola lettura, socket
+- **Ramo `feat/logiclab-read`** (squashato in `main` il 01-12-2026): il plugin `llexec-plugin/sws_llx.c` (sola lettura, socket
   astratto `@sws-llx-0`, fino a 4 client, `process_vm_readv`), la sorgente `kind: logiclab` (crate
   `sws-plugin-logiclab`), `scripts/build_llx_plugin.sh` e `check_llx_plugin.sh`. Esiti nel
   [piano LogicLab](docs/plans/2026-11-23-logiclab-memoria-diretta.md): Good a 10 Hz, Uncertain a PLC fermo, simboli
@@ -74,8 +74,10 @@
   spostano a ogni avvio di LLExec non si leggono (dettagli nel piano). Il PLX800 gira l'archivio locale
   `localhost/sws-runtime:2.28.0-dev.17-arm64` costruito dal ramo; il `project.yaml` del pannello ha 47 punti `plc50.*`
   di prova (copia `project.yaml.prima-50-20261201`).
-- **Prossimo passo**: la conferma del maintainer, poi squash e una dev con le due gambe e il gateway; le domande per
-  Axel stanno nel piano, da mandare.
+- **01-12-2026: fase 1 confermata dal maintainer, squash in `main`, ramo `feat/logiclab-read` eliminato; dev.18.**
+- **Prossimo passo**: la fase 2a, la lettura di tutti i tipi (strutture, array a più dimensioni, enum, date, WSTRING)
+  col programma di prova del maintainer; prima una sessione di plan breve con le misure. Le domande per Axel stanno nel
+  piano, da mandare.
 
 ## ▶ Riprendere da qui — collaudo della dev.13 sul WP630, 4 anomalie per `fix/collaudo-dev13` (2026-11-30, `elitebook`)
 
