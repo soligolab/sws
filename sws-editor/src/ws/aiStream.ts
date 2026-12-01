@@ -53,6 +53,8 @@ export interface AiChannelApi {
   mandaFoto(id: string, esito: { png: string; avvisi: string[] } | { errore: string }): boolean;
   ascolta(fn: (m: MsgIn) => void): () => void;
   nuovaConversazione(): void;
+  /** Asks the server for the chat as a JSON file. `false`: no socket. */
+  exportConversation?(): boolean;
   suConversazioneNuova(fn: () => void): () => void;
 }
 
@@ -204,6 +206,11 @@ export class AiChannel implements AiChannelApi {
     return this.send({ t: "foto", id, ...esito });
   }
 
+  /** Asks for the chat as a JSON file: the answer is the `export` message. */
+  exportConversation(): boolean {
+    return this.send({ t: "export" });
+  }
+
   ascolta(fn: (m: MsgIn) => void): () => void {
     const stream = this.socket();
     const onMessage = (ev: MessageEvent) => {
@@ -268,6 +275,10 @@ export function approvaSfondo(id: string): boolean {
 
 export function mandaFoto(id: string, esito: { png: string; avvisi: string[] } | { errore: string }): boolean {
   return progetto.mandaFoto(id, esito);
+}
+
+export function exportConversation(): boolean {
+  return progetto.exportConversation();
 }
 
 export function ascolta(fn: (m: MsgIn) => void): () => void {

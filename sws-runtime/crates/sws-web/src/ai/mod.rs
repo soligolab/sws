@@ -31,6 +31,7 @@ pub mod chat_completions;
 pub mod client;
 pub mod config_api;
 mod conversazioni;
+mod export;
 pub(crate) mod field_assist;
 mod floor_plan_tool;
 mod foto_ide;
@@ -213,6 +214,10 @@ async fn sessione(
             },
             // Whose key it is: the project's or the user's (the panel says which).
             "chiave": scelta.as_ref().map(|sc| sc.source.name()),
+            // Who chose the provider: environment, project, account or nobody.
+            "chosen_by": scelta.as_ref()
+                .filter(|_| finto.is_none())
+                .map(|sc| client::chosen_by(&s.config_dir, &user_keys, sc).name()),
             // Behind the gateway the user can add their own key in their menu.
             "chiave_utente_possibile": s.ritorno.origine_se_dietro_al_gateway().is_some(),
             // Il pannello deve poter dire «manca la chiave» invece di sembrare rotto.
@@ -297,6 +302,42 @@ async fn sessione(
                     || symbol_photos::approve(&mut g.banco.symbol_photos, id)
             };
             invia(&tx, json!({ "t": "sfondo_approvato", "id": id, "ok": ok }));
+            continue;
+        }
+        // The chat as a JSON file (plan 2026-12-01, phase A1). Between two
+        // turns: this loop does not read the socket while a turn runs.
+        if v.get("t").and_then(Value::as_str) == Some("export") {
+            let g = conv.lock().await;
+            let model = match &scelta {
+                Some(sc) if finto.is_none() => json!({
+                    "id": sc.modello,
+                    "provider": sc.fornitore.nome(),
+                    "chosen_by": client::chosen_by(&s.config_dir, &user_keys, sc).name(),
+                    "key_source": sc.source.name(),
+                    // The model that draws the symbols, when it is another one.
+                    "symbol_model": ctx.simboli.as_ref().map(|d| json!({
+                        "id": d.modello, "provider": d.fornitore.nome() })),
+                }),
+                _ => Value::Null,
+            };
+            let usage = match &scelta {
+                Some(sc) => g.misure.resoconto(&s.config_dir, sc, s.in_cloud()),
+                None => Value::Null,
+            };
+            let data = export::conversation(
+                &g.messaggi,
+                export::Meta {
+                    sws_version: crate::aggiornamento::version(),
+                    scope: if symbol_scope { "symbol" } else { "project" },
+                    conversation_id: id_conversazione.as_deref(),
+                    model,
+                    usage,
+                    system: system_blocks(&s, ctx.opzioni).await,
+                    secrets: known_secrets(&s.config_dir, &user_keys, scelta.as_ref()),
+                },
+            );
+            drop(g);
+            invia(&tx, json!({ "t": "export", "data": data }));
             continue;
         }
         if v.get("t").and_then(Value::as_str) != Some("chiedi") {
@@ -632,6 +673,46 @@ fn silent_assistant(content: &[Value]) -> Value {
     json!({ "role": "assistant", "content": blocchi })
 }
 
+/// The system prompt of a turn: the fixed prompt with the rules of the
+/// project, then the blocks that the options add. The export of the chat
+/// reads the same blocks.
+async fn system_blocks(s: &AppState, opzioni: tools::Opzioni) -> Vec<Value> {
+    let mut sistema = prompt::sistema_con(regole_del_progetto(s, "assistente").await.as_deref());
+    // The prompt speaks of the snapshot in several places: one line says it is
+    // not there, rather than a second prompt to keep in step with the first.
+    if opzioni.no_snapshot {
+        sistema.push(json!({ "type": "text", "text": prompt::NO_SNAPSHOT }));
+    }
+    // The symbol editor: one more block after the fixed prompt, so the cached
+    // prefix stays the same for every conversation.
+    if opzioni.symbol_scope {
+        sistema.push(json!({ "type": "text", "text": prompt::SYMBOL_EDITOR }));
+    }
+    sistema
+}
+
+/// The API keys this process knows: the key in use, the keys of the project
+/// and the keys of the user. The export of the chat removes each of them.
+fn known_secrets(
+    config_dir: &std::path::Path,
+    user: &user_keys::UserKeys,
+    scelta: Option<&client::Scelta>,
+) -> Vec<String> {
+    let mut out: Vec<String> = scelta.map(|sc| sc.chiave.clone()).into_iter().collect();
+    for f in [
+        client::Fornitore::Anthropic,
+        client::Fornitore::Kimi,
+        client::Fornitore::Mistral,
+        client::Fornitore::Local,
+    ] {
+        out.extend(client::chiave_di(config_dir, f));
+    }
+    for provider in ["anthropic", "kimi", "mistral", "openai", "bfl"] {
+        out.extend(user.key_of(provider).map(str::to_string));
+    }
+    out
+}
+
 async fn vero_giro(
     s: &AppState,
     tx: &mpsc::UnboundedSender<String>,
@@ -645,17 +726,7 @@ async fn vero_giro(
     // be a public one (`local_http.rs`).
     let cliente = client::Cliente::for_instance(scelta.clone(), s.in_cloud())?;
     let strumenti = tools::definizioni_per(ctx.opzioni);
-    let mut sistema = prompt::sistema_con(regole_del_progetto(s, "assistente").await.as_deref());
-    // The prompt speaks of the snapshot in several places: one line says it is
-    // not there, rather than a second prompt to keep in step with the first.
-    if ctx.opzioni.no_snapshot {
-        sistema.push(json!({ "type": "text", "text": prompt::NO_SNAPSHOT }));
-    }
-    // The symbol editor: one more block after the fixed prompt, so the cached
-    // prefix stays the same for every conversation.
-    if ctx.opzioni.symbol_scope {
-        sistema.push(json!({ "type": "text", "text": prompt::SYMBOL_EDITOR }));
-    }
+    let sistema = system_blocks(s, ctx.opzioni).await;
     let impronta_iniziale = impronta(s).await;
     let mut correzioni = 0usize;
     // Dopo una bozza di simbolo il giro si ferma e la persona guarda la tavola

@@ -58,7 +58,13 @@ export type MsgIn =
        *  riconnessione (10-11-2026): storia, spesa e banco ci sono ancora. */
       ripresa?: boolean; speso?: number; tetto?: number | null;
       /** Who answers: `local` costs nothing, and its spending is not shown. */
-      fornitore?: string }
+      fornitore?: string;
+      /** Whose key answers: the project's or the user's. */
+      chiave?: "project" | "user" | null;
+      /** Who chose the provider: the chat says it next to the model. */
+      chosen_by?: "environment" | "project" | "account" | "default" | null }
+  /** The chat as a JSON file, asked with `export` (01-12-2026). */
+  | { t: "export"; data: unknown }
   | { t: "testo"; delta: string }
   | { t: "pensiero"; delta: string }
   | { t: "strumento"; nome: string; stato: "inizio" | "scrivo" | "eseguo" | "fatto" | "errore"; messaggio?: string;
@@ -126,6 +132,8 @@ export type MsgOut =
    *  its conversation (23-11-2026). */
   | { t: "chiedi"; testo: string; symbol?: DescrizioneSimbolo; photo?: AttachedPhoto; sheet?: SymbolSheet }
   | { t: "approva_sfondo"; id: string }
+  /** Asks for the chat as a JSON file: the answer is the `export` message. */
+  | { t: "export" }
   /** La risposta a `fotografa`: il PNG in base64, o l'errore. */
   | { t: "foto"; id: string; png?: string; avvisi?: string[]; errore?: string };
 

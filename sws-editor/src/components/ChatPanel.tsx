@@ -3,14 +3,16 @@ import { Trans, useTranslation } from "react-i18next";
 import i18n from "i18next";
 import { editorLocale, NESSUNA_CONFERMA, type EditorAi } from "@/ai/editor";
 import { useAppStore } from "@/store";
-import { approvaSfondo, ascolta, chiedi, mandaFoto, nuovaConversazione, suConversazioneNuova, type AiChannelApi, type QuestionExtras } from "@/ws/aiStream";
+import { approvaSfondo, ascolta, chiedi, exportConversation, mandaFoto, nuovaConversazione, suConversazioneNuova, type AiChannelApi, type QuestionExtras } from "@/ws/aiStream";
 import { pictureForModel } from "@/images/optimize";
 import { SymbolSheetCard } from "@/symbols/editor/SymbolSheetCard";
 import { blobInBase64 } from "@/ai/fotoDalBrowser";
 import { aiErrorText } from "@/ai/errorCodes";
 import type { AttachedPhoto, MsgIn, Riga } from "@/types/ai";
 import { Icona } from "@/components/Icona";
+import { BarraAvviso } from "@/components/BarraAvviso";
 import { Markdown } from "@/ai/Markdown";
+import { chosenByKey, downloadChatExport } from "@/ai/chatExport";
 import { markOwnProjectWrite } from "@/api/client";
 
 /**
@@ -88,6 +90,7 @@ export function ChatPanel({ open, onClose, editor = editorLocale, avviso, blocca
     mandaFoto: (id, esito) => mandaFoto(id, esito),
     ascolta: (fn) => ascolta(fn),
     nuovaConversazione: () => nuovaConversazione(),
+    exportConversation: () => exportConversation(),
     suConversazioneNuova: (fn) => suConversazioneNuova(fn),
   }, [channel]);
   /** A question, with the open symbol when the editor is the symbol editor. */
@@ -109,6 +112,13 @@ export function ChatPanel({ open, onClose, editor = editorLocale, avviso, blocca
   const [righe, setRighe]     = useState<Riga[]>([]);
   const [bozza, setBozza]     = useState("");
   const [attesa, setAttesa]   = useState(false);
+  // The green bar «chat exported»: it goes away after 6 seconds.
+  const [esportata, setEsportata] = useState(false);
+  useEffect(() => {
+    if (!esportata) return;
+    const id = setTimeout(() => setEsportata(false), 6000);
+    return () => clearTimeout(id);
+  }, [esportata]);
   // The turn is over and the chat waits for the person (17-11-2026): when the
   // waiting line goes away, nothing else said so, and a model that closed
   // without writing looked like a chat that stopped.
@@ -138,6 +148,8 @@ export function ChatPanel({ open, onClose, editor = editorLocale, avviso, blocca
   // Who answers. A local model costs nothing, and «0.00 $ / 10 $» would say
   // nothing: only its tokens are shown (plan 2026-11-17, F3).
   const [fornitore, setFornitore] = useState<string | null>(null);
+  // Who chose the provider and whose key answers: said next to the model.
+  const [origine, setOrigine] = useState<{ chosenBy: string | null; key: string | null }>({ chosenBy: null, key: null });
   const [mostraRisorse, setMostraRisorse] = useState(() => {
     try { return localStorage.getItem("sws.chat.risorse") !== "no"; } catch { return true; }
   });
@@ -185,6 +197,7 @@ export function ChatPanel({ open, onClose, editor = editorLocale, avviso, blocca
         case "pronto":
           setStato({ attivo: m.attivo, modello: m.modello, motivo: m.motivo });
           setFornitore(m.fornitore ?? null);
+          setOrigine({ chosenBy: m.chosen_by ?? null, key: m.chiave ?? null });
           // Una riconnessione con lo stesso id ritrova la conversazione sul
           // server (10-11-2026): i contatori restano, e la spesa è quella che
           // il tetto sta già contando. Socket nuovo e conversazione nuova:
@@ -197,6 +210,10 @@ export function ChatPanel({ open, onClose, editor = editorLocale, avviso, blocca
             setRisorse({ input: 0, output: 0, cache: 0 });
             setSpesa(null);
           }
+          break;
+        case "export":
+          downloadChatExport(m.data);
+          setEsportata(true);
           break;
         case "risorse":
           if (m.fornitore) setFornitore(m.fornitore);
@@ -424,6 +441,24 @@ export function ChatPanel({ open, onClose, editor = editorLocale, avviso, blocca
       i !== indice || x.tipo !== "proposta" ? x : { ...x, esito: "scartata" }));
   };
 
+  // The model line: «kimi-k2.7-code · from the project», with the provider and
+  // the owner of the key in the tooltip.
+  const chiaveOrigine = chosenByKey(origine.chosenBy);
+  const titoloModello = stato?.attivo && chiaveOrigine
+    ? t("chat.modelTitle", {
+        provider: fornitore ?? "-",
+        model: stato.modello,
+        chosenBy: t(`${chiaveOrigine}Long`),
+        key: t(origine.key === "user" ? "chat.keyUser" : "chat.keyProject"),
+      })
+    : undefined;
+  const esporta = () => {
+    setEsportata(false);
+    if (!ch.exportConversation?.()) {
+      setRighe((r) => [...r, { tipo: "errore", testo: t("chat.noConnection") }]);
+    }
+  };
+
   return (
     <aside style={variant === "window"
                   ? { ...PANNELLO, width: "100%", borderLeft: "none" }
@@ -432,10 +467,15 @@ export function ChatPanel({ open, onClose, editor = editorLocale, avviso, blocca
         <strong style={{ fontSize: 12, letterSpacing: 0.5, color: "var(--brand-text, #e2e8f0)" }}>
           {title ?? t("chat.title")}
         </strong>
-        <span style={{ fontSize: 11, color: "var(--brand-text-subtle, #64748b)" }}>
+        <span data-testid="chat-model" title={titoloModello}
+              style={{ fontSize: 11, color: "var(--brand-text-subtle, #64748b)",
+                       overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
           {stato?.modello ?? "…"}
+          {chiaveOrigine && <> · {t(chiaveOrigine)}</>}
         </span>
         <div style={{ flex: 1 }} />
+        <button style={BTN} data-testid="chat-export" disabled={attesa}
+                onClick={esporta} title={t("chat.export")}>⤓</button>
         <button style={BTN} onClick={toggleRisorse}
                 title={mostraRisorse ? t("chat.risorseHide") : t("chat.risorseShow")}>◔</button>
         <button style={BTN} onClick={() => { setRighe([]); setAttesa(false); ch.nuovaConversazione(); }} title={t("chat.clear")}>⌫</button>
@@ -447,6 +487,14 @@ export function ChatPanel({ open, onClose, editor = editorLocale, avviso, blocca
           saldo dell'account. Presente di default, nascondibile col ◔ in alto:
           il credito è un dato dell'ACCOUNT, non del progetto, e chi allestisce
           un pannello può non volerlo in vista (scheda Q41). */}
+      {esportata && (
+        <div data-testid="chat-exported" role="status">
+          <BarraAvviso tono="successo" icona="✓" stileBottone={BTN} compatta
+                       onChiudi={() => setEsportata(false)} titoloChiudi={t("chat.close")}>
+            {t("chat.exported")}
+          </BarraAvviso>
+        </div>
+      )}
       {mostraRisorse && (
         <div style={{ display: "flex", gap: 10, alignItems: "baseline",
                       padding: "3px 10px", fontSize: 11,

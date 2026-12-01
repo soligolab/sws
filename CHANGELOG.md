@@ -13,6 +13,24 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Aggiunto — la chat dell'assistente in JSON e «chi risponde» (01-12-2026, ramo `feat/chat-export`)
+
+Fase A1 del [piano unico](docs/plans/2026-12-01-assistente-pipe-e-foglie.md).
+
+- **Esportazione** (`sws-web/src/ai/export.rs`): il messaggio `export` su `/ws/ai` torna la conversazione di chi l'ha
+  aperta come JSON (`format: sws-chat`, `format_version: 1`). Dentro: versione di SWS, ora, ambito, modello e
+  fornitore, chi ha scelto il modello, di chi è la chiave, il modello che disegna i simboli, costo e token per giro, il
+  prompt di sistema intero, i messaggi con le chiamate agli strumenti (argomenti e risultati).
+- **Cosa resta fuori**: i byte delle immagini (resta una nota con tipo e dimensione); le chiavi API note al processo;
+  i valori dei campi con un nome da segreto (`password`, `token`, `api_key`…); i testi `sk-…` e `Bearer …`.
+- **IDE**: il pulsante «Esporta la chat (JSON)» (⤓) nella testata della chat, anche nell'editor dei simboli. Il file
+  si chiama `sws-chat-<ambito>-<data>-<ora>.json`. Una barra verde conferma lo scaricamento.
+- **Chi risponde**: il «pronto» della chat porta `chosen_by` (`environment`, `project`, `account`, `default`;
+  `client::chosen_by`, stesso ordine di `carica_con`). La testata mostra «modello · dal progetto»; il suggerimento
+  dice fornitore, chi sceglie e di chi è la chiave.
+- Il prompt di sistema di un turno si costruisce in un posto solo (`system_blocks`), usato dal turno e dall'export.
+- Test: `ai::export` (4), `tests/chatExport.test.tsx` (5).
+
 ### Aggiunto — LogicLab, fase 2a: tutti i tipi, la discovery, `array_start` e `value_labels` (01-12-2026, ramo `feat/logiclab-types`)
 
 - **Tutti i tipi** (`sws-plugin-logiclab`, `sym.rs`, `codec.rs`): strutture, function block, enum, array a più

@@ -824,6 +824,54 @@ pub(crate) fn resolve_key(
         .or_else(|| user.get(f).map(|k| (k.to_string(), KeySource::User)))
 }
 
+/// Who chose the provider that answers (01-12-2026): the chat says it next to
+/// the model, and the export of the chat carries it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ChosenBy {
+    /// `SWS_AI_FORNITORE`: whoever started the process.
+    Environment,
+    /// The provider saved in the project's `ai.yaml`.
+    Project,
+    /// The provider the user prefers in their account.
+    Account,
+    /// Nobody chose: the first provider of the fixed order that has a key.
+    Default,
+}
+
+impl ChosenBy {
+    pub fn name(self) -> &'static str {
+        match self {
+            ChosenBy::Environment => "environment",
+            ChosenBy::Project => "project",
+            ChosenBy::Account => "account",
+            ChosenBy::Default => "default",
+        }
+    }
+}
+
+/// Who chose `scelta`, with the same order as [`carica_con`]: environment,
+/// then `ai.yaml`, then the account, then the fixed order.
+pub fn chosen_by(config_dir: &Path, user: &UserKeys, scelta: &Scelta) -> ChosenBy {
+    let from_env = std::env::var("SWS_AI_FORNITORE").is_ok_and(|v| !v.trim().is_empty());
+    if from_env {
+        return ChosenBy::Environment;
+    }
+    let saved = Impostazioni::carica(config_dir)
+        .assistente()
+        .fornitore
+        .as_deref()
+        .and_then(Fornitore::da_nome);
+    if saved.is_some() {
+        return ChosenBy::Project;
+    }
+    let preferred = user.preferred_text().and_then(Fornitore::da_nome);
+    if preferred == Some(scelta.fornitore) {
+        ChosenBy::Account
+    } else {
+        ChosenBy::Default
+    }
+}
+
 /// [`carica`] with the keys of the user who is writing, if the project has none
 /// of its own for a provider. The project's key always wins.
 pub fn carica_con(config_dir: &Path, user: &UserKeys) -> Option<Scelta> {

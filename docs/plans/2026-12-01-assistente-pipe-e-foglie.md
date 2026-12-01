@@ -65,7 +65,10 @@ Viene per prima: serve a collaudare A2 senza schermate.
 4. Un pulsante «Esporta la chat (JSON)» nella testata, accanto a «nuova chat». Scarica il file.
 5. La riga «modello: X (id), scelto dal progetto / dal tuo account» nella chat e nella chat dell'editor dei simboli.
 
-**Da confermare:** se il file contiene il prompt di sistema; il nome del file.
+**Deciso il 01-12-2026:** il file contiene il prompt di sistema intero; la riga «chi risponde» sta accanto al modello,
+in testata, con il dettaglio nel suggerimento. Il file si chiama `sws-chat-<ambito>-<data>-<ora>.json`. La
+conversazione si chiede sul socket della chat (messaggio `export`), non con una rotta: il socket è già di chi l'ha
+aperta.
 
 **Verifica:** una chat con una chiamata a uno strumento, esportata e riletta; nessuna chiave nel file (test Rust);
 la riga del modello giusta con CasaDomotica (Kimi dal progetto).
@@ -231,7 +234,7 @@ Le misure sono nel seme [permessi per istanza](semi/2026-11-10-permessi-per-ista
 
 | Fase | Ramo | Stato |
 |---|---|---|
-| A1 chat in JSON, «chi risponde» | `feat/chat-export` | da fare |
+| A1 chat in JSON, «chi risponde» | `feat/chat-export` | codice fatto il 01-12-2026, controlli verdi; mancano squash, dev e collaudo |
 | A2 residuo dell'assistente | `fix/symbol-assistant-closure` | da fare |
 | A3 chiusura del piano dell'assistente | — | da fare |
 | B1 spessore in px veri | `fix/pipe-thickness` | da fare |
