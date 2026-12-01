@@ -234,7 +234,7 @@ Le misure sono nel seme [permessi per istanza](semi/2026-11-10-permessi-per-ista
 
 | Fase | Ramo | Stato |
 |---|---|---|
-| A1 chat in JSON, «chi risponde» | `feat/chat-export` | codice fatto il 01-12-2026, controlli verdi; mancano squash, dev e collaudo |
+| A1 chat in JSON, «chi risponde» | `feat/chat-export` | in `main` il 01-12-2026 (`84812b05`), uscita nella `2.28.0-dev.20`, gateway aggiornato; collaudo in sospeso (5 voci) |
 | A2 residuo dell'assistente | `fix/symbol-assistant-closure` | da fare |
 | A3 chiusura del piano dell'assistente | — | da fare |
 | B1 spessore in px veri | `fix/pipe-thickness` | da fare |

@@ -20,8 +20,10 @@
 - **Dieci fasi, una dev per fase**: A1 chat in JSON e «chi risponde», A2 residuo dell'assistente, A3 chiusura di quel
   piano; B1 spessore del pipe in px veri, B2 punti e tratti, B3 valori sul tubo, B4 diramazioni; C1 Live value
   formattato, C2 storico per foglia, C3 ruolo per foglia. Le otto decisioni del maintainer sono nel piano.
-- **Prossimo passo**: la fase A1, ramo `feat/chat-export` da `main`, dopo la chiusura di `feat/logiclab-write`
-  (altra sessione, su origin) o con il sì del maintainer.
+- **Fase A1 fatta** (01-12-2026 sera): squash `84812b05`, `2.28.0-dev.20` (`a5d39bae`), gateway del cloud sulla
+  dev.20. Il pulsante ⤓ «Esporta la chat (JSON)» e «modello · dal progetto» in testata. Collaudo in sospeso: 5 voci in
+  `docs/COLLAUDI_IN_SOSPESO.md`, sezione dev.20. Solo amd64: nessuna immagine arm64.
+- **Prossimo passo**: la fase A2, ramo `fix/symbol-assistant-closure` da `main`.
 
 ## ▶ Riprendere da qui — LogicLab fase 2a in `main` (2.28.0-dev.19): tutti i tipi, la discovery, array_start e value_labels (2026-12-01, `ut1-HP-EliteBook-850-G6`)
 

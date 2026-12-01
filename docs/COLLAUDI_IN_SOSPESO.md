@@ -27,6 +27,20 @@
 
 ---
 
+## Collaudo 2.28.0-dev.20 (da fare, IDE nel cloud) — la chat in JSON e «chi risponde»
+
+Fase A1 del piano `docs/plans/2026-12-01-assistente-pipe-e-foglie.md`. Non serve un pannello: basta l'IDE del cloud.
+
+1. [ ] Apri la chat dell'assistente in un progetto. In testata, accanto al modello, c'è chi lo ha scelto (per
+   CasaDomotica: «· dal progetto»). Il suggerimento al passaggio del mouse dice fornitore, chi sceglie e di chi è la
+   chiave.
+2. [ ] Fai una domanda che usa uno strumento (per esempio «quanti tag ha il progetto?»). Premi ⤓ «Esporta la chat
+   (JSON)»: il browser scarica `sws-chat-project-<data>-<ora>.json` e compare la barra verde.
+3. [ ] Apri il file: ci sono la versione 2.28.0-dev.20, il modello, i token, il prompt di sistema, la tua domanda, la
+   chiamata allo strumento con argomenti e risultato. Non ci sono immagini in base64 e non ci sono chiavi.
+4. [ ] Nell'editor dei simboli: la chat del simbolo ha lo stesso pulsante, e il file si chiama `sws-chat-symbol-…`.
+5. [ ] Durante un turno (il modello sta rispondendo) il pulsante è spento.
+
 ## Collaudo 2.28.0-dev.17 (TC620 di casa, 30-11-2026) — gli allarmi in corso dopo il riavvio
 
 Gateway di sws.soligo.net sulla dev.17 (`4dc7e2c8`). Sul TC620: «Fix a version…» → 2.28.0-dev.17 dall'IDE del cloud

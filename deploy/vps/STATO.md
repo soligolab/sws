@@ -173,7 +173,14 @@ resta 404: così un bundle che manca non torna come HTML con stato 200.
 (`10.89.0.x`): il limite di 20 richieste/s vale per tutti insieme finché non c'è l'indirizzo vero (seme «indirizzo vero
 dietro Traefik»). Si aggiorna con `scripts/manuale/pubblica.sh`.
 
-**Versione in esecuzione: `7396ddf0-amd64` (2.28.0-dev.19)** dal 01-12-2026 pomeriggio, su richiesta del maintainer
+**Versione in esecuzione: `a5d39bae-amd64` (2.28.0-dev.20)** dal 01-12-2026 sera, su richiesta del maintainer
+(«Squash, dev.20 e push»): la chat dell'assistente in JSON e «chi risponde» (fase A1 del piano unico). Build amd64
+(16 min 21 s). Da `ufficio`, sequenza solita, copia `~/sws-vps/sws-gateway.container.prima-2.28dev20`. Il container di
+PLX800_Orizzontale è ripartito sulla dev.20 col gateway; quello di CasaDomotica si rifà alla prossima apertura.
+Verificato: gateway `healthy`, `SWS_VERSION` = 2.28.0-dev.20, radice 200, `/health` «ok». Ripiego la dev.19
+(`7396ddf0-amd64`). L'immagine arm64 della dev.20 non è costruita: nessun pannello la deve provare.
+
+Prima: **Versione in esecuzione: `7396ddf0-amd64` (2.28.0-dev.19)** dal 01-12-2026 pomeriggio, su richiesta del maintainer
 («procedi con la dev.19»): LogicLab fase 2a (tutti i tipi, la discovery, `array_start` e `value_labels`). Build amd64 e
 arm64, una gamba alla volta (10 min 58 s + 4 min 59 s). Da `ut1-HP-EliteBook-850-G6`, sequenza solita, copia
 `~/sws-vps/sws-gateway.container.prima-2.28dev19`. I container di CasaDomotica e PLX800_Orizzontale sono ripartiti
