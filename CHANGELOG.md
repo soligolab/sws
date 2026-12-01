@@ -21,7 +21,7 @@ Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 - **Rinomina** (`AlarmDb::project_moved` in `rename_project`): la memoria degli allarmi segue la cartella che il
   deploy rinomina fra chiusura e riapertura.
 - **Notifiche**: il compito delle notifiche parte con gli allarmi già attivi, così il rientro di un allarme ripreso si
-  notifica.
+  notifica. Test `the_return_of_a_resumed_alarm_is_notified` (`58e34620`): fallisce senza la correzione.
 - Misurato sul TC620 di CasaDomotica: `sandokan_power_on` (Critical, pompa ferma da settimane) mandava un Telegram a
   ogni avvio del runtime, 16 avvii dal 23 al 30-11, e uno al deploy del 30-11 che ha rinominato
   `CasaDomotica (TC620_Verticale)` in `CasaDomotica`.
