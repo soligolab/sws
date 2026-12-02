@@ -1590,6 +1590,7 @@ pub fn schema_simbolo() -> Esito {
             "signal": "geo {color: #rrggbb as drawn, entries: [{value | value_min/value_max, color?, blink?, hidden?, image?}] (at most 8)}: the shapes WITHOUT mat take the colour of the first entry the input matches (like the states of a symbol), blink or hide; `image` (a file of the project's images) replaces the photos of the part while the entry matches; no entry = as drawn",
         },
         "legame_delle_parti": "in pagina symbol_parts[id] = {tag?, value?, min?, max?}: the tag wins; without a tag, the fixed value; min/max scale a number to the fraction (needle and level 0..100 by default, slide 0..1)",
+        "parte_che_segue": "every moving part above may carry geo.input: \"<id>\", the id of another ingresso or part of the symbol: it then moves with that input's binding (two lamps that light with «accesa»), and the page binds only that input. Not itself, and not a part that follows another one",
         "materiali": MATERIALI.iter().map(|(n, c)| json!({ "nome": n, "colore": c })).collect::<Vec<_>>(),
         "veli": VELI.iter().map(|v| v.nome).collect::<Vec<_>>(),
         "veli_come": "un velo dà volume a una forma piena. -v per superfici allungate in orizzontale (tubi orizzontali), -h per quelle verticali, -r per forme tonde, -d diagonale. paint-* sulle vernici, metal-* sui metalli, dark-* sulle parti scure, rubber-r sulla gomma, dial-r sui quadranti, glass-r (con luce) sul vetro. Senza velo la forma è piatta",

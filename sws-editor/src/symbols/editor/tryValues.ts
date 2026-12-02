@@ -30,6 +30,13 @@ export function signalEntries(d: DescrizioneSimbolo, op: number): SignalEntry[] 
   return Array.isArray(g?.entries) ? (g.entries as SignalEntry[]) : [];
 }
 
+/** The input the part declared at `op` follows (`geo.input`, phase A2b), or
+ *  `undefined` when it follows its own id. */
+export function partInput(d: DescrizioneSimbolo, op: number): string | undefined {
+  const g = (d.ops[op] as Op | undefined)?.geo as Record<string, unknown> | undefined;
+  return typeof g?.input === "string" && g.input ? g.input : undefined;
+}
+
 /** A value that matches `e` (the rule of `signalEntry`: `min <= v < max`).
  *  A range gives its middle; only a minimum, the first whole number from it
  *  (0.5 → 1, as a bool tag gives); only a maximum, the last whole number
@@ -45,8 +52,22 @@ export function signalTestValue(e: SignalEntry): boolean | number | string | und
 /** The values of the live parts for `s`, as a page would draw them. */
 export function tryPartValues(d: DescrizioneSimbolo, voce: SimboloLib | undefined, s: TryState): Record<string, ValoreParte> {
   const ins = inputs(d).filter((i) => i.kind !== "state");
+  const bindings = tryBindings(d, ins, s);
   const out: Record<string, ValoreParte> = {};
   for (const p of ins) {
+    // A part that follows another input (phase A2b) takes that input's value,
+    // as a page gives it; its own control is not shown.
+    const follows = partInput(d, p.op);
+    if (follows) {
+      const v = bindings[follows]?.value;
+      if (p.kind === "needle") out[p.id] = { frazione: typeof v === "number" ? v : 0.5 };
+      else if (p.kind === "lever") out[p.id] = { aperta: v === undefined ? null : !!v };
+      else if (p.kind === "lamp") out[p.id] = { accesa: !!v };
+      else if (p.kind === "slide") out[p.id] = { frazione: typeof v === "number" ? v : 0 };
+      else if (p.kind === "vibrate" || p.kind === "pulse") out[p.id] = { active: !!v };
+      else if (p.kind === "signal") out[p.id] = { entry: v === undefined ? null : signalEntry(signalEntries(d, p.op), v) };
+      continue;
+    }
     const v = s.parts[p.id];
     if (p.kind === "needle") out[p.id] = { frazione: typeof v === "number" ? v : 0.5 };
     else if (p.kind === "lever") out[p.id] = { aperta: v === undefined ? null : !!v };
@@ -59,7 +80,7 @@ export function tryPartValues(d: DescrizioneSimbolo, voce: SimboloLib | undefine
   // the values: plan 2026-11-29-valore-nei-simboli), as on a page.
   if (voce) {
     const fx = voce.parts.filter((p) => p.kind === "glow" || p.kind === "bubbles" || p.kind === "smoke" || p.kind === "flame" || p.kind === "value");
-    Object.assign(out, valoriParti(fx, tryBindings(d, ins, s), () => undefined));
+    Object.assign(out, valoriParti(fx, bindings, () => undefined));
   }
   return out;
 }

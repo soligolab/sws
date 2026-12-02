@@ -19,6 +19,11 @@ pub enum ParteLib {
     /// the content grows from, `up` (from the bottom, as always) by default.
     Level {
         id: String,
+        /// The symbol input it follows, when it is not its own id (plan
+        /// `2026-12-01-assistente-pipe-e-foglie`, phase A2b): two lamps that
+        /// light with `accesa`. None = its own id, as always.
+        #[serde(default)]
+        input: Option<String>,
         x: f64,
         y: f64,
         w: f64,
@@ -30,6 +35,11 @@ pub enum ParteLib {
     /// `ccw`: counter-clockwise (19-11-2026).
     Rotor {
         id: String,
+        /// The symbol input it follows, when it is not its own id (plan
+        /// `2026-12-01-assistente-pipe-e-foglie`, phase A2b): two lamps that
+        /// light with `accesa`. None = its own id, as always.
+        #[serde(default)]
+        input: Option<String>,
         cx: f64,
         cy: f64,
         symmetry: f64,
@@ -39,6 +49,11 @@ pub enum ParteLib {
     /// Disegnata a metà scala; ruota da `a0` (minimo) a `a1` (massimo), in gradi orari.
     Needle {
         id: String,
+        /// The symbol input it follows, when it is not its own id (plan
+        /// `2026-12-01-assistente-pipe-e-foglie`, phase A2b): two lamps that
+        /// light with `accesa`. None = its own id, as always.
+        #[serde(default)]
+        input: Option<String>,
         cx: f64,
         cy: f64,
         a0: f64,
@@ -53,6 +68,11 @@ pub enum ParteLib {
     /// senza il default l'intero manifesto diventerebbe illeggibile.
     Lever {
         id: String,
+        /// The symbol input it follows, when it is not its own id (plan
+        /// `2026-12-01-assistente-pipe-e-foglie`, phase A2b): two lamps that
+        /// light with `accesa`. None = its own id, as always.
+        #[serde(default)]
+        input: Option<String>,
         cx: f64,
         cy: f64,
         open: f64,
@@ -61,11 +81,23 @@ pub enum ParteLib {
         angoli: Vec<f64>,
     },
     /// Accesa = visibile.
-    Lamp { id: String },
+    Lamp {
+        id: String,
+        /// The symbol input it follows, when it is not its own id (plan
+        /// `2026-12-01-assistente-pipe-e-foglie`, phase A2b): two lamps that
+        /// light with `accesa`. None = its own id, as always.
+        #[serde(default)]
+        input: Option<String>,
+    },
     /// Moves by `(dx, dy)` times the fraction of its input (19-11-2026): a
     /// true/false input goes from one end to the other.
     Slide {
         id: String,
+        /// The symbol input it follows, when it is not its own id (plan
+        /// `2026-12-01-assistente-pipe-e-foglie`, phase A2b): two lamps that
+        /// light with `accesa`. None = its own id, as always.
+        #[serde(default)]
+        input: Option<String>,
         dx: f64,
         dy: f64,
         #[serde(default = "transition_ms_default")]
@@ -75,6 +107,11 @@ pub enum ParteLib {
     /// 0, +amplitude, 0, −amplitude.
     Vibrate {
         id: String,
+        /// The symbol input it follows, when it is not its own id (plan
+        /// `2026-12-01-assistente-pipe-e-foglie`, phase A2b): two lamps that
+        /// light with `accesa`. None = its own id, as always.
+        #[serde(default)]
+        input: Option<String>,
         #[serde(default = "amplitude_default")]
         amplitude: f64,
         #[serde(default)]
@@ -86,6 +123,11 @@ pub enum ParteLib {
     /// true.
     Pulse {
         id: String,
+        /// The symbol input it follows, when it is not its own id (plan
+        /// `2026-12-01-assistente-pipe-e-foglie`, phase A2b): two lamps that
+        /// light with `accesa`. None = its own id, as always.
+        #[serde(default)]
+        input: Option<String>,
         #[serde(default = "depth_default")]
         depth: f64,
         #[serde(default = "pulse_period_default")]
@@ -96,6 +138,11 @@ pub enum ParteLib {
     /// drawn.
     Signal {
         id: String,
+        /// The symbol input it follows, when it is not its own id (plan
+        /// `2026-12-01-assistente-pipe-e-foglie`, phase A2b): two lamps that
+        /// light with `accesa`. None = its own id, as always.
+        #[serde(default)]
+        input: Option<String>,
         #[serde(default)]
         color: Option<String>,
         #[serde(default)]
@@ -343,6 +390,25 @@ pub struct FxLevel {
 }
 
 impl ParteLib {
+    /// The input whose binding drives this part: an effect's `input`, a
+    /// moving part's `input`, or its own id. Twin of `p.input ?? p.id` in
+    /// `valoriParti` (`sws-editor/src/symbols/lib/libreria.ts`).
+    pub fn binding_key(&self) -> &str {
+        let own = match self {
+            ParteLib::Level { input, .. }
+            | ParteLib::Rotor { input, .. }
+            | ParteLib::Needle { input, .. }
+            | ParteLib::Lever { input, .. }
+            | ParteLib::Lamp { input, .. }
+            | ParteLib::Slide { input, .. }
+            | ParteLib::Vibrate { input, .. }
+            | ParteLib::Pulse { input, .. }
+            | ParteLib::Signal { input, .. } => input.as_deref(),
+            _ => self.fx_input().and_then(|(i, _)| i),
+        };
+        own.filter(|i| !i.is_empty()).unwrap_or(self.id())
+    }
+
     /// An effect's input, with its condition: `None` for the other kinds.
     pub fn fx_input(&self) -> Option<(Option<&str>, Option<&FxWhen>)> {
         match self {
@@ -393,7 +459,7 @@ impl ParteLib {
             | ParteLib::Rotor { id, .. }
             | ParteLib::Needle { id, .. }
             | ParteLib::Lever { id, .. }
-            | ParteLib::Lamp { id }
+            | ParteLib::Lamp { id, .. }
             | ParteLib::Slide { id, .. }
             | ParteLib::Vibrate { id, .. }
             | ParteLib::Pulse { id, .. }
@@ -548,7 +614,8 @@ mod tests {
                 y: 0.0,
                 w: 10.0,
                 h: 10.0,
-                dir: FillDir::Up
+                dir: FillDir::Up,
+                input: None,
             }
         );
         assert!(matches!(
@@ -564,7 +631,8 @@ mod tests {
                 id: "s".into(),
                 dx: 0.0,
                 dy: -20.0,
-                transition_ms: 300.0
+                transition_ms: 300.0,
+                input: None,
             }
         );
         assert_eq!(
@@ -573,7 +641,8 @@ mod tests {
                 id: "v".into(),
                 amplitude: 1.0,
                 axis: Axis::X,
-                period_ms: 200.0
+                period_ms: 200.0,
+                input: None,
             }
         );
         assert_eq!(
@@ -581,7 +650,8 @@ mod tests {
             ParteLib::Pulse {
                 id: "u".into(),
                 depth: 0.6,
-                period_ms: 1000.0
+                period_ms: 1000.0,
+                input: None,
             }
         );
         let ParteLib::Signal { color, entries, .. } = p(

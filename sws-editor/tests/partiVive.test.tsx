@@ -93,6 +93,14 @@ describe("the animated pieces in Collegamenti", () => {
     expect(screen.getAllByText(i18n.t("props.parteSegueSimbolo"))).toHaveLength(2);
   });
 
+  it("a piece that follows another input has no row; that input's row names it (phase A2b)", () => {
+    withPieces([{ id: "lamp-screen", kind: "lamp", input: "beacon" }, { id: "lamp-led", kind: "lamp", input: "beacon" }]);
+    render(<Collegamenti obj={obj()} onChange={() => {}} stileCampo={{}} />);
+    expect(rows()).toEqual(["gate", "motor", "glow", "beacon"]);
+    expect(screen.getByTestId("parte-beacon-segue").textContent)
+      .toBe(i18n.t("props.parteMuove", { parts: "lamp-screen, lamp-led" }));
+  });
+
   it("Tag or fixed value: switching writes the value and drops the tag", () => {
     withPieces();
     let last: Partial<SynopticObject> = {};

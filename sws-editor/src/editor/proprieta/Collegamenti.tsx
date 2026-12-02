@@ -36,7 +36,22 @@ export const VaiACampo = createContext<((campo: string) => void) | null>(null);
 export function partiLegabili(sim: SimboloLib | undefined) {
   const parts = sim?.parts ?? [];
   const many = (k: string) => parts.filter((p) => p.kind === k).length > 1;
-  return parts.filter((p) => (p.kind === "rotor" || p.kind === "level") ? many(p.kind) : true);
+  // A part that follows another input has no row of its own (phase A2b, the
+  // maintainer, 02-12-2026): one binding per input, «una sezione per dato».
+  return parts.filter((p) => !followsAnother(p))
+    .filter((p) => (p.kind === "rotor" || p.kind === "level") ? many(p.kind) : true);
+}
+
+/** Whether `p` is driven by the binding of another input (an effect, or a
+ *  moving part with `input`). */
+function followsAnother(p: SimboloLib["parts"][number]): boolean {
+  return "input" in p && !!p.input && p.input !== p.id;
+}
+
+/** The moving parts that follow the input `id`: the row of `id` names them. */
+export function followersOf(sim: SimboloLib | undefined, id: string): string[] {
+  return (sim?.parts ?? []).filter((p) => followsAnother(p) && "input" in p && p.input === id
+    && !["glow", "bubbles", "smoke", "flame"].includes(p.kind)).map((p) => p.id);
 }
 
 type Parte = SimboloLib["parts"][number];
@@ -180,6 +195,11 @@ function PartiDelSimbolo({ obj, onChange, stileCampo }: {
                     const v = e.target.value;
                     metti(p.id, { value: v.trim() !== "" && Number.isFinite(Number(v)) ? Number(v) : v });
                   }} />
+              )}
+              {followersOf(sim, p.id).length > 0 && (
+                <div data-testid={`parte-${p.id}-segue`} style={{ ...piccola, marginTop: 2 }}>
+                  {t("props.parteMuove", { parts: followersOf(sim, p.id).join(", ") })}
+                </div>
               )}
               {(p.kind === "rotor" || p.kind === "level") && !l.tag && l.value === undefined && (
                 <div style={{ ...piccola, marginTop: 2 }}>{t("props.parteSegueSimbolo")}</div>

@@ -38,7 +38,7 @@ import {
 } from "./model";
 import { predefinito } from "@/coloriPredefiniti";
 import type { ValoreParte } from "@/symbols/lib/libreria";
-import { signalEntries, tryPartValues } from "./tryValues";
+import { partInput, signalEntries, tryPartValues } from "./tryValues";
 import { AnimateBlock, AnimationProps } from "./AnimationProps";
 import { FxProps, askId, confirmEffectsGo, groupAsking, idMessage } from "./FxProps";
 import { apriInFinestra, inFinestraSimboli, ricordaStaccato, riportaNellIde, staccatoPreferito } from "./ponteSimboli";
@@ -1949,7 +1949,13 @@ function TryProps({ d, parts, hasState, preview, setPreview }: {
           </select>
         </Field>
       )}
-      {parts.map((p) => (
+      {parts.map((p) => partInput(d, p.op) ? (
+        <Field key={p.id} label={`${t(`symbolEditor.input.${p.kind}`)} · ${p.id}`}>
+          <span style={{ color: C.subtle }} data-testid={`symbol-try-${p.id}-follows`}>
+            {t("symbolEditor.try.follows", { input: partInput(d, p.op) })}
+          </span>
+        </Field>
+      ) : (
         <Field key={p.id} label={`${t(`symbolEditor.input.${p.kind}`)} · ${p.id}`}>
           {p.kind === "level" && (
             <input type="range" min={0} max={1} step={0.01} value={preview.level}

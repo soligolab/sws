@@ -865,7 +865,11 @@ come…» ne fa un simbolo nuovo.
   - *vibrazione e pulsazione*: vibra a scatti, o respira (la trasparenza scende e torna), mentre l'ingresso è vero.
 
   Sulle forme di un pezzo la stessa scheda mostra il tipo, i parametri e «Togli animazione». I parametri si cambiano
-  anche in «Struttura ▸ Ingressi». Salvando, un pezzo rinominato o tolto che gli oggetti in pagina collegano chiede
+  anche in «Struttura ▸ Ingressi». **«Segue l'ingresso»** fa muovere il pezzo con un altro ingresso del simbolo: due spie che si
+  accendono con `accesa`, una lancetta che segue lo stesso valore delle cifre. In pagina si collega solo quell'ingresso.
+  Un pezzo non segue sé stesso, né un pezzo che segue a sua volta un altro ingresso. Rinominando l'ingresso il pezzo lo
+  segue; togliendolo, il pezzo torna al suo nome. Un pannello con una versione di SWS precedente alla 2.28 non conosce
+  il campo: lì il pezzo resta come disegnato. Salvando, un pezzo rinominato o tolto che gli oggetti in pagina collegano chiede
   conferma; gli oggetti della pagina seguono la rinomina.
 - **Valore** («Struttura ▸ Ingressi ▸ Aggiungi ▸ Valore»): il simbolo scrive il valore del tag legato all'ingresso,
   in un riquadro sopra tutto il disegno. Il numero ha il font scelto (Sans se vuoto; per esempio «SWS Segmenti 7»),
@@ -874,7 +878,8 @@ come…» ne fa un simbolo nuovo.
   soddisfa un confronto (per una TV: il consumo solo con `accesa = 1`). Senza valore si legge «--». Nell'editor il
   riquadro si vede sempre; nella scheda «Prova» si sceglie il numero.
 - **In pagina** ogni pezzo si collega in «Collegamenti ▸ Parti» a un **tag** o a un **valore fisso** (sì/no, numero,
-  testo). Una girante o un livello compaiono lì solo se il simbolo ne ha più di uno: con uno solo valgono «Rotazione» e
+  testo). Un pezzo che segue un altro ingresso non ha una riga sua: la riga di quell'ingresso dice «Muove
+  anche: …». Una girante o un livello compaiono lì solo se il simbolo ne ha più di uno: con uno solo valgono «Rotazione» e
   «Livello» del simbolo. Gli effetti a tempo (rotazione, vibrazione, pulsazione, lampeggio) nell'editor si vedono con
   «Anteprima effetti»; movimento, livello e colore si vedono sempre. Sul pannello ogni pagina ha un budget di memoria
   per le animazioni: oltre, una girante gira a scatti più larghi o resta ferma, e un colore del segnale resta quello

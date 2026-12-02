@@ -7,15 +7,20 @@
 export type FamigliaLib = "controls" | "process" | "electrical" | "machines" | "building" | "project";
 
 /** Una parte viva: la geometria è in unità del viewBox del simbolo. */
+/** The symbol input a moving part follows when it is not its own id (plan
+ *  docs/plans/2026-12-01-assistente-pipe-e-foglie.md, phase A2b): two lamps
+ *  that light with `accesa`. Twin of `input` in `ParteLib` (`simboli_lib.rs`). */
+export interface PartInput { input?: string }
+
 export type ParteLib =
   /** Finestra del contenuto: il disegno è pieno, il motore ne mostra la parte bassa.
    *  `dir` (19-11-2026): the side the content grows from, `up` by default. */
-  | { id: string; kind: "level"; x: number; y: number; w: number; h: number; dir?: FillDir }
+  | ({ id: string; kind: "level"; x: number; y: number; w: number; h: number; dir?: FillDir } & PartInput)
   /** Gira attorno a (cx, cy); `symmetry` = gradi dopo cui il disegno si ripete.
    *  `ccw`: counter-clockwise (19-11-2026). */
-  | { id: string; kind: "rotor"; cx: number; cy: number; symmetry: number; ccw?: boolean }
+  | ({ id: string; kind: "rotor"; cx: number; cy: number; symmetry: number; ccw?: boolean } & PartInput)
   /** Disegnata a metà scala; ruota da a0 (minimo) a a1 (massimo), in gradi orari. */
-  | { id: string; kind: "needle"; cx: number; cy: number; a0: number; a1: number }
+  | ({ id: string; kind: "needle"; cx: number; cy: number; a0: number; a1: number } & PartInput)
   /** Disegnata nella posizione `open`; `closed` è la rotazione della posizione chiusa.
    *
    *  `angoli` (21-10-2026) estende la leva a **N posizioni**: l'elenco degli
@@ -26,19 +31,19 @@ export type ParteLib =
    *  vecchio del runtime scarica questo stesso manifesto, e un campo mancante
    *  glielo renderebbe illeggibile per intero — non «una leva in meno», ma
    *  tutti i simboli `lib:` spariti, bocche delle tubazioni comprese. */
-  | { id: string; kind: "lever"; cx: number; cy: number; open: number; closed: number; angoli?: number[] }
+  | ({ id: string; kind: "lever"; cx: number; cy: number; open: number; closed: number; angoli?: number[] } & PartInput)
   /** Accesa = visibile; spenta, sotto c'è la lente spenta disegnata nello strato statico. */
-  | { id: string; kind: "lamp" }
+  | ({ id: string; kind: "lamp" } & PartInput)
   // The animated pieces (plan docs/archive/2026-11-19-animazioni-dei-simboli.md);
   // twins of `ParteLib` in `sws-core/src/simboli_lib.rs`, with the same defaults.
   /** Moves by (dx, dy) times the fraction of its input. */
-  | { id: string; kind: "slide"; dx: number; dy: number; transition_ms?: number }
+  | ({ id: string; kind: "slide"; dx: number; dy: number; transition_ms?: number } & PartInput)
   /** Shakes along `axis` while its input is true: 0, +a, 0, −a. */
-  | { id: string; kind: "vibrate"; amplitude?: number; axis?: "x" | "y"; period_ms?: number }
+  | ({ id: string; kind: "vibrate"; amplitude?: number; axis?: "x" | "y"; period_ms?: number } & PartInput)
   /** Breathes (opacity down by `depth` and back) while its input is true. */
-  | { id: string; kind: "pulse"; depth?: number; period_ms?: number }
+  | ({ id: string; kind: "pulse"; depth?: number; period_ms?: number } & PartInput)
   /** The colour, blink and visibility of the first entry its input matches. */
-  | { id: string; kind: "signal"; color?: string; entries?: SignalEntry[] }
+  | ({ id: string; kind: "signal"; color?: string; entries?: SignalEntry[] } & PartInput)
   /** A glow (plan 2026-11-21-simboli-fase-8-effetti): while its input is true,
    *  a blurred halo of the part's shapes, in `color` or in theirs. */
   | ({ id: string; kind: "glow"; color?: string; radius?: number } & FxInput)

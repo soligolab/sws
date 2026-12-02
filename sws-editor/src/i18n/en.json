@@ -1351,6 +1351,7 @@
     "parteValore": "Fixed value",
     "parteSi": "Yes",
     "parteSegueSimbolo": "With neither tag nor value it follows the symbol (Rotation, Level).",
+    "parteMuove": "Also moves: {{parts}}",
     "parte": {
       "rotor": "Rotor {{id}} turns (tag)",
       "level": "Level {{id}} (tag)",
@@ -5845,7 +5846,7 @@
     "tryNote": "The symbol as a page shows it, with the values below. Nothing is saved.",
     "tryNone": "This symbol has no inputs to try.",
     "try": {
-      "drawn": "As drawn",
+      "drawn": "As drawn", "follows": "follows {{input}}",
       "off": "Off",
       "on": "On",
       "alarm": "Alarm",
@@ -5886,7 +5887,7 @@
         "flame": "A flame flickering while the input is true"
       },
       "note": "The chosen shapes become an animated piece: a layer with its input, bound in the page to a tag or a value.",
-      "ccw": "Counter-clockwise",
+      "ccw": "Counter-clockwise", "follows": "Follows the input", "followsOwn": "its own: {{id}}", "followsTitle": "The part moves with the value of another input of the symbol: on the page only that one is bound.",
       "dir": "Grows from",
       "dirs": {
         "up": "the bottom",

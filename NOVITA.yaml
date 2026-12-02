@@ -48,6 +48,9 @@ versioni:
       - it: "Un valore Bad ora si vede su tutti gli oggetti con un tag e sui faceplate: grigio e un «?». Dove non serve, togli la casella «Valore Bad: grigio e «?»»."
         en: "A Bad value now shows on every object with a tag and on faceplates: grey and a «?». Where you do not want it, clear the «Bad value: grey and «?»» box."
     voci:
+      # Una parte segue un altro ingresso (piano docs/plans/2026-12-01-assistente-pipe-e-foglie.md, fase A2b).
+      - it: "Editor dei simboli: un pezzo può seguire un altro ingresso del simbolo (due spie con «accesa»); in pagina si collega una volta sola."
+        en: "Symbol editor: a piece can follow another input of the symbol (two lamps with «on»); on the page you bind it only once."
       # L'assistente dei simboli (piano docs/plans/2026-12-01-assistente-pipe-e-foglie.md, fase A2).
       - it: "Editor dei simboli: prima di «Applica» la proposta dell'assistente mostra il simbolo spento, acceso e a metà."
         en: "Symbol editor: before «Apply» the assistant's proposal shows the symbol off, on and at half."

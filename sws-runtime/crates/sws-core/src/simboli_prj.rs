@@ -1741,6 +1741,52 @@ fn extra_ammesso(k: &str, v: &Valore) -> Result<(), String> {
 
 /// The limits of the animated pieces: what the two engines draw the same
 /// way, and what a panel can afford.
+/// The kinds of part that can follow another input (`geo.input`).
+const PARTS_WITH_INPUT: [&str; 9] = [
+    "level", "rotor", "needle", "lever", "lamp", "slide", "vibrate", "pulse", "signal",
+];
+
+/// What is wrong with the `geo.input` of the parts: an input the symbol does
+/// not have, the part itself, an input that follows another one (one step
+/// only, so a page binds it once), or a kind that has no input.
+fn part_input_problems(ops: &[Op], ids: &[&str]) -> Vec<String> {
+    let follows = |id: &str| {
+        ops.iter().any(|o| {
+            matches!(o, Op::Parte { id: pid, geo, .. } if pid == id && geo.get("input").is_some_and(|v| !v.is_null()))
+        })
+    };
+    let mut out = Vec::new();
+    for (i, op) in ops.iter().enumerate() {
+        let Op::Parte { id, kind, geo } = op else {
+            continue;
+        };
+        let Some(v) = geo.get("input").filter(|v| !v.is_null()) else {
+            continue;
+        };
+        let dove = format!("operazione {}: parte «{id}»", i + 1);
+        let Some(input) = v.as_str() else {
+            out.push(format!("{dove}: input deve essere il nome di un ingresso"));
+            continue;
+        };
+        if !PARTS_WITH_INPUT.contains(&kind.as_str()) {
+            out.push(format!(
+                "{dove}: una parte {kind} non segue un altro ingresso"
+            ));
+        } else if input == id {
+            out.push(format!("{dove}: segue sé stessa: togli input"));
+        } else if !ids.contains(&input) {
+            out.push(format!(
+                "{dove}: segue l'ingresso «{input}», che il simbolo non ha"
+            ));
+        } else if follows(input) {
+            out.push(format!(
+                "{dove}: segue «{input}», che segue a sua volta un altro ingresso"
+            ));
+        }
+    }
+    out
+}
+
 fn piece_rules(p: &crate::simboli_lib::ParteLib, w: f64, h: f64) -> Result<(), String> {
     use crate::simboli_lib::ParteLib as P;
     use crate::symbol_behaviour::{MIN_PERIOD_MS, MIN_VIBRATE_MS};
@@ -2258,6 +2304,10 @@ pub fn regole(d: &Descrizione, c: &Compilato) -> Vec<String> {
             }
         }
     }
+
+    // ── the inputs of the moving parts (plan 2026-12-01-assistente-pipe-e-foglie,
+    // phase A2b): a part can follow another input of the symbol ──
+    male.extend(part_input_problems(&d.ops, &ids_parti));
 
     // ── the effects of the groups (22-11-2026) ──
     for (i, op) in d.ops.iter().enumerate() {
@@ -2886,6 +2936,58 @@ mod tests {
                 json!({ "x": 0, "y": 0, "w": 50, "h": 10, "show_when": { "input": "on", "op": "is", "value": 1 } }),
                 "op",
             ),
+        ] {
+            let e = compila_e_controlla(&d(geo.clone()))
+                .map(|_| ())
+                .unwrap_err()
+                .join(" ");
+            assert!(e.contains(word), "{geo}: {e}");
+        }
+    }
+
+    /// Phase A2b (the «Televisore» of 30-11-2026): two lamps that light with
+    /// `accesa`, the photo signal, instead of inputs of their own.
+    #[test]
+    fn a_part_follows_another_input() {
+        use crate::simboli_lib::ParteLib as P;
+        let d = |lamp_geo: Value| -> Descrizione {
+            serde_json::from_value(json!({
+                "slug": "tv-set", "w": 160, "h": 100, "tipo": "project", "body": "body-pump", "it": "TV", "en": "TV",
+                "ops": [{ "op": "corpo" }, { "op": "forma", "tag": "rect", "geo": { "x": 2, "y": 2, "width": 150, "height": 90 } },
+                        { "op": "ingresso", "id": "on" },
+                        { "op": "parte", "id": "lamp-screen", "kind": "lamp", "geo": lamp_geo },
+                        { "op": "forma", "tag": "rect", "geo": { "x": 10, "y": 10, "width": 20, "height": 20 } },
+                        { "op": "parte", "id": "lamp-led", "kind": "lamp", "geo": { "input": "lamp-screen" } },
+                        { "op": "forma", "tag": "rect", "geo": { "x": 40, "y": 10, "width": 4, "height": 4 } }]
+            }))
+            .unwrap()
+        };
+        // The led follows a part that follows `on`: a chain, refused.
+        let e = compila_e_controlla(&d(json!({ "input": "on" })))
+            .map(|_| ())
+            .unwrap_err()
+            .join(" ");
+        assert!(
+            e.contains("lamp-led") && e.contains("segue a sua volta"),
+            "{e}"
+        );
+        // The screen on its own input: the led follows it, and both read `on`'s binding.
+        let c = compila_e_controlla(&d(json!({}))).unwrap_or_else(|e| panic!("{e:?}"));
+        let s = c.simbolo().unwrap();
+        let led = s.parts.iter().find(|p| p.id() == "lamp-led").unwrap();
+        assert!(matches!(led, P::Lamp { input: Some(i), .. } if i == "lamp-screen"));
+        assert_eq!(led.binding_key(), "lamp-screen");
+        let legami = json!({ "lamp-screen": { "value": true } });
+        let v = crate::symbol_behaviour::valori_parti(&s.parts, Some(&legami), |_| None);
+        assert!(
+            v.iter().any(|(id, x)| id == "lamp-led"
+                && *x == crate::symbol_behaviour::ValoreParte::Accesa(Some(true))),
+            "{v:?}"
+        );
+        for (geo, word) in [
+            (json!({ "input": "off" }), "«off»"),
+            (json!({ "input": "lamp-screen" }), "sé stessa"),
+            (json!({ "input": 3 }), "nome di un ingresso"),
         ] {
             let e = compila_e_controlla(&d(geo.clone()))
                 .map(|_| ())

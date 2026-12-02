@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 import type { DescrizioneSimbolo } from "@/types";
 import type { ShowWhen, SignalEntry } from "@/symbols/lib/manifest";
 import { FAMIGLIE, FONT_PREDEFINITA } from "@/font/famiglie";
-import { inputIds, setPartParam, ANIMATE_FAMILIES, type InputKind, type Op } from "./model";
+import { followableInputs, inputIds, setPartParam, ANIMATE_FAMILIES, PARTS_WITH_INPUT, type InputKind, type Op } from "./model";
 import { C, Field, Num, button, input, note } from "./ui";
 import { pickPhoto } from "./photoPicker";
 
@@ -41,8 +41,21 @@ export function AnimationProps({ d, op, commit }: {
   const g = (p.geo as Record<string, unknown> | undefined) ?? {};
   const set = (k: string, v: unknown) => commit(setPartParam(d, op, k, v));
   const periodDefault = kind === "vibrate" ? 200 : kind === "bubbles" || kind === "smoke" ? 2000 : kind === "flame" ? 800 : 1000;
+  const follows = typeof g.input === "string" ? g.input : "";
+  const followable = PARTS_WITH_INPUT.includes(kind) ? followableInputs(d, op) : [];
   return (
     <>
+      {/* Phase A2b: the part moves with another input (two lamps with «accesa»),
+          and the page binds that input once. */}
+      {(followable.length > 0 || follows) && (
+        <Field label={t("symbolEditor.anim.follows")}>
+          <select style={input} value={follows} data-testid="symbol-part-input" title={t("symbolEditor.anim.followsTitle")}
+            onChange={(e) => set("input", e.target.value || undefined)}>
+            <option value="">{t("symbolEditor.anim.followsOwn", { id: String(p.id) })}</option>
+            {[...new Set([...followable, ...(follows ? [follows] : [])])].map((id) => <option key={id} value={id}>{id}</option>)}
+          </select>
+        </Field>
+      )}
       {(NUMBERS[kind] ?? []).map((k) => (
         <Field key={k} label={t(`symbolEditor.geo.${k}`, { defaultValue: k })}>
           <Num value={typeof g[k] === "number" ? (g[k] as number) : k === "period_ms" ? periodDefault : DEFAULTS[k] ?? 0}

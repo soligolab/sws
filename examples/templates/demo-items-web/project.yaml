@@ -921,3 +921,35 @@ simboli:
         op: eq
         value: 1.0
   - op: statico
+  # A part that follows another input (plan docs/plans/2026-12-01-assistente-pipe-e-foglie.md,
+  # phase A2b): the led has no input of its own, it lights with «running».
+  - op: forma
+    tag: circle
+    geo:
+    - - cx
+      - 104.0
+    - - cy
+      - 54.0
+    - - r
+      - 2.5
+    mat: lamp-green-off
+    velo: null
+    extra: []
+  - op: parte
+    id: lamp-run
+    kind: lamp
+    geo:
+      input: running
+  - op: forma
+    tag: circle
+    geo:
+    - - cx
+      - 104.0
+    - - cy
+      - 54.0
+    - - r
+      - 2.5
+    mat: lamp-green
+    velo: null
+    extra: []
+  - op: statico

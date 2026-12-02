@@ -1351,6 +1351,7 @@
     "parteValore": "Valore fisso",
     "parteSi": "Sì",
     "parteSegueSimbolo": "Senza tag né valore segue il simbolo (Rotazione, Livello).",
+    "parteMuove": "Muove anche: {{parts}}",
     "parte": {
       "rotor": "Girante {{id}} gira (tag)",
       "level": "Livello {{id}} (tag)",
@@ -5845,7 +5846,7 @@
     "tryNote": "Il simbolo come lo mostra una pagina, coi valori qui sotto. Non si salva niente.",
     "tryNone": "Questo simbolo non ha ingressi da provare.",
     "try": {
-      "drawn": "Come disegnato",
+      "drawn": "Come disegnato", "follows": "segue {{input}}",
       "off": "Spento",
       "on": "Acceso",
       "alarm": "Allarme",
@@ -5886,7 +5887,7 @@
         "flame": "Una fiamma che tremola mentre l'ingresso è vero"
       },
       "note": "Le forme scelte diventano un pezzo animato: uno strato col suo ingresso, che in pagina si collega a un tag o a un valore.",
-      "ccw": "Antioraria",
+      "ccw": "Antioraria", "follows": "Segue l'ingresso", "followsOwn": "il suo: {{id}}", "followsTitle": "La parte si muove col valore di un altro ingresso del simbolo: in pagina si collega solo quello.",
       "dir": "Cresce da",
       "dirs": {
         "up": "sotto",

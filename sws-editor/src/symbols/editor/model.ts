@@ -761,8 +761,35 @@ export function renameInput(d: DescrizioneSimbolo, opIndex: number, to: string):
   const from = String(op.id);
   if (from === to || idProblem(to, "input", inputIds(d).filter((x) => x !== from))) return d;
   return withOps(d, ops.map((o, i) => (i === opIndex ? { ...o, id: to }
-    : o.op === "effetto" && o.input === from ? { ...o, input: to } : o)));
+    : o.op === "effetto" && o.input === from ? { ...o, input: to }
+    : o.op === "parte" ? withInputRenamed(o, from, to) : o)));
 }
+
+/** A part whose `geo.input` (phase A2b) or value condition (`show_when`)
+ *  names `from`, with `to` instead. */
+function withInputRenamed(o: Op, from: string, to: string): Op {
+  const g = o.geo as Record<string, unknown> | undefined;
+  if (!g) return o;
+  const sw = g.show_when as { input?: string } | undefined;
+  if (g.input !== from && sw?.input !== from) return o;
+  return { ...o, geo: { ...g, ...(g.input === from ? { input: to } : {}),
+    ...(sw?.input === from ? { show_when: { ...sw, input: to } } : {}) } };
+}
+
+/** The inputs a moving part can follow (phase A2b): the other parts and
+ *  inputs of the symbol (a value too: a needle with the digits of the same
+ *  input), but not one that follows another (one step only, the compiler's
+ *  rule). */
+export function followableInputs(d: DescrizioneSimbolo, opIndex: number): string[] {
+  const ops = d.ops as Op[];
+  const self = ops[opIndex]?.id;
+  return ops.filter((o) => (o.op === "parte" || o.op === "ingresso") && o.id !== self
+    && !(o.geo as Record<string, unknown> | undefined)?.input).map((o) => String(o.id));
+}
+
+/** The kinds of part that can follow another input (`PARTS_WITH_INPUT` in
+ *  `simboli_prj.rs`). */
+export const PARTS_WITH_INPUT: readonly string[] = ["level", "rotor", "needle", "lever", "lamp", "slide", "vibrate", "pulse", "signal"];
 
 // ── quarter turns and mirrors ──────────────────────────────────────────────
 //
@@ -1390,7 +1417,16 @@ export function effectsFollowing(d: DescrizioneSimbolo, ids: string[]): { at: nu
  *  symbol would not compile. */
 function dropFollowers(d: DescrizioneSimbolo, ids: string[]): DescrizioneSimbolo {
   const gone = new Set(effectsFollowing(d, ids).map((e) => e.at));
-  return gone.size ? withOps(d, (d.ops as Op[]).filter((_, i) => !gone.has(i))) : d;
+  // A moving part that followed a removed input follows its own id again.
+  let changed = gone.size > 0;
+  const ops = (d.ops as Op[]).filter((_, i) => !gone.has(i)).map((o) => {
+    const g = o.geo as Record<string, unknown> | undefined;
+    if (o.op !== "parte" || typeof g?.input !== "string" || !ids.includes(g.input)) return o;
+    changed = true;
+    const { input: _gone, ...rest } = g;
+    return { ...o, geo: rest };
+  });
+  return changed ? withOps(d, ops) : d;
 }
 
 /** Where an effect for the drawings of `which` goes: their group, when they

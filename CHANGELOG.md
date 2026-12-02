@@ -13,6 +13,33 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Aggiunto — una parte del simbolo segue un altro ingresso (02-12-2026, ramo `feat/part-input`)
+
+Fase A2b del [piano unico](docs/plans/2026-12-01-assistente-pipe-e-foglie.md): il punto 3 del residuo dell'assistente.
+Nella «Televisore» del 30-11-2026 le due spie dovevano accendersi con `accesa`, l'ingresso delle foto. Un ingresso
+portava una parte sola, e il disegno aveva fatto due ingressi propri.
+
+- **Formato**: le parti mobili (`level`, `rotor`, `needle`, `lever`, `lamp`, `slide`, `vibrate`, `pulse`, `signal`)
+  portano `geo.input`, l'id di un altro ingresso o di un'altra parte. `ParteLib` ha il campo `input` e
+  `binding_key()`; `valori_parti` legge il legame di quell'ingresso, come il web `valoriParti`. LVGL lo segue da sé.
+- **Compilatore** (`part_input_problems`): l'ingresso deve esistere, non può essere la parte stessa, né una parte che
+  segue un altro ingresso; un `value` o un `input` non seguono.
+- **Pannello proprietà**: una parte che segue un altro ingresso non ha riga in «Collegamenti ▸ Parti»; la riga
+  dell'ingresso dice «Muove anche: …».
+- **Editor dei simboli**: «Segue l'ingresso» fra le proprietà del pezzo; rinominare l'ingresso aggiorna i pezzi (e le
+  condizioni dei valori, `show_when`), toglierlo li riporta al loro nome. La scheda «Prova» e gli stati della proposta
+  danno al pezzo il valore dell'ingresso che segue.
+- **Assistente**: `symbol_sheet::moving_parts`. La prima parte di un ingresso tiene lo strato col nome dell'ingresso;
+  le altre, e quelle dell'ingresso delle foto o di un valore, tengono il loro nome con `input`. `complete` mette
+  `input` dove il disegno lo dimentica. Lo schema del formato per il modello lo descrive (`parte_che_segue`).
+- **Template**: il «Display del valore» dei due gemelli `demo-items` ha la spia `lamp-run` che segue `running`.
+- **Compatibilità**: il campo è nuovo e facoltativo. Un pannello prima della 2.28 lo ignora: il pezzo resta come
+  disegnato. CasaDomotica non cambia; le spie della «Televisore» restano collegate a mano finché il maintainer non
+  rifà il simbolo.
+- Test: `a_part_follows_another_input`, `two_lamps_follow_the_input_of_the_photos`, la fixture condivisa
+  `parti-simbolo.json` (web, core, LVGL), `tests/tryValues.test.ts`, `tests/partiVive.test.tsx`,
+  `tests/symbolEditorModel.test.ts`.
+
 ### Corretto — l'assistente dei simboli: la domanda di chiusura, il valore in «Prova», gli stati (02-12-2026, ramo `fix/symbol-assistant-closure`)
 
 Fasi A2 e A3 del [piano unico](docs/plans/2026-12-01-assistente-pipe-e-foglie.md). Il collaudo della dev.14 con la

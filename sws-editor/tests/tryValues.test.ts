@@ -66,3 +66,29 @@ describe("proposalStates", () => {
     expect(s[1].s.parts.needle).toBe(0.5);
   });
 });
+
+describe("a part that follows another input (phase A2b)", () => {
+  /** The «Televisore» as it should be: the two lamps light with `accesa`. */
+  const tv2 = {
+    slug: "televisore", w: 120, h: 80,
+    ops: [
+      { op: "parte", id: "accesa", kind: "signal", geo: { entries: [{ image: "on.jpg", value_min: 0.5 }] } },
+      { op: "parte", id: "lamp-screen", kind: "lamp", geo: { input: "accesa" } },
+      { op: "parte", id: "lamp-led", kind: "lamp", geo: { input: "accesa" } },
+    ],
+  } as unknown as DescrizioneSimbolo;
+
+  it("takes the value of the input it follows", () => {
+    const on = tryPartValues(tv2, undefined, { state: "drawn", level: 0, spin: false, parts: { accesa: 0 } });
+    expect(on["lamp-screen"]).toEqual({ accesa: true });
+    expect(on["lamp-led"]).toEqual({ accesa: true });
+    const off = tryPartValues(tv2, undefined, { state: "drawn", level: 0, spin: false, parts: { accesa: -1 } });
+    expect(off["lamp-screen"]).toEqual({ accesa: false });
+  });
+
+  it("follows the states of the proposal too", () => {
+    const [off, on] = proposalStates(tv2);
+    expect(tryPartValues(tv2, undefined, off.s)["lamp-led"]).toEqual({ accesa: false });
+    expect(tryPartValues(tv2, undefined, on.s)["lamp-led"]).toEqual({ accesa: true });
+  });
+});

@@ -44,6 +44,11 @@
         0,
         40
       ]
+    },
+    {
+      "id": "lamp-follow",
+      "kind": "lamp",
+      "input": "lamp-red"
     }
   ],
   "casi": [
@@ -407,6 +412,26 @@
       "atteso": {
         "selettore": {
           "posizione": null
+        }
+      }
+    },
+    {
+      "nome": "una spia che segue un altro ingresso (fase A2b): prende il legame di quello, non il suo",
+      "legami": {
+        "lamp-red": {
+          "value": true
+        },
+        "lamp-follow": {
+          "value": false
+        }
+      },
+      "tag": {},
+      "atteso": {
+        "lamp-red": {
+          "accesa": true
+        },
+        "lamp-follow": {
+          "accesa": true
         }
       }
     }

@@ -12,7 +12,7 @@ import {
   setExtra, turnMatrix, validPathD, type Box,
   animateSelection, partDefaults, setPartKind, setPartParam, freePartId, nothingDrawn,
   addEffect, addIngresso, animateCreatesPart, copyOps, effectPlan, effectsFollowing, freeInputId, groupOps, groupPlan,
-  idProblem, inputIds, normalizeId, partOfAGroup, regroupCopies, renameInput, type IdNamespace,
+  followableInputs, idProblem, inputIds, normalizeId, partOfAGroup, regroupCopies, renameInput, type IdNamespace,
 } from "../src/symbols/editor/model";
 
 const gabbia: DescrizioneSimbolo = JSON.parse(
@@ -456,6 +456,21 @@ describe("names, inputs and effects (rc.30)", () => {
     // A name that can't be, or one already taken: nothing changes.
     expect(renameInput(d, 0, "fumo")).toBe(d);
     expect(renameInput(d, 0, "-x")).toBe(d);
+  });
+
+  it("a part that follows an input (phase A2b) follows its rename, and its own id when it goes", () => {
+    const d = sym([{ op: "ingresso", id: "acceso" }, { op: "corpo" }, rect(0, "a"),
+      { op: "parte", id: "lamp", kind: "lamp", geo: { input: "acceso" } }, rect(20, "b"),
+      { op: "parte", id: "power", kind: "value", geo: { x: 0, y: 0, w: 10, h: 5, show_when: { input: "acceso", op: "eq", value: 1 } } },
+      { op: "parte", id: "led", kind: "lamp", geo: {} }, rect(40, "c")]);
+    const a = renameInput(d, 0, "on");
+    expect(((a.ops as Op[])[3].geo as Record<string, unknown>).input).toBe("on");
+    expect(((a.ops as Op[])[5].geo as { show_when: { input: string } }).show_when.input).toBe("on");
+    // What it can follow: not itself, not one that follows another.
+    expect(followableInputs(d, 6)).toEqual(["acceso", "power"]);
+    expect(followableInputs(d, 3)).toEqual(["acceso", "power", "led"]);
+    const b = removeInput(d, 0);
+    expect((b.ops as Op[]).find((o) => o.id === "lamp")!.geo).toEqual({});
   });
 
   it("a removed input takes its effects with it, in one step; the body still becomes still", () => {

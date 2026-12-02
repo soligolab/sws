@@ -358,6 +358,36 @@ fn colour_ok(c: &str) -> bool {
 
 /// What the drawing model is asked from a sheet: the names it must use and
 /// what is left to the code. In English, like the rest of its request.
+/// Where each moving part of the sheet goes (phase A2b of the plan
+/// `2026-12-01-assistente-pipe-e-foglie`): `(part, layer id, input)`. The
+/// first part of an input takes the input's id as its layer, as before, so a
+/// page binds the part by that name. The other parts of the same input, and
+/// every part of an input that a photo variation or a value already carries,
+/// keep their own id and follow the input (`geo.input`). On 30-11-2026 the
+/// «Televisore» needed two lamps on `accesa`, the input of its photos: one
+/// input carried one part only, and the drawing made inputs of their own.
+pub fn moving_parts(s: &Sheet) -> Vec<(&Part, String, Option<String>)> {
+    let mut taken: Vec<&str> = s
+        .photo
+        .iter()
+        .filter_map(|p| p.varies_with.as_ref().map(|v| v.input.as_str()))
+        .chain(s.values.iter().map(|v| v.input.as_str()))
+        .collect();
+    let mut out = Vec::new();
+    for p in &s.parts {
+        let (Some(_), Some(i)) = (&p.motion, &p.input) else {
+            continue;
+        };
+        if taken.contains(&i.as_str()) {
+            out.push((p, p.id.clone(), Some(i.clone())));
+        } else {
+            taken.push(i);
+            out.push((p, i.clone(), None));
+        }
+    }
+    out
+}
+
 pub fn drawing_request(s: &Sheet) -> String {
     let mut t = format!(
         "Draw this symbol from its sheet.\nname: {}\nw: {}\nh: {}\n",
@@ -377,10 +407,17 @@ pub fn drawing_request(s: &Sheet) -> String {
     }
     if !s.parts.is_empty() {
         t.push_str("\nParts, with the names to use:\n");
+        let moving = moving_parts(s);
         for p in &s.parts {
-            match (&p.motion, &p.input) {
-                (Some(m), Some(i)) => t.push_str(&format!(
-                    "- {}: {}. It moves: put its shapes in a `parte` layer with id \"{i}\" and kind \"{m}\".\n",
+            let layer = moving.iter().find(|(q, ..)| std::ptr::eq(*q, p));
+            match (layer, &p.motion) {
+                (Some((_, id, None)), Some(m)) => t.push_str(&format!(
+                    "- {}: {}. It moves: put its shapes in a `parte` layer with id \"{id}\" and kind \"{m}\".\n",
+                    p.id, p.what
+                )),
+                (Some((_, id, Some(i))), Some(m)) => t.push_str(&format!(
+                    "- {}: {}. It moves with the input \"{i}\": put its shapes in a `parte` layer with \
+                     id \"{id}\", kind \"{m}\" and \"input\": \"{i}\" in its geo.\n",
                     p.id, p.what
                 )),
                 _ => t.push_str(&format!(
@@ -478,6 +515,21 @@ pub fn complete(mut d: Descrizione, s: &Sheet) -> (Descrizione, Vec<String>) {
             geo,
         });
         d.ops.push(Op::Statico);
+    }
+    // Moving parts that follow another input (phase A2b): the drawing may
+    // forget `geo.input`; the sheet decides it.
+    for (_, id, input) in moving_parts(s) {
+        let Some(i) = input else { continue };
+        let part = d.ops.iter_mut().find_map(|o| match o {
+            Op::Parte { id: p, geo, .. } if *p == id => Some(geo),
+            _ => None,
+        });
+        match part {
+            Some(geo) => {
+                geo.insert("input".into(), Value::String(i));
+            }
+            None => notes.push(format!("parte «{id}»: il disegno non ha il suo strato")),
+        }
     }
     // Inputs: a `parte` with the id carries it already.
     let carried = |d: &Descrizione, id: &str| {
@@ -614,6 +666,74 @@ mod tests {
     }
 
     /// T1 and T4: inputs no part carries, the missing ports, the effects on
+    /// Phase A2b, the «Televisore» of 30-11-2026: two lamps on `accesa`, the
+    /// input of the photos. They keep their own ids and follow `accesa`;
+    /// without photos the first lamp takes the input's id, as before.
+    #[test]
+    fn two_lamps_follow_the_input_of_the_photos() {
+        let mut tv = json!({
+            "name": "Televisione", "size": { "w": 160, "h": 100 }, "style": "photo",
+            "photo": { "description": "a black plasma TV", "varies_with": { "input": "accesa", "mode": "on_off" } },
+            "inputs": [{ "id": "accesa", "type": "bool" }],
+            "parts": [{ "id": "lamp-screen", "what": "the screen", "motion": "lamp", "input": "accesa" },
+                      { "id": "lamp-led", "what": "the led", "motion": "lamp", "input": "accesa" }]
+        });
+        let s = read(&tv).unwrap();
+        let layers: Vec<(String, Option<String>)> = moving_parts(&s)
+            .into_iter()
+            .map(|(_, id, i)| (id, i))
+            .collect();
+        assert_eq!(
+            layers,
+            vec![
+                ("lamp-screen".into(), Some("accesa".into())),
+                ("lamp-led".into(), Some("accesa".into()))
+            ]
+        );
+        assert!(drawing_request(&s)
+            .contains("id \"lamp-led\", kind \"lamp\" and \"input\": \"accesa\""));
+        // The drawing forgot `input`: complete puts it.
+        let mut d = crate::ai::symbol_photos::empty_drawing(&s);
+        for (id, x) in [("lamp-screen", 10), ("lamp-led", 60)] {
+            d.ops.push(
+                serde_json::from_value(json!({ "op": "parte", "id": id, "kind": "lamp" })).unwrap(),
+            );
+            d.ops.push(
+                serde_json::from_value(json!({ "op": "forma", "tag": "rect",
+                "geo": { "x": x, "y": 10, "width": 20, "height": 20 } }))
+                .unwrap(),
+            );
+        }
+        let (mut d, notes) = complete(d, &s);
+        assert!(notes.is_empty(), "{notes:?}");
+        crate::ai::symbol_photos::place(
+            &mut d,
+            &s,
+            "tv-off.jpg",
+            &[("on".into(), "tv-on.jpg".into())],
+        )
+        .unwrap();
+        let c = sws_core::simboli_prj::compila_e_controlla(&d).unwrap_or_else(|e| panic!("{e:?}"));
+        let parts = c.simbolo().unwrap().parts;
+        let led = parts.iter().find(|p| p.id() == "lamp-led").unwrap();
+        assert_eq!(led.binding_key(), "accesa");
+        // Without photos: the first lamp carries the input, the second follows it.
+        tv["style"] = json!("vector");
+        tv.as_object_mut().unwrap().remove("photo");
+        let s = read(&tv).unwrap();
+        let layers: Vec<(String, Option<String>)> = moving_parts(&s)
+            .into_iter()
+            .map(|(_, id, i)| (id, i))
+            .collect();
+        assert_eq!(
+            layers,
+            vec![
+                ("accesa".into(), None),
+                ("lamp-led".into(), Some("accesa".into()))
+            ]
+        );
+    }
+
     /// The values of a sheet (plan 2026-11-29-valore-nei-simboli): checked
     /// against the inputs and the size, then a `value` part on top that
     /// carries the input; the result compiles, and twice is the same.

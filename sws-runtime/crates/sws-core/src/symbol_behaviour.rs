@@ -154,8 +154,9 @@ pub fn valori_parti<'a>(
 ) -> Vec<(String, ValoreParte)> {
     let mut out = Vec::new();
     for p in parti {
-        // An effect follows its input (22-11-2026): the binding is that one's.
-        let key = p.fx_input().and_then(|(i, _)| i).unwrap_or(p.id());
+        // An effect follows its input (22-11-2026), and so does a moving part
+        // with an `input` (phase A2b): the binding is that one's.
+        let key = p.binding_key();
         let l = legami.and_then(|m| m.get(key));
         let tag = l
             .and_then(|l| l.get("tag"))

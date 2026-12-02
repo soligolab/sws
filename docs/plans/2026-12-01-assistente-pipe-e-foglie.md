@@ -139,6 +139,13 @@ seguire un ingresso diverso dal suo `id`, come gli effetti. Lavoro sui due motor
 
 **Verifica:** la «Televisore» rifatta su una copia: le due lampade seguono `accesa`, senza ingressi propri.
 
+**Le scelte del maintainer (02-12-2026)**: tutte le parti mobili possono seguire un altro ingresso; nel pannello
+proprietà la parte che segue non ha riga sua, e la riga dell'ingresso dice «Muove anche: …».
+
+**Fatto il 02-12-2026** sul ramo `feat/part-input`: il campo sta in `geo.input` (il compilatore copia già `geo` nel
+manifesto, quindi la forma della descrizione non cambia). Punti 1-5 come sopra; in più l'esempio nel «Display del
+valore» dei template gemelli. Il punto 2 per LVGL non ha codice proprio: LVGL passa da `valori_parti`.
+
 **Verifica:** il simbolo «Televisore» rifatto su una **copia** o su un template, mai in CasaDomotica. La chat di
 prova si consegna con il JSON di A1.
 
@@ -290,7 +297,7 @@ Le misure sono nel seme [permessi per istanza](semi/2026-11-10-permessi-per-ista
 |---|---|---|
 | A1 chat in JSON, «chi risponde» | `feat/chat-export` | in `main` il 01-12-2026 (`84812b05`), uscita nella `2.28.0-dev.20`, gateway aggiornato; collaudo in sospeso (5 voci) |
 | A2 residuo dell'assistente | `fix/symbol-assistant-closure` | punti 1, 2 e 4 fatti il 02-12-2026; punto 3 → A2b |
-| A2b parti sugli ingressi della scheda | `feat/part-input` | da fare, dopo A2 |
+| A2b parti sugli ingressi della scheda | `feat/part-input` | fatta il 02-12-2026 sul ramo; squash da fare |
 | A3 chiusura del piano dell'assistente | `fix/symbol-assistant-closure` | fatta il 02-12-2026: manuale, seme, piano in archivio |
 | B1 spessore in px veri | `fix/pipe-thickness` | da fare |
 | B2 percorso: punti e tratti | `feat/pipe-path-editing` | da fare |
