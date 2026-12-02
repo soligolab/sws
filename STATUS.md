@@ -23,11 +23,12 @@
 - **Fase A1 fatta** (01-12-2026 sera): squash `84812b05`, `2.28.0-dev.20` (`a5d39bae`), gateway del cloud sulla
   dev.20. Il pulsante ⤓ «Esporta la chat (JSON)» e «modello · dal progetto» in testata. Collaudo in sospeso: 5 voci in
   `docs/COLLAUDI_IN_SOSPESO.md`, sezione dev.20. Solo amd64: nessuna immagine arm64.
-- **Fasi A2 e A3** (02-12-2026 mattina, ramo `fix/symbol-assistant-closure`, non ancora squashato): la domanda di
+- **Fasi A2 e A3** (02-12-2026 mattina, squash `75efbaac` in `main`, pushato, senza dev per scelta del maintainer): la domanda di
   chiusura dopo un disegno (`CLOSING_NUDGE`), il valore nella scheda «Prova» (`tryValues.ts`), gli stati della proposta
   (`SymbolStates.tsx`), il manuale, il seme «dissolvenza fra le foto», il piano dell'assistente in archivio. Il punto
   3 è la fase **A2b** (`feat/part-input`), scelta dal maintainer.
-- **Prossimo passo**: chiudere il ramo (squash, dev.21 con il sì del maintainer), poi la fase A2b.
+- **Prossimo passo**: la fase A2b (`feat/part-input`). Il collaudo di A2 va con la prossima dev
+  (`docs/COLLAUDI_IN_SOSPESO.md`, sezione «prossima dev»).
 
 ## ▶ Riprendere da qui — LogicLab fase 2a in `main` (2.28.0-dev.19): tutti i tipi, la discovery, array_start e value_labels (2026-12-01, `ut1-HP-EliteBook-850-G6`)
 

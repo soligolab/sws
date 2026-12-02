@@ -27,6 +27,17 @@
 
 ---
 
+## Collaudo della prossima dev (da fare, IDE nel cloud) — l'assistente dei simboli: chiusura, «Prova», stati
+
+Fasi A2 e A3 del piano `docs/plans/2026-12-01-assistente-pipe-e-foglie.md`, in `main` dal 02-12-2026 (`75efbaac`),
+senza dev per scelta del maintainer: escono con la prossima. Si prova su una **copia** della «Televisore» o su un
+template, mai in CasaDomotica.
+
+- [ ] Nella scheda «Prova» della «Televisore», con la foto «acceso» scelta su `accesa`, il valore `potenza` si vede.
+- [ ] Dopo un disegno l'assistente chiude con una domanda e i suoi pulsanti, non con «Done: your turn.».
+- [ ] La scheda della proposta mostra il simbolo spento e acceso (e a metà con una lancetta) prima di «Applica».
+- [ ] Il manuale, capitolo 05, «Assistente IA» dell'editor dei simboli: corrisponde a quello che si vede.
+
 ## Collaudo 2.28.0-dev.20 (da fare, IDE nel cloud) — la chat in JSON e «chi risponde»
 
 Fase A1 del piano `docs/plans/2026-12-01-assistente-pipe-e-foglie.md`. Non serve un pannello: basta l'IDE del cloud.
