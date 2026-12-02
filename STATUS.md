@@ -12,7 +12,7 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
-## ▶ Riprendere da qui — il piano unico: assistente, pipe, foglie (2026-12-01, `ufficio`)
+## ▶ Riprendere da qui — il piano unico: assistente, pipe, foglie (2026-12-01 e 02, `ufficio`)
 
 - **Solo documenti, nessun codice.** Il [piano unico](docs/plans/2026-12-01-assistente-pipe-e-foglie.md) raccoglie
   cinque semi interi (chat IA in JSON, pipe, storico per foglia, Live value, «_» nei nomi) e parti di due (modello IA,
@@ -23,9 +23,11 @@
 - **Fase A1 fatta** (01-12-2026 sera): squash `84812b05`, `2.28.0-dev.20` (`a5d39bae`), gateway del cloud sulla
   dev.20. Il pulsante ⤓ «Esporta la chat (JSON)» e «modello · dal progetto» in testata. Collaudo in sospeso: 5 voci in
   `docs/COLLAUDI_IN_SOSPESO.md`, sezione dev.20. Solo amd64: nessuna immagine arm64.
-- **Prossimo passo**: la fase A2, ramo `fix/symbol-assistant-closure` da `main`. L'analisi dei punti 1, 2 e 3 è nel
-  piano («Analisi del 01-12-2026 sera»): la causa del punto 2 è trovata; il punto 3 è un limite del formato e chiede
-  una decisione (fase sua, A2b). La sessione si è fermata alle 23:00 come chiesto, senza ramo aperto.
+- **Fasi A2 e A3** (02-12-2026 mattina, ramo `fix/symbol-assistant-closure`, non ancora squashato): la domanda di
+  chiusura dopo un disegno (`CLOSING_NUDGE`), il valore nella scheda «Prova» (`tryValues.ts`), gli stati della proposta
+  (`SymbolStates.tsx`), il manuale, il seme «dissolvenza fra le foto», il piano dell'assistente in archivio. Il punto
+  3 è la fase **A2b** (`feat/part-input`), scelta dal maintainer.
+- **Prossimo passo**: chiudere il ramo (squash, dev.21 con il sì del maintainer), poi la fase A2b.
 
 ## ▶ Riprendere da qui — LogicLab fase 2a in `main` (2.28.0-dev.19): tutti i tipi, la discovery, array_start e value_labels (2026-12-01, `ut1-HP-EliteBook-850-G6`)
 
@@ -153,7 +155,7 @@
   [la build che esaurisce la RAM](docs/plans/semi/2026-11-30-build-che-esaurisce-la-ram.md). Fino alla decisione, le
   dev si costruiscono con `--solo`, una gamba alla volta.
 - **Prossimo passo**: gli esiti dei collaudi della dev.14 (la «Televisore») e della dev.15 (la scheda Git). Poi la
-  sessione 4 del [piano dell'assistente dei simboli](docs/plans/2026-11-23-assistente-dei-simboli.md).
+  sessione 4 del [piano dell'assistente dei simboli](docs/archive/2026-11-23-assistente-dei-simboli.md).
 
 ## ▶ Prima — 2.28.0-dev.13 costruita, gateway aggiornato; collaudo da fare (2026-11-30, `ufficio`)
 
@@ -204,7 +206,7 @@ due rami, squashati in `main` uno dopo l'altro. **Niente push, niente build, nie
 ## ▶ Riprendere da qui — 2.28.0-dev.12 costruita, gateway sulla dev.12; da collaudare nel cloud (2026-11-29, `ufficio`)
 
 - **`2.28.0-dev.12`** (`0fc748cc`, pushata col tag, build 18 min 43 s, gateway su `0fc748cc-amd64`). Dentro `6696cc83`:
-  la sessione 3 del [piano dell'assistente dei simboli](docs/plans/2026-11-23-assistente-dei-simboli.md), le foto del
+  la sessione 3 del [piano dell'assistente dei simboli](docs/archive/2026-11-23-assistente-dei-simboli.md), le foto del
   simbolo nella chat (`generate_symbol_photo`, `vary_symbol_photo`, le foto messe da `propose_symbol`); tolti «Genera
   foto» e le rotte `/api/symbols/ai` e `/api/symbols/ai/photo`. Nello stesso commit i rimandi del codice ai piani
   archiviati (dev.3, Bad, rc.30 e altri più vecchi) puntano a `docs/archive/`.
@@ -231,7 +233,7 @@ due rami, squashati in `main` uno dopo l'altro. **Niente push, niente build, nie
   sembrava funzionare nei test di questi giorni) aspettano il PLX800, che non c'è per alcuni giorni. Alla ripresa: il
   piano successivo non del PLX800 era [le correzioni della rc.30](docs/archive/2026-11-23-correzioni-collaudo-rc30.md):
   **archiviato** il 29-11 (fatto nella rc.30; ricollaudo A-E e test 7-12 della rc.29 nella sezione «Al prossimo pannello
-  nuovo o sul WP630»). **Si riprende da** [l'assistente dei simboli](docs/plans/2026-11-23-assistente-dei-simboli.md).
+  nuovo o sul WP630»). **Si riprende da** [l'assistente dei simboli](docs/archive/2026-11-23-assistente-dei-simboli.md).
   Restano 19 piani vivi.
 - **CasaDomotica, da proporre al maintainer**: i quattro `openings.*` leggono 39 tag che non esistono più (i nomi di
   prima dell'inglese): i conteggi di finestre e tapparelle sono costanti e si presentano Good. Seme
@@ -649,7 +651,7 @@ parti A e B; decisioni del maintainer nella tabella in testa):
 
 ## ▶ Riprendere da qui — l'assistente dei simboli, sessioni 1 e 2, nella 2.27.0-dev.1 sul cloud (2026-11-24 mattina, `ufficio`)
 
-**Fatto stanotte** (piano [`docs/plans/2026-11-23-assistente-dei-simboli.md`](docs/plans/2026-11-23-assistente-dei-simboli.md),
+**Fatto stanotte** (piano [`docs/archive/2026-11-23-assistente-dei-simboli.md`](docs/archive/2026-11-23-assistente-dei-simboli.md),
 decisioni del maintainer annotate nel piano):
 - **Sessione 1**, ramo `feat/symbol-assistant-chat`: «✦ Assistente IA» nell'editor dei simboli apre la chat dell'IDE su
   una conversazione del simbolo (`/ws/ai?scope=symbol`), dove sta l'editor; `read_symbol`, `disegna_simbolo` anche dal
@@ -719,7 +721,7 @@ per tag, al massimo 20 righe/s per socket, `ws_audit.rs`).
 
 **In attesa del sì del maintainer** (dalla sessione del WP630):
 - il piano dell'**assistente dei simboli**, approvato il 23-11, ora in
-  [`docs/plans/2026-11-23-assistente-dei-simboli.md`](docs/plans/2026-11-23-assistente-dei-simboli.md) — 2.27.0-dev,
+  [`docs/archive/2026-11-23-assistente-dei-simboli.md`](docs/archive/2026-11-23-assistente-dei-simboli.md) — 2.27.0-dev,
   dopo la rc.30;
 - la **regola UI 3** in `CLAUDE.md`: «ciò che si crea chiede prima il nome»;
 - i semi elencati in fondo a

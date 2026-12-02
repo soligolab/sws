@@ -37,7 +37,8 @@ import {
   type Affine, type AlignMode, type Box, type InputKind, type Layer, type Op, type Port, type Side, type SymbolInput,
 } from "./model";
 import { predefinito } from "@/coloriPredefiniti";
-import { valoriParti, type ValoreParte } from "@/symbols/lib/libreria";
+import type { ValoreParte } from "@/symbols/lib/libreria";
+import { signalEntries, tryPartValues } from "./tryValues";
 import { AnimateBlock, AnimationProps } from "./AnimationProps";
 import { FxProps, askId, confirmEffectsGo, groupAsking, idMessage } from "./FxProps";
 import { apriInFinestra, inFinestraSimboli, ricordaStaccato, riportaNellIde, staccatoPreferito } from "./ponteSimboli";
@@ -1141,24 +1142,9 @@ function SymbolEditor({ target }: { target: SymbolEditorTarget }) {
   const trying = tab === "try";
   const stateColour = !trying || preview.state === "drawn" ? null
     : predefinito("symbol", preview.state === "off" ? "state_off_color" : preview.state === "on" ? "state_on_color" : "state_alarm_color") ?? null;
-  const partValues: Record<string, ValoreParte> = {};
+  let partValues: Record<string, ValoreParte> = {};
   if (trying) {
-    for (const p of parts) {
-      const v = preview.parts[p.id];
-      if (p.kind === "needle") partValues[p.id] = { frazione: typeof v === "number" ? v : 0.5 };
-      else if (p.kind === "lever") partValues[p.id] = { aperta: v === undefined ? null : !!v };
-      else if (p.kind === "lamp") partValues[p.id] = { accesa: !!v };
-      else if (p.kind === "slide") partValues[p.id] = { frazione: typeof v === "number" ? v : 0 };
-      else if (p.kind === "vibrate" || p.kind === "pulse") partValues[p.id] = { active: !!v };
-      else if (p.kind === "signal") partValues[p.id] = { entry: typeof v === "number" && v >= 0 ? v : null };
-    }
-    // The effects and the values follow their input's test value (22-11-2026;
-    // the values: plan 2026-11-29-valore-nei-simboli), as on a page.
-    if (compiled.voce) {
-      const fx = compiled.voce.parts.filter((p) => p.kind === "glow" || p.kind === "bubbles" || p.kind === "smoke" || p.kind === "flame" || p.kind === "value");
-      const legami = Object.fromEntries(Object.entries(preview.parts).map(([k, v]) => [k, { value: v }]));
-      Object.assign(partValues, valoriParti(fx, legami, () => undefined));
-    }
+    partValues = tryPartValues(d, compiled.voce, preview);
   } else {
     // While drawing, a value shows what a page shows with no value yet, its
     // condition aside: hidden, it could not be seen nor moved.
@@ -1946,10 +1932,7 @@ function TryProps({ d, parts, hasState, preview, setPreview }: {
 }) {
   const { t } = useTranslation();
   const part = (id: string, v: number | boolean) => setPreview({ ...preview, parts: { ...preview.parts, [id]: v } });
-  const entriesOf = (op: number): SignalEntry[] => {
-    const g = (d.ops[op] as Op).geo as Record<string, unknown> | undefined;
-    return Array.isArray(g?.entries) ? (g.entries as SignalEntry[]) : [];
-  };
+  const entriesOf = (op: number): SignalEntry[] => signalEntries(d, op);
   return (
     <>
       <p style={{ margin: 0, color: C.subtle, fontSize: 11 }}>{t("symbolEditor.tryNote")}</p>

@@ -13,6 +13,27 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Corretto — l'assistente dei simboli: la domanda di chiusura, il valore in «Prova», gli stati (02-12-2026, ramo `fix/symbol-assistant-closure`)
+
+Fasi A2 e A3 del [piano unico](docs/plans/2026-12-01-assistente-pipe-e-foglie.md). Il collaudo della dev.14 con la
+«Televisore» (30-11-2026).
+
+- **La domanda di chiusura** (`ai/mod.rs`, `CLOSING_NUDGE`): nell'editor dei simboli un turno che ha disegnato
+  (`bozza_simbolo`, `disegna_simbolo`) o fatto le varianti delle foto, e chiude con testo libero senza `fai_domande` né
+  `symbol_sheet`, riceve una volta la richiesta di chiudere con una domanda. Prima: «Done: your turn.», senza pulsanti.
+- **Il sollecito dei modelli locali** («hai annunciato, ora agisci») non parte più dopo una domanda o una scheda: lì il
+  turno aspetta la persona.
+- **Il valore nella scheda «Prova»** (`symbols/editor/tryValues.ts`): la voce scelta di un segnale passava alle
+  condizioni come indice (0), non come valore. `accesa eq 1` non era mai vero sulla foto «acceso», e la potenza restava
+  nascosta nell'editor; sul pannello si vedeva. Ora la voce diventa un valore che la soddisfa (`signalTestValue`).
+- **Gli stati nella proposta** (T5, `symbols/editor/SymbolStates.tsx`): prima di «Applica» la scheda della proposta
+  disegna il simbolo spento, acceso e, se una parte si muove per frazione, a metà. Li disegna l'IDE, senza modello.
+- **Manuale**: la voce «Assistente IA» dell'editor dei simboli (capitolo 05) al posto della vecchia scheda «IA»;
+  l'esportazione della chat nel capitolo 04.
+- Il piano dell'assistente dei simboli passa in archivio; il seme «dissolvenza fra le foto del simbolo». Il punto 3
+  del residuo (una parte che segue un ingresso diverso dal suo nome) è la fase A2b.
+- Test: `ai::tests_closing_question` (4), `tests/tryValues.test.ts` (5), gli stati in `tests/symbolAssistant.test.tsx`.
+
 ### Aggiunto — la chat dell'assistente in JSON e «chi risponde» (01-12-2026, ramo `feat/chat-export`)
 
 Fase A1 del [piano unico](docs/plans/2026-12-01-assistente-pipe-e-foglie.md).
@@ -163,7 +184,7 @@ Le anomalie in `docs/COLLAUDI_IN_SOSPESO.md`, sezione della dev.12.
 
 ### Aggiunto — le foto del simbolo nella chat dell'assistente (29-11-2026, ramo `feat/symbol-assistant-photos`)
 
-La sessione 3 del piano `docs/plans/2026-11-23-assistente-dei-simboli.md`.
+La sessione 3 del piano `docs/archive/2026-11-23-assistente-dei-simboli.md`.
 
 - **Due strumenti nuovi della chat dei simboli** (`ai/strumenti_scopi.rs`, `ai/tools.rs`): `generate_symbol_photo` fa
   due foto base candidate alla misura della scheda; `vary_symbol_photo`, solo da una base approvata con «Usa come
@@ -586,7 +607,7 @@ Piano `docs/archive/2026-11-24-residui-rc30-e-bad-di-default.md`, parti A e B.
 - `/api/symbols/ai` resta ancora: si toglie nella sessione 3, con i test di `draw()` spostati.
 
 ### Aggiunto — l'assistente dei simboli, sessione 1: la chat dentro l'editor (23-11-2026, ramo `feat/symbol-assistant-chat`)
-- Piano `docs/plans/2026-11-23-assistente-dei-simboli.md`. Il pulsante **«Assistente IA»** nella barra dell'editor dei
+- Piano `docs/archive/2026-11-23-assistente-dei-simboli.md`. Il pulsante **«Assistente IA»** nella barra dell'editor dei
   simboli apre accanto al disegno la chat dell'IDE (`ChatPanel`) su una **conversazione del simbolo**, separata da
   quella del progetto: una per simbolo, ritrovata riaprendolo nella stessa sessione del browser. La chat sta dove sta
   l'editor, dentro l'IDE o nella sua finestra (decisione del maintainer, 23-11).

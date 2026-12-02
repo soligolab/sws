@@ -207,13 +207,13 @@ Esito parziale del 30-11-2026, su CasaDomotica, simbolo nuovo «Televisore» in 
 30-11-2026 sera, a casa: in CasaDomotica il simbolo «Televisore» ha tutte le parti collegate (`potenza` →
 `tv.effective_power`, le lampade su `tv.on` e `tv.relay_on`) e sul pannello il consumo si vede (189 W). Il valore che
 non si vede nell'anteprima dell'editor resta: punto 2 del residuo del
-[piano dell'assistente dei simboli](plans/2026-11-23-assistente-dei-simboli.md).
+[piano dell'assistente dei simboli](archive/2026-11-23-assistente-dei-simboli.md).
 
 ## Collaudo 2.28.0-dev.12 (da fare, IDE nel cloud) — le foto del simbolo nella chat dell'assistente
 
 Gateway di sws.soligo.net sulla dev.12 (`0fc748cc`). Si prova nell'editor dei simboli dell'IDE nel cloud, su un
 progetto di prova (per esempio `collaudo-2911-demo2`), **non** su CasaDomotica. Serve il modello «Sfondi» nelle chiavi
-IA. Piano: `docs/plans/2026-11-23-assistente-dei-simboli.md`, sessione 3.
+IA. Piano: `docs/archive/2026-11-23-assistente-dei-simboli.md`, sessione 3.
 
 1. [ ] L'editor dei simboli non ha più la sezione «Genera foto»; il pulsante dell'assistente apre la chat.
 2. [ ] Chiedi un simbolo fotografico con un ingresso sì/no (per esempio una lampada): dopo la scheda, in chat arrivano

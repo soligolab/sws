@@ -661,6 +661,15 @@ const ANNOUNCED_NUDGE: &str = "Hai scritto cosa farai, ma il turno si è chiuso 
      (o lo strumento che serve). Se invece hai finito, o ti serve una risposta della persona, \
      scrivilo con una domanda.";
 
+/// What the symbol editor's model is told when a turn that drew, or varied
+/// the photos, closes on free text: model-facing, in Italian. The test of the
+/// dev.14 (30-11-2026, «Televisore»): «Done: your turn.», with no question and
+/// no buttons, and the person did not know what to do next.
+const CLOSING_NUDGE: &str = "Hai disegnato in questo turno, ma lo hai chiuso con un testo \
+     libero: la persona non ha pulsanti per rispondere. Chiudi adesso con fai_domande: una \
+     domanda sulla bozza, con le scelte che hanno senso adesso (per esempio va bene così e \
+     proponila, rifai una parte, cambia le foto). Non disegnare di nuovo in questo turno.";
+
 /// The assistant message kept in the history in place of a silent one: the
 /// reasoning blocks it had, without blank texts, and a minimal text.
 fn silent_assistant(content: &[Value]) -> Value {
@@ -736,6 +745,13 @@ async fn vero_giro(
     let mut bozze_in_questo_turno = false;
     // Lo stesso per gli sfondi: le candidate le sceglie la persona.
     let mut sfondi_in_questo_turno = false;
+    // The symbol editor (plan 2026-12-01-assistente-pipe-e-foglie, phase A2,
+    // point 1): a turn that drew or varied the photos closes with a question
+    // with buttons, not with free text. The prompt said it, and it was not
+    // enough: the code asks once.
+    let mut varied_this_turn = false;
+    let mut asked_this_turn = false;
+    let mut closing_nudged = false;
     // How many times in this turn the model closed without writing anything.
     let mut silenzi = 0usize;
     // Whether a local model that closed on words, not on a call, was already
@@ -887,9 +903,26 @@ async fn vero_giro(
             // after it has used tools: a question, or an answer that needed
             // none, ends the turn as before. Only for local models: a paid
             // provider would pay a round for a turn that was really over.
+            if needs_closing_question(
+                ctx.opzioni.symbol_scope,
+                bozze_in_questo_turno || varied_this_turn,
+                asked_this_turn,
+                closing_nudged,
+            ) {
+                closing_nudged = true;
+                tracing::info!(
+                    giro,
+                    "symbol turn closed on free text: the model is asked for a question"
+                );
+                messaggi.push(json!({ "role": "user", "content": CLOSING_NUDGE }));
+                continue;
+            }
             let testo = risposta.testo();
+            // After a question or a sheet the turn waits for the person:
+            // asking to act there contradicts the «FERMATI» of the tool.
             if scelta.fornitore == client::Fornitore::Local
                 && giro > 1
+                && !asked_this_turn
                 && !annuncio_sollecitato
                 && !testo.trim_end().ends_with('?')
             {
@@ -1072,12 +1105,20 @@ async fn vero_giro(
             // `bozza_simbolo` ci scrive, e `valida` le deve vedere.
             let esito = match nome {
                 "read_symbol" => Ok(read_symbol(banco.open_symbol.as_ref())),
-                "symbol_sheet" => show_sheet(tx, banco, input),
-                "fai_domande" => tools::domande(input).map(|frame| {
-                    invia(tx, frame);
-                    json!({ "mostrate": true, "nota": "Le domande sono sullo schermo. FERMATI qui, \
-                            senza altri strumenti: le risposte arrivano nel prossimo messaggio." })
-                }),
+                "symbol_sheet" => {
+                    let e = show_sheet(tx, banco, input);
+                    asked_this_turn |= e.is_ok();
+                    e
+                }
+                "fai_domande" => {
+                    let e = tools::domande(input).map(|frame| {
+                        invia(tx, frame);
+                        json!({ "mostrate": true, "nota": "Le domande sono sullo schermo. FERMATI qui, \
+                                senza altri strumenti: le risposte arrivano nel prossimo messaggio." })
+                    });
+                    asked_this_turn |= e.is_ok();
+                    e
+                }
                 "bozza_simbolo" => {
                     let e = bozza(tx, banco, input);
                     bozze_in_questo_turno |= e.is_ok();
@@ -1126,7 +1167,7 @@ async fn vero_giro(
                     e
                 }
                 "vary_symbol_photo" => {
-                    strumenti_scopi::vary_symbol_photos(
+                    let e = strumenti_scopi::vary_symbol_photos(
                         s,
                         tx,
                         banco,
@@ -1135,7 +1176,9 @@ async fn vero_giro(
                         scelta.tetto_usd,
                         input,
                     )
-                    .await
+                    .await;
+                    varied_this_turn |= e.is_ok();
+                    e
                 }
                 "varia_sfondo" => {
                     strumenti_scopi::varia_sfondi(
@@ -1183,6 +1226,14 @@ async fn vero_giro(
         }
         messaggi.push(json!({ "role": "user", "content": risultati }));
     }
+}
+
+/// Whether a turn that closes on free text gets [`CLOSING_NUDGE`]: only in the
+/// symbol editor, only after a drawing or the photo variants, only when the
+/// turn showed no question and no sheet, and once per turn. The base photos
+/// are left out: their card has the «Usa come base» buttons.
+fn needs_closing_question(symbol_scope: bool, drew: bool, asked: bool, nudged: bool) -> bool {
+    symbol_scope && drew && !asked && !nudged
 }
 
 /// Scatta e impacchetta per il modello: il blocco immagine più una riga di
@@ -2552,6 +2603,153 @@ mod tests_silent_turn {
         assert_eq!(seen.len(), 3);
         // The history still ends with an assistant: the next question can follow.
         assert_eq!(messaggi.last().unwrap()["role"], "assistant");
+    }
+}
+
+#[cfg(test)]
+mod tests_closing_question {
+    use super::tests_no_snapshot::fake_local_seq;
+    use super::*;
+
+    /// One answer of the fake local model: `text`, then one call of `tool`.
+    fn call(text: &str, tool: &str, args: Value) -> &'static str {
+        let chunk = json!({ "choices": [{ "index": 0, "delta": {
+            "content": text,
+            "tool_calls": [{ "index": 0, "id": format!("call_{tool}"), "type": "function",
+                "function": { "name": tool, "arguments": args.to_string() } }] },
+            "finish_reason": null }] });
+        let end = json!({ "choices": [{ "index": 0, "delta": {}, "finish_reason": "tool_calls" }],
+            "usage": { "prompt_tokens": 10, "completion_tokens": 5 } });
+        Box::leak(format!("data: {chunk}\n\ndata: {end}\n\ndata: [DONE]\n\n").into_boxed_str())
+    }
+
+    /// One answer of free text, that ends the turn.
+    fn text(t: &str) -> &'static str {
+        let chunk = json!({ "choices": [{ "index": 0, "delta": { "content": t }, "finish_reason": null }] });
+        let end = json!({ "choices": [{ "index": 0, "delta": {}, "finish_reason": "stop" }],
+            "usage": { "prompt_tokens": 10, "completion_tokens": 3 } });
+        Box::leak(format!("data: {chunk}\n\ndata: {end}\n\ndata: [DONE]\n\n").into_boxed_str())
+    }
+
+    fn draft() -> Value {
+        let mut v: Value = serde_json::from_str(include_str!(
+            "../../../../../tests/fixtures/simboli-prj/gabbia-laminazione.json"
+        ))
+        .unwrap();
+        v["slug"] = json!("gabbia");
+        json!({ "descrizione": v })
+    }
+
+    async fn run(
+        symbol_scope: bool,
+        answers: Vec<&'static str>,
+    ) -> (Result<(), TurnError>, Vec<Value>, usize) {
+        let d = tempfile::tempdir().unwrap();
+        let s = crate::router::stato_di_prova(d.path()).await;
+        let (url, seen) = fake_local_seq(Box::leak(answers.into_boxed_slice())).await;
+        let scelta = client::Scelta {
+            fornitore: client::Fornitore::Local,
+            chiave: "local".into(),
+            source: client::KeySource::Project,
+            modello: "qwen3.5:9b".into(),
+            tetto_usd: 10.0,
+            endpoint: Some(url),
+            sees_images: false,
+        };
+        let ctx = strumenti_scopi::Contesto::for_scope(
+            d.path(),
+            &client::UserKeys::default(),
+            false,
+            Some(&scelta),
+            symbol_scope,
+        );
+        let (tx, _rx) = mpsc::unbounded_channel();
+        let mut messaggi = vec![json!({ "role": "user", "content": "Disegna la gabbia" })];
+        let mut misure = Misure::nuove();
+        let mut banco = Banco::default();
+        let r = vero_giro(
+            &s,
+            &tx,
+            &scelta,
+            &ctx,
+            &mut messaggi,
+            &mut misure,
+            &mut banco,
+        )
+        .await;
+        let n = seen.lock().unwrap().len();
+        (r, messaggi, n)
+    }
+
+    fn nudges(messaggi: &[Value]) -> usize {
+        messaggi
+            .iter()
+            .filter(|m| m["role"] == "user" && m["content"] == CLOSING_NUDGE)
+            .count()
+    }
+
+    /// The test of the dev.14: a drawing, then «Done: your turn.». The model
+    /// is asked once for a question; the question ends the turn.
+    #[tokio::test]
+    async fn a_drawing_closed_on_free_text_is_asked_for_a_question() {
+        let questions = json!({ "domande": [{ "testo": "Va bene?", "scelte": ["Sì", "No"] }] });
+        let (r, messaggi, n) = run(
+            true,
+            vec![
+                call("Disegno.", "bozza_simbolo", draft()),
+                text("Done: your turn."),
+                call("", "fai_domande", questions),
+                text("Aspetto la risposta."),
+            ],
+        )
+        .await;
+        assert!(r.is_ok(), "{:?}", r.err());
+        assert_eq!(n, 4);
+        assert_eq!(nudges(&messaggi), 1);
+    }
+
+    /// Once per turn: a second free text ends the turn all the same.
+    #[tokio::test]
+    async fn the_question_is_asked_once() {
+        let (r, messaggi, n) = run(
+            true,
+            vec![
+                call("Disegno.", "bozza_simbolo", draft()),
+                text("Done: your turn."),
+                text("Done again?"),
+                text("never asked"),
+            ],
+        )
+        .await;
+        assert!(r.is_ok(), "{:?}", r.err());
+        assert_eq!(n, 3);
+        assert_eq!(nudges(&messaggi), 1);
+    }
+
+    /// The project chat keeps its rules: no question asked after a drawing.
+    #[tokio::test]
+    async fn the_project_chat_is_not_asked() {
+        let (r, messaggi, n) = run(
+            false,
+            vec![
+                call("Disegno.", "bozza_simbolo", draft()),
+                text("Quale rifaccio?"),
+                text("never asked"),
+            ],
+        )
+        .await;
+        assert!(r.is_ok(), "{:?}", r.err());
+        assert_eq!(n, 2);
+        assert_eq!(nudges(&messaggi), 0);
+    }
+
+    #[test]
+    fn only_a_drawing_with_no_question_is_asked() {
+        assert!(needs_closing_question(true, true, false, false));
+        assert!(!needs_closing_question(false, true, false, false));
+        assert!(!needs_closing_question(true, false, false, false));
+        assert!(!needs_closing_question(true, true, true, false));
+        assert!(!needs_closing_question(true, true, false, true));
     }
 }
 

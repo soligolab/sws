@@ -1,5 +1,5 @@
 // The sheet of a symbol in the assistant's chat (plan
-// docs/plans/2026-11-23-assistente-dei-simboli.md, session 2): what the
+// docs/archive/2026-11-23-assistente-dei-simboli.md, session 2): what the
 // interview decided, editable until «Confirm» (decision of the maintainer,
 // 23-11-2026: corrected in the card, not by writing). The server checks it
 // again when it arrives (`symbol_sheet.rs`); here only what keeps the card

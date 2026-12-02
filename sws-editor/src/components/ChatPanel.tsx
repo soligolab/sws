@@ -14,6 +14,7 @@ import { BarraAvviso } from "@/components/BarraAvviso";
 import { Markdown } from "@/ai/Markdown";
 import { chosenByKey, downloadChatExport } from "@/ai/chatExport";
 import { markOwnProjectWrite } from "@/api/client";
+import { SymbolStates } from "@/symbols/editor/SymbolStates";
 
 /**
  * La chat dell'assistente di progettazione (T-50).
@@ -590,6 +591,7 @@ export function ChatPanel({ open, onClose, editor = editorLocale, avviso, blocca
                   {r.msg.reason}
                 </div>
                 <img src={svgComeImmagine(r.msg.svg)} alt="" style={{ width: "100%", maxHeight: 160, objectFit: "contain", marginBottom: 8 }} />
+                {!r.esito && <SymbolStates symbol={r.msg.symbol} prefix={`chat-prop-${i}`} />}
                 {r.esito ? (
                   <div style={{ fontSize: 11, color: r.esito === "applicata"
                                     ? "var(--brand-success, #22c55e)" : "var(--brand-text-subtle, #64748b)" }}>

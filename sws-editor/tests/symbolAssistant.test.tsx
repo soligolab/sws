@@ -1,5 +1,5 @@
 /** The symbol editor's assistant, session 1 (plan
- *  docs/plans/2026-11-23-assistente-dei-simboli.md): the IDE's chat in a
+ *  docs/archive/2026-11-23-assistente-dei-simboli.md): the IDE's chat in a
  *  column of the editor, on a conversation of its own; every question carries
  *  the symbol as it is, and «Apply» on a proposed drawing is one step Ctrl+Z
  *  takes back, with the editor's own names. */
@@ -37,6 +37,9 @@ import { api } from "../src/api/client";
 import { useAppStore } from "../src/store";
 import { svuotaCoda } from "../src/finestraAvviso/finestraAvviso";
 import { SymbolEditorHost } from "../src/symbols/editor/SymbolEditor";
+import { impostaLibreriaPerTest } from "../src/symbols/lib/libreria";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { newRect, type Op } from "../src/symbols/editor/model";
 
 Element.prototype.scrollIntoView = () => {};
@@ -70,6 +73,7 @@ describe("the symbol editor's assistant", () => {
     fake.asked.length = 0; fake.opened.length = 0; fake.released.length = 0;
     vi.spyOn(api, "compilaSimboli").mockImplementation(async (ds) => ds.map(compiled));
     vi.spyOn(api, "symbolCatalog").mockResolvedValue({ materials: [], veils: [] });
+    impostaLibreriaPerTest(JSON.parse(readFileSync(resolve(__dirname, "../public/symbols/lib/manifest.json"), "utf8")), {});
     act(() => {
       useAppStore.getState().setProject({ name: "p", tags: [], simboli: [] } as never);
       useAppStore.getState().closeSymbolEditor();
@@ -125,6 +129,11 @@ describe("the symbol editor's assistant", () => {
     await arrives({ t: "symbol_proposal", id: "p1", reason: "più pezzi", symbol: proposed, svg: SVG });
     await arrives({ t: "fine" });
     expect(screen.getByTestId("chat-symbol-proposal").textContent).toMatch(/più pezzi/);
+    // T5: before «Apply», the proposal shows its states (a body: off and on).
+    await waitFor(() => expect(screen.getByTestId("chat-symbol-states")).toBeTruthy());
+    expect(screen.getByTestId("chat-symbol-state-off")).toBeTruthy();
+    expect(screen.getByTestId("chat-symbol-state-on")).toBeTruthy();
+    expect(screen.queryByTestId("chat-symbol-state-half")).toBeNull();
     fireEvent.click(screen.getByTestId("chat-apply-symbol"));
     await waitFor(() => expect(rows()).toBe(before + 2));
     expect(screen.queryByTestId("chat-apply-symbol")).toBeNull();

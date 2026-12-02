@@ -58,7 +58,7 @@ rifiuta; duplicare/incollare tiene il `group`; `groupOps` perde il secondo bagli
 
 Regola chiesta dal maintainer: ciò che si crea chiede prima il nome (ingressi, parti, gruppi, bocche, simboli) — terza
 regola UI di `CLAUDE.md`, per tutto l'IDE. Correzione dettagliata nella parte 1 del piano
-([`docs/plans/2026-11-23-assistente-dei-simboli.md`](../2026-11-23-assistente-dei-simboli.md)).
+([`docs/archive/2026-11-23-assistente-dei-simboli.md`](../../archive/2026-11-23-assistente-dei-simboli.md)).
 
 ## E. L'editor dei simboli si ferma con «e.find is not a function» (rc.29)
 

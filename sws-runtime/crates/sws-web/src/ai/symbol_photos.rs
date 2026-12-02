@@ -1,5 +1,5 @@
 //! The photos of the symbol editor's assistant (plan
-//! `docs/plans/2026-11-23-assistente-dei-simboli.md`, session 3).
+//! `docs/archive/2026-11-23-assistente-dei-simboli.md`, session 3).
 //!
 //! - T2a: candidate base photos, two a call; the person approves one in the
 //!   chat with «Use as base».

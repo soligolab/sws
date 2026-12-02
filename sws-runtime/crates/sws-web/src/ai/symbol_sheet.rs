@@ -1,4 +1,4 @@
-//! The symbol sheet (plan docs/plans/2026-11-23-assistente-dei-simboli.md,
+//! The symbol sheet (plan docs/archive/2026-11-23-assistente-dei-simboli.md,
 //! session 2): what the interview of the symbol editor's assistant decides,
 //! as data. The model writes it with `symbol_sheet`, the person corrects it
 //! in the chat, and the steps after read only it.

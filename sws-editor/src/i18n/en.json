@@ -484,6 +484,7 @@
     "applyNote": "Apply does not save: the change lands in the editor, Ctrl+Z undoes it, and the disk waits for Save.",
     "symbolNoEditor": "The symbol editor is not open: the proposal cannot be applied.",
     "symbolApplyNote": "«Apply» puts the drawing in the editor: name and labels stay yours, and Ctrl+Z takes it away. It is saved with the editor's «Save».",
+    "symbolState": { "off": "Off", "on": "On", "half": "Half" },
     "noChanges": "The proposal changes nothing.",
     "noConnection": "Not connected to the runtime: the message was not sent.",
     "outcome": {

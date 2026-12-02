@@ -12,7 +12,7 @@ plan». Si fa dopo la chiusura del collaudo della dev.12 (e del suo eventuale ra
 Il simbolo «Televisione» di CasaDomotica (TC620_Verticale): una TV al plasma fotografica, spenta (schermo nero, spia
 spenta) o accesa (schermo azzurro, spia accesa). Quando è accesa, sullo schermo si vede il consumo in W con un font a
 7 segmenti rosso. Le due foto le fa già l'assistente (sessione 3 del
-[piano dell'assistente dei simboli](../plans/2026-11-23-assistente-dei-simboli.md)); il consumo, oggi, no.
+[piano dell'assistente dei simboli](2026-11-23-assistente-dei-simboli.md)); il consumo, oggi, no.
 
 ## Cosa c'è oggi (misurato il 29-11-2026)
 

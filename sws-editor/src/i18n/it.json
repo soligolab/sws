@@ -484,6 +484,7 @@
     "applyNote": "Applica non salva: la modifica va nell'editor, Ctrl+Z la annulla e il disco aspetta Salva.",
     "symbolNoEditor": "L'editor dei simboli non è aperto: la proposta non si può applicare.",
     "symbolApplyNote": "«Applica» mette il disegno nell'editor: nome ed etichette restano i tuoi, e Ctrl+Z lo toglie. Si salva col «Salva» dell'editor.",
+    "symbolState": { "off": "Spento", "on": "Acceso", "half": "A metà" },
     "noChanges": "La proposta non cambia niente.",
     "noConnection": "Non sono connesso al runtime: il messaggio non è partito.",
     "outcome": {

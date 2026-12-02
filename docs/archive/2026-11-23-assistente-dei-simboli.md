@@ -1,5 +1,11 @@
 # L'assistente dei simboli: prima l'intervista, poi il disegno — e i nomi chiesti alla creazione
 
+> **CHIUSO** il 02-12-2026 (fasi A2 e A3 del [piano unico](../plans/2026-12-01-assistente-pipe-e-foglie.md), ramo
+> `fix/symbol-assistant-closure`). Sessioni 1, 2 e 3 in `main`; il residuo: la guardia di chiusura con una domanda, il
+> valore nella scheda «Prova», gli stati nella proposta (T5), il manuale e il seme «dissolvenza fra le foto». Il punto
+> 3 del residuo (le parti sugli ingressi della scheda) è la fase **A2b** del piano unico: cambia il formato dei
+> simboli sui due motori.
+
 ## Contesto
 Collaudo della 2.26.0-rc.29 sul WP630 (23-11-2026), test 5 (effetti come proprietà): **superato**. Dal test sono
 uscite due cose:

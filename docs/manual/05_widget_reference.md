@@ -881,20 +881,24 @@ come…» ne fa un simbolo nuovo.
   disegnato.
 - **Prova**: la scheda mostra il simbolo coi valori dei suoi ingressi (stato, livello, girante, lancetta, leva, spia, e
   i pezzi animati), come in pagina; «Anima» accende gli effetti a tempo. Non salva niente.
-- **IA**: si scrive cosa disegnare o cosa cambiare, e si sceglie **«Modifica questo»** (il modello vede il simbolo
-  aperto e lo cambia) o **«Disegna nuovo»** (un disegno da zero); Ctrl+Invio vale il pulsante evidenziato. **Prima di
-  disegnare l'IA fa un'intervista**: chiede quello che la richiesta lascia aperto (al più quattro domande per giro, con
-  le risposte probabili da cliccare, al più due giri; una risposta vuota vuol dire «decidi tu»), poi scrive la
-  richiesta come la disegnerà, e la si corregge prima di premere «Disegna». «Salta, disegna subito» disegna dalla
-  richiesta e dalle risposte date fin lì; un ritocco della proposta parte subito, senza domande. **«Aggiungi una foto»** manda anche la foto di una
-  macchina: il modello la disegna vista di fronte, nello stile della libreria. La foto si riduce nel browser a 1024 px
-  prima di partire. Risponde il modello dello scopo «Disegno dei simboli» (Configurazione → IA → Un modello per scopo),
-  o quello dell'assistente se lo scopo non ne ha uno; per una foto serve un modello che veda le immagini.
-  Il disegno proposto compare accanto a quello di adesso, con il modello, i tentativi e il costo; **«Accetta»** lo
-  mette nel simbolo (Ctrl+Z lo toglie), **«Scarta»** lo butta. Con una proposta aperta, la richiesta dopo parte dalla
-  proposta: un ritocco dopo l'altro. Nome, etichette, categoria e variante restano quelli dell'editor. Se il disegno
-  non è valido, SWS rimanda gli errori al modello fino a tre volte; dopo il terzo la scheda li mostra. Funziona solo
-  nell'IDE, e non salva niente finché non si salva il simbolo.
+- **Assistente IA** (barra degli strumenti): apre la chat dell'assistente accanto al disegno. La chat vede il
+  simbolo aperto, anche non salvato. Il lavoro va in quest'ordine:
+  1. **L'intervista.** L'assistente chiede quello che la richiesta lascia aperto, con le risposte da cliccare.
+  2. **La scheda.** In chat compare la scheda del simbolo: nome, misura, stile (vettoriale, fotorealistico o misto),
+     ingressi, parti, bocche dei tubi, effetti e valori. La si corregge nella scheda e si preme **«Conferma»**.
+  3. **Le foto** (stile fotorealistico o misto). Arrivano due foto base: **«Usa come base»** ne sceglie una. Poi
+     arrivano le varianti, una per stato o per gradino dell'ingresso che cambia la foto.
+  4. **Il disegno.** La bozza compare in chat. Dopo il disegno l'assistente chiude con una domanda e i suoi pulsanti.
+  5. **La proposta.** Sotto il disegno la scheda della proposta mostra gli stati del simbolo: spento, acceso e, se una
+     parte si muove per frazione, a metà. **«Applica»** mette il disegno nell'editor come un passo che Ctrl+Z toglie;
+     nome ed etichette restano quelli dell'editor. Il simbolo si scrive su disco solo con «Salva».
+
+  Si può allegare la foto di una macchina: il modello la disegna vista di fronte, nello stile della libreria. Risponde
+  il modello dello scopo «Disegno dei simboli» (Configurazione → IA → Un modello per scopo), o quello dell'assistente se
+  lo scopo non ne ha uno; per una foto serve un modello che veda le immagini. La testata della chat dice il modello e
+  chi lo ha scelto (il progetto, il tuo account, l'ambiente del runtime, o nessuno). Il pulsante **⤓** esporta la chat
+  in un file JSON: messaggi, chiamate agli strumenti, modello e costo, senza le immagini e senza le chiavi. Serve a
+  mandare una chat a chi sviluppa SWS.
 - **Importa SVG…** (barra degli strumenti; oppure si trascina il file `.svg` sul disegno, o si incolla il codice SVG
   con Ctrl+V): ogni forma del disegno diventa una forma del simbolo, coi suoi colori, e si modifica come le altre. Le
   forme importate restano scelte, così si spostano e si scalano insieme. I cerchi, le ellissi e i rettangoli scritti

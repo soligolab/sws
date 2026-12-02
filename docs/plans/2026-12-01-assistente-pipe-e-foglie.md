@@ -14,7 +14,7 @@
 | Da dove | Cosa entra | Cosa resta fuori |
 |---|---|---|
 | seme [chat IA in JSON](../archive/2026-11-30-esportare-una-chat-ia-in-json.md) | tutto → fase A1 | — |
-| piano [assistente dei simboli](2026-11-23-assistente-dei-simboli.md), «Il residuo» | i 5 punti → fasi A2 e A3 | — |
+| piano [assistente dei simboli](../archive/2026-11-23-assistente-dei-simboli.md), «Il residuo» | i 5 punti → fasi A2 e A3 | — |
 | seme [quale modello IA risponde](semi/2026-11-22-ia-scelta-visibile-e-scopi-account.md) | la parte 1, la riga «chi risponde» → fase A1 | le parti 2, 3 e 4 restano nel seme |
 | seme [«_» nei nomi dei simboli](../archive/2026-11-30-trattino-basso-nei-nomi-dei-simboli.md) | chiuso senza codice: resta la regola di oggi | — |
 | seme [pipe](../archive/2026-12-01-pipe-diramazioni-spessore-valori-percorso.md) | tutto → fasi B1…B4 | — |
@@ -75,7 +75,7 @@ la riga del modello giusta con CasaDomotica (Kimi dal progetto).
 
 ### A2. Il residuo dell'assistente dei simboli — `fix/symbol-assistant-closure`
 
-Il dettaglio è nel piano [assistente dei simboli](2026-11-23-assistente-dei-simboli.md), sezione «Il residuo».
+Il dettaglio è nel piano [assistente dei simboli](../archive/2026-11-23-assistente-dei-simboli.md), sezione «Il residuo».
 
 1. **La chiusura con una domanda.** Una guardia nel codice: un turno che finisce una bozza senza `fai_domande` non
    chiude con testo libero. Stesso schema di `sfondi_in_questo_turno`.
@@ -108,7 +108,36 @@ scritto):
   formato (`simboli_prj.rs`, `simboli_lib.rs`), il gemello Rust `valori_parti`, LVGL, gli slot dei collegamenti nel
   pannello proprietà (uno per ingresso, non uno per parte), la scheda «Prova», poi `drawing_request` e `complete`.
   **È lavoro vero sui due motori: può valere una fase sua (A2b).** Da decidere col maintainer.
-- **Punto 4 (T5):** non analizzato.
+- **Punto 4 (T5):** il messaggio `symbol_proposal` porta già il simbolo intero all'IDE. Gli stati si disegnano nella
+  scheda della proposta, con i valori di prova della scheda «Prova».
+
+**Le scelte del maintainer (02-12-2026 mattina)**: il punto 3 diventa la fase **A2b**, dopo la A2; gli stati del punto 4
+si mostrano **nella scheda della proposta**, disegnati dall'IDE, senza modello.
+
+**Fatto il 02-12-2026** sul ramo `fix/symbol-assistant-closure`:
+1. La guardia `CLOSING_NUDGE` in `vero_giro`: solo con `symbol_scope`, dopo `bozza_simbolo`, `disegna_simbolo` o
+   `vary_symbol_photo`, se il turno non ha mostrato `fai_domande` né `symbol_sheet`; una volta per turno. Le foto base
+   restano fuori: la loro scheda ha già «Usa come base». In più: il sollecito dei modelli locali («hai annunciato, ora
+   agisci») non parte più dopo una domanda. Test: `tests_closing_question`.
+2. Il nuovo modulo `symbols/editor/tryValues.ts`: la voce scelta di un segnale diventa un valore che la soddisfa
+   (`signalTestValue`); la scheda «Prova» lo usa. Test: `tests/tryValues.test.ts`, con la «Televisore».
+3. Vedi A2b.
+4. `SymbolStates.tsx` nella scheda della proposta: spento, acceso e, con una parte che si muove per frazione, a metà.
+   Test in `tests/symbolAssistant.test.tsx`.
+
+### A2b. Le parti sugli ingressi della scheda — `feat/part-input`
+
+Il punto 3 di A2. Una parte mobile (`lamp`, `lever`, `rotor`, `needle`, `slide`, `vibrate`, `pulse`, `signal`) può
+seguire un ingresso diverso dal suo `id`, come gli effetti. Lavoro sui due motori:
+1. Il campo `input` sulle parti nel formato: `simboli_prj.rs`, `simboli_lib.rs`, con il controllo che l'ingresso
+   esista.
+2. Il gemello Rust `valori_parti` (`sws-core/src/symbol_behaviour.rs`) e LVGL leggono `input ?? id`, come il web
+   `valoriParti`. I casi in `tests/fixtures/parti-simbolo.json`.
+3. I collegamenti nel pannello proprietà: uno per ingresso, non uno per parte.
+4. L'editor dei simboli: la scelta dell'ingresso di una parte; la scheda «Prova» per ingresso.
+5. Il disegno: `symbol_sheet::drawing_request` e `complete` usano `parts[].input` della scheda.
+
+**Verifica:** la «Televisore» rifatta su una copia: le due lampade seguono `accesa`, senza ingressi propri.
 
 **Verifica:** il simbolo «Televisore» rifatto su una **copia** o su un template, mai in CasaDomotica. La chat di
 prova si consegna con il JSON di A1.
@@ -260,8 +289,9 @@ Le misure sono nel seme [permessi per istanza](semi/2026-11-10-permessi-per-ista
 | Fase | Ramo | Stato |
 |---|---|---|
 | A1 chat in JSON, «chi risponde» | `feat/chat-export` | in `main` il 01-12-2026 (`84812b05`), uscita nella `2.28.0-dev.20`, gateway aggiornato; collaudo in sospeso (5 voci) |
-| A2 residuo dell'assistente | `fix/symbol-assistant-closure` | analisi dei punti 1, 2 e 3 fatta il 01-12-2026 sera; codice da fare |
-| A3 chiusura del piano dell'assistente | — | da fare |
+| A2 residuo dell'assistente | `fix/symbol-assistant-closure` | punti 1, 2 e 4 fatti il 02-12-2026; punto 3 → A2b |
+| A2b parti sugli ingressi della scheda | `feat/part-input` | da fare, dopo A2 |
+| A3 chiusura del piano dell'assistente | `fix/symbol-assistant-closure` | fatta il 02-12-2026: manuale, seme, piano in archivio |
 | B1 spessore in px veri | `fix/pipe-thickness` | da fare |
 | B2 percorso: punti e tratti | `feat/pipe-path-editing` | da fare |
 | B3 valori sul tubo | `feat/pipe-labels` | da fare |

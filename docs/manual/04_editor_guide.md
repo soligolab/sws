@@ -76,7 +76,9 @@ canvas.
 snap), **Copia stile** / **Applica stile**, **Effetti** (l'anteprima di lampeggi, rotazioni, flusso delle pipe e
 bordi d'allarme, spenta di default) e la lingua in cui il canvas mostra i testi tradotti. In fondo a destra,
 **Assistente IA** (solo per l'Admin) apre la chat dell'assistente in una finestra a parte; se è già aperta, la porta
-davanti.
+davanti. La testata della chat dice il modello e chi lo ha scelto. Il pulsante **⤓** scarica la chat come
+file JSON (`sws-chat-…json`), senza le immagini e senza le chiavi: si manda a chi sviluppa SWS quando una risposta
+sembra sbagliata.
 
 ### RUN e STOP: fermare l'acquisizione
 

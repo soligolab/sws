@@ -1,5 +1,5 @@
 /** The symbol editor's assistant, session 2 (plan
- *  docs/plans/2026-11-23-assistente-dei-simboli.md): the sheet of the
+ *  docs/archive/2026-11-23-assistente-dei-simboli.md): the sheet of the
  *  interview, editable in the chat until «Confirm», goes with the next
  *  question; a photo can be attached to a question, in both chats. */
 import { render, screen, fireEvent, act, cleanup, waitFor } from "@testing-library/react";
