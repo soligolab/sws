@@ -27,16 +27,21 @@
 
 ---
 
-## Collaudo della prossima dev (da fare, IDE nel cloud) — l'assistente dei simboli: chiusura, «Prova», stati
+## Collaudo 2.28.0-dev.21 (da fare, IDE nel cloud) — l'assistente dei simboli: chiusura, «Prova», stati, ingressi delle parti
 
-Fasi A2 e A3 del piano `docs/plans/2026-12-01-assistente-pipe-e-foglie.md`, in `main` dal 02-12-2026 (`75efbaac`),
-senza dev per scelta del maintainer: escono con la prossima. Si prova su una **copia** della «Televisore» o su un
-template, mai in CasaDomotica.
+Fasi A2, A3 e A2b del piano `docs/plans/2026-12-01-assistente-pipe-e-foglie.md`: `75efbaac` e `4f25f058`, versione
+`d49b39b8`. Gateway del cloud sulla dev.21. Si prova su una **copia** della «Televisore» o su un template, mai in
+CasaDomotica.
 
 - [ ] Nella scheda «Prova» della «Televisore», con la foto «acceso» scelta su `accesa`, il valore `potenza` si vede.
 - [ ] Dopo un disegno l'assistente chiude con una domanda e i suoi pulsanti, non con «Done: your turn.».
 - [ ] La scheda della proposta mostra il simbolo spento e acceso (e a metà con una lancetta) prima di «Applica».
 - [ ] Il manuale, capitolo 05, «Assistente IA» dell'editor dei simboli: corrisponde a quello che si vede.
+- [ ] Editor dei simboli, un pezzo «spia»: «Segue l'ingresso» → `accesa`. Nella scheda «Prova» la spia si accende con
+      la foto «acceso»; in pagina «Collegamenti ▸ Parti» non ha riga, e la riga di `accesa` dice «Muove anche: …».
+- [ ] La «Televisore» rifatta con l'assistente su una copia: le due spie seguono `accesa`, senza ingressi propri.
+- [ ] Template `demo-items-web`, pagina «Base e comandi»: la spia verde del «Display del valore» si accende con la
+      simulazione (`demo.sim.running`).
 
 ## Collaudo 2.28.0-dev.20 (da fare, IDE nel cloud) — la chat in JSON e «chi risponde»
 

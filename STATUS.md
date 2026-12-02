@@ -27,8 +27,12 @@
   chiusura dopo un disegno (`CLOSING_NUDGE`), il valore nella scheda «Prova» (`tryValues.ts`), gli stati della proposta
   (`SymbolStates.tsx`), il manuale, il seme «dissolvenza fra le foto», il piano dell'assistente in archivio. Il punto
   3 è la fase **A2b** (`feat/part-input`), scelta dal maintainer.
-- **Prossimo passo**: la fase A2b (`feat/part-input`). Il collaudo di A2 va con la prossima dev
-  (`docs/COLLAUDI_IN_SOSPESO.md`, sezione «prossima dev»).
+- **Fase A2b** (02-12-2026, squash `4f25f058`): una parte mobile segue un altro ingresso (`geo.input`), sui due
+  motori, nel pannello proprietà, nell'editor dei simboli e nell'assistente. Esempio nei template gemelli.
+- **`2.28.0-dev.21`** (`d49b39b8`, tag pushato), immagine amd64, gateway del cloud sulla dev.21 (verificato).
+  Collaudo in sospeso: 7 voci, sezione dev.21 di `docs/COLLAUDI_IN_SOSPESO.md`; restano anche le 5 della dev.20.
+- **Prossimo passo**: la fase B1 (spessore del pipe in px veri, `fix/pipe-thickness`), o prima il collaudo di dev.20 e
+  dev.21 nell'IDE del cloud.
 
 ## ▶ Riprendere da qui — LogicLab fase 2a in `main` (2.28.0-dev.19): tutti i tipi, la discovery, array_start e value_labels (2026-12-01, `ut1-HP-EliteBook-850-G6`)
 

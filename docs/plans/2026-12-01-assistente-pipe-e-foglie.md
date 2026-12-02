@@ -296,9 +296,9 @@ Le misure sono nel seme [permessi per istanza](semi/2026-11-10-permessi-per-ista
 | Fase | Ramo | Stato |
 |---|---|---|
 | A1 chat in JSON, «chi risponde» | `feat/chat-export` | in `main` il 01-12-2026 (`84812b05`), uscita nella `2.28.0-dev.20`, gateway aggiornato; collaudo in sospeso (5 voci) |
-| A2 residuo dell'assistente | `fix/symbol-assistant-closure` | punti 1, 2 e 4 fatti il 02-12-2026; punto 3 → A2b |
-| A2b parti sugli ingressi della scheda | `feat/part-input` | fatta il 02-12-2026 sul ramo; squash da fare |
-| A3 chiusura del piano dell'assistente | `fix/symbol-assistant-closure` | fatta il 02-12-2026: manuale, seme, piano in archivio |
+| A2 residuo dell'assistente | `fix/symbol-assistant-closure` | in `main` il 02-12-2026 (`75efbaac`), nella `2.28.0-dev.21`; collaudo in sospeso |
+| A2b parti sugli ingressi della scheda | `feat/part-input` | in `main` il 02-12-2026 (`4f25f058`), nella `2.28.0-dev.21`, gateway aggiornato; collaudo in sospeso |
+| A3 chiusura del piano dell'assistente | `fix/symbol-assistant-closure` | in `main` il 02-12-2026 (`75efbaac`): manuale, seme, piano in archivio |
 | B1 spessore in px veri | `fix/pipe-thickness` | da fare |
 | B2 percorso: punti e tratti | `feat/pipe-path-editing` | da fare |
 | B3 valori sul tubo | `feat/pipe-labels` | da fare |
