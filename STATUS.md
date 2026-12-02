@@ -12,7 +12,7 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
-## ▶ Riprendere da qui — il piano unico: assistente, pipe, foglie (2026-12-01 e 02, `ufficio`)
+## ▶ Riprendere da qui — il piano unico: A1, A2, A2b, A3 fatte, dev.21 nel cloud; B1 da decidere (2026-12-02, `ufficio`)
 
 - **Solo documenti, nessun codice.** Il [piano unico](docs/plans/2026-12-01-assistente-pipe-e-foglie.md) raccoglie
   cinque semi interi (chat IA in JSON, pipe, storico per foglia, Live value, «_» nei nomi) e parti di due (modello IA,
@@ -31,8 +31,22 @@
   motori, nel pannello proprietà, nell'editor dei simboli e nell'assistente. Esempio nei template gemelli.
 - **`2.28.0-dev.21`** (`d49b39b8`, tag pushato), immagine amd64, gateway del cloud sulla dev.21 (verificato).
   Collaudo in sospeso: 7 voci, sezione dev.21 di `docs/COLLAUDI_IN_SOSPESO.md`; restano anche le 5 della dev.20.
-- **Prossimo passo**: la fase B1 (spessore del pipe in px veri, `fix/pipe-thickness`), o prima il collaudo di dev.20 e
-  dev.21 nell'IDE del cloud.
+- **Fase B1, solo analisi** (02-12-2026, nessun ramo aperto). LVGL **non** scala mai lo spessore dei figli di un
+  faceplate (`scala_figlio` in `lvgl_render.rs` cambia posizioni, misure e font, non `stroke_width`). Il web lo scala in
+  «fit» e con `faceplate_zoom`, perché lì il contenuto è una trasformazione SVG (`faceplateLayout.ts`); in «stretch» no.
+  Quindi la correzione è solo nel web, e allinea il web a LVGL. Strada vista: il `child` del layout divide
+  `stroke_width` per il fattore. Le estremità (flange, frecce) seguono da sé, perché derivano dallo spessore
+  (`SvgCanvas.tsx`, `dTubo`). **Due domande per il maintainer, non ancora fatte** (la sessione si è chiusa prima):
+  1. quali oggetti tengono i px veri: pipe, line e polyline (consigliato, come LVGL) o solo il pipe;
+  2. un pipe senza spessore scritto prende il diametro della bocca del simbolo: segue il disegno scalato (consigliato,
+     tubo e flangia combaciano) o vale anche lui come px veri.
+  Poi l'elenco dei pipe di CasaDomotica che cambiano aspetto, con lo spessore da mettere (regola di `CLAUDE.md`).
+- **Proposta per CasaDomotica (dev.21, da decidere)**: nella «Televisore» le spie `lamp-schermo` e `lamp-spia` possono
+  seguire `accesa` («Segue l'ingresso»), al posto dei tag collegati a mano (`tv.on`, `tv.relay_on`). Solo col sì del
+  maintainer e con la copia di sicurezza.
+- **Prossimo passo**: le due risposte della B1 e il ramo `fix/pipe-thickness`; oppure prima il collaudo di dev.20 e
+  dev.21 nell'IDE del cloud. In ufficio c'è anche il lavoro di LogicLab (`origin/feat/logiclab-write`, di un'altra
+  sessione): un ramo alla volta, quindi va chiuso o annidato prima di aprire `fix/pipe-thickness`.
 
 ## ▶ Riprendere da qui — LogicLab fase 2a in `main` (2.28.0-dev.19): tutti i tipi, la discovery, array_start e value_labels (2026-12-01, `ut1-HP-EliteBook-850-G6`)
 
