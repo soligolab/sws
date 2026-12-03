@@ -73,7 +73,7 @@ import { ancoreInMoto, scostamentoMoto, useSegueIlMoto } from "./motoVivo";
 import { aggiungiOggetto, registraCentroVista } from "@/editor/azioniEditor";
 import { TRASCINA_FACEPLATE } from "@/faceplate/modello";
 import { oggettiNelleFasce } from "@/cornici/fasce";
-import { estremitaInnesto, larghezzaTubo, stileTubo, svgTubo } from "./stiliTubo";
+import { estremitaInnesto, larghezzaTubo, rientroInnesto, stileTubo, svgTubo } from "./stiliTubo";
 import { partsWithTagDefaults, useManifestoLib } from "@/symbols/lib/libreria";
 import { cssFamiglia } from "@/font/famiglie";
 import { SliderSvg, type EsitoScrittura } from "./slider/SliderSvg";
@@ -4756,6 +4756,11 @@ function SvgObjectCorpo(p: ObjProps) {
       (stateTv && stateTv.value) ? (obj.state_on_color ?? baseColor) :
       (obj.state_tag ? (obj.state_off_color ?? baseColor) : baseColor);
 
+    const rientroCapo = (id: string | undefined, porta: string | undefined): number => {
+      if (!id || frazioneLungo(porta) === undefined) return 0;
+      const ospite = anchors.find((x) => x.id === id);
+      return ospite?.type === "pipe" ? rientroInnesto(ospite.pipe_style, ospite.stroke_width) : 0;
+    };
     let svgNuovo = "";
     if (stileNuovo) {
       const prog = stile;
@@ -4773,6 +4778,8 @@ function SvgObjectCorpo(p: ObjProps) {
           frazioneLungo(obj.to_port) !== undefined && obj.to_obj_id ? estremitaInnesto(stileNuovo, obj.end_marker) : obj.end_marker,
         ],
         bocche: [bocche[0], bocche[1]],
+        // An end on another pipe starts on its side, not on its axis.
+        rientri: [rientroCapo(obj.from_obj_id, obj.from_port), rientroCapo(obj.to_obj_id, obj.to_port)],
         px: k,
       });
     }

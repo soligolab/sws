@@ -9,7 +9,7 @@ const fx = JSON.parse(readFileSync(resolve(__dirname, "../../tests/fixtures/stil
   stili: unknown[];
   casi: { nome: string; punti: [number, number][]; stile: string; d: number; colore_stato?: string; stroke?: string;
     materiali?: Record<string, string>; volume: number; contorno: [string, number];
-    estremita: [string | null, string | null]; bocche: [number | null, number | null]; atteso: string }[];
+    estremita: [string | null, string | null]; bocche: [number | null, number | null]; rientri?: [number, number]; atteso: string }[];
 };
 
 describe("stili del tubo — gli stessi del pannello", () => {
@@ -23,6 +23,7 @@ describe("stili del tubo — gli stessi del pannello", () => {
         coloreStato: c.colore_stato, stroke: c.stroke, materiali: c.materiali ?? {}, volume: c.volume,
         contorno: c.contorno, estremita: [c.estremita[0] ?? undefined, c.estremita[1] ?? undefined],
         bocche: [c.bocche[0] ?? undefined, c.bocche[1] ?? undefined],
+        rientri: c.rientri,
       })).toBe(c.atteso);
     });
   }

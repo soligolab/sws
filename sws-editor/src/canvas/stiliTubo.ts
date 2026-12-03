@@ -73,6 +73,9 @@ export interface TuboSvg {
   contorno: [string, number];
   estremita: [string | undefined, string | undefined];
   bocche: [number | undefined, number | undefined];
+  /** How far each end steps back before the drawing starts: the half width
+   *  of the pipe a branch joins (`rientroInnesto`). Absent = 0. */
+  rientri?: [number, number];
   /** One screen pixel in the units of the drawing (`px_unit` of a pipe in a
    *  scaled faceplate). The pixel constants follow it: minimum widths, outline,
    *  dashes, arrow and dot. Absent = 1. */
@@ -99,6 +102,16 @@ export function estremitaEffettiva(s: StileTubo, richiesta: string | undefined, 
   if (bocca === undefined) return "none";
   if (s.giunzione === "round" && Math.abs(w - bocca) > 0.15 * Math.max(w, bocca)) return "reducer";
   return s.estremita;
+}
+
+/** The step back of a branch end that joins a pipe: its half width, from
+ *  its style and diameter (collaudo of the 2.28.0-dev.22 on the WP630,
+ *  03-12-2026: the flange sat on the axis of the main pipe, over its body).
+ *  Twin of `rientro_innesto` in `stili_tubo.rs`. */
+export function rientroInnesto(pipeStyle: string | undefined, strokeWidth: number | undefined): number {
+  const d = strokeWidth ?? 8;
+  const st = stileTubo(pipeStyle);
+  return st ? larghezzaTubo(st, d) / 2 : d / 2;
 }
 
 /** The end piece where a branch joins another pipe (phase B4, 02-12-2026):
@@ -152,8 +165,19 @@ const normale = (ux: number, uy: number): [number, number] => [Math.abs(uy), Mat
 
 /** Il tubo come frammento SVG, in coordinate di pagina. */
 export function svgTubo(t: TuboSvg): string {
-  const p = t.punti;
-  if (p.length < 2) return "";
+  if (t.punti.length < 2) return "";
+  // The ends on another pipe step back to its side (`rientri`).
+  const p = [...t.punti];
+  for (const [k, i, j] of [[0, 0, 1], [1, p.length - 1, p.length - 2]] as const) {
+    const r = t.rientri?.[k] ?? 0;
+    if (r <= 0) continue;
+    const a = p[i], b = p[j];
+    const l = Math.hypot(b.x - a.x, b.y - a.y);
+    if (l > 0) {
+      const rr = Math.min(r, l * 0.5);
+      p[i] = { x: a.x + (b.x - a.x) / l * rr, y: a.y + (b.y - a.y) / l * rr };
+    }
+  }
   const s = t.stile;
   const px = t.px ?? 1;
   const w = larghezzaTubo(s, t.d, px);

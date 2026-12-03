@@ -164,11 +164,9 @@ pub async fn accetta(
                     sentito = Some(std::time::Instant::now());
                     let annunciato = annunciato.clone();
                     tokio::spawn(async move {
-                        use futures_util::io::AsyncReadExt as _;
-                        let mut s = stream;
-                        let mut byte = [0u8; 1];
-                        let letto = tokio::time::timeout(std::time::Duration::from_secs(5), s.read_exact(&mut byte)).await;
-                        if matches!(letto, Ok(Ok(()))) && byte[0] == b'S' {
+                        // A heartbeat gets its echo (03-12-2026): with it the
+                        // panel sees a dead tunnel too, not only the gateway.
+                        if crate::tunnel::multiplex::rispondi_al_pannello(stream).await {
                             annunciato.store(true, std::sync::atomic::Ordering::Relaxed);
                         }
                     });

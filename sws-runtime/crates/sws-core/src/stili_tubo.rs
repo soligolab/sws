@@ -213,6 +213,23 @@ pub struct Tubo<'a> {
     pub estremita: [Option<&'a str>; 2],
     /// Il diametro della bocca a cui è agganciato ciascun capo, se è una bocca.
     pub bocche: [Option<f64>; 2],
+    /// How far each end steps back along the pipe before the drawing starts:
+    /// the half width of the pipe a branch joins (`rientro_innesto`), so the
+    /// body and the junction piece start on the side of that pipe and not on
+    /// its axis. 0 = the end is drawn where it is.
+    pub rientri: [f64; 2],
+}
+
+/// The step back of a branch end that joins the pipe `ospite`: its half
+/// width, from its style and diameter (collaudo of the 2.28.0-dev.22 on the
+/// WP630, 03-12-2026: the flange sat on the axis of the main pipe, over its
+/// body). Twin of `rientroInnesto` in `stiliTubo.ts`.
+pub fn rientro_innesto(pipe_style: Option<&str>, stroke_width: Option<f64>) -> f64 {
+    let d = stroke_width.unwrap_or(8.0);
+    match pipe_style.and_then(stile) {
+        Some(st) => larghezza(st, d) / 2.0,
+        None => d / 2.0,
+    }
 }
 
 fn materiale(t: &Tubo, nome: &str) -> String {
@@ -386,10 +403,28 @@ pub fn raccorda(p: &[Punto], r: f64) -> Vec<Punto> {
 /// Il tubo come frammento SVG (`<g>` con le sue `<defs>`), in coordinate di pagina.
 pub fn svg(t: &Tubo) -> String {
     let mut out = String::new();
-    let p = t.punti;
-    if p.len() < 2 {
+    if t.punti.len() < 2 {
         return out;
     }
+    // The ends on another pipe step back to its side (`rientri`).
+    let mut arretrati = t.punti.to_vec();
+    let n = arretrati.len();
+    for (k, i, j) in [(0usize, 0usize, 1usize), (1, n - 1, n - 2)] {
+        let r = t.rientri[k];
+        if r <= 0.0 {
+            continue;
+        }
+        let (a, b) = (arretrati[i], arretrati[j]);
+        let l = (b.x - a.x).hypot(b.y - a.y);
+        if l > 0.0 {
+            let r = r.min(l * 0.5);
+            arretrati[i] = Punto {
+                x: a.x + (b.x - a.x) / l * r,
+                y: a.y + (b.y - a.y) / l * r,
+            };
+        }
+    }
+    let p = &arretrati[..];
     let s = t.stile;
     let w = larghezza(s, t.d);
     let corpo = colore_corpo(t);
@@ -686,6 +721,8 @@ mod tests {
         contorno: (String, f64),
         estremita: [Option<String>; 2],
         bocche: [Option<f64>; 2],
+        #[serde(default)]
+        rientri: [f64; 2],
         atteso: String,
     }
 
@@ -711,6 +748,7 @@ mod tests {
             contorno: (&c.contorno.0, c.contorno.1),
             estremita: [c.estremita[0].as_deref(), c.estremita[1].as_deref()],
             bocche: c.bocche,
+            rientri: c.rientri,
         })
     }
 

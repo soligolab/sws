@@ -41,6 +41,7 @@ import { simboloLibHa } from "./proprieta/slotTag";
 import { applicaFiltro, CampoFiltro } from "./proprieta/filtro";
 import { EditorAssegnazioni } from "@/editor/EditorAssegnazioni";
 import { CapoTubo } from "@/editor/CapoTubo";
+import { ScegliEstremita } from "@/editor/ScegliEstremita";
 import { AnteprimaTubo } from "@/editor/AnteprimaTubo";
 import { ESTREMITA_TUBO, STILI_TUBO, stileTubo } from "@/canvas/stiliTubo";
 import { BindableInput } from "@/components/BindableInput";
@@ -6079,27 +6080,39 @@ export function ObjectProps({
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
             <div>
               <div style={LABEL}>{t("props.markerStart")}</div>
+              {stileTubo(obj.pipe_style) ? (
+                <ScegliEstremita id={`est-${obj.id}-s`} testId="estremita-inizio" stile={stileTubo(obj.pipe_style)!}
+                  stroke={obj.stroke} valore={obj.start_marker ?? "auto"}
+                  opzioni={["auto", "none", ...ESTREMITA_TUBO]}
+                  onChange={(v) => onChange({ start_marker: v === "auto" ? undefined : v as SynopticObject["start_marker"] })} />
+              ) : (
               <select style={{ ...INPUT, cursor: "pointer" }}
-                value={obj.start_marker ?? (stileTubo(obj.pipe_style) ? "auto" : "none")}
-                onChange={(e) => onChange({ start_marker: e.target.value === "auto" ? undefined : e.target.value as SynopticObject["start_marker"] })}>
-                {stileTubo(obj.pipe_style) && <option value="auto">{t("props.estremita.auto")}</option>}
+                value={obj.start_marker ?? "none"}
+                onChange={(e) => onChange({ start_marker: e.target.value as SynopticObject["start_marker"] })}>
                 <option value="none">{t("props.noneM")}</option>
-                {(stileTubo(obj.pipe_style) ? ESTREMITA_TUBO : (["arrow", "dot", "flange"] as const)).map((e) => (
+                {(["arrow", "dot", "flange"] as const).map((e) => (
                   <option key={e} value={e}>{t(`props.estremita.${e}`)}</option>
                 ))}
               </select>
+              )}
             </div>
             <div>
               <div style={LABEL}>{t("props.markerEnd")}</div>
+              {stileTubo(obj.pipe_style) ? (
+                <ScegliEstremita id={`est-${obj.id}-e`} testId="estremita-fine" stile={stileTubo(obj.pipe_style)!}
+                  stroke={obj.stroke} valore={obj.end_marker ?? "auto"}
+                  opzioni={["auto", "none", ...ESTREMITA_TUBO]}
+                  onChange={(v) => onChange({ end_marker: v === "auto" ? undefined : v as SynopticObject["end_marker"] })} />
+              ) : (
               <select style={{ ...INPUT, cursor: "pointer" }}
-                value={obj.end_marker ?? (stileTubo(obj.pipe_style) ? "auto" : "none")}
-                onChange={(e) => onChange({ end_marker: e.target.value === "auto" ? undefined : e.target.value as SynopticObject["end_marker"] })}>
-                {stileTubo(obj.pipe_style) && <option value="auto">{t("props.estremita.auto")}</option>}
+                value={obj.end_marker ?? "none"}
+                onChange={(e) => onChange({ end_marker: e.target.value as SynopticObject["end_marker"] })}>
                 <option value="none">{t("props.noneM")}</option>
-                {(stileTubo(obj.pipe_style) ? ESTREMITA_TUBO : (["arrow", "dot", "flange"] as const)).map((e) => (
+                {(["arrow", "dot", "flange"] as const).map((e) => (
                   <option key={e} value={e}>{t(`props.estremita.${e}`)}</option>
                 ))}
               </select>
+              )}
             </div>
           </div>
           {field(t("props.markerSize"), <BindableInput obj={obj} propName="marker_size" onChange={onChange}>{numInput("marker_size", 1)}</BindableInput>)}

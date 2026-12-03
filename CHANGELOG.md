@@ -174,6 +174,18 @@ Fase A1 del [piano unico](docs/archive/2026-12-01-assistente-pipe-e-foglie.md).
 - Il prompt di sistema di un turno si costruisce in un posto solo (`system_blocks`), usato dal turno e dall'export.
 - Test: `ai::export` (4), `tests/chatExport.test.tsx` (5).
 
+### Corretto — il collaudo della dev.22 (03-12-2026, ramo `fix/tunnel-dead-detection`)
+
+- **Tunnel**: il pannello si accorge di un tunnel morto. Il gateway rimanda il byte del battito (l'eco); dopo la prima
+  eco, 95 s senza eco fanno chiudere e riaprire il tunnel al pannello. Prima, dopo un cambio d'indirizzo del pannello,
+  il gateway chiudeva il tunnel e il pannello restava fuori dal cloud per 15–30 minuti credendolo aperto.
+- **Tubi, diramazioni** (`34d7fe2f`): il pezzo d'innesto (flangia, saldatura…) di un ramo sta sul fianco del tubo
+  principale, non sul suo asse. Il capo del ramo arretra di mezza larghezza del tubo che lo ospita (`rientri` in
+  `stili_tubo.rs` e `stiliTubo.ts`, `rientro_innesto`); web e LVGL uguali, caso nuovo nella fixture `stili-tubo.json`.
+- **Tubi, estremità** (`71b5dcb0`): la sezione si chiama «Estremità e raccordi», i campi «Inizio/Fine (raccordo o
+  marker)». Con uno stile 2.5D la scelta è una tendina con il disegno di ogni pezzo (`ScegliEstremita`), e il campo
+  mostra la miniatura del pezzo scelto. Test: `tests/scegliEstremita.test.tsx`.
+
 ### Aggiunto — LogicLab, fase 2: le scritture (01–03-12-2026, ramo `feat/logiclab-write`)
 
 - **Plugin**: WRITE/WRITTEN; scrive solo con `write=1` (`install.sh --writes`), a PLC in marcia, con la generazione

@@ -241,6 +241,13 @@ versioni:
       # LogicLab a memoria diretta, fase 1 (ramo feat/logiclab-read, 30-11-2026).
       - it: "Nuova sorgente LogicLab: SWS legge le variabili del PLC LogicLab dello stesso dispositivo, senza protocolli, con un plugin dentro LLExec."
         en: "New LogicLab source: SWS reads the variables of the LogicLab PLC on the same device, without a protocol, through a plugin inside LLExec."
+      # Collaudo della dev.22 (ramo fix/tunnel-dead-detection, 03-12-2026).
+      - it: "Se la rete cambia (per esempio un nuovo indirizzo), il pannello torna raggiungibile dal cloud in circa 2 minuti, non più dopo un quarto d'ora."
+        en: "If the network changes (for example a new address), the panel is reachable from the cloud again in about 2 minutes, not after a quarter of an hour."
+      - it: "Tubi: il raccordo di una diramazione sta sul fianco del tubo principale, non sopra il suo corpo."
+        en: "Pipes: the fitting of a branch is on the side of the main pipe, not on its body."
+      - it: "Tubi: nell'IDE la tendina «Estremità e raccordi» mostra il disegno di ogni flangia e raccordo."
+        en: "Pipes: in the IDE the «Ends and fittings» list shows a picture of each flange and fitting."
       # LogicLab fase 2, le scritture (ramo feat/logiclab-write, 03-12-2026).
       - it: "LogicLab: SWS può scrivere le variabili del programma del PLC, se lo permettono sia il progetto (casella «Scritture») sia il dispositivo (install.sh --writes)."
         en: "LogicLab: SWS can write the variables of the PLC program, if both the project («Writes» check box) and the device (install.sh --writes) allow it."

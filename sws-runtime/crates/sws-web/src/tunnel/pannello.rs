@@ -69,6 +69,17 @@ pub async fn annuncia_spegnimento() {
 /// al timeout di qualunque NAT domestico o aziendale ragionevole.
 const PASSO_DEL_PING: Duration = Duration::from_secs(30);
 
+/// After how long without an echo the panel takes the tunnel for dead: the
+/// same `SILENZIO_MASSIMO` of the gateway (three heartbeats and a margin).
+const SILENZIO_MASSIMO: Duration = Duration::from_secs(95);
+
+/// No echo for `SILENZIO_MASSIMO`, **only after a first echo**: a gateway
+/// older than the echo never answers, and closing its tunnel every 95 s
+/// would be worse than the fault.
+fn tunnel_morto(ultima_eco: Option<tokio::time::Instant>, adesso: tokio::time::Instant) -> bool {
+    ultima_eco.is_some_and(|t| adesso.duration_since(t) > SILENZIO_MASSIMO)
+}
+
 /// Avvia il tunnel e lo tiene vivo per sempre, riconnettendosi da sé.
 ///
 /// `url` e' l'indirizzo del gateway (`wss://tunnel.soligo.net/tunnel/v1`),
@@ -194,10 +205,13 @@ async fn un_giro(
     *APERTO.lock().unwrap_or_else(|e| e.into_inner()) = Some(maniglia.clone());
 
     let fermo = Arc::new(tokio::sync::Notify::new());
+    let morto = Arc::new(tokio::sync::Notify::new());
     let ping = {
         let fermo = fermo.clone();
+        let morto = morto.clone();
         let maniglia = maniglia.clone();
         tokio::spawn(async move {
+            let mut ultima_eco: Option<tokio::time::Instant> = None;
             loop {
                 tokio::select! {
                     _ = tokio::time::sleep(PASSO_DEL_PING) => {}
@@ -229,11 +243,28 @@ async fn un_giro(
                 //
                 // Dall'altra parte il gateway lascia cadere gli stream in
                 // arrivo (non ne aspetta nessuno), quindi si chiude da sé.
-                match maniglia.apri().await {
-                    Ok(mut s) => {
-                        use futures_util::io::AsyncWriteExt as _;
-                        let _ = s.write_all(b"\0").await;
-                        let _ = s.close().await;
+                //
+                // **The echo** (03-12-2026): a gateway from that day writes the
+                // byte back. Measured on the WP630 the same day: the panel
+                // changed its address (192.168.1.114 → .116) right after it
+                // opened the tunnel; the gateway closed it after 95 s of
+                // silence, but the panel kept writing into a connection that
+                // could not go out, believed it open, and stayed out of the
+                // cloud for 15 minutes. Now, once the gateway has answered at
+                // least once, no echo for `SILENZIO_MASSIMO` closes the tunnel
+                // and the loop opens a new one. A gateway without the echo
+                // never answers, and for it nothing changes.
+                match crate::tunnel::multiplex::battito(&maniglia).await {
+                    Ok(true) => ultima_eco = Some(tokio::time::Instant::now()),
+                    Ok(false) => {
+                        if tunnel_morto(ultima_eco, tokio::time::Instant::now()) {
+                            tracing::warn!(
+                                "tunnel: no echo from the gateway for {} s, I close it and connect again",
+                                SILENZIO_MASSIMO.as_secs()
+                            );
+                            morto.notify_one();
+                            return;
+                        }
                     }
                     Err(e) => {
                         // Il tunnel è caduto: non si insiste, ci pensa il giro
@@ -256,6 +287,10 @@ async fn un_giro(
                         tracing::debug!("stream del tunnel finito: {e}");
                     }
                 });
+            }
+            _ = morto.notified() => {
+                maniglia.chiudi();
+                break;
             }
             _ = interrompi.notified() => {
                 // Il segnale arriva mentre si serve proprio la richiesta che
@@ -412,5 +447,24 @@ mod tests {
         s.read_exact(&mut byte).await.unwrap();
         assert_eq!(&byte, b"S");
         APERTO.lock().unwrap().take();
+    }
+}
+
+#[cfg(test)]
+mod dead_tunnel_tests {
+    use super::*;
+
+    #[test]
+    fn dead_only_after_a_first_echo_and_the_silence() {
+        let t = tokio::time::Instant::now();
+        assert!(
+            !tunnel_morto(None, t + Duration::from_secs(3600)),
+            "an old gateway never answers"
+        );
+        assert!(!tunnel_morto(Some(t), t + Duration::from_secs(60)));
+        assert!(tunnel_morto(
+            Some(t),
+            t + SILENZIO_MASSIMO + Duration::from_secs(1)
+        ));
     }
 }

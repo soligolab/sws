@@ -221,6 +221,60 @@ impl Registro {
     }
 }
 
+/// The byte of a heartbeat: the panel writes it on a stream of its own, and
+/// a gateway from 03-12-2026 writes it back on the same stream (the echo).
+pub const BATTITO: u8 = 0;
+
+/// How long the panel waits for the echo of one heartbeat.
+pub const ATTESA_ECO: std::time::Duration = std::time::Duration::from_secs(10);
+
+/// One heartbeat from the panel: a stream, one byte, and the echo of the
+/// gateway. `Ok(true)` = the echo came back; `Ok(false)` = no echo within
+/// `ATTESA_ECO` (a gateway older than the echo, or a connection that is dead
+/// but not closed); `Err` = the stream does not open (the tunnel is down).
+pub async fn battito(maniglia: &Maniglia) -> Result<bool, String> {
+    use futures_util::io::{AsyncReadExt as _, AsyncWriteExt as _};
+    // On a dead connection even the opening can wait for ever: it counts as
+    // a heartbeat without an echo.
+    let mut s = match tokio::time::timeout(ATTESA_ECO, maniglia.apri()).await {
+        Ok(r) => r?,
+        Err(_) => return Ok(false),
+    };
+    let giro = async {
+        s.write_all(&[BATTITO]).await.ok()?;
+        s.flush().await.ok()?;
+        let mut b = [0u8; 1];
+        s.read_exact(&mut b).await.ok()?;
+        Some(b[0] == BATTITO)
+    };
+    let eco = tokio::time::timeout(ATTESA_ECO, giro)
+        .await
+        .ok()
+        .flatten()
+        .unwrap_or(false);
+    let _ = tokio::time::timeout(std::time::Duration::from_secs(1), s.close()).await;
+    Ok(eco)
+}
+
+/// The gateway side of a stream that comes from the panel: the first byte
+/// says what it is. A heartbeat gets its echo; `S` is the announce of a
+/// shutdown (the answer is `true`). Anything else: `false`.
+pub async fn rispondi_al_pannello(mut s: Stream) -> bool {
+    use futures_util::io::{AsyncReadExt as _, AsyncWriteExt as _};
+    let mut b = [0u8; 1];
+    let letto = tokio::time::timeout(std::time::Duration::from_secs(5), s.read_exact(&mut b)).await;
+    match (letto, b[0]) {
+        (Ok(Ok(())), BATTITO) => {
+            let _ = s.write_all(&[BATTITO]).await;
+            let _ = s.flush().await;
+            let _ = tokio::time::timeout(std::time::Duration::from_secs(1), s.close()).await;
+            false
+        }
+        (Ok(Ok(())), b'S') => true,
+        _ => false,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -277,6 +331,44 @@ mod tests {
             .expect("il battito non e' arrivato entro 5 s");
         assert!(arrivato.is_some(), "nessuno stream dall'altra parte");
         battito.await.unwrap();
+    }
+
+    /// The echo of the heartbeat (03-12-2026): with a gateway that answers,
+    /// the panel sees it; with an older gateway that only reads, it does not,
+    /// and the panel must not take that for a dead tunnel by itself.
+    #[tokio::test]
+    async fn the_heartbeat_gets_its_echo() {
+        use tokio_util::compat::TokioAsyncReadCompatExt as _;
+        let (a, b) = tokio::io::duplex(64 * 1024);
+        let (pannello, _) = avvia(a.compat(), Verso::Risponde);
+        let (_gw, mut al_gateway) = avvia(b.compat(), Verso::Chiama);
+        tokio::spawn(async move {
+            while let Some(s) = al_gateway.recv().await {
+                tokio::spawn(rispondi_al_pannello(s));
+            }
+        });
+        assert_eq!(battito(&pannello).await, Ok(true));
+        assert_eq!(battito(&pannello).await, Ok(true));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn an_old_gateway_gives_no_echo() {
+        use tokio_util::compat::TokioAsyncReadCompatExt as _;
+        let (a, b) = tokio::io::duplex(64 * 1024);
+        let (pannello, _) = avvia(a.compat(), Verso::Risponde);
+        let (_gw, mut al_gateway) = avvia(b.compat(), Verso::Chiama);
+        tokio::spawn(async move {
+            // The gateway before 03-12-2026: it reads the byte and keeps the
+            // stream, without an answer.
+            let mut tenuti = vec![];
+            while let Some(mut s) = al_gateway.recv().await {
+                use futures_util::io::AsyncReadExt as _;
+                let mut b = [0u8; 1];
+                let _ = s.read_exact(&mut b).await;
+                tenuti.push(s);
+            }
+        });
+        assert_eq!(battito(&pannello).await, Ok(false));
     }
 
     #[tokio::test]

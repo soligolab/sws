@@ -13748,6 +13748,10 @@ thread_local! {
     /// legge `render_pipe`, che vede solo il suo (15-10-2026).
     static BOCCHE_TUBO: RefCell<std::collections::HashMap<String, [Option<f64>; 2]>> = RefCell::new(std::collections::HashMap::new());
 
+    /// The step back of the two ends of each pipe that joins another pipe
+    /// (`rientro_innesto`, 03-12-2026), computed with `BOCCHE_TUBO`.
+    static RIENTRI_TUBO: RefCell<std::collections::HashMap<String, [f64; 2]>> = RefCell::new(std::collections::HashMap::new());
+
     /// Da cosa dipende la geometria di ogni tubo agganciato della pagina in
     /// corso di disegno. Stesso giro di `BOCCHE_TUBO`, e per la stessa ragione:
     /// la lista degli oggetti ce l'ha solo il ciclo, e `render_pipe` vede solo
@@ -13794,6 +13798,27 @@ impl AncoreTubo {
         self.ultimo = nuovo.clone();
         Some(nuovo)
     }
+}
+
+/// The step back of each end that joins another pipe: its half width, so the
+/// body and the junction piece start on its side (twin of `rientroCapo` in
+/// `SvgCanvas.tsx`).
+fn rientri_capi(pipe: &SynopticObject, oggetti: &[SynopticObject], tags: &TagSnapshot) -> [f64; 2] {
+    let uno = |id: Option<&str>, porta: Option<&str>| -> f64 {
+        if sws_core::tubazioni::frazione_lungo(porta).is_none() {
+            return 0.0;
+        }
+        match ancora_risolta(oggetti, id, tags) {
+            Some(o) if o.obj_type.as_deref() == Some("pipe") => {
+                sws_core::stili_tubo::rientro_innesto(o.pipe_style.as_deref(), o.stroke_width)
+            }
+            _ => 0.0,
+        }
+    };
+    [
+        uno(pipe.from_obj_id.as_deref(), pipe.from_port.as_deref()),
+        uno(pipe.to_obj_id.as_deref(), pipe.to_port.as_deref()),
+    ]
 }
 
 /// Il diametro della bocca a cui è agganciato ciascun capo, se è una bocca.
@@ -13849,6 +13874,7 @@ pub struct CorpoSvg {
     contorno: (String, f64),
     estremita: [Option<String>; 2],
     bocche: [Option<f64>; 2],
+    rientri: [f64; 2],
     ha_stato: bool,
     acceso: Option<String>,
     spento: Option<String>,
@@ -13967,6 +13993,9 @@ impl CorpoSvg {
                 }
             }),
             bocche,
+            rientri: RIENTRI_TUBO
+                .with(|b| b.borrow().get(obj.id.as_deref().unwrap_or("")).copied())
+                .unwrap_or([0.0, 0.0]),
             ha_stato: obj.state_tag.as_deref().is_some_and(|t| !t.is_empty()),
             acceso: obj.state_on_color.clone(),
             spento: obj.state_off_color.clone(),
@@ -14038,6 +14067,7 @@ impl CorpoSvg {
             contorno: (&self.contorno.0, self.contorno.1),
             estremita: [self.estremita[0].as_deref(), self.estremita[1].as_deref()],
             bocche: self.bocche,
+            rientri: self.rientri,
         });
         let (w, h) = (self.pixmap.width(), self.pixmap.height());
         let svg = format!(
@@ -18660,6 +18690,8 @@ fn rendi_oggetti_in(
         if obj_type == "pipe" {
             let d = diametri_capi(obj, &ancorabili, manifesto.as_deref(), tags);
             BOCCHE_TUBO.with(|b| b.borrow_mut().insert(obj.id.clone().unwrap_or_default(), d));
+            let r = rientri_capi(obj, &ancorabili, tags);
+            RIENTRI_TUBO.with(|b| b.borrow_mut().insert(obj.id.clone().unwrap_or_default(), r));
         }
         let punti_ancorati = percorso_tubo(obj, &ancorabili, manifesto.as_deref(), tags);
         // Un tubo agganciato a un oggetto che una variabile può spostare si
