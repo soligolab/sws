@@ -73,6 +73,7 @@ import { conferma, modulo, scegli } from "@/finestraAvviso/finestraAvviso";
 import { Icona } from "@/components/Icona";
 import { useDeviceMemory } from "@/config/deviceMemory";
 import { useProjectLock, takeControl } from "@/projectLock/projectLock";
+import { setPanelTimeZone } from "@/canvas/panelTime";
 
 // Port 7444 — full IDE (canvas editor + ConfigView + project management).
 // Served via admin-main.tsx which calls setForceLocalApi(true) before render.
@@ -606,7 +607,12 @@ export function App() {
     if (!authToken || noActiveProject) return;
     let vivo = true;
     api.getSystemStatus()
-      .then((st) => { if (vivo) setProgettoHaUtenti(st.auth_required ?? null); })
+      .then((st) => {
+        // The pages of the IDE preview show their times in the runtime's zone
+        // (`canvas/panelTime.ts`), as the viewer.
+        setPanelTimeZone(st.panel_time_zone, st.panel_utc_offset_min);
+        if (vivo) setProgettoHaUtenti(st.auth_required ?? null);
+      })
       .catch(() => { if (vivo) setProgettoHaUtenti(null); });
     return () => { vivo = false; };
   }, [authToken, noActiveProject, project?.meta?.name, setProgettoHaUtenti]);

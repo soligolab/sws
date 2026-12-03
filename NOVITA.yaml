@@ -47,10 +47,16 @@ versioni:
     compatibilita:
       - it: "Un valore Bad ora si vede su tutti gli oggetti con un tag e sui faceplate: grigio e un «?». Dove non serve, togli la casella «Valore Bad: grigio e «?»»."
         en: "A Bad value now shows on every object with a tag and on faceplates: grey and a «?». Where you do not want it, clear the «Bad value: grey and «?»» box."
+      # Le ore delle pagine in ora del pannello (piano 2026-12-01-datetime-in-ora-locale-nei-widget).
+      - it: "{value:datetime}, {value:date} e {value:time} ora scrivono l'ora del pannello, non più UTC. Per UTC usa {value:datetime_utc}."
+        en: "{value:datetime}, {value:date} and {value:time} now write the panel's time, no longer UTC. For UTC use {value:datetime_utc}."
       # I valori sul tubo (piano docs/archive/2026-12-01-assistente-pipe-e-foglie.md, fase B3): chiavi nuove, senza alias.
       - it: "Tubi: l'etichetta di un tubo ora sta nella lista «Etichette» (pipe_labels). Un tubo con la vecchia etichetta (pipe_label) la perde: riscrivila lì."
         en: "Pipes: the label of a pipe is now in the «Labels» list (pipe_labels). A pipe with the old label (pipe_label) loses it: write it again there."
     voci:
+      # Le ore delle pagine in ora del pannello.
+      - it: "Le ore delle pagine (orologio, trend, tabelle, allarmi) sono nell'ora del pannello, anche da un browser in un altro fuso e sul pannello LVGL."
+        en: "The times on the pages (clock, trends, tables, alarms) are in the panel's time, also from a browser in another time zone and on the LVGL panel."
       # Il navigatore di pagine accende il gruppo (decisione del maintainer, 02-12-2026).
       - it: "Navigatore di pagine: su una sottopagina resta acceso il pulsante del gruppo che la contiene."
         en: "Page navigator: on a sub-page, the button of the group that holds it stays lit."

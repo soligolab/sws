@@ -12,6 +12,17 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
+## ▶ Riprendere da qui — le ore delle pagine in ora del pannello, in `main` senza dev (2026-12-03 sera, `ufficio`)
+
+- **Piano [le ore delle pagine in ora del pannello](docs/plans/2026-12-01-datetime-in-ora-locale-nei-widget.md)
+  fatto** (ramo `feat/panel-local-time`, squashato in `main`), **senza build**: scelta del maintainer («non fare build
+  poi che andiamo avanti con i piani-semi»). Dentro: `{value:datetime}`/`date`/`time` in ora del pannello e i
+  `_utc`; tutte le ore delle pagine del viewer web col fuso del pannello (`canvas/panelTime.ts`, `/api/system` con
+  `panel_time_zone` e `panel_utc_offset_min`); `Timezone=local` nel quadlet del viewer LVGL (quadlet 9).
+- **Nella prossima dev** (la 23) entrano anche le correzioni della dev.22 (`86e858d9`). Collaudo: sezione «Com'è
+  andata» del piano, più le voci 2–12 della dev.22.
+- **Prossimo**: un'altra sessione di plan su un seme (il maintainer: «andiamo avanti con i piani-semi»).
+
 ## ▶ Riprendere da qui — le correzioni della dev.22 in `main`, senza build; una sessione di plan su un seme (2026-12-03 sera, `ufficio`)
 
 - **Il ramo `fix/tunnel-dead-detection` è in `main`** (squash `86e858d9`, diff identico al ramo), **senza dev**: scelta

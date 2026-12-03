@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { formatValue } from "../src/canvas/SvgCanvas";
+import { setPanelTimeZone } from "../src/canvas/panelTime";
 
 /** La formattazione del valore di un tag (`format: "{value:.1f} bar"`).
  *
@@ -16,7 +17,7 @@ import { formatValue } from "../src/canvas/SvgCanvas";
  *  17-09-2026 — LVGL che buttava via il testo attorno al numero, il web che
  *  non riconosceva `{value:+.2f}`, e `{value}` nudo che perdeva la frase.
  */
-type Caso = { nome: string; valore: number; format: string | null; atteso: string };
+type Caso = { nome: string; valore: number; format: string | null; atteso: string; fuso?: string };
 const fixture = JSON.parse(
   readFileSync(resolve(__dirname, "../../tests/fixtures/formattazione-valori.json"), "utf8"),
 ) as { casi: Caso[] };
@@ -24,7 +25,14 @@ const fixture = JSON.parse(
 describe("formatValue — la stessa tabella di casi del viewer LVGL", () => {
   for (const c of fixture.casi) {
     it(c.nome, () => {
-      expect(formatValue(c.valore, c.format ?? undefined)).toBe(c.atteso);
+      // A case in the panel's time names its zone; the others must not depend
+      // on the zone of the machine that runs the tests.
+      setPanelTimeZone(c.fuso ?? "UTC");
+      try {
+        expect(formatValue(c.valore, c.format ?? undefined)).toBe(c.atteso);
+      } finally {
+        setPanelTimeZone(undefined);
+      }
     });
   }
 });

@@ -2,12 +2,12 @@
   "_perche": "Hash dei quadlet per numero di versione: scripts/check_quadlet.sh. Si rigenera con --aggiorna DOPO aver alzato il numero.",
   "quadlet": {
     "deploy/container/sws-runtime.container": {
-      "versione": 8,
-      "sha256": "d1234b18f823ce2fac4dd1f2ec534ab9467f1be2d9dc6ab7720921a991efc298"
+      "versione": 9,
+      "sha256": "050603049b88397b49b17500c8b61872e4fda9b1c400bc652bb1f567a11bd72f"
     },
     "deploy/container/sws-lvgl-viewer.container": {
-      "versione": 8,
-      "sha256": "a789d20d1e77ca252307bcf729dfc00dede924ed2a6e902989f2488572213a53"
+      "versione": 9,
+      "sha256": "d4d6c142a0f867274ca70904b40260b2282d47a471894c21f6f52916593e8ece"
     }
   }
 }

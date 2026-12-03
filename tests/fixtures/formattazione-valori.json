@@ -20,9 +20,11 @@
     "prima non aveva: l'uptime di un dispositivo arrivava come 19339477 e non",
     "c'era modo di leggerlo in ore e minuti. `hms`, `hm` e `dhms` prendono un",
     "numero di SECONDI; `date`, `time` e `datetime` prendono i MILLISECONDI",
-    "dall'epoca (il tipo `datetime`) e li rendono in UTC — il pannello non linka",
-    "una libreria di fusi orari, e fingere di conoscerli darebbe orari sbagliati",
-    "di un'ora per metà anno (stessa scelta, e stesso motivo, di `ora_utc`)."
+    "dall'epoca (il tipo `datetime`). Fino alla 2.28.0-dev.22 li rendevano in UTC;",
+    "dalla dev.23 sono nell'ora del pannello, e `date_utc`, `time_utc`,",
+    "`datetime_utc` restano UTC (piano 2026-12-01-datetime-in-ora-locale-nei-widget).",
+    "Un caso nell'ora del pannello porta `fuso` (il web lo dà a Intl) e",
+    "`scostamento_min` (il viewer LVGL lo usa al posto della libc della macchina)."
   ],
   "casi": [
     {
@@ -194,40 +196,64 @@
       "atteso": "Acceso da 20:04:37"
     },
     {
-      "nome": "istante date: la data UTC",
+      "nome": "istante UTC date: la data UTC",
       "valore": 1790075079000,
-      "format": "{value:date}",
+      "format": "{value:date_utc}",
       "atteso": "2026-09-22"
     },
     {
-      "nome": "istante time: l'ora UTC",
+      "nome": "istante UTC time: l'ora UTC",
       "valore": 1790075079000,
-      "format": "{value:time}",
+      "format": "{value:time_utc}",
       "atteso": "11:04:39"
     },
     {
-      "nome": "istante datetime: data e ora",
+      "nome": "istante UTC datetime: data e ora",
       "valore": 1790075079000,
-      "format": "{value:datetime}",
+      "format": "{value:datetime_utc}",
       "atteso": "2026-09-22 11:04:39"
     },
     {
-      "nome": "istante: l'epoca",
+      "nome": "istante UTC: l'epoca",
       "valore": 0,
-      "format": "{value:datetime}",
+      "format": "{value:datetime_utc}",
       "atteso": "1970-01-01 00:00:00"
     },
     {
-      "nome": "istante: prima dell'epoca",
+      "nome": "istante UTC: prima dell'epoca",
       "valore": -86400000,
-      "format": "{value:date}",
+      "format": "{value:date_utc}",
       "atteso": "1969-12-31"
     },
     {
-      "nome": "istante: il testo attorno resta",
+      "nome": "istante UTC: il testo attorno resta",
       "valore": 1790075079000,
-      "format": "Ultimo dato: {value:time}",
+      "format": "Ultimo dato: {value:time_utc}",
       "atteso": "Ultimo dato: 11:04:39"
+    },
+    {
+      "nome": "ora del pannello: datetime d'inverno (Europe/Rome, +1)",
+      "valore": 1796124896000,
+      "format": "{value:datetime}",
+      "atteso": "2026-12-01 12:34:56",
+      "fuso": "Europe/Rome",
+      "scostamento_min": 60
+    },
+    {
+      "nome": "ora del pannello: time d'estate (Europe/Rome, +2)",
+      "valore": 1790075079000,
+      "format": "{value:time}",
+      "atteso": "13:04:39",
+      "fuso": "Europe/Rome",
+      "scostamento_min": 120
+    },
+    {
+      "nome": "ora del pannello: date che passa la mezzanotte",
+      "valore": 1798759800000,
+      "format": "Oggi {value:date}",
+      "atteso": "Oggi 2027-01-01",
+      "fuso": "Europe/Rome",
+      "scostamento_min": 60
     }
   ]
 }

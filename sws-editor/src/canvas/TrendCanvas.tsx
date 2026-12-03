@@ -8,6 +8,7 @@ import { useLinguaContenuti } from "@/i18n/linguaContenuti";
 import { resolveMsg } from "@/i18n/projectI18n";
 import { testoSistema } from "@/i18n/testiSistema";
 import { useDitoTrattenuto } from "@/canvas/puntatore";
+import { panelParts } from "@/canvas/panelTime";
 
 /**
  * Multi-tag trend chart on a 2D canvas. Polls GET /api/history/:tag for each
@@ -314,25 +315,26 @@ function withDemoFallback(data: Sample[][], fromMs: number, toMs: number): Sampl
 }
 
 function fmtDateTimeParts(ts: number, spanMs: number, cfg: TrendDateTimeConfig): { line1: string; line2?: string } {
-  const d = new Date(ts);
+  // The panel's time (`panelTime.ts`), as on the LVGL axes (`ora_locale`).
+  const p = panelParts(ts);
   const pad = (n: number) => n.toString().padStart(2, "0");
 
-  let hours = d.getHours();
+  let hours = p.ore;
   let suffix = "";
   if (cfg.timeFormat === "12h") {
     suffix = hours >= 12 ? " PM" : " AM";
     hours = hours % 12 || 12;
   }
   const hourStr = cfg.timeFormat === "12h" ? hours.toString() : pad(hours);
-  const secs = cfg.showSeconds ? `:${pad(d.getSeconds())}` : "";
-  const timeStr = `${hourStr}:${pad(d.getMinutes())}${secs}${suffix}`;
+  const secs = cfg.showSeconds ? `:${pad(p.secondi)}` : "";
+  const timeStr = `${hourStr}:${pad(p.minuti)}${secs}${suffix}`;
 
   const showDate = cfg.alwaysShowDate || spanMs > 86_400_000;
   if (!showDate) return { line1: timeStr };
 
-  const day = pad(d.getDate());
-  const month = pad(d.getMonth() + 1);
-  const year = d.getFullYear().toString();
+  const day = pad(p.giorno);
+  const month = pad(p.mese);
+  const year = p.anno.toString();
   // "ymd" without a year is meaningless — degrades to "mdy" (matches the
   // original compact format's field order when no year is requested).
   const order = cfg.showYear ? cfg.dateOrder : (cfg.dateOrder === "ymd" ? "mdy" : cfg.dateOrder);

@@ -418,9 +418,15 @@ LVGL (`formatValue`, `canvas/SvgCanvas.tsx`; casi in `tests/fixtures/formattazio
 | `{value:,.0f}` | 12345 | `12.345` (separatore delle migliaia della lingua del browser) |
 | `{value:.0%}` | 0.75 | `75%` |
 | `{value:hms}` | durata in secondi | ore, minuti, secondi (anche `hm`, `dhms`) |
-| `{value:datetime}` | istante in ms | data e ora UTC (anche `date`, `time`) |
+| `{value:datetime}` | istante in ms | data e ora del pannello (anche `date`, `time`) |
+| `{value:datetime_utc}` | istante in ms | data e ora UTC (anche `date_utc`, `time_utc`) |
 
 Un formato senza `{value}` resta testo fisso.
+
+**Le ore delle pagine sono nell'ora del pannello** (dalla 2.28.0-dev.23): il formato, l'oggetto «Data e ora», gli assi
+dei trend, le ore delle tabelle e degli allarmi. Un browser in un altro fuso vede la stessa ora del pannello. Il
+runtime dice il suo fuso al viewer web; se non lo sa, il web usa il fuso del browser. Fino alla dev.22
+`{value:datetime}` era in UTC: chi vuole UTC scrive `{value:datetime_utc}`.
 
 ### Binding attivi
 

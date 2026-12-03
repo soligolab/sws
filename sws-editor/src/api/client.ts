@@ -715,6 +715,11 @@ export interface StatoOpenplc {
 
 export interface SystemStatus {
   runtime_version: string;
+  /** The panel's time zone (IANA name), when the system says it: the pages show
+   *  their times in it (`canvas/panelTime.ts`). Missing on runtimes before 2.28.0-dev.23. */
+  panel_time_zone?: string;
+  /** The panel's offset from UTC now, in minutes: the fallback without the name. */
+  panel_utc_offset_min?: number;
   /** La revisione git da cui e stato compilato il binario, o «sconosciuta». */
   runtime_git?: string;
   /** Quando il binario e stato scritto su disco (mtime dell'eseguibile). */

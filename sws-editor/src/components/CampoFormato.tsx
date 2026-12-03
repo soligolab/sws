@@ -46,10 +46,12 @@ export const FORMATI: readonly Voce[] = [
   { spec: "{value:date}", gruppo: "istanti", campione: 1790075079000 },
   { spec: "{value:time}", gruppo: "istanti", campione: 1790075079000 },
   { spec: "{value:datetime}", gruppo: "istanti", campione: 1790075079000 },
+  // The instant in UTC (03-12-2026): the three above are in the panel's time.
+  { spec: "{value:datetime_utc}", gruppo: "istanti", campione: 1790075079000 },
 ];
 
 /** Il segnaposto dentro il testo: lo stesso di `formatValue`, senza i gruppi. */
-const SEGNAPOSTO = /\{value(?::(?:datetime|dhms|date|time|hms|hm)|:(?:\+)?(?:,)?(?:\.\d+)?[fe%]?)?\}/;
+const SEGNAPOSTO = /\{value(?::(?:datetime_utc|date_utc|time_utc|datetime|dhms|date|time|hms|hm)|:(?:\+)?(?:,)?(?:\.\d+)?[fe%]?)?\}/;
 
 /** Sostituisce **solo** il segnaposto, lasciando il testo attorno; se non c'è
  *  segnaposto (campo vuoto o solo testo) lo aggiunge in coda. */

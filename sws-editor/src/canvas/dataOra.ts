@@ -1,6 +1,7 @@
 /** La data e l'ora scritte dall'oggetto «Data e ora» (`clock`, 15-10-2026, piano
  *  docs/archive/2026-10-15-cornici-di-pagina.md, ramo 1). Gemello di
  *  `sws-core/src/data_ora.rs`; casi in `tests/fixtures/data-ora.json`. */
+import { panelParts } from "./panelTime";
 
 export interface Componenti {
   anno: number;
@@ -78,9 +79,8 @@ export function testoOrologio(c: Componenti, formato: string | undefined, second
   return formatta(c, m, lingua);
 }
 
+/** The parts of an instant in the panel's time (`panelTime.ts`): the clock of
+ *  a page shows the plant's time, also in a browser in another zone. */
 export function componentiDi(d: Date): Componenti {
-  return {
-    anno: d.getFullYear(), mese: d.getMonth() + 1, giorno: d.getDate(),
-    ore: d.getHours(), minuti: d.getMinutes(), secondi: d.getSeconds(), giornoSettimana: d.getDay(),
-  };
+  return panelParts(d.getTime());
 }

@@ -19,6 +19,7 @@ import { riprovaFlussoTag } from "@/ws/tagStream";
 import { riprovaFlussoAllarmi } from "@/ws/alarmStream";
 import { testoSistema } from "@/i18n/testiSistema";
 import { effectiveProjectLang, getStoredProjectLang } from "@/i18n/projectI18n";
+import { loadPanelTimeZone } from "@/canvas/panelTime";
 
 /** Ogni quanto la schermata «si sta riavviando» richiede il progetto. */
 export const RIPROVA_RIAVVIO_MS = 2_000;
@@ -122,7 +123,9 @@ export function RuntimeViewer() {
   // `keepPageId`: se quella pagina esiste ancora si resta lì — a un ricarico
   // automatico l'operatore non deve vedersi spostare la pagina sotto le mani.
   const loadProjectData = useCallback(async (keepPageId?: string) => {
-    const p = await api.getProject();
+    // The panel's time zone before the first page, so its times are the
+    // panel's from the start (`canvas/panelTime.ts`); it never blocks the page.
+    const [p] = await Promise.all([api.getProject(), loadPanelTimeZone()]);
     setNoActiveProject(false);
     setProject(p);
 

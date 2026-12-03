@@ -55,6 +55,15 @@ pub struct Avviso {
 #[derive(Serialize, Debug, PartialEq)]
 pub struct SystemStatus {
     pub runtime_version: String,
+    /// The panel's time zone as an IANA name (`Europe/Rome`), when the system
+    /// says it (plan docs/plans/2026-12-01-datetime-in-ora-locale-nei-widget.md):
+    /// the web pages show their times in the panel's time, as the LVGL screen.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub panel_time_zone: Option<String>,
+    /// The panel's offset from UTC now, in minutes: the fallback of the web
+    /// when the name is missing (podman can copy `/etc/localtime` instead of
+    /// linking it, and then the name is lost).
+    pub panel_utc_offset_min: i32,
     /// Questo runtime tiene i segreti di progetto in `secrets.yaml` e lo sa
     /// **leggere** (Passo 2 del piano di stabilizzazione).
     ///
@@ -445,6 +454,8 @@ pub async fn compute_system_status(
 
     SystemStatus {
         runtime_version: sws_core::project::runtime_version().to_string(),
+        panel_time_zone: crate::aggiornamento_finestra::nome_fuso(),
+        panel_utc_offset_min: chrono::Local::now().offset().local_minus_utc() / 60,
         segreti_separati: true,
         symbol_photos: true,
         plant_identity: true,
@@ -673,6 +684,11 @@ pub async fn get_system_status(
 #[derive(Serialize, Debug)]
 pub struct SystemStatusViewer {
     pub runtime_version: String,
+    /// The panel's time zone and offset (see [`SystemStatus`]): the viewer
+    /// shows its times in the panel's time.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub panel_time_zone: Option<String>,
+    pub panel_utc_offset_min: i32,
     /// Serve all'avviso per riconoscere un riavvio del runtime.
     pub uptime_s: u64,
     /// Se il pannello ha utenti: l'avviso chiede le credenziali al momento di applicare.
@@ -685,6 +701,8 @@ impl From<SystemStatus> for SystemStatusViewer {
     fn from(s: SystemStatus) -> Self {
         SystemStatusViewer {
             runtime_version: s.runtime_version,
+            panel_time_zone: s.panel_time_zone,
+            panel_utc_offset_min: s.panel_utc_offset_min,
             uptime_s: s.uptime_s,
             auth_required: s.auth_required,
             quadlet: s.quadlet,
@@ -1438,6 +1456,10 @@ mod tests_viewer {
             auth_required: true,
             quadlet: None,
             conferma_aggiornamento: None,
+            // The panel's zone (03-12-2026): an anonymous viewer needs it to
+            // write the page's times, and the panel's time is on its screen anyway.
+            panel_time_zone: Some("Europe/Rome".into()),
+            panel_utc_offset_min: 60,
         };
         let j = serde_json::to_value(&v).unwrap();
         let mut chiavi: Vec<_> = j.as_object().unwrap().keys().cloned().collect();
@@ -1447,6 +1469,8 @@ mod tests_viewer {
             [
                 "auth_required",
                 "conferma_aggiornamento",
+                "panel_time_zone",
+                "panel_utc_offset_min",
                 "quadlet",
                 "runtime_version",
                 "uptime_s"

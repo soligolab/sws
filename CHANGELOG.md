@@ -13,6 +13,25 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Cambiato — le ore delle pagine in ora del pannello (03-12-2026, ramo `feat/panel-local-time`)
+
+Piano `docs/plans/2026-12-01-datetime-in-ora-locale-nei-widget.md`, le quattro decisioni del maintainer del 03-12-2026.
+
+- **`{value:datetime}`, `{value:date}` e `{value:time}` scrivono l'ora del pannello**, sul web e su LVGL; nascono
+  `{value:datetime_utc}`, `{value:date_utc}` e `{value:time_utc}` per UTC (com'erano tutti fino alla dev.22). Nessun
+  template e nessun progetto di riferimento usava quei formati. Nel campo Formato c'è anche `{value:datetime_utc}`.
+- **Tutte le ore delle pagine del viewer web sono nell'ora del pannello**, anche per un browser in un altro fuso:
+  l'oggetto «Data e ora», gli assi dei trend e i campi del trend allargato, la colonna «ora» delle tabelle, le ore
+  degli allarmi e del registro dati (`canvas/panelTime.ts`). Il runtime dice il fuso in `/api/system`
+  (`panel_time_zone`, il nome IANA, e `panel_utc_offset_min`, lo scostamento per quando il nome manca); senza, il fuso
+  del browser. Le pagine dell'IDE (Datastore, registri) restano col fuso del browser.
+- **Il viewer LVGL prende il fuso del pannello**: `Timezone=local` nel suo quadlet (quadlet 9, anche quello del runtime
+  per tenerli uguali). Prima il suo container era in UTC, quindi orologio, trend, tabelle e allarmi sul vetro
+  usavano probabilmente UTC (da verificare sul TC620). Il formato su LVGL prende lo scostamento dalla libc
+  (`tm_gmtoff`), con l'ora legale.
+- Casi condivisi d'inverno e d'estate (`Europe/Rome`) in `tests/fixtures/formattazione-valori.json`; test
+  `panelTime.test.ts`.
+
 ### Corretto — le anomalie del collaudo dei tubi (02-12-2026, ramo `fix/pipes-collaudo-defects`, annidato su `feat/pipe-branch-faceplate`)
 
 - **Navigatore di pagine, il gruppo acceso**: una voce si accende anche quando contiene la pagina corrente, se la pagina

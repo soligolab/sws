@@ -43,6 +43,7 @@ import { dipendenzeOggetto } from "@/runtime-view/collectTagIds";
 import { OggettoLib } from "@/symbols/lib/SimboloLib";
 import { BAD_MARK, badMarkCentre, badMarkShown } from "./badMark";
 import { qualityDotCentre, qualityDotTag } from "./qualityDot";
+import { panelDateTimeString, panelTimeString } from "./panelTime";
 import { faceplateQualityTags, worstTagState } from "./faceplateQuality";
 import {
   PAGE_EDGE_RESIST_PX,
@@ -3462,7 +3463,7 @@ function DataLogWidget({ tag, windowS, pageSize, width, height, decimals, unit, 
               return (
                 <tr key={r.ts_ms + "-" + i} style={{ background: i % 2 === 0 ? "transparent" : "rgba(30,41,59,0.4)" }}>
                   <td style={{ padding: "1px 6px", fontFamily: "monospace", whiteSpace: "nowrap" }}>
-                    {new Date(r.ts_ms).toLocaleString(undefined, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+                    {panelDateTimeString(r.ts_ms, undefined, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" })}
                   </td>
                   <td style={{ padding: "1px 6px", textAlign: "right", fontFamily: "monospace" }}>
                     {Number.isFinite(n) ? n.toFixed(decimals) : String(r.value)}{unit ? ` ${unit}` : ""}
@@ -3726,7 +3727,7 @@ function AlarmViewerWidget({ width, height, mode, maxRows, prefix, allowedSev, s
         key: "ts", header: testoSistema("attivato", msgLang), width: 68, filterable: false,
         accessor: (a: AlarmState) => a.activated_at_ms ?? 0,
         render: (a: AlarmState) => a.activated_at_ms
-          ? new Date(a.activated_at_ms).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })
+          ? panelTimeString(a.activated_at_ms, "it-IT", { hour: "2-digit", minute: "2-digit" })
           : "—",
       } satisfies DataTableColumn<AlarmState>] : []),
       ...(showShelve && canAck ? [{
@@ -3811,7 +3812,7 @@ function AlarmViewerWidget({ width, height, mode, maxRows, prefix, allowedSev, s
           <span style={{ color: sevColor(sev), flexShrink: 0 }}>●</span>
           {showTs && a.activated_at_ms && (
             <span style={{ color: "#94a3b8", flexShrink: 0 }}>
-              {new Date(a.activated_at_ms).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}
+              {panelTimeString(a.activated_at_ms, "it-IT", { hour: "2-digit", minute: "2-digit" })}
             </span>
           )}
           <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -5928,7 +5929,7 @@ function SvgObjectCorpo(p: ObjProps) {
           accessor: (r) => tagValues[r.tag]?.timestamp_ms ?? 0,
           render: (r) => {
             const ts = tagValues[r.tag]?.timestamp_ms;
-            return ts ? new Date(ts).toLocaleTimeString() : "—";
+            return ts ? panelTimeString(ts) : "—";
           },
         };
       }

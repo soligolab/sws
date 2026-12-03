@@ -2501,26 +2501,61 @@ fn formatta_durata(secondi: f64, spec: &str) -> String {
     }
 }
 
-/// Un istante in **millisecondi dall'epoca** (il tipo `datetime`) come data,
-/// ora o entrambe, **in UTC** — stesso fuso e stesso motivo dello storico allarmi di prima: il
-/// pannello non linka una libreria di fusi orari, e un'ora locale nel browser
-/// contro una UTC sul vetro sarebbe la divergenza che la fixture condivisa
-/// esiste per impedire.
+/// An instant in **milliseconds since the epoch** (the `datetime` type) as a
+/// date, a time or both. `date`, `time` and `datetime` write it in the panel's
+/// time; `date_utc`, `time_utc` and `datetime_utc` in UTC, as all six did up to
+/// 2.28.0-dev.22 (plan docs/plans/2026-12-01-datetime-in-ora-locale-nei-widget.md,
+/// decision 3). The panel's time comes from the libc (`localtime_r`), which
+/// knows daylight saving; the viewer's quadlet gives the container the panel's
+/// zone (`Timezone=local`, quadlet 9). Twin of `formattaIstante` on the web.
 fn formatta_istante(ms: f64, spec: &str) -> String {
     if !ms.is_finite() {
         return tag_value_as_string(&TagValue::Float(ms));
     }
     let ms = ms.trunc() as i64;
+    let (base, utc) = match spec.strip_suffix("_utc") {
+        Some(b) => (b, true),
+        None => (spec, false),
+    };
+    let ms = if utc {
+        ms
+    } else {
+        ms + scostamento_locale_s(ms) * 1000
+    };
     // Divisione euclidea: prima dell'epoca il resto deve restare positivo,
     // altrimenti `-1 ms` darebbe un orario negativo invece del 31 dicembre.
     let giorni = ms.div_euclid(86_400_000);
     let dentro = ms.rem_euclid(86_400_000) / 1000;
     let (h, m, s) = (dentro / 3600, (dentro / 60) % 60, dentro % 60);
     let (anno, mese, giorno) = civile_da_giorni(giorni);
-    match spec {
+    match base {
         "date" => format!("{anno:04}-{mese:02}-{giorno:02}"),
         "time" => format!("{h:02}:{m:02}:{s:02}"),
         _ => format!("{anno:04}-{mese:02}-{giorno:02} {h:02}:{m:02}:{s:02}"),
+    }
+}
+
+#[cfg(test)]
+thread_local! {
+    /// The offset the shared cases ask for (`scostamento_min` in the fixture):
+    /// the libc of the machine that runs the tests is in its own zone.
+    static SCOSTAMENTO_DI_PROVA: std::cell::Cell<Option<i64>> = const { std::cell::Cell::new(None) };
+}
+
+/// The panel's offset from UTC at that instant, in seconds (`tm_gmtoff`).
+fn scostamento_locale_s(ms: i64) -> i64 {
+    #[cfg(test)]
+    if let Some(s) = SCOSTAMENTO_DI_PROVA.with(|c| c.get()) {
+        return s;
+    }
+    let t = ms.div_euclid(1000) as libc::time_t;
+    // SAFETY: `localtime_r` writes only into the struct it is given.
+    let mut tm: libc::tm = unsafe { std::mem::zeroed() };
+    let ok = unsafe { !libc::localtime_r(&t, &mut tm).is_null() };
+    if ok {
+        tm.tm_gmtoff as i64
+    } else {
+        0
     }
 }
 
@@ -2552,7 +2587,9 @@ fn formatta_spec(valore: f64, spec: &str) -> String {
     // prendono SECONDI, `date`/`time`/`datetime` MILLISECONDI dall'epoca.
     match spec {
         "hms" | "hm" | "dhms" => return formatta_durata(valore, spec),
-        "date" | "time" | "datetime" => return formatta_istante(valore, spec),
+        "date" | "time" | "datetime" | "date_utc" | "time_utc" | "datetime_utc" => {
+            return formatta_istante(valore, spec)
+        }
         _ => {}
     }
     let (segno, spec) = match spec.strip_prefix('+') {
@@ -24078,6 +24115,10 @@ mod formattazione_valori_tests {
         valore: f64,
         format: Option<String>,
         atteso: String,
+        /// The panel's offset for the cases in the panel's time (minutes):
+        /// the web takes `fuso`, this engine the offset it gives.
+        #[serde(default)]
+        scostamento_min: Option<i64>,
     }
 
     #[derive(serde::Deserialize)]
@@ -24156,7 +24197,9 @@ mod formattazione_valori_tests {
             } else {
                 TagValue::Float(c.valore)
             };
+            SCOSTAMENTO_DI_PROVA.with(|s| s.set(c.scostamento_min.map(|m| m * 60)));
             let avuto = format_value(&v, c.format.as_deref());
+            SCOSTAMENTO_DI_PROVA.with(|s| s.set(None));
             if avuto != c.atteso {
                 rotti.push(format!(
                     "  «{}»\n    format  {:?}\n    atteso  {:?}\n    avuto   {:?}",

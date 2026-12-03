@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { TrendCanvas, resolveSeriesColor, type TrendDateTimeConfig } from "./TrendCanvas";
 import { api } from "@/api/client";
 import type { TagQuality, TrendSeriesStyle } from "@/types";
+import { panelFieldToMs, panelParts } from "@/canvas/panelTime";
 
 interface TrendExpandedProps {
   tags: string[];
@@ -313,9 +314,11 @@ export function TrendExpandedModal({
           {/* F5.2: range assoluto + export CSV della finestra visibile */}
           <button
             onClick={() => {
+              // The fields write the panel's time (`panelTime.ts`), as the axes.
               const toLocal = (ms: number) => {
-                const d = new Date(ms - new Date().getTimezoneOffset() * 60_000);
-                return d.toISOString().slice(0, 16);
+                const p = panelParts(ms);
+                const due = (n: number) => String(n).padStart(2, "0");
+                return `${p.anno}-${due(p.mese)}-${due(p.giorno)}T${due(p.ore)}:${due(p.minuti)}`;
               };
               const end = toMs ?? Date.now();
               const start = fromMs ?? end - windowS * 1000;
@@ -378,8 +381,8 @@ export function TrendExpandedModal({
               style={{ background: "#1e293b", color: "#e2e8f0", border: "1px solid #334155", borderRadius: 4, padding: "2px 6px", fontSize: 12 }} />
             <button
               onClick={() => {
-                const f = new Date(pickFrom).getTime();
-                const t2 = new Date(pickTo).getTime();
+                const f = panelFieldToMs(pickFrom);
+                const t2 = panelFieldToMs(pickTo);
                 if (!Number.isFinite(f) || !Number.isFinite(t2) || t2 <= f) return;
                 setCustomRange({ fromMs: f, toMs: t2 });
                 setPreset("custom");

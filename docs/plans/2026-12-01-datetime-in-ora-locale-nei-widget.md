@@ -1,6 +1,7 @@
 # Le ore nelle pagine in ora del pannello: i `datetime` nei widget, il viewer LVGL (piano, 03-12-2026)
 
-> **Stato: pronto** (03-12-2026). Nato come seme il 01-12-2026, durante la fase 2a di LogicLab. Sessione di plan del
+> **Stato: fatto, da collaudare** (03-12-2026, ramo `feat/panel-local-time`, in `main` senza dev: la scelta del
+> maintainer, «non fare build»). Prima: **pronto** (03-12-2026). Nato come seme il 01-12-2026, durante la fase 2a di LogicLab. Sessione di plan del
 > 03-12-2026 (maintainer, «una sessione di plan su un seme», poi «Datetime in ora locale»). Le quattro decisioni sono
 > prese, tutte sulla proposta (tabella in fondo). Primo passo del ramo: la misura del punto 3 sul TC620, col sì per
 > ssh.
@@ -73,3 +74,24 @@ Tutte e quattro sulla proposta.
   della tabella e di un trend uguale all'orologio del pannello, sul vetro e nel browser.
 - Un browser con un altro fuso (`TZ` di Chromium in Playwright) che guarda la pagina: vede l'ora del pannello.
 - `check_quadlet.sh` verde col quadlet 9 del viewer.
+
+## Com'è andata (03-12-2026, sessione su `ufficio`)
+
+- **La misura sul TC620 non si è fatta**: serviva ssh, e il sì non c'era. Il quadlet nuovo corregge il viewer in ogni
+  caso; la misura passa al collaudo (prima e dopo l'aggiornamento).
+- **Il fuso nel runtime**: `/api/system` (anche la versione per il viewer) porta `panel_time_zone` (il nome IANA, da
+  `aggiornamento_finestra::nome_fuso`) e **`panel_utc_offset_min`**, lo scostamento di adesso. Lo scostamento non era
+  nel piano: serve quando podman copia `/etc/localtime` invece di collegarlo e il nome si perde; allora il web usa uno
+  scostamento fisso invece del fuso del browser. Senza nessuno dei due, il fuso del browser (decisione 4).
+- **Il web**: `canvas/panelTime.ts` (parti dell'istante con `Intl`, ritorno dall'ora del pannello all'istante per i
+  campi del trend allargato, `toLocale…String` col fuso). Lo usano il formato, «Data e ora» (`componentiDi`), gli assi
+  dei trend, i campi del trend allargato, la colonna «ora» della tabella, le ore degli allarmi e del registro dati. Il
+  viewer legge il fuso prima della prima pagina; l'IDE quando legge `/api/system` per gli utenti.
+- **LVGL**: `formatta_istante` sposta l'istante di `tm_gmtoff` (libc) prima di scriverlo; le altre ore usavano già
+  `ora_locale` e `chrono::Local`, che col quadlet nuovo diventano l'ora del pannello. Il quadlet del viewer è passato a
+  9, e anche quello del runtime: la guardia vuole i due numeri uguali.
+- **La fixture**: i casi di prima sono passati a `_utc` (stesso risultato); tre casi nuovi nell'ora del pannello
+  (`fuso: Europe/Rome` per il web, `scostamento_min` per LVGL, che nei test non può cambiare il fuso del processo).
+- **Da collaudare** (sulla prossima dev): sul TC620 prima e dopo l'aggiornamento, l'ora di «Data e ora», di un trend e
+  di una tabella contro l'orologio di PixsysOS; un browser in un altro fuso; un `{value:datetime}` e un
+  `{value:datetime_utc}` sulla stessa pagina, web e LVGL.
