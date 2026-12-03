@@ -12,6 +12,15 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
+## ▶ Riprendere da qui — le correzioni della dev.22 in `main`, senza build; una sessione di plan su un seme (2026-12-03 sera, `ufficio`)
+
+- **Il ramo `fix/tunnel-dead-detection` è in `main`** (squash `86e858d9`, diff identico al ramo), **senza dev**: scelta
+  del maintainer («Squash senza build»). La dev.23 si costruisce quando ci sarà altro lavoro dentro. Dentro: l'eco del
+  battito del tunnel, il raccordo delle diramazioni sul fianco del tubo, la tendina «Estremità e raccordi».
+- **Il collaudo della dev.22 resta fermo al test 2/12** (blocco qui sotto): il maintainer non può collaudare adesso.
+  Le tre correzioni si collaudano sulla dev.23.
+- **Prossimo**: una sessione di plan su un seme di `docs/plans/semi/`, scelto dal maintainer; solo documenti.
+
 ## ▶ Riprendere da qui — collaudo della dev.22 sul WP630, fermo al test 2/12; tre correzioni sul ramo `fix/tunnel-dead-detection` (2026-12-03, `ut1-HP-EliteBook-850-G6`)
 
 - **Collaudo** con `/test-changes` sul WP630 (`pixsys@192.168.1.116`, nel cloud `wp630-ufficio`), progetto dal template
