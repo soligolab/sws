@@ -1,6 +1,6 @@
 # Il navigatore delle pagine su più righe (piano, 03-12-2026; seme del 24-11-2026)
 
-> **Stato: pronto** (03-12-2026). Sessione di plan del 03-12-2026 (il maintainer: «andiamo avanti con i piani-semi»,
+> **Stato: pronto** (03-12-2026), con i livelli (sezione in fondo). Sessione di plan del 03-12-2026 (il maintainer: «andiamo avanti con i piani-semi»,
 > poi «Navigatore su più righe»). Le quattro decisioni sono prese, tutte sulla proposta. Le misure nuove e la proposta
 > sono in fondo, dopo il testo del seme.
 
@@ -74,3 +74,30 @@ Tutte e quattro sulla proposta.
 | 2 | L'ordine delle voci | **Riga per riga**, nell'ordine di lettura, coi bottoni in colonna; l'ultima riga più corta segue `nav_align`. |
 | 3 | La riga della voce attiva | **Resta dov'è.** Spostare le righe a ogni pagina cambia la posizione dei bottoni sotto il dito. |
 | 4 | Il navigatore verticale | **Sì, lo stesso campo**: con `vertical` sono colonne. |
+
+## I livelli (03-12-2026, seconda domanda del maintainer)
+
+Prima di implementare il maintainer ha chiesto: «verifica che permetta anche di usare i livelli, la prima fila per le
+pagine principali, la seconda per quelle annidate a partire dalla pagina selezionata».
+
+**La verifica.** `nav_lines` da solo divide un elenco piatto su più righe: non mette i livelli dell'albero su righe
+diverse. Oggi i livelli si fanno con **due** navigatori (`roots` e `children_of_current`), con un difetto: su una
+pagina principale senza figli, `children_of_current` mostra le pagine sorelle, cioè ancora le principali, e la seconda
+riga ripete la prima.
+
+**Le decisioni del maintainer (03-12-2026), tutte sulla proposta:**
+
+| | Domanda | Decisione |
+|---|---|---|
+| 5 | Come si fanno i livelli | **Una sorgente nuova, `nav_source: levels`**: con `nav_lines` righe, la riga 1 ha le pagine principali e la riga k i figli della pagina accesa nella riga k−1. Un oggetto solo. |
+| 6 | La pagina selezionata non ha sottopagine | **La riga sotto resta vuota**: lo spazio resta, i bottoni sopra non si spostano. |
+| 7 | La larghezza dei bottoni nelle righe dei livelli | **Ogni riga per sé**: ogni riga divide la larghezza fra le sue voci; con `nav_fill` spento vale `nav_btn_size`. |
+
+**Come si fa:**
+- le voci portano la loro riga (`linea`, da 0); le eccezioni per pagina (`nav_items`) valgono su ogni riga; i bottoni
+  extra (`nav_links`) stanno nella prima riga; le briciole (`nav_breadcrumb`) non si usano coi livelli;
+- la voce accesa di ogni riga è la pagina corrente o il suo antenato in quella riga (la regola che c'è già); la riga
+  sotto parte da lì; se in una riga non c'è una voce accesa, le righe sotto restano vuote;
+- la geometria: `geometriaPerLinee` / `geometria_navigatore_linee` con il numero di voci di ogni riga; per le altre
+  sorgenti `geometriaNavigatore` divide l'elenco riga per riga con posti uguali, e con una riga sola dà gli stessi
+  pixel di oggi.
