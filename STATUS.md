@@ -239,7 +239,7 @@
   per parti (limiti 64 KB del nostro protocollo e 4096 foglie dell'IDE, scritti nel piano).
 - **Plugin**: il canale resta aperto al cambio di progetto (LLExec manda SHUTDOWN e non richiama INIT_L0); log in
   `/run/sws-llx/plugin.log`. Installato sul PLX800 (`pixsys@192.168.1.70`, chiave `~/.ssh/id_ed25519`).
-- **Semi nuovi**: [datetime in ora locale nei widget](docs/plans/semi/2026-12-01-datetime-in-ora-locale-nei-widget.md),
+- **Semi nuovi**: [datetime in ora locale nei widget](docs/plans/2026-12-01-datetime-in-ora-locale-nei-widget.md),
   [OpenPLC a memoria diretta](docs/plans/semi/2026-12-01-openplc-memoria-diretta.md). Nel piano dell'assistente dei
   simboli: prima del ramo una sessione di plan con tre semi (nomi con «_», chat in JSON, modello IA visibile).
 - **Dev.19 sul PLX800 e nel cloud, 01-12-2026 pomeriggio**: la tabella «Fase 2a» (tag `plc2a.*`, tipi `sws_inner`,
