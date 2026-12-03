@@ -186,6 +186,56 @@
         {"id":"p2","label":"Pompa 2","attiva":false,"percorso":false},
         {"id":"al","label":"Allarmi","attiva":false,"percorso":false},
         {"id":"imp2","label":"Impianto 2","attiva":false,"percorso":false}
+      ] },
+    { "nome": "livelli: su una sottopagina, la riga 1 accende il gruppo e la riga 2 ha le sue pagine",
+      "corrente": "p1", "lang": "it",
+      "cfg": {"source":"levels","lines":2},
+      "atteso": [
+        {"id":"home","label":"Home","attiva":false,"percorso":false,"linea":0},
+        {"id":"imp","label":"Impianto","attiva":true,"percorso":false,"linea":0},
+        {"id":"al","label":"Allarmi","attiva":false,"percorso":false,"linea":0},
+        {"id":"imp2","label":"Impianto 2","attiva":false,"percorso":false,"linea":0},
+        {"id":"p1","label":"Pompa 1","attiva":true,"percorso":false,"linea":1},
+        {"id":"p2","label":"Pompa 2","attiva":false,"percorso":false,"linea":1}
+      ] },
+    { "nome": "livelli: sul gruppo stesso, la riga 2 ha i figli e nessuno acceso",
+      "corrente": "imp", "lang": "it",
+      "cfg": {"source":"levels","lines":2},
+      "atteso": [
+        {"id":"home","label":"Home","attiva":false,"percorso":false,"linea":0},
+        {"id":"imp","label":"Impianto","attiva":true,"percorso":false,"linea":0},
+        {"id":"al","label":"Allarmi","attiva":false,"percorso":false,"linea":0},
+        {"id":"imp2","label":"Impianto 2","attiva":false,"percorso":false,"linea":0},
+        {"id":"p1","label":"Pompa 1","attiva":false,"percorso":false,"linea":1},
+        {"id":"p2","label":"Pompa 2","attiva":false,"percorso":false,"linea":1}
+      ] },
+    { "nome": "livelli: una pagina principale senza figli lascia vuota la riga 2",
+      "corrente": "home", "lang": "it",
+      "cfg": {"source":"levels","lines":2},
+      "atteso": [
+        {"id":"home","label":"Home","attiva":true,"percorso":false,"linea":0},
+        {"id":"imp","label":"Impianto","attiva":false,"percorso":false,"linea":0},
+        {"id":"al","label":"Allarmi","attiva":false,"percorso":false,"linea":0},
+        {"id":"imp2","label":"Impianto 2","attiva":false,"percorso":false,"linea":0}
+      ] },
+    { "nome": "livelli: con una riga sola, solo le pagine principali",
+      "corrente": "p1", "lang": "it",
+      "cfg": {"source":"levels","lines":1},
+      "atteso": [
+        {"id":"home","label":"Home","attiva":false,"percorso":false,"linea":0},
+        {"id":"imp","label":"Impianto","attiva":true,"percorso":false,"linea":0},
+        {"id":"al","label":"Allarmi","attiva":false,"percorso":false,"linea":0},
+        {"id":"imp2","label":"Impianto 2","attiva":false,"percorso":false,"linea":0}
+      ] },
+    { "nome": "livelli: una pagina nascosta resta nascosta in ogni riga",
+      "corrente": "p2", "lang": "it",
+      "cfg": {"source":"levels","lines":2,"items":[{"page_id":"p1","hidden":true}]},
+      "atteso": [
+        {"id":"home","label":"Home","attiva":false,"percorso":false,"linea":0},
+        {"id":"imp","label":"Impianto","attiva":true,"percorso":false,"linea":0},
+        {"id":"al","label":"Allarmi","attiva":false,"percorso":false,"linea":0},
+        {"id":"imp2","label":"Impianto 2","attiva":false,"percorso":false,"linea":0},
+        {"id":"p2","label":"Pompa 2","attiva":true,"percorso":false,"linea":1}
       ] }
   ]
 }

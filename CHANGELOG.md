@@ -13,6 +13,22 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Aggiunto — il navigatore su più righe e per livelli (03-12-2026, ramo `feat/nav-lines`)
+
+Piano `docs/plans/2026-11-24-navigatore-su-piu-righe.md`, sette decisioni del maintainer del 03-12-2026.
+
+- **`nav_lines`** (1–4, «Righe» nel pannello proprietà, «Colonne» col navigatore verticale): le voci riempiono una riga
+  e poi la successiva, coi bottoni in colonna; un'ultima riga più corta segue `nav_align`. Con una riga sola i pixel
+  sono quelli di prima.
+- **`nav_source: levels`** («Livelli: principali, poi sottopagine»): la prima riga ha le pagine principali, la riga k
+  le sottopagine della pagina accesa nella riga sopra; ogni riga divide lo spazio fra le sue voci; sotto una pagina
+  senza sottopagine la riga resta vuota, e i bottoni non si spostano. Le eccezioni per pagina valgono su ogni riga, i
+  pulsanti in più stanno nella prima. Prima servivano due navigatori, e su una pagina principale senza figli la
+  seconda riga ripeteva la prima.
+- Una geometria sola per i due motori (`geometriaNavigatore` / `geometriaPerLinee` e i gemelli in `sws-core`), casi
+  nuovi in `geometria-navigatore.json` e `navigatore-pagine.json`; il navigatore dei gemelli `demo-items` su due
+  righe; manuale, capitolo 5.
+
 ### Cambiato — le ore delle pagine in ora del pannello (03-12-2026, ramo `feat/panel-local-time`)
 
 Piano `docs/plans/2026-12-01-datetime-in-ora-locale-nei-widget.md`, le quattro decisioni del maintainer del 03-12-2026.

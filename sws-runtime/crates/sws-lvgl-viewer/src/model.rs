@@ -250,6 +250,8 @@ pub struct SynopticObject {
     pub nav_source: Option<String>,
     pub nav_node: Option<String>,
     pub nav_breadcrumb: Option<bool>,
+    /// Lines of buttons, 1–4 (03-12-2026).
+    pub nav_lines: Option<f64>,
     pub nav_items: Option<Vec<NavItem>>,
     pub nav_links: Option<Vec<NavLink>>,
 

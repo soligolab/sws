@@ -418,7 +418,11 @@ export interface SynopticObject {
   nav_active_color?: string;
   /** Da dove vengono le voci: tutte le pagine, i figli di `nav_node`, i figli della pagina
    *  corrente (le sorelle se è una foglia), o le pagine di primo livello. */
-  nav_source?: "all" | "children_of" | "children_of_current" | "roots";
+  nav_source?: "all" | "children_of" | "children_of_current" | "roots" | "levels";
+  /** Lines of buttons, 1–4 (03-12-2026): rows of a horizontal navigator,
+   *  columns of a vertical one. With `nav_source: "levels"` line 1 has the
+   *  top pages and line k the children of the lit page of line k−1. */
+  nav_lines?: number;
   nav_node?: string;
   /** Prima delle voci, il percorso dalla radice al loro genitore. */
   nav_breadcrumb?: boolean;

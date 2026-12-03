@@ -24,7 +24,12 @@
 - **Sessione di plan sul navigatore su più righe**: il seme è diventato il piano
   [navigatore su più righe](docs/plans/2026-11-24-navigatore-su-piu-righe.md), **pronto**, quattro decisioni sulla
   proposta (`nav_lines` 1–4, riga per riga in colonna, l'attiva resta dov'è, colonne col verticale).
-- **Prossimo**: il maintainer sceglie se implementare il navigatore o fare un'altra sessione di plan su un seme.
+- **Navigatore su più righe e per livelli fatto** (ramo `feat/nav-lines`, squashato in `main`), **senza build**:
+  `nav_lines` 1–4 e `nav_source: levels` (prima riga le principali, sotto le sottopagine della pagina accesa), una
+  geometria sola per web e LVGL, i gemelli `demo-items` su due righe. CasaDomotica (copia verticale): la proposta dopo
+  la dev, col sì del maintainer.
+- **Prossimo**: un'altra sessione di plan su un seme, o la dev.23 con tutto quello che è in `main` senza immagine
+  (correzioni della dev.22, ore in ora del pannello, navigatore).
 
 ## ▶ Riprendere da qui — le correzioni della dev.22 in `main`, senza build; una sessione di plan su un seme (2026-12-03 sera, `ufficio`)
 

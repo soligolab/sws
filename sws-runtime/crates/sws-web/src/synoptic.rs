@@ -277,6 +277,10 @@ pub struct SynopticObject {
     pub nav_node: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub nav_breadcrumb: Option<bool>,
+    /// Lines of buttons of the page navigator, 1–4 (03-12-2026): rows, or
+    /// columns when vertical; with `nav_source: levels`, one level per line.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub nav_lines: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub nav_items: Option<Value>,
     /// Extra buttons of the page navigator, `[{page_id, label?, order?}]`: they

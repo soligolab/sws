@@ -16,7 +16,7 @@ import { useMemo } from "react";
 import { useAppStore } from "@/store";
 import { pagineNavigabili } from "@/boot/tipi";
 import { useLinguaContenuti } from "@/i18n/linguaContenuti";
-import { geometriaNavigatore, vociNavigatore } from "@/pageNavigator";
+import { geometriaNavigatore, geometriaPerLinee, lineeNavigatore, vociNavigatore } from "@/pageNavigator";
 import type { SynopticObject } from "@/types";
 
 /** Il testo che sta in un bottone largo `larghezza`: si accorcia con «…» invece di uscire. */
@@ -45,13 +45,20 @@ export function PageNavigatorView({
     () => vociNavigatore(pagineNavigabili(pages), albero, corrente, obj, lingua.lang, lingua.table),
     [pages, albero, corrente, obj, lingua.lang, lingua.table],
   );
-  const rect = geometriaNavigatore(w, h, voci.length, {
+  const geo = {
     orientation: obj.nav_orientation,
     fill: obj.nav_fill ?? true,
     size: obj.nav_btn_size,
     gap: obj.nav_gap,
     align: obj.nav_align,
-  });
+    lines: obj.nav_lines,
+  };
+  // By levels every line divides the space among its own buttons; the other
+  // sources fill the lines in order (`pageNavigator.ts`).
+  const rect = obj.nav_source === "levels"
+    ? geometriaPerLinee(w, h, Array.from({ length: lineeNavigatore(obj.nav_lines) },
+        (_, l) => voci.filter((v) => (v.linea ?? 0) === l).length), geo)
+    : geometriaNavigatore(w, h, voci.length, geo);
 
   const corpo = obj.font_size ?? 13;
   const raggio = obj.corner_radius ?? 4;

@@ -26,6 +26,24 @@
       "cfg": {"orientation":"horizontal","fill":true,"gap":4}, "atteso": [] },
     { "nome": "arrotondamento: l'ultimo arriva al bordo", "w": 100, "h": 30, "n": 3,
       "cfg": {"orientation":"horizontal","fill":true,"gap":0},
-      "atteso": [{"x":0,"y":0,"w":33,"h":30},{"x":33,"y":0,"w":33,"h":30},{"x":67,"y":0,"w":33,"h":30}] }
+      "atteso": [{"x":0,"y":0,"w":33,"h":30},{"x":33,"y":0,"w":33,"h":30},{"x":67,"y":0,"w":33,"h":30}] },
+    { "nome": "due righe pari: 4 bottoni, 2 per riga, in colonna", "w": 400, "h": 64, "n": 4,
+      "cfg": {"orientation":"horizontal","fill":true,"gap":4,"lines":2},
+      "atteso": [{"x":0,"y":0,"w":198,"h":30},{"x":202,"y":0,"w":198,"h":30},{"x":0,"y":34,"w":198,"h":30},{"x":202,"y":34,"w":198,"h":30}] },
+    { "nome": "due righe dispari: 5 bottoni, l'ultima riga più corta resta a sinistra", "w": 400, "h": 64, "n": 5,
+      "cfg": {"orientation":"horizontal","fill":true,"gap":4,"lines":2},
+      "atteso": [{"x":0,"y":0,"w":131,"h":30},{"x":135,"y":0,"w":131,"h":30},{"x":269,"y":0,"w":131,"h":30},{"x":0,"y":34,"w":131,"h":30},{"x":135,"y":34,"w":131,"h":30}] },
+    { "nome": "due righe dispari, allineate al centro", "w": 400, "h": 64, "n": 5,
+      "cfg": {"orientation":"horizontal","fill":true,"gap":4,"lines":2,"align":"center"},
+      "atteso": [{"x":0,"y":0,"w":131,"h":30},{"x":135,"y":0,"w":131,"h":30},{"x":269,"y":0,"w":131,"h":30},{"x":67,"y":34,"w":131,"h":30},{"x":202,"y":34,"w":131,"h":30}] },
+    { "nome": "verticale a due colonne", "w": 200, "h": 300, "n": 4,
+      "cfg": {"orientation":"vertical","fill":true,"gap":4,"lines":2},
+      "atteso": [{"x":0,"y":0,"w":98,"h":148},{"x":0,"y":152,"w":98,"h":148},{"x":102,"y":0,"w":98,"h":148},{"x":102,"y":152,"w":98,"h":148}] },
+    { "nome": "livelli: ogni riga divide lo spazio fra le sue voci", "w": 400, "h": 64, "n": 0, "per_line": [4,2],
+      "cfg": {"orientation":"horizontal","fill":true,"gap":4,"lines":2},
+      "atteso": [{"x":0,"y":0,"w":97,"h":30},{"x":101,"y":0,"w":97,"h":30},{"x":202,"y":0,"w":97,"h":30},{"x":303,"y":0,"w":97,"h":30},{"x":0,"y":34,"w":198,"h":30},{"x":202,"y":34,"w":198,"h":30}] },
+    { "nome": "livelli: la riga 2 vuota lascia il suo spazio", "w": 400, "h": 64, "n": 0, "per_line": [3,0],
+      "cfg": {"orientation":"horizontal","fill":true,"gap":4,"lines":2},
+      "atteso": [{"x":0,"y":0,"w":131,"h":30},{"x":135,"y":0,"w":131,"h":30},{"x":269,"y":0,"w":131,"h":30}] }
   ]
 }

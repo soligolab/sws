@@ -276,10 +276,11 @@ objects:
   x: 340.0
   y: 652.0
   width: 910.0
-  height: 40.0
+  height: 76.0
   nav_orientation: horizontal
   nav_fill: true
   nav_gap: 6
+  nav_lines: 2
   font_size: 13.0
   fill: '#1e293b'
   stroke: '#475569'

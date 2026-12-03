@@ -52,6 +52,8 @@ export const CAMPI_FISSI = [
   "faceplate_zoom",
   "fill_level", "fill_level_min", "fill_level_max", "gauge_end_angle", "gauge_start_angle", "gauge_ticks", "grid_cols", "grid_rows", "line_height",
   "marker_size", "max", "min",
+  // `nav_lines` is a count of lines of buttons (03-12-2026), not a measure.
+  "nav_lines",
   // `px_unit` is for the drawing only and is never in a file (`trueStrokeChild`).
   "px_unit", "motion_max", "motion_min", "opacity", "pan_step_s", "pie_group_below_pct",
   "pie_inner_ratio", "rotation", "sides", "spark_fill_opacity", "spark_window_s", "stale_after_s", "star_inner",

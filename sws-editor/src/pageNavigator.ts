@@ -17,9 +17,17 @@ export interface VoceNavigatore {
   percorso: boolean;
   /** An extra button (`nav_links`), not a page of the tree. Present only when true. */
   extra?: true;
+  /** The line of the button with `nav_source: "levels"` (0 = top pages). Absent
+   *  with the other sources: there the geometry fills the lines in order. */
+  linea?: number;
 }
 
-export type ConfigNavigatore = Pick<SynopticObject, "nav_source" | "nav_node" | "nav_breadcrumb" | "nav_items" | "nav_links">;
+export type ConfigNavigatore = Pick<SynopticObject, "nav_source" | "nav_node" | "nav_breadcrumb" | "nav_items" | "nav_links" | "nav_lines">;
+
+/** `nav_lines` as a number of lines, 1–4. */
+export function lineeNavigatore(v: number | undefined): number {
+  return Math.max(1, Math.min(4, Math.floor(Number.isFinite(v) ? (v as number) : 1)));
+}
 
 export function vociNavigatore(
   pagine: readonly { id: string; name: string }[],
@@ -29,6 +37,29 @@ export function vociNavigatore(
   lang: string,
   table: LanguageTable | null | undefined,
 ): VoceNavigatore[] {
+  // Levels (03-12-2026): line 1 the top pages, line k the children of the
+  // lit page of line k−1, each line built like a `children_of` navigator. The
+  // extra buttons stay on line 1; no breadcrumbs. Without a lit page the lines
+  // below stay empty, and so does a line under a page without children.
+  if (cfg.nav_source === "levels") {
+    const out: VoceNavigatore[] = [];
+    let genitore: string | null = null;
+    for (let l = 0; l < lineeNavigatore(cfg.nav_lines); l++) {
+      const riga = vociNavigatore(pagine, albero, corrente, {
+        ...cfg,
+        nav_source: genitore === null ? "roots" : "children_of",
+        nav_node: genitore ?? undefined,
+        nav_breadcrumb: false,
+        nav_links: l === 0 ? cfg.nav_links : undefined,
+      }, lang, table);
+      out.push(...riga.map((v) => ({ ...v, linea: l })));
+      const accesa = riga.find((v) => v.attiva && !v.extra);
+      if (!accesa) break;
+      genitore = accesa.id;
+    }
+    return out;
+  }
+
   const alb = riconcilia(albero, pagine.map((p) => p.id));
   const nome = new Map(pagine.map((p) => [p.id, p.name]));
 
@@ -159,30 +190,58 @@ export interface ConfigGeometria {
   size?: number;
   gap?: number;
   align?: "start" | "center" | "end";
+  /** Lines of buttons, 1–4 (`nav_lines`). */
+  lines?: number;
 }
 
 /** Dove cade ogni bottone, relativo all'origine dell'oggetto, in pixel interi.
  *  Gemella di `geometria_navigatore` (`sws-core/src/page_tree.rs`): stessa fixture
  *  (`tests/fixtures/geometria-navigatore.json`), così i bottoni cadono negli stessi
- *  pixel sul web e su LVGL. Sull'asse trasversale i bottoni riempiono l'oggetto. */
+ *  pixel sul web e su LVGL. Sull'asse trasversale i bottoni riempiono la loro linea.
+ *
+ *  With `lines` > 1 (03-12-2026) the buttons fill the first line, then the next,
+ *  in the order they come; every line has `ceil(n / lines)` places of the same
+ *  size, so the buttons stay in columns, and a shorter last line follows `align`.
+ *  With one line the pixels are the same as before. */
 export function geometriaNavigatore(w: number, h: number, n: number, cfg: ConfigGeometria): RettangoloBottone[] {
   if (n <= 0) return [];
+  const linee = lineeNavigatore(cfg.lines);
+  const posti = Math.ceil(n / linee);
+  const conteggi = Array.from({ length: linee }, (_, i) => Math.max(0, Math.min(posti, n - i * posti)));
+  return disponiLinee(w, h, conteggi, posti, cfg);
+}
+
+/** The buttons of a navigator by levels: `conteggi[k]` buttons on line k, each
+ *  line dividing the space among its own buttons (decision 7 of 03-12-2026). */
+export function geometriaPerLinee(w: number, h: number, conteggi: readonly number[], cfg: ConfigGeometria): RettangoloBottone[] {
+  return disponiLinee(w, h, conteggi, undefined, cfg);
+}
+
+function disponiLinee(w: number, h: number, conteggi: readonly number[], posti: number | undefined, cfg: ConfigGeometria): RettangoloBottone[] {
   const verticale = cfg.orientation === "vertical";
   const principale = verticale ? h : w;
   const trasversale = verticale ? w : h;
   const gap = Math.max(0, cfg.gap ?? 4);
-  const disponibile = Math.max(0, principale - gap * (n - 1));
-  const uno = disponibile / n;
-  const esatto = cfg.fill === false ? Math.min(Math.max(1, cfg.size ?? 120), uno) : uno;
-  const totale = esatto * n + gap * (n - 1);
-  const inizio = cfg.fill === false
-    ? (cfg.align === "center" ? (principale - totale) / 2 : cfg.align === "end" ? principale - totale : 0)
-    : 0;
-  return Array.from({ length: n }, (_, i) => {
-    const pos = Math.round(inizio + i * (esatto + gap));
-    const len = Math.round(esatto);
-    return verticale
-      ? { x: 0, y: pos, w: Math.round(trasversale), h: len }
-      : { x: pos, y: 0, w: len, h: Math.round(trasversale) };
+  const linee = Math.max(1, conteggi.length);
+  const fascia = Math.max(0, trasversale - gap * (linee - 1)) / linee;
+  const out: RettangoloBottone[] = [];
+  conteggi.forEach((n, l) => {
+    if (n <= 0) return;
+    const slot = posti ?? n;
+    const disponibile = Math.max(0, principale - gap * (slot - 1));
+    const uno = disponibile / slot;
+    const esatto = cfg.fill === false ? Math.min(Math.max(1, cfg.size ?? 120), uno) : uno;
+    const totale = esatto * n + gap * (n - 1);
+    const inizio = cfg.fill !== false && n === slot
+      ? 0
+      : (cfg.align === "center" ? (principale - totale) / 2 : cfg.align === "end" ? principale - totale : 0);
+    const tPos = Math.round(l * (fascia + gap));
+    const tLen = Math.round(fascia);
+    for (let i = 0; i < n; i++) {
+      const pos = Math.round(inizio + i * (esatto + gap));
+      const len = Math.round(esatto);
+      out.push(verticale ? { x: tPos, y: pos, w: tLen, h: len } : { x: pos, y: tPos, w: len, h: tLen });
+    }
   });
+  return out;
 }

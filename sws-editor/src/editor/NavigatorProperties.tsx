@@ -78,8 +78,17 @@ export function NavigatorProperties({
 
       {field(t("nav.source"), select(sorgente,
         [["all", t("nav.sourceAll")], ["roots", t("nav.sourceRoots")],
-         ["children_of", t("nav.sourceChildrenOf")], ["children_of_current", t("nav.sourceChildrenOfCurrent")]],
-        (v) => onChange({ nav_source: v as SynopticObject["nav_source"] })))}
+         ["children_of", t("nav.sourceChildrenOf")], ["children_of_current", t("nav.sourceChildrenOfCurrent")],
+         ["levels", t("nav.sourceLevels")]],
+        // By levels one line alone would show only the top pages: two lines to start.
+        (v) => onChange(v === "levels" && (obj.nav_lines ?? 1) < 2
+          ? { nav_source: "levels", nav_lines: 2 }
+          : { nav_source: v as SynopticObject["nav_source"] })))}
+
+      {/* Lines of buttons (03-12-2026): rows of a horizontal navigator, columns of a vertical one. */}
+      {field(obj.nav_orientation === "vertical" ? t("nav.linesVertical") : t("nav.lines"), select(String(obj.nav_lines ?? 1),
+        [["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]],
+        (v) => onChange({ nav_lines: v === "1" ? undefined : Number(v) })))}
 
       {sorgente === "children_of" && field(t("nav.node"),
         <select style={{ ...inputStyle, cursor: "pointer" }} value={obj.nav_node ?? ""}

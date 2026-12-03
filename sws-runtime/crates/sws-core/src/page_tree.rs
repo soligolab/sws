@@ -198,6 +198,9 @@ pub enum NavSource {
     Roots,
     ChildrenOf,
     ChildrenOfCurrent,
+    /// Line 1 the top pages, line k the children of the lit page of line k−1
+    /// (03-12-2026).
+    Levels,
 }
 
 impl NavSource {
@@ -207,6 +210,7 @@ impl NavSource {
             Some("roots") => NavSource::Roots,
             Some("children_of") => NavSource::ChildrenOf,
             Some("children_of_current") => NavSource::ChildrenOfCurrent,
+            Some("levels") => NavSource::Levels,
             _ => NavSource::All,
         }
     }
@@ -229,6 +233,15 @@ pub struct NavConfig {
     pub breadcrumb: bool,
     pub items: Vec<NavVoceOverride>,
     pub links: Vec<NavLink>,
+    /// Lines of buttons, 1–4 (`nav_lines`): the levels shown with `Levels`.
+    pub linee: usize,
+}
+
+/// `nav_lines` as a number of lines, 1–4 (`lineeNavigatore` on the web).
+pub fn linee_navigatore(v: Option<f64>) -> usize {
+    v.filter(|x| x.is_finite())
+        .map(|x| x.floor().clamp(1.0, 4.0) as usize)
+        .unwrap_or(1)
 }
 
 /// Una voce da disegnare.
@@ -242,6 +255,9 @@ pub struct NavVoce {
     pub percorso: bool,
     /// An extra button (`nav_links`), not a page of the tree.
     pub extra: bool,
+    /// The line of the button with `NavSource::Levels` (0 = top pages); 0 with
+    /// the other sources, where the geometry fills the lines in order.
+    pub linea: usize,
 }
 
 /// Le voci di un navigatore di pagine: quali pagine, in che ordine, con che
@@ -254,6 +270,44 @@ pub fn voci_navigatore(
     cfg: &NavConfig,
     risolvi: &dyn Fn(&str) -> String,
 ) -> Vec<NavVoce> {
+    // Levels (03-12-2026): line 1 the top pages, line k the children of the lit
+    // page of line k−1, each line built like a `children_of` navigator. The extra
+    // buttons stay on line 1; no breadcrumbs. Without a lit page the lines below
+    // stay empty, and so does a line under a page without children.
+    if cfg.source == NavSource::Levels {
+        let mut out = Vec::new();
+        let mut genitore: Option<String> = None;
+        for l in 0..cfg.linee.clamp(1, 4) {
+            let riga_cfg = NavConfig {
+                source: if genitore.is_none() {
+                    NavSource::Roots
+                } else {
+                    NavSource::ChildrenOf
+                },
+                node: genitore.clone(),
+                breadcrumb: false,
+                items: cfg.items.clone(),
+                links: if l == 0 {
+                    cfg.links.clone()
+                } else {
+                    Vec::new()
+                },
+                linee: 1,
+            };
+            let riga = voci_navigatore(albero, pagine, corrente, &riga_cfg, risolvi);
+            let accesa = riga
+                .iter()
+                .find(|v| v.attiva && !v.extra)
+                .map(|v| v.id.clone());
+            out.extend(riga.into_iter().map(|v| NavVoce { linea: l, ..v }));
+            match accesa {
+                Some(id) => genitore = Some(id),
+                None => break,
+            }
+        }
+        return out;
+    }
+
     let ids: Vec<String> = pagine.iter().map(|p| p.id.clone()).collect();
     let alb = riconcilia(albero, &ids);
     let nome = |id: &str| pagine.iter().find(|p| p.id == id).map(|p| p.name.as_str());
@@ -281,6 +335,7 @@ pub fn voci_navigatore(
             }
         }
         NavSource::All => elenco = appiattisci(&alb),
+        NavSource::Levels => {} // handled above
     }
 
     let eccezione = |id: &str| {
@@ -383,6 +438,7 @@ pub fn voci_navigatore(
             attiva: id == corrente || (!dal_percorso && antenato_acceso.as_deref() == Some(id)),
             percorso: dal_percorso,
             extra: false,
+            linea: 0,
         }
     };
     // An extra button is lit on its page and on the pages next to it (same
@@ -399,6 +455,7 @@ pub fn voci_navigatore(
             attiva,
             percorso: false,
             extra: true,
+            linea: 0,
         }
     };
     percorso
@@ -427,6 +484,8 @@ pub struct NavGeometria {
     pub gap: f64,
     /// 0 = inizio, 1 = centro, 2 = fine.
     pub allineamento: u8,
+    /// Lines of buttons, 1–4 (`nav_lines`).
+    pub linee: usize,
 }
 
 impl NavGeometria {
@@ -439,6 +498,7 @@ impl NavGeometria {
         allineamento: Option<&str>,
     ) -> Self {
         NavGeometria {
+            linee: 1,
             verticale: orientamento == Some("vertical"),
             riempie: riempie.unwrap_or(true),
             misura: misura.unwrap_or(120.0),
@@ -463,52 +523,92 @@ pub struct RettangoloBottone {
 
 /// Dove cade ogni bottone. Gemella di `geometriaNavigatore` (`pageNavigator.ts`),
 /// stessa fixture: i bottoni cadono negli stessi pixel sul web e su LVGL. Sull'asse
-/// trasversale i bottoni riempiono l'oggetto.
+/// trasversale i bottoni riempiono la loro linea.
+///
+/// With `linee` > 1 (03-12-2026) the buttons fill the first line, then the next;
+/// every line has `ceil(n / linee)` places of the same size, so the buttons stay
+/// in columns, and a shorter last line follows the alignment. With one line the
+/// pixels are the same as before.
 pub fn geometria_navigatore(w: f64, h: f64, n: usize, g: &NavGeometria) -> Vec<RettangoloBottone> {
     if n == 0 {
         return Vec::new();
     }
+    let linee = g.linee.clamp(1, 4);
+    let posti = n.div_ceil(linee);
+    let conteggi: Vec<usize> = (0..linee)
+        .map(|i| n.saturating_sub(i * posti).min(posti))
+        .collect();
+    disponi_linee(w, h, &conteggi, Some(posti), g)
+}
+
+/// The buttons of a navigator by levels: `conteggi[k]` buttons on line k, each
+/// line dividing the space among its own buttons (`geometriaPerLinee` on the web).
+pub fn geometria_navigatore_linee(
+    w: f64,
+    h: f64,
+    conteggi: &[usize],
+    g: &NavGeometria,
+) -> Vec<RettangoloBottone> {
+    disponi_linee(w, h, conteggi, None, g)
+}
+
+fn disponi_linee(
+    w: f64,
+    h: f64,
+    conteggi: &[usize],
+    posti: Option<usize>,
+    g: &NavGeometria,
+) -> Vec<RettangoloBottone> {
     let (principale, trasversale) = if g.verticale { (h, w) } else { (w, h) };
     let gap = g.gap.max(0.0);
-    let disponibile = (principale - gap * (n as f64 - 1.0)).max(0.0);
-    let uno = disponibile / n as f64;
-    let esatto = if g.riempie {
-        uno
-    } else {
-        g.misura.max(1.0).min(uno)
-    };
-    let totale = esatto * n as f64 + gap * (n as f64 - 1.0);
-    let inizio = if g.riempie {
-        0.0
-    } else {
-        match g.allineamento {
-            1 => (principale - totale) / 2.0,
-            2 => principale - totale,
-            _ => 0.0,
+    let linee = conteggi.len().max(1) as f64;
+    let fascia = (trasversale - gap * (linee - 1.0)).max(0.0) / linee;
+    let mut out = Vec::new();
+    for (l, &n) in conteggi.iter().enumerate() {
+        if n == 0 {
+            continue;
         }
-    };
-    (0..n)
-        .map(|i| {
+        let slot = posti.unwrap_or(n) as f64;
+        let disponibile = (principale - gap * (slot - 1.0)).max(0.0);
+        let uno = disponibile / slot;
+        let esatto = if g.riempie {
+            uno
+        } else {
+            g.misura.max(1.0).min(uno)
+        };
+        let totale = esatto * n as f64 + gap * (n as f64 - 1.0);
+        let inizio = if g.riempie && n as f64 == slot {
+            0.0
+        } else {
+            match g.allineamento {
+                1 => (principale - totale) / 2.0,
+                2 => principale - totale,
+                _ => 0.0,
+            }
+        };
+        let t_pos = (l as f64 * (fascia + gap)).round() as i32;
+        let t_len = fascia.round() as i32;
+        for i in 0..n {
             let pos = (inizio + i as f64 * (esatto + gap)).round() as i32;
             let len = esatto.round() as i32;
-            let tr = trasversale.round() as i32;
-            if g.verticale {
+            out.push(if g.verticale {
                 RettangoloBottone {
-                    x: 0,
+                    x: t_pos,
                     y: pos,
-                    w: tr,
+                    w: t_len,
                     h: len,
                 }
             } else {
                 RettangoloBottone {
                     x: pos,
-                    y: 0,
+                    y: t_pos,
                     w: len,
-                    h: tr,
+                    h: t_len,
                 }
-            }
-        })
-        .collect()
+            });
+        }
+    }
+    out
 }
 
 #[cfg(test)]
@@ -622,6 +722,7 @@ mod tests {
                             .collect()
                     })
                     .unwrap_or_default(),
+                linee: linee_navigatore(cfg_j["lines"].as_f64()),
             };
             let lang = c["lang"].as_str().unwrap();
             let got = voci_navigatore(
@@ -641,6 +742,7 @@ mod tests {
                     attiva: v["attiva"].as_bool().unwrap(),
                     percorso: v["percorso"].as_bool().unwrap(),
                     extra: v["extra"].as_bool().unwrap_or(false),
+                    linea: v["linea"].as_u64().unwrap_or(0) as usize,
                 })
                 .collect();
             assert_eq!(got, atteso, "navigatore: {}", c["nome"]);
@@ -658,19 +760,35 @@ mod tests {
         let f: Value = serde_json::from_str(&testo).expect("tabella di casi non valida");
         for c in f["casi"].as_array().unwrap() {
             let cfg = &c["cfg"];
-            let g = NavGeometria::da_campi(
-                cfg["orientation"].as_str(),
-                cfg["fill"].as_bool(),
-                cfg["size"].as_f64(),
-                cfg["gap"].as_f64(),
-                cfg["align"].as_str(),
-            );
-            let got = geometria_navigatore(
-                c["w"].as_f64().unwrap(),
-                c["h"].as_f64().unwrap(),
-                c["n"].as_u64().unwrap() as usize,
-                &g,
-            );
+            let g = NavGeometria {
+                linee: linee_navigatore(cfg["lines"].as_f64()),
+                ..NavGeometria::da_campi(
+                    cfg["orientation"].as_str(),
+                    cfg["fill"].as_bool(),
+                    cfg["size"].as_f64(),
+                    cfg["gap"].as_f64(),
+                    cfg["align"].as_str(),
+                )
+            };
+            // A case by levels names the buttons of every line (`per_line`).
+            let got = match c["per_line"].as_array() {
+                Some(a) => {
+                    let conteggi: Vec<usize> =
+                        a.iter().map(|x| x.as_u64().unwrap() as usize).collect();
+                    geometria_navigatore_linee(
+                        c["w"].as_f64().unwrap(),
+                        c["h"].as_f64().unwrap(),
+                        &conteggi,
+                        &g,
+                    )
+                }
+                None => geometria_navigatore(
+                    c["w"].as_f64().unwrap(),
+                    c["h"].as_f64().unwrap(),
+                    c["n"].as_u64().unwrap() as usize,
+                    &g,
+                ),
+            };
             let atteso: Vec<RettangoloBottone> = c["atteso"]
                 .as_array()
                 .unwrap()

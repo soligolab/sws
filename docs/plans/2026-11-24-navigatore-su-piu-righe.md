@@ -1,6 +1,7 @@
 # Il navigatore delle pagine su più righe (piano, 03-12-2026; seme del 24-11-2026)
 
-> **Stato: pronto** (03-12-2026), con i livelli (sezione in fondo). Sessione di plan del 03-12-2026 (il maintainer: «andiamo avanti con i piani-semi»,
+> **Stato: fatto, da collaudare** (03-12-2026, ramo `feat/nav-lines`, in `main` senza dev: «implementa il
+> navigatore, senza build»). Con i livelli (sezione in fondo). Sessione di plan del 03-12-2026 (il maintainer: «andiamo avanti con i piani-semi»,
 > poi «Navigatore su più righe»). Le quattro decisioni sono prese, tutte sulla proposta. Le misure nuove e la proposta
 > sono in fondo, dopo il testo del seme.
 
@@ -101,3 +102,17 @@ riga ripete la prima.
 - la geometria: `geometriaPerLinee` / `geometria_navigatore_linee` con il numero di voci di ogni riga; per le altre
   sorgenti `geometriaNavigatore` divide l'elenco riga per riga con posti uguali, e con una riga sola dà gli stessi
   pixel di oggi.
+
+## Com'è andata (03-12-2026, sessione su `ufficio`)
+
+- Fatti i punti 1–7 della proposta e i livelli. Il campo «Righe» è una tendina da 1 a 4, così non nasce un valore
+  fuori misura; scegliendo «Livelli» con una riga sola il pannello mette due righe, perché una riga sola mostrerebbe
+  solo le pagine principali.
+- I due motori seguono la stessa geometria: il web (`PageNavigatorView.tsx`) e LVGL (`lvgl_render.rs`) passano il
+  numero di voci di ogni riga a `geometriaPerLinee` / `geometria_navigatore_linee` con i livelli, l'elenco a
+  `geometriaNavigatore` / `geometria_navigatore` con le altre sorgenti.
+- Nei gemelli `demo-items-*` il navigatore di «Grafici e tabelle» è su due righe (altezza 40 → 76): le pagine di
+  quei template non hanno sottopagine, quindi l'esempio dei livelli non c'è.
+- **Da collaudare** (sulla prossima dev): le due righe nei gemelli, web e LVGL; un progetto con sottopagine e
+  `levels`, su una pagina principale con e senza figli; il navigatore verticale a due colonne.
+- **CasaDomotica (punto 8)**: la proposta per la copia verticale resta da fare dopo la dev, col sì del maintainer.

@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { geometriaNavigatore, vociNavigatore, type ConfigGeometria, type RettangoloBottone, type VoceNavigatore } from "../src/pageNavigator";
+import { geometriaNavigatore, geometriaPerLinee, vociNavigatore, type ConfigGeometria, type RettangoloBottone, type VoceNavigatore } from "../src/pageNavigator";
 import type { LanguageTable, PageTreeNode } from "../src/types";
 import type { ConfigNavigatore } from "../src/pageNavigator";
 
@@ -12,7 +12,7 @@ const fixture = JSON.parse(readFileSync(resolve(__dirname, "../../tests/fixtures
   pagine: { id: string; name: string }[];
   albero: PageTreeNode[];
   tabella: LanguageTable;
-  casi: { nome: string; corrente: string; lang: string; cfg: ConfigNavigatore & { source: string; node?: string; breadcrumb?: boolean; items?: ConfigNavigatore["nav_items"]; links?: ConfigNavigatore["nav_links"] }; atteso: VoceNavigatore[] }[];
+  casi: { nome: string; corrente: string; lang: string; cfg: ConfigNavigatore & { source: string; node?: string; breadcrumb?: boolean; items?: ConfigNavigatore["nav_items"]; links?: ConfigNavigatore["nav_links"]; lines?: number }; atteso: VoceNavigatore[] }[];
 };
 
 describe("navigatore di pagine — casi condivisi con il Rust", () => {
@@ -23,6 +23,7 @@ describe("navigatore di pagine — casi condivisi con il Rust", () => {
       nav_breadcrumb: c.cfg.breadcrumb,
       nav_items: c.cfg.items,
       nav_links: c.cfg.links,
+      nav_lines: c.cfg.lines,
     };
     expect(vociNavigatore(fixture.pagine, fixture.albero, c.corrente, cfg, c.lang, fixture.tabella)).toEqual(c.atteso);
   });
@@ -37,11 +38,13 @@ describe("navigatore di pagine — il resto", () => {
 });
 
 const geometria = JSON.parse(readFileSync(resolve(__dirname, "../../tests/fixtures/geometria-navigatore.json"), "utf8")) as {
-  casi: { nome: string; w: number; h: number; n: number; cfg: ConfigGeometria; atteso: RettangoloBottone[] }[];
+  casi: { nome: string; w: number; h: number; n: number; per_line?: number[]; cfg: ConfigGeometria; atteso: RettangoloBottone[] }[];
 };
 
 describe("geometria del navigatore — casi condivisi con il Rust", () => {
   it.each(geometria.casi)("$nome", (c) => {
-    expect(geometriaNavigatore(c.w, c.h, c.n, c.cfg)).toEqual(c.atteso);
+    // A case by levels names the buttons of every line (`per_line`).
+    const got = c.per_line ? geometriaPerLinee(c.w, c.h, c.per_line, c.cfg) : geometriaNavigatore(c.w, c.h, c.n, c.cfg);
+    expect(got).toEqual(c.atteso);
   });
 });

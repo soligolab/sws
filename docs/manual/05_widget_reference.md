@@ -254,7 +254,8 @@ Disponibile su web e LVGL, con le stesse voci e gli stessi pixel.
 | Proprietà | Descrizione |
 |-----------|-------------|
 | `nav_orientation` | `horizontal` (predefinito) o `vertical` |
-| `nav_source` | Da dove vengono le voci: `all` (tutte, nell'ordine dell'albero), `roots` (primo livello), `children_of` (figli di `nav_node`), `children_of_current` (figli della pagina in cui ci si trova; se è una foglia, le sue sorelle) |
+| `nav_source` | Da dove vengono le voci: `all` (tutte, nell'ordine dell'albero), `roots` (primo livello), `children_of` (figli di `nav_node`), `children_of_current` (figli della pagina in cui ci si trova; se è una foglia, le sue sorelle), `levels` (livelli: la prima riga ha le pagine principali, la riga sotto le sottopagine della pagina accesa sopra; vedi `nav_lines`) |
+| `nav_lines` | Righe di bottoni, da 1 a 4 (colonne col navigatore verticale). Con le altre sorgenti le voci riempiono una riga e poi la successiva, coi bottoni in colonna; con `levels` ogni riga è un livello e divide lo spazio fra le sue voci, e una riga senza sottopagine resta vuota |
 | `nav_node` | Id della pagina di cui mostrare i figli (con `children_of`) |
 | `nav_breadcrumb` | Con `children_of*`, mostra prima il percorso dalla radice al genitore delle voci |
 | `nav_fill` | `true` (predefinito): i bottoni si dividono lo spazio e si restringono; `false`: misura fissa `nav_btn_size` |

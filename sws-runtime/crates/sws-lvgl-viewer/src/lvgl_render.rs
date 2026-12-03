@@ -5729,6 +5729,7 @@ fn nav_impostazioni(
                 order: l.order,
             })
             .collect(),
+        linee: sws_core::page_tree::linee_navigatore(obj.nav_lines),
     };
     let geo = NavGeometria::da_campi(
         obj.nav_orientation.as_deref(),
@@ -5737,6 +5738,10 @@ fn nav_impostazioni(
         obj.nav_gap,
         obj.nav_align.as_deref(),
     );
+    let geo = NavGeometria {
+        linee: cfg.linee,
+        ..geo
+    };
     (cfg, geo)
 }
 
@@ -5780,7 +5785,16 @@ fn render_page_navigator(
     let voci = voci_navigatore(&dati.tree, &pagine, own_page_id, &cfg, &|t| {
         resolve_msg(t, current_lang, lang_table)
     });
-    let rects = geometria_navigatore(w, h, voci.len(), &geo);
+    // By levels every line divides the space among its own buttons; the other
+    // sources fill the lines in order (`sws-core`, `page_tree.rs`).
+    let rects = if cfg.source == sws_core::page_tree::NavSource::Levels {
+        let conteggi: Vec<usize> = (0..cfg.linee)
+            .map(|l| voci.iter().filter(|v| v.linea == l).count())
+            .collect();
+        sws_core::page_tree::geometria_navigatore_linee(w, h, &conteggi, &geo)
+    } else {
+        geometria_navigatore(w, h, voci.len(), &geo)
+    };
 
     // Gli stessi valori di riserva che il web ricava dalle variabili di tema.
     let colore = |campo: &Option<String>, riserva: (u8, u8, u8)| {

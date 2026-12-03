@@ -54,6 +54,9 @@ versioni:
       - it: "Tubi: l'etichetta di un tubo ora sta nella lista «Etichette» (pipe_labels). Un tubo con la vecchia etichetta (pipe_label) la perde: riscrivila lì."
         en: "Pipes: the label of a pipe is now in the «Labels» list (pipe_labels). A pipe with the old label (pipe_label) loses it: write it again there."
     voci:
+      # Il navigatore su più righe e per livelli.
+      - it: "Il navigatore delle pagine va su più righe, o per livelli: la prima riga con le pagine principali, la seconda con le sottopagine di quella scelta."
+        en: "The page navigator goes on more rows, or by levels: the first row with the main pages, the second with the sub-pages of the selected one."
       # Le ore delle pagine in ora del pannello.
       - it: "Le ore delle pagine (orologio, trend, tabelle, allarmi) sono nell'ora del pannello, anche da un browser in un altro fuso e sul pannello LVGL."
         en: "The times on the pages (clock, trends, tables, alarms) are in the panel's time, also from a browser in another time zone and on the LVGL panel."
