@@ -21,7 +21,10 @@
   `panel_time_zone` e `panel_utc_offset_min`); `Timezone=local` nel quadlet del viewer LVGL (quadlet 9).
 - **Nella prossima dev** (la 23) entrano anche le correzioni della dev.22 (`86e858d9`). Collaudo: sezione «Com'è
   andata» del piano, più le voci 2–12 della dev.22.
-- **Prossimo**: un'altra sessione di plan su un seme (il maintainer: «andiamo avanti con i piani-semi»).
+- **Sessione di plan sul navigatore su più righe**: il seme è diventato il piano
+  [navigatore su più righe](docs/plans/2026-11-24-navigatore-su-piu-righe.md), **pronto**, quattro decisioni sulla
+  proposta (`nav_lines` 1–4, riga per riga in colonna, l'attiva resta dov'è, colonne col verticale).
+- **Prossimo**: il maintainer sceglie se implementare il navigatore o fare un'altra sessione di plan su un seme.
 
 ## ▶ Riprendere da qui — le correzioni della dev.22 in `main`, senza build; una sessione di plan su un seme (2026-12-03 sera, `ufficio`)
 
