@@ -227,7 +227,7 @@ Il controllore compatto della LAN ufficio, raggiungibile da `elitedesk`. È il d
 
 | | |
 |---|---|
-| Host | `plx800-a-p3-l2-a2-0891bc.local`; il 30-11-2026 rispondeva solo all'indirizzo **`192.168.1.70`** (il nome mDNS no) |
+| Host | `plx800-a-p3-l2-a2-0891bc.local` (usare il nome): il 30-11-2026 rispondeva solo a `192.168.1.70` (il nome mDNS no); il 03-12-2026 il nome funziona e l'indirizzo è **`192.168.1.98`**, mentre a `.70` risponde un altro dispositivo (chiave host diversa: ssh si ferma, giustamente) |
 | Utenti | **`pixsys@`** (indicato dal maintainer il 23-11, sudoer senza password); `user` uid 1000 per i container rootless |
 | Sistema | PLX800-A-P3-L2-A2, RK3399 aarch64, **PixsysOS 2.2.0** dal 30-11-2026 (prima 2.1.3), kernel 6.12 PREEMPT_RT, glibc 2.39, 2 GB, 6 core, podman 5.0.2 |
 | PLC | LogicLab: `logiclab.service` (LLExec **3.2.46** dal 30-11-2026, prima 3.2.29, da root, `/data/logiclab`) e `logiclab-opcua.service`; anche atvise (`PlcEngine` di `user`) |

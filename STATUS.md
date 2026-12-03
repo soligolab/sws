@@ -12,6 +12,23 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
+## ▶ Riprendere da qui — 2.28.0-dev.22, una dev unica: LogicLab fase 2 e la catena B1-C3 in `main` (2026-12-03, `ut1-HP-EliteBook-850-G6`)
+
+- **Scelta del maintainer** (03-12-2026): «una dev22 unica di tutto e riallinearci». In `main` due squash:
+  1. `7d4c35b8` LogicLab fase 2, le scritture: confermata dal maintainer (banco di 21 prove, zero scritture fuori
+     posto; scrittura da SWS verificata sul PLX800);
+  2. `cf34c5a1` la catena B1-C3 (tubi, foglie, validatore): squashata **prima del collaudo**, che si fa ora sulla
+     dev.22 con `/test-changes` (sezione «rami B1-C3» di `docs/COLLAUDI_IN_SOSPESO.md`).
+- Rami eliminati in locale e su origin: `feat/logiclab-write` e gli otto della catena più `fix/pipes-collaudo-defects`.
+  Nessun ramo aperto.
+- **Compatibilità**: `pipe_label` → `pipe_labels` senza alias (voce in NOVITA). Nessun progetto nel cloud usa
+  `pipe_label` (controllato il 03-12-2026 su `~/sws-vps/progetti`).
+- **Il PLX800 ora è a 192.168.1.98** (`plx800-a-p3-l2-a2-0891bc.local`): a 192.168.1.70 risponde un altro
+  dispositivo. Plugin con le scritture acceso; nel `project.yaml` del pannello `writes: true` e i punti
+  `plc.bench_a`/`plc.bench_r` messi a mano (copia `project.yaml.prima-scritture-20261203`): un deploy dal cloud li
+  toglie, finché nel cloud non si spunta «Scritture».
+- **Prossimo passo**: il collaudo della dev.22 (catena B1-C3 nel validatore; la casella «Scritture» nel cloud).
+
 ## ▶ Riprendere da qui — i residui del validatore chiusi, poi LogicLab dall'altro PC (2026-12-03, `ut1-HP-EliteBook-850-G6`)
 
 - **Sul ramo `fix/pipes-collaudo-defects`**, 4 commit nuovi. Con questi i difetti noti del README di `sws-validator`
