@@ -173,7 +173,13 @@ resta 404: così un bundle che manca non torna come HTML con stato 200.
 (`10.89.0.x`): il limite di 20 richieste/s vale per tutti insieme finché non c'è l'indirizzo vero (seme «indirizzo vero
 dietro Traefik»). Si aggiorna con `scripts/manuale/pubblica.sh`.
 
-**Versione in esecuzione: `d49b39b8-amd64` (2.28.0-dev.21)** dal 02-12-2026 mattina, su richiesta del maintainer
+**Versione in esecuzione: `bfa69050-amd64` (2.28.0-dev.22)** dal 03-12-2026, su richiesta del maintainer («una dev22
+unica di tutto»): LogicLab fase 2 (le scritture) e la catena B1-C3 (tubi, foglie, validatore). Build amd64 e arm64,
+una gamba alla volta (11 min 07 s + 10 min 58 s). Da `ut1-HP-EliteBook-850-G6`, sequenza solita, copia
+`~/sws-vps/sws-gateway.container.prima-2.28dev22`. Verificato: gateway e `PLX800_Orizzontale` `healthy` su
+`bfa69050`, `SWS_VERSION` = 2.28.0-dev.22, radice 200, `/health` «ok». Ripiego la dev.21 (`d49b39b8-amd64`).
+
+Prima: **Versione in esecuzione: `d49b39b8-amd64` (2.28.0-dev.21)** dal 02-12-2026 mattina, su richiesta del maintainer
 («Squash, dev.21 e push»): le fasi A2, A3 e A2b del piano unico (l'assistente dei simboli chiude con una domanda, il
 valore nella scheda «Prova», gli stati della proposta, una parte che segue un altro ingresso). Build amd64 sola. Da
 `ufficio`: `podman pull`, copia `~/sws-vps/sws-gateway.container.prima-2.28dev21`, `sed` del commit,
