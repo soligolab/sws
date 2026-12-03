@@ -211,6 +211,14 @@ numeri di riga sono quelli del 09-11-2026.
 | C2 default «tutti» | tutti i tag all'avvio e per le pagine senza tag | default «niente», o subscribe «nessuno» | protocollo |
 | D `/api/history` | ~17 richieste/s prima; previsto 72 volte meno | ricontare; poi campioni nuovi e richiesta per più tag | misura, poi backend |
 
+## Dal piano unico dei tubi (02-12-2026)
+
+Il [piano unico](../../archive/2026-12-01-assistente-pipe-e-foglie.md) ha aggiunto ai tubi più etichette (B3), le
+diramazioni (B4) e i rami dal tubo di un faceplate. Le fasi non toccano il disegno del corpo né il flusso, ma un ramo
+ricalcola il percorso del tubo a cui si aggancia. Quel piano chiedeva di **rifare le misure A1 e B1** alla fine di
+B4, su una pagina con rami e più etichette: per esempio la pagina «Pipes ▸ Branches» (`v_p4`) del template `sws-validator`. La
+misura non è stata fatta, ed entra qui.
+
 ## Perché serve la sessione di plan
 
 - C1 e C2 cambiano il formato dei messaggi di `/ws/tags`: ogni consumatore (viewer web, viewer

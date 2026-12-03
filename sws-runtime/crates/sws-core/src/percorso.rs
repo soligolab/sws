@@ -835,11 +835,19 @@ pub fn soglie_di_scrittura(tags: &[TagDef], types: &[TypeDef]) -> HashMap<String
         }
         if let Ok(Some(f)) = Forma::da_tag(t, types) {
             for foglia in f.foglie(&t.id, types) {
-                if let Some(r) = foglia
-                    .membro
+                // The order (phase C3): the leaf of this instance, then the
+                // member of the type; the root and Operator come after, in
+                // `soglia_di_scrittura`.
+                let istanza = t
+                    .member_write_roles
                     .as_ref()
-                    .and_then(|m| m.write_min_role.clone())
-                {
+                    .and_then(|m| m.get(t.percorso_relativo(&foglia.percorso)).cloned());
+                if let Some(r) = istanza.or_else(|| {
+                    foglia
+                        .membro
+                        .as_ref()
+                        .and_then(|m| m.write_min_role.clone())
+                }) {
                     out.insert(foglia.percorso, r);
                 }
             }
@@ -885,5 +893,24 @@ mod soglie_tests {
         assert_eq!(soglia_di_scrittura(&s, "p2.portata"), "Operator");
         assert_eq!(soglia_di_scrittura(&s, "luce"), "Viewer");
         assert_eq!(soglia_di_scrittura(&s, "x"), "Operator");
+    }
+
+    /// Phase C3: the leaf of the instance wins over the member and the root,
+    /// in both directions, and only on that instance.
+    #[test]
+    fn the_leaf_of_the_instance_wins_over_member_and_root() {
+        let types: Vec<TypeDef> = serde_yaml::from_str(
+            "- { id: pompa, members: [{ name: comando, data_type: bool, write_min_role: Viewer }, { name: portata, data_type: f32 }] }",
+        )
+        .unwrap();
+        let tags: Vec<TagDef> = serde_yaml::from_str(
+            "- { id: p1, type_ref: pompa, write_min_role: Supervisor, member_write_roles: { portata: Viewer, comando: Admin } }\n- { id: p2, type_ref: pompa }",
+        )
+        .unwrap();
+        let s = soglie_di_scrittura(&tags, &types);
+        assert_eq!(soglia_di_scrittura(&s, "p1.portata"), "Viewer");
+        assert_eq!(soglia_di_scrittura(&s, "p1.comando"), "Admin");
+        assert_eq!(soglia_di_scrittura(&s, "p2.portata"), "Operator");
+        assert_eq!(soglia_di_scrittura(&s, "p2.comando"), "Viewer");
     }
 }

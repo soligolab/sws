@@ -13,9 +13,104 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Corretto — le anomalie del collaudo dei tubi (02-12-2026, ramo `fix/pipes-collaudo-defects`, annidato su `feat/pipe-branch-faceplate`)
+
+- **Navigatore di pagine, il gruppo acceso**: una voce si accende anche quando contiene la pagina corrente, se la pagina
+  non è fra le voci e nessun pulsante in più segna già il posto. Con `nav_source: roots` il gruppo resta acceso sulle
+  sue sottopagine (decisione del maintainer). Gemelli `vociNavigatore` (`pageNavigator.ts`) e `voci_navigatore`
+  (`page_tree.rs`); casi in `tests/fixtures/navigatore-pagine.json`.
+- **Setpoint mai scritto**: un tag dichiarato e mai scritto mostrava «Attuale: 0.0» e 0 nel campo, il valore che il
+  runtime semina. Ora il setpoint lo tratta come nessun valore, come gli altri oggetti: «—» e il campo vuoto, sul web
+  (`maiRicevuto`) e su LVGL (`mai_ricevuto`, anche quando un deploy lo semina di nuovo). Test
+  `setpointMaiRicevuto.test.tsx`; la prova a schermo è `o_p6_sp_never` di `sws-validator`.
+- **Tubi, linee e polilinee nei faceplate scalati (web)**: le misure in pixel restano in pixel, come su LVGL. Prima
+  crescevano o calavano col fattore del faceplate: le punte (freccia, pallino, flangia), il contorno dello stile 2.5D,
+  il flusso (trattini 6/14, velocità, striscia), lo `stroke_dasharray`, il bordo dello stile `tube`, il minimo della
+  freccia 2.5D e lo spessore predefinito (8 px il tubo, 2 px linea e polilinea). `trueStrokeChild` dà al figlio
+  `px_unit = 1 / fattore` (solo per il disegno, mai nel file); il marker del tubo è in `userSpaceOnUse`; il flusso
+  legge `--flow-px` nei keyframe. Difetti 1-5 del README di `sws-validator`, pagina `v_p1`. Test
+  `pipeTruePx.test.tsx` e `faceplateLayout.test.ts`. Resta aperto: LVGL `render_line` non legge `stroke_dasharray`.
+- **Punti e tratti dei tubi ortogonali e diagonali (IDE)**: difetti 6-10 del README di `sws-validator`, pagina `v_p2`.
+  Il «+» su un tratto dritto dà una maniglia, e il tocco seguente non la perde: le maniglie mostrano anche i punti
+  scritti che il router toglie dal disegno. Accanto al tratto d'uscita di una bocca la linea di presa è il tratto che
+  si vede, non una linea obliqua, e il tubo non diventa più `dritto`. Il «+» su un tratto `dritto` resta dritto.
+  «Togli il punto» toglie anche il dente che ne nascerebbe. Un tratto non torna dentro il tratto d'uscita di una
+  bocca (niente inversione a U), e il tratto attaccato a una bocca non si sposta di lato. `editablePipePath`,
+  `segmentGuide`, `removeRoutedPoint` in `pathEditing.ts`, `aggancioCapi` in `tubazioni.ts`. Test
+  `pathEditingRouted.test.ts`, con gli oggetti della pagina e le bocche vere.
+- **Valori sul tubo nei faceplate scalati**: difetti 13-14 del README di `sws-validator`, pagina `v_p3`. `scala_figlio`
+  (LVGL) e `stretchChild` (web) moltiplicano corpo e distanza di ogni etichetta per il fattore minore, con i predefiniti
+  12 px e 10 px: nel fit e nello zoom LVGL è uguale al web. Nello stretch cambia anche il web: prima cresceva solo il
+  corpo preso dal tubo. Il server scrive `child_tag_defaults` su ogni istanza, solo nella pagina composta per un viewer
+  (`predefiniti_dei_figli`, dopo la sostituzione dei parametri), e LVGL ci completa unità e decimali delle etichette di
+  un tubo figlio. Lo schema dell'IA non riceve il campo (`VIEWER_ONLY` in `gen_synoptic_schema.py`). Test in
+  `lvgl_render.rs`, `synoptic.rs` e `faceplateLayout.test.ts`.
+- **Diramazione su un tubo mosso da `motion_tag` (web)**: difetto 15, pagina `v_p4`. `ancoreInMoto` segue la catena
+  dei tubi, ogni oggetto una volta, come `ANCORE_TUBO` su LVGL: la diramazione si ridisegna a ogni fotogramma mentre
+  l'oggetto si muove, anche all'apertura della pagina. Test `motoVivo.test.tsx`.
+- **Il badge △ dopo l'import del CSV (IDE)**: difetto 16, pagina `v_p5`. L'import scrive sul server senza `saveAll`, e
+  la testata teneva gli avvisi di prima finché non si ricaricava l'IDE. Ora la scheda Tags chiede di nuovo i rilievi
+  dopo un import riuscito (`aggiornaRilievi`). Test `importCsvRilievi.test.tsx`.
+- **L'id di una variabile salvata (IDE)**: difetto 18, pagina `v_p6`. Il campo id di una riga salvata era scrivibile:
+  il nuovo id si salvava, e i riferimenti all'id vecchio restavano rotti. Ora sulle righe che vengono dal disco il
+  campo è di sola lettura, e il suggerimento rimanda a ✎ «Rinomina ovunque». Le righe nuove restano scrivibili. Test
+  `idTagSalvato.test.tsx`.
+- **L'avviso del bezier su LVGL (validatore)**: difetto 11, pagine `v_p2` e `v_p3`. Il pannello LVGL non disegna un
+  tubo `routing: bezier`, e il rifiuto stava solo nel log del pannello. Ora, con un target LVGL, il validatore dà un
+  avviso per ogni tubo `bezier`, in una pagina e in un faceplate. Disegnare il bezier su LVGL resta un lavoro a parte.
+  Test `a_bezier_pipe_gets_a_warning_on_lvgl`.
+
+### Aggiunto — il validatore di SWS (02-12-2026, ramo `feat/pipe-branch-faceplate`)
+
+- **Template `sws-validator`**: il progetto di prova vivo di SWS, non un esempio per i clienti. Una pagina per ogni
+  funzione, in un albero di gruppi e sottopagine; inglese, con l'italiano come seconda lingua. Oggi: i tubi (B1-B4), le
+  foglie delle variabili strutturate (C1-C3) e 45 voci arretrate di `docs/COLLAUDI_IN_SOSPESO.md`. Il suo README dà
+  ogni verifica con il risultato atteso.
+- **`check_templates.sh`**: i validatori (`VALIDATORI`) non hanno R3 né R7, e R2 chiede `en` e `it`. Una bocca di un
+  simbolo `prj:` è una porta valida.
+- **`gen_synoptic_schema.py`**: il validatore dà i suoi campi al vocabolario dell'IA, ma non i suoi esempi.
+
+### Aggiunto — tubi e foglie delle variabili strutturate (02-12-2026, rami annidati B1 → C3, non ancora in `main`)
+
+Fasi B1-B4 e C1-C3 del [piano unico](docs/archive/2026-12-01-assistente-pipe-e-foglie.md). Otto rami annidati, uno
+sull'altro: `fix/pipe-thickness` → `feat/pipe-path-editing` → `feat/pipe-labels` → `feat/pipe-branches` →
+`feat/tags-live-formatted` → `feat/leaf-history` → `feat/leaf-write-role` → `feat/pipe-branch-faceplate`. Il collaudo
+è in sospeso.
+
+- **B1, spessore in px veri**: in un faceplate `fit` o `zoom` lo spessore di `pipe`, `line` e `polyline` si divide per
+  la scala (`trueStrokeChild` in `faceplateLayout.ts`). LVGL non lo scalava già. «Spessore px» sta sotto «Stile».
+- **B2, punti e tratti sul canvas**: `canvas/pathEditing.ts`. Un «+» al centro di un tratto inserisce un punto, un
+  tratto si trascina (in `orthogonal` solo in perpendicolare), il clic destro su un punto lo toglie. Le maniglie di
+  un tubo instradato stanno sugli angoli visibili (`visiblePoints`).
+- **B3, valori sul tubo**: `pipe_labels`, una lista di etichette (testo o tag, formato, posizione, scostamento,
+  colore, dimensione, decimali, unità). Sostituisce `pipe_label`, `pipe_label_tag`, `pipe_label_format` e
+  `pipe_label_offset`, **senza alias**. Web e LVGL leggono la fixture `pipe-labels.json`. `formatValue` passa in
+  `canvas/formatValue.ts`.
+- **B4, diramazioni**: un capo di un tubo su un altro tubo, con la porta `at:<t>` (`percorsoTubo`, `aggancioLungo`;
+  in Rust `aggancio_lungo`). Il ramo prende il diametro del tubo madre e il pezzo di innesto del suo stile. Il
+  validatore avvisa di un `at:` fuori da 0..1 e rifiuta un ciclo di tubi (`tubo_in_ciclo`). Resta il punto 4 (il
+  ramo dentro un faceplate). Fixture `pipe-branches.json`; nei gemelli `demo-items` il tubo `o_pipe_branch`.
+- **B4 punto 4, un ramo dal tubo di un faceplate** (ramo `feat/pipe-branch-faceplate`): `from_obj_id` può essere
+  `<istanza>/<figlio>`. `childrenOnPage` (`canvas/faceplateChildren.ts`) e `figlio_sulla_pagina` (LVGL, estratta da
+  `render_faceplate`) portano il figlio sulla pagina come lo disegnano; `faceplateLayout` espone `place`. Il pannello
+  scarica la definizione solo quando un tubo cita un figlio. Validatore: `rilievi_figli_agganciati`. Il pannello
+  proprietà mostra un capo su un tubo o su un figlio, con «lungo il tubo, al N %». Fixture
+  `pipe-faceplate-child.json`; nei gemelli `demo-items` il faceplate `linea_tubo` e il ramo `o_fp_ramo`.
+- **C1, «Valore live» grezzo o formattato**: `tag/liveValue.ts`, un interruttore nell'intestazione della colonna,
+  ricordato nel browser (`sws.tags.liveValueMode`).
+- **C2, storico per foglia**: `TagDef.member_history`, percorso della foglia → acceso/spento. Vince sul membro, in
+  tutti e due i versi (`registra_foglia` nell'historian, `leafHistory` nell'IDE). Casella «Storico» su ogni foglia
+  nella scheda Tags; colonna CSV `member_history` (`a.b=true;c=false`); avviso del validatore per una voce orfana.
+- **C3, ruolo di scrittura per foglia**: `TagDef.member_write_roles`, percorso della foglia → ruolo. L'ordine: foglia
+  dell'istanza, membro, radice, `Operator` (`soglie_di_scrittura` per server e LVGL, `sogliaScritturaTag` per il
+  viewer web). Menu «ruolo» su ogni foglia; colonna CSV `member_write_roles`; avviso per una voce orfana o un ruolo
+  sconosciuto.
+- **Compatibilità**: un progetto con `pipe_label` perde l'etichetta del tubo (voce in `NOVITA.yaml`). Le chiavi di C2
+  e C3 sono nuove e facoltative: senza, vale la regola di prima.
+
 ### Aggiunto — una parte del simbolo segue un altro ingresso (02-12-2026, ramo `feat/part-input`)
 
-Fase A2b del [piano unico](docs/plans/2026-12-01-assistente-pipe-e-foglie.md): il punto 3 del residuo dell'assistente.
+Fase A2b del [piano unico](docs/archive/2026-12-01-assistente-pipe-e-foglie.md): il punto 3 del residuo dell'assistente.
 Nella «Televisore» del 30-11-2026 le due spie dovevano accendersi con `accesa`, l'ingresso delle foto. Un ingresso
 portava una parte sola, e il disegno aveva fatto due ingressi propri.
 
@@ -42,7 +137,7 @@ portava una parte sola, e il disegno aveva fatto due ingressi propri.
 
 ### Corretto — l'assistente dei simboli: la domanda di chiusura, il valore in «Prova», gli stati (02-12-2026, ramo `fix/symbol-assistant-closure`)
 
-Fasi A2 e A3 del [piano unico](docs/plans/2026-12-01-assistente-pipe-e-foglie.md). Il collaudo della dev.14 con la
+Fasi A2 e A3 del [piano unico](docs/archive/2026-12-01-assistente-pipe-e-foglie.md). Il collaudo della dev.14 con la
 «Televisore» (30-11-2026).
 
 - **La domanda di chiusura** (`ai/mod.rs`, `CLOSING_NUDGE`): nell'editor dei simboli un turno che ha disegnato
@@ -63,7 +158,7 @@ Fasi A2 e A3 del [piano unico](docs/plans/2026-12-01-assistente-pipe-e-foglie.md
 
 ### Aggiunto — la chat dell'assistente in JSON e «chi risponde» (01-12-2026, ramo `feat/chat-export`)
 
-Fase A1 del [piano unico](docs/plans/2026-12-01-assistente-pipe-e-foglie.md).
+Fase A1 del [piano unico](docs/archive/2026-12-01-assistente-pipe-e-foglie.md).
 
 - **Esportazione** (`sws-web/src/ai/export.rs`): il messaggio `export` su `/ws/ai` torna la conversazione di chi l'ha
   aperta come JSON (`format: sws-chat`, `format_version: 1`). Dentro: versione di SWS, ora, ambito, modello e

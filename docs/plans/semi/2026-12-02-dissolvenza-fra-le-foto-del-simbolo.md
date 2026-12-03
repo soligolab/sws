@@ -3,7 +3,7 @@
 > Stato: **seme — decisione**. Nato dalla decisione del maintainer del 23-11-2026 nel piano
 > [assistente dei simboli](../../archive/2026-11-23-assistente-dei-simboli.md): «la dissolvenza fra le foto diventa un
 > seme». Scritto il 02-12-2026, alla chiusura di quel piano (fase A3 del
-> [piano unico](../2026-12-01-assistente-pipe-e-foglie.md)).
+> [piano unico](../../archive/2026-12-01-assistente-pipe-e-foglie.md)).
 
 **Quando questo lavoro comincia, il primo passo è una sessione di plan approfondita per definire ogni dettaglio.**
 

@@ -73,6 +73,10 @@ export interface TuboSvg {
   contorno: [string, number];
   estremita: [string | undefined, string | undefined];
   bocche: [number | undefined, number | undefined];
+  /** One screen pixel in the units of the drawing (`px_unit` of a pipe in a
+   *  scaled faceplate). The pixel constants follow it: minimum widths, outline,
+   *  dashes, arrow and dot. Absent = 1. */
+  px?: number;
 }
 
 function materiale(t: TuboSvg, nome: string): string {
@@ -84,8 +88,8 @@ export function coloreCorpo(t: TuboSvg): string {
   return t.stile.materiale ? materiale(t, t.stile.materiale) : (t.stroke ?? t.stile.colore);
 }
 
-export function larghezzaTubo(s: StileTubo, d: number): number {
-  return Math.max(d * s.larghezza, 1.5);
+export function larghezzaTubo(s: StileTubo, d: number, px = 1): number {
+  return Math.max(d * s.larghezza, 1.5 * px);
 }
 
 export function estremitaEffettiva(s: StileTubo, richiesta: string | undefined, bocca: number | undefined, w: number): string {
@@ -95,6 +99,15 @@ export function estremitaEffettiva(s: StileTubo, richiesta: string | undefined, 
   if (bocca === undefined) return "none";
   if (s.giunzione === "round" && Math.abs(w - bocca) > 0.15 * Math.max(w, bocca)) return "reducer";
   return s.estremita;
+}
+
+/** The end piece where a branch joins another pipe (phase B4, 02-12-2026):
+ *  with `auto`, the style's own end piece; nothing for a cable or a signal
+ *  line. Twin of `estremita_innesto` in `stili_tubo.rs`. */
+export function estremitaInnesto(s: StileTubo, richiesta: string | undefined): string {
+  const r = richiesta ?? "auto";
+  if (r !== "auto") return r;
+  return s.id === "cavo" || s.id === "segnale" ? "none" : s.estremita;
 }
 
 const TRATTI_CURVA = 6;
@@ -142,7 +155,9 @@ export function svgTubo(t: TuboSvg): string {
   const p = t.punti;
   if (p.length < 2) return "";
   const s = t.stile;
-  const w = larghezzaTubo(s, t.d);
+  const px = t.px ?? 1;
+  const w = larghezzaTubo(s, t.d, px);
+  const contorno = t.contorno[1] * px;
   const corpo = coloreCorpo(t);
   // Con la freccia il corpo si ferma alla base del triangolo (vedi il gemello Rust).
   const base = [...p];
@@ -150,7 +165,7 @@ export function svgTubo(t: TuboSvg): string {
     if (estremitaEffettiva(s, t.estremita[k], t.bocche[k], w) === "arrow") {
       const a = base[i], b = base[j];
       const l = Math.hypot(b.x - a.x, b.y - a.y);
-      const accorcia = Math.min(1.1 * Math.max(w, 6) - 1, l * 0.9);
+      const accorcia = Math.min(1.1 * Math.max(w, 6 * px) - px, l * 0.9);
       if (l > 0) base[i] = { x: a.x + (b.x - a.x) / l * accorcia, y: a.y + (b.y - a.y) / l * accorcia };
     }
   }
@@ -160,10 +175,10 @@ export function svgTubo(t: TuboSvg): string {
   const cap = "butt";
   let defs = "";
   let g = "";
-  if (s.contorno && t.contorno[1] > 0) {
-    g += `<path d="${d}" fill="none" stroke="${t.contorno[0]}" stroke-width="${num(w + 2 * t.contorno[1])}" stroke-linejoin="${join}" stroke-linecap="${cap}"/>`;
+  if (s.contorno && contorno > 0) {
+    g += `<path d="${d}" fill="none" stroke="${t.contorno[0]}" stroke-width="${num(w + 2 * contorno)}" stroke-linejoin="${join}" stroke-linecap="${cap}"/>`;
   }
-  const tratto = s.tratteggio ? ` stroke-dasharray="${num(s.tratteggio[0])} ${num(s.tratteggio[1])}"` : "";
+  const tratto = s.tratteggio ? ` stroke-dasharray="${num(s.tratteggio[0] * px)} ${num(s.tratteggio[1] * px)}"` : "";
   g += `<path d="${d}" fill="none" stroke="${corpo}" stroke-width="${num(w)}" stroke-linejoin="${join}" stroke-linecap="${cap}"${tratto}/>`;
   if (s.velo && t.volume > 0) {
     for (let i = 0; i + 1 < curva.length; i++) {
@@ -180,7 +195,7 @@ export function svgTubo(t: TuboSvg): string {
   }
   if (s.decoro) {
     const [a, b, c, op] = s.decoro;
-    g += `<path d="${d}" fill="none" stroke="${c}" stroke-opacity="${num(op)}" stroke-width="${num(w)}" stroke-linejoin="${join}" stroke-linecap="butt" stroke-dasharray="${num(a)} ${num(b)}"/>`;
+    g += `<path d="${d}" fill="none" stroke="${c}" stroke-opacity="${num(op)}" stroke-width="${num(w)}" stroke-linejoin="${join}" stroke-linecap="butt" stroke-dasharray="${num(a * px)} ${num(b * px)}"/>`;
   }
 
   const n = p.length;
@@ -201,7 +216,7 @@ export function svgTubo(t: TuboSvg): string {
       const [cx, cy] = at((a0 + a1) / 2, 0);
       defs += gradiente(gid, "metal", t.volume, [cx - lx * b, cy - ly * b], [cx + lx * b, cy + ly * b]);
       const pts = poligono([at(a0, -b), at(a1, -b), at(a1, b), at(a0, b)]);
-      const bordo = t.contorno[1] > 0 ? ` stroke="${t.contorno[0]}" stroke-width="${num(t.contorno[1])}" stroke-linejoin="round"` : "";
+      const bordo = contorno > 0 ? ` stroke="${t.contorno[0]}" stroke-width="${num(contorno)}" stroke-linejoin="round"` : "";
       g += `<polygon points="${pts}" fill="${colore}"${bordo}/><polygon points="${pts}" fill="url(#${gid})"/>`;
     };
     switch (e) {
@@ -218,12 +233,12 @@ export function svgTubo(t: TuboSvg): string {
       }
       // Freccia e pallino hanno una misura minima (vedi il gemello Rust).
       case "arrow": {
-        const m = Math.max(w, 6);
+        const m = Math.max(w, 6 * px);
         g += `<polygon points="${poligono([at(0, 0), at(-1.1 * m, -0.85 * m), at(-1.1 * m, 0.85 * m)])}" fill="${corpo}"/>`;
         break;
       }
       case "dot":
-        g += `<circle cx="${num(punto.x)}" cy="${num(punto.y)}" r="${num(0.7 * Math.max(w, 6))}" fill="${corpo}"/>`;
+        g += `<circle cx="${num(punto.x)}" cy="${num(punto.y)}" r="${num(0.7 * Math.max(w, 6 * px))}" fill="${corpo}"/>`;
         break;
     }
   });

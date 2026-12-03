@@ -12,9 +12,114 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
-## ▶ Riprendere da qui — il piano unico: A1, A2, A2b, A3 fatte, dev.21 nel cloud; B1 da decidere (2026-12-02, `ufficio`)
+## ▶ Riprendere da qui — i residui del validatore chiusi, poi LogicLab dall'altro PC (2026-12-03, `ut1-HP-EliteBook-850-G6`)
 
-- **Solo documenti, nessun codice.** Il [piano unico](docs/plans/2026-12-01-assistente-pipe-e-foglie.md) raccoglie
+- **Sul ramo `fix/pipes-collaudo-defects`**, 4 commit nuovi. Con questi i difetti noti del README di `sws-validator`
+  sono tutti corretti:
+  1. `d1438d94` difetto 16: dopo l'import del CSV la scheda Tags chiede di nuovo i rilievi, e il badge △ si aggiorna
+     senza ricaricare l'IDE;
+  2. `075bdb42` difetto 18: sulle righe che vengono dal disco il campo id è di sola lettura, e il suggerimento rimanda
+     a ✎ «Rinomina ovunque». Il controllo è sull'oggetto della riga, non sull'id: una riga nuova resta scrivibile;
+  3. `2e3f4eb5` difetto 11: con un target LVGL il validatore dà un avviso per ogni tubo `bezier`, in una pagina e in
+     un faceplate. La domanda 5 del README ha la risposta. Disegnare il bezier su LVGL resta un lavoro a parte;
+  4. `070d5fc2`: la prop `scheda` nei due test nuovi. `pnpm type-check` era rosso, e vitest non lo vedeva.
+- **Verifiche**: 59 guardie, `cargo check`, `cargo test` (nessun test fallito), `vitest` (3297), `pnpm build`,
+  eslint, type-check, `cargo fmt --check`, clippy `-D warnings`, `cargo audit`. Clippy `--all-targets` resta rosso sui
+  3 punti dei test del 02-12, fuori da questo lavoro.
+- **La catena B1 → C3 resta aperta** (8 rami, decisione del maintainer del 02-12), pushata fino a
+  `fix/pipes-collaudo-defects`. Il suo passo dopo è il collaudo con `/test-changes`, poi lo squash in `main` e una dev.
+- **Prossimo passo, dall'altro PC (in ssh su questo portatile): LogicLab.** Il ramo `feat/logiclab-write` è su origin
+  (ultimo commit `b8833b7f` del 01-12, «le scritture pronte sul ramo, il banco da finire coi download»). Prima di
+  scrivere codice decidi come lo tieni insieme alla catena aperta, regola «un ramo alla volta»: chiudere prima la
+  catena (collaudo e squash), oppure riprendere `feat/logiclab-write` come eccezione dichiarata. I due lavori non
+  toccano gli stessi file, ma la regola chiede la tua decisione.
+- `main` locale è indietro di 1 commit su origin (`8d170cbf`, docs): si allinea con `./scripts/session_start.sh`.
+
+## ▶ Riprendere da qui — i difetti 13-15 del validatore, la memoria del portatile (2026-12-02 sera, `ut1-HP-EliteBook-850-G6`)
+
+- **Sul ramo `fix/pipes-collaudo-defects`**, annidato su `feat/pipe-branch-faceplate`, 4 commit nuovi:
+  1. `00b9cd64` e `0abdd684` (sessione del pomeriggio): difetti 1-5 (B1 web, faceplate scalati) e 6-10 (B2 IDE);
+  2. `e5b616f0` difetti 13-14: le etichette dei tubi nei faceplate scalati crescono del fattore minore sui due motori;
+     su LVGL l'etichetta di un tubo figlio prende unità e decimali dal tag (`child_tag_defaults`, solo per i viewer,
+     fuori dallo schema dell'IA con `VIEWER_ONLY`);
+  3. `056467f3` difetto 15: sul web la diramazione segue il tubo mosso da `motion_tag` (`ancoreInMoto` segue la
+     catena). Le didascalie di v_p1 non citano più i difetti 1-3.
+- **Lo stretch cambia anche sul web** (scelta della sessione, il maintainer non ha risposto): nello stretch le
+  etichette crescono del fattore minore, come gli altri corpi. Prima cresceva solo il corpo preso dal tubo. La prova 11
+  del validatore dà le misure. Se il maintainer non lo vuole, è una modifica piccola in `stretchChild` e `scala_figlio`.
+- **La memoria del portatile**: `/tmp` è un tmpfs in RAM. Una `target/` di cargo di 5,5 GB, lasciata nello scratchpad
+  dalla sessione del mattino, ha riempito lo swap: OOM su `rustc` alle 18:18, crash di VS Code alle 19:56. Il
+  maintainer l'ha tolta e ha portato `/swapfile` da 2 a 8 GB. Una memoria locale lo ricorda alle sessioni.
+- **Verifiche**: 59 guardie, `cargo test` (2392), `vitest` (3294), `pnpm build`, eslint, type-check, `cargo fmt`,
+  clippy `-D warnings` sul codice di prodotto. `cargo audit` solo sulla copia locale del database (02-12): GitHub non
+  rispondeva. **Clippy `--all-targets` è rosso** su 3 punti dei test, fuori da questo lavoro:
+  `sws-plugin-mqtt/src/lib.rs:1122` e `:1139` (`assert_eq!` con un bool), `sws-web/src/projects.rs:4745` (riga vuota
+  dopo un commento di documentazione). La CI usa `cargo clippy -- -D warnings`, che è verde.
+- **Prossimo passo**, sullo stesso ramo, i residui: il badge △ dopo l'import del CSV (difetto 16), il campo id di un
+  tag salvato (difetto 18), l'avviso del bezier su LVGL. Poi il collaudo della catena B1 → C3 (`/test-changes`), lo
+  squash in `main`, una dev.
+
+## ▶ Riprendere da qui — il validatore `sws-validator`, la pulizia dei collaudi, le prime correzioni (2026-12-02, `ut1-HP-EliteBook-850-G6`)
+
+- **Il validatore di SWS** (`a2d4a8e3`, decisione del maintainer): `examples/templates/sws-validator`, il progetto di
+  prova vivo, una pagina per ogni funzione. 9 pagine in un albero: «Pipes» (B1-B4), «Structured tags» (C1-C3),
+  «Pending checks» (45 voci arretrate). Inglese, italiano seconda lingua. Regola in `CLAUDE.md` («Il validatore di
+  SWS») e in `examples/templates/README.md`. La guardia lo conosce (`VALIDATORI`: niente R3 e R7, R2 con `en` e `it`).
+- **La pulizia di `docs/COLLAUDI_IN_SOSPESO.md`** (`c4e06061`): 30 voci su 325 escono, con il testo e il motivo in
+  `docs/history/COLLAUDI-chiusi-2026-12.md`; 55 voci portano « → `sws-validator`, v_pN». Le voci dubbie, tenute,
+  aspettano il maintainer: sono nel rapporto della sessione (CasaDomotica dev.17, rc.15 e A-septies; voci già fatte
+  senza spunta in dev.13, dev.12 e nell'editor dei simboli fase 2; A-terdecies contraddice il README del validatore).
+- **I rami, tutti pushati, nessuno in `main`**: gli 8 della catena B1 → C3 e, annidato sull'ultimo
+  (`feat/pipe-branch-faceplate`), `fix/pipes-collaudo-defects` con:
+  1. `ca85da11` il gruppo resta acceso sulle sue sottopagine (navigatore `roots`), web e LVGL;
+  2. `09b7f20a` un setpoint su un tag mai ricevuto mostra «—» e il campo vuoto, non 0, web e LVGL;
+  3. `14e5191c` `cargo fmt` (la CI era rossa su 9 file).
+- **Verifiche**: 59 guardie, `cargo test`, clippy `-D warnings`, `cargo audit`, `pnpm build`, eslint, type-check e
+  `vitest` (3255) verdi. Un test di `vitest` è fallito una volta («navigation not implemented») e non si è ripetuto.
+- **Prossimo passo**, sul ramo `fix/pipes-collaudo-defects`, i difetti noti del README del validatore in quest'ordine:
+  1. B1 web nei faceplate scalati: punte, contorno 2.5D, flusso, spessore predefinito (difetti 1-5);
+  2. B2 IDE: il «+» sui tubi ortogonali e diagonali, il tratto `dritto`, i denti (6-10);
+  3. B3 LVGL: etichette nei faceplate scalati e unità del figlio (13-14);
+  4. B4 web: la diramazione su un tubo mosso da `motion_tag` (15);
+  5. residui: il badge △ dopo il CSV, il campo id di un tag salvato, l'avviso del bezier su LVGL.
+  Poi le ~34 voci arretrate che il validatore può ancora prendere.
+
+## ▶ Riprendere da qui — fasi B1-C3 del piano unico: codice finito su sette rami annidati, niente in `main` (2026-12-02, `ut1-HP-EliteBook-850-G6`)
+
+- **Codice di tutte le fasi restanti** del [piano unico](docs/archive/2026-12-01-assistente-pipe-e-foglie.md), scelta del
+  maintainer: «annidare i piani, ora non posso testare ma vorrei arrivare a finire tutto il codice».
+- **La catena dei rami**, ognuno nato dal precedente, uno o due commit ciascuno. **Nessuno è in `main`.** Sono tutti
+  pushati su origin:
+  1. `fix/pipe-thickness` (B1, `887ecde9`);
+  2. `feat/pipe-path-editing` (B2, `e2d12239`);
+  3. `feat/pipe-labels` (B3, `7c976e97`);
+  4. `feat/pipe-branches` (B4, `26c7290b`);
+  5. `feat/tags-live-formatted` (C1, `da4053cd`);
+  6. `feat/leaf-history` (C2, `ae6be549`);
+  7. `feat/leaf-write-role` (C3, con CHANGELOG, NOVITA, STATUS e collaudi);
+  8. `feat/pipe-branch-faceplate` (B4 punto 4).
+- **Verifiche sull'ultimo ramo**: `cargo test`, `pnpm build`, `vitest` (3244) e le 59 guardie verdi.
+- **Le decisioni prese dalla sessione** sono nel piano, una nota «Fatto» per fase. Le più visibili: in B3 le chiavi
+  `pipe_label*` diventano `pipe_labels` senza alias (avviso di compatibilità in `NOVITA.yaml`); in B4 il flusso non
+  passa al ramo; in C1 una foglia «grezza» non mostra l'unità; in C2 e C3 la scelta dell'istanza vince in tutti e due
+  i versi.
+- **B4 punto 4 fatto** dopo, su richiesta del maintainer («inizia il punto 4, il collaudo lo faccio tutto assieme
+  dopo»): ramo `feat/pipe-branch-faceplate`, annidato su `feat/leaf-write-role`. Un capo su `<istanza>/<figlio>`,
+  per esempio `o_fp_linea/tubo`. Il piano ha tutte le fasi fatte: dopo il collaudo si archivia.
+- **CasaDomotica, da verificare nel cloud** (l'SSH a sws-vps è stato negato in sessione; la copia locale del 30-11
+  non ha né faceplate scalati né `pipe_label`):
+  1. B1: i faceplate scalati con tubi o linee (per esempio «Energy») cambiano spessore a schermo;
+  2. B3: un tubo con `pipe_label` perde l'etichetta.
+- **Proposte per CasaDomotica** (regola «Proposte», entrano solo quelle scelte): spegnere lo storico delle foglie che
+  non servono (C2, sui 540 MB); i valori lungo i tubi dell'impianto (B3); il «formattato» nella scheda Variabili (C1,
+  preferenza del browser, niente da cambiare nel progetto).
+- **Ancora su origin**: `feat/logiclab-write`, di un'altra sessione, non toccato.
+- **Prossimo passo**: il collaudo (`/test-changes`, sezione «rami B1-C3» di `docs/COLLAUDI_IN_SOSPESO.md`). Dopo il sì:
+  squash in `main` degli otto rami (uno solo o uno per fase, lo decide il maintainer), una dev, il push.
+
+## ▶ Riprendere da qui — il piano unico: assistente, pipe, foglie (2026-12-01 e 02, `ufficio`)
+
+- **Solo documenti, nessun codice.** Il [piano unico](docs/archive/2026-12-01-assistente-pipe-e-foglie.md) raccoglie
   cinque semi interi (chat IA in JSON, pipe, storico per foglia, Live value, «_» nei nomi) e parti di due (modello IA,
   permessi per istanza), più il residuo dell'assistente dei simboli. I semi assorbiti sono in `docs/archive/`.
 - **Dieci fasi, una dev per fase**: A1 chat in JSON e «chi risponde», A2 residuo dell'assistente, A3 chiusura di quel

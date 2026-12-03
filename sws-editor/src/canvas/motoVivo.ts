@@ -46,14 +46,30 @@ export function eInMoto(o: SynopticObject | undefined): boolean {
 /** Gli oggetti a cui questo tubo è agganciato e che si muovono su un
  *  percorso. Vuoto = il tubo non ha niente da rincorrere, e non paga niente:
  *  è la stessa esclusione che su LVGL evita di ricalcolare ogni tubo della
- *  pagina a ogni fotogramma. */
+ *  pagina a ogni fotogramma.
+ *
+ *  A branch hangs on another pipe, which hangs on its own anchors: the chain
+ *  is followed, each object once, as `ANCORE_TUBO` does on LVGL and
+ *  `dipendenzeOggetto` does for the tags (defect 15 of sws-validator,
+ *  02-12-2026). Before, a branch on a pipe that follows a pump in motion
+ *  stayed where it was. */
 export function ancoreInMoto(
   pipe: SynopticObject,
   objects: readonly SynopticObject[],
 ): SynopticObject[] {
-  const ids = [pipe.from_obj_id, pipe.to_obj_id].filter(Boolean) as string[];
-  if (!ids.length) return [];
-  return objects.filter((o) => o.id && ids.includes(o.id) && eInMoto(o));
+  const out: SynopticObject[] = [];
+  const seen = new Set<string>();
+  const pending = [pipe.from_obj_id, pipe.to_obj_id];
+  while (pending.length) {
+    const id = pending.pop();
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    const o = objects.find((x) => x.id === id);
+    if (!o) continue;
+    if (eInMoto(o)) out.push(o);
+    if (o.type === "pipe") pending.push(o.from_obj_id, o.to_obj_id);
+  }
+  return out;
 }
 
 /** Lo scostamento **locale** di un oggetto in moto, in unità utente, letto

@@ -348,6 +348,30 @@ pub fn voci_navigatore(
         _ => Vec::new(),
     };
 
+    // The group stays lit on its sub-pages (02-12-2026): when the current page
+    // is not an entry here, the nearest entry that contains it lights up — on a
+    // `roots` menu, «Pipes» on every page of the group. Breadcrumbs don't count.
+    // An extra button lit by its own rule (below) already marks the place.
+    let genitore = |id: &str| posizione_di(&alb, id, None).and_then(|(g, _)| g);
+    let segnato = voci.iter().any(|s| match s {
+        Slot::Page(p) => p == corrente,
+        Slot::Link(i) => {
+            let l = &cfg.links[*i];
+            l.page_id == corrente
+                || genitore(&l.page_id)
+                    .is_some_and(|g| genitore(corrente).as_deref() == Some(g.as_str()))
+        }
+    });
+    let antenato_acceso: Option<String> = if segnato {
+        None
+    } else {
+        let mut sopra = percorso_fino_a(&alb, corrente);
+        sopra.pop();
+        sopra
+            .into_iter()
+            .rev()
+            .find(|id| voci.iter().any(|s| matches!(s, Slot::Page(p) if p == id)))
+    };
     let voce = |id: &str, dal_percorso: bool| {
         let propria = eccezione(id)
             .and_then(|e| e.label.as_deref())
@@ -356,7 +380,7 @@ pub fn voci_navigatore(
         NavVoce {
             id: id.to_string(),
             label: risolvi(propria.unwrap_or_else(|| nome(id).unwrap_or(id))),
-            attiva: id == corrente,
+            attiva: id == corrente || (!dal_percorso && antenato_acceso.as_deref() == Some(id)),
             percorso: dal_percorso,
             extra: false,
         }
@@ -364,7 +388,6 @@ pub fn voci_navigatore(
     // An extra button is lit on its page and on the pages next to it (same
     // parent): «Idro» towards the first page of a sub-menu stays lit on every
     // page of that sub-menu. Towards a top-level page, only on that page.
-    let genitore = |id: &str| posizione_di(&alb, id, None).and_then(|(g, _)| g);
     let link = |l: &NavLink| {
         let propria = l.label.as_deref().map(str::trim).filter(|s| !s.is_empty());
         let attiva = l.page_id == corrente

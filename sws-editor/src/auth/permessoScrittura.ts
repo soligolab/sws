@@ -10,6 +10,7 @@
 // server l'anonimo è Viewer.
 import type { TagDef, TypeDef } from "@/types";
 import { foglieDiTolleranti } from "@/tag/forma";
+import { relativePath } from "@/tag/memberHistory";
 
 const RANGO: Record<string, number> = { Viewer: 0, Operator: 1, Supervisor: 2, Admin: 3 };
 
@@ -33,6 +34,9 @@ export function sogliaScritturaTag(
     const radice = tags?.find((t) => t.id === id.slice(0, fine));
     if (radice) {
       const foglia = foglieDiTolleranti(radice, types).find((f) => f.percorso === id);
+      // Phase C3: the leaf of this instance first, then the member of the type.
+      const own = foglia ? radice.member_write_roles?.[relativePath(radice.id, id)] : undefined;
+      if (own) return own;
       if (foglia?.membro?.write_min_role) return foglia.membro.write_min_role;
       if (radice.write_min_role) return radice.write_min_role;
     }

@@ -54,7 +54,7 @@ import {
   SFONDO_PREDEFINITO,
 } from "@/pageLayout";
 import { faceplateDefBBox, normalizeFaceplateParams } from "@/faceplate/definizione";
-import { faceplateLayout } from "@/canvas/faceplateLayout";
+import { faceplateLayout, scaledDash } from "@/canvas/faceplateLayout";
 import { effectiveFaceplateParams, figliDelFaceplate, substituteFaceplateParams } from "./parametriFaceplate";
 import { bboxDelGruppo, espandiAlGruppo, gruppoIntero } from "@/editor/gruppiSelezione";
 import { idsNelRiquadro } from "@/canvas/selezioneRiquadro";
@@ -62,12 +62,18 @@ import { maiRicevuto } from "@/canvas/maiRicevuto";
 import type { AlarmSeverity, AlarmState, Cornice, CustomSymbol, FaceplateDef, GridCell, ObjectGroup, PageSizeMode, PipePoint, Sample, SynopticObject, SynopticObjectType, TableRow, TagDef, FunctionDef, TagState, TypeDef } from "@/types";
 import { fattoreFondoRespiro, luminositaValida, parametriLuminosita } from "./luce";
 import { puntiSvg, verticiPoligono } from "./forme";
-import { aggancioSu, bersagli, calamita, diametriCapi, instrada, percorsoTubo, type Bersaglio } from "./tubazioni";
+import { withFaceplateChildren } from "./faceplateChildren";
+import { bersaglioSuTubo, bersagli, calamita, frazioneLungo, diametriCapi, instrada, percorsoTubo, type Bersaglio } from "./tubazioni";
+import { labelFromPoint, labelPlace, pipeLabelsOf, pipeLabelText } from "./pipeLabels";
+import {
+  editablePipePath, editablePipePoints, insertMidpoint, moveSegment, removePoint, removeRoutedPoint, samePoints, segmentGuide,
+  type EditablePath,
+} from "./pathEditing";
 import { ancoreInMoto, scostamentoMoto, useSegueIlMoto } from "./motoVivo";
 import { aggiungiOggetto, registraCentroVista } from "@/editor/azioniEditor";
 import { TRASCINA_FACEPLATE } from "@/faceplate/modello";
 import { oggettiNelleFasce } from "@/cornici/fasce";
-import { larghezzaTubo, stileTubo, svgTubo } from "./stiliTubo";
+import { estremitaInnesto, larghezzaTubo, stileTubo, svgTubo } from "./stiliTubo";
 import { partsWithTagDefaults, useManifestoLib } from "@/symbols/lib/libreria";
 import { cssFamiglia } from "@/font/famiglie";
 import { SliderSvg, type EsitoScrittura } from "./slider/SliderSvg";
@@ -269,6 +275,17 @@ interface ResizeState {
    *  ne cambia l'altezza. Prima il resize era semplicemente disabilitato
    *  sugli oggetti ruotati. */
   rotation?: number;
+  /** Segment drag (`seg-<i>`, phase B2, 02-12-2026): the points at the start
+   *  of the drag, the field they belong to and how the segment may move. */
+  segment?: {
+    startPoints: PipePoint[];
+    field: "points" | "motion_path";
+    orthogonal: boolean;
+    closed: boolean;
+    fixedEnds: [boolean, boolean];
+    /** A routed pipe: the exit segments of its joined ends (`EditablePath`). */
+    routed?: Pick<EditablePath, "exits" | "stubs">;
+  };
 }
 
 /** F8.4 — trascinamento della maniglia di rotazione. */
@@ -480,102 +497,10 @@ function thresholdColor(
 }
 
 
-/** F1.3 — formattazione numerica strutturata. Specifiche supportate dentro
- *  `{value:…}` (sottoinsieme in stile Python, retro-compatibile):
- *    `{value}`      il valore, senza ritocchi
- *    `{value:.2f}`  decimali fissi           → 1234.57
- *    `{value:+.2f}` col segno sempre esplicito → +1234.57 / -1234.57
- *    `{value:,.1f}` migliaia (locale) + dec. → 1.234,6 / 1,234.6
- *    `{value:.2e}`  notazione esponenziale   → 1.23e+3
- *    `{value:.1%}`  percentuale (×100)       → 45.6%
- *
- *  **Il testo attorno al segnaposto resta sempre**, e tutti i segnaposti della
- *  stringa vengono sostituiti.
- *
- *  Due difetti corretti il 17-09-2026, misurati sui template:
- *
- *   - la regex non ammetteva il `+`, quindi `{value:+.2f} kW` non combaciava e
- *     la funzione cadeva nel ripiego `String(value)` — che butta via **tutto**
- *     il testo attorno. `homeassistant-pro` usa quel formato quattordici volte
- *     per i saldi di potenza, e mostrava il numero grezzo senza unità;
- *   - `{value}` nudo dentro una frase («Livello {value}») subiva lo stesso
- *     ripiego e perdeva la frase.
- *
- *  Dal 22-09-2026 la specifica conosce anche **durate** e **istanti**:
- *  `{value:hms}`, `{value:hm}` e `{value:dhms}` su un numero di **secondi**;
- *  `{value:date}`, `{value:time}` e `{value:datetime}` su **millisecondi
- *  dall'epoca** (il tipo `datetime`), in UTC. Prima l'uptime di un dispositivo
- *  arrivava come 19339477 e non c'era modo di leggerlo.
- *
- *  I casi stanno in `tests/fixtures/formattazione-valori.json`, letti anche dal
- *  test Rust del viewer LVGL: i due motori disegnano gli stessi progetti, e due
- *  tabelle di casi separate divergerebbero in silenzio. */
-const SPEC_VALORE =
-  /\{value(?::(datetime|dhms|date|time|hms|hm)|:(\+)?(,)?(?:\.(\d+))?([fe%])?)?\}/g;
-
-/** Una durata in **secondi** come `H:MM:SS`, `H:MM` o `Nd HH:MM:SS`.
- *
- *  Le ore non si azzerano a 24: l'uptime di un dispositivo acceso da mesi si
- *  legge `5372:04:37` con `hms` e `223d 20:04:37` con `dhms` — chi vuole i
- *  giorni li chiede. I decimi si troncano: un secondo arrotondato per eccesso
- *  farebbe comparire `0:01:00` mezzo secondo prima del minuto. */
-function formattaDurata(secondi: number, spec: "hms" | "hm" | "dhms"): string {
-  if (!Number.isFinite(secondi)) return String(secondi);
-  const segno = secondi < 0 ? "-" : "";
-  const tot = Math.trunc(Math.abs(secondi));
-  const s = tot % 60;
-  const m = Math.trunc(tot / 60) % 60;
-  const due = (n: number) => String(n).padStart(2, "0");
-  if (spec === "dhms") {
-    const g = Math.trunc(tot / 86400);
-    const h = Math.trunc(tot / 3600) % 24;
-    const orario = `${due(h)}:${due(m)}:${due(s)}`;
-    return segno + (g > 0 ? `${g}d ${orario}` : orario);
-  }
-  const h = Math.trunc(tot / 3600);
-  return spec === "hm" ? `${segno}${h}:${due(m)}` : `${segno}${h}:${due(m)}:${due(s)}`;
-}
-
-/** Un istante in **millisecondi dall'epoca** (il tipo `datetime`) come data,
- *  ora o entrambe, **in UTC**.
- *
- *  UTC perché è UTC: il pannello LVGL non linka una libreria di fusi orari, e
- *  mostrare un'ora locale nel browser e una UTC sul vetro sarebbe la stessa
- *  divergenza che i casi condivisi di questa fixture esistono per impedire.
- *  È anche il fuso con cui lo storico è registrato (vedi `ora_utc`). */
-function formattaIstante(ms: number, spec: "date" | "time" | "datetime"): string {
-  if (!Number.isFinite(ms)) return String(ms);
-  const iso = new Date(Math.trunc(ms)).toISOString(); // 2026-09-22T11:04:39.000Z
-  const data = iso.slice(0, 10);
-  const ora = iso.slice(11, 19);
-  if (spec === "date") return data;
-  if (spec === "time") return ora;
-  return `${data} ${ora}`;
-}
-
-export function formatValue(value: number | string | boolean, format?: string): string {
-  if (!format) return String(value);
-  // Niente `.test()` prima: `replace` con una regex globale azzera da sé il
-  // proprio stato, e se il segnaposto non c'è restituisce la stringa
-  // intatta — che è anche il comportamento giusto («solo testo» resta testo,
-  // invece di diventare un numero che nessuno ha chiesto).
-  return format.replace(SPEC_VALORE, (_intero, tempo, segno, migliaia, decimali, tipo) => {
-    if (typeof value !== "number") return String(value);
-    // Durate e istanti (22-09-2026): l'uptime di un dispositivo arrivava come
-    // 19339477 e non c'era modo di leggerlo in ore e minuti.
-    if (tempo === "hms" || tempo === "hm" || tempo === "dhms") return formattaDurata(value, tempo);
-    if (tempo === "date" || tempo === "time" || tempo === "datetime") return formattaIstante(value, tempo);
-    const d = decimali == null ? undefined : Number(decimali);
-    let s: string;
-    if (tipo === "e") s = value.toExponential(d);
-    else if (tipo === "%") s = `${(value * 100).toFixed(d ?? 0)}%`;
-    else if (d == null) s = String(value);
-    else if (migliaia)
-      s = value.toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d });
-    else s = value.toFixed(d);
-    return segno && value >= 0 ? `+${s}` : s;
-  });
-}
+// `formatValue` moved to `canvas/formatValue.ts` (02-12-2026, phase B3): the
+// pipe labels use it outside the canvas. Exported again here for the callers.
+export { formatValue } from "@/canvas/formatValue";
+import { formatValue } from "@/canvas/formatValue";
 
 /** The value to show for the tag `id`: its label (`value_labels`, an enum of
  *  a PLC: 2 → «BLUE») when it has one, otherwise the value itself. */
@@ -865,6 +790,14 @@ export function SvgCanvas({
     () => (anteprima ? oggettiDelProgetto.map((o) => (anteprima[o.id] ? { ...o, ...anteprima[o.id] } : o)) : oggettiDelProgetto),
     [oggettiDelProgetto, anteprima],
   );
+  // The page objects plus the children of the faceplate instances as anchors
+  // of the pipe ends (phase B4 point 4): in edit every instance, for the
+  // magnet; at run time only those a pipe joins.
+  const editingAnchors = !!onMove;
+  const anchors = useMemo(
+    () => withFaceplateChildren(objects, faceplates, editingAnchors),
+    [objects, faceplates, editingAnchors],
+  );
   // L'ordine di disegno cambia solo con gli oggetti, non a ogni messaggio.
   const ordinati = useMemo(() => sortByZ(objects), [objects]);
   // Gli oggetti della pagina dentro testata o piede della cornice (10-11-2026),
@@ -939,7 +872,7 @@ export function SvgCanvas({
     // del trascinamento dei capi.
     if (o?.type === "pipe") {
       const punti = puntiMovimento(o.points);
-      const b = calamita(bersagli(objects, o.id), punti[punti.length - 1], 12 / viewT.zoom);
+      const b = calamita(bersagli(anchors, o.id), punti[punti.length - 1], 12 / viewT.zoom);
       if (b) {
         st.updateObject(o.id, {
           points: punti.map((q, i) => (i === punti.length - 1 ? { ...q, x: b.x, y: b.y } : q)),
@@ -968,6 +901,10 @@ export function SvgCanvas({
   const segmentoScelto    = useAppStore((s) => s.segmentoScelto);
   const setWaypointScelto = useAppStore((s) => s.setWaypointScelto);
   const setSegmentoScelto = useAppStore((s) => s.setSegmentoScelto);
+  /** The point whose right-click menu is open (phase B2, 02-12-2026). */
+  const [pointMenu, setPointMenu] = useState<{ objectId: string; index: number } | null>(null);
+  // The menu belongs to the selected path: another selection closes it.
+  useEffect(() => { setPointMenu(null); }, [selIds.join(",")]);
   useEffect(() => {
     if (!captureTarget) return;
     const onKey = (e: KeyboardEvent) => {
@@ -1272,7 +1209,7 @@ export function SvgCanvas({
       if (st.polilineaInDisegno === "nuova") {
         // Anche il capo di partenza si aggancia solo se è vicino a qualcosa.
         const b = st.tipoInDisegno === "pipe"
-          ? calamita(bersagli(objects, ""), punto, 12 / viewT.zoom)
+          ? calamita(bersagli(anchors, ""), punto, 12 / viewT.zoom)
           : null;
         const p0 = b ? { x: b.x, y: b.y } : punto;
         const nuovo = st.tipoInDisegno === "pipe"
@@ -1455,6 +1392,35 @@ export function SvgCanvas({
         muovi(objId, { x: snap(startObj.x + dx), y: snap(startObj.y + dy) });
       } else if (handle === "p2") {
         muovi(objId, { x2: snap((startObj.x2 ?? startObj.x + 100) + dx), y2: snap((startObj.y2 ?? startObj.y) + dy) });
+      } else if (handle.startsWith("seg-") && resizeRef.current.segment) {
+        // Phase B2: a segment moves with both its points. The snap follows
+        // the first point that moves, so the segment lands on the grid.
+        const seg = resizeRef.current.segment;
+        const idx = parseInt(handle.slice(4));
+        const a = seg.startPoints[idx];
+        const sdx = a ? snap(a.x + dx) - a.x : dx;
+        const sdy = a ? snap(a.y + dy) - a.y : dy;
+        const last = seg.startPoints.length - 1;
+        const nuovi = moveSegment(seg.startPoints, idx, sdx, sdy, {
+          orthogonal: seg.orthogonal,
+          closed: seg.closed,
+          fixed: (k) => (k === 0 && seg.fixedEnds[0]) || (k === last && seg.fixedEnds[1]),
+          routed: !!seg.routed,
+          exits: seg.routed?.exits,
+          stubs: seg.routed?.stubs,
+        });
+        if (Math.abs(dx) + Math.abs(dy) > 0) setSegmentoScelto(null);
+        muovi(objId, { [seg.field]: nuovi });
+      } else if (handle.startsWith("lbl-")) {
+        // Phase B3: a label moves along the pipe (`position`) and to the side
+        // (`offset`), from where the mouse is.
+        const idx = parseInt(handle.slice(4));
+        const pipeObj = objects.find((o) => o.id === objId);
+        const labels = pipeObj?.pipe_labels;
+        if (pipeObj && labels && labels[idx]) {
+          const where = labelFromPoint(percorsoTubo(pipeObj, anchors), { x: startObj.x + dx, y: startObj.y + dy });
+          muovi(objId, { pipe_labels: labels.map((l, i) => (i === idx ? { ...l, ...where } : l)) });
+        }
       } else if (handle.startsWith("mwp-")) {
         // T-53 — waypoint del percorso di MOVIMENTO. Gemello del ramo `wp-`
         // qui sotto (i waypoint delle pipe): stesso schema, altro campo. I
@@ -1489,7 +1455,9 @@ export function SvgCanvas({
           // del riquadro di un oggetto, ci si aggancia; lontano si sgancia.
           if (wpIdx === 0 || wpIdx === ultimo) {
             const libero = { x: startObj.x + dx, y: startObj.y + dy };
-            const b = calamita(bersagli(objects, objId), libero, 12 / z);
+            // Phase B4: away from ports and boxes, the end can join another
+            // pipe, at the nearest point of its path.
+            const b = calamita(bersagli(anchors, objId), libero, 12 / z) ?? bersaglioSuTubo(anchors, objId, libero, 8 / z);
             if (b) punto = { x: b.x, y: b.y };
             aggancio = wpIdx === 0
               ? { from_obj_id: b?.objId, from_port: b?.porta }
@@ -2111,8 +2079,8 @@ export function SvgCanvas({
       <style>{`@keyframes sws-obj-blink { 50% { opacity: 0.15 } }
         @keyframes sws-obj-fade { 50% { filter: brightness(var(--sws-fondo-respiro, 0.4)) } }
         @keyframes sws-spin { to { transform: rotate(360deg) } }
-        @keyframes sws-flow { to { stroke-dashoffset: -20 } }
-        @keyframes sws-flow-rev { to { stroke-dashoffset: 20 } }
+        @keyframes sws-flow { to { stroke-dashoffset: calc(-20px * var(--flow-px, 1)) } }
+        @keyframes sws-flow-rev { to { stroke-dashoffset: calc(20px * var(--flow-px, 1)) } }
         @media (prefers-reduced-motion: reduce) { [data-blink], [data-anim] { animation: none !important } }`}</style>
       {/* All zoomed+panned content is inside this group */}
       <g transform={`translate(${viewT.panX}, ${viewT.panY}) scale(${viewT.zoom})`}>
@@ -2443,7 +2411,7 @@ export function SvgCanvas({
             const content = obj.type === "text" ? contenutoTesto(ro, tagValues, descrizioniProgetto) : "";
             const dot = !dotTv ? null : QDOT_BUILTIN_TYPES.has(obj.type)
               ? qualityDotCentre(ro, content, obj.type === "pipe"
-                ? percorsoTubo(ro, objects, (o) => resolveObject(o, tagValues)) : undefined)
+                ? percorsoTubo(ro, anchors, (o) => resolveObject(o, tagValues)) : undefined)
               : { x: ro.x + objW - 8, y: ro.y + 8 };
             const dim = !visible && inEdit ? 0.35 : !inEdit && !roleOk ? 0.45 : undefined;
             return (
@@ -2550,17 +2518,34 @@ export function SvgCanvas({
         // Un tubo agganciato ha i capi dove sono le bocche, non dove dice il file
         // (02-11-2026: il punto scritto, vecchio, compariva come un pallino
         // azzurro che non si muoveva). Gli stessi capi delle maniglie gialle.
-        const punti = puntiMovimento(polilinea ? obj!.points : obj!.motion_path).map((pt, i, tutti) => {
-          if (!tubo) return pt;
-          const id = i === 0 ? obj!.from_obj_id : i === tutti.length - 1 ? obj!.to_obj_id : undefined;
-          const o = id ? objects.find((x) => x.id === id) : undefined;
-          return o ? aggancioSu(o, i === 0 ? obj!.from_port : obj!.to_port) : pt;
-        });
+        // Phase B2: a routed pipe shows its handles on the corners one sees
+        // (`editablePipePoints`); they become written points at the first edit.
+        const percorso = tubo ? editablePipePath(obj!, anchors) : undefined;
+        const punti = percorso ? percorso.points : puntiMovimento(polilinea ? obj!.points : obj!.motion_path);
+        const campo: "points" | "motion_path" = polilinea ? "points" : "motion_path";
+        const ortogonale = tubo && obj!.routing === "orthogonal";
+        // Defects 7-10 of sws-validator: a routed pipe keeps its exit segments.
+        const instradato = tubo && (obj!.routing === "orthogonal" || obj!.routing === "diagonal");
+        const stubs = instradato ? percorso!.stubs : undefined;
+        const ultimoPunto = punti.length - 1;
+        const capiFissi: [boolean, boolean] = tubo
+          ? [!!obj!.from_obj_id && objects.some((x) => x.id === obj!.from_obj_id),
+             !!obj!.to_obj_id && objects.some((x) => x.id === obj!.to_obj_id)]
+          : [false, false];
+        /** Writes the points of the path: `points`, or `motion_path` saved
+         *  with the rule of the table (an empty path is no field). */
+        const scriviPercorso = (nuovi: PipePoint[]) =>
+          onMove(obj!.id, campo === "points" ? { points: nuovi } : { motion_path: percorsoDaSalvare(nuovi) });
+        // The least points a path keeps: two for a pipe or a polyline (and a
+        // pipe keeps its ends), none for a motion path (as the table's «−»).
+        const puoTogliere = (i: number) => tubo
+          ? i > 0 && i < ultimoPunto && removePoint(punti, i, 2) !== null
+          : removePoint(punti, i, polilinea ? 2 : 0) !== null;
         const tinta = polilinea ? "#38bdf8" : "#f59e0b";
         const chiusa = polilinea && !!obj!.closed;
         // Chiusa: c'è anche il segmento che torna dall'ultimo al primo punto.
-        const segmenti = chiusa ? punti.map((p, i) => [p, punti[(i + 1) % punti.length]] as const)
-          : punti.slice(0, -1).map((p, i) => [p, punti[i + 1]] as const);
+        // Next to an exit corner left out, the grab line starts at the corner.
+        const segmenti = (chiusa ? punti : punti.slice(0, -1)).map((_, i) => segmentGuide(punti, i, stubs, chiusa));
         const z = viewT.zoom;
         const r = 5 / z, sw = 1.5 / z;
         const sceltoQui = (i: number) =>
@@ -2596,8 +2581,44 @@ export function SvgCanvas({
                     const rect = e.currentTarget.ownerSVGElement!.getBoundingClientRect();
                     const pt = toSvg(e.clientX - rect.left, e.clientY - rect.top);
                     setSegmentoScelto({ objectId: obj!.id, index: i, punto: { x: snap(pt.x), y: snap(pt.y) } });
+                    setPointMenu(null);
+                    // Phase B2: pressing a segment also takes it. A click
+                    // without movement keeps the bar above; a drag moves the
+                    // two points together and closes the bar.
+                    dragRef.current = null;
+                    selDragRef.current = null;
+                    setSelRect(null);
+                    openInteraction("history.moveSegment", { n: i + 1 });
+                    resizeRef.current = {
+                      objId: obj!.id, handle: `seg-${i}`,
+                      startX: e.clientX, startY: e.clientY,
+                      startObj: { x: p.x, y: p.y, width: 0, height: 0 },
+                      segment: {
+                        startPoints: punti, field: campo, orthogonal: ortogonale, closed: chiusa, fixedEnds: capiFissi,
+                        routed: instradato ? { exits: percorso!.exits, stubs: percorso!.stubs } : undefined,
+                      },
+                    };
                   }}
                 />
+              );
+            })}
+            {/* Phase B2: a «+» in the middle of each segment inserts a point there. */}
+            {segmenti.map(([p, q], i) => {
+              const m = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 };
+              return (
+                <g key={`ins-${i}`} data-testid={`path-insert-${i}`} style={{ cursor: "copy" }}
+                  onMouseDown={(e) => {
+                    e.stopPropagation();
+                    setSegmentoScelto(null);
+                    setPointMenu(null);
+                    scriviPercorso(insertMidpoint(punti, i, chiusa, m));
+                  }}>
+                  <title>{t("props.pathInsertPoint")}</title>
+                  <circle cx={m.x} cy={m.y} r={4 / z} fill="var(--brand-surface, #1e293b)" stroke={tinta}
+                    strokeWidth={sw} opacity={0.85} />
+                  <line x1={m.x - 2.5 / z} y1={m.y} x2={m.x + 2.5 / z} y2={m.y} stroke={tinta} strokeWidth={sw} />
+                  <line x1={m.x} y1={m.y - 2.5 / z} x2={m.x} y2={m.y + 2.5 / z} stroke={tinta} strokeWidth={sw} />
+                </g>
               );
             })}
             {/* Sul tubo i punti hanno già le maniglie gialle, con la calamita:
@@ -2614,8 +2635,16 @@ export function SvgCanvas({
                   fill={sceltoQui(i) ? tinta : "white"}
                   stroke={tinta} strokeWidth={sw}
                   style={{ cursor: "crosshair" }}
-                  onMouseDown={(e) => {
+                  onContextMenu={(e) => {
+                    e.preventDefault();
                     e.stopPropagation();
+                    setSegmentoScelto(null);
+                    setPointMenu(puoTogliere(i) ? { objectId: obj!.id, index: i } : null);
+                  }}
+                  onMouseDown={(e) => {
+                    if (e.button !== 0) return;
+                    e.stopPropagation();
+                    setPointMenu(null);
                     dragRef.current = null;
                     selDragRef.current = null;
                     setSelRect(null);
@@ -2666,6 +2695,30 @@ export function SvgCanvas({
                   {bottone(w / 2 + 2 / z, t("props.motionAppend"),
                     () => scrivi(aggiungiInCoda(punti, { x: obj!.x, y: obj!.y })))}
                 </>
+              );
+            })()}
+            {/* Phase B2: the right-click menu of a point, with one entry. */}
+            {pointMenu?.objectId === obj!.id && pointMenu.index < punti.length && (() => {
+              const p = punti[pointMenu.index];
+              const w = 120 / z, h = 22 / z;
+              const x = p.x + 8 / z, y = p.y + 8 / z;
+              return (
+                <g data-testid="path-point-menu" style={{ cursor: "pointer" }}
+                  onMouseDown={(e) => {
+                    e.stopPropagation();
+                    const nuovi = instradato
+                      ? removeRoutedPoint(obj!, anchors, punti, pointMenu.index)
+                      : removePoint(punti, pointMenu.index, 0);
+                    setPointMenu(null);
+                    setWaypointScelto(null);
+                    if (nuovi) scriviPercorso(nuovi);
+                  }}>
+                  <rect x={x} y={y} width={w} height={h} rx={4 / z}
+                    fill="var(--brand-surface, #1e293b)" stroke={tinta} strokeWidth={sw} />
+                  <text x={x + w / 2} y={y + h / 2} fill="var(--brand-text, #e2e8f0)"
+                    fontSize={11 / z} textAnchor="middle" dominantBaseline="middle"
+                    style={{ userSelect: "none" }}>{t("props.pathRemovePoint")}</text>
+                </g>
               );
             })()}
           </g>
@@ -2728,15 +2781,10 @@ export function SvgCanvas({
         // Un tubo con i due capi agganciati può non avere punti scritti: le
         // maniglie stanno comunque sui capi, e al primo trascinamento i punti
         // si scrivono nel tubo (sotto, nel mousedown).
+        // Phase B2: with `orthogonal` or `diagonal` the handles sit on the
+        // corners one sees, not only on the written points.
         const scritti = obj.points ?? [];
-        const base = scritti.length >= 2 ? scritti : obj.from_obj_id && obj.to_obj_id ? [{ x: 0, y: 0 }, { x: 0, y: 0 }] : scritti;
-        const pts = base.map((pt, i, tutti) => {
-          const id = i === 0 ? obj.from_obj_id : i === tutti.length - 1 ? obj.to_obj_id : undefined;
-          const o = id ? objects.find((x) => x.id === id) : undefined;
-          if (!o) return pt;
-          const a = aggancioSu(o, i === 0 ? obj.from_port : obj.to_port);
-          return { x: a.x, y: a.y };
-        });
+        const pts = editablePipePoints(obj, anchors);
         const r = 5 / viewT.zoom;
         const sw = 1.5 / viewT.zoom;
         const presa = capoInPresa?.pipeId === obj.id ? capoInPresa : null;
@@ -2744,7 +2792,7 @@ export function SvgCanvas({
           <>
             {/* Mentre si trascina un capo: le bocche della pagina, e l'anello
                 sul bersaglio dove il capo si aggancerebbe. */}
-            {presa && bersagli(objects, obj.id).filter((b) => b.bocca).map((b) => (
+            {presa && bersagli(anchors, obj.id).filter((b) => b.bocca).map((b) => (
               <circle key={`b-${b.objId}-${b.porta}`} data-testid={`bocca-${b.objId}-${b.porta}`}
                 cx={b.x} cy={b.y} r={3.5 / viewT.zoom} fill="#22d3ee" stroke="#0e7490" strokeWidth={sw}
                 style={{ pointerEvents: "none" }} />
@@ -2753,18 +2801,54 @@ export function SvgCanvas({
               <circle cx={presa.bersaglio.x} cy={presa.bersaglio.y} r={9 / viewT.zoom}
                 fill="none" stroke="#22d3ee" strokeWidth={2 / viewT.zoom} style={{ pointerEvents: "none" }} />
             )}
+            {/* Phase B3: each label of the list has a handle where it sits. */}
+            {(obj.pipe_labels ?? []).map((l, i) => {
+              const place = labelPlace(percorsoTubo(obj, anchors), l.position, l.offset);
+              const side = 7 / viewT.zoom;
+              return (
+                <rect key={`lbl-${i}`} data-testid={`pipe-label-handle-${i}`}
+                  x={place.x - side / 2} y={place.y - side / 2} width={side} height={side}
+                  fill="#22d3ee" stroke="#0e7490" strokeWidth={sw} style={{ cursor: "move" }}
+                  onMouseDown={(e) => {
+                    if (e.button !== 0) return;
+                    e.stopPropagation();
+                    dragRef.current = null;
+                    selDragRef.current = null;
+                    setSelRect(null);
+                    openInteraction("history.movePipeLabel", { n: i + 1 });
+                    resizeRef.current = {
+                      objId: obj.id, handle: `lbl-${i}`,
+                      startX: e.clientX, startY: e.clientY,
+                      startObj: { x: place.x, y: place.y, width: 0, height: 0 },
+                    };
+                  }}>
+                  <title>{t("props.pipeLabelDrag")}</title>
+                </rect>
+              );
+            })}
             {pts.map((pt, i) => (
               <circle key={i}
                 cx={pt.x} cy={pt.y} r={r}
                 fill="white" stroke="#facc15" strokeWidth={sw}
                 style={{ cursor: "crosshair" }}
-                onMouseDown={(e) => {
+                onContextMenu={(e) => {
+                  // Phase B2: «Remove the point», only for the inner points.
+                  e.preventDefault();
                   e.stopPropagation();
+                  setSegmentoScelto(null);
+                  setPointMenu(i > 0 && i < pts.length - 1 && pts.length > 2 ? { objectId: obj.id, index: i } : null);
+                }}
+                onMouseDown={(e) => {
+                  if (e.button !== 0) return;
+                  e.stopPropagation();
+                  setPointMenu(null);
                   dragRef.current = null;
                   selDragRef.current = null;
                   setSelRect(null);
                   openInteraction("history.moveWaypoint", { n: i });
-                  if (scritti.length < 2) onMove(obj.id, { points: pts });
+                  // The visible points become written points at the first
+                  // touch, also when the pipe had none.
+                  if (!samePoints(scritti, pts)) onMove(obj.id, { points: pts });
                   resizeRef.current = {
                     objId: obj.id, handle: `wp-${i}`,
                     startX: e.clientX, startY: e.clientY,
@@ -4566,8 +4650,8 @@ function SvgObjectCorpo(p: ObjProps) {
     return (
       <>
         <line x1={obj.x} y1={obj.y} x2={x2} y2={y2}
-          stroke={coloreEffettivo(obj, "stroke")} strokeWidth={obj.stroke_width ?? 2}
-          strokeDasharray={obj.stroke_dasharray || undefined}
+          stroke={coloreEffettivo(obj, "stroke")} strokeWidth={obj.stroke_width ?? 2 * (obj.px_unit ?? 1)}
+          strokeDasharray={scaledDash(obj.stroke_dasharray || undefined, obj.px_unit ?? 1)}
           style={{ cursor: editCursor, ...transitionStyle(obj) }}
           onMouseDown={handleMouseDown} onClick={(e) => e.stopPropagation()} />
         {selected && <>
@@ -4595,8 +4679,8 @@ function SvgObjectCorpo(p: ObjProps) {
         {selRect(bx, by, Math.max(...xs) - bx, Math.max(...ys) - by)}
         <Forma points={pts}
           fill={obj.closed ? coloreEffettivo(obj, "fill") : "none"}
-          stroke={coloreEffettivo(obj, "stroke")} strokeWidth={obj.stroke_width ?? 2}
-          strokeDasharray={obj.stroke_dasharray || undefined} strokeLinejoin="round" strokeLinecap="round"
+          stroke={coloreEffettivo(obj, "stroke")} strokeWidth={obj.stroke_width ?? 2 * (obj.px_unit ?? 1)}
+          strokeDasharray={scaledDash(obj.stroke_dasharray || undefined, obj.px_unit ?? 1)} strokeLinejoin="round" strokeLinecap="round"
           style={{ cursor: editCursor, ...transitionStyle(obj) }}
           onMouseDown={handleMouseDown} onClick={(e) => e.stopPropagation()} />
         <Forma points={pts} fill="none" stroke="transparent" strokeWidth={Math.max(10, (obj.stroke_width ?? 2) + 6)}
@@ -4638,24 +4722,31 @@ function SvgObjectCorpo(p: ObjProps) {
     // staccato dalla pompa già al primo fotogramma, prima che un tag cambi.
     // Il moto su percorso lo disegna il browser e non sta nel modello: lo si
     // chiede a lui (`scostamentoMoto`), e solo per gli oggetti che ce l'hanno.
+    // Phase B4 point 4: a child of a faceplate instance is an anchor too.
+    const anchors = withFaceplateChildren(objects, faceplates);
     const risolviAncora = (o: SynopticObject) => {
       const r = resolveObject(o, tagValues);
       const d = scostamentoMoto(o.id);
       return d ? { ...r, x: r.x + d.dx, y: r.y + d.dy } : r;
     };
-    const pts = percorsoTubo(obj, objects, risolviAncora);
+    const pts = percorsoTubo(obj, anchors, risolviAncora);
     if (pts.length < 2) return null;
     const pipeStyle = obj.pipe_style ?? "flat";
-    const sw = obj.stroke_width ?? 8;
+    // One screen pixel in the units of the pipe: 1 on a page, 1/s in a
+    // faceplate scaled by s (`trueStrokeChild`). Every pixel constant below
+    // is multiplied by it, as LVGL draws them in true pixels.
+    const k = obj.px_unit ?? 1;
+    const sw = obj.stroke_width ?? 8 * k;
+    const swPx = sw / k;
     const baseColor = coloreEffettivo(obj, "stroke");
     const routing = obj.routing ?? "straight";
     const pathD = buildPipeD(pts, routing);
     // Gli stili 2.5D (15-10-2026): corpo ed estremità dal disegno condiviso col
     // pannello (`stiliTubo.ts`); riempimento, flusso ed etichetta restano sotto.
     const stileNuovo = stileTubo(obj.pipe_style);
-    const bocche = stileNuovo ? diametriCapi(obj, objects, risolviAncora) : [undefined, undefined] as const;
-    const dTubo = obj.stroke_width ?? bocche[0] ?? bocche[1] ?? 8;
-    const larghezzaNuova = stileNuovo ? larghezzaTubo(stileNuovo, dTubo) : 0;
+    const bocche = stileNuovo ? diametriCapi(obj, anchors, risolviAncora) : [undefined, undefined] as const;
+    const dTubo = obj.stroke_width ?? bocche[0] ?? bocche[1] ?? 8 * k;
+    const larghezzaNuova = stileNuovo ? larghezzaTubo(stileNuovo, dTubo, k) : 0;
 
     // State / alarm colour override
     const alarmTv = obj.alarm_tag ? tagValues[obj.alarm_tag] : undefined;
@@ -4676,8 +4767,13 @@ function SvgObjectCorpo(p: ObjProps) {
         coloreStato, stroke: obj.stroke, materiali: prog?.materials ?? {},
         volume: Math.min(100, Math.max(0, prog?.volume ?? 100)) / 100,
         contorno: [prog?.outline_color ?? CONTORNO_DISEGNO, prog?.outline_width ?? 1],
-        estremita: [obj.start_marker, obj.end_marker],
+        // Phase B4: an end on another pipe gets the junction piece of the style.
+        estremita: [
+          frazioneLungo(obj.from_port) !== undefined && obj.from_obj_id ? estremitaInnesto(stileNuovo, obj.start_marker) : obj.start_marker,
+          frazioneLungo(obj.to_port) !== undefined && obj.to_obj_id ? estremitaInnesto(stileNuovo, obj.end_marker) : obj.end_marker,
+        ],
         bocche: [bocche[0], bocche[1]],
+        px: k,
       });
     }
 
@@ -4707,26 +4803,32 @@ function SvgObjectCorpo(p: ObjProps) {
       ? (1 - fillLevel) : (fillLevel + 1);
 
     // Stroke widths per style
-    const outerSw = sw + 2;
-    const innerSw = Math.max(1, sw - 2);
-    const wireSw  = Math.max(2, Math.round(sw / 4));
+    const outerSw = (swPx + 2) * k;
+    const innerSw = Math.max(1, swPx - 2) * k;
+    const wireSw  = Math.max(2, Math.round(swPx / 4)) * k;
     const bodySw  = pipeStyle === "wire" ? wireSw : sw;
-    const fillSw  = pipeStyle === "wire" ? Math.max(1, wireSw - 1) : innerSw;
+    const fillSw  = pipeStyle === "wire" ? Math.max(k, wireSw - k) : innerSw;
 
     // Midpoint for label / quality dot
     const midPt = pts[Math.floor((pts.length - 1) / 2)];
 
-    // Label
-    const labelTv = obj.pipe_label_tag ? tagValues[obj.pipe_label_tag] : undefined;
-    const labelText = labelTv
-      ? formatValue(conEtichetta(descrizioni, obj.pipe_label_tag, labelTv.value), obj.pipe_label_format ?? "{value}")
-      : (obj.pipe_label ?? obj.label);
+    // The labels along the pipe (phase B3, 02-12-2026). Without a list, the
+    // `label` of the pipe stays in the middle, as before.
+    const etichette = pipeLabelsOf(obj).map((l) => ({
+      l,
+      place: labelPlace(pts, l.position, l.offset),
+      text: pipeLabelText(l, l.tag ? tagValues[l.tag]?.value : undefined, descrizioni),
+    }));
 
-    // Marker size
-    const mSz = Math.max(4, sw * (obj.marker_size ?? 1));
+    // Marker size, in stroke widths at scale 1. The marker is drawn in user
+    // space (`mUser` wide, its content scaled from `mSz`): with the default
+    // `strokeWidth` units the size grew with `sw / k` twice in a scaled
+    // faceplate (defect 1 of sws-validator, 02-12-2026).
+    const mSz = Math.max(4, swPx * (obj.marker_size ?? 1));
+    const mUser = mSz * sw;
     const mId = (s: string) => `pipe-m${s}-${obj.id}`;
 
-    const dasharray = pipeStyle === "wire" ? (obj.stroke_dasharray ?? "6,3") : (obj.stroke_dasharray ?? undefined);
+    const dasharray = scaledDash(pipeStyle === "wire" ? (obj.stroke_dasharray ?? "6,3") : (obj.stroke_dasharray ?? undefined), k);
 
     return (
       <g onMouseDown={handleMouseDown} onClick={(e) => e.stopPropagation()}
@@ -4740,7 +4842,8 @@ function SvgObjectCorpo(p: ObjProps) {
             </linearGradient>
           )}
           {obj.start_marker && obj.start_marker !== "none" && (
-            <marker id={mId("s")} markerWidth={mSz} markerHeight={mSz}
+            <marker id={mId("s")} markerWidth={mUser} markerHeight={mUser}
+                    markerUnits="userSpaceOnUse" viewBox={`0 0 ${mSz} ${mSz}`}
                     refX={mSz / 2} refY={mSz / 2} orient="auto-start-reverse">
               {obj.start_marker === "arrow" && <path d={`M 0 0 L ${mSz} ${mSz/2} L 0 ${mSz} Z`} fill={pipeColor} />}
               {obj.start_marker === "dot"   && <circle cx={mSz/2} cy={mSz/2} r={mSz/2 - 0.5} fill={pipeColor} />}
@@ -4748,7 +4851,8 @@ function SvgObjectCorpo(p: ObjProps) {
             </marker>
           )}
           {obj.end_marker && obj.end_marker !== "none" && (
-            <marker id={mId("e")} markerWidth={mSz} markerHeight={mSz}
+            <marker id={mId("e")} markerWidth={mUser} markerHeight={mUser}
+                    markerUnits="userSpaceOnUse" viewBox={`0 0 ${mSz} ${mSz}`}
                     refX={mSz / 2} refY={mSz / 2} orient="auto">
               {obj.end_marker === "arrow" && <path d={`M 0 0 L ${mSz} ${mSz/2} L 0 ${mSz} Z`} fill={pipeColor} />}
               {obj.end_marker === "dot"   && <circle cx={mSz/2} cy={mSz/2} r={mSz/2 - 0.5} fill={pipeColor} />}
@@ -4779,7 +4883,7 @@ function SvgObjectCorpo(p: ObjProps) {
         {/* Inner highlight for tube style */}
         {!stileNuovo && pipeStyle === "tube" && (
           <path d={pathD} fill="none" stroke={lightC}
-            strokeWidth={Math.max(1, Math.round(sw * 0.22))}
+            strokeWidth={Math.max(1, Math.round(swPx * 0.22)) * k}
             strokeLinecap="round" strokeLinejoin="round"
             style={{ pointerEvents: "none", opacity: 0.55 }} />
         )}
@@ -4787,7 +4891,7 @@ function SvgObjectCorpo(p: ObjProps) {
         {/* Fill level overlay (stroke-dasharray trick with pathLength=1) */}
         {fillLevel > 0 && (
           <path d={pathD} fill="none"
-            stroke={fillColor} strokeWidth={stileNuovo ? Math.max(1, larghezzaNuova * 0.55) : fillSw}
+            stroke={fillColor} strokeWidth={stileNuovo ? Math.max(k, larghezzaNuova * 0.55) : fillSw}
             strokeLinecap="round" strokeLinejoin="round"
             pathLength={1}
             strokeDasharray="1"
@@ -4808,27 +4912,30 @@ function SvgObjectCorpo(p: ObjProps) {
           const reverse = typeof ftv?.value === "number" && ftv.value < 0;
           return (
             <path d={pathD} fill="none"
-              stroke={obj.fill_color ?? "#e2e8f0"} strokeWidth={Math.max(2, sw * 0.35)}
+              stroke={obj.fill_color ?? "#e2e8f0"} strokeWidth={Math.max(2 * k, sw * 0.35)}
               strokeLinecap="round" strokeLinejoin="round"
-              strokeDasharray="6 14" opacity={0.9}
+              strokeDasharray={scaledDash("6 14", k)} opacity={0.9}
               data-anim="1"
-              style={{ pointerEvents: "none", animation: `${reverse ? "sws-flow-rev" : "sws-flow"} 0.8s linear infinite` }} />
+              style={{ pointerEvents: "none", animation: `${reverse ? "sws-flow-rev" : "sws-flow"} 0.8s linear infinite`,
+                ...(k !== 1 ? { ["--flow-px" as string]: k } : {}) }} />
           );
         })()}
 
         {/* Transparent wider hit area so it's easy to click */}
         <path d={pathD} fill="none" stroke="transparent"
-          strokeWidth={Math.max(stileNuovo ? larghezzaNuova : bodySw, 14)}
+          strokeWidth={Math.max(stileNuovo ? larghezzaNuova : bodySw, 14 * k)}
           strokeLinecap="round" strokeLinejoin="round" />
 
-        {/* Label — F0.2: colore e dimensione erano hardcoded. */}
-        {labelText && (
-          <text x={midPt.x} y={midPt.y - (obj.pipe_label_offset ?? 10)}
-            textAnchor="middle" fill={obj.color ?? "#e2e8f0"} fontSize={obj.font_size ?? 12}
+        {/* The labels — F0.2: colour and size of the pipe, or of the label. */}
+        {etichette.map(({ l, place, text }, i) => text && (
+          <text key={`lbl-${i}`} x={place.x} y={place.y}
+            textAnchor={place.side === "right" ? "start" : "middle"}
+            dominantBaseline={place.side === "right" ? "middle" : undefined}
+            fill={l.color ?? obj.color ?? "#e2e8f0"} fontSize={l.font_size ?? obj.font_size ?? 12}
             style={{ pointerEvents: "none" }}>
-            {labelText}
+            {text}
           </text>
-        )}
+        ))}
 
         {/* Quality dot at midpoint */}
         {!qualityDotOutside && flTag && obj.quality_dot !== false && (
@@ -5538,7 +5645,10 @@ function SvgObjectCorpo(p: ObjProps) {
 
   if (obj.type === "setpoint") {
     const w = obj.width ?? 140;
-    const tv = obj.tag ? tagValues[obj.tag] : undefined;
+    // A tag never received is no value: «—» and an empty field, not the 0 the
+    // runtime seeds (twin of LVGL, `mai_ricevuto`).
+    const letto = obj.tag ? tagValues[obj.tag] : undefined;
+    const tv = maiRicevuto(letto) ? undefined : letto;
     const currentVal = tv ? Number(tv.value) : undefined;
     const unit = obj.unit ? ` ${obj.unit}` : "";
     const readOnly = !!obj.read_only;

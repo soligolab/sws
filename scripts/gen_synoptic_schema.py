@@ -49,6 +49,13 @@ MANIFEST_LIB = f"{ROOT}/sws-editor/public/symbols/lib/manifest.json"
 # `on_press_fn`/`on_press_args`, e guardando solo `templates/` l'assistente IA
 # avrebbe smesso di sapere che esistono.
 PROGETTI = [f"{ROOT}/examples/templates", f"{ROOT}/examples/banchi-di-prova"]
+# The validator (02-12-2026) uses real fields, so its fields count. Its objects
+# do not become examples: many are edge cases on purpose (a zoom that has no
+# effect, a legacy field, a computed tag that fails).
+NO_EXAMPLES = {"sws-validator"}
+# Fields the server writes only in the page it composes for a viewer. They are
+# never in a file, so the assistant must not know them (02-12-2026).
+VIEWER_ONLY = {"child_tag_defaults"}
 OUT = f"{ROOT}/sws-runtime/crates/sws-web/src/synoptic_schema.rs"
 
 
@@ -345,6 +352,8 @@ def template_usage():
                 usage[t] |= set(obj.keys())
                 # id/x/y li ha chiunque: non contano per decidere chi insegna di più.
                 score = len(set(obj.keys()) - {"id", "type", "x", "y", "width", "height"})
+                if proj in NO_EXAMPLES:
+                    continue
                 if t not in best or score > best[t][0]:
                     best[t] = (score, obj)
     examples = {}
@@ -385,7 +394,7 @@ def source_examples():
             doc = yaml.safe_load(open(pf, encoding="utf-8"))
         except Exception as e:
             die(f"{proj}/project.yaml non si legge: {e}")
-        for src_def in (doc or {}).get("sources") or []:
+        for src_def in ([] if proj in NO_EXAMPLES else (doc or {}).get("sources") or []):
             if not isinstance(src_def, dict):
                 continue
             k = src_def.get("kind")
@@ -465,7 +474,7 @@ def formatta(text):
     return r.stdout
 
 def main():
-    obj_fields = fields_of(SYNOPTIC_RS, "SynopticObject")
+    obj_fields = [f for f in fields_of(SYNOPTIC_RS, "SynopticObject") if f[0] not in VIEWER_ONLY]
     page_fields = fields_of(SYNOPTIC_RS, "SynopticPage")
     tag_fields = fields_of(PROJECT_RS, "TagDef")
     types = object_types()

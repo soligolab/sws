@@ -1,5 +1,5 @@
 // The states of a symbol the assistant proposes (T5, plan
-// docs/plans/2026-12-01-assistente-pipe-e-foglie.md, phase A2 point 4): off,
+// docs/archive/2026-12-01-assistente-pipe-e-foglie.md, phase A2 point 4): off,
 // on and, for a part that moves by fraction, half. The person sees how the
 // drawing behaves before «Apply». The IDE draws them with the renderer of the
 // canvas and the test values of the «Try» tab: no model, no cost.

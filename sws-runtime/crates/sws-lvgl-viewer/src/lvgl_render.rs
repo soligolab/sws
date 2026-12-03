@@ -3292,7 +3292,22 @@ fn percorso_tubo(
     m: Option<&sws_core::simboli_lib::ManifestLib>,
     tags: &TagSnapshot,
 ) -> Option<Vec<PipePoint>> {
-    use sws_core::tubazioni::{instrada, Capo, Punto, Tappa};
+    percorso_tubo_a(pipe, oggetti, m, tags, 0)
+}
+
+/// `percorso_tubo` at depth `prof` of a chain of branches (phase B4): an end
+/// on another pipe (`at:<t>`) sits on that pipe's path, computed here again
+/// one level deeper. Past `PROFONDITA_MASSIMA` the end stays as written.
+fn percorso_tubo_a(
+    pipe: &SynopticObject,
+    oggetti: &[SynopticObject],
+    m: Option<&sws_core::simboli_lib::ManifestLib>,
+    tags: &TagSnapshot,
+    prof: usize,
+) -> Option<Vec<PipePoint>> {
+    use sws_core::tubazioni::{
+        aggancio_lungo, frazione_lungo, instrada, Capo, Punto, Tappa, PROFONDITA_MASSIMA,
+    };
     let routing = pipe.routing.as_deref().unwrap_or("straight");
     let instradato = routing == "orthogonal" || routing == "diagonal";
     if pipe.from_obj_id.is_none() && pipe.to_obj_id.is_none() && !instradato {
@@ -3324,12 +3339,65 @@ fn percorso_tubo(
     if instradato && punti.len() < 2 {
         return None;
     }
-    let da = src
+    let sul_tubo = |o: &SynopticObject, porta: Option<&str>| {
+        o.obj_type.as_deref() == Some("pipe")
+            && frazione_lungo(porta).is_some()
+            && prof < PROFONDITA_MASSIMA
+    };
+    let mut da = src
         .as_deref()
+        .filter(|o| !sul_tubo(o, pipe.from_port.as_deref()))
         .map(|o| ancora_di(o, pipe.from_port.as_deref(), m));
-    let a = dst
+    let mut a = dst
         .as_deref()
+        .filter(|o| !sul_tubo(o, pipe.to_port.as_deref()))
         .map(|o| ancora_di(o, pipe.to_port.as_deref(), m));
+    // The path of the pipe an end joins: computed, or as written.
+    let percorso_di = |o: &SynopticObject| -> Vec<Punto> {
+        percorso_tubo_a(o, oggetti, m, tags, prof + 1)
+            .or_else(|| o.points.clone())
+            .unwrap_or_default()
+            .iter()
+            .map(|p| Punto { x: p.x, y: p.y })
+            .collect()
+    };
+    let n = punti.len();
+    if let Some(o) = src
+        .as_deref()
+        .filter(|o| sul_tubo(o, pipe.from_port.as_deref()))
+    {
+        let verso = if n > 2 {
+            Punto {
+                x: punti[1].x,
+                y: punti[1].y,
+            }
+        } else {
+            a.map(|q| Punto { x: q.x, y: q.y }).unwrap_or(Punto {
+                x: punti[n - 1].x,
+                y: punti[n - 1].y,
+            })
+        };
+        let t = frazione_lungo(pipe.from_port.as_deref()).unwrap_or(0.5);
+        da = Some(aggancio_lungo(&percorso_di(o), t, Some(verso)));
+    }
+    if let Some(o) = dst
+        .as_deref()
+        .filter(|o| sul_tubo(o, pipe.to_port.as_deref()))
+    {
+        let verso = if n > 2 {
+            Punto {
+                x: punti[n - 2].x,
+                y: punti[n - 2].y,
+            }
+        } else {
+            da.map(|q| Punto { x: q.x, y: q.y }).unwrap_or(Punto {
+                x: punti[0].x,
+                y: punti[0].y,
+            })
+        };
+        let t = frazione_lungo(pipe.to_port.as_deref()).unwrap_or(0.5);
+        a = Some(aggancio_lungo(&percorso_di(o), t, Some(verso)));
+    }
     if instradato {
         let punto = |p: &PipePoint| Punto { x: p.x, y: p.y };
         let ultimo = punti.len() - 1;
@@ -12005,7 +12073,11 @@ fn render_setpoint(
         y += (corpo_etichetta * 1.2).round() as i16 + 3;
     }
 
-    let initial = lookup(tags, &obj.tag).map(|t| tag_value_as_f64(&t.value));
+    // A tag never received is no value (as on the web): «—» and an empty
+    // field, not the 0 the runtime seeds.
+    let initial = lookup(tags, &obj.tag)
+        .filter(|t| !mai_ricevuto(t))
+        .map(|t| tag_value_as_f64(&t.value));
     let decimali = obj.decimals.unwrap_or(1) as usize;
     // La riga «Attuale: …», viva come il valore; la parola viene dalla tabella
     // dei testi di sistema, nella lingua dei CONTENUTI.
@@ -13379,54 +13451,42 @@ fn render_pipe(
     let level = spec.level(tags);
     apply_pipe_fill(fill_ptr, &spec, &mut buf, level);
 
-    // L'etichetta al punto di mezzo, sopra di `pipe_label_offset` (10): dal
-    // tag col suo formato, o il testo fisso (Fase 3; su LVGL non c'era).
-    let meta = spec.waypoints[(spec.waypoints.len() - 1) / 2];
-    let formato = obj
-        .pipe_label_format
-        .clone()
-        .unwrap_or_else(|| "{value}".into());
-    let etichetta_tag = obj.pipe_label_tag.clone().filter(|t| !t.is_empty());
-    let fisso = obj
-        .pipe_label
-        .clone()
-        .or_else(|| obj.label.clone())
-        .filter(|t| !t.is_empty());
-    let etichetta = if etichetta_tag.is_some() || fisso.is_some() {
+    // The labels along the pipe (phase B3, 02-12-2026): each at its place,
+    // with the text of its tag or its fixed text. Without a list, the `label`
+    // of the pipe in the middle, as before (and as the web).
+    let mut etichette: Vec<EtichettaTubo> = Vec::new();
+    for def in etichette_del_tubo(obj) {
         let mut l = Label::create(screen).map_err(|e| anyhow::anyhow!("Label::create: {e:?}"))?;
-        let testo = match lookup(tags, &etichetta_tag) {
-            Some(t) => format_value(
-                &con_etichetta(etichetta_tag.as_ref(), &t.value),
-                Some(&formato),
-            ),
-            None => fisso.clone().unwrap_or_default(),
-        };
-        l.set_text(&text_cstring(&testo))
+        l.set_text(&text_cstring(&testo_etichetta_tubo(&def, tags)))
             .map_err(|e| anyhow::anyhow!("set_text: {e:?}"))?;
         let p = l.raw().map_err(|e| anyhow::anyhow!("raw: {e:?}"))?;
-        let corpo_px = obj.font_size.unwrap_or(12.0).round().clamp(6.0, 200.0);
+        let corpo = def
+            .font_size
+            .or(obj.font_size)
+            .unwrap_or(12.0)
+            .round()
+            .clamp(6.0, 200.0);
         unsafe {
-            stile::font(p.as_ptr(), corpo_px as u16, stile::MAIN);
+            stile::font(p.as_ptr(), corpo as u16, stile::MAIN);
             stile::testo(
                 p.as_ptr(),
-                obj.color
+                def.color
                     .as_deref()
+                    .or(obj.color.as_deref())
                     .and_then(parse_hex_color)
                     .unwrap_or((0xe2, 0xe8, 0xf0)),
                 stile::MAIN,
             );
-            let base_y = meta.1 - obj.pipe_label_offset.unwrap_or(10.0);
-            let lw = larghezza_testo(p.as_ptr());
-            lvgl_sys::lv_obj_set_pos(
-                p.as_ptr(),
-                (meta.0 - lw / 2.0).round() as i16,
-                (base_y - corpo_px).round() as i16,
-            );
         }
-        Some(p)
-    } else {
-        None
-    };
+        let e = EtichettaTubo {
+            p,
+            def,
+            corpo,
+            ancora: std::cell::Cell::new((0.0, 0.0, false)),
+        };
+        e.metti(&spec.waypoints);
+        etichette.push(e);
+    }
 
     // Estremità e flusso animato (1-10-2026): un canvas sopra il tubo, solo
     // se servono — un tubo semplice resta fatto di sole linee.
@@ -13494,17 +13554,13 @@ fn render_pipe(
     let mut corpo = Box::new(PipeCorpo {
         linee,
         punti_corpo,
-        etichetta_offset: obj.pipe_label_offset.unwrap_or(10.0),
-        etichetta_corpo: obj.font_size.unwrap_or(12.0).round().clamp(6.0, 200.0),
         stato_tag: obj.state_tag.clone(),
         allarme_tag: obj.alarm_tag.clone(),
         colori,
         chiaro_fisso,
         scuro_fisso,
         ultimo: None,
-        etichetta,
-        etichetta_tag,
-        formato,
+        etichette,
         extra,
         svg_corpo,
     });
@@ -13582,19 +13638,14 @@ pub struct PipeCorpo {
     /// puntatore, non una copia: vive qui, e dopo ogni modifica si ri-chiama
     /// `lv_line_set_points` su tutte le linee.
     punti_corpo: Vec<lvgl_sys::lv_point_t>,
-    /// Quanto sta sopra il punto di mezzo l'etichetta, e il suo corpo: servono
-    /// a rimetterla al posto giusto quando il percorso cambia.
-    etichetta_offset: f64,
-    etichetta_corpo: f64,
     stato_tag: Option<String>,
     allarme_tag: Option<String>,
     colori: ColoriTubo,
     chiaro_fisso: Option<(u8, u8, u8)>,
     scuro_fisso: Option<(u8, u8, u8)>,
     ultimo: Option<(u8, u8, u8)>,
-    etichetta: Option<core::ptr::NonNull<lvgl_sys::lv_obj_t>>,
-    etichetta_tag: Option<String>,
-    formato: String,
+    /// The labels along the pipe (phase B3).
+    etichette: Vec<EtichettaTubo>,
     /// Estremità e flusso animato (`tubo.rs`), su un canvas sopra il tubo.
     extra: Option<ExtraTubo>,
     /// Il corpo degli stili 2.5D, al posto delle linee.
@@ -13756,6 +13807,12 @@ fn diametri_capi(
         // Come in `percorso_tubo`: il diametro si legge sul riquadro **vivo**,
         // perché una `width` legata a un tag cambia la bocca come la cambia una `x`.
         let o = ancora_risolta(oggetti, id, tags)?;
+        // Phase B4: a branch takes the diameter of the pipe it joins.
+        if o.obj_type.as_deref() == Some("pipe")
+            && sws_core::tubazioni::frazione_lungo(porta).is_some()
+        {
+            return o.stroke_width;
+        }
         if o.obj_type.as_deref() != Some("symbol") {
             return None;
         }
@@ -13889,7 +13946,26 @@ impl CorpoSvg {
                     .unwrap_or_else(|| "#1c2329".into()),
                 prog.as_ref().and_then(|p| p.outline_width).unwrap_or(1.0),
             ),
-            estremita: [obj.start_marker.clone(), obj.end_marker.clone()],
+            // Phase B4: an end on another pipe gets the junction piece.
+            estremita: [
+                (
+                    obj.from_obj_id.as_deref(),
+                    obj.from_port.as_deref(),
+                    &obj.start_marker,
+                ),
+                (
+                    obj.to_obj_id.as_deref(),
+                    obj.to_port.as_deref(),
+                    &obj.end_marker,
+                ),
+            ]
+            .map(|(id, porta, richiesta)| {
+                if id.is_some() && sws_core::tubazioni::frazione_lungo(porta).is_some() {
+                    sws_core::stili_tubo::estremita_innesto(stile, richiesta.as_deref())
+                } else {
+                    richiesta.clone()
+                }
+            }),
             bocche,
             ha_stato: obj.state_tag.as_deref().is_some_and(|t| !t.is_empty()),
             acceso: obj.state_on_color.clone(),
@@ -14035,16 +14111,8 @@ impl PipeCorpo {
         if let Some(ex) = self.extra.as_mut() {
             ex.riposiziona(assoluti);
         }
-        if let Some(l) = self.etichetta {
-            let meta = assoluti[(assoluti.len() - 1) / 2];
-            unsafe {
-                let lw = larghezza_testo(l.as_ptr());
-                lvgl_sys::lv_obj_set_pos(
-                    l.as_ptr(),
-                    (meta.0 - lw / 2.0).round() as i16,
-                    (meta.1 - self.etichetta_offset - self.etichetta_corpo).round() as i16,
-                );
-            }
+        for e in &self.etichette {
+            e.metti(assoluti);
         }
     }
 
@@ -14075,13 +14143,111 @@ impl PipeCorpo {
             let f = x.flusso_ora(tags);
             x.disegna(c, f);
         }
-        if let (Some(p), Some(t)) = (self.etichetta, lookup(tags, &self.etichetta_tag)) {
-            let testo = format_value(
-                &con_etichetta(self.etichetta_tag.as_ref(), &t.value),
-                Some(&self.formato),
-            );
-            unsafe { testo_etichetta(p.as_ptr(), text_cstring(&testo).as_ptr()) };
+        for e in &self.etichette {
+            if e.def.tag.as_deref().is_some_and(|t| !t.is_empty()) {
+                let testo = testo_etichetta_tubo(&e.def, tags);
+                unsafe { testo_etichetta(e.p.as_ptr(), text_cstring(&testo).as_ptr()) };
+                // A longer or shorter text moves the centre of an «above» label.
+                e.riallinea();
+            }
         }
+    }
+}
+
+/// One label of a pipe on the panel (phase B3, 02-12-2026).
+pub struct EtichettaTubo {
+    p: core::ptr::NonNull<lvgl_sys::lv_obj_t>,
+    def: crate::model::PipeLabel,
+    corpo: f64,
+    /// The point the label hangs on, and whether it is centred above it:
+    /// `riallinea` needs it after a new text.
+    ancora: std::cell::Cell<(f64, f64, bool)>,
+}
+
+impl EtichettaTubo {
+    /// Puts the label at its place on the path (`posto_etichetta` of
+    /// `sws-core`, the twin of `labelPlace` on the web).
+    fn metti(&self, punti: &[(f64, f64)]) {
+        let (x, y, lato) = sws_core::tubazioni::posto_etichetta(
+            punti,
+            self.def.position.unwrap_or(0.5),
+            self.def.offset.unwrap_or(10.0),
+        );
+        unsafe {
+            let lw = larghezza_testo(self.p.as_ptr());
+            let (px, py) = match lato {
+                sws_core::tubazioni::LatoEtichetta::Above => (x - lw / 2.0, y - self.corpo),
+                sws_core::tubazioni::LatoEtichetta::Right => (x, y - self.corpo / 2.0),
+            };
+            lvgl_sys::lv_obj_set_pos(self.p.as_ptr(), px.round() as i16, py.round() as i16);
+            self.ancora
+                .set((x, y, lato == sws_core::tubazioni::LatoEtichetta::Above));
+        }
+    }
+
+    /// After a new text: an «above» label stays centred on its point.
+    fn riallinea(&self) {
+        if let (x, y, true) = self.ancora.get() {
+            unsafe {
+                let lw = larghezza_testo(self.p.as_ptr());
+                lvgl_sys::lv_obj_set_pos(
+                    self.p.as_ptr(),
+                    (x - lw / 2.0).round() as i16,
+                    (y - self.corpo).round() as i16,
+                );
+            }
+        }
+    }
+}
+
+/// The labels a pipe shows: its list or, without one, its `label` in the
+/// middle. Twin of `pipeLabelsOf` in `sws-editor/src/canvas/pipeLabels.ts`.
+fn etichette_del_tubo(obj: &SynopticObject) -> Vec<crate::model::PipeLabel> {
+    match obj.pipe_labels.as_ref().filter(|l| !l.is_empty()) {
+        Some(l) => l.clone(),
+        None => obj
+            .label
+            .clone()
+            .filter(|t| !t.is_empty())
+            .map(|text| {
+                vec![crate::model::PipeLabel {
+                    text: Some(text),
+                    ..Default::default()
+                }]
+            })
+            .unwrap_or_default(),
+    }
+}
+
+/// The text of a pipe label: the value of its tag with `format`, or — when
+/// `format` is empty — with the decimals and the unit the server wrote in the
+/// label; without a value, the fixed text. Twin of `pipeLabelText`.
+fn testo_etichetta_tubo(def: &crate::model::PipeLabel, tags: &TagSnapshot) -> String {
+    let tag = def.tag.clone().filter(|t| !t.is_empty());
+    let Some(t) = lookup(tags, &tag) else {
+        return def.text.clone().unwrap_or_default();
+    };
+    let v = con_etichetta(tag.as_ref(), &t.value);
+    if let Some(f) = def.format.as_deref().filter(|f| !f.is_empty()) {
+        return format_value(&v, Some(f));
+    }
+    testo_dal_tag(&v, def.decimals, def.unit.as_deref())
+}
+
+/// A value with decimals and unit: twin of `formatFromTag`.
+fn testo_dal_tag(v: &TagValue, decimals: Option<f64>, unit: Option<&str>) -> String {
+    let n = match v {
+        TagValue::Float(f) => Some(*f),
+        TagValue::Int(i) => Some(*i as f64),
+        _ => None,
+    };
+    let corpo = match (n, decimals) {
+        (Some(n), Some(d)) if n.is_finite() => format!("{:.*}", d.clamp(0.0, 10.0) as usize, n),
+        _ => format_value(v, None),
+    };
+    match unit.filter(|u| !u.is_empty()) {
+        Some(u) => format!("{corpo} {u}"),
+        None => corpo,
     }
 }
 
@@ -16879,15 +17045,19 @@ fn localize_object(obj: &SynopticObject, lang: &str, table: &LanguageTable) -> S
     if let Some(v) = &out.confirm_message {
         out.confirm_message = Some(resolve_msg(v, lang, table));
     }
-    // `pipe_label`, `bar_y_label` e `pipe_label_format` non sono ancora
-    // disegnati da questo motore. Si risolvono lo stesso: costa una stringa e
-    // toglie di mezzo una lista di eccezioni, che è la cosa che marcisce.
-    if let Some(v) = &out.pipe_label {
-        out.pipe_label = Some(resolve_msg(v, lang, table));
+    // The text and the format of each pipe label (phase B3, 02-12-2026).
+    if let Some(labels) = &mut out.pipe_labels {
+        for l in labels.iter_mut() {
+            if let Some(v) = &l.text {
+                l.text = Some(resolve_msg(v, lang, table));
+            }
+            if let Some(v) = &l.format {
+                l.format = Some(resolve_msg(v, lang, table));
+            }
+        }
     }
-    if let Some(v) = &out.pipe_label_format {
-        out.pipe_label_format = Some(resolve_msg(v, lang, table));
-    }
+    // `bar_y_label` is not drawn by this engine yet. It is resolved all the
+    // same: it costs a string and removes a list of exceptions.
     if let Some(v) = &out.bar_y_label {
         out.bar_y_label = Some(resolve_msg(v, lang, table));
     }
@@ -17822,6 +17992,19 @@ fn scala_del_faceplate(
 /// `sws-editor/src/canvas/faceplateLayout.ts`.
 fn scala_figlio(c: &mut SynopticObject, sx: f64, sy: f64) {
     let corpo = sx.min(sy);
+    // The labels along a pipe follow the text: size and distance by the
+    // smaller factor, with their defaults (12 and 10) made explicit first.
+    // The web scales them with the content (defect 13 of sws-validator).
+    if c.obj_type.as_deref() == Some("pipe") {
+        let mut labels = etichette_del_tubo(c);
+        if !labels.is_empty() {
+            for l in &mut labels {
+                l.font_size = Some(l.font_size.or(c.font_size).unwrap_or(12.0) * corpo);
+                l.offset = Some(l.offset.unwrap_or(10.0) * corpo);
+            }
+            c.pipe_labels = Some(labels);
+        }
+    }
     c.x = c.x.map(|v| v * sx);
     c.y = c.y.map(|v| v * sy);
     c.width = c.width.map(|v| v * sx);
@@ -17834,6 +18017,29 @@ fn scala_figlio(c: &mut SynopticObject, sx: f64, sy: f64) {
         *f = f.map(|v| v * corpo);
     }
     map_child_points(c, |x, y| (x * sx, y * sy));
+}
+
+/// The labels of a pipe child without a format take the unit and the
+/// decimals of their tag from `child_tag_defaults` of the instance, as the
+/// server writes them in the labels of a page pipe. What a label writes stays.
+fn completa_etichette_figlio(c: &mut SynopticObject, defaults: Option<&serde_json::Value>) {
+    let Some(d) = defaults.and_then(|v| v.as_object()) else {
+        return;
+    };
+    for l in c.pipe_labels.iter_mut().flatten() {
+        if l.format.as_deref().is_some_and(|f| !f.is_empty()) {
+            continue;
+        }
+        let Some(t) = l.tag.as_deref().and_then(|t| d.get(t)) else {
+            continue;
+        };
+        if l.unit.is_none() {
+            l.unit = t.get("unit").and_then(|u| u.as_str()).map(str::to_string);
+        }
+        if l.decimals.is_none() {
+            l.decimals = t.get("decimals").and_then(|x| x.as_f64());
+        }
+    }
 }
 
 /// Moves a faceplate child by `(dx, dy)`: its box, the ends of a line, the
@@ -17936,44 +18142,15 @@ fn render_faceplate(
     let defn = rt_handle.block_on(client::fetch_faceplate(base_url, id))?;
     let params = parametri_effettivi(defn.params.as_ref(), obj.faceplate_params.as_ref());
     let mut figli_sostituiti: Vec<serde_json::Value> = Vec::new();
-    let origin_x = obj.x.unwrap_or(0.0);
-    let origin_y = obj.y.unwrap_or(0.0);
     let scala = scala_del_faceplate(obj, &defn);
 
     for raw_child in &defn.objects {
-        let mut v = sostituisci_parametri(raw_child, &params);
-        // F6.4 del web: gli override dell'istanza vincono sul figlio, dopo la
-        // sostituzione, ma id e tipo restano quelli della definizione.
-        if let (Some(over), Some(m)) = (
-            obj.faceplate_overrides
-                .as_ref()
-                .and_then(|o| o.get(raw_child.get("id").and_then(|i| i.as_str()).unwrap_or("")))
-                .and_then(|o| o.as_object()),
-            v.as_object_mut(),
-        ) {
-            for (k, val) in over {
-                if k != "id" && k != "type" {
-                    m.insert(k.clone(), val.clone());
-                }
-            }
-        }
-        figli_sostituiti.push(v.clone());
-        let Ok(mut child) = serde_json::from_value::<SynopticObject>(v) else {
-            continue; // figlio malformato: ignorato silenziosamente, stesso principio del resto del parser
-        };
-        let Some(child_type) = child.obj_type.clone() else {
+        let (v, child) = figlio_sulla_pagina(obj, raw_child, &params, scala);
+        figli_sostituiti.push(v);
+        let Some(child) = child else {
             continue;
         };
-        if !SUPPORTED_TYPES.contains(&child_type.as_str()) || child_type == "faceplate" {
-            continue;
-        }
-        let (mut dx, mut dy) = (origin_x, origin_y);
-        if let Some(f) = scala {
-            scala_figlio(&mut child, f.sx, f.sy);
-            dx += f.dx;
-            dy += f.dy;
-        }
-        shift_child(&mut child, dx, dy);
+        let child_type = child.obj_type.clone().unwrap_or_default();
         let lucchetto = LUCCHETTI.with(|l| {
             l.borrow()
                 .as_ref()
@@ -18009,6 +18186,119 @@ fn render_faceplate(
     let tag_qualita = effects::tag_del_faceplate(defn.params.as_ref(), &params, &figli_sostituiti);
     TAG_DEL_FACEPLATE.with(|t| *t.borrow_mut() = Some(tag_qualita));
     Ok(())
+}
+
+/// One child of a faceplate instance as it is drawn: the parameters, the
+/// overrides of the instance, the scale and the shift to the instance corner.
+/// It gives the substituted JSON (for the quality tags) and the child on the
+/// page, `None` when it is not drawn (malformed, unsupported, a faceplate).
+///
+/// `render_faceplate` draws with it, and the ends of the pipes join with it
+/// (phase B4 point 4, `figli_sulla_pagina`): the end sits where the child
+/// shows. Twin of `childrenOnPage` in `sws-editor/src/canvas/faceplateChildren.ts`.
+fn figlio_sulla_pagina(
+    obj: &SynopticObject,
+    raw_child: &serde_json::Value,
+    params: &std::collections::HashMap<String, String>,
+    scala: Option<FaceplateFactors>,
+) -> (serde_json::Value, Option<SynopticObject>) {
+    let mut v = sostituisci_parametri(raw_child, params);
+    // F6.4 del web: gli override dell'istanza vincono sul figlio, dopo la
+    // sostituzione, ma id e tipo restano quelli della definizione.
+    if let (Some(over), Some(m)) = (
+        obj.faceplate_overrides
+            .as_ref()
+            .and_then(|o| o.get(raw_child.get("id").and_then(|i| i.as_str()).unwrap_or("")))
+            .and_then(|o| o.as_object()),
+        v.as_object_mut(),
+    ) {
+        for (k, val) in over {
+            if k != "id" && k != "type" {
+                m.insert(k.clone(), val.clone());
+            }
+        }
+    }
+    let Ok(mut child) = serde_json::from_value::<SynopticObject>(v.clone()) else {
+        return (v, None); // figlio malformato: ignorato silenziosamente
+    };
+    let drawn = child
+        .obj_type
+        .as_deref()
+        .is_some_and(|t| SUPPORTED_TYPES.contains(&t) && t != "faceplate");
+    if !drawn {
+        return (v, None);
+    }
+    completa_etichette_figlio(&mut child, obj.child_tag_defaults.as_ref());
+    let (mut dx, mut dy) = (obj.x.unwrap_or(0.0), obj.y.unwrap_or(0.0));
+    if let Some(f) = scala {
+        scala_figlio(&mut child, f.sx, f.sy);
+        dx += f.dx;
+        dy += f.dy;
+    }
+    shift_child(&mut child, dx, dy);
+    (v, Some(child))
+}
+
+/// The children of a faceplate instance on the page, with the ids
+/// `<instance>/<child>` (phase B4 point 4, 02-12-2026): the anchors of a
+/// pipe end that joins a child.
+fn figli_sulla_pagina(
+    obj: &SynopticObject,
+    defn: &crate::model::FaceplateDef,
+) -> Vec<SynopticObject> {
+    let params = parametri_effettivi(defn.params.as_ref(), obj.faceplate_params.as_ref());
+    let scala = scala_del_faceplate(obj, defn);
+    let istanza = obj.id.as_deref().unwrap_or("");
+    defn.objects
+        .iter()
+        .filter_map(|raw| figlio_sulla_pagina(obj, raw, &params, scala).1)
+        .filter_map(|mut c| {
+            c.id = Some(format!("{istanza}/{}", c.id.as_deref()?));
+            Some(c)
+        })
+        .collect()
+}
+
+/// The page objects plus the children of the faceplate instances that a pipe
+/// joins (`<instance>/<child>`, phase B4 point 4). `carica` gives the
+/// definition of a faceplate: on the panel `client::fetch_faceplate`, in a
+/// test a fixture. Borrowed, at no cost, when no pipe joins a child.
+fn con_figli_dei_faceplate<'a>(
+    oggetti: &'a [SynopticObject],
+    mut carica: impl FnMut(&str) -> Option<crate::model::FaceplateDef>,
+) -> std::borrow::Cow<'a, [SynopticObject]> {
+    let mut istanze: Vec<&str> = Vec::new();
+    for o in oggetti
+        .iter()
+        .filter(|o| o.obj_type.as_deref() == Some("pipe"))
+    {
+        for id in [o.from_obj_id.as_deref(), o.to_obj_id.as_deref()]
+            .into_iter()
+            .flatten()
+        {
+            if let Some((istanza, figlio)) = id.split_once('/') {
+                if !istanza.is_empty() && !figlio.is_empty() && !istanze.contains(&istanza) {
+                    istanze.push(istanza);
+                }
+            }
+        }
+    }
+    if istanze.is_empty() {
+        return std::borrow::Cow::Borrowed(oggetti);
+    }
+    let mut out = oggetti.to_vec();
+    for o in oggetti {
+        let (Some(id), Some("faceplate")) = (o.id.as_deref(), o.obj_type.as_deref()) else {
+            continue;
+        };
+        if !istanze.contains(&id) {
+            continue;
+        }
+        if let Some(defn) = o.faceplate_id.as_deref().and_then(&mut carica) {
+            out.extend(figli_sulla_pagina(o, &defn));
+        }
+    }
+    std::borrow::Cow::Owned(out)
 }
 
 thread_local! {
@@ -18287,6 +18577,14 @@ fn rendi_oggetti_in(
             .map(|d| sws_core::etichette_dei_valori(&d.tags, &d.types))
             .unwrap_or_default()
     });
+    // Phase B4 point 4: the children of the faceplate instances that a pipe
+    // joins (`<instance>/<child>`), on the page as `render_faceplate` draws
+    // them. A definition is fetched only when a pipe needs it.
+    let ancorabili = con_figli_dei_faceplate(&page.objects, |id| {
+        rt_handle
+            .block_on(client::fetch_faceplate(base_url, id))
+            .ok()
+    });
     for obj in sort_by_z(&page.objects) {
         let (Some(id), Some(obj_type)) = (obj.id.as_deref(), obj.obj_type.as_deref()) else {
             continue; // oggetto senza id/type: dato malformato, ignorato silenziosamente
@@ -18355,15 +18653,15 @@ fn rendi_oggetti_in(
         let manifesto = if obj_type == "pipe" {
             // With the ports of the custom symbols drawn as free SVG, when an
             // end of this pipe is on one (G3).
-            crate::simbolo_lib::manifest_for_pipe(base_url, rt_handle, obj, &page.objects)
+            crate::simbolo_lib::manifest_for_pipe(base_url, rt_handle, obj, &ancorabili)
         } else {
             None
         };
         if obj_type == "pipe" {
-            let d = diametri_capi(obj, &page.objects, manifesto.as_deref(), tags);
+            let d = diametri_capi(obj, &ancorabili, manifesto.as_deref(), tags);
             BOCCHE_TUBO.with(|b| b.borrow_mut().insert(obj.id.clone().unwrap_or_default(), d));
         }
-        let punti_ancorati = percorso_tubo(obj, &page.objects, manifesto.as_deref(), tags);
+        let punti_ancorati = percorso_tubo(obj, &ancorabili, manifesto.as_deref(), tags);
         // Un tubo agganciato a un oggetto che una variabile può spostare si
         // iscrive per seguirlo (22-10-2026). Gli altri no, e l'esclusione è il
         // punto: senza, `update_bindings` ricalcolerebbe a ogni fotogramma il
@@ -18376,14 +18674,34 @@ fn rendi_oggetti_in(
         // dire che proprio lì il tubo si sganciava. `ancora_risolta` sa
         // calcolare la posizione del moto; qui si decide solo chi guardare.
         if obj_type == "pipe" {
-            let ancore: Vec<&str> = [obj.from_obj_id.as_deref(), obj.to_obj_id.as_deref()]
+            // Phase B4: a branch hangs on a pipe, which hangs on its own
+            // anchors — the whole chain, each object once.
+            let mut ancore: Vec<String> = Vec::new();
+            let mut da_vedere: Vec<String> = [obj.from_obj_id.clone(), obj.to_obj_id.clone()]
                 .into_iter()
                 .flatten()
                 .collect();
-            let oggetti: Vec<SynopticObject> = page
-                .objects
+            while let Some(id) = da_vedere.pop() {
+                if ancore.contains(&id) || ancore.len() > 64 {
+                    continue;
+                }
+                if let Some(o) = ancorabili
+                    .iter()
+                    .find(|o| o.id.as_deref() == Some(id.as_str()))
+                {
+                    if o.obj_type.as_deref() == Some("pipe") {
+                        da_vedere.extend(
+                            [o.from_obj_id.clone(), o.to_obj_id.clone()]
+                                .into_iter()
+                                .flatten(),
+                        );
+                    }
+                }
+                ancore.push(id);
+            }
+            let oggetti: Vec<SynopticObject> = ancorabili
                 .iter()
-                .filter(|o| o.id.as_deref().is_some_and(|i| ancore.contains(&i)))
+                .filter(|o| o.id.as_ref().is_some_and(|i| ancore.contains(i)))
                 .cloned()
                 .collect();
             let si_muove = oggetti.iter().any(|o| {
@@ -19846,9 +20164,28 @@ pub fn update_bindings(
                 decimali,
                 ctx,
             } => {
-                let raw = lookup(tags, tag).map(|t| tag_value_as_f64(&t.value));
+                let letto = lookup(tags, tag);
+                let raw = letto
+                    .filter(|t| !mai_ricevuto(t))
+                    .map(|t| tag_value_as_f64(&t.value));
                 if !ctx.is_null() {
                     unsafe { (*(*ctx as *const SetpointCtx)).current.set(raw) };
+                }
+                // Seeded again (a deploy): back to no value, as on the web.
+                if letto.is_some_and(mai_ricevuto) {
+                    unsafe {
+                        testo_etichetta(value_ptr.as_ptr(), text_cstring("").as_ptr());
+                        testo_etichetta(
+                            attuale_ptr.as_ptr(),
+                            text_cstring(&setpoint_current_text(
+                                attuale_testo,
+                                None,
+                                *decimali,
+                                unit,
+                            ))
+                            .as_ptr(),
+                        );
+                    }
                 }
                 if let Some(v) = raw {
                     unsafe {
@@ -21758,6 +22095,69 @@ mod binding_tests {
     }
 
     #[test]
+    fn faceplate_scale_keeps_the_declared_thickness_of_pipes_and_lines() {
+        // Phase B1 (02-12-2026): the thickness of a pipe, line or polyline is
+        // a true pixel width, in every fit mode. The web divides it by the
+        // factor under its SVG `scale()` (`trueStrokeChild` in
+        // `faceplateLayout.ts`); here nothing scales it.
+        for kind in ["pipe", "line", "polyline"] {
+            let mut c: SynopticObject = serde_json::from_value(serde_json::json!({
+                "id":"p","type":kind,"stroke_width":8
+            }))
+            .unwrap();
+            scala_figlio(&mut c, 0.5, 0.5);
+            assert_eq!(c.stroke_width, Some(8.0), "{kind}");
+        }
+    }
+
+    #[test]
+    fn faceplate_scale_scales_the_labels_of_a_pipe() {
+        // Defect 13 of sws-validator (02-12-2026): size and distance of the
+        // labels follow the text, defaults included; the plain `label` too.
+        let mut c: SynopticObject = serde_json::from_value(serde_json::json!({
+            "id":"p","type":"pipe","font_size":14,
+            "pipe_labels":[{"text":"a"},{"text":"b","font_size":20,"offset":4}]
+        }))
+        .unwrap();
+        scala_figlio(&mut c, 2.0, 3.0);
+        let l = c.pipe_labels.unwrap();
+        assert_eq!((l[0].font_size, l[0].offset), (Some(28.0), Some(20.0)));
+        assert_eq!((l[1].font_size, l[1].offset), (Some(40.0), Some(8.0)));
+        let mut plain: SynopticObject =
+            serde_json::from_value(serde_json::json!({"id":"p","type":"pipe","label":"x"}))
+                .unwrap();
+        scala_figlio(&mut plain, 0.5, 0.5);
+        let l = plain.pipe_labels.unwrap();
+        assert_eq!(
+            (l[0].text.as_deref(), l[0].font_size, l[0].offset),
+            (Some("x"), Some(6.0), Some(5.0))
+        );
+    }
+
+    #[test]
+    fn a_pipe_child_label_takes_unit_and_decimals_from_the_instance() {
+        // Defect 14 of sws-validator: `child_tag_defaults` comes from the server.
+        let mut c: SynopticObject = serde_json::from_value(serde_json::json!({
+            "id":"p","type":"pipe","pipe_labels":[
+                {"tag":"p3.flow"},{"tag":"p3.flow","format":"%.0f"},{"tag":"p3.flow","unit":"l/s"},{"tag":"other"}]
+        }))
+        .unwrap();
+        let d = serde_json::json!({"p3.flow":{"unit":"m³/h","decimals":1}});
+        completa_etichette_figlio(&mut c, Some(&d));
+        let l = c.pipe_labels.unwrap();
+        assert_eq!(
+            (l[0].unit.as_deref(), l[0].decimals),
+            (Some("m³/h"), Some(1.0))
+        );
+        assert_eq!((l[1].unit.as_deref(), l[1].decimals), (None, None));
+        assert_eq!(
+            (l[2].unit.as_deref(), l[2].decimals),
+            (Some("l/s"), Some(1.0))
+        );
+        assert_eq!((l[3].unit.as_deref(), l[3].decimals), (None, None));
+    }
+
+    #[test]
     fn faceplate_children_move_their_line_ends_points_and_motion_path() {
         // Review of 25-11-2026: a line or a polyline in a faceplate kept its
         // definition coordinates, so it was drawn near the page corner and did
@@ -22275,6 +22675,89 @@ mod binding_tests {
             ogg("positivo", Some(1)),
         ];
         assert_eq!(ordine(&objs), vec!["negativo", "muto", "positivo"]);
+    }
+
+    /// Phase B4 point 4 (02-12-2026): a pipe on the page joins a child of a
+    /// faceplate instance. The cases of `faceplateChildren.test.ts`.
+    #[test]
+    fn a_branch_joins_a_child_of_a_faceplate() {
+        let f: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../../tests/fixtures/pipe-faceplate-child.json"
+        ))
+        .unwrap();
+        for c in f["cases"].as_array().unwrap() {
+            let nome = c["name"].as_str().unwrap();
+            let istanza: SynopticObject = serde_json::from_value(c["instance"].clone()).unwrap();
+            let ramo: SynopticObject = serde_json::from_value(c["branch"].clone()).unwrap();
+            let oggetti = vec![istanza, ramo.clone()];
+            let ancorabili = con_figli_dei_faceplate(&oggetti, |id| {
+                assert_eq!(id, "line_fp");
+                serde_json::from_value(f["faceplate"].clone()).ok()
+            });
+            let p = percorso_tubo(&ramo, &ancorabili, None, &TagSnapshot::default()).unwrap();
+            let atteso = (
+                c["start"][0].as_f64().unwrap(),
+                c["start"][1].as_f64().unwrap(),
+            );
+            assert!(
+                (p[0].x - atteso.0).abs() < 1e-6 && (p[0].y - atteso.1).abs() < 1e-6,
+                "{nome}: {:?} invece di {atteso:?}",
+                (p[0].x, p[0].y)
+            );
+        }
+        // No pipe joins a child: nothing is fetched and the list is borrowed.
+        let solo: Vec<SynopticObject> =
+            vec![serde_json::from_value(f["cases"][0]["instance"].clone()).unwrap()];
+        let l = con_figli_dei_faceplate(&solo, |_| panic!("nothing to fetch"));
+        assert!(matches!(l, std::borrow::Cow::Borrowed(_)));
+    }
+
+    #[test]
+    fn a_branch_follows_the_pipe_it_joins() {
+        // Phase B4 (02-12-2026): the same case as `pipeBranches.test.ts`.
+        let main: SynopticObject = serde_json::from_value(serde_json::json!({
+            "id": "main", "type": "pipe", "points": [{"x": 0, "y": 0}, {"x": 200, "y": 0}]
+        }))
+        .unwrap();
+        let ramo: SynopticObject = serde_json::from_value(serde_json::json!({
+            "id": "br", "type": "pipe", "from_obj_id": "main", "from_port": "at:0.25",
+            "points": [{"x": 0, "y": 0}, {"x": 50, "y": 100}]
+        }))
+        .unwrap();
+        let p = percorso_tubo(
+            &ramo,
+            &[main.clone(), ramo.clone()],
+            None,
+            &TagSnapshot::default(),
+        )
+        .unwrap();
+        assert_eq!((p[0].x, p[0].y), (50.0, 0.0));
+        let mut mosso = main.clone();
+        mosso.points = Some(vec![
+            PipePoint {
+                x: 0.0,
+                y: 40.0,
+                dritto: false,
+            },
+            PipePoint {
+                x: 200.0,
+                y: 40.0,
+                dritto: false,
+            },
+        ]);
+        let p =
+            percorso_tubo(&ramo, &[mosso, ramo.clone()], None, &TagSnapshot::default()).unwrap();
+        assert_eq!((p[0].x, p[0].y), (50.0, 40.0));
+        // A cycle stops at the depth limit instead of looping.
+        let mut a = main.clone();
+        a.id = Some("a".into());
+        a.from_obj_id = Some("b".into());
+        a.from_port = Some("at:0.5".into());
+        let mut b = main.clone();
+        b.id = Some("b".into());
+        b.from_obj_id = Some("a".into());
+        b.from_port = Some("at:0.5".into());
+        assert!(percorso_tubo(&a, &[a.clone(), b], None, &TagSnapshot::default()).is_some());
     }
 
     #[test]

@@ -1,5 +1,10 @@
 # Assistente dei simboli, pipe, foglie delle variabili strutturate — piano unico a fasi
 
+> **CHIUSO il 02-12-2026**: tutte le fasi sono nel codice. A1, A2, A2b e A3 in `main`; B1-B4 e C1-C3 su otto
+> rami annidati, pushati, con il collaudo in sospeso (template `pipes-and-leaves`, dal 02-12-2026 `sws-validator`, sezione «rami B1-C3» di
+> `docs/COLLAUDI_IN_SOSPESO.md`). La misura del costo dei tubi è passata al seme
+> [prestazioni del viewer](../plans/semi/2026-11-10-viewer-prestazioni-e-protocollo.md).
+
 > Nato il 01-12-2026. Il maintainer: «partiamo dai semi [pipe, storico per foglia, chat IA in JSON], verifica se ci
 > sono altri semi o piani su questi argomenti e organizzali tutti in un piano unico a fasi ben ordinato».
 >
@@ -13,20 +18,20 @@
 
 | Da dove | Cosa entra | Cosa resta fuori |
 |---|---|---|
-| seme [chat IA in JSON](../archive/2026-11-30-esportare-una-chat-ia-in-json.md) | tutto → fase A1 | — |
-| piano [assistente dei simboli](../archive/2026-11-23-assistente-dei-simboli.md), «Il residuo» | i 5 punti → fasi A2 e A3 | — |
-| seme [quale modello IA risponde](semi/2026-11-22-ia-scelta-visibile-e-scopi-account.md) | la parte 1, la riga «chi risponde» → fase A1 | le parti 2, 3 e 4 restano nel seme |
-| seme [«_» nei nomi dei simboli](../archive/2026-11-30-trattino-basso-nei-nomi-dei-simboli.md) | chiuso senza codice: resta la regola di oggi | — |
-| seme [pipe](../archive/2026-12-01-pipe-diramazioni-spessore-valori-percorso.md) | tutto → fasi B1…B4 | — |
-| seme [storico per foglia](../archive/2026-11-30-storico-per-foglia-di-una-variabile-strutturata.md) | tutto → fase C2 | — |
-| seme [permessi per istanza](semi/2026-11-10-permessi-per-istanza-e-soglie-di-progetto.md) | la parte A, il ruolo per foglia → fase C3 | la parte B (soglie di progetto) resta nel seme |
-| seme [valore grezzo o formattato](../archive/2026-11-27-valore-live-grezzo-o-formattato.md) | tutto → fase C1 | — |
+| seme [chat IA in JSON](2026-11-30-esportare-una-chat-ia-in-json.md) | tutto → fase A1 | — |
+| piano [assistente dei simboli](2026-11-23-assistente-dei-simboli.md), «Il residuo» | i 5 punti → fasi A2 e A3 | — |
+| seme [quale modello IA risponde](../plans/semi/2026-11-22-ia-scelta-visibile-e-scopi-account.md) | la parte 1, la riga «chi risponde» → fase A1 | le parti 2, 3 e 4 restano nel seme |
+| seme [«_» nei nomi dei simboli](2026-11-30-trattino-basso-nei-nomi-dei-simboli.md) | chiuso senza codice: resta la regola di oggi | — |
+| seme [pipe](2026-12-01-pipe-diramazioni-spessore-valori-percorso.md) | tutto → fasi B1…B4 | — |
+| seme [storico per foglia](2026-11-30-storico-per-foglia-di-una-variabile-strutturata.md) | tutto → fase C2 | — |
+| seme [permessi per istanza](../plans/semi/2026-11-10-permessi-per-istanza-e-soglie-di-progetto.md) | la parte A, il ruolo per foglia → fase C3 | la parte B (soglie di progetto) resta nel seme |
+| seme [valore grezzo o formattato](2026-11-27-valore-live-grezzo-o-formattato.md) | tutto → fase C1 | — |
 
 Guardati e lasciati fuori:
 
-- [movimento su percorso con trigger](semi/2026-11-18-movimento-su-percorso-con-trigger.md): condivide con il pipe solo
+- [movimento su percorso con trigger](../plans/semi/2026-11-18-movimento-su-percorso-con-trigger.md): condivide con il pipe solo
   le maniglie dei punti. La fase B2 scrive le maniglie in modo che il movimento le possa riusare.
-- [prestazioni del viewer](semi/2026-11-10-viewer-prestazioni-e-protocollo.md), punti A1 e B1: il costo del flusso e
+- [prestazioni del viewer](../plans/semi/2026-11-10-viewer-prestazioni-e-protocollo.md), punti A1 e B1: il costo del flusso e
   del corpo del tubo. Le fasi B non lo peggiorano; la misura si rifà alla fine di B4.
 
 ## Le decisioni del maintainer (01-12-2026)
@@ -75,7 +80,7 @@ la riga del modello giusta con CasaDomotica (Kimi dal progetto).
 
 ### A2. Il residuo dell'assistente dei simboli — `fix/symbol-assistant-closure`
 
-Il dettaglio è nel piano [assistente dei simboli](../archive/2026-11-23-assistente-dei-simboli.md), sezione «Il residuo».
+Il dettaglio è nel piano [assistente dei simboli](2026-11-23-assistente-dei-simboli.md), sezione «Il residuo».
 
 1. **La chiusura con una domanda.** Una guardia nel codice: un turno che finisce una bozza senza `fai_domande` non
    chiude con testo libero. Stesso schema di `sfondi_in_questo_turno`.
@@ -160,7 +165,7 @@ prova si consegna con il JSON di A1.
 
 ## Blocco B — Il pipe
 
-Le misure del 01-12-2026 sono nel [seme archiviato](../archive/2026-12-01-pipe-diramazioni-spessore-valori-percorso.md).
+Le misure del 01-12-2026 sono nel [seme archiviato](2026-12-01-pipe-diramazioni-spessore-valori-percorso.md).
 Ogni fase tocca i due motori (web e LVGL), l'anteprima dell'editor e i gemelli `demo-items-web`/`-lvgl`.
 L'ordine va dal più semplice al più difficile.
 
@@ -173,8 +178,16 @@ L'ordine va dal più semplice al più difficile.
 3. **Compatibilità.** I pipe dentro i faceplate scalati cambiano aspetto. La fase porta l'elenco dei pipe di
    CasaDomotica che cambiano, con lo spessore da mettere per tenere l'aspetto di oggi. Si applica dopo il sì.
 
-**Da confermare:** se anche le estremità (flange, frecce) seguono la stessa regola; se la regola vale per `line` e
-`polyline`.
+**Deciso nella sessione del 02-12-2026** (il maintainer ha chiesto di finire tutto il codice senza collaudo; le scelte
+sono della sessione, da confermare al collaudo):
+- le estremità e il flusso seguono lo spessore: derivano da `stroke_width`;
+- la regola vale anche per `line` e `polyline`: LVGL le disegnava già così;
+- un pipe senza `stroke_width` prende il diametro dalle bocche: è geometria, e segue la scala.
+
+**Fatto** (02-12-2026, `fix/pipe-thickness`): solo il web cambia (`trueStrokeChild` in `faceplateLayout.ts`), perché
+`scala_figlio` di LVGL non toccava già lo spessore. «Spessore px» accanto a «Stile», col tratteggio. Compatibilità: la
+copia di CasaDomotica del 30-11 non ha faceplate in «fit» o con zoom, quindi nessun pipe cambia; il faceplate della
+casa sulla pagina Energy è più recente e va controllato sul VPS al collaudo.
 
 **Verifica:** la pagina Energy su una copia: il cavo del faceplate e il cavo della TV uguali con lo stesso numero.
 
@@ -191,6 +204,12 @@ Solo editor: il formato del progetto non cambia.
 
 **Verifica:** vitest sulle tre operazioni; a mano, il cavo della TV ridisegnato con un tratto in più.
 
+**Fatto** (02-12-2026, `feat/pipe-path-editing`, annidato su B1). Le operazioni stanno in `canvas/pathEditing.ts`
+(13 test): `insertMidpoint`, `moveSegment`, `removePoint`, `visiblePoints`, `editablePipePoints`. L'overlay del canvas
+che già serviva polilinea, pipe e percorso di movimento le usa tutte e tre (punto 5). Le maniglie gialle dei capi del
+pipe restano a parte, perché portano la calamita. In `orthogonal` e `diagonal` gli angoli visibili diventano punti
+scritti al primo tocco; un tratto `dritto` obliquo resta `dritto`. Un capo agganciato non si muove col tratto.
+
 ### B3. I valori sul tubo — `feat/pipe-labels`
 
 1. Un elenco `pipe_labels: [{ text, tag, format, position, offset }]`. `position` va da 0 a 1 lungo il percorso.
@@ -206,6 +225,17 @@ Solo editor: il formato del progetto non cambia.
 **Da confermare:** colore e dimensione per etichetta o per pipe; uno sfondo dietro il testo.
 
 **Verifica:** su un template, un cavo con potenza e tensione in due punti, uguale su web e LVGL.
+
+**Fatto** (02-12-2026, `feat/pipe-labels`, annidato su B2). Scelte della sessione, da confermare al collaudo:
+- colore e dimensione **per etichetta**, facoltativi: senza, quelli del tubo;
+- **nessuno sfondo** dietro il testo, per ora;
+- senza elenco, la `label` del tubo resta a metà, come prima, sui due motori.
+
+Il posto sta in `canvas/pipeLabels.ts` e nel gemello `posto_etichetta` di `sws-core/src/tubazioni.rs`, con i casi
+comuni in `tests/fixtures/pipe-labels.json`. Il server scrive `unit` e `decimals` nelle etichette senza formato
+(`applica_predefiniti_tag`), così il pannello non legge i tag. `formatValue` è passato in `canvas/formatValue.ts`.
+Esempio nei gemelli `demo-items-*`, pagina «Indicatori», tubo `o_pipe`. Compatibilità: nessun template e nessuna copia
+locale di CasaDomotica usa le chiavi vecchie; il progetto sul VPS va controllato al collaudo.
 
 ### B4. Le diramazioni — `feat/pipe-branches`
 
@@ -226,6 +256,34 @@ punto 4 esce nella stessa dev o in una seconda.
 **Verifica:** su un template, un ramo che segue il tubo spostato; la pagina Energy su una copia, col faceplate
 spostato e il ramo che resta attaccato. Alla fine, la misura del costo dei tubi (seme delle prestazioni, A1 e B1).
 
+**Fatto in parte** (02-12-2026, `feat/pipe-branches`, annidato su B3): i punti 1, 2, 3 e 5. Scelte della sessione, da
+confermare al collaudo:
+- il raccordo è l'estremità propria dello stile, risolta da «auto» quando il capo sta su un tubo (`estremitaInnesto` e
+  il gemello `estremita_innesto`): una flangia per `metallo`, niente per `cavo` e `segnale`. Non è una T disegnata:
+  usa il disegno condiviso dei due motori, senza toccarlo;
+- il ramo prende il diametro del tubo a cui si aggancia, se non ha `stroke_width`;
+- il flusso animato non passa dal tubo al ramo: ognuno ha il suo.
+
+Il punto si calcola in `aggancioLungo` (`canvas/tubazioni.ts`) e nel gemello `aggancio_lungo` di `sws-core`, con i
+casi in `tests/fixtures/pipe-branches.json`. Una catena di rami si ferma a `PROFONDITA_MASSIMA` (8). Il validatore
+rifiuta un ciclo e avvisa di un `at:` che non sta su un tubo. Esempio nei gemelli `demo-items-*`, `o_pipe_branch`.
+
+**Resta il punto 4** (l'aggancio a un figlio di un faceplate), scelto per una seconda dev: sul pannello LVGL il calcolo
+del percorso dovrebbe scaricare le definizioni dei faceplate, che oggi arrivano solo quando si disegna l'istanza. La
+forma dell'id del figlio (proposta: `istanza/figlio`) è ancora da decidere.
+
+**Punto 4 fatto** (02-12-2026, `feat/pipe-branch-faceplate`, annidato su C3). L'id è `istanza/figlio`. Il figlio si
+porta sulla pagina con gli stessi passi che lo disegnano: `childrenOnPage` in `canvas/faceplateChildren.ts` (usa
+`faceplateLayout` e il nuovo `place`), e `figlio_sulla_pagina` in `lvgl_render.rs`, estratta da `render_faceplate`.
+Così il codice dei capi trova il figlio come un oggetto qualunque. Sul pannello la definizione si scarica solo se un
+tubo della pagina cita un figlio (`con_figli_dei_faceplate`). Casi comuni in `tests/fixtures/pipe-faceplate-child.json`.
+Il validatore accetta l'id in `semantic` e controlla figlio e porta in `rilievi_figli_agganciati`. Scelte della
+sessione, da confermare al collaudo:
+- la calamita offre i tubi e le bocche dei figli, non i cinque lati del loro riquadro;
+- il capo segue la posizione scritta dell'istanza: un legame che sposta l'istanza non sposta il capo.
+
+Esempio nei gemelli `demo-items`: il faceplate `linea_tubo`, l'istanza `o_fp_linea` e il ramo `o_fp_ramo`.
+
 ---
 
 ## Blocco C — Le foglie delle variabili strutturate
@@ -239,6 +297,11 @@ spostato e il ramo che resta attaccato. Alla fine, la misura del costo dei tubi 
 3. La funzione del formato è una sola, la stessa di `formatValue` dei widget e delle etichette di B3.
 
 Fuori: il valore del protocollo prima della scalatura (opzione 3 del seme, non scelta).
+
+**Fatto** (02-12-2026, `feat/tags-live-formatted`, annidato su B4). La funzione è `liveText` in `tag/liveValue.ts`, che
+usa `formatFromTag` delle etichette di B3. La preferenza sta in `localStorage` (`sws.tags.liveValueMode`): vale per
+browser, che per l'IDE è la persona. Una differenza voluta: in «grezzo» una foglia non mostra più l'unità accanto al
+valore; in «formattato» la mostra.
 
 ### C2. Lo storico di una foglia per istanza — `feat/leaf-history`
 
@@ -261,9 +324,19 @@ CasaDomotica, dopo il sì: spegnere le foglie che non servono nello storico (540
 
 **Verifica:** `Slider_WP630`: lo storico solo su `mcm280x_1.ingressi.ai1`, non su `mcm280x_1_2`; il trend la mostra.
 
+**Fatto** (02-12-2026, `feat/leaf-history`, annidato su C1). Le tre domande, decise dalla sessione e da confermare al
+collaudo:
+- la chiave si chiama `member_history`, percorso dal tag (`fase1.tensione`) → `true`/`false`;
+- solo acceso/spento: banda morta e intervallo minimo restano quelli del membro;
+- un membro rinominato lascia una voce orfana: il validatore la segnala con un avviso, non la sposta.
+
+La regola sta in `registra_foglia` (`sws-historian/src/registry.rs`) e nel gemello `leafHistory`
+(`tag/memberHistory.ts`). Una casella rimessa al valore del tipo toglie la voce: la mappa tiene solo le eccezioni. Nel
+CSV la mappa è una cella sola, `a.b=true;c=false`.
+
 ### C3. Il ruolo di scrittura di una foglia per istanza — `feat/leaf-write-role`
 
-Le misure sono nel seme [permessi per istanza](semi/2026-11-10-permessi-per-istanza-e-soglie-di-progetto.md), parte A.
+Le misure sono nel seme [permessi per istanza](../plans/semi/2026-11-10-permessi-per-istanza-e-soglie-di-progetto.md), parte A.
 
 1. Nel tag, una mappa per istanza: percorso della foglia → ruolo (nome proposto `member_write_roles`). Stessa forma
    e stesso posto nell'IDE della mappa di C2.
@@ -276,6 +349,12 @@ Le misure sono nel seme [permessi per istanza](semi/2026-11-10-permessi-per-ista
 **Da confermare:** se l'istanza può anche **chiudere** una foglia (alzare la soglia) o solo aprirla.
 
 **Verifica:** `pompa1.comando` aperto a Viewer, `pompa2.comando` no, su web e LVGL, con il lucchetto giusto.
+
+**Fatto** (02-12-2026, `feat/leaf-write-role`, annidato su C2). La chiave è `member_write_roles`. La domanda aperta,
+decisa dalla sessione e da confermare al collaudo: l'istanza può **aprire e chiudere** una foglia, come la mappa di C2.
+La regola sta in `soglie_di_scrittura` (server e LVGL) e in `sogliaScritturaTag` (viewer web). Il validatore avvisa di
+una voce orfana e di una parola che non è un ruolo. Nella scheda Tags il menu «ruolo» sta accanto al pulsante del
+membro; nel CSV la colonna `member_write_roles` (`a.b=Viewer;c=Admin`).
 
 ---
 
@@ -291,6 +370,12 @@ Le misure sono nel seme [permessi per istanza](semi/2026-11-10-permessi-per-ista
 - Quando resta una fase sola o due punti brevi, il piano si chiude secondo la regola «un piano quasi finito si
   chiude» di `CLAUDE.md`.
 
+## Le decisioni della sessione, confermate (02-12-2026)
+
+Il maintainer ha letto le decisioni prese dalla sessione nelle note «Fatto» di B1-C3 (chiavi `pipe_labels` senza alias,
+flusso che non passa al ramo, foglia «grezza» senza unità, `member_history` e `member_write_roles` che vincono nei due
+versi): «le decisioni prese mi sembrano corrette». Il collaudo resta da fare.
+
 ## Stato delle fasi
 
 | Fase | Ramo | Stato |
@@ -299,10 +384,10 @@ Le misure sono nel seme [permessi per istanza](semi/2026-11-10-permessi-per-ista
 | A2 residuo dell'assistente | `fix/symbol-assistant-closure` | in `main` il 02-12-2026 (`75efbaac`), nella `2.28.0-dev.21`; collaudo in sospeso |
 | A2b parti sugli ingressi della scheda | `feat/part-input` | in `main` il 02-12-2026 (`4f25f058`), nella `2.28.0-dev.21`, gateway aggiornato; collaudo in sospeso |
 | A3 chiusura del piano dell'assistente | `fix/symbol-assistant-closure` | in `main` il 02-12-2026 (`75efbaac`): manuale, seme, piano in archivio |
-| B1 spessore in px veri | `fix/pipe-thickness` | da fare |
-| B2 percorso: punti e tratti | `feat/pipe-path-editing` | da fare |
-| B3 valori sul tubo | `feat/pipe-labels` | da fare |
-| B4 diramazioni | `feat/pipe-branches` | da fare |
-| C1 Live value formattato | `feat/tags-live-formatted` | da fare |
-| C2 storico per foglia | `feat/leaf-history` | da fare |
-| C3 ruolo per foglia | `feat/leaf-write-role` | da fare |
+| B1 spessore in px veri | `fix/pipe-thickness` | codice fatto il 02-12-2026; rami di B annidati, collaudo in sospeso |
+| B2 percorso: punti e tratti | `feat/pipe-path-editing` | codice fatto il 02-12-2026, annidato su B1; collaudo in sospeso |
+| B3 valori sul tubo | `feat/pipe-labels` | codice fatto il 02-12-2026, annidato su B2; collaudo in sospeso |
+| B4 diramazioni | `feat/pipe-branches`, `feat/pipe-branch-faceplate` | punti 1, 2, 3, 5 fatti il 02-12-2026, annidato su B3; punto 4 fatto lo stesso giorno, annidato su C3; collaudo in sospeso |
+| C1 Live value formattato | `feat/tags-live-formatted` | codice fatto il 02-12-2026, annidato su B4; collaudo in sospeso |
+| C2 storico per foglia | `feat/leaf-history` | codice fatto il 02-12-2026, annidato su C1; collaudo in sospeso |
+| C3 ruolo per foglia | `feat/leaf-write-role` | codice fatto il 02-12-2026, annidato su C2; collaudo in sospeso |

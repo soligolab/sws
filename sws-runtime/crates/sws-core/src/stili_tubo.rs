@@ -270,6 +270,23 @@ pub fn estremita_effettiva(
     }
 }
 
+/// The end piece where a branch joins another pipe (phase B4, 02-12-2026):
+/// with `auto`, the style's own end piece; nothing for a cable or a signal
+/// line. Twin of `estremitaInnesto` in `stiliTubo.ts`.
+pub fn estremita_innesto(stile: &Stile, richiesta: Option<&str>) -> Option<String> {
+    match richiesta.unwrap_or("auto") {
+        "auto" => Some(
+            if stile.id == "cavo" || stile.id == "segnale" {
+                "none"
+            } else {
+                stile.estremita
+            }
+            .to_string(),
+        ),
+        r => Some(r.to_string()),
+    }
+}
+
 fn polilinea(p: &[Punto]) -> String {
     let mut d = String::new();
     for (i, q) in p.iter().enumerate() {

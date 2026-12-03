@@ -1,0 +1,934 @@
+# sws-validator
+
+**The validator of SWS.** This template is the living test project of SWS, not an example for a customer. It has a
+page for each function of SWS, and each page says what to look at and when the result is correct. The project stays
+aligned with the product:
+
+1. A new visible function adds a sub-page to the validator.
+2. The same function adds a section to this README, with the checks of that sub-page.
+3. A change to a function updates its sub-page and its section.
+
+Do not change this project to test something destructive. Generate a second project from the template, and do the
+destructive test there (see step 8 of «Before you start»).
+
+History: the template started on 01-12-2026 as `pipes-and-leaves`, the test template of phases B1-B4 and C1-C3 of the
+plan [`docs/archive/2026-12-01-assistente-pipe-e-foglie.md`](../../../docs/archive/2026-12-01-assistente-pipe-e-foglie.md).
+On 02-12-2026 the maintainer made it the validator of SWS.
+
+| | |
+|---|---|
+| **Resource** | none: internal variables, generators and a global script (`p5_pumps_sim`) move the values by themselves |
+| **Use case** | the check of the functions of SWS on the web viewer, on the LVGL panel and in the IDE |
+
+## What is in it
+
+- **Three groups of pages** at the root of `page_tree`. Each group has a group page and its sub-pages (see «Groups and
+  navigators»):
+  - «Pipes» (`v_pipes`, the home page): `v_p1`, `v_p2`, `v_p3` and `v_p4`.
+  - «Structured tags» (`v_tags`): `v_p5`.
+  - «Pending checks» (`v_pending`): `v_p6`.
+- **Nine pages** in total: 3 group pages and 6 sub-pages. Each sub-page has captions that say what to look at and
+  what is correct.
+- **Languages**: `en` (the default) and `it`. The home page has a language selector (`v_pipes_lang`), and `v_p3` has
+  one more (`o_p3_lang`).
+- **Five faceplates**: `p1_strokes`, `p3_line`, `p4_line`, `p5_pump` and `p6_value`.
+- **Four project symbols** (`prj:p6-*`, in `simboli:` of `project.yaml`) and **four images** in `images/`, all for
+  `v_p6`.
+- **Two types** with their instances: `p3_meter` (`p3_meter1`) and `p5_pump` (`p5_pump1`, `p5_pump2`, `p5_pump3`),
+  with the nested type `p5_motor`.
+- **Three commands above Viewer**, all on `v_p5` (rule R7 of `check_templates.sh`, maximum 3): `p5_pump1.setpoint`
+  (Admin), `p5_pump2.command` (Operator) and `p5_pump3.command` (Supervisor).
+
+The checks below come from the checklists of the sessions that made the pages. Each check gives where you do it, the
+objects, the action, and when the result is correct. A check with **⚠ known defect** also tells what you see today.
+
+Quoted labels of the IDE show the Italian text, then the English text. Quoted texts of the pages are in English, the
+default language of the project.
+
+## Before you start
+
+1. Use an IDE and a runtime built from the branch `feat/pipe-branch-faceplate`, or from a later `main`. That branch
+   has all the phases B1-C3.
+2. In the IDE, create a project from the template «sws-validator».
+3. Open Configurazione → Sicurezza → Utenti / Configuration → Security → Users, and add an Admin user. Save.
+   Without users you see no lock: a project without users lets all users write.
+4. Deploy the project to the panel (TC620, PLX800 or other): Configurazione → Istanza → Device → Connessione →
+   «Connetti» / Configuration → Instance → Device → Connection → «Connect», with the URL of the runtime.
+5. On the panel, make sure that the LVGL viewer shows the home page «Pipes» (`v_pipes`).
+6. Open the web viewer of the panel on port 7443, for example `https://<panel>:7443`.
+   At the first access, accept the self-signed certificate.
+7. For the anonymous web user, open the viewer in a private window, or log out. An anonymous user is Viewer.
+8. Create a second project from the same template. Do there the checks that change the pages or write to the server
+   (`v_p4`, checks 13, 15, 17, 18 and 19; `v_p5`, check 16; the IDE checks of `v_p6`). The first project stays
+   the same as the project on the panel.
+9. For `v_p5`, use this order: first the trends and the locks, then the IDE, and last the import of the CSV.
+   Do not change a tag before the checks on the viewer.
+10. The lines of the trends of `v_p5` need approximately 2 minutes of history and a reload of the page.
+    On the panel, go to a different page and come back.
+
+## Groups and navigators
+
+The root of `page_tree` has 3 group pages. Each group page has a short text and a navigator of its sub-pages
+(`nav_source: children_of_current`). The frame `cornice` adds two navigators to each page:
+
+- the footer `navigatore` (`nav_source: roots`) has one button for each group;
+- the header `group_pages` (`nav_source: children_of_current`) has the pages of the current group.
+
+The navigators are a check too. A new sub-page goes into `page_tree` as a child of its group. Then the group page and
+the header show it, with no other change.
+
+| Group | Group page | Navigator of the group page | Sub-pages |
+|---|---|---|---|
+| «Pipes» | `v_pipes` (home page) | `v_pipes_pages` | `v_p1`, `v_p2`, `v_p3`, `v_p4` |
+| «Structured tags» | `v_tags` | `v_tags_pages` | `v_p5` |
+| «Pending checks» | `v_pending` | `v_pending_pages` | `v_p6` |
+
+1. **web and LVGL** — `navigatore` (footer of the frame)
+   Look at the footer. Push each button.
+   Correct if: there are 3 buttons, «Pipes», «Structured tags» and «Pending checks», in this order. Each button
+   opens its group page. On a group page and on each of its sub-pages, the button of that group is blue (`#2563eb`).
+   The group stays lit on its sub-pages (decision of the maintainer, 02-12-2026).
+2. **web and LVGL** — `v_pipes_pages`, `v_tags_pages`, `v_pending_pages`
+   Open each group page. Read its text and its navigator.
+   Correct if: each group page shows a text (`v_pipes_text1`, `v_pipes_text2`, `v_tags_text1`, `v_pending_text1`)
+   and a button for each sub-page of its group. «Pipes» lists «Stroke width», «Points and segments», «Values on the
+   pipe» and «Branches». «Structured tags» lists «Leaves of an instance». «Pending checks» lists «Symbols and quality».
+3. **web and LVGL** — `group_pages` (header of the frame)
+   Open a group page, then each of its sub-pages.
+   Correct if: on a group page and on its sub-pages, the header shows the sub-pages of that group. On a sub-page, the
+   button of that sub-page is blue. The title on the left (`titolo`) is the name of the current page.
+4. **web and LVGL** — `v_pipes_lang`, all the texts of the frame and of the group pages
+   On the home page, switch the language en ↔ it.
+   Correct if: the names of the groups and of the pages, in the footer and in the header, change language. The texts
+   of the group pages change language too. On LVGL each text has 4 lines or less.
+
+## Pipes ▸ Stroke width (v_p1, phase B1)
+
+The faceplate `p1_strokes` (160 × 130) shows in 7 instances. The ruler on the left (`r_*`) draws the same objects on
+the page, with the same numbers. Each pipe, line and polyline must have the stroke width of the ruler.
+
+1. **web** — `r_box`, `r_arrow`, `r_metal`, `r_flow`, `r_line`, `r_poly`, `fp_ref`
+   Open the page «Stroke width». Compare the ruler on the left with `fp_ref` (no scale).
+   Correct if: the two boxes are the same. Arrow 5 px, metal 12 px, flow 10 px, line 4 px, polyline 6 px. The metal
+   pipe has a dark outline of 1 px on each side.
+2. **web** — `fp_fit_small`, `r_*`
+   Compare `fp_fit_small` (fit 0.6×, 96 × 78) with the ruler.
+   Correct if: the content is shorter. Each pipe, line and polyline has the stroke width of the ruler, not 0.6 times.
+3. **web** — `fp_fit_large`, `r_fit_large_frame`, `r_*`
+   Compare `fp_fit_large` (fit in a box of 300 × 195: factor 1.5) with the ruler. Look at its frame
+   `r_fit_large_frame`.
+   Correct if: each stroke width is that of the ruler, not 1.5 times. The dark box of the definition (240 × 195) is
+   in the centre of the lighter frame, with an empty band of 30 px on the left and on the right.
+4. **web** — `fp_stretch`
+   Compare `fp_stretch` (stretch 2× in width, 1× in height) with the ruler.
+   Correct if: the lines are two times longer, with the same stroke width. The zig-zag of the polyline is wider, not
+   thicker. The arrow has the size of the ruler.
+5. **web** — `fp_zoom`
+   Compare `fp_zoom` (`faceplate_zoom` 2) with the ruler.
+   Correct if: positions and lengths are double. The stroke width of pipes, lines and polyline is not double.
+6. **web** — `fp_fit_zoom`, `fp_fit_small`
+   Compare `fp_fit_zoom` (fit 0.6× with `faceplate_zoom` 2) with `fp_fit_small`.
+   Correct if: they are the same. The zoom has no effect when there is `faceplate_scale`.
+7. **web** — `fp_legacy`
+   Look at `fp_legacy` (`faceplate_scale: true`, the value of older projects).
+   Correct if: it shows as stretch 0.5 × 1. The lines are half as long, with the same stroke width.
+8. **web** — `r_arrow`, `r_metal`, the children `arrow` and `metal` of each `fp_*`
+   Measure the blue arrow and the flanges of the metal pipe in each box, against the ruler.
+   Correct if: the arrow (25 px) and the flanges have the size of the ruler in each box.
+9. **web** — `r_metal`, the child `metal` of `fp_zoom` and of `fp_fit_small`
+   Measure the dark outline of the metal pipe in `fp_zoom` and in `fp_fit_small`, against the ruler.
+   Correct if: 1 px on each side in each box (body 12 + 2 = 14 px).
+10. **web** — `r_flow`, the child `flow` of each `fp_*`, `v_flow`
+    Look at the pipe with the flow in the ruler and in the 7 instances. Read `v_flow`.
+    Correct if: the flow moves in all the 8 pipes and turns back every 4 s, all at the same time (`v_flow` shows
+    -1 / 1). The light stripe is 3.5 px, the dashes are 6/14 px, and the speed is that of the ruler in each box.
+11. **LVGL** — `r_*`, `r_fit_large_frame`, `fp_ref`, `fp_fit_small`, `fp_fit_large`, `fp_stretch`, `fp_zoom`,
+    `fp_fit_zoom`, `fp_legacy`
+    Do the same comparisons on the panel: ruler, `fp_ref`, `fp_fit_small`, `fp_fit_large` (with the bands of 30 px),
+    `fp_stretch`, `fp_zoom`, `fp_fit_zoom`, `fp_legacy`.
+    Correct if: each stroke width is that of the ruler, in each box. Arrow, flanges and the outline of 1 px have the
+    same size everywhere. `fp_fit_large` is in the centre, with bands of 30 px. The flow turns back every 4 s, with
+    dashes of 6/14 px in all the boxes.
+12. **web and LVGL** — `fp_fit_small`, `fp_fit_large`, `fp_zoom`
+    Put the web page and the panel side by side. Compare `fp_fit_small`, `fp_fit_large` and `fp_zoom`.
+    Correct if: the image is the same, also the bands of 30 px of `fp_fit_large`: arrow, outline of the metal pipe,
+    dashes and speed of the flow too (defects 1-3, fixed on 02-12-2026).
+13. **IDE** (properties panel) — `r_flow`, `r_arrow`, `r_metal`
+    Open the page in the editor of the IDE. Select `r_flow` (a pipe of the ruler).
+    Correct if: «Spessore (px)» / «Thickness (px)» is in the section «Stile» / «Style», next to «Tratteggio (es.
+    6,3)» / «Dash (e.g. 6,3)». The section «Colori» / «Colours» has no field for the stroke width.
+14. **IDE** (canvas) — `fp_*`
+    In edit mode, look at the 7 instances (WYSIWYG). Then turn on the effects preview («Effetti» / «Effects» in the
+    toolbar).
+    Correct if: stroke widths and centring are the same as at run time. With the effects preview on, the flow moves.
+
+## Pipes ▸ Points and segments (v_p2, phase B2)
+
+You change the paths only in the IDE. At run time the page must be the same on the web and on the panel.
+
+1. **IDE** (canvas) — all the pipes, the polyline and `o_motion`
+   After each operation of the checks below («+», a dragged segment, «Togli il punto» / «Remove the point»), push
+   Ctrl+Z one time.
+   Correct if: one Undo goes back to exactly the step before. There is no step for each pixel, no double step, and no
+   step that changes nothing.
+2. **IDE** (canvas) — `o_straight`
+   Select the straight pipe with 4 points. Click the «+» at the middle of a segment. Drag a segment diagonally.
+   Right-click an internal point → «Togli il punto» / «Remove the point».
+   Correct if: the «+» adds a handle at the middle of the segment. The segment moves in all directions with its two
+   points. The menu shows only on the internal points, and it removes the point.
+3. **IDE** (canvas) — `o_ortho`
+   Select the free orthogonal pipe (3 written points). Count the yellow handles. Drag diagonally the vertical
+   segment on the left, then the horizontal segment at the bottom.
+   Correct if: there are 5 handles, on the corners that you see (also on the two elbows that are not written). The
+   vertical segment moves only to the right and to the left, the horizontal segment only up and down: they stay
+   vertical and horizontal.
+4. **IDE** (canvas and list of the waypoints) — `o_ortho`
+   Click the «+» at the middle of the horizontal segment at the top. Touch a yellow handle. Push Ctrl+Z.
+   Correct if: a new handle shows at the middle of the segment, with two «+» in place of one. The waypoints go from 5
+   to 6. A touch on a different handle does not remove it.
+5. **IDE** (canvas) — `o_ortho`
+   Right-click the elbow at the top left (480,175) → «Togli il punto» / «Remove the point». Push Ctrl+Z. Then
+   right-click the point at the bottom (480,290) → «Togli il punto» / «Remove the point».
+   Correct if: with the elbow at the top, the pipe stays the same, because the router puts the corner back. With the
+   point at the bottom, the pipe draws again and does not go back on itself: it becomes a straight line at y 175.
+6. **IDE** (canvas) — `o_diag`
+   Select the diagonal pipe (3 written points). Drag the horizontal segment at the top in any direction. Click the
+   «+» at the middle of a segment. Right-click the written point (820,180) → «Togli il punto» / «Remove the point».
+   Correct if: there are 5 handles, also on the elbows at 45°. The segment moves in all directions, and the router
+   puts it back at 0°, 45° or 90°. The «+» gives a new handle. A removed written point makes the flat segment
+   shorter. A removed router elbow does not change the drawing.
+7. **IDE** (canvas) — `o_bezier`
+   Select the bezier with 4 points. Drag a segment on the straight line between two handles, where the «+» is.
+   Click the «+». Right-click an internal point → «Togli il punto» / «Remove the point».
+   Correct if: the grab lines and the «+» are on the chords between the written points, not on the curve. The
+   operations change the written points, and the curve draws again through them.
+8. **IDE** (canvas) — `o_dritto`
+   The pipe is orthogonal, with the «dritto» oblique segment (point 3, `dritto: true`). Drag the first horizontal
+   segment up and down. Then click the «+» at the middle of the oblique segment.
+   Correct if: the drag moves the horizontal segment, and the oblique segment stays a straight line, with no elbow.
+   After the «+», the oblique segment stays a straight line with a point at the middle.
+9. **IDE** (canvas) — `o_two`
+   The pipe is straight, with only 2 points. Right-click each of the two ends. Click the «+» at the centre. Push
+   Ctrl+Z.
+   Correct if: the ends have no menu «Togli il punto» / «Remove the point» (a pipe keeps a minimum of 2 points). The
+   «+» adds the third point, and the Undo removes it.
+10. **IDE** (canvas) — `o_poly`
+    The polyline is closed (a triangle of 3 points). Click the «+» on the bottom side (the closing side). Push
+    Ctrl+Z. Drag the bottom side. Push Ctrl+Z. Right-click a point → «Togli il punto» / «Remove the point». Then
+    right-click the 2 points that stay.
+    Correct if: there are light blue handles and 3 «+», one also on the closing side. The «+» on that side adds a
+    point at the end of the list, at the middle of the bottom side. The drag of the bottom side moves the last and
+    the first point together. With 2 points, the right-click does not give «Togli il punto» / «Remove the point».
+11. **IDE** (canvas) — `o_motion`
+    Select the orange dot (motion on a path, 3 points; «Mostra tracciato sul canvas» / «Show track on canvas» is on,
+    the default). Click the «+» on a segment. Drag a segment. Right-click any point, also an end → «Togli il punto» /
+    «Remove the point».
+    Correct if: the orange handles are on the path, with the same operations as the pipe. The menu removes any point:
+    the motion path has no minimum.
+12. **IDE** (canvas) — `o_tank_valve`, `o_tank`, `o_valve`
+    The pipe tank→valve is joined to the two ports and has 2 written elbows. Drag the vertical segment diagonally.
+    Push Ctrl+Z. Right-click the elbow at the top (200,670) → «Togli il punto» / «Remove the point».
+    Correct if: the vertical segment moves only to the right and to the left, and stays vertical. The ends stay on
+    the port `n-right` of the tank and on the port `n-left` of the valve. «Togli il punto» / «Remove the point» on
+    the elbow at the top moves the step near the valve, with no teeth. On the elbow at the bottom, the router puts the
+    corner back: no visible change.
+13. **IDE** (canvas and list of the waypoints) — `o_valve_pump`, `o_valve`, `o_pump`
+    The pipe valve→pump has no `points` in the file. Select it and count the handles. Click the vertical segment near
+    the pump. Drag it to the left, then to the right. Look at the list of the waypoints.
+    Correct if: there are 3 handles, on the two ends and on the corner at the top (504,670). The corner 16 px before
+    the pump has no handle: it is the exit segment. The grab line is the vertical segment, from (504,670) to
+    (504,700). To the left, the segment moves and stays vertical, with no oblique segments. To the right, it stops at
+    x 504: past it, the pipe would go back on the exit segment. At the first touch, the list of the waypoints fills.
+14. **IDE** (canvas) — `o_pump_out`, `o_pump`
+    The pipe has one end on the port `n-top` of the pump and one free end. Drag the horizontal segment up, then down
+    to the pump. Then drag the vertical segment above the pump to the left.
+    Correct if: the free end follows the segment. The end on the pump stays on the port. Up, the vertical segment above
+    the pump becomes longer. Down, the segment stops at y 634, the end of the exit segment: no U turn on the port. The
+    vertical segment above the pump does not move: it is the exit of the port.
+15. **IDE** (canvas) — `o_side`, `o_valve2`
+    The pipe is straight (`routing: straight`), and it starts on the port `n-left` of the valve on the right. Drag the
+    first segment (from the valve to the elbow) in different directions. Then drag the second segment.
+    Correct if: with the first segment, only the elbow moves, and the segment turns around the joined end, which
+    stays on the port. With the second segment, the elbow and the free end move together.
+16. **web** — all the page `v_p2`
+    Open the page «Points and segments» in the browser.
+    Correct if: there are 8 boxes and a band at the bottom with 3 checks, each caption complete. The pipes are not
+    cut. The metal pipes are joined to the ports. The closed triangle has a dark blue fill. The level of the tank goes
+    up and down (`p2.level`, 60 s). The dot moves on its path (`p2.motion`, 20 s).
+17. **LVGL** — all the page `v_p2`
+    Open the same page on the panel, in en and in it (switch en ↔ it). Compare it with the web.
+    Correct if: it is the same as the web. The captions are complete (4 lines or less, none cut). Orthogonal and
+    diagonal paths, elbows, the straight oblique pipe, the closed triangle, the moving dot and the level of the tank
+    are the same. The only expected difference: `o_bezier` does not draw. It is a known limit, and the caption says
+    it. In the IDE, the badge △ has the warning «il progetto è per LVGL e il tubo `o_bezier` è `bezier`».
+
+## Pipes ▸ Values on the pipe (v_p3, phase B3)
+
+Web and LVGL must show the same text at the same place. At the top right there are the values with 3 decimals, for
+the comparison.
+
+1. **web and LVGL** — `o_p3_fromtag`, `r_p3_flow`, `r_p3_pressure`, `r_p3_temp`
+   Compare the 3 labels with the values with 3 decimals at the top right.
+   Correct if: without a format, the flow has 1 decimal and l/min, at 15 %. The pressure has 2 decimals and bar, at
+   the middle and 10 px above (the defaults). The temperature has 0 decimals and °C, at 85 %. Web and LVGL show the
+   same text at the same place.
+2. **web and LVGL** — `o_p3_format`, `o_p3_lang`
+   Read the 3 labels. Switch the language en ↔ it with the selector at the top (`o_p3_lang`).
+   Correct if: «Supply» / «Mandata» is a fixed text. The middle label shows 3 decimals, because the written format
+   wins over the tag. The label on the right, «pressure x.x bar» / «pressione x.x bar», changes with the language.
+   The captions change with the language too.
+3. **web and LVGL** — `o_p3_styles`
+   Examine the colour, the size and the side of each label.
+   Correct if: the temperature is light blue, 13 px (the defaults of the pipe). The flow is amber, 18 px, 20 px above.
+   The pressure is red, 15 px, below the pipe (offset −26). «end» / «fine» is lime green, 10 px, on the right end
+   (position 1).
+4. **web and LVGL** — `o_p3_ortho`
+   Look at the orthogonal pipe.
+   Correct if: «start» / «inizio» is on the first end (position 0). The flow is on the right of the vertical segment.
+   The pressure (offset −12) starts 12 px on the left of the vertical segment and goes across it. The temperature is
+   on the last end. The two engines show the same.
+5. **web and LVGL** — `o_p3_diag`, `o_p3_steep_dn`, `o_p3_steep_up`
+   Look at the diagonal pipe and at the 2 short pipes at 60° below it.
+   Correct if: on the segment at 45°, the label of the flow is above, moved 20 px up and to the right (when the two
+   are equal, «above» wins). On the «\» segment, the text of the temperature starts on the right of the pipe. On the
+   «/» segment, the text of the pressure starts on the left and goes across the pipe. The two engines show the same.
+   Decide if the «/» case is correct: it is question 1 at the end.
+6. **web and LVGL** — `o_p3_rtl`, `o_p3_up`
+   Look at the pipe drawn from right to left and at the pipe drawn from the bottom to the top.
+   Correct if: from right to left, the labels are above, «start» is on the right, the flow is at 25 % from the right,
+   and «end» (position 1.4, out of range) stays on the left end. From the bottom to the top, the labels are on the
+   right, «start» is at the bottom, and the temperature is at 25 % from the bottom.
+7. **web and IDE** (LVGL: nothing) — `o_p3_bezier`, `c_p3_b4`
+   Look at the bezier pipe. In the IDE, select it and drag its 2 light blue handles of the labels (not the 4 yellow
+   handles of the points).
+   Correct if: on the web and in the IDE, the flow (at 0.4) and the amber label of the temperature (at 0.9) are on the
+   straight lines between the written points, not on the curve. During the drag, each label follows those lines, and
+   `position` and `offset` change. LVGL does not draw the bezier: it is a known limit, as on `v_p2`. In the IDE, the
+   badge △ has the warning «il progetto è per LVGL e il tubo `o_p3_bezier` è `bezier`».
+8. **web and LVGL** — `o_p3_enum`
+   Wait 4 s for each change of value.
+   Correct if: without a format, the label shows STOP for 0 and the number 2 for 2 (the 2 has no name). The amber
+   label shows [STOP] and [2]. The two engines show the same.
+9. **web, LVGL and IDE** — `o_p3_legacy`
+   Look at the pipe that has only the older `label`. In the IDE, select it and push «+ Aggiungi un'etichetta» /
+   «+ Add a label». Then remove the new label with ✕.
+   Correct if: on the two engines, «single label» is at the middle, 10 px above. In the IDE, «Etichette sul tubo» /
+   «Labels on the pipe» is empty and there is no light blue handle. After the «+», the older label goes away and a new
+   empty label shows (only the handle). After the ✕, the older label comes back. The older text stays in the YAML,
+   and the IDE cannot change it: it is question 2 at the end.
+10. **web and LVGL** — `o_p3_leaf`, `o_p3_slider`
+    Move the slider as Viewer or without a login.
+    Correct if: the label shows `p3_meter1.power` with 2 decimals and kW, from the member of the type. Before the
+    first write, it can show «no value». The system accepts the write of a Viewer.
+11. **web** — `o_p3_fp_native`, `o_p3_fp_fit`, `o_p3_fp_stretch`, `o_p3_fp_zoom` (faceplate `p3_line`)
+    Compare the 4 copies of the same faceplate.
+    Correct if: the values move in all the 4 copies. The copy with the zoom reads `p3.flow2`, and only the label of
+    this faceplate reads it. In the fit 1.5×, texts, sizes and distances from the pipe increase 1.5×: the flow is
+    18 px at 15 px from the pipe, the amber label 21 px at −30. In the zoom 0.75, they all decrease to 0.75×: the
+    flow is 9 px at 7.5 px, the amber label 10.5 px at −15. In the stretch 1.5 × 1.25, the labels follow the smaller
+    factor, 1.25×: the flow is 15 px at 12.5 px, the amber label 17.5 px at −25. The flow has 1 decimal and l/min.
+    Until 02-12-2026 the stretch changed only the text of the flow (decision of the session, defect 13 below).
+12. **LVGL** — `o_p3_fp_native`, `o_p3_fp_fit`, `o_p3_fp_stretch`, `o_p3_fp_zoom`
+    Compare the same 4 copies on the panel.
+    Correct if: the 4 copies are the same as on the web: sizes and distances of check 11, and the flow with 1
+    decimal and l/min.
+13. **IDE** (canvas) — `o_p3_styles`, `o_p3_ortho`, `o_p3_diag`
+    Select a pipe. Drag the light blue handle of a label along the pipe and to the side. Push Undo.
+    Correct if: the label follows the handle. `position` changes along the pipe, and `offset` changes to the side,
+    also on a vertical segment and after the corners. One Undo goes back one step.
+14. **IDE** (properties panel, «Etichette sul tubo» / «Labels on the pipe») — `o_p3_styles`, `o_p3_format`
+    Change the text, the tag, the format, the position, the offset, the size and the colour of a label. Push «+
+    Aggiungi un'etichetta» / «+ Add a label» on `o_p3_styles`. Remove a label with ✕.
+    Correct if: each field changes only that label, and the canvas updates immediately. The «+» adds an empty label
+    at the position of the last label + 0.25, or at half of that position if the last label is after 0.75, 10 px
+    above. On `o_p3_styles` the position is 0.5. With an empty format field, the hint «dal tag» / «from tag» shows.
+
+## Pipes ▸ Branches (v_p4, phase B4, points 1-5)
+
+A branch is a pipe with an end on a different pipe: `from_obj_id` (or `to_obj_id`) is that pipe, and the port is
+`at:<t>`, the fraction of its length. Zone A has a straight pipe with 7 branches. Zone B has an orthogonal pipe.
+Zone C has the pipes that move and the chain of the depth. Zone D has the faceplates.
+
+1. **web and LVGL** — `p4_main_a`, `p4_br_a10`, `p4_br_a25`, `p4_br_a40`, `p4_br_a50`, `p4_br_a60`, `p4_br_a75`,
+   `p4_br_a90`
+   Look at zone A. From the left: flat, metal, pvc, cable, metal with `start_marker: none`, signal, metal.
+   Correct if: each branch starts on the pipe at its percentage and goes out at 90°. At the joint there is a flange
+   on a25 and a90, and a union on a40 (pvc). There is nothing on a10 (flat), a50 (cable), a60 (`start_marker:
+   none`) and a75 (signal). Web and LVGL are the same.
+2. **web and LVGL** — `p4_br_a90`, `p4_br_a10`, `p4_main_a`
+   Compare `p4_br_a90` (metal, without `stroke_width`) and `p4_br_a10` (flat, without `stroke_width`) with
+   `p4_main_a` (16 px).
+   Correct if: `p4_br_a90` is as thick as the main pipe, 16 px. `p4_br_a10` stays at 8 px: the rule of the diameter
+   applies only to the 2.5D styles. The two engines are the same.
+3. **web and LVGL** — `p4_main_b`, `p4_br_b25`, `p4_br_b50`, `p4_br_b75`
+   Look at zone B: the branches at 25 %, at 50 % (vertical segment) and at 75 %.
+   Correct if: `p4_br_b50` goes out on the left of the vertical segment. The other branches go out perpendicular to
+   the horizontal segments.
+4. **web and LVGL** — `p4_main_b`, `p4_br_b50`, `p4_br_b25`, `p4_br_b75`
+   Look at the dashes that move.
+   Correct if: there is flow on `p4_main_b` and on `p4_br_b50`, which has its own flow. There is no flow on b25 and
+   b75.
+5. **web and LVGL** — `p4_br_b90`
+   Look at the pipe that goes down on the right and ends on `p4_main_b` at 90 %.
+   Correct if: it comes perpendicular from above and touches the main pipe, with a flange.
+6. **web and LVGL** — `p4_mover`, `p4_main_c`, `p4_br_c1`, `p4_br_c2`, `p4_br_c3` (tag `p4.lift`)
+   Look at zone C on the left for 20 s. The block moves 70 px (binding on y).
+   Correct if: `p4_main_c` follows the block. c1 stays on the pipe, c2 on c1 and c3 on c2, on the two engines.
+7. **web and LVGL** — `p4_ball`, `p4_main_m`, `p4_br_m1` (tag `p4.slide`)
+   Look at zone C on the right for 16 s. The ball moves on its `motion_path` (`motion_tag`).
+   Correct if: `p4_main_m` follows the ball, and `p4_br_m1` stays on `p4_main_m`, on the two engines. Do the check
+   also with the page opened when `p4.slide` is already at 100.
+8. **web and LVGL** — `p4_star_base`, from `p4_br_s1` to `p4_br_s9`
+   Look at the fan of 9 branches below zone C.
+   Correct if: the 8 blue branches start at one point, at 15 % of the base pipe. The amber branch (s9) starts at the
+   centre of the base pipe: after 8 levels, its chain is not followed. The two engines are the same.
+9. **web and LVGL** — `p4_fp_fit`, `p4_br_fit`
+   Look at the instance in fit (0.75×) and at its branch on `p4_fp_fit/pipe`, `at:0.75`.
+   Correct if: the branch starts on the last segment of the pipe, where you see it, and goes out at the bottom with a
+   flange.
+10. **web and LVGL** — `p4_fp_stretch`, `p4_br_stretch`
+    Look at the instance in stretch (1.5× in width) and at its branch at `at:0.55`.
+    Correct if: the branch starts on the vertical segment and goes out on the right (cable, with no joint piece).
+11. **web and LVGL** — `p4_fp_zoom`, `p4_br_zoom`
+    Look at the instance with zoom 1.25 and at its branch at `at:0.85`, without `stroke_width`.
+    Correct if: the branch touches the last segment, with a flange. It is as thick as the pipe of the faceplate as it
+    is drawn: 10 px, not 12.5. The pipe keeps its stroke width in true px also with the zoom (phase B1).
+12. **web and LVGL** — `p4_fp_plain`, `p4_br_plain`
+    Look at the instance with no scale and at the pipe that goes down on it.
+    Correct if: `p4_br_plain` ENDS on `p4_fp_plain/pipe` at 25 %, on the first segment (`to_obj_id`). It comes
+    perpendicular from above, with a flange.
+13. **IDE** (canvas, on the second project) — `p4_br_a10`, `p4_main_a`, `p4_fp_fit/pipe`
+    Drag the free end of a branch to the middle of a segment of `p4_main_a`. Then drag it on the pipe of `p4_fp_fit`,
+    away from the centre and from the sides of the instance.
+    Correct if: the magnet joins the end to the pipe of the page and to the pipe of the faceplate. Near the centre or
+    a side of the instance, the point of the box wins (radius 12 px against 8 px). This is not a defect.
+14. **IDE** (properties panel) — `p4_br_fit`, `p4_br_a50`
+    Select `p4_br_fit`, then `p4_br_a50`.
+    Correct if: the panel shows the target pipe (`p4_fp_fit/pipe`, `p4_main_a`) and «lungo il tubo, al 75 %» /
+    «along the pipe, at 75 %», then «al 50 %» / «at 50 %».
+15. **IDE** (canvas, on the second project) — `p4_fp_fit`, `p4_br_fit`, `p4_main_b`, from `p4_br_b25` to `p4_br_b90`
+    Move and resize `p4_fp_fit`. Add a point to `p4_main_b`, or drag one of its segments (the handles of B2).
+    Correct if: `p4_br_fit` stays on the pipe of the faceplate at 75 %. The branches of `p4_main_b` stay joined at
+    their percentages.
+16. **IDE** (canvas) — `p4_main_a`, `p4_br_a50`
+    Drag the start of `p4_main_a` on `p4_br_a50`, away from the other pipes.
+    Correct if: the magnet does not join it, because `p4_br_a50` depends on `p4_main_a`.
+17. **IDE** (file of the page of the second project, then validation in the IDE) — `p4_main_a`, `p4_br_a50`
+    In the file of the page, write `from_obj_id: p4_br_a50` and `from_port: at:0.5` on `p4_main_a`. Open the project.
+    Correct if: there is an error on the two pipes: «il tubo è agganciato a un tubo che, attraverso i suoi capi, è
+    agganciato a lui» (the pipe is joined to a pipe that, through its ends, is joined to it).
+18. **IDE** (file of the page of the second project, then validation in the IDE) — `p4_br_fit`
+    Write `from_obj_id: p4_fp_fit/xyz` on `p4_br_fit`. Then write `p4_fp_fit/label` and keep `at:0.75`.
+    Correct if: with `xyz` there is the error «il faceplate `p4_line` non ha un oggetto `xyz`». With `label` there is
+    the warning «`at:0.75` vale solo su un tubo, e `label` è un `text`».
+19. **IDE and web** (on the second project) — `p4_fp_fit`, `p4_br_fit`
+    Add a binding on y to `p4_fp_fit`.
+    Expected result (a choice of the session, to confirm): the instance moves, but the branch stays where the instance
+    is written. It is question 4 at the end.
+20. **web and LVGL** — titles, captions, `p4_ide_1`, `p4_ide_2`, the labels of the 4 instances
+    Switch the language en ↔ it.
+    Correct if: each text changes language and stays in its box. On LVGL each text has 4 lines or less.
+
+## Structured tags ▸ Leaves of an instance (v_p5, phases C1, C2 and C3)
+
+Three instances of the type `p5_pump`, with the nested type `p5_motor`:
+
+- `p5_pump1`: history on. `member_history` turns off `pressure` and turns on `motor.temp`. `member_write_roles` opens
+  `command` to Viewer and closes `setpoint` to Admin.
+- `p5_pump2`: history off. `member_history` turns on only `flow` and `valve[1]`. No role for each leaf: `command`
+  stays at Operator.
+- `p5_pump3`: the reference, without maps. The root asks for Supervisor: `command` asks for Supervisor, `setpoint`
+  (member: Viewer) does not.
+
+Do the checks in their order. Do checks 1 to 7 before each change in the IDE. Do check 16 last.
+
+1. **IDE** (Configurazione → Sicurezza → Utenti / Configuration → Security → Users) — `p5_intro`
+   Make sure that the project has an Admin user (step 3 of «Before you start»). Save, or deploy. Log out, or open the
+   viewer in a private window: an anonymous user is Viewer. Do not change a tag before the checks on the viewer.
+   Correct if: with users, the locks of the checks below show. Without users there are no locks, because a project
+   without users lets all users write.
+2. **web and LVGL** — `p5_fp_pump1`, `p5_fp_pump2`, `p5_fp_pump3`
+   Look at the 3 faceplates of the pumps.
+   Correct if: flow, pressure, current and temperature of the motor change every second (script `p5_pumps_sim`). The
+   values show the units, and the LED follows `command`. Web and LVGL are the same.
+3. **web and LVGL** — `p5_trend_flow`, `p5_trend_press`, `p5_cap_trend_flow`, `p5_cap_trend_press`
+   Do this check before each change in the IDE. Wait approximately 2 minutes. Reload the page (on the panel, go to a
+   different page and come back).
+   Correct if: only the lines with «recorded» start in the past: flow of P1, P2 and P3, temperature of the motor of
+   P1, pressure of P3, current of P1 and current of P3. Temperature of the motor of P3, pressure of P1, pressure of P2
+   and current of P2 start only from the reload.
+4. **web and LVGL** (anonymous) — `p5_fp_pump1/cmd`, `p5_fp_pump1/sp`
+   On pump 1, push «Run / stop». Then try the setpoint.
+   Correct if: «Run / stop» has no lock and operates, because the instance opens the leaf to Viewer. The setpoint has
+   a lock «Admin», because the instance closes the leaf, also if the member says Viewer. A touch on the setpoint
+   opens the login.
+5. **web and LVGL** (anonymous) — `p5_fp_pump2/cmd`, `p5_fp_pump2/sp`
+   On pump 2, push «Run / stop». Then try the setpoint.
+   Correct if: «Run / stop» has a lock «Operator» (no entry, thus Operator by default). The button stays full, a
+   touch opens the login, and the LED and the flow do not change. The setpoint has no lock (Viewer from the member),
+   and the write operates.
+6. **web and LVGL** (anonymous) — `p5_fp_pump3/cmd`, `p5_fp_pump3/sp`
+   On pump 3 (the reference, `write_min_role: Supervisor` on the root), push «Run / stop». Then try the setpoint.
+   Correct if: «Run / stop» has a lock «Supervisor» from the root, and a touch opens the login. The setpoint has no
+   lock, because the member wins over the root.
+7. **web and LVGL** — `p5_fp_pump1`, `p5_fp_pump2`, `p5_fp_pump3`
+   Log in as Admin. Do the commands on the 3 pumps again.
+   Correct if: you see no lock, and all the writes operate. When `command` goes off, the flow of that pump goes to 0
+   and the LED becomes grey.
+8. **IDE** (Tags tab) — `p5_ide_c1`
+   In the header of «Valore live» / «Live value», switch from «grezzo» / «raw» to «formattato» / «formatted» and
+   back. Look at `p5_pump1.flow`, `p5_pump1.pressure`, `p5_pump1.motor.temp`, `p5_pump1.command`, `p5_pump1.state`
+   and `p5.level`.
+   Correct if: in raw mode, the flow shows 4 decimals (for example 45.0137) and the leaves show no unit. In formatted
+   mode, the flow shows 1 decimal + l/min, and the pressure 2 decimals + bar. `motor.temp` shows the number as it is
+   + °C, because the member has no decimals. `command` (true/false) and `state` (run/stop) are the same in the two
+   modes. `p5.level` shows 1 decimal + %.
+9. **IDE** (Tags tab) — `p5_ide_c1`
+   Select formatted. Reload the page of the browser.
+   Correct if: the column stays formatted (localStorage key `sws.tags.liveValueMode`).
+10. **IDE** (Tags tab) — `p5_ide_c2`
+    Open the instance `p5_pump1`. Look at the box «Storico» / «History» of each leaf.
+    Correct if: `pressure` is off and `motor.temp` is on. The two have a blue border (choice of the instance). The
+    other leaves follow the type and have no border.
+11. **IDE** (Tags tab, CSV) — `p5_ide_c2`
+    Export the CSV.
+    Correct if: in the column `member_history`, `p5_pump1` = `motor.temp=true;pressure=false` and `p5_pump2` =
+    `flow=true;valve[1]=true`.
+12. **IDE** (Tags tab) — `p5_ide_c2`
+    On `p5_pump1`, turn on `pressure`. Then turn it off again. You do not need to save.
+    Correct if: with `pressure` on, the blue border goes away, because the value is the same as that of the type.
+    With `pressure` off again, the border comes back. The map is the same as at the start.
+13. **IDE** (Tags tab) — `p5_fp_pump2`, `p5_ide_c2`
+    Open `p5_pump2` (history off on the root).
+    Correct if: the history is on only for `flow` and `valve[1]`, the two with the blue border. The rest is off. You
+    can examine `valve[1]` only here: no trend shows it.
+14. **IDE** (Tags tab) — `p5_ide_c3`
+    Open `p5_pump1`. Look at the menu of the role next to each leaf.
+    Correct if: `command` = Viewer and `setpoint` = Admin, the two as choices of the instance. `p5_pump2` and
+    `p5_pump3` have no entries.
+15. **IDE** (Tags tab, CSV) — `p5_ide_c3`
+    Look at the column `member_write_roles` in the exported CSV.
+    Correct if: `p5_pump1` = `command=Viewer;setpoint=Admin`. The other pumps are empty.
+16. **IDE** (on the second project: the import writes to the server immediately) — `p5_ide_c2`, `p5_ide_c3`
+    Do this check last. In the exported CSV, change the cells of `p5_pump1`:
+    `member_history` = `motor.temp=true;pressure=false;ghost=true` and
+    `member_write_roles` = `command=Viewer;setpoint=Boss;ghost=Admin`. Import the CSV. Do not reload the IDE. Open the
+    badge △ in the header.
+    Correct if: there are 3 new warnings: «the history choice for `ghost` points to a leaf that does not exist», «the
+    write role for `ghost` points to a leaf that does not exist» and «`Boss` for `setpoint` is not a role». The
+    entries of the maps stay. The badge shows them immediately after the import (defect 16, fixed on 03-12-2026).
+
+Note: the 3 boxes with the IDE checks (400 × 102, font 12) have 276 to 312 characters. On the LVGL panel, make sure
+that the text is not cut.
+
+## Pending checks ▸ Symbols and quality (v_p6)
+
+The page `v_p6` does not check a phase of a plan. It checks older items of
+[`docs/COLLAUDI_IN_SOSPESO.md`](../../../docs/COLLAUDI_IN_SOSPESO.md) that a template can check: thus they do not wait
+for CasaDomotica or for a project of a customer. Each check below gives the section of `COLLAUDI_IN_SOSPESO.md` that
+it closes. In that file each item has the mark « → `sws-validator`, v_p6» at the end: search for it. When a check
+passes, `/test-changes` ticks the item in that file.
+
+The page has 44 objects in 6 blocks. Each block has a caption that says what is correct.
+
+- **A** — a project symbol (`prj:p6-value-display`): a value with «Visibile solo quando…» / «Visible only when…», a
+  lamp that follows an input, a port of its own with a pipe. Then a pump of the library that moves with its pipe.
+- **B** — the photos in a symbol (`prj:p6-photo-screen`): a signal with two photos, the value over the photo, a photo
+  cut to a shape, a group, a glow. Then an image object and an image that nothing uses.
+- **C** — the effects (`prj:p6-effects`), the animated pieces (`prj:p6-anim-pieces`) and the popup of the faceplate
+  `p6_value`.
+- **D** — the Bad quality without a device: `p6.calc` divides by zero on command.
+- **E** — the history: a trend of 24 h, a time-weighted mean, mini trends that stay still and with peaks.
+- **F** — the setpoints, a critical command with the reason, an increment, a reset and the stale sign.
+
+Rules of this page:
+
+1. Do the IDE checks that change something in the second project (step 8 of «Before you start»): names, ports, the
+   expression of `p6.calc`, images, navigator, colour of the tick.
+2. Do the checks with live values or with the history in the editor in the IDE of the runtime: port 7444 of the
+   panel, or `./scripts/start_runtime.sh` on the local computer. The IDE of the cloud does not get the live values
+   and has no history.
+3. Do the checks of `p6.slow` in this order: the weighted mean (check 16), the stale (check 21), the commands
+   (check 22).
+4. The critical commands (`o_p6_crit_btn`, `o_p6_sp_crit`) ask for the password of the Admin user of step 3.
+5. All the commands of the page write tags with `write_min_role: Viewer`. The limit R7 of `check_templates.sh` (3
+   commands above Viewer) does not change.
+
+The checks:
+
+1. **web and LVGL** — `o_p6_display`, `p6.running`, `p6.pressure`
+   Closes: Collaudo 2.28.0-dev.21 and Collaudo 2.28.0-dev.13.
+   Open the page «Symbols and quality». Look at the display of block A for 20 s.
+   Correct if: `p6.running` changes every 5 s. On: the green lamp comes on, and the pressure shows in red, in seven
+   segments, with 1 decimal and «bar». Off: the lamp is off and there is no number. Web and panel are the same.
+2. **IDE** (properties panel and symbol editor, second project) — `o_p6_display`
+   Closes: Collaudo 2.28.0-dev.21.
+   Select `o_p6_display` and open «Collegamenti ▸ Parti» / «Links ▸ Parts». Open «Modifica simbolo» / «Edit symbol»
+   and select the piece `lamp-run`. Open «Prova» / «Try» and change `running`.
+   Correct if: `lamp-run` has no row, and the row of `running` says «Muove anche: lamp-run» / «Also moves:
+   lamp-run». The piece shows «Segue l'ingresso» / «Follows the input» → `running`. In «Prova» / «Try» the lamp
+   comes on with `running`.
+3. **IDE** (symbol editor, second project) — `o_p6_display`
+   Closes: Collaudo 2.28.0-dev.13 and Collaudo 2.28.0-dev.16.
+   Open «Modifica simbolo» / «Edit symbol» on `o_p6_display`. Select the input `running`, then the port `n-left`.
+   Push «Struttura ▸ Ingressi ▸ Aggiungi ▸ Valore» / «Structure ▸ Inputs ▸ Add ▸ Value». In the part `value`, change
+   font, colour, alignment, decimals, unit and «Visibile solo quando…» / «Visible only when…». In «Prova» / «Try»,
+   write a number.
+   Correct if: below the name of the input and of the port, and in the question for the name, there is «Solo lettere
+   minuscole, cifre e «-»» / «Only lowercase letters, digits and «-»». The new value asks for the name and shows
+   «--». Each property changes what you see. In «Prova» / «Try» the number shows.
+4. **web and LVGL, then IDE** (second project) — `o_p6_display`, `o_p6_display_pipe` (`to_port: n-left`)
+   Closes: Editor dei simboli fase 2.
+   Look at the grey pipe on the left of the display, on the web and on the panel. In the IDE, open «Modifica
+   simbolo» / «Edit symbol», move the port `n-left` down and save. Rename the port. Try to delete it and push
+   «Annulla» / «Cancel». Change the width with «scala il disegno» / «scales the drawing» on.
+   Correct if: the pipe ends on the left port, the same on the web and on LVGL. The end of the pipe follows the
+   moved port. The rename asks for a confirmation, and the pipe follows the new name. The delete says that the pipe
+   will end at the centre. The scale moves the port, and the pipe follows it.
+5. **web and LVGL, then IDE** (second project) — `o_p6_pump_move`, `o_p6_pump_pipe`
+   Closes: Il viewer leggero (the pipe that follows the pump) and Editor dei simboli fase 2.
+   Look at the pump of block A for 20 s. In the IDE, open «Modifica simbolo» / «Edit symbol» on the pump. Look at the
+   ports and at «Attacchi dei tubi» / «Pipe ports», then save.
+   Correct if: the pump goes from x 200 to x 380 and back. The end of the metal pipe stays on the left port, on the
+   two engines. The ports have the names they had before (`n-left`…), and «Attacchi dei tubi» / «Pipe ports» says 1
+   pipe. After the save, the pipe stays joined.
+6. **web, LVGL and IDE** («Prova» / «Try») — `o_p6_photo`, `o_p6_screen_cb`, `p6.screen`
+   Closes: Collaudo 2.26.0-rc.23 and Collaudo 2.28.0-dev.21.
+   Tick and untick «Screen on» on the web and on the panel. In the IDE, open «Modifica simbolo» / «Edit symbol» on
+   `o_p6_photo`, then «Prova» / «Try». Select the entry `true` of the signal `screen` and write a value in
+   `reading`.
+   Correct if: on, the photo changes from `p6-off` (dark) to `p6-on` (blue), the yellow pressure is over the photo,
+   and the green LED has the glow. Off: the photo is dark and there is no value. In «Prova» / «Try» the value is over
+   the photo that is on.
+7. **IDE** (symbol editor, second project) — `prj:p6-photo-screen`
+   Closes: Residui rc.30, points A5, A6, A7 and A11.
+   The round photo at the top left is cut to a circle, with the material steel, the orange outline `#f59e0b` and the
+   group `badge`. Select it and push «Togli ritaglio» / «Remove the cut». Cut a photo with the green circle of the
+   group `led`, which has the glow. Turn and mirror the photo with the shapes («Ruota e rifletti» / «Turn and
+   flip»). Make a shape, save, and open again.
+   Correct if: «Togli ritaglio» / «Remove the cut» gives back the circle with the material steel, the orange outline
+   and the group `badge`. The cut with the shape of the glow removes the glow that has no shapes after the cut. Turn
+   and mirror turn the photo with the shapes. After the save, the new shape is not «new» any more.
+8. **IDE** («Prova» / «Try» and canvas), **web and LVGL** — `o_p6_fx`, `p6.fx_fire`, `p6.fx_pump`
+   Closes: Collaudo 2.26.0-rc.23.
+   Look at `o_p6_fx` for 20 s on the web and on the panel. In the IDE, turn on the effects preview («Effetti» /
+   «Effects» in the toolbar). Open «Modifica simbolo» / «Edit symbol», then «Prova» / «Try» with «Anima» /
+   «Animate», and change `fire` and `pump`.
+   Correct if: with `fire` (every 8 s) the flame flickers and there is smoke. With `pump` (every 5 s) there are the
+   light blue glow and the bubbles. When off, the effects go away. The result is the same in «Prova» / «Try», on the
+   canvas with the preview, in the viewer and on the panel.
+9. **LVGL and web, then IDE** (second project) — `o_p6_anim`, `r_p6_step`
+   Closes: Le animazioni dei simboli.
+   Look at `o_p6_anim` and at the text of the step. In the log of the LVGL viewer, find the line «animations: … KB of
+   … KB». In the IDE, open «Modifica simbolo» / «Edit symbol» and rename the piece `fan`.
+   Correct if: with `p6.running` true, the impeller turns and the motor vibrates. Level and gate follow `p6.wave`.
+   The signal is green at 1, red and flashing from 2 to 9, and hidden at 0. Web and LVGL are the same, and the line
+   of the log is there. The rename asks for a confirmation, and the link to `p6.running` follows the new name.
+10. **web and LVGL** — `o_p6_popup_btn`, faceplate `p6_value` on `p6.fast`
+    Closes: Il viewer leggero, the part of the popup.
+    Push «Open the faceplate» and look at the value. Close the popup, go to a different page, come back and open the
+    popup again.
+    Correct if: the popup shows `p6.fast` that goes up and down (from 0 to 50 in 120 s), also after the change of
+    page.
+11. **LVGL (mainly) and web** — `o_p6_bad_btn`, `o_p6_bad_fp`, `o_p6_bad_pump`, `o_p6_bad_led`, `o_p6_bad_kpi`,
+    `o_p6_bad_table`, `r_p6_bad_start`, `r_p6_bad_middle`, `r_p6_bad_end`, `p6.calc`
+    Closes: Collaudo 2.28.0-dev.7, Collaudo 2.26.0-rc.12 and CRA sessione 2.
+    Push «Make Bad / Good» and confirm. Look at block D. Read the log of the runtime. Push again and confirm.
+    Correct if: with Bad, the faceplate, the pump, the LED, the kpi, the three texts and the first row of the table
+    are grey, with «?» and the red dot. The value stays the last good value. The row of `p6.fast` stays Good. The dot
+    of the centred text and of the right-aligned text does not cover the letters. The log says «derived tag eval
+    error» only one time. Good again: all goes back to normal.
+12. **IDE and runtime** (second project) — `p6.calc`
+    Closes: CRA sessione 2, the part of the forbidden expression.
+    This check sends the second project to the panel: at the end, deploy the first project again. In Configurazione ▸
+    Tag / Configuration ▸ Tags, change the expression of `p6.calc` into two lines: `import math` and
+    `math.floor(tags['p6.fast'])`. Save and deploy. Look at block D and at the log.
+    Correct if: `p6.calc` becomes Bad with the last value. The log says it only one time, not at each change of
+    `p6.fast`.
+    The template cannot hold this expression: the test `the_expressions_of_the_templates_still_run` refuses it.
+13. **IDE of the runtime** (port 7444 of the panel, or `start_runtime.sh` on the local computer; not the IDE of the
+    cloud, which does not get the live values) — `o_p6_bad_table`, `o_p6_bad_led`
+    Closes: Collaudo del 29-11-2026 (nit).
+    Make `p6.calc` Bad from the viewer with «Make Bad / Good». Open the page `v_p6` in the editor of that IDE. Turn
+    the effects preview («Effetti» / «Effects» in the toolbar) on and off.
+    Correct if: the table and the LED show the «?» only with the effects preview on.
+14. **LVGL and web** — `r_p6_bad_start`, `r_p6_bad_middle`, `r_p6_bad_end`
+    Closes: Collaudo 2.26.0-rc.15.
+    Compare the three texts without a box on the web and on the panel.
+    Correct if: each text is on its y, at the same place on the two engines. The first text (start) starts at x 30,
+    the second text (middle) is centred on x 115, and the third text (end) ends at x 200.
+15. **web and LVGL** — `o_p6_trend`, `p6.slow`, `p6.fast`
+    Closes: Collaudo del 29-11-2026.
+    Immediately after the deploy, look at the trend of 24 h. After 5 minutes, reload the page and look again.
+    Correct if: the two lines start where the history starts. There is no ramp from 0 from the left edge.
+16. **LVGL, web and IDE of the runtime** (port 7444 or `start_runtime.sh`; the IDE of the cloud has no history) —
+    `o_p6_kpi_mean` (on `p6.slow`), `o_p6_inc_btn`, `o_p6_reset_btn`
+    Closes: Collaudo 2.28.0-dev.9, the part of the time-weighted mean, and Collaudo 2.28.0-dev.10
+   .
+    Do not touch `p6.slow` for a minimum of 1 h after the deploy, or after «Slow to 0». Write down «avg 1 h» of the
+    kpi «Weighted mean». Push «+10 slow» 4 times in 3 s. Look at «avg 1 h» for 1 minute on the panel, in the viewer
+    and in the editor: it updates every 30 s.
+    Correct if: below the value there is «avg 1 h: … l/min», with the change at the top right, the same on the three.
+    After the clicks the value goes up by 40, but «avg 1 h» stays near the value before (less than 1 more). Then it
+    goes up slowly, approximately 0.7 each minute.
+    Wrong if: «avg 1 h» goes up immediately by approximately 10. That is the simple mean of the samples: 6 beats of
+    the history plus the 4 clicks.
+17. **LVGL and web** — `o_p6_kpi_still`, `o_p6_spark_still`, `o_p6_spark_peak`
+    Closes: Collaudo 2.26.0-rc.15 and Il viewer leggero.
+    Look at the mini trends for 2 minutes, on the two engines.
+    Correct if: the kpi that stays still (42.0) and the green sparkline have the line at the middle, and they scroll
+    with a value that does not change. The pink sparkline keeps the peaks of 80 every 30 s. Lines and labels stay in
+    the box.
+18. **LVGL and web** — `o_p6_sp`, `o_p6_sp_never`, `o_p6_sp_crit`
+    Closes: Il setpoint sul pannello LVGL come sul web.
+    Look at the three rows. On the first setpoint, open the keypad, write 2 and push the tick. Write 6, push the tick
+    and confirm. Push each key, also «Cancel». On the third setpoint, write 7 and push the tick.
+    Correct if: each row has the label, «Current: … bar», the field as wide as the space to the buttons, and the grey
+    keyboard. The first setpoint has the green tick (`#16a34a`). The second and the third setpoints have the orange
+    tick, dimmed until the field changes. The rows do not cover each other and do not cover the buttons on the right.
+    With 2, «Below the minimum (3)» shows, and there is no write. With 6, the confirmation shows, then the setpoint
+    writes and closes. The keypad is above the buttons, and all the keys operate. The third setpoint asks for the
+    password. The second setpoint (`p6.sp_never`, never written) shows «—» and the empty field.
+19. **IDE** (second project), **then web and LVGL** — `o_p6_sp`
+    Closes: Il setpoint sul pannello LVGL come sul web (the colour of the tick).
+    This check sends the second project to the panel: at the end, deploy the first project again. Select `o_p6_sp`.
+    In the properties panel, change the colour of the tick (`confirm_fill`), for example to `#7c3aed`. Deploy. Look
+    at the row and open the keypad, on the web and on the panel.
+    Correct if: the tick has the new colour in the row and in the keypad, on the two engines.
+20. **LVGL and web** (with the Admin user of step 3) — `o_p6_crit_btn`, `p6.pulse`
+    Closes: Collaudo 2.26.0-rc.15, L'occhio sulle password and La tastiera a 5 righe (line
+    901, the part of the reason).
+    Push «Critical pulse» and write a wrong password. Try again with the correct password and a reason. On the panel,
+    set the keyboard to 5 rows. On the web, use the eye of the password. Open the command again.
+    Correct if: with the wrong password, «Comando non eseguito: password errata» shows. With the correct password, the
+    command asks for the reason, writes true and then false, and the reason goes into the audit. There is no yes/no
+    question. On the web, the eye shows the password, and the next time the password starts hidden again. On the
+    panel, the keyboard opens again with 5 rows.
+21. **LVGL and web** — `o_p6_stale_pump`, `o_p6_stale_blink`, `o_p6_inc_btn`, `r_p6_live`
+    Closes: Tastiera e grigio sui simboli and Il viewer leggero (the badge of the stale).
+    Do this check after check 16. Look at the two pumps: `p6.slow` does not change. Push «+10 slow». Look at the pumps
+    and at the text «Live» for 15 s.
+    Correct if: when `p6.slow` has not changed for more than 10 s, the pumps are grey, also in the layers, with the
+    hourglass. After the click they go back to normal for 10 s, then they are grey again. The second pump always
+    breathes (soft blink), and when grey it breathes in grey. «Live» (`p6.fast`) never has the hourglass.
+22. **web and LVGL** — `o_p6_bad_btn`, `o_p6_inc_btn`, `o_p6_reset_btn`, `o_p6_screen_cb`
+    Closes: Il viewer leggero (the commands).
+    Do this check last of the checks of block F. Push «Make Bad / Good» two times. Push «+10 slow» until 100, then
+    one more time. Push «Slow to 0». Tick and untick «Screen on».
+    Correct if: the toggle asks for a confirmation, starts from the current value and inverts it. The increment adds
+    10 and stops at 100. «Slow to 0» writes 0: thus the checks of the stale and of the mean start again without a
+    deploy. The checkbox writes true and false.
+23. **IDE** (second project) — `o_p6_image`, `p6-photo.png`, `p6-spare.png`, `prj:p6-photo-screen`
+    Closes: La libreria immagini and Collaudo 2.26.0-rc.23.
+    Open Configurazione ▸ Risorse ▸ «Apri la libreria immagini» / Configuration ▸ Resources ▸ «Open the image
+    library». Look at the uses of `p6-photo.png`. Rename `p6-photo.png`. Replace `p6-spare.png`. Try to delete
+    `p6-photo.png`. Select `o_p6_image`.
+    Correct if: `p6-photo.png` is used «nel simbolo Schermo con foto (p6)» / «in the symbol Screen with photos (p6)»
+    and in the page. `p6-spare.png` is «non usata» / «unused». There is the total against the 8 MB. After the rename,
+    the page and the symbol still show the photo. The delete gives a warning with the count of the uses.
+    `o_p6_image` shows the thumbnail, the name and «Cambia…» / «Change…».
+24. **IDE** (symbol editor, second project) — `o_p6_display` or `o_p6_fx`
+    Closes: Collaudo 2.26.0-rc.23.
+    Open «Modifica simbolo» / «Edit symbol», change a shape and push «Chiudi» / «Close». Select, one time each,
+    «Annulla» / «Cancel», «Esci senza salvare» / «Leave without saving» and «Salva e chiudi» / «Save and close».
+    Open again, change a shape and push Esc. Put an error (an empty name of an input) and push «Chiudi» / «Close».
+    Correct if: «Annulla» / «Cancel» stays in the editor. «Esci senza salvare» / «Leave without saving» discards the
+    change. «Salva e chiudi» / «Save and close» keeps it. Esc is the same as «Esci senza salvare» / «Leave without
+    saving». With an error, there is no «Salva» / «Save».
+25. **IDE** (second project) — `o_p6_pump_move`, `o_p6_anim`; `o_tank` and `o_valve` of `v_p2`
+    Closes: Editor dei simboli fase 2 and, in part, La galleria dei simboli.
+    Open «Modifica simbolo» / «Edit symbol» on the pump. Use zoom, box, Ctrl+A, copy and paste, grid, magnet, turn
+    and mirror, align, circle, polyline, outline, opacity, dashes and «vista esplosa» / «Exploded view». Open «Prova» /
+    «Try» on `o_p6_anim`. Select the pump and open Parametri ▸ Simbolo / Parameters ▸ Symbol.
+    Correct if: each tool does what it says. «Prova» / «Try» moves the level, the impeller and the signal. The gallery
+    shows only the pumps, the changed tile with the ✎, and «Salva come…» / «Save as…» at the top. You check the tank
+    and the valves of the gallery on `o_tank` and `o_valve` of `v_p2`.
+26. **IDE** (second project) — the navigator `navigatore` of the frame
+    Closes: Il navigatore di pagine.
+    Open the frame and select the navigator `navigatore` (the footer). Push «+ Pulsante» / «+ Button», select the
+    page `v_p6` and write the label `{{t0006}}`. Move the button, then push «×».
+    Correct if: the button shows and opens `v_p6`. The label is translated in the two languages (en ↔ it). The
+    position changes. «×» removes the button.
+27. **web and LVGL** — `v_p5`: `p5_fp_pump2/cmd`, `p5_fp_pump3/cmd`
+    Closes: La 2.25.1, the lock «🔒 Operator» / «🔒 Supervisor».
+    Do checks 5 and 6 of `v_p5` without a login. Add an Operator user, as in step 3 of «Before you start». Log in with
+    that user and look at the two pumps again.
+    Correct if: without a login, there is «🔒 Operator» on `p5_fp_pump2/cmd` and «🔒 Supervisor» on
+    `p5_fp_pump3/cmd`, on the web and on the panel. As Operator, the first lock goes away, and the second lock stays.
+28. **IDE** (second project) — `p3_meter1`, the objects of `v_p3` linked to `p3_meter1.power` (`o_p3_leaf`,
+    `o_p3_slider`)
+    Closes: G-ter, i tag compositi nell'editor.
+    In Configurazione ▸ Tag / Configuration ▸ Tags, use ✎ «Rinomina ovunque» / «Rename everywhere» on `p3_meter1`,
+    for example to `p3_meter9`. Open `v_p3`. Try to write in the id field of a saved tag. Then push «+ Aggiungi
+    variabile» / «+ Add variable» and write an id in the new row.
+    Correct if: the references to the leaves in the synoptics follow the new name. The id field of a saved tag does
+    not change, and its tooltip tells you to use ✎. The id field of the new row is writable.
+
+**Not covered here.** These open items stay out of `v_p6`:
+
+- Collaudo 2.28.0-dev.9, the part of the trend and of the report. In a trend of 24 h, a bucket is
+  approximately 254 s, that is approximately 1 px: you cannot see a difference between the weighted mean and the
+  simple mean. The page has no report.
+- Collaudo 2.26.0-rc.15, the button with `on_press_fn`. Rule R7 of `check_templates.sh` forbids each
+  button that calls a function.
+- Collaudo 2.27.0-dev.3, the socket that refuses the writes to calculated tags. The check is a manual write
+  on the socket, not an object.
+- Collaudo 2.26.0-rc.15 and Il viewer leggero (the part of the window page). It needs one more
+  file in `synoptics/`.
+- Collaudo 2.26.0-rc.15: grid, radio, dark language selector, SVG logo, `faceplate_scale` and the veil in
+  a window. The page has no space, and it needs a window page.
+- Collaudo 2.26.0-rc.15: the LVGL drawing of grid, gauge, bell, language selector and recipes. These
+  objects do not fit in the page.
+- Collaudo 2.26.0-rc.15, the alarms in the language of the contents. The template has no alarms: the tool
+  that assembled `project.yaml` from the pages does not merge the key `alarms`.
+- Il navigatore di pagine, the groups of pages with `nav_links`. The groups of the validator use
+  `page_tree` (see «Groups and navigators»), not `nav_links`.
+- Importa SVG. It needs a symbol made from an SVG imported in the IDE.
+- Il viewer leggero, the drag of grids and faceplates. The template has no `grid`.
+- The Uncertain quality (the yellow dot). Scripts and calculated tags do not write that quality: without a device
+  you cannot get it.
+- The items of other subjects: AI assistant, updates and certificates, git and cloud, protocol sources, hardware and
+  measurements through SSH, CasaDomotica. They are not checks to do on a page.
+
+## Known defects found while preparing the template
+
+These are defects of the product, not of the template. The pages show them, and the checks above tell what you see
+today.
+
+**Pipes ▸ Stroke width (v_p1, B1, scaled faceplates)**
+
+1. **web** — The ends of the flat pipe (arrow, dot, flange) increase with the fit and with the zoom.
+   `SvgCanvas.tsx:4801-4830` uses a `<marker>` with `markerUnits=strokeWidth` (the default) and `mSz = max(4, sw)`,
+   with `sw` already divided by the factor. With `sw` 5: 41.7 px in the fit 0.6, 20 px in the fit 1.5 and in the zoom
+   2, against 25 px on LVGL.
+   **Fixed** on 02-12-2026 (branch `fix/pipes-collaudo-defects`): the marker is in user space, 25 px in each box.
+2. **web** — The outline of the 2.5D pipe increases with the fit and with the zoom. `SvgCanvas.tsx:4747` passes
+   `outline_width ?? 1` without the factor; `stiliTubo.ts:173` draws the outline as `w + 2*contorno`. In `fp_zoom`:
+   16 px, against 14 px on LVGL.
+   **Fixed** on 02-12-2026 (branch `fix/pipes-collaudo-defects`): `svgTubo` multiplies the outline by `px`.
+3. **web** — The flow in the fit and in the zoom: the dashes `"6 14"`, the shift of 20 of the animation and the
+   minimum of 2 of the stripe are in user units (`SvgCanvas.tsx:4885-4890`). In `fp_zoom`: 12/28 px, two times the
+   speed, stripe of 4 px; LVGL keeps 6/14 px (`tubo.rs:124-127`). The same applies to `stroke_dasharray` of a pipe or
+   of a polyline in a scaled faceplate. LVGL `render_line` does not read `stroke_dasharray`.
+   **Fixed on the web** on 02-12-2026 (branch `fix/pipes-collaudo-defects`): dashes, shift and stripe are in pixels
+   (`--flow-px` in the keyframes, `scaledDash`). Still open: LVGL `render_line` does not read `stroke_dasharray`.
+4. **web and LVGL (parity)** — A pipe without `stroke_width` in a scaled faceplate: the web draws it at 8 × factor px
+   (`trueStrokeChild` skips it), LVGL `render_pipe` at 8 px without scale. The page does not show it.
+   **Fixed** on 02-12-2026 (branch `fix/pipes-collaudo-defects`): the web draws 8 px too. A line or a polyline
+   without `stroke_width` is 2 px on both engines.
+5. **web** — The outline of the older style `tube` (`outerSw = sw + 2`) and the minimum of the 2.5D arrow
+   (`max(w, 6)`) increase with the factor. Out of the scope of the page.
+   **Fixed** on 02-12-2026 (branch `fix/pipes-collaudo-defects`): the two measures are in pixels.
+
+**Pipes ▸ Points and segments (v_p2, B2)**
+
+6. **IDE** — The «+» on an orthogonal or diagonal pipe changes nothing that you can see. `insertMidpoint` writes an
+   aligned point; `editablePipePoints` makes the handles again from the path, and the path removes that point. At the
+   next touch of a yellow handle (`SvgCanvas.tsx` ~2834, `if (!samePoints(scritti, pts)) onMove(...)`), the visible
+   points overwrite the written points. The «+» also adds an Undo step that changes nothing.
+   **Fixed** on 02-12-2026 (branch `fix/pipes-collaudo-defects`): the handles also show the written points on a
+   straight run of the route (`editablePipePath`).
+7. **IDE** — `visiblePoints` (`pathEditing.ts`) removes the corner of the exit segment and marks as `dritto` the
+   segment that stays. On `o_valve_pump` the grab line is oblique, the drag makes an oblique pipe, and the first touch
+   writes `dritto: true` in the file.
+   **Fixed** on 02-12-2026 (branch `fix/pipes-collaudo-defects`): next to a left-out exit corner the segment starts
+   at the corner. It is not `dritto`, and its grab line is that segment (`segmentGuide`). The drag moves the corner
+   too.
+8. **IDE** — `insertMidpoint` (`pathEditing.ts`) does not copy `dritto` to the new point. The «+» on a `dritto`
+   oblique segment makes an L elbow in the first half.
+   **Fixed** on 02-12-2026 (branch `fix/pipes-collaudo-defects`): the new point takes `dritto` from the end of its
+   segment.
+9. **IDE (probable)** — On `o_ortho`, «Togli il punto» / «Remove the point» on the written point (480,290) gives a
+   path that goes back on itself: (610,175) → (610,290) → (610,175).
+   **Fixed** on 02-12-2026 (branch `fix/pipes-collaudo-defects`): `removeRoutedPoint` also removes the inner point
+   where the new route goes back on itself.
+10. **IDE** (not in the checklist) — On `o_pump_out`, a drag of the horizontal segment below the end of the exit
+    segment (y 634) makes a U turn on the port. A drag to the left of the vertical segment near the pump makes a
+    tooth.
+    **Fixed** on 02-12-2026 (branch `fix/pipes-collaudo-defects`): a point next to a joined end stays at the end of the
+    exit segment or farther, and a segment on a joined port does not move.
+11. **LVGL** — `render_pipe` refuses `routing: bezier` («routing 'bezier' non supportato da LVGL»). The validator
+    gives no warning for an LVGL target.
+    **Fixed** on 03-12-2026 (branch `fix/pipes-collaudo-defects`): with an LVGL target, the validator gives a warning
+    for each `bezier` pipe, on a page and in a faceplate. The panel still does not draw it. Test
+    `a_bezier_pipe_gets_a_warning_on_lvgl`.
+12. **LVGL (to compare with the web)** — In the snapshot, the segment of `o_side` that goes down (metal, straight) has
+    a darker body, with only one light band, different from the segment that goes up. Before you call it a defect,
+    compare it with the web.
+
+**Pipes ▸ Values on the pipe (v_p3, B3)**
+
+13. **LVGL** — `scala_figlio` (`lvgl_render.rs` ~17965) does not scale `pipe_labels[].font_size` or `.offset`. The
+    web scales all the faceplate. `o_p3_fp_fit` and `o_p3_fp_zoom` show it.
+    **Fixed** on 02-12-2026 (branch `fix/pipes-collaudo-defects`): `scala_figlio` (LVGL) and `stretchChild` (web)
+    multiply size and offset of each label by the smaller factor, with the defaults 12 px and 10 px. The web stretch
+    changes too: before, only the size taken from the pipe followed the factor.
+14. **LVGL** — A label of a child of a faceplate, with a tag and without a format, has no unit and no decimals on the
+    panel. `applica_predefiniti_tag` runs only on the objects of the page (`synoptic.rs:925`, `router.rs:9160`), and
+    at that time the tag is still `{flow}`; then `testo_etichetta_tubo` calls `testo_dal_tag(v, None, None)`.
+    **Fixed** on 02-12-2026 (branch `fix/pipes-collaudo-defects`): the server writes `child_tag_defaults` on each
+    instance (`predefiniti_dei_figli`, after the substitution of the parameters). LVGL completes the labels of a pipe
+    child with them. A written format, unit or decimals wins.
+
+**Pipes ▸ Branches (v_p4, B4)**
+
+15. **web** — A branch on a pipe whose anchor moves with `motion_tag` does not follow the pipe. `ancoreInMoto`
+    (`sws-editor/src/canvas/motoVivo.ts:50`) examines only the direct `from_obj_id`/`to_obj_id`; `useSegueIlMoto`
+    (`SvgCanvas.tsx:4013`) draws again only `p4_main_m`, not `p4_br_m1`. The defect is there also with the tag
+    already at 100 when the page opens. LVGL is correct (it follows the chain with `ANCORE_TUBO`). The images are in
+    `tmp/pl-p4/` (`bottom-web.png`, `v1-web.png`, `bottom-lvgl.png`).
+    **Fixed** on 02-12-2026 (branch `fix/pipes-collaudo-defects`): `ancoreInMoto` follows the chain of the pipes, each
+    object once, as LVGL does. The branch draws again at each frame while the ball moves.
+
+**Structured tags ▸ Leaves of an instance (v_p5, C1-C3)**
+
+16. **IDE** — The badge △ of the warnings does not update after an import of the CSV. `RilieviProgetto` updates only
+    when `nomeProgetto` changes or after `saveAll`.
+    **Fixed** on 03-12-2026 (branch `fix/pipes-collaudo-defects`): after an import, the Tags tab asks for the warnings
+    again (`aggiornaRilievi`). Test `importCsvRilievi.test.tsx`.
+
+**Pending checks ▸ Symbols and quality (v_p6)**
+
+17. **web and LVGL** — A setpoint on a tag that is declared and never written shows «Current: 0.0» and 0 in the
+    field, not «—» and the empty field. The runtime seeds the tag with 0.0, quality Uncertain and ts 0
+    (`tag.rs:499`). The setpoint does not treat it as a missing value: `SvgCanvas.tsx` ~5618
+    (`tv ? Number(tv.value)`) and `lvgl_render.rs` ~12059 (`lookup(tags, &obj.tag)`). The other objects filter it
+    (`SvgCanvas.tsx` 5218, 5559, 6132; `lvgl_render.rs` 5935, 8595). It is a value never received, shown as good.
+    `o_p6_sp_never` shows it (`v_p6`, check 18).
+    **Fixed** on 02-12-2026 (branch `fix/pipes-collaudo-defects`): the two engines treat «never received» as no value.
+18. **IDE** — The id field of a saved tag stays writable and does not change the references (`TagsTab.tsx:604`). The
+    procedure that operates is ✎ «Rinomina ovunque» / «Rename everywhere» (`v_p6`, check 28).
+    **Fixed** on 03-12-2026 (branch `fix/pipes-collaudo-defects`): on a row that comes from the disk, the id field is
+    read-only, and its tooltip tells you to use ✎. A new row stays writable, also when it gets the id of a saved tag.
+    Test `idTagSalvato.test.tsx`.
+
+## Questions for the maintainer
+
+1. **Side «right» on an oblique «/» segment.** On a steep segment that goes up to the right, the normal points up and
+   to the left. With the side `right`, the text starts at that point and goes to the right, thus it goes across the
+   pipe (`o_p3_steep_up`). On «\» the text starts on the right of the pipe. The two engines are twins
+   (`pipeLabels.ts:58`, `tubazioni.rs:325`). Is this the intended behaviour?
+2. **The older field `label` of the pipe.** A pipe that has only `label` has no field in the IDE to change it. The
+   «+» hides it, and the text stays in the YAML. Is this correct, or does `label` become the first entry of
+   `pipe_labels`?
+3. **`decimals` and `unit` written in a label.** These are keys that the server fills, and the two engines use them.
+   The schema (`synoptic_schema.rs`) does not list them, and the editor has no field. `v_p3` does not use them any
+   more. Are they a supported field?
+4. **A binding that moves an instance of a faceplate.** Today the instance moves, but the branch joined to its pipe
+   stays where the instance is written (`v_p4`, check 19). Is this correct?
+5. **Bezier on LVGL.** The panel does not draw `routing: bezier`, and the validator gives no warning for an LVGL
+   target. Does a warning of the validator become a seed?
+   **Answered** on 03-12-2026: the warning is done (defect 11). To draw the bezier on the panel is a different work.
+6. **A child pipe joined to a sibling in the faceplate.** In a faceplate, no engine joins a child to a different
+   child: the web passes the objects of the page as anchors (`SvgCanvas.tsx:7380-7400`, `faceplateChildren.ts`), and
+   LVGL `render_faceplate` skips the loop of the anchors (`lvgl_render.rs:18090-18120` and `18580-18640`). Thus
+   today the rule «the diameter of the port follows the scale» does not apply in a faceplate. Is it necessary?
+7. **A text without a format on a leaf.** A text widget without a format shows the raw value
+   (`formatValue(value, "{value}")`, `SvgCanvas.tsx:521`), not the decimals and the unit of the member. Only the pipe
+   labels without a format use `formatFromTag` (phase B3). Thus you cannot check on the panel the common format
+   function of C1 (point 3). Must the text use the decimals and the unit of the tag?
+8. **A fourth case for the history.** The case «root off, map with only `false` entries» is missing. It needs a fourth
+   pump (a fourth faceplate, 300 px high), and `v_p5` has no space. Pumps `p5_pump1` and `p5_pump2` already check the
+   rule of C2 (the choice of the instance wins in the two directions). Do we add it?
+9. **The setpoint never written.** Defect 17 shows a value never received as good. Does the rule «an anomaly that
+   spoils the use goes first» apply? **Answered** on 02-12-2026: yes, it was the first defect fixed.

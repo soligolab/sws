@@ -125,10 +125,10 @@ export function resolveMsg(str: string, lang: string, table?: LanguageTable | nu
  *  risolve disegnando, o viceversa. `scripts/check_i18n_parita.sh` lo confronta
  *  con quello del viewer LVGL. */
 export const TEXT_FIELDS: (keyof SynopticObject)[] = [
-  "label", "text", "unit", "pipe_label", "bar_y_label", "pie_center_text", "text_list_default",
+  "label", "text", "unit", "bar_y_label", "pie_center_text", "text_list_default",
   // F1.3: anche i formati possono portare testo attorno al segnaposto
   // (es. "{value:.1f} {{gradi}}") e vanno risolti come ogni altro testo.
-  "format", "pipe_label_format", "pie_center_format",
+  "format", "pie_center_format",
   // F3.2: il messaggio di conferma comando è testo che l'operatore legge.
   "confirm_message",
   // 15-09-2026: testo visibile che non traduceva NESSUNO dei due motori — non
@@ -193,6 +193,14 @@ export function localizeObject(obj: SynopticObject, lang: string, table?: Langua
   }
   if (obj.trend_tags?.some((s) => hasToken(s.label))) {
     ensure().trend_tags = obj.trend_tags.map((s) => (hasToken(s.label) ? { ...s, label: resolveMsg(s.label, lang, table) } : s));
+  }
+  // Phase B3 (02-12-2026): the text and the format of each pipe label.
+  if (obj.pipe_labels?.some((l) => hasToken(l.text) || hasToken(l.format))) {
+    ensure().pipe_labels = obj.pipe_labels.map((l) => ({
+      ...l,
+      ...(hasToken(l.text) ? { text: resolveMsg(l.text, lang, table) } : {}),
+      ...(hasToken(l.format) ? { format: resolveMsg(l.format, lang, table) } : {}),
+    }));
   }
   if (obj.symbol_states?.some((e) => hasToken(e.label))) {
     ensure().symbol_states = obj.symbol_states.map((e) => (hasToken(e.label) ? { ...e, label: resolveMsg(e.label, lang, table) } : e));

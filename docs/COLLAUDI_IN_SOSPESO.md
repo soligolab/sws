@@ -24,28 +24,60 @@
 | un server OPC-UA di prova | il PC, `npx node-opcua-server-example` o Prosys | niente hardware |
 | un simulatore Modbus | il PC, `pymodbus` | solo se si vuole ricontrollare la Fase 3 |
 | nient'altro che l'IDE | il PC | la maggior parte delle voci «IDE» |
+| un oggetto in pagina, da provare sul web e sul pannello | un progetto generato dal template `sws-validator` | il README del template dà le voci una per una, con il rimando alle righe di questo file |
 
 ---
 
+Le sezioni chiuse e le voci superate, non riproducibili o doppie stanno in
+[`history/COLLAUDI-chiusi-2026-12.md`](history/COLLAUDI-chiusi-2026-12.md) (02-12-2026), parola per parola e con il motivo.
+
+## Collaudo rami B1-C3 (da fare, IDE locale e TC620) — tubi e foglie delle variabili strutturate
+
+Rami annidati, non ancora in `main` (vedi `STATUS.md`). Si provano dall'ultimo, `feat/pipe-branch-faceplate`, che li contiene
+tutti. Il template di prova è `demo-items-web` (o `-lvgl`), il tubo `o_pipe` e la diramazione `o_pipe_branch`.
+Dal 02-12-2026 tutte le voci, una per una, sono anche nel template `sws-validator`: gruppi «Pipes» e «Structured tags».
+
+- [ ] **B1** — un faceplate `fit` più grande dell'originale: tubi e linee hanno lo spessore scritto, web e LVGL. → `sws-validator`, v_p1
+- [ ] **B1** — «Spessore px» sta sotto «Stile», accanto al tratteggio, e non più sotto «Colori». → `sws-validator`, v_p1
+- [ ] **B2** — un tubo `orthogonal`: le maniglie stanno sugli angoli visibili; un «+» al centro di un tratto aggiunge
+  un punto; un tratto trascinato resta orizzontale o verticale; clic destro su un punto → «Togli il punto». → `sws-validator`, v_p2
+- [ ] **B2** — un Annulla dopo ognuna delle tre operazioni torna indietro di un passo solo. → `sws-validator`, v_p2
+- [ ] **B3** — `o_pipe` ha due etichette; la maniglia azzurra sposta un'etichetta lungo il tubo; colore e dimensione
+  per etichetta; il valore del tag con unità e decimali; uguale su web e LVGL. → `sws-validator`, v_p3
+- [ ] **B4** — `o_pipe_branch` parte da `o_pipe` e lo segue quando `o_pipe` si sposta; il pezzo di innesto è quello
+  dello stile; il magnete aggancia un capo trascinato su un altro tubo; due tubi che si agganciano in cerchio danno
+  l'errore `tubo_in_ciclo`. → `sws-validator`, v_p4
+- [ ] **B4 punto 4** — pagina «Allarmi e composizione» dei `demo-items`: `o_fp_ramo` parte dal tubo dentro
+  `o_fp_linea` (`fit` a 0,75), su web e LVGL. Spostato o ridimensionato `o_fp_linea`, il ramo resta attaccato. La
+  calamita aggancia un capo al tubo del faceplate; il pannello proprietà mostra `o_fp_linea/tubo` e «lungo il tubo». → `sws-validator`, v_p4
+- [ ] **C1** — Variabili: l'interruttore nell'intestazione di «Valore live» passa da grezzo a formattato, anche per
+  le foglie, e dopo un ricaricamento della pagina resta come era. → `sws-validator`, v_p5
+- [ ] **C2** — `Slider_WP630` (copia): storico solo su `mcm280x_1.ingressi.ai1`, non su `mcm280x_1_2`; il trend la
+  mostra. Una casella rimessa al valore del tipo perde il bordo blu. Il CSV esporta e reimporta la colonna. → `sws-validator`, v_p5
+- [ ] **C3** — `pompa1.comando` aperto a Viewer, `pompa2.comando` no: lucchetto giusto su web e LVGL, e il server
+  rifiuta la scrittura anonima di `pompa2.comando`. → `sws-validator`, v_p5
+- [ ] **Compatibilità** — CasaDomotica nel cloud: il validatore non dà errori nuovi; i faceplate scalati («Energy»)
+  e i tubi con `pipe_label` (se ce ne sono) — elenco in `STATUS.md`.
+
 ## Collaudo 2.28.0-dev.21 (da fare, IDE nel cloud) — l'assistente dei simboli: chiusura, «Prova», stati, ingressi delle parti
 
-Fasi A2, A3 e A2b del piano `docs/plans/2026-12-01-assistente-pipe-e-foglie.md`: `75efbaac` e `4f25f058`, versione
+Fasi A2, A3 e A2b del piano `docs/archive/2026-12-01-assistente-pipe-e-foglie.md`: `75efbaac` e `4f25f058`, versione
 `d49b39b8`. Gateway del cloud sulla dev.21. Si prova su una **copia** della «Televisore» o su un template, mai in
 CasaDomotica.
 
-- [ ] Nella scheda «Prova» della «Televisore», con la foto «acceso» scelta su `accesa`, il valore `potenza` si vede.
+- [ ] Nella scheda «Prova» della «Televisore», con la foto «acceso» scelta su `accesa`, il valore `potenza` si vede. → `sws-validator`, v_p6
 - [ ] Dopo un disegno l'assistente chiude con una domanda e i suoi pulsanti, non con «Done: your turn.».
 - [ ] La scheda della proposta mostra il simbolo spento e acceso (e a metà con una lancetta) prima di «Applica».
 - [ ] Il manuale, capitolo 05, «Assistente IA» dell'editor dei simboli: corrisponde a quello che si vede.
 - [ ] Editor dei simboli, un pezzo «spia»: «Segue l'ingresso» → `accesa`. Nella scheda «Prova» la spia si accende con
-      la foto «acceso»; in pagina «Collegamenti ▸ Parti» non ha riga, e la riga di `accesa` dice «Muove anche: …».
+      la foto «acceso»; in pagina «Collegamenti ▸ Parti» non ha riga, e la riga di `accesa` dice «Muove anche: …». → `sws-validator`, v_p6
 - [ ] La «Televisore» rifatta con l'assistente su una copia: le due spie seguono `accesa`, senza ingressi propri.
 - [ ] Template `demo-items-web`, pagina «Base e comandi»: la spia verde del «Display del valore» si accende con la
-      simulazione (`demo.sim.running`).
+      simulazione (`demo.sim.running`). → `sws-validator`, v_p6
 
 ## Collaudo 2.28.0-dev.20 (da fare, IDE nel cloud) — la chat in JSON e «chi risponde»
 
-Fase A1 del piano `docs/plans/2026-12-01-assistente-pipe-e-foglie.md`. Non serve un pannello: basta l'IDE del cloud.
+Fase A1 del piano `docs/archive/2026-12-01-assistente-pipe-e-foglie.md`. Non serve un pannello: basta l'IDE del cloud.
 
 1. [ ] Apri la chat dell'assistente in un progetto. In testata, accanto al modello, c'è chi lo ha scelto (per
    CasaDomotica: «· dal progetto»). Il suggerimento al passaggio del mouse dice fornitore, chi sceglie e di chi è la
@@ -82,28 +114,6 @@ Gateway di sws.soligo.net sulla dev.17 (`4dc7e2c8`). Sul TC620: «Fix a version�
    Zigbee. — deploy fatto, 207 tag e 13 allarmi, `zigbee_plugs` gira senza errori; da guardare dal maintainer: la
    pagina Energy (gauge della TV su `tv.effective_power`, simbolo acceso con `tv.on`) e domani i kWh di oggi.
 
-## Collaudo 2.28.0-dev.13 sul WP630 (30-11-2026)
-
-Pannello `user@wp630-a-p3-07a077.local`, aggiornato da `2.28.0-dev.4` a `2.28.0-dev.13` dopo aver tolto il blocco
-dalla console; gateway sulla `2.28.0-dev.15`. Progetto `Slider_WP630`. Letture via ssh, azioni dall'IDE del cloud.
-
-1. [x] Il blocco tolto (`update.cap` con `max: null`) e l'aggiornamento: i due strati di `sws-base` già sul pannello,
-       pull di 13 s — confermato dal maintainer il 30-11-2026.
-2. [x] A1, A8 (con la parte B della rc.30: «(Dato non valido)» nella legenda, web e LVGL), B2, rc.30 C e D: vedi la
-       sezione qui sotto — confermati dal maintainer il 30-11-2026.
-
-Anomalie, per il ramo `fix/collaudo-dev13`:
-- [ ] il riquadro delle Novità (`boot/AggiornamentoRuntime.tsx`, `maxHeight: 180`) scorre ma non lo fa vedere: il
-      maintainer ha creduto che le voci finissero alla decima;
-- [ ] con PixsysOS 2.2.0 `SetRotation` non riavvia più il pannello (il maintainer: «ora la rotazione non forza il
-      riavvio e deve essere chiesto specificatamente»): dopo la rotazione SWS deve chiedere il riavvio (`dbus::reboot`);
-- [ ] il filtro della scheda Tags non trova il percorso di una foglia (`mcm280x_1.ingressi.ai1`);
-- [ ] il nome di un ingresso, di una parte o di una bocca del simbolo cambia «_» in «-» senza dirlo: una riga sotto il
-      campo dice la regola. Accettare «_» è il seme
-      [«_» nei nomi dei simboli](archive/2026-11-30-trattino-basso-nei-nomi-dei-simboli.md).
-
-Seme nato dal collaudo: [lo storico di una sola foglia](archive/2026-11-30-storico-per-foglia-di-una-variabile-strutturata.md).
-
 ## Al prossimo pannello nuovo o sul WP630 — i residui della rc.30 non provabili sul TC620 (dal 29-11-2026)
 
 Piano archiviato [`2026-11-24-residui-rc30-e-bad-di-default.md`](archive/2026-11-24-residui-rc30-e-bad-di-default.md)
@@ -114,7 +124,7 @@ A9, A10, A11 (riga dell'archivio). Restano queste, ognuna con la situazione che 
        alla rotazione, poi un secondo deploy entro 10 minuti: non deve chiedere di nuovo la rotazione. Serve un pannello
        che si può riempire con un progetto di prova (WP630), non il TC620 di CasaDomotica. — confermato dal maintainer il
        30-11-2026 sul WP630 (`Slider_WP630`): il secondo deploy non chiede. Il pannello però non si è riavviato: anomalia 2
-       della sezione dev.13.
+       della sezione dev.13 (dal 02-12-2026 in `docs/history/COLLAUDI-chiusi-2026-12.md`; la riprova è la voce 4 della dev.16).
 2. [ ] **A2 — la pagina Utenti** (dal maintainer: serve una password): in un progetto di prova del cloud
        (`collaudo-2911-opcua3`), un utente nuovo, la Zone scritta un carattere alla volta con la virgola, e il Tab dopo
        il nome: la tabella non si spegne e il fuoco va al campo dopo.
@@ -129,7 +139,7 @@ A9, A10, A11 (riga dell'archivio). Restano queste, ognuna con la situazione che 
 6. [ ] (facoltativa) **A5-A7 e A11 nell'interfaccia dell'editor dei simboli**: «Togli ritaglio» ridà colore,
        materiale e gruppo; un ritaglio di una forma con un effetto toglie l'effetto rimasto senza forme; Ruota e
        Specchia girano la foto con le forme; ciò che si crea non resta «nuovo» dopo un salvataggio. I test del modello
-       sono verdi; il 29-11 la sessione non è riuscita a disegnare nell'editor dal browser.
+       sono verdi; il 29-11 la sessione non è riuscita a disegnare nell'editor dal browser. → `sws-validator`, v_p6
 7. [x] **Il ricollaudo della rc.30, parte WP630** (B, C, D ed E confermate dal maintainer sul WP630 il 30-11-2026; nella E i pulsanti di rotazione restano spenti su una foto sola, con il testo d'aiuto, come voluto) (piano archiviato
        [`2026-11-23-correzioni-collaudo-rc30.md`](archive/2026-11-23-correzioni-collaudo-rc30.md)): B (un trend con un
        tag Bad: «Dato non valido» e linea interrotta, web e LVGL), C (niente barra «progetto cambiato» salvando dalla
@@ -152,7 +162,7 @@ Dalla `2.28.0-dev.16` (`20adb5f9`, arm64 e amd64; gateway sulla dev.16). Sul WP6
 4. [ ] **Il riavvio dopo la rotazione** (PixsysOS 2.2.0): un deploy di un progetto con l'altro orientamento, «Conferma»;
    il pannello si riavvia da solo entro pochi secondi e lo schermo esce girato.
 5. [ ] **La regola dei nomi nei simboli**: sotto il nome di un ingresso e di una bocca, e nella domanda «Nome del nuovo
-   ingresso», la frase «Solo lettere minuscole, cifre e «-»».
+   ingresso», la frase «Solo lettere minuscole, cifre e «-»». → `sws-validator`, v_p6
 
 ## Collaudo 2.28.0-dev.15 (da fare, IDE nel cloud) — la scheda Git per flusso di lavoro
 
@@ -190,8 +200,6 @@ La chat è nelle schermate del maintainer; il simbolo è `prj:televisore` nel pr
 1. [ ] Con **un modello solo** per la chat e i simboli, l'editor dei simboli disegna la bozza con `disegna_simbolo`
        (la riga dello strumento lo dice), senza errori «operazione che questa versione non conosce».
 2. [ ] Stile misto: lo schermo e la spia della bozza cadono sopra lo schermo e la spia della foto base.
-3. [ ] Dopo la variante «accesa» la chat chiude il turno con una domanda e i pulsanti per andare avanti, non solo con
-       «Done: your turn.». 30-11-2026: non passa — alla fine della bozza la chat chiude ancora con «Done: your turn.».
 4. [ ] Con due modelli diversi (la configurazione di CasaDomotica del 30-11) tutto come prima.
 
 ## Collaudo 2.28.0-dev.13 (in corso, IDE nel cloud) — il valore nei simboli e le anomalie della dev.12
@@ -212,9 +220,9 @@ Esito parziale del 30-11-2026, su CasaDomotica, simbolo nuovo «Televisore» in 
        illeggibili: il modello riprova» e il modello riprova.
 3. [ ] Editor dei simboli: «Struttura ▸ Ingressi ▸ Aggiungi ▸ Valore» chiede il nome; nel riquadro si legge «--»;
        font, colore, allineamento, decimali, unità e «Visibile solo quando…» cambiano quello che si vede; nella scheda
-       «Prova» il numero scritto compare.
+       «Prova» il numero scritto compare. → `sws-validator`, v_p6
 4. [ ] Template `demo-items-web` e `demo-items-lvgl`, pagina «Base e comandi»: il display scrive la pressione in rosso
-       a sette segmenti, con un decimale, solo mentre `demo.sim.running` è vero; uguale sul web e su LVGL.
+       a sette segmenti, con un decimale, solo mentre `demo.sim.running` è vero; uguale sul web e su LVGL. → `sws-validator`, v_p6
 5. [ ] Assistente dei simboli, col prompt della TV e la riga dei W: la scheda ha un valore sull'ingresso del consumo
        (con `show_when` sull'acceso), l'assistente non disegna cifre, e dopo «Applica» il valore sta sopra le foto.
 6. [ ] CasaDomotica, solo col sì del maintainer e con la copia: la parte `value` nel simbolo «Televisione», legata a
@@ -253,47 +261,6 @@ Esito parziale del 29-11-2026 sera, su CasaDomotica (TC620_Verticale), simbolo �
 - La richiesta che ne è nata: il valore di un tag scritto dentro il simbolo →
   [il piano del valore nei simboli](archive/2026-11-29-valore-nei-simboli.md).
 
-## Collaudo 2.28.0-dev.11 (TC620 di casa, 29-11-2026) — le correzioni del collaudo della dev.10
-
-Gateway di sws.soligo.net sulla dev.11 (`0a382540`). Sul TC620: «Fissa una versione…» → 2.28.0-dev.11 dall'IDE del cloud (la sessione, il 29-11 alle
-14:13): esito «riuscito», stop della dev.10 in 45 ms senza SIGKILL. Dentro `9b2f47db`.
-
-1. [x] Dopo l'aggiornamento lo schermo torna **web**, non LVGL: nel log «display: commutazione — voluto web, esito web». — confermato dal maintainer il 29-11-2026: «display: commutazione — voluto web, esito web» alle 14:13:55, viewer LVGL spento.
-2. [x] La domanda «Confermare l'aggiornamento?»: «Più tardi» chiude la finestra **senza** chiedere l'accesso (dalla
-       dev.10, rimandata). — confermato dal maintainer il 29-11-2026: «si chiude senza chiedere l'accesso».
-3. [x] Sul trend del web col dito (Energy): **trascinare legge i valori** (la riga segue il dito, la pagina non cambia);
-       **mezzo secondo fermo e poi trascinare** seleziona lo zoom; un tocco breve sulla legenda nasconde la traccia. — confermato dal maintainer il 29-11-2026: «legge i valori e lo zoom funziona».
-4. [x] Nell'IDE del cloud, un progetto aperto direttamente sulla scheda Comunicazione (per esempio
-       `collaudo-2911-rinominato/#config/protocols/sim-opcua`): nessun «unsaved», nessuna fascia del conflitto, e
-       pagine e faceplate al loro posto. Poi la rinomina da lì: il progetto intero. — passa il 29-11-2026, verificato dalla sessione: aperto su Protocols senza «unsaved» né conflitto; rinominato da lì in `collaudo-2911-opcua3`, intero (2 pagine, 3 faceplate, immagine di boot).
-5. [x] Connessione → «Connect» con una password sbagliata, nell'IDE in inglese: «Credentials refused by …» in inglese. — passa il 29-11-2026 con la variante senza password (la sessione non scrive password): «Connect» senza utente dà «… has its own users: enter the user and the password…» in inglese, stesso meccanismo a codice. La variante con la password sbagliata resta al maintainer.
-
-## Collaudo 2.28.0-dev.10 (TC620 di casa, 29-11-2026) — la media pesata nella KPI e le correzioni del 29-11
-
-Gateway di sws.soligo.net sulla dev.10 (`1e1075a2`). Sul TC620: «Fissa una versione…» → 2.28.0-dev.10 dall'IDE del cloud (la sessione, con Chrome, il
-29-11 alle 11:06): esito «riuscito», stop della dev.9 in 9 ms senza SIGKILL, quadlet senza `AutoUpdate`; poi il
-maintainer ha confermato («Conferma e pulisci»: 1 immagine tolta, 721 MB). Dentro: `6abe332c` (media pesata) e `724700d7` (correzioni).
-
-1. [x] Sullo schermo del TC620, un trend (Energy, «Potenze, ultime 24 ore»): **trascinare col dito** seleziona lo zoom,
-       la pagina **non** cambia, e la selezione resta anche se il trend si aggiorna nel frattempo; «⟲» toglie lo zoom. — **passa** sul web (il maintainer, 29-11-2026: «lo zoom col dito funziona e la pagina non cambia»). **Anomalia:** sul web col dito il trascinamento fa subito lo zoom, e non si leggono più i valori; su LVGL trascinare legge e mezzo secondo fermo fa lo zoom. Da allineare (ramo `fix/collaudo-dev10`).
-2. [x] I trend di Energy **non** salgono più da 0 al bordo sinistro: la linea comincia dove comincia lo storico. — confermato dal maintainer il 29-11-2026.
-3. [ ] La domanda «Confermare l'aggiornamento?» (arriva dopo il passaggio alla dev.10): «Più tardi» chiude la finestra
-       **senza** chiedere l'accesso; «Conferma e pulisci» resta com'è. La domanda torna al prossimo avvio della pagina. — 29-11-2026: **rimandata**: il maintainer aveva già risposto («Conferma e pulisci») prima della prova. Alla prossima versione.
-4. [x] Nell'IDE del cloud, una KPI con «Mostra la media della finestra»: sotto il valore «media 1 h: …», nell'editor e
-       sul pannello. Il maintainer sceglie in quali KPI di CasaDomotica (proposte: carico, RAM usata, rete), con la copia
-       di sicurezza prima. — **passa** sul viewer web del pannello il 29-11-2026, verificata dalla sessione: «media 1 h: 2.3» sotto «Carico 1 min», «3.2 kB/s» e «51.9 kB/s» sotto la rete. In CasaDomotica (TC620_Verticale) accesa su sette KPI (carico ×2, RAM usata, rete ×4), copie `*.prima-media-kpi-20261129`. Nell'editor del cloud media e variazione non compaiono: le statistiche le dà lo storico del container del cloud, vuoto (le sorgenti lì non girano).
-5. [ ] Nel cloud, rinominare il progetto aperto stando su una scheda di configurazione (per esempio Comunicazione): dopo
-       la rinomina il progetto è intero, senza «unsaved» (progetto di prova `collaudo-2911-demo2`). — 29-11-2026: **non passa**: la fascia del conflitto e «Not saved: Protocols» ci sono ancora, anche solo aprendo il progetto sulla scheda Protocols. La causa vera: l'IDE legge il progetto due volte al caricamento, e la seconda lettura dà a `project.sources` un array nuovo con lo stesso contenuto; la scheda aperta confrontava la bozza col valore nuovo. Corretto nel ramo `fix/collaudo-dev10` (il confronto con l'ultimo valore applicato).
-6. [x] (LVGL, quando c'è un pannello LVGL) lo zoom del trend col dito non si perde a un ridisegno; «Più tardi» chiude
-       senza accesso. — lo zoom **passa** sul TC620, che dopo l'aggiornamento era finito in LVGL (il maintainer: «la selezione resta e lo zoom funziona»). «Più tardi» non provato.
-7. [ ] **Anomalia: dopo l'aggiornamento lo schermo è finito su LVGL**, con il progetto che chiede il web. Il log:
-       «display: commutazione — voluto web, esito ripiego_lvgl: il browser non è attivo dopo l'avvio». `commuta()` aspetta
-       2 s dopo `StartUnit`, che torna prima che il servizio sia partito; Chromium è partito 3 s dopo. Rimesso in web con un
-       deploy (11:20, esito «web»). Da correggere nel ramo `fix/collaudo-dev10`.
-8. [ ] (piccola) **«credenziali rifiutate da … l'utente «admin» non esiste o la password è sbagliata»** in italiano in
-       un IDE in inglese (Connessione → Connect).
-
-
 ## Collaudo del 29-11-2026 (TC620 di casa e cloud, `/chiudi-plan-aperti`) — i piani del 24-25-11 e le anomalie nuove
 
 Il PLX800 non è raggiungibile: il maintainer, «puoi usare questo tc620», poi «sul tc620 possiamo fare prove […] con
@@ -311,25 +278,9 @@ Le anomalie nuove:
        `/api/history/<tag>?bucket_ms=600000&ancora=true` risponde bene (4 secchi, dalle 08:50): il punto a 0 lo mette il
        trend del web. Parente di A9 dei residui rc.30 («tag mai ricevuto: niente linea a 0»). **Causa e correzione** (ramo
        `fix/collaudo-2911`): nello storico c'era un campione con timestamp 0 («mai ricevuto»), e l'àncora lo ripeteva al
-       bordo della finestra. Ora non si scrive e non si ripete. Da provare sulla dev.10.
-2. [ ] **La rinomina nel cloud mostra un progetto vuoto** (voce 15 della dev.3, sopra): subito dopo la rinomina l'IDE
-       mostra «Page 1», «unsaved» e una falsa fascia di conflitto; resta così anche con F5; dall'elenco dei progetti è
-       intero. **Causa e correzione** (ramo `fix/collaudo-2911`): la rinomina tiene la scheda aperta nell'indirizzo, e la
-       scheda Protocols montata prima del progetto si diceva «non salvata»; lo store teneva allora la pagina vuota.
-       Da provare sulla dev.10.
-3. [ ] **«Più tardi» nella conferma dell'aggiornamento chiede l'accesso admin** («Applying the update needs a panel
-       administrator») nel viewer web del pannello, e intanto il pulsante «Conferma e pulisci» diventa «Aggiornamento
-       avviato…», che non è vero. Il maintainer: ««Più tardi» chiude solo la finestra». Corretto nel ramo
-       `fix/collaudo-2911`, sul web e su LVGL. Da provare sulla dev.10.
+       bordo della finestra. Ora non si scrive e non si ripete. Da provare sulla dev.10. → `sws-validator`, v_p6
 4. [ ] (nit) **In edit la tabella mostra il «?» del Bad anche senza «Anteprima effetti»**; il led lo mostra solo con
-       l'anteprima (regola UI 1). Corretto nel ramo `fix/collaudo-2911`.
-5. [ ] **A2 dei residui rc.30** (pagina Utenti: Zone un carattere alla volta con la virgola, Tab dopo il nome): da fare
-       al maintainer, serve una password. Progetto di prova nel cloud: `collaudo-2911-opcua3` (ex `collaudo-2911-rinominato`).
-       Spostata nella sezione «Al prossimo pannello nuovo o sul WP630».
-6. [ ] **Il trend col dito** (dal maintainer, sullo schermo del TC620): trascinando col dito per lo zoom la pagina
-       cambiava; e una selezione si perdeva quando il trend si ridisegnava, «c'è anche in LVGL». Col mouse funziona.
-       Corretto nel ramo `fix/collaudo-2911` (web: eventi pointer con la cattura; LVGL: canvas non scorrevole). Da provare
-       sulla dev.10, sul TC620 (web) e su un pannello LVGL.
+       l'anteprima (regola UI 1). Corretto nel ramo `fix/collaudo-2911`. → `sws-validator`, v_p6
 
 ## Collaudo 2.28.0-dev.9 (TC620 di casa, 28-11-2026) — lo spegnimento entro 8 s e lo storico su cambio
 
@@ -349,7 +300,7 @@ sessione**, su richiesta del maintainer («riesci a fare tutto il test in autono
 5. [x] I dettagli della dev.8: «1 version.», «one or two minutes», la conferma del canale Sviluppo non rossa quando non
        installa niente; il ritorno a Sviluppo in attesa (`update_channel.json`). — confermato il 28-11-2026.
 6. [ ] Le medie pesate sul tempo in un report e in un trend col valore fermo: da guardare nell'IDE alla prima occasione
-       (i test automatici le coprono).
+       (i test automatici le coprono). → `sws-validator`, v_p6 (in parte)
 
 Residui piccoli nel seme
 [`2026-11-28-residui-dello-spegnimento-e-dello-storico.md`](plans/semi/2026-11-28-residui-dello-spegnimento-e-dello-storico.md):
@@ -397,7 +348,7 @@ dev.6: il TC620 passa direttamente alla dev.7.
 1. [ ] Sul pannello (LVGL) e nel viewer web, un oggetto con un tag Bad: grigio, «?» nell'angolo in alto a sinistra,
        pallino rosso. Un tag Uncertain: solo il pallino giallo. **28-11-2026: non passa** sul TC620 (viewer web) — il «?»
        c'è solo sulle due scritte di Clima, lontano dalle lettere; i faceplate (Luci, termostato Studio) non mostrano
-       niente e un valore Bad sembra buono. Corretto nella **2.28.0-dev.8** (voci 1-2 del collaudo dev.8 qui sopra).
+       niente e un valore Bad sembra buono. Corretto nella **2.28.0-dev.8** (voci 1-2 del collaudo dev.8 qui sopra). → `sws-validator`, v_p6
 2. [x] Un led e una tabella con un tag Bad: niente rosso, il valore grigio e il «?». — 28-11-2026: non provabile su
        CasaDomotica (nessun led o tabella legge un tag Bad); da provare su una copia di `demo-items-web`. — **29-11-2026: passa** sul viewer web del TC620, con un led e una riga di tabella provvisori su `printer_lamp.state` (Bad) nella pagina «Energy dati»: led grigio col «?», riga col «?», niente rosso; poi tolti e la pagina rimessa dalla copia. LVGL non provato (il TC620 usa il motore web).
 3. [x] Nell'IDE, la casella «Valore Bad: grigio e «?»» accesa di default; spenta scrive `bad_value_style: none` e il
@@ -406,64 +357,6 @@ dev.6: il TC620 passa direttamente alla dev.7.
        maintainer sceglie dove mettere `none`; si applica solo nel progetto sul cloud, con la copia di sicurezza. —
        28-11-2026: 5 oggetti col «?» (Clima: Lavanderia, Esterno nord, termostato Studio; Luci: Mansarda, stampante 3D).
        Il maintainer: «nessuno, lascia CasaDomotica com'è».
-
-## Collaudo 2.28.0-dev.6 (da fare, 28-11-2026, TC620 di casa) — l'immagine base, la versione a tendina
-
-Piano [`2026-11-27-immagine-base-del-sistema.md`](archive/2026-11-27-immagine-base-del-sistema.md) e le voci 2-3 del
-piano 2 qui sotto. Gateway di sws.soligo.net sulla dev.6 (`f17278e5`). Misurato su ghcr.io il 27-11: i primi due
-strati della dev.6 sono quelli di `sws-base:2026.11.1` su arm64 e amd64; da un pannello sulla dev.5 l'arm64 scarica
-38,8 MB su 200,2.
-
-1. [x] L'aggiornamento del TC620 alla dev.6: il pull scarica solo gli strati di SWS. Da un pannello sulla 2.27.0 si
-       scarica anche il sistema una volta (la 2.27.0 ha strati diversi, costruita su un'altra macchina); dalla
-       dev.4 o dalla dev.5 no. — confermato dal maintainer il 28-11-2026: il TC620 dalla 2.27.0 alla dev.7 (canale Sviluppo), 10 strati su 11 in 79 s,
-       come atteso da una 2.27.0.
-2. [x] Il blocco di versione della console e «Fissa una versione…» dell'IDE: un menù a tendina, dalla più recente alla
-       più vecchia, con «la più recente» e «quella che gira». — confermato dal maintainer il 28-11-2026 sul TC620.
-3. [x] Le voci 2 e 3 del piano 2 qui sotto (togliere il blocco; «Fissa una versione…» e ritorno al canale). — confermato dal maintainer il 28-11-2026.
-
-## Collaudo della versione fissata e del blocco (27-11-2026, WP630) — piano 2 di `/chiudi-plan-aperti`
-
-Piano [`2026-11-26-versione-fissata-e-blocco.md`](archive/2026-11-26-versione-fissata-e-blocco.md), codice dalla
-dev.2. Pannello `wp630-a-p3-07a077.local` sulla dev.4, canale Sviluppo; gateway sulla dev.5; console e IDE del cloud.
-
-1. [x] Il blocco alla dev.4 dalla console arriva al pannello (`update_cap.json` con `max`, `by`, `since_ms`; riga 79
-       `update.cap` in `audit.jsonl`); l'IDE dice «Capped at 2.28.0-dev.4 by the platform administration» e non offre
-       la dev.5, che è la testa del canale — confermato dal maintainer il 27-11-2026.
-2. [x] Il blocco tolto dalla console: il pannello lo dimentica, la dev.5 torna disponibile. **Il WP630 resta bloccato
-       alla dev.4** finché non si toglie il blocco (console → wp630-ufficio → «Version cap…» → «No cap»). — confermato dal maintainer il 28-11-2026 sul
-       TC620: `update_cap.json` tolto, riga `update.cap` con `was`; l'IDE lo dice dopo una ricarica.
-3. [x] «Fissa una versione…»: il pannello passa all'immagine fissata, senza `AutoUpdate`; poi si torna al canale. —
-       confermato dal maintainer il 28-11-2026 sul TC620: `2.28.0-dev.7-arm64` senza `AutoUpdate`, riga `update.pin`; il ritorno a Sviluppo resta in
-       attesa (`update_channel.json`), niente riavvio. Anomalia: un falso «Aggiornamento non riuscito», corretto nella
-       dev.8.
-
-Il maintainer farà i test 2 e 3 nel fine settimana sul TC620 di casa. Anomalia, già corretta sul ramo
-`fix/scelta-versione` (squashato in `main` come `7eeab8cd`, nella **2.28.0-dev.6**):
-- [x] l'elenco delle versioni del blocco è fatto di pulsanti senza un ordine visibile → menù a tendina dalla più recente
-      alla più vecchia, anche per «Fissa una versione…». — confermato dal maintainer il 28-11-2026.
-
-## Collaudo 2.28.0-dev.5 dal cloud (27-11-2026) — le anomalie della dev.4
-
-Gateway di sws.soligo.net sulla dev.5, pannello `wp630-a-p3-07a077.local` ancora sulla dev.4 (le due correzioni sono
-dell'IDE). Azioni dall'IDE del cloud, letture via ssh.
-
-1. [x] Dopo un deploy senza utenti, «New deploy» lascia spenta «Replace users too», con il testo `declined` —
-       confermato dal maintainer il 27-11-2026.
-2. [x] Con la casella accesa, «It is the same plant» dice «The users come from the project» — confermato dal
-       maintainer il 27-11-2026 (progetto `WP630_DemoTY570`, poi «Cancel»). La finestra si legge male: punto 3 del seme
-       [conferme di un deploy](plans/semi/2026-11-25-deploy-conferme-e-login-dopo-gli-utenti.md).
-
-## Collaudo 2.28.0-dev.4 sul WP630 (27-11-2026) — il cambio di nome del progetto, le correzioni
-
-Pannello `user@wp630-a-p3-07a077.local`, canale Sviluppo, aggiornato da `2.28.0-dev.3` a `2.28.0-dev.4` con «Aggiorna
-ora»; gateway di sws.soligo.net sulla dev.4. Azioni dall'IDE del cloud, letture via ssh sul pannello e sul VPS. Le
-voci delle 4 correzioni sono nella sezione qui sotto. Anomalie, per il ramo `fix/collaudo-dev4`:
-
-- [x] (corretta nella dev.5, confermata il 27-11-2026) «New deploy» rimette la spunta su «Replace users too» anche dopo un deploy fatto senza utenti: `users-pending`
-      ricorda solo gli utenti mandati, non il «no» della persona;
-- [x] (corretta nella dev.5, confermata il 27-11-2026) «It is the same plant» dice «utenti conservati», e subito dopo, con «Replace users too» accesa, il deploy chiede di
-      sostituire gli utenti: le due domande in sequenza si contraddicono.
 
 ## Collaudo del ramo `feat/plant-id-e-rinomina-tag` sul PLX800 (27-11-2026) — il cambio di nome del progetto
 
@@ -593,15 +486,8 @@ Progetti `PLX800`, poi `PLX800_Verticale` (rinominato nel cloud). Le voci passat
 
 Le voci non provate:
 
-8. [ ] Pagina Utenti: Zone scritto un carattere alla volta con la virgola, e il Tab dopo il nome (residuo A2): non
-       confermati.
-9. [ ] Il socket dei tag rifiuta le scritture sui tag calcolati (residuo A3): il progetto PLX800 non ha tag calcolati.
-       Da provare su un progetto che li ha.
 10. [ ] Il tetto di 20 righe al secondo per socket nel registro: non si raggiunge a mano.
-11. [ ] Un secondo deploy entro 10 minuti non chiede di nuovo la rotazione in attesa (residuo A1): con «Sì» il
-        riavvio parte subito, quindi non resta una rotazione in attesa da osservare.
 12. [ ] Il testo della conferma «senza utenti» (`cfg.deployNoUsersConfirm`, rc.30 voce 5): non è comparso.
-13. [ ] L'abbinamento dal cloud crea l'Admin del dispositivo (residuo B1): il PLX800 era già abbinato.
 
 Le anomalie (la patch, in `STATUS.md`):
 
@@ -621,42 +507,6 @@ Le anomalie (la patch, in `STATUS.md`):
 
 Fuori da SWS: il monitor del PLX800 non gira l'immagine con la rotazione di PixsysOS (da segnalare a chi fa PixsysOS).
 
-## Collaudo 2.27.0-dev.0 sul PLX800 (23-11-2026) — la sorgente `plx800_io`
-
-Ramo `feat/plx800-io` (squashato in `main` il 23-11-2026 sera, `ae62396f`), immagine costruita in locale e installata da
-archivio sul PLX800 `pixsys@plx800-a-p3-l2-a2-0891bc.local` (PixsysOS 2.1.3, LogicLab acceso, nessuno schermo),
-abbinato dal cloud. Gateway 2.26.0-rc.29, IDE locale 8460 dal ramo. Progetto `PLX800` dal template `plx800-io`.
-
-1. [x] Installazione da archivio, abbinamento al cloud, primo deploy dal cloud — confermato dal maintainer il 23-11-2026
-       (col riavvio da rotazione non annunciato: anomalia 1 della rc.30).
-2. [x] Il progetto dal template si apre e la sorgente parte — confermato dal maintainer il 23-11-2026.
-3. [x] Sorgente `host` sul PLX800: nome, modello, seriale, temperature (uguali a sysfs), `ethernet0`, disco, uptime —
-       confermato dal maintainer il 23-11-2026.
-4. [x] DIP, tensioni e temperatura della scheda vivi e Good — confermato dal maintainer il 23-11-2026.
-5. [x] Con `writes: true` le uscite e i LED si comandano; gli ingressi in loopback seguono — confermato dal maintainer il
-       23-11-2026.
-6. [x] Stop del servizio: uscite a riposo, PoE e coil 15 intatti, RUN LED com'era; al riavvio il lock si riprende —
-       confermato dal maintainer il 23-11-2026.
-7. [x] Un altro scrittore tiene il lock: sorgente in sola lettura, card dell'IDE «lock occupato», OUT0 bloccato nel
-       viewer; il lock si riprende 2,9 s dopo il rilascio — confermato dal maintainer il 23-11-2026.
-8. [x] Fermando il bridge (`qmb800-shm-bridge.service`) i punti vanno Bad entro un secondo e la pagina diventa rossa;
-       alla ripartenza tornano Good. Il 23-11 il ritorno durava 24 s; corretto (il segmento si ricerca ogni 500 ms e un
-       segmento ricreato si riconosce dall'inode) — confermato dal maintainer il 25-11-2026 sulla 2.27.0-dev.3: Bad
-       entro 0,35 s dallo stop, Good 0,33 s dopo lo start.
-
-## Collaudo 2.26.0-rc.29 sul WP630 (23-11-2026) — fermo al test 7/12
-
-`user@wp630-a-p3-07a077.local`, progetto `tiny-ty`, IDE nel cloud. Test 1-6 superati; dal test 5 e dal 6 le anomalie
-A-E, corrette nella rc.30 ([piano](archive/2026-11-23-correzioni-collaudo-rc30.md), registro del collaudo in
-[allegati](plans/allegati/2026-11-23-collaudo-rc29-wp630-anomalie.md)). La registrazione voce per voce la fa la
-sessione del WP630 col sì del maintainer.
-
-1. [ ] (spostata il 29-11-2026 nella sezione «Al prossimo pannello nuovo o sul WP630», voce 7) Sulla rc.30: ricollaudo di A (tag calcolato Bad da un ingresso Bad), B (trend con «Dato non valido» e linea
-       interrotta, web e LVGL), C (niente barra «progetto cambiato» salvando dalla finestra dei simboli), D (un ingresso
-       nuovo chiede il nome, gli effetti non si scambiano gli ingressi), E («Togli ritaglio» e poi selezionare la forma).
-2. [ ] (spostata il 29-11-2026, voce 8 della stessa sezione) Test 7-12: deploy con un simbolo aggiornato senza ricaricare, benvenuto `{{user.name}}`, PIN e cambio password,
-       ruolo minimo di una funzione, LDAP, libreria aziendale.
-
 ## Collaudo 2.26.0-rc.23 (22-11-2026) — i sedici rami del 20-22-11
 
 Squash in `main` prima del collaudo (regola «rc prima del collaudo»), tag `2.26.0-rc.23`, immagini `3e9e1d6c-*` e
@@ -665,7 +515,7 @@ Squash in `main` prima del collaudo (regola «rc prima del collaudo»), tag `2.2
 
 ### L'editor dei simboli e la chiusura
 1. [ ] Modifica un simbolo → «Chiudi»: Annulla (resta), «Esci senza salvare», «Salva e chiudi»; Esc → «Esci senza
-       salvare»; con errori nel simbolo niente «Salva».
+       salvare»; con errori nel simbolo niente «Salva». → `sws-validator`, v_p6
 
 ### Il progetto e il suo pannello
 2. [ ] IDE locale: progetto A → Connessione al TC620 → chiudi → apri B: scollegato; riapri A: «Ricollegarsi a …?» →
@@ -674,10 +524,6 @@ Squash in `main` prima del collaudo (regola «rc prima del collaudo»), tag `2.2
 ### L'IA sui campi
 3. [ ] Un tag calcolato → λ → scintilla → «la RAM in MB con due decimali»: la domanda, poi espressione, unità,
        decimali → «Applica», Salva. Lo stesso col «Formato» di un testo legato a un tag.
-
-### NOVITA
-4. [ ] Le voci della 2.26.0 nel pannello prima dell'aggiornamento (ora sono una quarantina, in rc senza limite):
-       si leggono, nessuna doppia, nessuna sbagliata. La sintesi in 15 si fa insieme prima della 2.26.0.
 
 ### La sandbox degli script
 5. [ ] Una costante in cima usata in un `def`; `f(*lista)` e `f(**diz)` sul pannello; un `print` prima di un errore
@@ -703,12 +549,9 @@ Squash in `main` prima del collaudo (regola «rc prima del collaudo»), tag `2.2
         ridimensiona, opacità; dentro una parte rotore gira con lei (scheda Prova) — confermato dal maintainer il
         25-11-2026 sulla 2.27.0-dev.3, nel runtime web del PLX800 (simbolo `prj:pixsys`, opacità compresa).
 12. [ ] Un segnale con due voci e una foto ciascuna: in Prova, in pagina legato a un tag, e sul TC620 la foto cambia
-        col valore.
-13. [ ] «Genera foto» nella scheda IA (modello per «Sfondi»): OpenAI trasparente, FLUX grigio; la foto è fra le
-        immagini del progetto.
+        col valore. → `sws-validator`, v_p6
 14. [ ] «Importa SVG» con una foto dentro; «Esporta» → `.swsym` zip → importato altrove con le foto (`sym-…`).
-15. [ ] Risorse → Immagini: «nel simbolo …» fra gli usi; rinominarla → il simbolo la segue; cancellarla → avviso.
-16. [ ] Deploy verso un pannello ancora sulla rc.22: si ferma col messaggio, senza mandare niente.
+15. [ ] Risorse → Immagini: «nel simbolo …» fra gli usi; rinominarla → il simbolo la segue; cancellarla → avviso. → `sws-validator`, v_p6
 
 ### La libreria aziendale (fase 7)
 17. [ ] «In libreria» dall'editor → «Libreria aziendale» nella galleria → in un altro progetto un clic la copia (con le
@@ -736,8 +579,8 @@ Squash in `main` prima del collaudo (regola «rc prima del collaudo»), tag `2.2
 
 ### Gli effetti (fase 8)
 26. [ ] «Anima…» → «Effetti»: bagliore su una spia, bollicine in un serbatoio, fumo su un camino, fiamma in una
-        caldaia; in Prova con «Anima» si muovono, spenti spariscono.
-27. [ ] In pagina legati a un tag booleano: nel browser con «Anteprima effetti» e nel viewer; sul TC620 dopo il deploy.
+        caldaia; in Prova con «Anima» si muovono, spenti spariscono. → `sws-validator`, v_p6
+27. [ ] In pagina legati a un tag booleano: nel browser con «Anteprima effetti» e nel viewer; sul TC620 dopo il deploy. → `sws-validator`, v_p6
 28. [ ] Le misure sul TC620 (SSH chiedendo): `SWS_MISURA_SIMBOLI=1`, `SWS_TEMPI_LOG=1`, `VmRSS` con i quattro effetti
         accesi in una pagina; lunedì le stesse sul TY570.
 
@@ -768,15 +611,15 @@ IDE 8460. Già provati dal maintainer nell'IDE il 19-11, dopo due giri di correz
 raggruppati, trascinamento con l'aggancio («ora funziona come mi aspettavo»). Restano soprattutto le bocche coi tubi.
 
 1. [ ] **Bocche di una pompa**: «Modifica simbolo» su una pompa con un tubo agganciato: le bocche si vedono col nome di
-       prima (`n-left`…), «Attacchi dei tubi» dice 1 tubo; salvando, il tubo resta agganciato.
+       prima (`n-left`…), «Attacchi dei tubi» dice 1 tubo; salvando, il tubo resta agganciato. → `sws-validator`, v_p6
 2. [ ] **Bocca nuova**: strumento «Bocca» su un simbolo nuovo, poi in pagina un tubo agganciato lì, sul web e sul TY570;
-       spostare la bocca nell'editor sposta il capo del tubo.
+       spostare la bocca nell'editor sposta il capo del tubo. → `sws-validator`, v_p6
 3. [ ] **Rinomina e cancella**: rinominare una bocca con un tubo chiede conferma e il tubo la segue; cancellarla dice che
-       il tubo finirà al centro.
-4. [ ] **Misura**: cambiare la larghezza con «scala il disegno» acceso scala tutto, bocche comprese.
+       il tubo finirà al centro. → `sws-validator`, v_p6
+4. [ ] **Misura**: cambiare la larghezza con «scala il disegno» acceso scala tutto, bocche comprese. → `sws-validator`, v_p6
 5. [ ] **Strumenti**: zoom con la rotella, riquadro, Ctrl+A, copia/incolla fra due simboli, griglia con aggancio,
        calamita con le guide, ruota/specchia, allinea/distribuisci, cerchio, polilinea chiusa e aperta, contorno, nessun
-       riempimento, opacità, tratteggio, `d` a mano.
+       riempimento, opacità, tratteggio, `d` a mano. → `sws-validator`, v_p6
 6. [ ] **Vista esplosa**: le forme di una pompa si allontanano; una si sceglie, si sposta, e uscendo è al suo posto
        (spostata della stessa quantità).
 7. [ ] **Strato raggruppato**: ⧉ sullo strato della girante; nella vista esplosa le sue forme restano unite, un clic su
@@ -805,24 +648,6 @@ sono in fondo al piano: si confermano qui.
 7. [x] **Le richieste nate al collaudo**: «Nuovo strato fisso» in «Sposta nello strato», ▲ ▼ sugli strati, cerchi e
        rettangoli scritti come tracciati riconosciuti all'import (l'SVG del sistema robotico) — confermato dal maintainer il 20-11-2026 sull'IDE 8462.
 
-## L'assistente IA nell'editor dei simboli (20-11-2026)
-
-Dal piano [assistente IA dei simboli](archive/2026-11-19-assistente-ia-simboli.md), ramo `feat/symbol-ai` (annidato
-sulla libreria immagini). IDE di prova dal worktree; lo scopo «Disegno dei simboli» su un modello che sappia
-disegnare (vedi le misure nel piano: qwen3.5:9b locale non ci riesce quasi mai).
-
-1. [x] **Disegna nuovo**: un simbolo nuovo, scheda «IA», una frase → la proposta accanto al disegno di adesso, con
-       modello, tentativi e costo; «Accetta» la mette nell'editor, Ctrl+Z la toglie. — confermato dal maintainer il 20-11-2026 sull'IDE 8462 (con Opus; il 9b locale disegna male).
-2. [ ] **Modifica questo**: una pompa della libreria aperta come variante, «aggiungi una targa sopra» → la proposta
-       tiene le bocche; «Accetta», poi un ritocco che parte dalla proposta; «Scarta».
-3. [ ] **Da una foto**: «Aggiungi una foto» di una macchina vera → il disegno nello stile della libreria. Con un
-       modello che non vede le immagini, il messaggio che lo dice, senza attese.
-4. [ ] **Errori**: senza nessun modello configurato, il rimando a Configurazione → IA; un disegno non valido dopo tre
-       tentativi mostra gli errori.
-5. [ ] **Il resto dell'editor non si blocca** mentre l'IA disegna; «Interrompi» ferma l'attesa.
-6. [x] **L'intervista prima del disegno**: una richiesta vaga → le domande con le risposte da cliccare, poi la scheda
-       da correggere e «Disegna» — confermato dal maintainer il 20-11-2026 sull'IDE 8462 (con Opus il simbolo è venuto giusto al primo colpo).
-
 ## La chat chiede prima di lavorare, e si legge meglio (20-11-2026)
 
 Dal collaudo del 20-11-2026, ramo `feat/symbol-ai-interview` (in `main` dal 20-11). IDE 8462.
@@ -846,8 +671,8 @@ animazioni). IDE 8462 dal worktree.
 3. [x] **Scorciatoie**: un file trascinato sul canvas finisce dove cade; una schermata incollata con Ctrl+V finisce al
        centro; con oggetti copiati nell'editor (senza passare da un altro programma) Ctrl+V incolla gli oggetti. — confermato dal maintainer il 20-11-2026 sull'IDE 8462.
 4. [ ] **Gestione**: rinomina (la pagina la mostra ancora), sostituisci, elimina con il conteggio, «non usata», il
-       totale contro gli 8 MB; Configurazione ▸ Risorse ▸ «Apri la libreria immagini».
-5. [ ] **Proprietà**: miniatura, nome, «Cambia…»; sull'oggetto Immagine niente immagine di sfondo.
+       totale contro gli 8 MB; Configurazione ▸ Risorse ▸ «Apri la libreria immagini». → `sws-validator`, v_p6
+5. [ ] **Proprietà**: miniatura, nome, «Cambia…»; sull'oggetto Immagine niente immagine di sfondo. → `sws-validator`, v_p6
 6. [ ] **Pannello**: deploy con una foto ottimizzata che passa, e l'immagine sul WP630/TY570.
 
 ## Le animazioni dei simboli (19-11-2026)
@@ -860,8 +685,8 @@ due correzioni LVGL). IDE 8462 dal worktree; pannello con un pacchetto di prova 
        l'alto, con la sagoma tratteggiata trascinata dove deve arrivare. «Prova» con «Anima» li mostra tutti. — confermato dal maintainer il 20-11-2026 sull'IDE 8462.
 2. [x] **In pagina**: «Collegamenti ▸ Parti» ha una riga per pezzo, con Tag | Valore fisso; legati al simulatore si
        muovono, a canvas fermo con «Anteprima effetti» spento movimento e colore si vedono, rotazione e lampeggio no. — confermato dal maintainer il 20-11-2026 sull'IDE 8462 (corretto lungo la strada: «Valore fisso» su un segnale non faceva niente).
-3. [ ] **Rinomina**: rinominare nell'editor un pezzo collegato chiede conferma, e l'oggetto della pagina segue.
-4. [ ] **Pannello (WP630 o TY570)**: gli stessi pezzi, uguali al web; la riga `animations: … KB of … KB` nel log.
+3. [ ] **Rinomina**: rinominare nell'editor un pezzo collegato chiede conferma, e l'oggetto della pagina segue. → `sws-validator`, v_p6
+4. [ ] **Pannello (WP630 o TY570)**: gli stessi pezzi, uguali al web; la riga `animations: … KB of … KB` nel log. → `sws-validator`, v_p6
 5. [ ] **Misure sul TY570** (con SSH chiesto): i quattro scenari del piano, i numeri annotati nel piano, il budget
        fissato da quei numeri.
 
@@ -872,9 +697,9 @@ Rami `fix/lvgl-stale-lib-layers` e, annidato, `fix/lvgl-keyboard-5-rows`; sui pa
 1. [x] **TY570 in verticale, accesso**: la tastiera ha «A-Z» nell'ultima riga; toccato, cinque righe da sette con le
        lettere in ordine; «ABC» maiuscole, «1#» simboli, «QWE» torna indietro. Si scrive utente e password. — confermato dal maintainer il 20-11-2026 sull'IDE 8462: «ora si vede bene».
 2. [ ] **La scelta ricordata**: dopo un riavvio del viewer la tastiera si riapre a 5 righe. Anche sulle celle di una
-       tabella e sul motivo di un comando critico.
+       tabella e sul motivo di un comando critico. → `sws-validator`, v_p6 (in parte)
 3. [ ] **Il grigio sui simboli**: una pompa `lib:` con `stale_after_s` e un tag che smette di aggiornarsi diventa
-       grigia anche negli strati (prima restava a colori pieni); col lampeggio sfumato, respira.
+       grigia anche negli strati (prima restava a colori pieni); col lampeggio sfumato, respira. → `sws-validator`, v_p6
 
 ## Il QR della schermata d'abbinamento (19-11-2026)
 
@@ -888,7 +713,7 @@ Su `main` (`e068ebd23`), sui pannelli dalla rc.22. Segnalato dal maintainer sul 
 Dal piano [galleria dei simboli](archive/2026-11-19-galleria-simboli-stesso-tipo.md), ramo `feat/symbol-gallery-kind`.
 
 1. [ ] Selezionata una pompa, «Parametri → Simbolo» mostra solo le pompe; un serbatoio solo i serbatoi; un pulsante solo i
-       pulsanti.
+       pulsanti. → `sws-validator`, v_p6 (in parte)
 2. [ ] «Modifica simbolo» su una pompa e salvataggio: la tessera di quella pompa mostra il disegno modificato col ✎.
 3. [ ] «Salva come…» da una pompa: la copia compare in testa fra le pompe.
 4. [ ] «+ Nuovo simbolo» con Categoria «Pompe» (dall'elenco): il simbolo nuovo compare fra le pompe; «Altro…» lascia
@@ -901,13 +726,13 @@ Dal piano [setpoint LVGL come il web](archive/2026-11-19-setpoint-lvgl-come-il-w
 pagina «Idrico - Parametri» di `DemoTY570_fiera`.
 
 1. [ ] **La riga**: etichetta, «Attuale: … bar», il campo largo fino ai pulsanti, ✓ arancio attenuato e ⌨ grigio, come nel
-       browser; «—» e campo vuoto quando il valore non c'è.
+       browser; «—» e campo vuoto quando il valore non c'è. → `sws-validator`, v_p6
 2. [ ] **Il tastierino sopra tutto**: toccando il campo o il ⌨ la scheda sta sopra la colonna «COMANDI IMPIANTO» e il
-       pulsante in basso a destra, e i tasti rispondono tutti, compresi ✓ e «Annulla».
+       pulsante in basso a destra, e i tasti rispondono tutti, compresi ✓ e «Annulla». → `sws-validator`, v_p6
 3. [ ] **min/max**: un valore fuori (per esempio 1 su «Pressione alta», min 3) mostra «Sotto il minimo (3)» e non scrive;
-       un valore buono scrive e chiude la scheda.
-4. [ ] **La conferma**: un setpoint con «chiedi conferma» apre la finestra prima di scrivere; uno critico chiede la password.
-5. [ ] **Il colore del ✓**: cambiato nel pannello proprietà, cambia nella riga e nel tastierino, sul web e sul pannello.
+       un valore buono scrive e chiude la scheda. → `sws-validator`, v_p6
+4. [ ] **La conferma**: un setpoint con «chiedi conferma» apre la finestra prima di scrivere; uno critico chiede la password. → `sws-validator`, v_p6
+5. [ ] **Il colore del ✓**: cambiato nel pannello proprietà, cambia nella riga e nel tastierino, sul web e sul pannello. → `sws-validator`, v_p6
 6. [ ] **Cambiando pagina** con la scheda aperta (da un altro pannello o dal cloud), la scheda si chiude.
 
 ## Il navigatore di pagine: i pulsanti in più (19-11-2026)
@@ -920,7 +745,7 @@ sul progetto della fiera (`DemoTY570_fiera`), dopo averlo aggiornato come dice i
 2. [ ] **L'uscita**: nelle pagine Idro il navigatore verticale mostra le sei pagine e in fondo «← Sistema», che riporta a
        Sistema; la pagina corrente è accesa, «← Sistema» no.
 3. [ ] **Web e LVGL uguali**: la stessa pagina sul TY570 e nel browser, pulsanti negli stessi posti.
-4. [ ] **Il pannello proprietà**: «+ Pulsante», cambio della pagina, etichetta tradotta (`{{token}}`), posizione, «×».
+4. [ ] **Il pannello proprietà**: «+ Pulsante», cambio della pagina, etichetta tradotta (`{{token}}`), posizione, «×». → `sws-validator`, v_p6
 
 ## L'assistente: faceplate e sfondi (dal piano archiviato il 10-11-2026)
 
@@ -964,8 +789,6 @@ Dal piano [l'assistente, secondo giro](archive/2026-11-10-assistente-secondo-gir
        4 su 5). G2: `./scripts/bench_house.sh --real`. G3: sul banco dei tubi (`./scripts/banco_tubi.sh --vero`)
        chiedere anche una macchina che la libreria non ha. Annotare minuti, costo, voto da 1 a 5, e se il modello
        scrive entità o `\` negli attributi dell'SVG (oggi sono rifiutati).
-4. [ ] **CasaDomotica** (regola del progetto di riferimento): una pagina disegnata sulla sua pianta, un simbolo SVG
-       libero agganciato a un tubo e, quando c'è la chiave di Black Forest Labs, uno sfondo fatto con FLUX.2.
 
 ## Lo stile sobrio, sessioni 2 e 3 (16-11-2026)
 
@@ -1060,12 +883,7 @@ Dalla [sessione 2](archive/2026-11-18-cra-2-isolamento-cloud-e-sandbox.md), ramo
 4. [ ] **Nel cloud, dopo il rilascio**: il segreto che un container ha nell'ambiente non apre il container di un altro
        progetto.
 5. [ ] **Un progetto con un'espressione vietata** (per esempio un `import`): il tag diventa «Bad» con l'ultimo valore,
-       e il registro dice cosa non è ammesso **una volta sola**, non a ogni cambio.
-6. [ ] **Il rilascio con il segreto nuovo** (D10, deciso dal maintainer il 18-11), con la procedura del piano della
-       sessione 2, «Il rilascio»: **prima** il backup del database del TC620 di casa, poi il gateway col segreto nuovo,
-       poi `tc620-garage`, `ty570-1ad-p1-06e990` e `wp630-ufficio` riabbinati e di nuovo raggiungibili dal cloud.
-       *18-11 sera*: backup fatto (1,3 GB), gateway sulla rc.21 col segreto nuovo. Il TC620 si riabbina togliendo il
-       token; WP630 e TY570 con un factory reset e un'installazione pulita (decisione del maintainer del 18-11).
+       e il registro dice cosa non è ammesso **una volta sola**, non a ogni cambio. → `sws-validator`, v_p6
 7. [ ] **Nel cloud, dopo il rilascio**: nella configurazione del gateway c'è il file `container_key` (*c'è dal 18-11,
        19:52*), e `podman ps
        --format '{{.Labels}}'` mostra l'etichetta `net.soligo.sws.key` sui container di progetto.
@@ -1199,7 +1017,7 @@ progetto LVGL. Le foto di confronto della sera sono in `tmp/parita-lvgl/` (solo 
        l'aggiornamento si perdeva. La prova vale dalla rc.14 alla versione dopo, perché la protezione gira sul
        pannello che si aggiorna.
 2. [ ] **Testi liberi su LVGL**: un `text` senza riquadro poggia sulla sua `y` come sul web. Su un progetto LVGL
-       esistente i testi liberi salgono di circa un corpo, e l'avviso compare fra le Novità prima di aggiornare.
+       esistente i testi liberi salgono di circa un corpo, e l'avviso compare fra le Novità prima di aggiornare. → `sws-validator`, v_p6
 3. [ ] **Disegno LVGL**: celle colorate senza bordo bianco, valore della kpi chiaro, led spento grigio e non nero,
        gauge con l'arco grigio, campanella con icona e scritta centrate, freccia del selettore lingua, pannello
        ricette leggibile con «Applica» intero (`demo-items-lvgl`, `grid-playground`).
@@ -1207,13 +1025,13 @@ progetto LVGL. Le foto di confronto della sera sono in `tmp/parita-lvgl/` (solo 
        funzione che fallisce apre «Comando non eseguito». Questo avviso non si poteva fotografare.
 5. [ ] **Finestra con parametri**: la «Finestra pompa» dei gemelli, aperta dal bottone, dice «Pompa P-101» e
        «Dettaglio di P-101», sul web e su LVGL.
-6. [ ] **Mini tendenza ferma**: una kpi con valore fermo ha la linea a metà, sui due motori.
+6. [ ] **Mini tendenza ferma**: una kpi con valore fermo ha la linea a metà, sui due motori. → `sws-validator`, v_p6
 7. [ ] **`zip` 9**: un backup del progetto esportato e reimportato, un report xlsx aperto, un deploy dal cloud di
        un progetto con logica PLC, una pagina di boot caricata.
 8. [ ] **Nebulizzatore Sandokan**, se lo si usa: «Accendi» e «Spegni» comandano la presa.
 9. [ ] **Comando critico su LVGL**: su un pannello con utenti, un bottone `critical` chiede la password (sbagliata:
        «Comando non eseguito: password errata»); con `require_reason` anche il motivo, che compare nell'audit; un
-       momentaneo critico scrive l'impulso. Senza `require_confirm` niente domanda sì/no prima.
+       momentaneo critico scrive l'impulso. Senza `require_confirm` niente domanda sì/no prima. → `sws-validator`, v_p6
 10. [ ] **Disegno LVGL, secondo giro**: griglia con un bordo per cella, `radio` a cerchi, selettore lingua scuro, il
        logo SVG con le scritte, `faceplate_scale`, velo «Dati in ritardo» dentro una finestra aperta.
 11. [ ] **Allarmi nella lingua dei contenuti**: «Allarmi» e «Nessun allarme attivo» cambiano col selettore della lingua.
@@ -1233,7 +1051,7 @@ Sul WP630 dalla rc.11, dal cloud e via ssh, progetto Montagna. Le voci passate s
        nominano, e `schema_oggetto` non li fa scoprire (il campo è della pagina).
 2. [ ] **Viewer web: il pallino di qualità di un testo senza riquadro copre il testo** quando è allineato a destra o al
        centro. `QDot` sta sempre a `x - 10` (`SvgCanvas.tsx`, ramo del testo a una riga), e con `text_anchor: end` `x`
-       è la fine del testo. Visto sui valori dei faceplate meteo e cabinovia.
+       è la fine del testo. Visto sui valori dei faceplate meteo e cabinovia. → `sws-validator`, v_p6
 3. [ ] **L'assistente tratta il testo senza riquadro come un riquadro.** Scrive `x: 150, width: 134, text_anchor: end`
        (voleva il bordo destro a 284) e prende `y` per il bordo alto: senza `text_wrap` il web ignora `width` e `y` è la
        linea di base, quindi i valori finiscono a metà del faceplate e il titolo sopra la temperatura. Il prompt non
@@ -1309,16 +1127,16 @@ prova di carico (il template ora è a 1 Hz).
 10. [ ] LVGL: Montagna sul viewer LVGL per 30 minuti. CPU del viewer **e del runtime** piatte (fino alla revisione la
         mini tendenza LVGL chiedeva l'ora intera ogni 2 s, e il costo cadeva sul runtime). Le mini tendenze scorrono a
         valore fermo e tengono i picchi; linea ed etichetta stanno nel riquadro (i margini ora sono di 2 px come sul
-        web, e su uno schermo non li ha ancora guardati nessuno).
+        web, e su uno schermo non li ha ancora guardati nessuno). → `sws-validator`, v_p6
 
 **Ramo B, il ridisegno mirato e il filtro di pagina** (viewer web sul WP630; dove serve un faceplate o un tubo si usa
 `demo-items-web`, perché CasaDomotica non ne ha)
 11. [ ] Popup di un faceplate (bottone `open_faceplate`) e pagina-finestra con lo sfondo da variabile: i valori dentro
         al popup e alla finestra si muovono, e lo sfondo segue il suo tag. Anche dopo un cambio di pagina e ritorno, e
-        dopo una riconnessione del socket (runtime riavviato: SSH da chiedere prima).
+        dopo una riconnessione del socket (runtime riavviato: SSH da chiedere prima). → `sws-validator`, v_p6 (in parte)
 12. [ ] Il tubo segue la pompa (`demo-items-web`, il tubo agganciato all'oggetto che si muove). Toggle con conferma,
         incremento e checkbox partono dal valore attuale e scrivono quello giusto. Il badge ⌛ dello stale compare quando
-        il tag sta fermo oltre `stale_after_s`, e non compare finché il tag si rinfresca.
+        il tag sta fermo oltre `stale_after_s`, e non compare finché il tag si rinfresca. → `sws-validator`, v_p6
 13. [ ] IDE 8460 su CasaDomotica: il trascinamento è fluido, il pannello proprietà non è in ritardo, nessun valore resta
         fermo (in modifica i valori sono vivi). Su `demo-items-web`, trascinando un oggetto, griglie e faceplate non
         scattano.
@@ -1355,7 +1173,7 @@ nascosta («toccami per vederla»), barrata quando si legge.
 5. [x] **Confermato dal maintainer il 10-11-2026 sul WP630 (rc.11)**, col login chiesto dal pulsante «Marcia» di Montagna: l'occhio mostra la password. Login per l'aggiornamento: l'occhio è da dito (40×40), il tocco mostra la password senza chiudere la tastiera a
        schermo, Invio dalla tastiera entra. Dopo l'invio la password torna nascosta.
 6. [ ] Password di un comando critico su CasaDomotica (`chiedi({ password: true })`): la stessa cosa nella Finestra di
-       avviso; la volta dopo riparte nascosta.
+       avviso; la volta dopo riparte nascosta. → `sws-validator`, v_p6
 
 **LVGL sul pannello**
 7. [ ] Login LVGL: l'occhio a destra nel campo password, stessa icona e stesso grigio del web, un fondo scuro mentre il
@@ -1439,26 +1257,14 @@ sull'immagine 2.25.2.
 7. [x] **Il pallino segue il dito** fino in fondo — confermato il 05-11 (SPA del ramo): prima si muoveva di pochi pixel
        e perdeva il dito.
 8. [x] **La dissolvenza segue lo slider senza scatti** — «ora funziona benissimo tutto», 05-11 (SPA del ramo).
-9. [ ] **Aggiornamento dall'IDE**: prima di confermare compaiono le novità della versione, e il pannello si ricollega.
 10. [ ] **Il lucchetto** (T1): `homeassistant-pro` senza accesso, pagina Sicurezza — «🔒 Operator» sul cancelletto,
-        «🔒 Supervisor» sulla tapparella del garage, sul web e sul pannello; da Operator il primo sparisce.
+        «🔒 Supervisor» sulla tapparella del garage, sul web e sul pannello; da Operator il primo sparisce. → `sws-validator`, v_p6
 11. [x] **Niente allarmi falsi all'avvio** (T1) (il 05-11-2026 il maintainer accetta il test unitario al posto della prova a mano): `homeassistant-pro` non dà «Soggiorno troppo freddo: 0.0 °C».
 12. [x] **I template con la cornice** (T1 e T2): titolo, ora e navigazione su ogni pagina, comandi senza accedere, il
         titolo tradotto cambiando lingua; `tc620-sistema` con data e ora. Confermato il 06-11-2026.
 13. [x] (05-11-2026, IDE 8460) **Faceplate**: in `tc620-sistema` il faceplate di un'interfaccia propone `tc620.ethernet0`; `motor_basic` e
         `tank_level` mostrano «1450 rpm» e «62.5 %».
 14. [ ] **L'assistente e i nomi tradotti** (T2): trova una pagina dal nome tradotto, e il riepilogo non mostra `{{t0069}}`.
-
-## Prestazioni: dove se ne va il tempo (26-10-2026) — chiusa
-
-Le cinque voci passate: 2 e 4 il 27-10, 1, 3 e 5 l'08-11-2026 sul TC620 di casa con CasaDomotica dall'IDE nel cloud
-(2.26.0-rc.6): colonna del pannello col runtime e le sorgenti, e la misura che si spegne circa un minuto dopo essere
-passati all'editor (`curl …/api/prestazioni/richiesta` → `{"attiva":false}`). Il testo delle voci è nella storia git.
-
-## A. La misura che blocca C4 — chiusa
-
-Le quattro voci spuntate il 24-10-2026; il piano C4 è archiviato come fatto il 25-10
-(`docs/archive/2026-10-23-c4-tls-di-default.md`). Sezione tolta il 05-11-2026: il testo è nella storia git.
 
 ---
 
@@ -1503,19 +1309,6 @@ fatta il 24-10. Va tolta — era un'eccezione a una strada che non esiste più.
 3. [ ] Spegnere e riaccendere il pannello: al ricollegamento il log **non** riscrive niente (tutti uguali).
 4. [ ] Cambiare a mano un parametro sul modulo (script Modbus o software Pixsys), riavviare il runtime: torna al
        valore del progetto. Gli AI leggono i valori giusti.
-
-## A-quater. I report programmati (26-10-2026)
-
-1. [x] Dal cloud, con il TC620 collegato: Configurazione → Progetto → Report → «+ Nuovo report», periodo «turno», due o
-       tre tag con lo storico acceso, salvare, e **fare il deploy**: il pannello genera con la definizione del suo
-       progetto, e senza deploy risponde «nessun progetto aperto» o «report sconosciuto» (29-10-2026).
-2. [x] «▶ Genera ora»: compaiono un PDF e un Excel; scaricarli (visto il 29-10-2026 su `tc620-garage`). Il PDF ha riepilogo, andamento e allarmi con i valori
-       veri; l'Excel si apre e i numeri si sommano.
-3. [x] Con un destinatario email e l'SMTP delle Notifiche configurato: la mail arriva con i due allegati — **confermato
-       dal maintainer l'08-11-2026**: su CasaDomotica le mail dei report arrivano regolarmente.
-4. [x] Lasciare il pannello acceso oltre l'ora del cron (es. `*/15 * * * *` per provare): i file nascono da soli; con
-       «File da tenere» = 2 restano solo le ultime due generazioni. *(08-11: la generazione da sola è confermata dalle mail
-       regolari di CasaDomotica; la rotazione dei file non è stata guardata a parte.)*
 
 ## A-sexies. Il tunnel: vivo, spento o perso (26-10-2026)
 
@@ -1575,83 +1368,12 @@ scattato, `sandokan.*` Bad. Riattaccata: `online` alle 18:55:05, tutto verde e G
 minuto» compare un minuto dopo l'offline e rientra riattaccandola. La sera dell'08-11, con la rc.8, l'allarme non
 scattava: difetto del ritardo degli allarmi, corretto in `ce5c6b91`. Passato.)*
 
-## A-octies. Le card delle sorgenti, ridisegnate (29-10-2026)
-
-Piano `docs/archive/2026-10-29-card-delle-sorgenti.md`. Nasce dal collaudo a schermo di A-septies: il pulsante
-dell'allarme troppo nascosto, i titoli delle sezioni dello stesso colore delle etichette, il watchdog da solo su una
-riga. Basta l'8460 sul ramo; un progetto con una sorgente per tipo aiuta.
-
-1. [x] **Le nove testate uguali** (visto il 29-10-2026, spuntato il 05-11): tipo colorato · id · riepilogo · stato · azioni · ▲. Host e server OPC-UA senza
-       stato (non hanno un altro capo).
-2. [x] **L'ordine dei campi** (visto il 29-10-2026): in ogni card l'indirizzo (host, porta seriale, IP, endpoint, URL) viene per primo,
-       l'ID sorgente per ultimo nella prima riga.
-3. [x] **MQTT → AVANZATE** (visto il 29-10-2026) parte chiusa e dice cosa c'è dentro; aperta, keep-alive, QoS, clean session e
-       **watchdog** stanno su una riga sola.
-4. [x] **MQTT → MAPPATURA**: l'interruttore `[Topic | Sparkplug B]` nel titolo. Sparkplug B sostituisce la tabella
-       dei topic e fa sparire DISPONIBILITÀ; tornare a Topic con delle metriche chiede conferma. Confermato il
-       06-11-2026 sull'8460.
-5. [x] **Il contrasto, nei due temi** (visto il 29-10-2026): i titoli di sezione si staccano dalle etichette; i campi hanno un fondo
-       diverso dalla card; nel tema chiaro la card si stacca dal grigio della pagina (bordo e ombra).
-6. [x] **OPC-UA client** (visto il 29-10-2026): la security policy e i certificati stanno in AVANZATE, chiusa, col riepilogo «Security
-       policy: …»; utente e password si scelgono in AUTENTICAZIONE.
-
-## A-nonies. Un faceplate si disegna sul canvas (29-10-2026)
-
-Piano `docs/archive/2026-10-27-faceplate-disegnato-sul-canvas.md`. Basta l'8460 sul ramo, con un progetto che usa un
-faceplate (il dimostrativo ha `tank_level`).
-
-1. [x] (05-11-2026, IDE 8460) Albero delle pagine: il ramo **🧩 Faceplate** con i tre predefiniti (◇). Configurazione non ha più la scheda
-       Faceplates.
-2. [x] (05-11-2026, IDE 8460) Aprire `tank_level`: il foglio ha la misura del faceplate, i testi `{label}` si leggono «label» (o il
-       predefinito). Con una cornice predefinita nel progetto, sotto il faceplate **non** c'è la cornice.
-3. [x] (05-11-2026, IDE 8460) Trascinare un figlio, poi aprire una pagina con un'istanza di `tank_level`: **l'istanza è già cambiata**, prima
-       di salvare. Ctrl+Z la rimette.
-4. [x] (05-11-2026, IDE 8460) Salvare: `tank_level` diventa ◆ (personalizzato). Nelle proprietà, «Ripristina il predefinito» lo riporta com'era
-       e il ◇ torna.
-5. [x] (05-11-2026, IDE 8460) «+ Nuovo faceplate», disegnarlo, aggiungere un parametro dalle proprietà, salvare e ricaricare la pagina del
-       browser: c'è ancora. **Trascinarlo dal ramo su una pagina**: l'istanza nasce dove lo si lascia, col faceplate
-       giusto e della sua misura. Il ＋ della riga fa lo stesso al centro della vista; su un faceplate aperto è spento.
-       Fra gli strumenti, «Faceplate» non c'è più.
-6. [x] (05-11-2026, IDE 8460) «{ } JSON»: cambiare il nome nella definizione e «Applica»; scrivere un JSON rotto: «Applica» resta spento. Con
-       un oggetto `type: faceplate` dentro, lo dice e non applica.
-7. [x] (05-11-2026, IDE 8460) Selezionare due oggetti su una pagina → «⧉ Crea faceplate dalla selezione»: il faceplate compare nel ramo, la
-       selezione diventa un'istanza, un Ctrl+Z toglie tutti e due.
-8. [ ] **CasaDomotica** (dopo il rilascio, regola del 16-10): ridisegnare `tank_level` dal canvas e vederlo sul WP630.
-
-## A-decies. La miniatura nell'elenco dei progetti (29-10-2026)
-
-Ramo D del piano `docs/archive/2026-10-26-aprire-sws-soligo-net.md`.
-
-1. [x] Aprire un progetto, cambiare qualcosa nella pagina iniziale, salvare, chiudere il progetto: la sua scheda
-       mostra la miniatura, con la cornice, nelle due viste (griglia ed elenco) — **approvata a schermo il 29-10-2026**
-       (homeassistant-pro); il telefono non è stato guardato.
-2. [x] Salvare una modifica a un'altra pagina: la miniatura non si rifà (nella scheda Network non parte il `PUT`).
-       Confermato il 06-11-2026.
-3. [x] (05-11-2026) Nel cloud: la miniatura si vede nell'elenco servito dal gateway, e `anteprima.png` non compare in un commit Git
-       del progetto.
-
 ## A-undecies. Lo schermo del pannello dal cloud — validato
 
 **Validato dal maintainer il 29-10-2026 sera**, sulla 2.23.7 («funziona perfettamente lo schermo remoto»); piano in
 `docs/archive/2026-10-29-schermo-remoto.md`. Le sette voci di traccia sono tolte il 05-11-2026 (sono nella storia git).
 L'unica che varrebbe ancora la pena di fare è di sicurezza: un utente di un'altra azienda, con l'indirizzo
 `/schermo/<pannello>/` copiato, non entra (serve un secondo account in un'altra azienda).
-
-## A-duodecies. I corpi del testo e i testi che LVGL non disegnava (25-10-2026)
-
-Piano `docs/archive/2026-10-25-corpi-e-parita-lvgl.md`, archiviato il 30-10-2026 con questo collaudo come unico
-residuo. Serve un pannello in **modalità LVGL** (WP630, o TC620 commutato) col progetto `demo-items-lvgl`, che usa
-tutti questi tipi. **Tutte e sei confermate a schermo il 06-11-2026.**
-
-1. [x] Cambiare il corpo del valore e quello dell'unità (`unit_font_size`) su un gauge e su un kpi: sul pannello
-       cambiano tutt'e due, e l'unità segue il valore (nel kpi accanto, nel gauge sotto).
-2. [x] Sotto un **symbol** compare l'etichetta dello stato attivo; in una **sparkline** l'ultimo valore in alto a
-       destra.
-3. [x] **alarm_banner**: la pillola ISA (piena per l'attivo, col bordo per il rientrato) e il tasto ACK sulla riga.
-4. [x] **Storico allarmi** e **registro dati**: la tabella scorre col dito fino all'ultima riga; titolo «STORICO
-       ALLARMI». Il messaggio e lo stato stanno in due colonne, non in una sottoriga (dichiarato: resta del web).
-5. [x] **alarm_bell**: la campana si vede (non un quadratino); **lang_selector**: codici in maiuscolo.
-6. [x] **recipe_panel**: senza ricette dice che è vuoto; applicandone una, la riga d'esito.
 
 ## A-terdecies. L'impianto lo tocca il pannello, anche dal cloud (25-10-2026)
 
@@ -1715,48 +1437,6 @@ pannello in chiaro**: se il TLS è spento, tutto deve funzionare esattamente com
 
 ---
 
-## E. Accesso dal pannello LVGL — chiusa
-
-Chiusa il 26-10-2026 sulla 2.22.0, con la guardia `check_accesso_lvgl.sh`. Sezione tolta il 05-11-2026.
-
----
-
-## F. OpenPLC sul pannello (opzionale)
-
-Rifatto il 30-10-2026 dopo il primo collaudo sul WP630, che aveva trovato il quadlet rotto: ora è un
-container persistente (HOWTO cap. 28). **Già visto da Claude sul WP630 via SSH**: installazione con
-`--solo-openplc`, programma caricato dall'Editor (CLI), stop pulito in 6 s, programma ancora in RUN
-dopo un riavvio vero. Il giro **da utente** è fatto il 30-10-2026: bottone dall'IDE, Editor da Windows senza tunnel, Modbus letto da
-SWS (`soglia_alta` = 900). Il riavvio (24) l'ha fatto Claude via SSH, col programma ancora in RUN.
-
-19. [x] Senza `--con-openplc` OpenPLC non c'è: nessun container, nessun quadlet (WP630, 30-10-2026).
-20. [x] **Dall'IDE, pannello già installato**: Istanza → Connessione → «OpenPLC sul pannello» →
-        Installa. Il riquadro passa da «in corso» ad «Acceso» senza che SWS si fermi.
-20b. [x] **Dichiarata coperta il 05-11-2026** (20 e 20c passate, il flag ha un test). **Dall'IDE, installando SWS**: scheda Installazione, «Installa anche OpenPLC» spuntata. Alla
-        fine il riquadro della Connessione dice «Acceso».
-20c. [x] **Dalla guida del cloud** (WP630, 02-11-2026: aggiornato alla 2.24.0 col comando della guida, OpenPLC e programma tenuti): la casella aggiunge `--con-openplc` all'ultimo comando. Si prova
-        dopo una release: lo script viene dall'immagine del registry.
-21. [x] L'Editor di OpenPLC **dal PC Windows**, sulla stessa rete, si collega alla 8443 del pannello
-        senza tunnel, crea l'utente e carica un programma. La logica sta in `<progetto>/openplc/`.
-22. [x] (05-11-2026, IDE 8460) La logica viaggia col progetto: backup, export e deploy la portano; `git` la prende da sé.
-22b. [x] **Dall'IDE** (03-11-2026; fatto lo stesso giorno sul WP630 2.24.1: zip di 39 file caricato, riscaricato
-        uguale e arrivato col deploy, `program.st` identico; trovati e corretti la codifica dei nomi nel deploy e lo zip
-        non compresso): Connessione → «Logica PLC del progetto» → «Scarica (zip)», aprirla
-        con l'Editor di OpenPLC sul PC Windows, modificarla, comprimere la cartella e «Carica zip…»;
-        poi deploy e, sul pannello, il programma nuovo in `<progetto>/openplc/`.
-23. [x] Modbus di OpenPLC risponde su `127.0.0.1:1502` e una sorgente Modbus di SWS puntata lì legge
-        (`soglia_alta` = 900 col programma del laboratorio). Da Claude via SSH: sì.
-24. [x] Dopo un riavvio del pannello OpenPLC riparte da solo, **col programma**.
-
----
-
-## F-bis. Il tubo che segue un oggetto mosso da una variabile — chiusa
-
-Confermato dal maintainer su tutti e due i motori, LVGL compreso sul WP630
-(`docs/archive/2026-10-21-tubo-che-segue-gli-oggetti.md`), con la guardia `check_tubo_segue_lvgl.sh`. Tolta il 05-11.
-
----
-
 ## G. OPC-UA — strutture, dai due lati
 
 Si può fare sul PC, senza pannello.
@@ -1797,7 +1477,7 @@ Si fa sul PC, nell'IDE.
         **Passa** (26-10-2026).
 32. [x] Un oggetto del sinottico legato a una **foglia** (`motore1.velocita`): il completamento del
         percorso deve proporla, e il valore deve arrivare. **Passa** (26-10-2026).
-33. [ ] **Rinominare** il tag radice: i riferimenti alle foglie nei sinottici devono seguire.
+33. [ ] **Rinominare** il tag radice: i riferimenti alle foglie nei sinottici devono seguire. → `sws-validator`, v_p6
 
     > **NON PASSA — 26-10-2026.** Rinominando `motore1` in `Pompa2` la variabile si è sdoppiata:
     > nell'elenco è comparso un tag piatto `motore1.velocita` di tipo `f64`, accanto a `Pompa2`.
@@ -1857,17 +1537,3 @@ se un impianto vero parla come la specifica dice.**
 31. [ ] Generare, caricare e togliere un certificato, e fidarsi/eliminare un certificato OPC-UA:
         ognuna delle operazioni deve lasciare una voce nel **registro di audit**, **con il nome**
         di chi l'ha fatta.
-
----
-
-## Non è un collaudo, ma è dovuto
-
-- **CasaDomotica.** La regola di `CLAUDE.md` del 16-10-2026 dice che quando una funzione visibile
-  entra in `main` va messa anche nel progetto di riferimento. Di questo giro le candidate sono: una
-  sorgente **OPC-UA con una struttura** (oggi CasaDomotica non ne ha), e il **TLS acceso** sul
-  pannello di casa. OpenPLC in un impianto domestico probabilmente non ha un posto sensato — e se
-  è così **vale la pena annotarlo**, perché è un indizio su chi sia il destinatario di quella
-  funzione.
-- **`NOVITA.yaml`.** Il blocco `Unreleased` porta sei voci. Vanno rilette prima del rilascio: una
-  voce aggiunta **dopo** che l'immagine è stata costruita non è nella sua etichetta, quindi non è
-  vera.

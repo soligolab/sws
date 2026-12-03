@@ -169,6 +169,15 @@ R7_PERMESSI = {
     "homeassistant-pro":   (3, "la vetrina dei permessi: qualche comando chiede di accedere"),
 }
 
+# A validator is not a customer example: it is the living test project of SWS
+# (decision of the maintainer, 02-12-2026). It grows with the product, so R3
+# (pages and objects) does not apply. R7 does not apply either: it must show
+# locks, elevated roles and buttons that call a function. Its languages are
+# English and Italian. R1, R2, R5, R6 and R8 still apply.
+VALIDATORI = {
+    "sws-validator": "the living test project of SWS, a page for each function",
+}
+
 RANGO = {"Viewer": 0, "Operator": 1, "Supervisor": 2, "Admin": 3}
 
 # I faceplate che il runtime porta con sé (`sws-runtime/assets/faceplates/`):
@@ -299,8 +308,12 @@ def soglie_di_scrittura(prj):
         if t.get("type_ref"):
             for idx in indici(t.get("array") or []):
                 for p, m in foglie(tid + idx, t["type_ref"]):
-                    if m.get("write_min_role"):
-                        out[p] = m["write_min_role"]
+                    # Phase C3 (02-12-2026): the role of this instance's leaf
+                    # wins over the member, as `soglie_di_scrittura` in sws-core.
+                    rel = p[len(tid):].lstrip(".")
+                    propria = (t.get("member_write_roles") or {}).get(rel)
+                    if propria or m.get("write_min_role"):
+                        out[p] = propria or m["write_min_role"]
     return out
 
 def soglia(soglie, tag):
@@ -480,6 +493,10 @@ for nome in nomi:
             # navbutton verso pagine inesistenti.
             for campo in ("from_obj_id", "to_obj_id"):
                 rif = o.get(campo)
+                # Phase B4 point 4: `<instance>/<child>` is a child of a faceplate
+                # instance of this page (the validator checks the child).
+                if rif and "/" in rif and rif.split("/", 1)[0] in id_oggetti:
+                    continue
                 if rif and rif not in id_oggetti:
                     problema(f"{nome}/{base}: `{campo}: {rif}` non è un oggetto di questa "
                              f"pagina — il capo della pipe resta dov'era, storto e in silenzio")
@@ -538,7 +555,16 @@ for nome in nomi:
                 porta = o.get(campo)
                 agganciato = next((x for x in (pag.get("objects") or []) if x.get("id") == o.get(rif)), None)
                 bocche = BOCCHE.get((agganciato or {}).get("symbol_id"), ())
-                if porta and porta not in ("top", "bottom", "left", "right", "center") and porta not in bocche:
+                # A project symbol (`prj:<slug>`): its ports are its `bocca` ops with an id.
+                bocche = tuple(bocche) + tuple(
+                    op.get("id") for sim in (prj.get("simboli") or [])
+                    if "prj:" + str(sim.get("slug")) == (agganciato or {}).get("symbol_id")
+                    for op in (sim.get("ops") or []) if op.get("op") == "bocca" and op.get("id"))
+                # Phase B4 (02-12-2026): `at:<t>` is a place along another pipe.
+                su_tubo = (agganciato or {}).get("type") == "pipe" and str(porta).startswith("at:")
+                # A child of a faceplate: the validator checks its port.
+                su_tubo = su_tubo or "/" in str(o.get(rif) or "")
+                if porta and not su_tubo and porta not in ("top", "bottom", "left", "right", "center") and porta not in bocche:
                     problema(f"{nome}/{base}: `{campo}: {porta}` non è una porta — "
                              f"il capo cade al centro dell'oggetto")
             for campo in INTERI:
@@ -687,7 +713,8 @@ for nome in nomi:
 
     # ── R2 bis: le tre lingue dichiarate ────────────────────────────────────
     langs = [str(x) for x in ((prj.get("languages") or {}).get("langs") or [])]
-    mancano = [l for l in ("it", "en", "es") if l not in langs]
+    attese = ("en", "it") if nome in VALIDATORI else ("it", "en", "es")
+    mancano = [l for l in attese if l not in langs]
     if mancano and nome not in R2_DEBITO:
         problema(f"{nome}: R2 — mancano le lingue {mancano} (dichiarate: {langs or '—'})")
     elif mancano:
@@ -700,7 +727,9 @@ for nome in nomi:
     for b, n in troppo_piene:
         sfonda.append(f"{b}: {n} oggetti (max {R3_OGGETTI_MAX})")
     piena = max([n for _, n in troppo_piene] + [0])
-    if sfonda and nome not in R3_DEBITO:
+    if nome in VALIDATORI:
+        pass
+    elif sfonda and nome not in R3_DEBITO:
         problema(f"{nome}: R3 — non è semplice: {'; '.join(sfonda[:3])}"
                  + (" …" if len(sfonda) > 3 else ""))
     elif nome in R3_DEBITO:
@@ -820,7 +849,9 @@ for nome in nomi:
             if o.get(campo):
                 r7.append(f"{chi} chiama la funzione `{o[campo]}` — una funzione la esegue "
                           f"solo un Operator (`/api/script/run`); su LVGL non parte affatto")
-    if nome in R7_PERMESSI:
+    if nome in VALIDATORI:
+        r7 = []
+    elif nome in R7_PERMESSI:
         tetto_el, perche_el = R7_PERMESSI[nome]
         if not elevati:
             nota(f"{nome}: R7 — nessun comando elevato: l'eccezione di R7_PERMESSI non serve più")

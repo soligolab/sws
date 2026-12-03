@@ -1,5 +1,5 @@
 /** The test values of a symbol: the «Try» tab and the states of the
- *  assistant's proposal (plan docs/plans/2026-12-01-assistente-pipe-e-foglie.md,
+ *  assistant's proposal (plan docs/archive/2026-12-01-assistente-pipe-e-foglie.md,
  *  phase A2, points 2 and 4). */
 import { describe, it, expect } from "vitest";
 import type { DescrizioneSimbolo } from "../src/types";

@@ -205,7 +205,45 @@ export function percorsoTubo(
   pipe: SynopticObject,
   objects: SynopticObject[],
   risolvi?: RisolviAncora,
+  profondita = 0,
 ): PipePoint[] {
+  const { pts, da, a } = capiTubo(pipe, objects, risolvi, profondita);
+  if (pts.length < 2) return pts;
+  const ultimoScritto = pts[pts.length - 1];
+  const routing = pipe.routing ?? "straight";
+  if (routing === "orthogonal" || routing === "diagonal") {
+    return instrada(
+      da ? capoDa(da) : { punto: pts[0] },
+      // Il `dritto` dell'ultimo punto vale anche quando il capo è agganciato a
+      // una bocca: dice come arrivarci, non dove.
+      { ...(a ? capoDa(a) : { punto: ultimoScritto }), dritto: ultimoScritto.dritto },
+      pts.slice(1, -1),
+      routing === "diagonal",
+    );
+  }
+  if (da) pts[0] = { x: da.x, y: da.y };
+  if (a) pts[pts.length - 1] = { x: a.x, y: a.y };
+  return pts;
+}
+
+/** The joined ends of a pipe, with their exit direction (`dx`, `dy`): the
+ *  same that `percorsoTubo` routes from. `undefined` = a free end. Phase B2
+ *  reads it to keep a dragged segment out of the exit segment of a port. */
+export function aggancioCapi(
+  pipe: SynopticObject,
+  objects: SynopticObject[],
+  risolvi?: RisolviAncora,
+): [Aggancio | undefined, Aggancio | undefined] {
+  const { pts, da, a } = capiTubo(pipe, objects, risolvi, 0);
+  return pts.length < 2 ? [undefined, undefined] : [da, a];
+}
+
+function capiTubo(
+  pipe: SynopticObject,
+  objects: SynopticObject[],
+  risolvi: RisolviAncora | undefined,
+  profondita: number,
+): { pts: PipePoint[]; da?: Aggancio; a?: Aggancio } {
   const pts = [...(pipe.points ?? [])];
   const trova = (id: string | undefined) => {
     const o = id ? objects.find((x) => x.id === id) : undefined;
@@ -215,24 +253,125 @@ export function percorsoTubo(
   const dst = trova(pipe.to_obj_id);
   // Due capi agganciati bastano a fare un tubo anche senza punti scritti.
   if (pts.length < 2 && src && dst) pts.splice(0, pts.length, { x: 0, y: 0 }, { x: 0, y: 0 });
-  if (pts.length < 2) return pts;
-  const da = src ? aggancioSu(src, pipe.from_port) : undefined;
-  const a = dst ? aggancioSu(dst, pipe.to_port) : undefined;
-  const routing = pipe.routing ?? "straight";
-  if (routing === "orthogonal" || routing === "diagonal") {
-    const ultimo = pts[pts.length - 1];
-    return instrada(
-      da ? capoDa(da) : { punto: pts[0] },
-      // Il `dritto` dell'ultimo punto vale anche quando il capo è agganciato a
-      // una bocca: dice come arrivarci, non dove.
-      { ...(a ? capoDa(a) : { punto: ultimo }), dritto: ultimo.dritto },
-      pts.slice(1, -1),
-      routing === "diagonal",
-    );
+  if (pts.length < 2) return { pts };
+  // Phase B4: an end on another pipe (`at:0.42`) sits on that pipe's path.
+  // The ends on an object first: they tell a branch which side to leave on.
+  const sulTubo = (o: SynopticObject | undefined, porta: string | undefined): o is SynopticObject =>
+    o?.type === "pipe" && frazioneLungo(porta) !== undefined && profondita < PROFONDITA_MASSIMA;
+  let da = src && !sulTubo(src, pipe.from_port) ? aggancioSu(src, pipe.from_port) : undefined;
+  let a = dst && !sulTubo(dst, pipe.to_port) ? aggancioSu(dst, pipe.to_port) : undefined;
+  const ultimoScritto = pts[pts.length - 1];
+  if (sulTubo(src, pipe.from_port)) {
+    const verso = pts.length > 2 ? pts[1] : (a ?? ultimoScritto);
+    da = aggancioLungo(percorsoTubo(src, objects, risolvi, profondita + 1), frazioneLungo(pipe.from_port)!, verso);
   }
-  if (da) pts[0] = { x: da.x, y: da.y };
-  if (a) pts[pts.length - 1] = { x: a.x, y: a.y };
-  return pts;
+  if (sulTubo(dst, pipe.to_port)) {
+    const verso = pts.length > 2 ? pts[pts.length - 2] : (da ?? pts[0]);
+    a = aggancioLungo(percorsoTubo(dst, objects, risolvi, profondita + 1), frazioneLungo(pipe.to_port)!, verso);
+  }
+  return { pts, da, a };
+}
+
+// ── Branches: an end on another pipe (phase B4, 02-12-2026) ──────────────────
+//
+// `from_obj_id`/`to_obj_id` is the other pipe and the port is `at:<t>`, the
+// fraction of its length (0 to 1). The end follows that pipe when it moves or
+// changes path. Twin: `aggancio_lungo` in `sws-core/src/tubazioni.rs`, cases in
+// `tests/fixtures/pipe-branches.json`.
+
+export const PORTA_LUNGO = "at:";
+/** How many pipes a chain of branches may cross: past it, an end stays where
+ *  it is written. It also stops a cycle the validator did not see. */
+export const PROFONDITA_MASSIMA = 8;
+
+/** The fraction of an `at:<t>` port, held to 0–1; `undefined` for any other port. */
+export function frazioneLungo(porta: string | undefined): number | undefined {
+  if (!porta?.startsWith(PORTA_LUNGO)) return undefined;
+  const t = Number(porta.slice(PORTA_LUNGO.length));
+  return Number.isFinite(t) ? Math.min(1, Math.max(0, t)) : undefined;
+}
+
+export function portaLungo(t: number): string {
+  return `${PORTA_LUNGO}${Math.round(Math.min(1, Math.max(0, t)) * 1000) / 1000}`;
+}
+
+/** The point at `t` of the length of `percorso`, and the exit direction:
+ *  perpendicular to the segment, towards `verso` (the next point of the
+ *  branch). Without `verso`, upwards (or to the right on a vertical segment). */
+export function aggancioLungo(percorso: Punto[], t: number, verso?: Punto): Aggancio {
+  if (percorso.length === 0) return { x: 0, y: 0, dx: 0, dy: 0 };
+  if (percorso.length === 1) return { x: tondo(percorso[0].x), y: tondo(percorso[0].y), dx: 0, dy: 0 };
+  const ls: number[] = [];
+  for (let i = 1; i < percorso.length; i++) ls.push(Math.hypot(percorso[i].x - percorso[i - 1].x, percorso[i].y - percorso[i - 1].y));
+  const totale = ls.reduce((x, y) => x + y, 0);
+  let resto = Math.min(1, Math.max(0, t)) * totale;
+  let i = 0;
+  while (i < ls.length - 1 && resto > ls[i]) { resto -= ls[i]; i++; }
+  while (i < ls.length - 1 && ls[i] === 0) i++;
+  const p = percorso[i], q = percorso[i + 1];
+  const l = ls[i] || 1;
+  const f = ls[i] ? Math.min(1, resto / l) : 0;
+  const x = p.x + (q.x - p.x) * f, y = p.y + (q.y - p.y) * f;
+  let nx = -(q.y - p.y) / l, ny = (q.x - p.x) / l;
+  const versoGiusto = verso
+    ? (verso.x - x) * nx + (verso.y - y) * ny >= 0
+    : !(ny > 0 || (ny === 0 && nx < 0));
+  if (!versoGiusto) { nx = -nx; ny = -ny; }
+  return { x: tondo(x), y: tondo(y), dx: tondo(nx), dy: tondo(ny) };
+}
+
+/** The point of `percorso` nearest to `p`: where, at which fraction, how far. */
+export function piuVicinoSulPercorso(percorso: Punto[], p: Punto): { t: number; x: number; y: number; d: number } {
+  let best = { t: 0, x: percorso[0]?.x ?? 0, y: percorso[0]?.y ?? 0, d: Infinity };
+  const ls: number[] = [];
+  for (let i = 1; i < percorso.length; i++) ls.push(Math.hypot(percorso[i].x - percorso[i - 1].x, percorso[i].y - percorso[i - 1].y));
+  const totale = ls.reduce((x, y) => x + y, 0) || 1;
+  let inizio = 0;
+  for (let i = 0; i < ls.length; i++) {
+    const a = percorso[i], b = percorso[i + 1];
+    const l2 = ls[i] * ls[i];
+    const f = l2 ? Math.min(1, Math.max(0, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / l2)) : 0;
+    const q = { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f };
+    const d = Math.hypot(p.x - q.x, p.y - q.y);
+    if (d < best.d) best = { t: (inizio + f * ls[i]) / totale, x: q.x, y: q.y, d };
+    inizio += ls[i];
+  }
+  return best;
+}
+
+/** True when the pipe `id` already depends on `su` through its ends — joining
+ *  an end of `su` to `id` would close a cycle. */
+export function dipendeDa(id: string, su: string, objects: SynopticObject[], visti = new Set<string>()): boolean {
+  if (id === su) return true;
+  if (visti.has(id)) return false;
+  visti.add(id);
+  const o = objects.find((x) => x.id === id);
+  if (!o || o.type !== "pipe") return false;
+  return [[o.from_obj_id, o.from_port], [o.to_obj_id, o.to_port]].some(([t, porta]) =>
+    !!t && frazioneLungo(porta) !== undefined && dipendeDa(t, su, objects, visti));
+}
+
+/** The nearest place on another pipe where the end of `escludi` can join, within
+ *  `raggio`: phase B4. Pipes that depend on `escludi` are left out (a cycle). */
+export function bersaglioSuTubo(
+  objects: SynopticObject[],
+  escludi: string,
+  punto: Punto,
+  raggio: number,
+): Bersaglio | null {
+  let migliore: Bersaglio | null = null;
+  let dMigliore = raggio;
+  for (const o of objects) {
+    if (o.type !== "pipe" || o.id === escludi || dipendeDa(o.id, escludi, objects)) continue;
+    const route = percorsoTubo(o, objects);
+    if (route.length < 2) continue;
+    const v = piuVicinoSulPercorso(route, punto);
+    if (v.d <= dMigliore) {
+      dMigliore = v.d;
+      migliore = { objId: o.id, porta: portaLungo(v.t), x: tondo(v.x), y: tondo(v.y), bocca: false };
+    }
+  }
+  return migliore;
 }
 
 /** Un posto dove agganciare un capo: l'oggetto, la bocca (o il lato) e dove sta. */
@@ -250,6 +389,9 @@ export function bersagli(objects: SynopticObject[], escludi: string): Bersaglio[
       const a = aggancioSu(o, p.id);
       out.push({ objId: o.id, porta: p.id, x: a.x, y: a.y, bocca: true });
     }
+    // A child of a faceplate (`<instance>/<child>`, phase B4 point 4) offers
+    // its ports only: the sides of every child would hide the instance's own.
+    if (o.id.includes("/")) continue;
     for (const lato of LATI_RIQUADRO) {
       const a = aggancioSu(o, lato);
       out.push({ objId: o.id, porta: lato, x: a.x, y: a.y, bocca: false });
@@ -284,6 +426,8 @@ export function diametriCapi(
   const uno = (id: string | undefined, porta: string | undefined) => {
     const grezzo = id ? objects.find((x) => x.id === id) : undefined;
     const o = grezzo && risolvi ? risolvi(grezzo) : grezzo;
+    // Phase B4: a branch takes the diameter of the pipe it joins.
+    if (o?.type === "pipe" && frazioneLungo(porta) !== undefined) return o.stroke_width;
     const b = o ? bocchePer(o) : undefined;
     const p = b?.porte.find((x) => x.id === porta);
     return o && b && p ? diametroBocca(b.viewBox, p, riquadroDi(o)) : undefined;

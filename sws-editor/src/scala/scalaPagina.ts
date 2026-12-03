@@ -6,7 +6,7 @@
 // seguono la scala ma non scendono sotto un minimo leggibile. È una conversione
 // dei file: runtime e LVGL leggono le pagine convertite come tutte le altre.
 
-import type { GridCell, SubCellEntry, SubGrid, SynopticObject, SynopticPage } from "@/types";
+import type { GridCell, PipeLabel, SubCellEntry, SubGrid, SynopticObject, SynopticPage } from "@/types";
 
 export interface Misura { width: number; height: number }
 
@@ -36,7 +36,7 @@ export const CAMPI_SCALATI: Record<string, number> = {
   font_size: MINIMO_TESTO, label_font_size: MINIMO_TESTO, button_font_size: MINIMO_TESTO, unit_font_size: MINIMO_TESTO, table_font_size: MINIMO_TESTO,
   stroke_width: MINIMO_SPESSORE, spark_stroke_width: MINIMO_SPESSORE, symbol_outline_width: MINIMO_SPESSORE,
   corner_radius: 0, grid_gap: 0, grid_padding: 0, nav_gap: 0, nav_btn_size: 0,
-  pie_explode_px: 0, pipe_label_offset: 0, slider_track_thickness: MINIMO_SPESSORE,
+  pie_explode_px: 0, slider_track_thickness: MINIMO_SPESSORE,
 };
 
 /** I campi di posizione: punti nella pagina, si scalano e si spostano. */
@@ -51,7 +51,9 @@ export const CAMPI_FISSI = [
   // `faceplate_zoom` is a factor: `scalaOggetto` multiplies it on its own.
   "faceplate_zoom",
   "fill_level", "fill_level_min", "fill_level_max", "gauge_end_angle", "gauge_start_angle", "gauge_ticks", "grid_cols", "grid_rows", "line_height",
-  "marker_size", "max", "min", "motion_max", "motion_min", "opacity", "pan_step_s", "pie_group_below_pct",
+  "marker_size", "max", "min",
+  // `px_unit` is for the drawing only and is never in a file (`trueStrokeChild`).
+  "px_unit", "motion_max", "motion_min", "opacity", "pan_step_s", "pie_group_below_pct",
   "pie_inner_ratio", "rotation", "sides", "spark_fill_opacity", "spark_window_s", "stale_after_s", "star_inner",
   "step", "symbol_blink_ms", "symbol_level_transition_ms", "symbol_spin_s", "symbol_volume",
   "transition_duration_ms", "warn_high", "warn_low", "window_s", "write_deadband", "xy_sample_ms", "xy_trail_s",
@@ -76,6 +78,15 @@ function scalaMisure<T extends object>(o: T, f: number): T {
     if (Array.isArray(v)) out[campo] = v.map((n) => (typeof n === "number" ? arrotonda(n * f) : n));
   }
   if (Array.isArray(out.grid_cells)) out.grid_cells = (out.grid_cells as GridCell[]).map((c) => scalaCella(c, f));
+  // The labels of a pipe (phase B3): the distance from the pipe and the size
+  // of the text are pixels; the position along it is a fraction and stays.
+  if (Array.isArray(out.pipe_labels)) {
+    out.pipe_labels = (out.pipe_labels as PipeLabel[]).map((l) => ({
+      ...l,
+      ...(typeof l.offset === "number" ? { offset: arrotonda(l.offset * f) } : {}),
+      ...(typeof l.font_size === "number" ? { font_size: Math.max(MINIMO_TESTO, arrotonda(l.font_size * f)) } : {}),
+    }));
+  }
   return out as T;
 }
 

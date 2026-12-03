@@ -835,6 +835,11 @@ languages:
         it: "faceplate del progetto — parametri e predefiniti"
         en: "project faceplate — parameters and defaults"
         es: "faceplate del proyecto — parámetros y predefinidos"
+    - key: t0112
+      values:
+        it: "ramo dal tubo di un faceplate"
+        en: "branch from a faceplate pipe"
+        es: "rama del tubo de un faceplate"
 
 # ── Pagina iniziale ──────────────────────────────────────────────────────────
 #
@@ -927,7 +932,7 @@ simboli:
         op: eq
         value: 1.0
   - op: statico
-  # A part that follows another input (plan docs/plans/2026-12-01-assistente-pipe-e-foglie.md,
+  # A part that follows another input (plan docs/archive/2026-12-01-assistente-pipe-e-foglie.md,
   # phase A2b): the led has no input of its own, it lights with «running».
   - op: forma
     tag: circle

@@ -1,0 +1,1518 @@
+# sws-validator: the living test project of SWS. This file is the source: edit it directly.
+meta:
+  name: sws-validator
+  version: 0.1.0
+  description: 'SWS validator: a living test project with a page for each function of SWS. Internal variables move by themselves,
+    so it runs without a plant, on the web and on an LVGL panel.'
+target:
+  kind: lvgl_framebuffer
+sources: []
+alarms: []
+functions: []
+custom_symbols: []
+datastores: []
+page_layout:
+  size_mode: fixed
+  default_width: 1280.0
+  default_height: 800.0
+  home_page_id: v_pipes
+  page_tree:
+  - id: v_pipes
+    children:
+    - id: v_p1
+    - id: v_p2
+    - id: v_p3
+    - id: v_p4
+  - id: v_tags
+    children:
+    - id: v_p5
+  - id: v_pending
+    children:
+    - id: v_p6
+  cornice_predefinita: cornice
+languages:
+  default: en
+  langs:
+  - en
+  - it
+  entries:
+  - key: t0001
+    values:
+      en: Stroke width
+      it: Spessore
+  - key: t0002
+    values:
+      en: Points and segments
+      it: Punti e tratti
+  - key: t0003
+    values:
+      en: Values on the pipe
+      it: Valori sul tubo
+  - key: t0004
+    values:
+      en: Branches
+      it: Diramazioni
+  - key: t0005
+    values:
+      en: Leaves of an instance
+      it: Foglie di un'istanza
+  - key: t0006
+    values:
+      en: Symbols and quality
+      it: Simboli e qualità
+  - key: t0100
+    values:
+      en: The same faceplate, seven times, scaled in different ways. Each pipe, line and polyline has the thickness of the
+        ruler on the left, on the web and on the LVGL panel.
+      it: Lo stesso faceplate, sette volte, scalato in modi diversi. Ogni tubo, linea e polilinea ha lo spessore del righello
+        a sinistra, sul web e sul pannello LVGL.
+  - key: t0101
+    values:
+      en: 'Ruler: the same objects drawn on the page.'
+      it: 'Righello: gli stessi oggetti disegnati sulla pagina.'
+  - key: t0102
+    values:
+      en: 'Declared thickness: arrow 5, metal 12, flow 10, line 4, polyline 6 px. The dark outline of the metal pipe is 1
+        px on each side in every box.'
+      it: 'Spessori scritti: freccia 5, metallo 12, flusso 10, linea 4, polilinea 6 px. Il contorno scuro del metallo è 1
+        px per lato in ogni riquadro.'
+  - key: t0103
+    values:
+      en: 'No scale: the reference.'
+      it: 'Senza scala: il riferimento.'
+  - key: t0104
+    values:
+      en: 'fit 0.6×: shorter, same thickness.'
+      it: 'fit 0,6×: più corto, stesso spessore.'
+  - key: t0105
+    values:
+      en: 'fit 1.5× in a wider box: same thickness (not 1.5 times). The content is in the centre, with two empty bands of
+        30 px on the left and right.'
+      it: 'fit 1,5× in un riquadro più largo: stesso spessore (non 1,5 volte). Il contenuto sta al centro, con due bande vuote
+        di 30 px a sinistra e a destra.'
+  - key: t0106
+    values:
+      en: 'stretch in width only (2× · 1×): longer, same thickness.'
+      it: 'stretch solo in larghezza (2× · 1×): più lungo, stesso spessore.'
+  - key: t0107
+    values:
+      en: 'faceplate_zoom 2: all double, but not the thickness.'
+      it: 'faceplate_zoom 2: tutto doppio, ma non lo spessore.'
+  - key: t0108
+    values:
+      en: 'fit 0.6× with zoom 2: the zoom has no effect, same as fit 0.6×.'
+      it: 'fit 0,6× con zoom 2: lo zoom non conta, uguale a fit 0,6×.'
+  - key: t0109
+    values:
+      en: 'faceplate_scale: true (older projects) = stretch 0.5× · 1×: same thickness.'
+      it: 'faceplate_scale: true (progetti vecchi) = stretch 0,5× · 1×: stesso spessore.'
+  - key: t0110
+    values:
+      en: 'Flow: it moves in all the boxes and turns back every 4 s, all together. Correct: a light stripe of 3.5 px, dashes
+        of 6/14 px and the speed of the ruler in every box.'
+      it: 'Flusso: scorre in tutti i riquadri e cambia verso ogni 4 s, tutti insieme. Giusto: striscia chiara di 3,5 px, trattini
+        di 6/14 px e la velocità del righello in ogni riquadro.'
+  - key: t0111
+    values:
+      en: 'IDE: select a pipe of the ruler. «Thickness (px)» is in the «Style» section, next to «Dash (e.g. 6,3)», and no
+        longer in «Colours».'
+      it: 'IDE: seleziona un tubo del righello. «Spessore (px)» sta nella sezione «Stile», accanto a «Tratteggio (es. 6,3)»,
+        e non più in «Colori».'
+  - key: t0112
+    values:
+      en: 'Ends: correct if the blue arrow and the flanges of the metal pipe have the size of the ruler in every box.'
+      it: 'Estremità: giusto se la freccia blu e le flange del metallo hanno la misura del righello in ogni riquadro.'
+  - key: t0113
+    values:
+      en: 'Flow direction:'
+      it: 'Verso del flusso:'
+  - key: t0200
+    values:
+      en: 'In the IDE, select a pipe: yellow handles on the points, a «+» at the middle of each segment. After each operation,
+        one Undo (Ctrl+Z) goes back one step. At run time the page is the same on the web and on the panel, except the bezier.'
+      it: 'Nell''IDE seleziona un tubo: maniglie gialle sui punti, «+» a metà di ogni tratto. Dopo ogni operazione un solo
+        Annulla (Ctrl+Z) torna al passo prima. In esecuzione la pagina è uguale su web e pannello, salvo il bezier.'
+  - key: t0201
+    values:
+      en: 'Straight, 4 points. «+»: one more point. A segment drags in any direction. Right click on an inner point → «Remove
+        the point».'
+      it: 'Dritto, 4 punti. «+»: un punto in più. Un tratto si trascina in ogni direzione. Clic destro su un punto interno
+        → «Togli il punto».'
+  - key: t0202
+    values:
+      en: 'Orthogonal: 3 written points, 5 handles on the corners. A dragged segment stays horizontal or vertical. «+»: a
+        new handle.'
+      it: 'Ortogonale: 3 punti scritti, 5 maniglie sugli angoli. Un tratto trascinato resta orizzontale o verticale. «+»:
+        maniglia nuova.'
+  - key: t0203
+    values:
+      en: 'Diagonal: 3 written points, 5 handles, also on the 45° elbows. A segment drags in any direction; the pipe stays
+        at 0, 45 or 90°.'
+      it: 'Diagonale: 3 punti scritti, 5 maniglie anche sui gomiti a 45°. Un tratto va in ogni direzione; il tubo resta a
+        0, 45 o 90°.'
+  - key: t0204
+    values:
+      en: 'Bezier, 4 points. Grab a segment on the straight line between two handles, where the «+» is. The LVGL panel does
+        not draw a bezier: known limit.'
+      it: 'Bezier, 4 punti. Un tratto si prende sulla linea dritta fra due maniglie, dove c''è il «+». Il pannello LVGL non
+        disegna il bezier: limite noto.'
+  - key: t0205
+    values:
+      en: 'Orthogonal, one oblique «straight» segment. Drag the first segment, then «+» on the oblique one: it stays straight,
+        no elbow.'
+      it: 'Ortogonale con un tratto obliquo «dritto». Trascina il primo tratto, poi «+» sull''obliquo: resta una linea dritta,
+        senza gomito.'
+  - key: t0206
+    values:
+      en: 'Straight with only 2 points. Right click on an end: no menu, a pipe keeps at least 2 points. The «+» adds the third.'
+      it: 'Dritto con 2 soli punti. Clic destro su un capo: nessun menu, un tubo tiene almeno 2 punti. Il «+» aggiunge il
+        terzo.'
+  - key: t0207
+    values:
+      en: 'Closed polyline, 3 points. «+» on the bottom side: a new point there. With 2 points the right click offers no «Remove
+        the point».'
+      it: 'Polilinea chiusa, 3 punti. «+» sul lato in basso: un punto nuovo lì. Con 2 punti il clic destro non offre più «Togli
+        il punto».'
+  - key: t0208
+    values:
+      en: 'Motion along a path, 3 points. Select it: orange handles, «+», segment drag, «Remove the point» on any point.'
+      it: 'Movimento su percorso, 3 punti. Selezionalo: maniglie arancio, «+», trascinamento del tratto, «Togli il punto»
+        su ogni punto.'
+  - key: t0209
+    values:
+      en: 'Tank→valve: the vertical segment drags only left or right; «Remove the point» on the upper elbow moves the step.
+        Valve→pump has no points: 3 handles, and at the first touch the corners become points. The joined ends stay on the
+        ports.'
+      it: 'Serbatoio→valvola: il tratto verticale si trascina solo a destra o a sinistra; «Togli il punto» sul gomito in alto
+        sposta lo scalino. Valvola→pompa non ha punti: 3 maniglie, e al primo tocco gli angoli diventano punti. I capi agganciati
+        restano sulle bocche.'
+  - key: t0210
+    values:
+      en: 'One end on the pump, one end free. Drag the horizontal segment up: the free end follows it, the end on the pump
+        stays.'
+      it: 'Un capo sulla pompa, uno libero. Trascina il tratto orizzontale in su: il capo libero lo segue, quello sulla pompa
+        resta fermo.'
+  - key: t0211
+    values:
+      en: 'Straight, its start on the port of the valve. Drag the first segment: it turns around the joined end, which stays
+        on the port.'
+      it: 'Dritto, con l''inizio sulla bocca della valvola. Trascina il primo tratto: ruota attorno al capo agganciato, che
+        resta sulla bocca.'
+  - key: t0300
+    values:
+      en: 'Web and LVGL panel: each label has the same text at the same place. Top right: the values with 3 decimals. IDE:
+        the cyan handle moves the label; «Labels on the pipe» edits each item.'
+      it: 'Web e pannello LVGL: ogni etichetta ha lo stesso testo nello stesso posto. In alto a destra i valori con 3 decimali.
+        IDE: il quadratino azzurro sposta l''etichetta; «Etichette sul tubo» modifica ogni voce.'
+  - key: t0301
+    values:
+      en: Flow {value:.3f}
+      it: Portata {value:.3f}
+  - key: t0302
+    values:
+      en: Pressure {value:.3f}
+      it: Pressione {value:.3f}
+  - key: t0303
+    values:
+      en: Temperature {value:.3f}
+      it: Temperatura {value:.3f}
+  - key: t0310
+    values:
+      en: 'A1 · No format: unit and decimals from the tag. Flow (15 %): 1 decimal, l/min. Pressure (middle, 10 px above):
+        2 decimals, bar. Temperature (85 %): 0 decimals, °C.'
+      it: 'A1 · Senza formato: unità e decimali dal tag. Portata (15 %): 1 decimale, l/min. Pressione (a metà, 10 px sopra):
+        2 decimali, bar. Temperatura (85 %): 0 decimali, °C.'
+  - key: t0311
+    values:
+      en: 'A2 · «Supply» is a fixed text. In the middle a written format wins over the tag: 3 decimals. On the right a translated
+        format: change the language at the top and the text changes.'
+      it: 'A2 · «Mandata» è un testo fisso. Al centro un formato scritto vince sul tag: 3 decimali. A destra un formato tradotto:
+        cambia lingua col selettore in alto e il testo cambia.'
+  - key: t0312
+    values:
+      en: Supply
+      it: Mandata
+  - key: t0313
+    values:
+      en: pressure {value:.1f} bar
+      it: pressione {value:.1f} bar
+  - key: t0314
+    values:
+      en: 'A3 · With no colour and size, the pipe ones apply: temperature cyan, 13 px. Flow amber, 18 px, 20 px above. Pressure
+        red, 15 px, below (offset −26). «end» green, 10 px, on the right end.'
+      it: 'A3 · Senza colore e corpo valgono quelli del tubo: temperatura azzurra, 13 px. Portata ambra, 18 px, 20 px sopra.
+        Pressione rossa, 15 px, sotto (offset −26). «fine» verde, 10 px, sul capo.'
+  - key: t0315
+    values:
+      en: end
+      it: fine
+  - key: t0320
+    values:
+      en: B1 · Orthogonal. «start» on the first end, temperature on the last end. On the vertical segment the flow is on the
+        right; the pressure (offset −12) starts 12 px to the left and crosses it.
+      it: B1 · Ortogonale. «inizio» sul primo capo, temperatura sull'ultimo. Sul tratto verticale la portata è a destra; la
+        pressione (offset −12) parte 12 px a sinistra e lo attraversa.
+  - key: t0321
+    values:
+      en: start
+      it: inizio
+  - key: t0322
+    values:
+      en: 'B2 · Diagonal: at 45° the flow is above, 20 px up and to the right. Below, two 60° segments: on «\» the text starts
+        right of the pipe; on «/» it starts on the left and crosses it.'
+      it: 'B2 · Diagonale: a 45° la portata sta sopra, 20 px in alto a destra. Sotto, due tratti a 60°: su «\» il testo comincia
+        a destra del tubo; su «/» comincia a sinistra e lo attraversa.'
+  - key: t0323
+    values:
+      en: 'B3 · Pipes drawn the other way. From the right: «start» on the right, flow at 25 %, «end» (position 1.4) on the
+        left end. From the bottom: labels on the right, «start» at the bottom, temperature at 25 %.'
+      it: 'B3 · Tubi al contrario. Da destra: «inizio» a destra, portata al 25 % da destra, «fine» (posizione 1,4) sul capo
+        sinistro. Dal basso: etichette a destra, «inizio» in basso, temperatura al 25 %.'
+  - key: t0324
+    values:
+      en: 'B4 · Bezier: web and IDE only, LVGL does not draw it. Labels on the lines between the points, not on the curve.'
+      it: 'B4 · Bezier: solo web e IDE, LVGL non lo disegna. Etichette sulle rette fra i punti, non sulla curva.'
+  - key: t0330
+    values:
+      en: 'C1 · value_labels with no format: the name shows (STOP); 2 has no name, the number shows. On the right the same
+        in the format: [STOP] and [2]. It changes every 4 s.'
+      it: 'C1 · value_labels senza formato: si vede il nome (STOP); il 2 non ha nome, si vede il numero. A destra lo stesso
+        nel formato: [STOP] e [2]. Cambia ogni 4 s.'
+  - key: t0331
+    values:
+      en: 'C2 · Only the older «label»: in the middle, 10 px above. IDE: «Labels on the pipe» empty, no handle. Press «+»:
+        the old label goes. Remove the new one (✕): the old one is back.'
+      it: 'C2 · Solo la vecchia «label»: a metà, 10 px sopra. IDE: «Etichette sul tubo» vuota, nessun quadratino. Premi «+»:
+        la vecchia sparisce. Togli la nuova con ✕: la vecchia torna.'
+  - key: t0332
+    values:
+      en: single label
+      it: etichetta unica
+  - key: t0333
+    values:
+      en: 'C3 · Leaf p3_meter1.power: kW and 2 decimals from the type member. Move the slider, also with no login. Before
+        the first write, «no value» shows.'
+      it: 'C3 · Foglia p3_meter1.power: kW e 2 decimali dal membro del tipo. Muovi il cursore, anche senza login. Prima della
+        prima scrittura si vede «nessun valore».'
+  - key: t0334
+    values:
+      en: no value
+      it: nessun valore
+  - key: t0340
+    values:
+      en: 'D · The same faceplate 4 times; the values move in all. In fit, zoom and stretch, text and distance from the
+        pipe grow or shrink together (in stretch by the smaller factor, 1.25×). The flow has 1 decimal and l/min. Web
+        and LVGL show the same.'
+      it: 'D · Lo stesso faceplate 4 volte; i valori si muovono in tutte. Nel fit, nello zoom e nello stretch testo e
+        distanza dal tubo crescono o calano insieme (nello stretch del fattore minore, 1,25×). La portata ha 1 decimale
+        e l/min. Web e LVGL mostrano lo stesso.'
+  - key: t0341
+    values:
+      en: Original, 240 × 64
+      it: Originale, 240 × 64
+  - key: t0342
+    values:
+      en: fit 1.5× (360 × 96)
+      it: fit 1,5× (360 × 96)
+  - key: t0343
+    values:
+      en: stretch 1.5 × 1.25 (360 × 80)
+      it: stretch 1,5 × 1,25 (360 × 80)
+  - key: t0344
+    values:
+      en: zoom 0.75 (p3.flow2)
+      it: zoom 0,75 (p3.flow2)
+  - key: t0400
+    values:
+      en: 'A — Straight pipe, seven branches: end piece and thickness'
+      it: 'A — Tubo dritto, sette rami: pezzo all''innesto e spessore'
+  - key: t0401
+    values:
+      en: 'From the left: flat, metal, pvc, cable, metal with start_marker none, signal, metal. Correct: each branch leaves
+        at 90°. At the joint there is the end piece of its style: flange on metal, union on pvc; nothing on cable, signal,
+        flat and start_marker none. The metal on the right has no thickness: it is as thick as the pipe. The flat has no thickness:
+        it stays at 8 px.'
+      it: 'Da sinistra: flat, metallo, pvc, cavo, metallo con start_marker none, segnale, metallo. Giusto: ogni ramo esce
+        a 90°. All''innesto c''è il pezzo del suo stile: flangia sul metallo, raccordo sul pvc; niente su cavo, segnale, flat
+        e start_marker none. Il metallo a destra non ha spessore: è grosso come il tubo. Il flat non ha spessore: resta a
+        8 px.'
+  - key: t0402
+    values:
+      en: B — Orthogonal pipe with flow
+      it: B — Tubo orthogonal con flusso
+  - key: t0403
+    values:
+      en: The flow moves on the pipe and on the branch at 50 %, which has its own flow; not on the branches at 25 and 75 %.
+        The branch at 50 % leaves the vertical segment to the side. The pipe on the right ends on the pipe at 90 % (to_obj_id),
+        with a flange.
+      it: Il flusso scorre sul tubo e sul ramo al 50 %, che ha il suo; non sui rami al 25 e al 75 %. Il ramo al 50 % esce
+        di lato dal tratto verticale. Il tubo a destra finisce sul tubo al 90 % (to_obj_id), con la flangia.
+  - key: t0404
+    values:
+      en: C — Moving pipes, and the limit of 8 levels
+      it: C — Tubi che si muovono, e il limite di 8 livelli
+  - key: t0405
+    values:
+      en: 'The block moves with a y binding (p4.lift), the ball with motion_tag (p4.slide). Correct: the pipes and their branches
+        follow them and do not come off. Below, 9 branches in a chain, each on the start of the one before. Correct: the 8
+        blue ones start at 15 % of the pipe; the amber one starts at the centre, because past 8 levels the end is not followed.
+        Same on web and LVGL.'
+      it: 'Il blocco si muove con un legame y (p4.lift), il pallino con motion_tag (p4.slide). Giusto: i tubi e i loro rami
+        li seguono, senza staccarsi. Sotto, 9 rami in catena, ognuno all''inizio del precedente. Giusto: gli 8 azzurri partono
+        dal 15 % del tubo; l''arancio parte dal centro, perché oltre 8 livelli il capo non si segue. Uguale su web e LVGL.'
+  - key: t0406
+    values:
+      en: D — Branches from the pipe in a faceplate
+      it: D — Rami dal tubo dentro un faceplate
+  - key: t0407
+    values:
+      en: 'Four instances of p4_line: fit 0.75×, stretch 1.5× in width, zoom 1.25×, no scale. Correct: each branch touches
+        the pipe of the instance where you see it. The branch of the instance with no scale ends on the pipe (to_obj_id).
+        The zoom branch has no thickness: it is as thick as the pipe, 10 px, not 12.5.'
+      it: 'Quattro istanze di p4_line: fit 0,75×, stretch 1,5× in larghezza, zoom 1,25×, senza scala. Giusto: ogni ramo tocca
+        il tubo dell''istanza dove si vede. Il ramo dell''istanza senza scala finisce sul tubo (to_obj_id). Il ramo dello
+        zoom non ha spessore: è grosso come il tubo, 10 px, non 12,5.'
+  - key: t0408
+    values:
+      en: 'IDE, on a copy. 1. Drag the free end of a branch to the middle of a segment of p4_main_a, then of the pipe in p4_fp_fit,
+        away from the centre and sides of the instance: the magnet joins it. 2. The properties panel shows the target and
+        «along the pipe, at N %». 3. Move and resize p4_fp_fit, add a point to p4_main_b: the branches stay attached.'
+      it: 'IDE, su una copia. 1. Trascina il capo libero di un ramo a metà di un tratto di p4_main_a, poi del tubo in p4_fp_fit,
+        lontano dal centro e dai lati dell''istanza: la calamita lo aggancia. 2. Il pannello proprietà mostra il bersaglio
+        e «lungo il tubo, al N %». 3. Sposta e ridimensiona p4_fp_fit, aggiungi un punto a p4_main_b: i rami restano attaccati.'
+  - key: t0409
+    values:
+      en: 'IDE. 1. Drag the start of p4_main_a onto p4_br_a50: the magnet does not join (cycle). 2. On a copy, in the page
+        file: p4_main_a with from_obj_id p4_br_a50 and from_port at:0.5 → cycle error; p4_br_fit on p4_fp_fit/xyz → error;
+        on p4_fp_fit/label → warning. 3. A y binding on p4_fp_fit: the branch stays where it is written (to confirm).'
+      it: 'IDE. 1. Trascina l''inizio di p4_main_a su p4_br_a50: la calamita non aggancia (ciclo). 2. Su una copia, nel file
+        della pagina: p4_main_a con from_obj_id p4_br_a50 e from_port at:0.5 → errore di ciclo; p4_br_fit su p4_fp_fit/xyz
+        → errore; su p4_fp_fit/label → avviso. 3. Legame y su p4_fp_fit: il ramo resta dov''è scritto (da confermare).'
+  - key: t0410
+    values:
+      en: fit 0.75×
+      it: fit 0,75×
+  - key: t0411
+    values:
+      en: stretch 1.5× × 1
+      it: stretch 1,5× × 1
+  - key: t0412
+    values:
+      en: zoom 1.25×
+      it: zoom 1,25×
+  - key: t0413
+    values:
+      en: no scale
+      it: senza scala
+  - key: t0500
+    values:
+      en: 'Three instances of the type p5_pump: history and write role change per leaf. Locks show only with users: Configuration
+        ▸ Users, create an Admin, Deploy, then Logout (anonymous = Viewer).'
+      it: 'Tre istanze del tipo p5_pump: storico e ruolo di scrittura cambiano per foglia. I lucchetti si vedono solo con
+        gli utenti: Configurazione ▸ Utenti, crea un Admin, Deploy, poi Logout (anonimo = Viewer).'
+  - key: t0501
+    values:
+      en: Flow
+      it: Portata
+  - key: t0502
+    values:
+      en: Pressure
+      it: Pressione
+  - key: t0503
+    values:
+      en: Motor current
+      it: Corrente motore
+  - key: t0504
+    values:
+      en: Motor temperature
+      it: Temperatura motore
+  - key: t0505
+    values:
+      en: Run / stop
+      it: Marcia / arresto
+  - key: t0506
+    values:
+      en: Flow setpoint
+      it: Setpoint portata
+  - key: t0507
+    values:
+      en: Pump 1
+      it: Pompa 1
+  - key: t0508
+    values:
+      en: Pump 2
+      it: Pompa 2
+  - key: t0509
+    values:
+      en: Pump 3 (reference)
+      it: Pompa 3 (riferimento)
+  - key: t0510
+    values:
+      en: 'History: root on; the instance turns pressure off and motor.temp on. Roles: command open to Viewer (no lock); setpoint
+        closed to Admin (Admin lock, also if the member says Viewer).'
+      it: 'Storico: radice accesa; l''istanza spegne pressure e accende motor.temp. Ruoli: command aperto a Viewer (nessun
+        lucchetto); setpoint chiuso ad Admin (lucchetto Admin, anche se il membro dice Viewer).'
+  - key: t0511
+    values:
+      en: 'History: root off; the instance turns on only flow and valve[1]. Roles: no entry; command stays at Operator (Operator
+        lock); setpoint at Viewer from the member (no lock).'
+      it: 'Storico: radice spenta; l''istanza accende solo flow e valve[1]. Ruoli: nessuna voce; command resta a Operator
+        (lucchetto Operator); setpoint a Viewer dal membro (nessun lucchetto).'
+  - key: t0512
+    values:
+      en: 'No map. History: the rules of the type (all but motor.temp and valve). Roles: root at Supervisor; command with
+        Supervisor lock; setpoint free (the member wins over the root).'
+      it: 'Nessuna mappa. Storico: le regole del tipo (tutto tranne motor.temp e valve). Ruoli: radice a Supervisor; command
+        con lucchetto Supervisor; setpoint libero (il membro vince sulla radice).'
+  - key: t0520
+    values:
+      en: 'Flow and motor temperature. Wait 2 minutes, then reload the page (panel: go to another page and back). The «recorded»
+        lines start in the past, the others only from now.'
+      it: 'Portata e temperatura motore. Aspetta 2 minuti, poi ricarica la pagina (pannello: cambia pagina e torna). Le linee
+        «registrata» ripartono dal passato, le altre solo da adesso.'
+  - key: t0521
+    values:
+      en: 'Pressure and motor current, same test. Pump 1: pressure no, current yes. Pump 2: root off, neither. Pump 3: both.'
+      it: 'Pressione e corrente motore, stessa prova. Pompa 1: la pressione no, la corrente sì. Pompa 2: radice spenta, nessuna
+        delle due. Pompa 3: tutte e due.'
+  - key: t0522
+    values:
+      en: P1 flow · recorded
+      it: P1 portata · registrata
+  - key: t0523
+    values:
+      en: P2 flow · recorded
+      it: P2 portata · registrata
+  - key: t0524
+    values:
+      en: P3 flow · recorded
+      it: P3 portata · registrata
+  - key: t0525
+    values:
+      en: P1 motor temp. · recorded
+      it: P1 temp. motore · registrata
+  - key: t0526
+    values:
+      en: P3 motor temp. · not recorded
+      it: P3 temp. motore · non registrata
+  - key: t0527
+    values:
+      en: P1 pressure · not recorded
+      it: P1 pressione · non registrata
+  - key: t0528
+    values:
+      en: P2 pressure · not recorded
+      it: P2 pressione · non registrata
+  - key: t0529
+    values:
+      en: P3 pressure · recorded
+      it: P3 pressione · registrata
+  - key: t0530
+    values:
+      en: P1 current · recorded
+      it: P1 corrente · registrata
+  - key: t0531
+    values:
+      en: P2 current · not recorded
+      it: P2 corrente · non registrata
+  - key: t0532
+    values:
+      en: P3 current · recorded
+      it: P3 corrente · registrata
+  - key: t0540
+    values:
+      en: 'C1 — IDE ▸ Tags: the switch in the «Live value» header changes raw to formatted. p5_pump1.flow: 4 decimals → 1
+        decimal and l/min; motor.temp: the number as it is + °C; command and state do not change; p5.level: 1 decimal and
+        %. In raw a leaf has no unit. Reload the browser: the choice stays.'
+      it: 'C1 — IDE ▸ Variabili: l''interruttore nell''intestazione di «Valore live» passa da grezzo a formattato. p5_pump1.flow:
+        4 decimali → 1 decimale e l/min; motor.temp: il numero com''è + °C; command e state non cambiano; p5.level: 1 decimale
+        e %. In grezzo una foglia non ha unità. Ricarica il browser: la scelta resta.'
+  - key: t0541
+    values:
+      en: 'C2 — Trends first, then the IDE. IDE ▸ Tags, p5_pump1: a History box per leaf, blue outline on pressure and motor.temp.
+        Export the CSV: member_history = motor.temp=true;pressure=false. Turn pressure on: the outline goes; turn it off:
+        the outline comes back. The orphan entry: see C3.'
+      it: 'C2 — Prima i trend, poi l''IDE. IDE ▸ Variabili, p5_pump1: casella Storico per foglia, bordo blu su pressure e
+        motor.temp. Esporta il CSV: member_history = motor.temp=true;pressure=false. Accendi pressure: il bordo sparisce;
+        rispegnila: il bordo torna. La voce orfana: vedi C3.'
+  - key: t0542
+    values:
+      en: 'C3 — p5_pump1: role menu, command = Viewer, setpoint = Admin. CSV: member_write_roles = command=Viewer;setpoint=Admin.
+        Last, on a 2nd project from the template: add ;ghost=true to member_history and write command=Viewer;setpoint=Boss;ghost=Admin,
+        import, open △ (no reload): 3 new findings.'
+      it: 'C3 — p5_pump1: menu del ruolo, command = Viewer, setpoint = Admin. CSV: member_write_roles = command=Viewer;setpoint=Admin.
+        Per ultimo, su un 2° progetto dal template: aggiungi ;ghost=true a member_history e scrivi command=Viewer;setpoint=Boss;ghost=Admin,
+        importa, apri △ (senza ricaricare): 3 avvisi nuovi.'
+  - key: t0600
+    values:
+      en: 'A · Project symbol (dev.21, dev.13, dev.16, symbol editor phase 2). «running» changes every 5 s. Right if: when
+        on, the green lamp lights and the pressure shows in red seven segments with 1 decimal; when off, no number. The pipe
+        stays on the port «n-left».'
+      it: 'A · Simbolo del progetto (dev.21, dev.13, dev.16, editor dei simboli fase 2). «running» cambia ogni 5 s. Giusto
+        se: acceso, la spia verde si accende e la pressione compare in rosso a 7 segmenti con 1 decimale; spento, niente numero.
+        Il tubo resta sulla bocca «n-left».'
+  - key: t0601
+    values:
+      en: 'A2 · The pipe follows the pump (light viewer). Right if: the end of the pipe stays on the left port of the pump,
+        that moves back and forth.'
+      it: 'A2 · Il tubo segue la pompa (viewer leggero). Giusto se: il capo del tubo resta sulla bocca sinistra della pompa,
+        che va avanti e indietro.'
+  - key: t0602
+    values:
+      en: 'B · Photo in the symbol (dev.21, rc.23, rc.30 A5-A7). Right if: with «Screen on» the photo goes from off to on,
+        the yellow value is over the photo and the green led glows. Off: dark photo, no value.'
+      it: 'B · Foto nel simbolo (dev.21, rc.23, rc.30 A5-A7). Giusto se: con «Schermo acceso» la foto passa da spenta ad accesa,
+        il valore giallo sta sopra la foto e il led verde ha il bagliore. Spento: foto scura, niente valore.'
+  - key: t0603
+    values:
+      en: Screen on
+      it: Schermo acceso
+  - key: t0604
+    values:
+      en: 'Image library (19-11): p6-photo.png is used here and in the symbol; p6-spare.png is used by no object.'
+      it: 'Libreria immagini (19-11): p6-photo.png è usata qui e nel simbolo; p6-spare.png non è usata da nessun oggetto.'
+  - key: t0605
+    values:
+      en: 'C · Effects and animated pieces (rc.23, symbol animations). Right if: on the left, flame and smoke every 8 s, glow
+        and bubbles every 5 s. On the right the impeller turns, gate and level follow the wave; the signal is green at 1,
+        red blinking at 2-9, hidden at 0.'
+      it: 'C · Effetti e pezzi animati (rc.23, animazioni dei simboli). Giusto se: a sinistra fiamma e fumo ogni 8 s, bagliore
+        e bollicine ogni 5 s. A destra la girante gira, paratoia e livello seguono l''onda, il segnale è verde a 1, rosso
+        lampeggiante da 2 a 9, nascosto a 0.'
+  - key: t0606
+    values:
+      en: Signal step {value:.0f}
+      it: Passo del segnale {value:.0f}
+  - key: t0607
+    values:
+      en: Open the faceplate
+      it: Apri il faceplate
+  - key: t0608
+    values:
+      en: 'Faceplate popup (light viewer, 09-11). Right if: the value inside moves, also after a change of page and back.'
+      it: 'Popup del faceplate (viewer leggero, 09-11). Giusto se: il valore dentro si muove, anche dopo un cambio di pagina
+        e ritorno.'
+  - key: t0610
+    values:
+      en: 'D · Bad quality (dev.7, 29-11, rc.12, rc.15, CRA). Push «Make Bad» and confirm: p6.calc divides by zero and keeps
+        its last value. Right if: faceplate, pump, led, kpi, texts and the first table row go grey with «?» and a red dot.'
+      it: 'D · Qualità Bad (dev.7, 29-11, rc.12, rc.15, CRA). Premi «Rendi Bad» e conferma: p6.calc divide per zero e resta
+        all''ultimo valore. Giusto se: faceplate, pompa, led, kpi, testi e la prima riga della tabella diventano grigi con
+        «?» e pallino rosso.'
+  - key: t0611
+    values:
+      en: Make Bad / Good
+      it: Rendi Bad / Good
+  - key: t0612
+    values:
+      en: Change the quality of p6.calc?
+      it: Cambiare la qualità di p6.calc?
+  - key: t0613
+    values:
+      en: Left {value:.2f}
+      it: Sinistra {value:.2f}
+  - key: t0614
+    values:
+      en: Centre {value:.2f}
+      it: Centro {value:.2f}
+  - key: t0615
+    values:
+      en: Right {value:.2f}
+      it: Destra {value:.2f}
+  - key: t0616
+    values:
+      en: Computed p6.calc
+      it: Calcolato p6.calc
+  - key: t0617
+    values:
+      en: Computed tags
+      it: Tag calcolati
+  - key: t0618
+    values:
+      en: Division (p6.calc)
+      it: Divisione (p6.calc)
+  - key: t0619
+    values:
+      en: Fast (always Good)
+      it: Veloce (sempre Good)
+  - key: t0630
+    values:
+      en: 'E · History (29-11, dev.9, dev.10, rc.15, light viewer). Right if: the 24 h trend starts where the history starts,
+        with no ramp from 0; the «1 h mean» of «Weighted mean» weighs the time, not the samples; the still kpi has its line
+        in the middle; the mini trend keeps the peaks of 80.'
+      it: 'E · Storico (29-11, dev.9, dev.10, rc.15, viewer leggero). Giusto se: il trend di 24 h parte dove parte lo storico,
+        senza rampa da 0; «media 1 h» di «Media pesata» pesa il tempo, non i campioni; la kpi ferma ha la linea a metà; la
+        mini tendenza tiene i picchi di 80.'
+  - key: t0631
+    values:
+      en: Slow (+10 by hand)
+      it: Lento (+10 a mano)
+  - key: t0632
+    values:
+      en: Fast (generator)
+      it: Veloce (generatore)
+  - key: t0633
+    values:
+      en: Weighted mean
+      it: Media pesata
+  - key: t0634
+    values:
+      en: Still value
+      it: Valore fermo
+  - key: t0640
+    values:
+      en: 'F · Setpoints and commands (19-11, rc.15, 09-11). Right if: the first has a green check, does not write below 3,
+        asks to confirm; the others an orange check; the third and «Critical pulse» ask for the password.'
+      it: 'F · Setpoint e comandi (19-11, rc.15, 09-11). Giusto se: il primo ha la spunta verde, sotto 3 non scrive, chiede
+        conferma; gli altri la spunta arancio; il terzo e «Impulso critico» chiedono la password.'
+  - key: t0641
+    values:
+      en: Pressure (min 3, max 10)
+      it: Pressione (min 3, max 10)
+  - key: t0642
+    values:
+      en: 'Never written: «—», empty field'
+      it: 'Mai scritto: «—» e campo vuoto'
+  - key: t0643
+    values:
+      en: Critical (password)
+      it: Critico (password)
+  - key: t0644
+    values:
+      en: Critical pulse
+      it: Impulso critico
+  - key: t0645
+    values:
+      en: +10 slow
+      it: +10 lento
+  - key: t0646
+    values:
+      en: 'Still for 10 s: grey pumps with the hourglass; «+10 slow» refreshes them for 10 s. The second always breathes,
+        grey too. «Live» never has it.'
+      it: 'Fermo da 10 s: pompe grigie con la clessidra; «+10 lento» le rinfresca per 10 s. La seconda respira sempre, anche
+        grigia. «Vivo» mai clessidra.'
+  - key: t0647
+    values:
+      en: Live {value:.1f}
+      it: Vivo {value:.1f}
+  - key: t0648
+    values:
+      en: Write the new value?
+      it: Scrivere il nuovo valore?
+  - key: t0649
+    values:
+      en: Slow to 0
+      it: Lento a 0
+  - key: t0690
+    values:
+      en: Value of the parameter
+      it: Valore del parametro
+  - key: t0900
+    values:
+      en: Pipes
+      it: Tubi
+  - key: t0901
+    values:
+      en: SWS validator. This project has a page for each function of SWS, and it grows with the product. Generate a project
+        from this template, open it in the browser or send it to a panel, and walk the pages. Every page says what to look
+        at. README.md gives the expected result of each check. The footer selects a group; the header selects a page of the
+        group.
+      it: Validatore SWS. Questo progetto ha una pagina per ogni funzione di SWS, e cresce con il prodotto. Genera un progetto
+        da questo template, aprilo nel browser o mandalo a un pannello, e percorri le pagine. Ogni pagina dice cosa guardare.
+        README.md dà il risultato atteso di ogni verifica. Il piede sceglie un gruppo; la testata sceglie una pagina del gruppo.
+  - key: t0902
+    values:
+      en: 'Pipes: the stroke width in scaled faceplates, the points and segments, the values along the pipe, the branches
+        (also from a pipe inside a faceplate).'
+      it: 'Tubi: lo spessore nei faceplate scalati, i punti e i tratti, i valori lungo il tubo, le diramazioni (anche dal
+        tubo dentro un faceplate).'
+  - key: t0910
+    values:
+      en: Structured tags
+      it: Variabili strutturate
+  - key: t0911
+    values:
+      en: 'Structured tags: the formatted live value, the history and the write role of each leaf of an instance.'
+      it: 'Variabili strutturate: il valore live formattato, lo storico e il ruolo di scrittura di ogni foglia di un''istanza.'
+  - key: t0920
+    values:
+      en: Pending checks
+      it: Verifiche arretrate
+  - key: t0921
+    values:
+      en: 'Pending checks: older functions that were never checked on a panel. Each page says which item it closes.'
+      it: 'Verifiche arretrate: funzioni più vecchie mai provate su un pannello. Ogni pagina dice quale voce chiude.'
+tags:
+- id: p1.flow
+  description: 'Moves by itself: -1 / +1 every 4 s (direction of the flow)'
+  data_type: float
+  generator:
+    shape: square
+    period_ms: 8000
+    min: -1.0
+    max: 1.0
+    enabled: true
+- id: p2.motion
+  description: 'Moves by itself: ramp 0..100 in 20 s (motion path of o_motion)'
+  data_type: float
+  unit: '%'
+  decimals: 0
+  generator:
+    shape: ramp
+    period_ms: 20000
+    min: 0.0
+    max: 100.0
+    enabled: true
+- id: p2.level
+  description: 'Moves by itself: tank level 10..90 % in 60 s'
+  data_type: float
+  unit: '%'
+  decimals: 0
+  generator:
+    shape: triangle
+    period_ms: 60000
+    min: 10.0
+    max: 90.0
+    enabled: true
+- id: p3.flow
+  description: 'Moves by itself: 0..48.5 l/min in 30 s. Labels without a format show 1 decimal and l/min.'
+  data_type: float
+  unit: l/min
+  decimals: 1
+  generator:
+    shape: triangle
+    period_ms: 30000
+    min: 0.0
+    max: 48.5
+    enabled: true
+- id: p3.flow2
+  description: 'Moves by itself: 0..30 l/min in 15 s. Only the zoom copy of the faceplate p3_line reads it.'
+  data_type: float
+  unit: l/min
+  decimals: 1
+  generator:
+    shape: ramp
+    period_ms: 15000
+    min: 0.0
+    max: 30.0
+    enabled: true
+- id: p3.pressure
+  description: 'Moves by itself: 0.5..6 bar in 20 s. Labels without a format show 2 decimals and bar.'
+  data_type: float
+  unit: bar
+  decimals: 2
+  generator:
+    shape: ramp
+    period_ms: 20000
+    min: 0.5
+    max: 6.0
+    enabled: true
+- id: p3.temp
+  description: 'Moves by itself: 12..88 °C in 60 s. Labels without a format show 0 decimals and °C.'
+  data_type: float
+  unit: °C
+  decimals: 0
+  generator:
+    shape: triangle
+    period_ms: 60000
+    min: 12.0
+    max: 88.0
+    enabled: true
+- id: p3.mode
+  description: 'Moves by itself: 0 and 2 every 4 s. 0 has a name (STOP), 2 has none: the label shows the number.'
+  data_type: int
+  value_labels:
+    0: STOP
+    1: MAN
+  generator:
+    shape: square
+    period_ms: 8000
+    min: 0.0
+    max: 2.0
+    enabled: true
+- id: p3_meter1
+  description: 'An instance of p3_meter: the leaf p3_meter1.power takes unit and decimals from the member.'
+  type_ref: p3_meter
+- id: p4.lift
+  description: 'Moves by itself: 0..100 and back in 20 s. Moves the block p4_mover up and down (binding on y), and with it
+    the pipe p4_main_c and its chain of branches.'
+  data_type: float
+  unit: '%'
+  generator:
+    shape: triangle
+    period_ms: 20000
+    min: 0.0
+    max: 100.0
+    enabled: true
+- id: p4.slide
+  description: 'Moves by itself: 0..100 and back in 16 s. Moves the ball p4_ball on its motion_path (motion_tag), and with
+    it the pipe p4_main_m and its branch.'
+  data_type: float
+  unit: '%'
+  generator:
+    shape: triangle
+    period_ms: 16000
+    min: 0.0
+    max: 100.0
+    enabled: true
+- id: p5.counter
+  description: Step counter of the script p5_pumps_sim, one step per second
+  data_type: int
+- id: p5.init
+  description: Set by the script p5_pumps_sim after the first step (start values written)
+  data_type: bool
+- id: p5.level
+  description: Flat tag with unit and decimals, for the raw/formatted toggle
+  data_type: float
+  unit: '%'
+  decimals: 1
+  generator:
+    shape: triangle
+    period_ms: 60000
+    min: 0.0
+    max: 100.0
+- id: p5_pump1
+  description: Pump 1, history on with two exceptions, command open, setpoint closed
+  type_ref: p5_pump
+  history: true
+  member_history:
+    pressure: false
+    motor.temp: true
+  member_write_roles:
+    command: Viewer
+    setpoint: Admin
+- id: p5_pump2
+  description: Pump 2, history off with two leaves on, command at Operator
+  type_ref: p5_pump
+  history: false
+  member_history:
+    flow: true
+    valve[1]: true
+- id: p5_pump3
+  description: Pump 3, the rules of the type; the root asks Supervisor
+  type_ref: p5_pump
+  history: true
+  write_min_role: Supervisor
+- id: p6.counter
+  description: Step of the script p6_sim, one per second.
+  data_type: int
+- id: p6.init
+  description: 'True after the first step of p6_sim: the start values are written once.'
+  data_type: bool
+- id: p6.running
+  description: 'Written by p6_sim: true for 5 s, false for 5 s. The input «running» of the display.'
+  data_type: bool
+- id: p6.pressure
+  description: 'Moves by itself: 0..8 bar in 30 s. The display writes it with 1 decimal.'
+  data_type: float
+  unit: bar
+  decimals: 2
+  generator:
+    shape: triangle
+    period_ms: 30000
+    min: 0.0
+    max: 8.0
+    enabled: true
+- id: p6.wave
+  description: 'Moves by itself: 0..100 in 20 s. Moves the pump and the gate and the level of the animated symbol.'
+  data_type: float
+  decimals: 0
+  generator:
+    shape: triangle
+    period_ms: 20000
+    min: 0.0
+    max: 100.0
+    enabled: true
+- id: p6.screen
+  description: 'The screen of the photo symbol: written by the checkbox «Screen on».'
+  data_type: bool
+  write_min_role: Viewer
+- id: p6.fx_fire
+  description: 'Written by p6_sim: true for 8 s, false for 8 s. Flame and smoke of the effects symbol.'
+  data_type: bool
+- id: p6.fx_pump
+  description: 'Written by p6_sim: true for 5 s, false for 5 s. Glow and bubbles of the effects symbol.'
+  data_type: bool
+- id: p6.step
+  description: 'Written by p6_sim: 0..9, one step per second. The signal of the animated symbol.'
+  data_type: int
+- id: p6.make_bad
+  description: 'Written by the button «Make Bad / Good»: true makes p6.calc divide by zero.'
+  data_type: bool
+  write_min_role: Viewer
+- id: p6.calc
+  description: 'Computed: p6.fast divided by 1, or by 0 while p6.make_bad is true. A division by zero makes it Bad with the
+    last value.'
+  data_type: float
+  unit: l/min
+  decimals: 2
+  expression: round(tags['p6.fast'] / (0 if tags['p6.make_bad'] else 1), 2)
+- id: p6.fast
+  description: 'Moves by itself: 0..50 in 120 s, with history. Trend, weighted mean and popup.'
+  data_type: float
+  unit: l/min
+  decimals: 1
+  history: true
+  generator:
+    shape: triangle
+    period_ms: 120000
+    min: 0.0
+    max: 50.0
+    enabled: true
+- id: p6.slow
+  description: 'Changes only with the buttons «+10 slow» (up to 100) and «Slow to 0»: history on change, so one value can
+    stay for hours. Stale mark, time-weighted mean and increment.'
+  data_type: float
+  unit: l/min
+  decimals: 1
+  history: true
+  range_lo: 0.0
+  range_hi: 100.0
+  write_min_role: Viewer
+- id: p6.still
+  description: 'Written once by p6_sim (42.0) and never again, with history: the mini trend stays in the middle.'
+  data_type: float
+  decimals: 1
+  history: true
+- id: p6.peak
+  description: 'Written by p6_sim: 20..26, with a peak of 80 every 30 s. History on: the mini trend must keep the peaks.'
+  data_type: float
+  decimals: 0
+  history: true
+- id: p6.sp
+  description: Setpoint, bar, 3..10. Written once by p6_sim (5.0), then only by the setpoints.
+  data_type: float
+  unit: bar
+  decimals: 1
+  write_min_role: Viewer
+- id: p6.sp_never
+  description: 'Setpoint that nothing writes: seeded 0.0, Uncertain, ts 0 (never received). The row must show «—» and an empty
+    field.'
+  data_type: float
+  unit: bar
+  decimals: 1
+  write_min_role: Viewer
+- id: p6.pulse
+  description: 'Written by the critical momentary button: true while pressed, false on release.'
+  data_type: bool
+  write_min_role: Viewer
+types:
+- id: p3_meter
+  description: 'A meter: one power value, written by the slider of page 3.'
+  members:
+  - name: power
+    description: Power, kW with 2 decimals (from the member, not from a tag)
+    data_type: f64
+    unit: kW
+    decimals: 2
+    range_lo: 0.0
+    range_hi: 10.0
+    write_min_role: Viewer
+- id: p5_motor
+  description: Motor of a pump (nested type, so the leaf paths have a dot)
+  members:
+  - name: current
+    description: Motor current
+    data_type: float
+    unit: A
+    decimals: 1
+    history: true
+  - name: temp
+    description: Motor temperature
+    data_type: float
+    unit: °C
+    history: false
+- id: p5_pump
+  description: Pump with command, flow, pressure, setpoint, motor and two valves
+  members:
+  - name: command
+    description: Run command (true = run)
+    data_type: bool
+    history: true
+  - name: flow
+    description: Flow
+    data_type: float
+    unit: l/min
+    decimals: 1
+    history: true
+  - name: pressure
+    description: Delivery pressure
+    data_type: float
+    unit: bar
+    decimals: 2
+    history: true
+  - name: setpoint
+    description: Flow setpoint
+    data_type: float
+    unit: l/min
+    decimals: 1
+    history: true
+    write_min_role: Viewer
+  - name: motor
+    description: Motor
+    type_ref: p5_motor
+  - name: state
+    description: Run state as text (run / stop)
+    data_type: string
+    history: false
+  - name: valve
+    description: Valves (0 = suction, 1 = delivery)
+    data_type: bool
+    array:
+    - 2
+    history: false
+global_scripts:
+- id: p5_pumps_sim
+  enabled: true
+  trigger:
+    kind: interval
+    interval_s: 1
+  code: |
+    # Moves the leaves of p5_pump1..3, one step per second (page v_p5).
+    # A generator applies only to a flat tag, so a script writes the leaves.
+    #
+    # NO `import`: the runtime runs global scripts in RestrictedPython with
+    # safe_builtins. A function sees only the globals, not the names set at
+    # the top level: `wave` carries its own table.
+    #
+    # `command` and `setpoint` belong to the user: the script writes them only
+    # once, at the first step (p5.init), to give a start value.
+    # The values keep 4 decimals: the «Live value» column shows them raw.
+
+    def wave(step, period, amplitude):
+        sin = [
+            0.0, 0.1951, 0.3827, 0.5556, 0.7071, 0.8315, 0.9239, 0.9808,
+            1.0, 0.9808, 0.9239, 0.8315, 0.7071, 0.5556, 0.3827, 0.1951,
+            0.0, -0.1951, -0.3827, -0.5556, -0.7071, -0.8315, -0.9239, -0.9808,
+            -1.0, -0.9808, -0.9239, -0.8315, -0.7071, -0.5556, -0.3827, -0.1951,
+        ]
+        x = (float(step) / float(period)) * 32.0
+        x = x - int(x / 32.0) * 32.0
+        i = int(x)
+        f = x - i
+        return amplitude * (sin[i] * (1.0 - f) + sin[(i + 1) % 32] * f)
+
+    t = tags.read("p5.counter")
+    t = 0 if t is None else int(t) + 1
+    tags.write("p5.counter", t)
+
+    first = not tags.read("p5.init")
+    for n in [1, 2, 3]:
+        p = "p5_pump" + str(n)
+        if first:
+            tags.write(p + ".setpoint", 30.0 + 15.0 * n)
+            tags.write(p + ".command", True)
+        sp = tags.read(p + ".setpoint")
+        sp = 50.0 if sp is None else float(sp)
+        flow = 0.0
+        if tags.read(p + ".command"):
+            flow = sp + wave(t + 7 * n, 40, 6.0) + 0.0137 * n
+        tags.write(p + ".flow", round(flow, 4))
+        tags.write(p + ".state", "run" if flow > 0.0 else "stop")
+        tags.write(p + ".pressure", round(1.5 + flow * 0.08 + wave(t + 3 * n, 25, 0.3), 4))
+        tags.write(p + ".motor.current", round(flow * 0.1 + wave(t, 30, 0.2), 4))
+        tags.write(p + ".motor.temp", round(40.0 + 8.0 * n + wave(t + 11 * n, 90, 6.0), 4))
+        tags.write(p + ".valve[0]", ((t // 10) + n) % 2 == 0)
+        tags.write(p + ".valve[1]", ((t // 15) + n) % 2 == 0)
+    if first:
+        tags.write("p5.init", True)
+- id: p6_sim
+  enabled: true
+  trigger:
+    kind: interval
+    interval_s: 1
+  code: |
+    # Moves the flat tags of page v_p6, one step per second.
+    # NO `import`: global scripts run in RestrictedPython with safe_builtins.
+    # The start values (p6.slow, p6.still, p6.sp, p6.make_bad) are written once, at the
+    # first step: after that only the user writes p6.slow and p6.sp, and
+    # nothing writes p6.still again (its mini trend must stay flat).
+    t = tags.read("p6.counter")
+    t = 0 if t is None else int(t) + 1
+    tags.write("p6.counter", t)
+    if not tags.read("p6.init"):
+        tags.write("p6.slow", 10.0)
+        tags.write("p6.still", 42.0)
+        tags.write("p6.sp", 5.0)
+        tags.write("p6.make_bad", False)
+        tags.write("p6.init", True)
+    tags.write("p6.running", (t // 5) % 2 == 0)
+    tags.write("p6.fx_fire", (t // 8) % 2 == 0)
+    tags.write("p6.fx_pump", (t // 5) % 2 == 1)
+    tags.write("p6.step", t % 10)
+    tags.write("p6.peak", 80.0 if t % 30 == 0 else 20.0 + (t % 7))
+simboli:
+- slug: p6-value-display
+  w: 120
+  h: 60
+  tipo: project
+  body: steel-dark
+  it: Display del valore (p6)
+  en: Value display (p6)
+  ops:
+  - op: corpo
+  - op: forma
+    tag: rect
+    geo:
+      x: 2.0
+      y: 2.0
+      width: 116.0
+      height: 56.0
+      rx: 6.0
+    velo: paint-h
+  - op: statico
+  - op: forma
+    tag: rect
+    geo:
+      x: 10.0
+      y: 10.0
+      width: 100.0
+      height: 40.0
+      rx: 3.0
+    extra:
+      fill: '#0b0f14'
+  - op: ingresso
+    id: running
+  - op: parte
+    id: value
+    kind: value
+    geo:
+      x: 14.0
+      y: 16.0
+      w: 92.0
+      h: 28.0
+      font: segmenti7
+      color: '#ef4444'
+      align: right
+      decimals: 1
+      show_when:
+        input: running
+        op: eq
+        value: 1.0
+  - op: statico
+  - op: forma
+    tag: circle
+    geo:
+      cx: 104.0
+      cy: 54.0
+      r: 2.5
+    mat: lamp-green-off
+  - op: parte
+    id: lamp-run
+    kind: lamp
+    geo:
+      input: running
+  - op: forma
+    tag: circle
+    geo:
+      cx: 104.0
+      cy: 54.0
+      r: 2.5
+    mat: lamp-green
+  - op: statico
+  - op: bocca
+    x: 0.0
+    y: 30.0
+    side: left
+    d: 10.0
+    id: n-left
+- slug: p6-photo-screen
+  w: 140
+  h: 100
+  tipo: project
+  body: steel-dark
+  it: Schermo con foto (p6)
+  en: Screen with photos (p6)
+  ops:
+  - op: corpo
+  - op: forma
+    tag: rect
+    geo:
+      x: 1.0
+      y: 1.0
+      width: 138.0
+      height: 98.0
+      rx: 6.0
+    velo: paint-v
+  - op: statico
+  - op: image
+    src: p6-photo.png
+    geo:
+      x: 6.0
+      y: 4.0
+      width: 30.0
+      height: 30.0
+    clip:
+      tag: circle
+      geo:
+        cx: 21.0
+        cy: 19.0
+        r: 13.0
+      mat: steel
+      extra:
+        stroke: '#f59e0b'
+      group: badge
+  - op: forma
+    tag: rect
+    geo:
+      x: 44.0
+      y: 8.0
+      width: 70.0
+      height: 20.0
+      rx: 3.0
+    mat: label
+    group: plate
+  - op: forma
+    tag: rect
+    geo:
+      x: 50.0
+      y: 14.0
+      width: 58.0
+      height: 8.0
+      rx: 2.0
+    mat: steel-dark
+    group: plate
+  - op: forma
+    tag: circle
+    geo:
+      cx: 127.0
+      cy: 18.0
+      r: 5.0
+    extra:
+      fill: '#22c55e'
+    group: led
+  - op: parte
+    id: screen
+    kind: signal
+    geo:
+      entries:
+      - value: false
+        image: p6-off.png
+      - value: true
+        image: p6-on.png
+  - op: image
+    src: p6-off.png
+    geo:
+      x: 8.0
+      y: 36.0
+      width: 124.0
+      height: 58.0
+  - op: statico
+  - op: parte
+    id: reading
+    kind: value
+    geo:
+      x: 14.0
+      y: 44.0
+      w: 112.0
+      h: 42.0
+      font: segmenti7
+      color: '#fde047'
+      align: center
+      decimals: 1
+      show_when:
+        input: screen
+        op: eq
+        value: 1.0
+  - op: effetto
+    kind: glow
+    group: led
+    input: screen
+    color: '#22c55e'
+    radius: 5.0
+- slug: p6-effects
+  w: 120
+  h: 100
+  tipo: project
+  body: body-pump
+  it: Effetti (p6)
+  en: Effects (p6)
+  ops:
+  - op: ingresso
+    id: fire
+  - op: ingresso
+    id: pump
+  - op: corpo
+  - op: forma
+    tag: rect
+    geo:
+      x: 4.0
+      y: 60.0
+      width: 112.0
+      height: 36.0
+      rx: 3.0
+    velo: paint-h
+  - op: statico
+  - op: forma
+    tag: rect
+    geo:
+      x: 20.0
+      y: 20.0
+      width: 40.0
+      height: 8.0
+      rx: 4.0
+    extra:
+      fill: '#a5f3fc'
+    group: neon
+  - op: forma
+    tag: rect
+    geo:
+      x: 74.0
+      y: 14.0
+      width: 32.0
+      height: 40.0
+      rx: 4.0
+    extra:
+      fill: '#1e3a8a'
+      fill_opacity: 0.4
+    group: tank
+  - op: forma
+    tag: rect
+    geo:
+      x: 12.0
+      y: 40.0
+      width: 14.0
+      height: 20.0
+    mat: steel
+    group: chimney
+  - op: forma
+    tag: path
+    geo:
+      d: M42 58 C38 48 44 40 50 32 C56 40 62 48 58 58 Z
+    extra:
+      fill: '#f97316'
+    group: flame
+  - op: effetto
+    kind: glow
+    group: neon
+    input: pump
+    color: '#22d3ee'
+    radius: 5.0
+  - op: effetto
+    kind: bubbles
+    group: tank
+    input: pump
+    count: 5
+    period_ms: 1800.0
+  - op: effetto
+    kind: smoke
+    group: chimney
+    input: fire
+    period_ms: 2500.0
+  - op: effetto
+    kind: flame
+    group: flame
+    input: fire
+- slug: p6-anim-pieces
+  w: 120
+  h: 100
+  tipo: project
+  body: body-pump
+  it: Pezzi animati (p6)
+  en: Animated pieces (p6)
+  ops:
+  - op: corpo
+  - op: forma
+    tag: rect
+    geo:
+      x: 4.0
+      y: 60.0
+      width: 112.0
+      height: 36.0
+      rx: 3.0
+    velo: paint-h
+  - op: parte
+    id: fan
+    kind: rotor
+    geo:
+      cx: 24.0
+      cy: 24.0
+      symmetry: 90.0
+      ccw: true
+  - op: forma
+    tag: path
+    geo:
+      d: M24 10 L28 24 L24 38 L20 24 Z M10 24 L24 20 L38 24 L24 28 Z
+    mat: steel
+  - op: parte
+    id: tank
+    kind: level
+    geo:
+      x: 44.0
+      y: 8.0
+      w: 32.0
+      h: 12.0
+      dir: right
+  - op: forma
+    tag: rect
+    geo:
+      x: 44.0
+      y: 8.0
+      width: 32.0
+      height: 12.0
+    mat: liquid
+  - op: parte
+    id: gate
+    kind: slide
+    geo:
+      dx: 0.0
+      dy: -16.0
+      transition_ms: 400.0
+  - op: forma
+    tag: rect
+    geo:
+      x: 84.0
+      y: 30.0
+      width: 28.0
+      height: 26.0
+      rx: 2.0
+    mat: steel-dark
+  - op: parte
+    id: motor
+    kind: vibrate
+    geo:
+      amplitude: 2.0
+      axis: x
+      period_ms: 200.0
+  - op: forma
+    tag: rect
+    geo:
+      x: 10.0
+      y: 66.0
+      width: 30.0
+      height: 24.0
+      rx: 2.0
+    mat: steel
+  - op: parte
+    id: glow
+    kind: pulse
+    geo:
+      depth: 0.6
+      period_ms: 1000.0
+  - op: forma
+    tag: circle
+    geo:
+      cx: 60.0
+      cy: 78.0
+      r: 10.0
+    mat: steel
+  - op: parte
+    id: beacon
+    kind: signal
+    geo:
+      color: '#64748b'
+      entries:
+      - value: 1
+        color: '#22c55e'
+      - value_min: 2
+        value_max: 10
+        color: '#ef4444'
+        blink: true
+      - value: 0
+        hidden: true
+  - op: forma
+    tag: circle
+    geo:
+      cx: 98.0
+      cy: 78.0
+      r: 10.0

@@ -40,6 +40,17 @@ describe("chi deve rincorrere chi", () => {
   it("l'ancora ferma non fa partire nessuna rincorsa", () => {
     expect(ancoreInMoto(o({ id: "t3", type: "pipe", from_obj_id: "fermo" }), [FERMO])).toEqual([]);
   });
+
+  it("a branch follows the chain: the pump that moves its main pipe (defect 15)", () => {
+    const branch = o({ id: "b", type: "pipe", from_obj_id: "t", to_obj_id: "fermo" });
+    expect(ancoreInMoto(branch, [POMPA, FERMO, TUBO, branch]).map((x) => x.id)).toEqual(["pompa"]);
+    // A branch on a branch, and a loop of pipes: each object once, no endless walk.
+    const b2 = o({ id: "b2", type: "pipe", from_obj_id: "b" });
+    const loopA = o({ id: "la", type: "pipe", from_obj_id: "lb", to_obj_id: "pompa" });
+    const loopB = o({ id: "lb", type: "pipe", from_obj_id: "la" });
+    expect(ancoreInMoto(b2, [POMPA, FERMO, TUBO, branch, b2]).map((x) => x.id)).toEqual(["pompa"]);
+    expect(ancoreInMoto(loopB, [POMPA, loopA, loopB]).map((x) => x.id)).toEqual(["pompa"]);
+  });
 });
 
 describe("quando ripartire e per quanto", () => {

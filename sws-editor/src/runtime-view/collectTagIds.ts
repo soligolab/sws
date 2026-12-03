@@ -34,7 +34,6 @@ export const TAG_FIELDS = [
   "alarm_tag",
   "fill_level_tag",
   "command_tag",
-  "pipe_label_tag",
   "y_tag",
   "pie_center_tag",
   "blink_tag",
@@ -51,7 +50,7 @@ export const TAG_FIELDS = [
  *  quale sarà: l'oggetto dichiara `tutti`. */
 const CAMPI_CHE_SCELGONO_I_TAG = new Set<string>([
   ...TAG_FIELDS,
-  "extra_tags", "trend_tags", "xy_series", "table_rows", "table_columns", "bar_series", "pie_slices",
+  "extra_tags", "trend_tags", "xy_series", "table_rows", "table_columns", "bar_series", "pie_slices", "pipe_labels",
   "grid_cells", "assegnazioni", "symbol_parts",
   "faceplate_id", "faceplate_params", "faceplate_overrides",
   "from_obj_id", "to_obj_id",
@@ -144,6 +143,7 @@ function raccogli(
     for (const row of o.table_rows ?? []) addIf(ids, row.tag);
     for (const s of o.bar_series ?? []) addIf(ids, s.tag);
     for (const s of o.pie_slices ?? []) addIf(ids, s.tag);
+    for (const l of o.pipe_labels ?? []) addIf(ids, l.tag);
     for (const c of o.grid_cells ?? []) visitCell(ids, c, visit);
     // Le assegnazioni di un bottone (11-10-2026): le variabili che scrive
     // sono usi veri — l'IDE le crea al salvataggio e la ricerca le trova.
@@ -162,14 +162,22 @@ function raccogli(
     // Un tubo si disegna sulla posizione degli oggetti a cui è agganciato,
     // risolta coi loro legami (`resolveObject`), e li rincorre mentre si
     // muovono su un percorso (`motoVivo.ts`): legge i loro tag.
+    // Phase B4: a branch hangs on another pipe, which hangs on its own
+    // anchors: the chain is followed, each pipe once.
     if (o.type === "pipe" && (o.from_obj_id || o.to_obj_id)) {
       r.usaOggetti = true;
-      for (const id of [o.from_obj_id, o.to_obj_id]) {
-        const ancora = id ? objects?.find((x) => x.id === id) : undefined;
-        if (!ancora) continue;
-        legami(ids, ancora);
-        addIf(ids, ancora.motion_tag);
-      }
+      const visti = new Set<string>([o.id]);
+      const ancore = (p: SynopticObject) => {
+        for (const id of [p.from_obj_id, p.to_obj_id]) {
+          const ancora = id ? objects?.find((x) => x.id === id) : undefined;
+          if (!ancora || visti.has(ancora.id)) continue;
+          visti.add(ancora.id);
+          legami(ids, ancora);
+          addIf(ids, ancora.motion_tag);
+          if (ancora.type === "pipe") ancore(ancora);
+        }
+      };
+      ancore(o);
     }
 
     // I figli di un faceplate come li disegna il canvas: parametri effettivi

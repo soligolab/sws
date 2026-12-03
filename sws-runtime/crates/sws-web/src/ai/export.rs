@@ -1,5 +1,5 @@
 //! The export of a chat as JSON (01-12-2026, plan
-//! `docs/plans/2026-12-01-assistente-pipe-e-foglie.md`, phase A1).
+//! `docs/archive/2026-12-01-assistente-pipe-e-foglie.md`, phase A1).
 //!
 //! The maintainer shares a chat with a development session. Seven screenshots
 //! did not show the tool arguments, the full answers, the model or the tokens.

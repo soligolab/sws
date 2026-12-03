@@ -157,9 +157,17 @@ fn build_routes(
     // entrano tutte le foglie; il tipo può escluderne una con
     // `history: false` sul membro, e vale per tutte le istanze. Banda
     // morta e intervallo minimo vengono dal membro, se li dichiara.
+    //
+    // Phase C2 (02-12-2026): `member_history` on the instance wins over the
+    // member, both ways. With `history` off on the root, only the leaves
+    // switched on there are recorded.
     let mut routes = HashMap::new();
     for tag in &project.tags {
-        if !tag.history {
+        let accese_qui = tag
+            .member_history
+            .as_ref()
+            .is_some_and(|m| m.values().any(|v| *v));
+        if !tag.history && !accese_qui {
             continue;
         }
         let datastore_idx = if let Some(ref id) = tag.datastore_id {
@@ -172,6 +180,9 @@ fn build_routes(
             _ => Vec::new(),
         };
         if foglie.is_empty() {
+            if !tag.history {
+                continue;
+            }
             routes.insert(
                 tag.id.clone(),
                 TagRoute {
@@ -182,10 +193,11 @@ fn build_routes(
             continue;
         }
         for f in foglie {
-            let (registra, deadband, intervallo) = match &f.membro {
+            let (dal_tipo, deadband, intervallo) = match &f.membro {
                 Some(m) => (m.history, m.history_deadband, m.history_min_interval_ms),
                 None => (true, tag.history_deadband, tag.history_min_interval_ms),
             };
+            let registra = registra_foglia(tag, &f.percorso, dal_tipo);
             if !registra {
                 continue;
             }
@@ -199,6 +211,19 @@ fn build_routes(
         }
     }
     routes
+}
+
+/// Whether a leaf is recorded (phase C2): the instance's `member_history`
+/// first, then the root's `history` together with the member's.
+pub fn registra_foglia(tag: &sws_core::TagDef, percorso: &str, dal_tipo: bool) -> bool {
+    match tag
+        .member_history
+        .as_ref()
+        .and_then(|m| m.get(tag.percorso_relativo(percorso)))
+    {
+        Some(v) => *v,
+        None => tag.history && dal_tipo,
+    }
 }
 
 // ── Registry ─────────────────────────────────────────────────────────────────
@@ -809,5 +834,44 @@ datastores:
         .await;
         store.svuota().await;
         assert_eq!(store.distinct_tags().await.unwrap(), ["piatto2"]);
+    }
+}
+
+#[cfg(test)]
+mod member_history_tests {
+    use super::registra_foglia;
+
+    fn tag(yaml: &str) -> sws_core::TagDef {
+        serde_yaml::from_str(yaml).unwrap()
+    }
+
+    #[test]
+    fn the_instance_map_wins_over_the_member_both_ways() {
+        // Phase C2 (02-12-2026).
+        let t = tag("{ id: m1, data_type: float, history: true, member_history: { ingressi.ai1: false, ingressi.ai2: true } }");
+        assert!(
+            !registra_foglia(&t, "m1.ingressi.ai1", true),
+            "off here, on in the type"
+        );
+        assert!(
+            registra_foglia(&t, "m1.ingressi.ai2", false),
+            "on here, off in the type"
+        );
+        assert!(
+            registra_foglia(&t, "m1.ingressi.ai3", true),
+            "not in the map: the rule of before"
+        );
+        assert!(!registra_foglia(&t, "m1.ingressi.ai3", false));
+    }
+
+    #[test]
+    fn with_the_root_off_only_the_leaves_on_in_the_map() {
+        let t = tag(
+            "{ id: m1, data_type: float, history: false, member_history: { ingressi.ai1: true } }",
+        );
+        assert!(registra_foglia(&t, "m1.ingressi.ai1", false));
+        assert!(!registra_foglia(&t, "m1.ingressi.ai2", true));
+        let a = tag("{ id: v, data_type: float, member_history: { '[2]': true } }");
+        assert!(registra_foglia(&a, "v[2]", true));
     }
 }

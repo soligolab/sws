@@ -104,7 +104,6 @@ const CAMPI_TAG: &[&str] = &[
     "command_tag",
     "gauge_sp_tag",
     "pie_center_tag",
-    "pipe_label_tag",
     "y_tag",
     "slider_pv_tag",
 ];
@@ -133,6 +132,7 @@ fn tag_riferimento_valido(id: &str, tags: &HashMap<&str, &sws_core::TagDef>) -> 
 const CAMPI_TAG_COLLEZIONE: &[(&str, &[&str])] = &[
     ("trend_tags", &["tag"]),
     ("xy_series", &["tag", "y_tag"]),
+    ("pipe_labels", &["tag"]),
     ("table_rows", &["tag"]),
     ("bar_series", &["tag"]),
     ("pie_slices", &["tag"]),
@@ -802,11 +802,88 @@ pub fn rilievi_pubblicazioni(project: &Project) -> Vec<Finding> {
     out
 }
 
+/// The pipe ends on a child of a faceplate instance (`<instance>/<child>`,
+/// phase B4 point 4, 02-12-2026): the child is in the definition, and
+/// `at:<t>` sits on a child that is a pipe. `semantic` does not see the
+/// faceplates, so these checks live here, next to `rilievi_faceplate`.
+pub fn rilievi_figli_agganciati(
+    pages: &[SynopticPage],
+    faceplates: &[crate::synoptic::FaceplateDef],
+) -> Vec<Finding> {
+    let mut out = Vec::new();
+    for p in pages {
+        for o in p.objects.iter().filter(|o| o.obj_type == "pipe") {
+            for (campo, rif, porta) in [
+                ("from_obj_id", &o.from_obj_id, &o.from_port),
+                ("to_obj_id", &o.to_obj_id, &o.to_port),
+            ] {
+                let Some((istanza, figlio)) = rif.as_deref().and_then(|r| r.split_once('/')) else {
+                    continue;
+                };
+                let base = format!("pages[{}].objects[{}].{campo}", p.name, o.id);
+                let Some(fid) = p
+                    .objects
+                    .iter()
+                    .find(|x| x.id == istanza && x.obj_type == "faceplate")
+                    .and_then(|x| x.faceplate_id.as_deref())
+                else {
+                    continue; // `semantic` already says the instance is missing
+                };
+                let Some(def) = faceplates.iter().find(|f| f.id == fid) else {
+                    continue; // an unknown faceplate has its own finding
+                };
+                let tipo = def
+                    .objects
+                    .iter()
+                    .find(|c| c.get("id").and_then(Value::as_str) == Some(figlio))
+                    .map(|c| c.get("type").and_then(Value::as_str).unwrap_or(""));
+                match tipo {
+                    None => out.push(Finding::err(
+                        base,
+                        format!("il faceplate `{fid}` non ha un oggetto `{figlio}`"),
+                        "il capo resterà dove è scritto: scegli un oggetto del faceplate, o \
+                         sgancia il capo",
+                    )),
+                    Some(t)
+                        if sws_core::tubazioni::frazione_lungo(porta.as_deref()).is_some()
+                            && t != "pipe" =>
+                    {
+                        out.push(Finding::warn(
+                            base,
+                            format!(
+                                "`{}` vale solo su un tubo, e `{figlio}` è un `{t}`",
+                                porta.as_deref().unwrap_or("")
+                            ),
+                            "il capo resterà dove è scritto",
+                        ))
+                    }
+                    Some(_) => {}
+                }
+            }
+        }
+    }
+    out
+}
+
 /// Un faceplate con dentro un altro faceplate (29-10-2026). Dall'editor non
 /// si crea più — la palette non lo offre, aggiungere e incollare lo
 /// rifiutano — ma un progetto nato prima, o scritto a mano, può averlo. Il
 /// web lo disegna e non ha una guardia di ciclo; il pannello lo salta. Non
 /// blocca il salvataggio: rifiutarlo romperebbe i progetti che lo hanno già.
+/// A pipe with `routing: bezier`: the panel LVGL does not draw it.
+fn e_bezier(tipo: &str, routing: Option<&str>) -> bool {
+    tipo == "pipe" && routing == Some("bezier")
+}
+
+fn bezier_su_lvgl(path: String, id: &str) -> Finding {
+    Finding::warn(
+        path,
+        format!("il progetto è per LVGL e il tubo `{id}` è `bezier`"),
+        "il pannello LVGL non disegna i tubi `bezier`: quel tubo non comparirà. Usa `straight`, \
+         `orthogonal` o `diagonal`",
+    )
+}
+
 pub fn rilievi_faceplate(
     project: &Project,
     faceplates: &[crate::synoptic::FaceplateDef],
@@ -818,10 +895,17 @@ pub fn rilievi_faceplate(
     let mut out = Vec::new();
     for fp in faceplates {
         for o in &fp.objects {
-            if o.get("type").and_then(Value::as_str) != Some("faceplate") {
+            let tipo = o.get("type").and_then(Value::as_str).unwrap_or("");
+            let figlio = o.get("id").and_then(Value::as_str).unwrap_or("?");
+            if lvgl && e_bezier(tipo, o.get("routing").and_then(Value::as_str)) {
+                out.push(bezier_su_lvgl(
+                    format!("faceplates[{}].objects[{figlio}].routing", fp.id),
+                    figlio,
+                ));
+            }
+            if tipo != "faceplate" {
                 continue;
             }
-            let figlio = o.get("id").and_then(Value::as_str).unwrap_or("?");
             out.push(Finding::warn(
                 format!("faceplates[{}].objects[{figlio}]", fp.id),
                 format!("il faceplate «{}» ha dentro un altro faceplate (`{figlio}`)", fp.label),
@@ -956,6 +1040,25 @@ pub fn semantic(project: &Project, pages: &[SynopticPage]) -> Vec<Finding> {
         }
     }
 
+    // LVGL draws a pipe only as a polyline: `render_pipe` refuses
+    // `routing: bezier`, and the pipe does not show on the panel. Before, the
+    // refusal was only in the log of the panel (defect 11 of sws-validator,
+    // 03-12-2026).
+    if lvgl {
+        for pg in pages {
+            for o in pg
+                .objects
+                .iter()
+                .filter(|o| e_bezier(&o.obj_type, o.routing.as_deref()))
+            {
+                out.push(bezier_su_lvgl(
+                    format!("pages[{}].objects[{}].routing", pg.name, o.id),
+                    &o.id,
+                ));
+            }
+        }
+    }
+
     // ── Tipi struttura (Fase 1b) ────────────────────────────────────────────
     let mut visti_tipo: HashSet<&str> = HashSet::new();
     for td in &project.types {
@@ -1072,7 +1175,47 @@ pub fn semantic(project: &Project, pages: &[SynopticPage]) -> Vec<Finding> {
             )),
             Ok(None) => {}
             Ok(Some(forma)) => {
-                for f in forma.foglie(&t.id, &project.types) {
+                let foglie = forma.foglie(&t.id, &project.types);
+                // An entry of the history map whose leaf is not there any more
+                // (a renamed or removed member) does nothing: say so (phase C2).
+                let orfane = |keys: Vec<&String>, campo: &str, cosa: &str| {
+                    keys.into_iter()
+                        .filter(|k| !foglie.iter().any(|f| t.percorso_relativo(&f.percorso) == k.as_str()))
+                        .map(|k| {
+                            Finding::warn(
+                                format!("project.tags[{}].{campo}", t.id),
+                                format!("the {cosa} for `{k}` points to a leaf that does not exist"),
+                                "the member was renamed or removed: remove the entry, or set it again \
+                                 on the leaf in the Tags tab",
+                            )
+                        })
+                        .collect::<Vec<_>>()
+                };
+                if let Some(map) = &t.member_history {
+                    out.extend(orfane(
+                        map.keys().collect(),
+                        "member_history",
+                        "history choice",
+                    ));
+                }
+                // Phase C3: the same for the write role of a leaf.
+                if let Some(map) = &t.member_write_roles {
+                    out.extend(orfane(
+                        map.keys().collect(),
+                        "member_write_roles",
+                        "write role",
+                    ));
+                    for (k, r) in map {
+                        if !matches!(r.as_str(), "Viewer" | "Operator" | "Supervisor" | "Admin") {
+                            out.push(Finding::warn(
+                                format!("project.tags[{}].member_write_roles", t.id),
+                                format!("`{r}` for `{k}` is not a role"),
+                                "use Viewer, Operator, Supervisor or Admin",
+                            ));
+                        }
+                    }
+                }
+                for f in foglie {
                     let mut sint = t.clone();
                     sint.id = f.percorso;
                     sint.data_type = f.tipo.nome();
@@ -1095,6 +1238,14 @@ pub fn semantic(project: &Project, pages: &[SynopticPage]) -> Vec<Finding> {
                         sint.limit_hi = m.limit_hi;
                         sint.limit_hi_hi = m.limit_hi_hi;
                         sint.write_min_role = m.write_min_role.clone().or(t.write_min_role.clone());
+                    }
+                    // Phase C3: the role of this instance's leaf wins.
+                    if let Some(r) = t
+                        .member_write_roles
+                        .as_ref()
+                        .and_then(|map| map.get(t.percorso_relativo(&sint.id)))
+                    {
+                        sint.write_min_role = Some(r.clone());
                     }
                     foglie_sintetiche.push(sint);
                 }
@@ -2329,13 +2480,35 @@ fn controlla_oggetto(
         let Some(r) = riferimento.as_deref() else {
             continue;
         };
-        if !r.is_empty() && !ids_pagina.contains(r) {
+        // Phase B4 point 4: `<instance>/<child>` joins a child of a faceplate
+        // instance of this page. The child itself is checked against the
+        // definition in `rilievi_figli_agganciati`, which reads the faceplates.
+        let figlio_di_istanza = r.split_once('/').is_some_and(|(istanza, figlio)| {
+            !figlio.is_empty()
+                && page
+                    .objects
+                    .iter()
+                    .any(|x| x.id == istanza && x.obj_type == "faceplate")
+        });
+        if !r.is_empty() && !ids_pagina.contains(r) && !figlio_di_istanza {
             out.push(Finding::err(
                 format!("{base}.{campo}"),
                 format!("l'oggetto `{r}` non esiste in questa pagina"),
                 "la pipe finirà dove capita, di solito nell'angolo",
             ));
         }
+    }
+
+    // Phase B4 (02-12-2026): a branch on a pipe that hangs, through its own
+    // ends, on this pipe again is a cycle. The panel and the IDE stop at a
+    // depth limit and draw it crooked; here it is an error.
+    if o.obj_type == "pipe" && tubo_in_ciclo(o, &page.objects) {
+        out.push(Finding::err(
+            format!("{base}.from_obj_id"),
+            "il tubo è agganciato a un tubo che, attraverso i suoi capi, è agganciato a lui"
+                .to_string(),
+            "sgancia uno dei capi: un ramo deve partire da un tubo che non dipende da lui",
+        ));
     }
 
     // La bocca a cui si aggancia un capo (15-10-2026): uno dei cinque punti del
@@ -2359,6 +2532,22 @@ fn controlla_oggetto(
         let bersaglio = rif
             .as_deref()
             .and_then(|id| page.objects.iter().find(|x| x.id == id));
+        // A child of a faceplate: `rilievi_figli_agganciati` checks its port.
+        if rif.as_deref().is_some_and(|id| id.contains('/')) {
+            continue;
+        }
+        // Phase B4 (02-12-2026): `at:<t>` is a place along another pipe.
+        if porta.starts_with(sws_core::tubazioni::PORTA_LUNGO) {
+            let su_tubo = bersaglio.is_some_and(|b| b.obj_type == "pipe");
+            if !su_tubo || sws_core::tubazioni::frazione_lungo(Some(porta)).is_none() {
+                out.push(Finding::warn(
+                    format!("{base}.{campo}"),
+                    format!("`{porta}` vale solo su un altro tubo, con un numero da 0 a 1"),
+                    "il capo resterà dove è scritto",
+                ));
+            }
+            continue;
+        }
         let sid = bersaglio
             .filter(|b| b.obj_type == "symbol")
             .and_then(|b| b.symbol_id.as_deref());
@@ -3646,6 +3835,53 @@ alarms: []
             .any(|f| f.path == "page_layout.size_mode"));
     }
 
+    /// Defect 11 of sws-validator (03-12-2026): a `bezier` pipe does not show
+    /// on LVGL, and the validator now says it, on a page and in a faceplate.
+    #[test]
+    fn a_bezier_pipe_gets_a_warning_on_lvgl() {
+        let prog = |kind: &str| -> Project {
+            serde_yaml::from_str(&format!(
+                "meta: {{ name: p, version: '1' }}\npage_layout: {{ size_mode: fixed }}\ntarget: {{ kind: {kind} }}\ntags: []\nsources: []\nalarms: []\n"
+            ))
+            .unwrap()
+        };
+        let pg: SynopticPage = serde_yaml::from_str(
+            "id: pg1\nname: Tubi\nobjects:\n\
+             - { id: curva, type: pipe, x: 0, y: 0, routing: bezier, points: [{x: 0, y: 0}, {x: 9, y: 9}] }\n\
+             - { id: dritto, type: pipe, x: 0, y: 0, routing: orthogonal, points: [{x: 0, y: 0}, {x: 9, y: 9}] }",
+        )
+        .unwrap();
+        let fp: crate::synoptic::FaceplateDef = serde_yaml::from_str(
+            "id: linea\nlabel: Linea\nobjects:\n\
+             - { id: arco, type: pipe, x: 0, y: 0, routing: bezier }\n\
+             - { id: testo, type: text, x: 0, y: 0, routing: bezier }",
+        )
+        .unwrap();
+        let bezier = |rs: &[Finding]| -> Vec<String> {
+            rs.iter()
+                .filter(|f| f.message.contains("`bezier`"))
+                .map(|f| f.path.clone())
+                .collect()
+        };
+        for kind in ["lvgl_framebuffer", "lvgl_wayland"] {
+            let p = prog(kind);
+            assert_eq!(
+                bezier(&semantic(&p, std::slice::from_ref(&pg))),
+                ["pages[Tubi].objects[curva].routing"],
+                "{kind}"
+            );
+            assert_eq!(
+                bezier(&rilievi_faceplate(&p, std::slice::from_ref(&fp))),
+                ["faceplates[linea].objects[arco].routing"],
+                "{kind}"
+            );
+        }
+        // The web draws the bezier: nothing to say.
+        let web = prog("web");
+        assert!(bezier(&semantic(&web, &[pg])).is_empty());
+        assert!(bezier(&rilievi_faceplate(&web, &[fp])).is_empty());
+    }
+
     /// «Collaudo 2.26» di CasaDomotica, 07-11-2026: un bottone che chiama una
     /// funzione fa già qualcosa, come uno con un'azione predefinita.
     #[test]
@@ -4001,6 +4237,40 @@ alarms: []
             &pagina("- { id: x, type: led, x: 0, y: 0, tag: inesistente }"),
         );
         assert!(cita(&errori(&rs), "inesistente"), "{rs:?}");
+    }
+
+    /// Phase B4 point 4: a pipe end on `<instance>/<child>`. `semantic`
+    /// accepts it; the child and its port are checked against the definition.
+    #[test]
+    fn a_pipe_end_on_a_child_of_a_faceplate() {
+        let prog = "meta: { name: p, version: '1' }\ntags: []\nsources: []\nalarms: []\n";
+        let pg = pagina(
+            "- { id: fp1, type: faceplate, x: 0, y: 0, faceplate_id: linea }\n\
+             - { id: br, type: pipe, x: 0, y: 0, from_obj_id: fp1/cavo, from_port: 'at:0.5', points: [{x: 0, y: 0}, {x: 10, y: 10}] }\n\
+             - { id: b2, type: pipe, x: 0, y: 0, from_obj_id: fp1/etichetta, from_port: 'at:0.5', to_obj_id: fp1/manca, points: [{x: 0, y: 0}, {x: 10, y: 10}] }\n\
+             - { id: b3, type: pipe, x: 0, y: 0, from_obj_id: nessuno/cavo, points: [{x: 0, y: 0}, {x: 10, y: 10}] }",
+        );
+        let rs = rilievi(prog, &pg);
+        assert!(!cita(&rs, "fp1/cavo"), "{rs:?}");
+        assert!(!cita(&rs, "fp1/etichetta"), "{rs:?}");
+        assert!(
+            cita(&errori(&rs), "nessuno/cavo"),
+            "an instance that is not there: {rs:?}"
+        );
+
+        let def: crate::synoptic::FaceplateDef = serde_yaml::from_str(
+            "id: linea\nlabel: Linea\nobjects:\n- { id: cavo, type: pipe, x: 0, y: 0 }\n- { id: etichetta, type: text, x: 0, y: 0 }",
+        )
+        .unwrap();
+        let pagina: SynopticPage = serde_yaml::from_str(&pg).unwrap();
+        let rs = rilievi_figli_agganciati(&[pagina], &[def]);
+        assert_eq!(rs.len(), 2, "{rs:?}");
+        assert!(rs
+            .iter()
+            .any(|f| f.message.contains("manca") && f.severity == Severity::Error));
+        assert!(rs
+            .iter()
+            .any(|f| f.message.contains("etichetta") && f.severity == Severity::Warning));
     }
 
     #[test]
@@ -4388,6 +4658,24 @@ alarms: []
     }
 
     #[test]
+    fn a_branch_on_a_pipe_passes_and_a_cycle_does_not() {
+        // Phase B4 (02-12-2026).
+        let ramo = "- { id: a, type: pipe, x: 0, y: 0, points: [{x: 0, y: 0}, {x: 100, y: 0}] }\n\
+                    - { id: b, type: pipe, x: 0, y: 0, from_obj_id: a, from_port: 'at:0.5', points: [{x: 0, y: 0}, {x: 50, y: 80}] }";
+        let rs = rilievi(PROGETTO, &pagina(ramo));
+        assert!(!cita(&rs, "at:0.5"), "{rs:?}");
+        assert!(errori(&rs).is_empty(), "{rs:?}");
+        let ciclo = "- { id: a, type: pipe, x: 0, y: 0, from_obj_id: b, from_port: 'at:0.5', points: [{x: 0, y: 0}, {x: 100, y: 0}] }\n\
+                     - { id: b, type: pipe, x: 0, y: 0, from_obj_id: a, from_port: 'at:0.5', points: [{x: 0, y: 0}, {x: 50, y: 80}] }";
+        let rs = rilievi(PROGETTO, &pagina(ciclo));
+        assert!(cita(&errori(&rs), "agganciato a lui"), "{rs:?}");
+        let fuori = "- { id: r, type: rect, x: 0, y: 0, width: 10, height: 10 }\n\
+                     - { id: b, type: pipe, x: 0, y: 0, from_obj_id: r, from_port: 'at:0.5', points: [{x: 0, y: 0}, {x: 50, y: 80}] }";
+        let rs = rilievi(PROGETTO, &pagina(fuori));
+        assert!(cita(&rs, "vale solo su un altro tubo"), "{rs:?}");
+    }
+
+    #[test]
     fn un_comando_su_un_tag_calcolato_non_passa() {
         let rs = rilievi(
             PROGETTO,
@@ -4657,6 +4945,51 @@ alarms: []
         let rs = rilievi(PROGETTO, &pagina(
             "- { id: x, type: button, x: 0, y: 0, tag: luce.salotto, on_press_fn: mai_scritta }"));
         assert!(cita(&errori(&rs), "mai_scritta"), "{rs:?}");
+    }
+
+    /// Phase C2: a history entry for a leaf that is not there is a warning.
+    #[test]
+    fn a_history_entry_for_a_missing_leaf_is_a_warning() {
+        let prog = r#"
+meta: { name: prova, version: "1.0.0" }
+types:
+  - id: Motore
+    members: [{ name: giri, data_type: f32 }]
+tags:
+  - { id: m1, type_ref: Motore, member_history: { giri: true, vecchio: false } }
+"#;
+        let rs = rilievi(prog, &pagina("- { id: t, type: text, x: 0, y: 0 }"));
+        let w: Vec<_> = rs
+            .iter()
+            .filter(|x| x.path.ends_with("member_history"))
+            .collect();
+        assert_eq!(w.len(), 1, "{rs:?}");
+        assert!(w[0].message.contains("vecchio"));
+        assert!(errori(&rs)
+            .iter()
+            .all(|f| !f.path.ends_with("member_history")));
+    }
+
+    /// Phase C3: a role for a missing leaf, or a word that is not a role, is
+    /// a warning.
+    #[test]
+    fn a_write_role_for_a_missing_leaf_or_a_bad_role_is_a_warning() {
+        let prog = r#"
+meta: { name: prova, version: "1.0.0" }
+types:
+  - id: Motore
+    members: [{ name: giri, data_type: f32 }]
+tags:
+  - { id: m1, type_ref: Motore, member_write_roles: { giri: Boss, vecchio: Viewer } }
+"#;
+        let rs = rilievi(prog, &pagina("- { id: t, type: text, x: 0, y: 0 }"));
+        let w: Vec<_> = rs
+            .iter()
+            .filter(|x| x.path.ends_with("member_write_roles"))
+            .collect();
+        assert_eq!(w.len(), 2, "{rs:?}");
+        assert!(w.iter().any(|f| f.message.contains("vecchio")));
+        assert!(w.iter().any(|f| f.message.contains("Boss")));
     }
 
     /// Fase 1b: un'istanza dichiara le sue foglie, e una foglia vale come un
@@ -5285,4 +5618,35 @@ alarms:
         assert!(breve.contains("scheda Allarmi"), "{breve}");
         assert!(breve.len() < blocco_salvataggio(&p).unwrap().len());
     }
+}
+
+/// Phase B4: true when following the ends of `o` on other pipes (`at:<t>`)
+/// comes back to `o`.
+fn tubo_in_ciclo(
+    o: &crate::synoptic::SynopticObject,
+    objects: &[crate::synoptic::SynopticObject],
+) -> bool {
+    let mut visti: Vec<&str> = Vec::new();
+    let mut da_vedere: Vec<&crate::synoptic::SynopticObject> = vec![o];
+    while let Some(p) = da_vedere.pop() {
+        for (id, porta) in [(&p.from_obj_id, &p.from_port), (&p.to_obj_id, &p.to_port)] {
+            let (Some(id), true) = (
+                id.as_deref(),
+                sws_core::tubazioni::frazione_lungo(porta.as_deref()).is_some(),
+            ) else {
+                continue;
+            };
+            if id == o.id {
+                return true;
+            }
+            if visti.contains(&id) {
+                continue;
+            }
+            visti.push(id);
+            if let Some(t) = objects.iter().find(|x| x.id == id && x.obj_type == "pipe") {
+                da_vedere.push(t);
+            }
+        }
+    }
+    false
 }

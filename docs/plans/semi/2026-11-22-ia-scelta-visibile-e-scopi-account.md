@@ -1,7 +1,7 @@
 # Quale modello IA risponde, detto dove si usa; e un modello per scopo anche nell'account — seme
 
 > **01-12-2026**: la parte 1 (la riga «chi risponde») è nella fase A1 del
-> [piano unico](../2026-12-01-assistente-pipe-e-foglie.md). Qui restano le parti 2, 3 e 4.
+> [piano unico](../../archive/2026-12-01-assistente-pipe-e-foglie.md). Qui restano le parti 2, 3 e 4.
 
 > **Stato: seme — decisione.** Nato il 22-11-2026 dal maintainer, nell'IDE del cloud sulla 2.26.0-rc.26: la scheda IA
 > dell'editor dei simboli usava Kimi, mentre nelle sue chiavi IA aveva scelto «Fornitore preferito per il testo:

@@ -23,6 +23,8 @@ function tagsDi(oggetti: readonly SynopticObject[]): string[] {
       const v = (o as unknown as Record<string, unknown>)[f];
       if (typeof v === "string" && v.trim() !== "") out.add(v);
     }
+    // The labels of a pipe (phase B3): `pipe_label_tag` was a field above.
+    for (const l of o.pipe_labels ?? []) if (l.tag && l.tag.trim() !== "") out.add(l.tag);
   }
   return [...out].sort();
 }
@@ -85,6 +87,9 @@ export function faceplateDallaSelezione(oggetti: readonly SynopticObject[], id: 
     for (const f of TAG_FIELDS) {
       const v = rec[f];
       if (typeof v === "string" && sostituto.has(v)) rec[f] = sostituto.get(v);
+    }
+    if (o.pipe_labels) {
+      c.pipe_labels = o.pipe_labels.map((l) => (l.tag && sostituto.has(l.tag) ? { ...l, tag: sostituto.get(l.tag) } : l));
     }
     return c;
   });

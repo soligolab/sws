@@ -169,6 +169,22 @@ l'elenco di quello che manca.
 Un debito dichiarato non è un'assoluzione. È la differenza fra sapere quanto si è indietro e non
 saperlo.
 
+## Il validatore: `sws-validator`
+
+`sws-validator` non è un esempio per i clienti. È il **progetto di prova vivo di SWS**: una pagina per ogni funzione, e
+cresce con il prodotto (decisione del maintainer, 02-12-2026). Sta fra i template per un motivo solo: il maintainer lo
+sceglie nell'IDE, genera un progetto e lo manda a un pannello.
+
+Le regole valgono così, e la guardia lo sa (`VALIDATORI` in `check_templates.sh`):
+
+- **R1, R5, R6 e R8 valgono** come per ogni template.
+- **R2 vale con due lingue**: `en` (la predefinita) e `it`. Lo spagnolo non c'è.
+- **R3 non vale**: le pagine sono tante, e sono in un albero di gruppi e sottopagine.
+- **R7 non vale**: il validatore deve far vedere i lucchetti, i ruoli elevati e i bottoni che chiamano una funzione.
+
+I suoi oggetti danno i campi al vocabolario dell'assistente IA, ma non i suoi esempi: molti sono casi limite voluti
+(`NO_EXAMPLES` in `scripts/gen_synoptic_schema.py`). Il suo README dice, voce per voce, cosa guardare.
+
 ## Cosa non sta qui
 
 I progetti nati per **esercitare una funzione mentre la si costruisce** non sono template e

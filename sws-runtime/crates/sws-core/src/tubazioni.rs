@@ -305,6 +305,161 @@ fn pulisci(punti: Vec<Punto>) -> Vec<Punto> {
     out
 }
 
+// ── The labels along a pipe (phase B3, 02-12-2026) ─────────────────────────
+
+/// The side of the pipe a label reads on: centred above the point (baseline
+/// on it), or starting at the point on a vertical segment.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LatoEtichetta {
+    Above,
+    Right,
+}
+
+/// Where a pipe label sits: the point at `position` (0 to 1) of the length of
+/// the path, moved by `offset` along the normal — upwards, or to the right on
+/// a vertical segment. Twin of `labelPlace` in
+/// `sws-editor/src/canvas/pipeLabels.ts`, with the shared cases of
+/// `tests/fixtures/pipe-labels.json`.
+pub fn posto_etichetta(
+    punti: &[(f64, f64)],
+    position: f64,
+    offset: f64,
+) -> (f64, f64, LatoEtichetta) {
+    let (x, y, nx, ny) = punto_lungo(punti, position);
+    let tondo3 = |v: f64| (v * 1000.0).round() / 1000.0 + 0.0;
+    let lato = if nx.abs() > ny.abs() {
+        LatoEtichetta::Right
+    } else {
+        LatoEtichetta::Above
+    };
+    (tondo3(x + nx * offset), tondo3(y + ny * offset), lato)
+}
+
+/// The point at `t` of the length of the path, and the normal there.
+fn punto_lungo(punti: &[(f64, f64)], t: f64) -> (f64, f64, f64, f64) {
+    match punti {
+        [] => return (0.0, 0.0, 0.0, -1.0),
+        [p] => return (p.0, p.1, 0.0, -1.0),
+        _ => {}
+    }
+    let ls: Vec<f64> = punti
+        .windows(2)
+        .map(|w| (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1))
+        .collect();
+    let totale: f64 = ls.iter().sum();
+    let t = if t.is_finite() {
+        t.clamp(0.0, 1.0)
+    } else {
+        0.5
+    };
+    let mut resto = t * totale;
+    let mut i = 0;
+    while i < ls.len() - 1 && resto > ls[i] {
+        resto -= ls[i];
+        i += 1;
+    }
+    while i < ls.len() - 1 && ls[i] == 0.0 {
+        i += 1;
+    }
+    let (a, b) = (punti[i], punti[i + 1]);
+    let l = if ls[i] == 0.0 { 1.0 } else { ls[i] };
+    let f = if ls[i] == 0.0 {
+        0.0
+    } else {
+        (resto / l).min(1.0)
+    };
+    let (mut nx, mut ny) = ((b.1 - a.1) / l, -(b.0 - a.0) / l);
+    if ny > 0.0 || (ny == 0.0 && nx < 0.0) {
+        nx = -nx;
+        ny = -ny;
+    }
+    if nx == 0.0 && ny == 0.0 {
+        ny = -1.0;
+    }
+    (
+        a.0 + (b.0 - a.0) * f,
+        a.1 + (b.1 - a.1) * f,
+        nx + 0.0,
+        ny + 0.0,
+    )
+}
+
+// ── Branches: an end on another pipe (phase B4, 02-12-2026) ────────────────
+
+/// The prefix of a port on a pipe: `at:<t>`, the fraction of its length.
+pub const PORTA_LUNGO: &str = "at:";
+/// How many pipes a chain of branches may cross (twin of `PROFONDITA_MASSIMA`).
+pub const PROFONDITA_MASSIMA: usize = 8;
+
+/// The fraction of an `at:<t>` port, held to 0–1; `None` for any other port.
+pub fn frazione_lungo(porta: Option<&str>) -> Option<f64> {
+    let t: f64 = porta?.strip_prefix(PORTA_LUNGO)?.parse().ok()?;
+    t.is_finite().then(|| t.clamp(0.0, 1.0))
+}
+
+/// The point at `t` of the length of `percorso`, and the exit direction:
+/// perpendicular to the segment, towards `verso`. Twin of `aggancioLungo` in
+/// `sws-editor/src/canvas/tubazioni.ts`, cases in
+/// `tests/fixtures/pipe-branches.json`.
+pub fn aggancio_lungo(percorso: &[Punto], t: f64, verso: Option<Punto>) -> Aggancio {
+    match percorso {
+        [] => {
+            return Aggancio {
+                x: 0.0,
+                y: 0.0,
+                dx: 0.0,
+                dy: 0.0,
+            }
+        }
+        [p] => {
+            return Aggancio {
+                x: tondo(p.x),
+                y: tondo(p.y),
+                dx: 0.0,
+                dy: 0.0,
+            }
+        }
+        _ => {}
+    }
+    let ls: Vec<f64> = percorso
+        .windows(2)
+        .map(|w| (w[1].x - w[0].x).hypot(w[1].y - w[0].y))
+        .collect();
+    let totale: f64 = ls.iter().sum();
+    let mut resto = t.clamp(0.0, 1.0) * totale;
+    let mut i = 0;
+    while i < ls.len() - 1 && resto > ls[i] {
+        resto -= ls[i];
+        i += 1;
+    }
+    while i < ls.len() - 1 && ls[i] == 0.0 {
+        i += 1;
+    }
+    let (p, q) = (percorso[i], percorso[i + 1]);
+    let l = if ls[i] == 0.0 { 1.0 } else { ls[i] };
+    let f = if ls[i] == 0.0 {
+        0.0
+    } else {
+        (resto / l).min(1.0)
+    };
+    let (x, y) = (p.x + (q.x - p.x) * f, p.y + (q.y - p.y) * f);
+    let (mut nx, mut ny) = (-(q.y - p.y) / l, (q.x - p.x) / l);
+    let giusto = match verso {
+        Some(v) => (v.x - x) * nx + (v.y - y) * ny >= 0.0,
+        None => !(ny > 0.0 || (ny == 0.0 && nx < 0.0)),
+    };
+    if !giusto {
+        nx = -nx;
+        ny = -ny;
+    }
+    Aggancio {
+        x: tondo(x),
+        y: tondo(y),
+        dx: tondo(nx),
+        dy: tondo(ny),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -472,5 +627,75 @@ mod tests {
         }
         assert_eq!(p.first(), Some(&da.punto));
         assert_eq!(p.last(), Some(&a.punto));
+    }
+
+    #[test]
+    fn the_pipe_labels_sit_as_in_the_fixture() {
+        #[derive(serde::Deserialize)]
+        struct Atteso {
+            x: f64,
+            y: f64,
+            side: String,
+        }
+        #[derive(serde::Deserialize)]
+        struct Caso {
+            name: String,
+            points: Vec<[f64; 2]>,
+            position: f64,
+            offset: f64,
+            expect: Atteso,
+        }
+        #[derive(serde::Deserialize)]
+        struct Fx {
+            cases: Vec<Caso>,
+        }
+        let fx: Fx =
+            serde_json::from_str(include_str!("../../../../tests/fixtures/pipe-labels.json"))
+                .unwrap();
+        for c in fx.cases {
+            let pts: Vec<(f64, f64)> = c.points.iter().map(|p| (p[0], p[1])).collect();
+            let (x, y, lato) = posto_etichetta(&pts, c.position, c.offset);
+            let side = match lato {
+                LatoEtichetta::Above => "above",
+                LatoEtichetta::Right => "right",
+            };
+            assert_eq!(
+                (x, y, side),
+                (c.expect.x, c.expect.y, c.expect.side.as_str()),
+                "{}",
+                c.name
+            );
+        }
+    }
+
+    #[test]
+    fn the_branches_join_as_in_the_fixture() {
+        #[derive(serde::Deserialize)]
+        struct Caso {
+            name: String,
+            percorso: Vec<[f64; 2]>,
+            t: f64,
+            verso: Option<[f64; 2]>,
+            expect: [f64; 4],
+        }
+        #[derive(serde::Deserialize)]
+        struct Fx {
+            cases: Vec<Caso>,
+        }
+        let fx: Fx = serde_json::from_str(include_str!(
+            "../../../../tests/fixtures/pipe-branches.json"
+        ))
+        .unwrap();
+        for c in fx.cases {
+            let pts: Vec<Punto> = c
+                .percorso
+                .iter()
+                .map(|p| Punto { x: p[0], y: p[1] })
+                .collect();
+            let a = aggancio_lungo(&pts, c.t, c.verso.map(|v| Punto { x: v[0], y: v[1] }));
+            assert_eq!([a.x, a.y, a.dx, a.dy], c.expect, "{}", c.name);
+        }
+        assert_eq!(frazione_lungo(Some("at:0.42")), Some(0.42));
+        assert_eq!(frazione_lungo(Some("right")), None);
     }
 }

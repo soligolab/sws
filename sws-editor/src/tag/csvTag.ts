@@ -24,7 +24,24 @@ export const COLONNE_CSV = [
   "unit", "decimals", "history", "history_deadband", "history_min_interval_ms",
   "expression", "write_min_role", "raw_min", "raw_max", "eng_min", "eng_max",
   "range_lo", "range_hi", "limit_lo_lo", "limit_lo", "limit_hi", "limit_hi_hi",
+  "member_history", "member_write_roles",
 ] as const;
+
+/** The history choice per leaf of an instance (phase C2, 02-12-2026), in one
+ *  cell: `phase1.voltage=true;phase2.voltage=false`. A semicolon and not a
+ *  comma, so the cell needs no quotes. */
+export function memberHistoryCell(map: Record<string, boolean> | undefined): string | undefined {
+  if (!map) return undefined;
+  const entries = Object.entries(map);
+  return entries.length ? entries.map(([k, v]) => `${k}=${v}`).join(";") : undefined;
+}
+
+/** The write role per leaf (phase C3), in the same form: `a.b=Viewer;c=Admin`. */
+export function memberWriteRolesCell(map: Record<string, string> | undefined): string | undefined {
+  if (!map) return undefined;
+  const entries = Object.entries(map);
+  return entries.length ? entries.map(([k, v]) => `${k}=${v}`).join(";") : undefined;
+}
 
 /** Le dimensioni con la «x» (`2x3`): dentro un CSV una virgola costringerebbe
  *  alle virgolette ogni riga di un array, e il file si aprirebbe storto. */
@@ -58,7 +75,9 @@ export function csvVariabiliETipi(
     }
   }
   for (const tg of tags) {
-    righe.push(riga({ ...tg, kind: "tag", data_type: tg.data_type ?? "float", history: !!tg.history }));
+    righe.push(riga({ ...tg, kind: "tag", data_type: tg.data_type ?? "float", history: !!tg.history,
+      member_history: memberHistoryCell(tg.member_history),
+      member_write_roles: memberWriteRolesCell(tg.member_write_roles) }));
   }
   return [COLONNE_CSV.join(","), ...righe].join("\n");
 }

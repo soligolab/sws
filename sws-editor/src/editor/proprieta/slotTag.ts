@@ -26,7 +26,7 @@ export type Verso = "in" | "out" | "inout";
 export type CampoTag =
   | "tag" | "state_tag" | "alarm_tag" | "command_tag" | "blink_tag" | "visible_tag" | "motion_tag"
   | "symbol_spin_tag" | "pipe_flow_tag" | "gauge_sp_tag" | "slider_pv_tag" | "fill_level_tag"
-  | "pipe_label_tag" | "pie_center_tag";
+  | "pie_center_tag";
 
 export interface SlotTag {
   campo: CampoTag;
@@ -127,7 +127,6 @@ const PROPRI: Readonly<Record<string, readonly SlotTag[]>> = {
     { ...STATO, principale: true },
     ALLARME,
     LIVELLO,
-    { campo: "pipe_label_tag", effetto: "etichetta", verso: "in" },
     { campo: "pipe_flow_tag", effetto: "flusso", verso: "in", alCollegare: { pipe_flow: true } },
   ],
 };
@@ -156,5 +155,6 @@ export function listeDiTag(o: SynopticObject): { campo: string; effetto: string;
   metti("pie_slices", "spicchi", conta(o.pie_slices));
   metti("table_rows", "righe", conta(o.table_rows));
   metti("assegnazioni", "assegnazioni", conta(o.assegnazioni));
+  metti("pipe_labels", "etichette", conta(o.pipe_labels));
   return out;
 }

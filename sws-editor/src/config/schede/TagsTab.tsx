@@ -12,6 +12,9 @@ import { TipiTab } from "@/config/schede/TipiTab";
 import { csvVariabiliETipi } from "@/tag/csvTag";
 import { normalizzaTipo } from "@/tag/tipiScalari";
 import { foglieDiTolleranti } from "@/tag/forma";
+import { liveText, rememberLiveMode, rememberedLiveMode, type LiveMode } from "@/tag/liveValue";
+import { leafHistory, leafHistoryDefault, relativePath, setLeafHistory } from "@/tag/memberHistory";
+import { WRITE_ROLES, setLeafWriteRole } from "@/tag/memberWriteRoles";
 import type { GeneratorSpec, TagDataType, TagDef } from "@/types";
 import { buildTagUsage, usiDiUnTag } from "@/search/tagUsage";
 import { UsiDelTag } from "@/editor/RigaTagLive";
@@ -99,6 +102,7 @@ export function TagsTab({ scheda }: { scheda: IdScheda }) {
   const [saving, setSaving]     = useState(false);
   const [saved, setSaved]       = useState(false);
   const [exprOpen, setExprOpen] = useState<Set<number>>(new Set());
+  const [liveMode, setLiveMode] = useState<LiveMode>(rememberedLiveMode);
   // F1: riga espandibile "⚙" con unità/decimali/scaling/range/limiti per tag.
   const [metaOpen, setMetaOpen] = useState<Set<number>>(new Set());
   // Le variabili strutturate aperte (02-11-2026): si vede da cosa sono fatte,
@@ -167,9 +171,24 @@ export function TagsTab({ scheda }: { scheda: IdScheda }) {
     setTags((prev) => [...prev, { id: "", description: "", data_type: "float" }]);
   };
 
+  // The rows that come from the disk. The id of these rows does not change
+  // in the field: a new id there broke the references (defect 18 of
+  // sws-validator, 03-12-2026). ✎ «Rename everywhere» changes it. A row is
+  // the same object as in the store, or a copy that `updateTag` made of one.
+  // The check is on the object and not on the id: a new row that gets the id
+  // of a saved tag, letter by letter, stays writable.
+  const righeDelDisco = useMemo(() => new Set<TagDef>(storeProject?.tags ?? []), [storeProject?.tags]);
+  const copieDelDisco = useRef(new WeakSet<TagDef>());
+  const vieneDalDisco = (tag: TagDef) => righeDelDisco.has(tag) || copieDelDisco.current.has(tag);
+
   const updateTag = (idx: number, patch: Partial<TagDef>) => {
     setTouched(true);
-    setTags((prev) => prev.map((t, i) => (i === idx ? { ...t, ...patch } : t)));
+    setTags((prev) => prev.map((t, i) => {
+      if (i !== idx) return t;
+      const next = { ...t, ...patch };
+      if (vieneDalDisco(t)) copieDelDisco.current.add(next);
+      return next;
+    }));
   };
 
   const removeTag = (idx: number) => {
@@ -348,6 +367,9 @@ export function TagsTab({ scheda }: { scheda: IdScheda }) {
       // ha appena scritto sul server: era già superata.
       setRevTipi((n) => n + 1);
       setImportText("");
+      // The import writes to the server without `saveAll`: the warnings in
+      // the header are asked again here (defect 16 of sws-validator, 03-12-2026).
+      void useAppStore.getState().aggiornaRilievi();
     } catch (e: unknown) {
       setImportMsg(t("cfgUi.errorMsg", { message: e instanceof Error ? e.message : t("cfgUi.importFailed") }));
     }
@@ -385,7 +407,7 @@ export function TagsTab({ scheda }: { scheda: IdScheda }) {
           <div style={{ background: "var(--brand-bg, #0f172a)", border: "1px solid var(--brand-surface-2, #334155)", borderRadius: 8, width: 560, display: "flex", flexDirection: "column", gap: 10, padding: 16 }}>
             <div style={{ fontSize: 13, fontWeight: 700, color: "var(--brand-text-2, #cbd5e1)" }}>{t("cfgUi.importTagsFromCsv")}</div>
             <div style={{ fontSize: 11, color: "var(--brand-text-subtle, #64748b)" }}>
-              {t("cfgUi.firstRowHeaderRequiredColumns")} <code>id</code>. Opzionali: <code>kind</code>, <code>owner</code>, <code>data_type</code>, <code>type_ref</code>, <code>array</code>, <code>description</code>, <code>unit</code>, <code>decimals</code>, <code>history</code>, <code>expression</code>, <code>write_min_role</code>, <code>raw_min</code>/<code>raw_max</code>, <code>eng_min</code>/<code>eng_max</code>, <code>range_lo</code>/<code>range_hi</code>, <code>limit_*</code>.
+              {t("cfgUi.firstRowHeaderRequiredColumns")} <code>id</code>. Opzionali: <code>kind</code>, <code>owner</code>, <code>data_type</code>, <code>type_ref</code>, <code>array</code>, <code>description</code>, <code>unit</code>, <code>decimals</code>, <code>history</code>, <code>member_history</code> (<code>a.b=true;c=false</code>), <code>member_write_roles</code> (<code>a.b=Viewer;c=Admin</code>), <code>expression</code>, <code>write_min_role</code>, <code>raw_min</code>/<code>raw_max</code>, <code>eng_min</code>/<code>eng_max</code>, <code>range_lo</code>/<code>range_hi</code>, <code>limit_*</code>.
               {" "}{t("cfgUi.csvKind")}
               {" "}{t("cfgUi.csvColonneAssenti")}
             </div>
@@ -463,7 +485,21 @@ export function TagsTab({ scheda }: { scheda: IdScheda }) {
             <th style={{ ...S.th, width: "9%", cursor: "pointer", userSelect: "none" }} onClick={() => clickSort("data_type")}>{t("cfg.type")}{sortMark("data_type")}</th>
             <th style={{ ...S.th, width: "6%", textAlign: "center", cursor: "pointer", userSelect: "none" }} onClick={() => clickSort("history")}>{t("cfg.history")}{sortMark("history")}</th>
             <th style={{ ...S.th, width: "15%", cursor: "pointer", userSelect: "none" }} onClick={() => clickSort("datastore_id")}>{t("cfg.datastore")}{sortMark("datastore_id")}</th>
-            <th style={{ ...S.th, width: "12%", cursor: "pointer", userSelect: "none" }} onClick={() => clickSort("value")}>{t("cfg.liveValue")}{sortMark("value")}</th>
+            <th style={{ ...S.th, width: "12%", cursor: "pointer", userSelect: "none" }} onClick={() => clickSort("value")}>
+              {t("cfg.liveValue")}{sortMark("value")}
+              {/* Phase C1: raw or formatted, for the whole table, remembered. */}
+              <button type="button" data-testid="live-mode"
+                title={t(liveMode === "raw" ? "cfg.liveRawHint" : "cfg.liveFormattedHint")}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  const m: LiveMode = liveMode === "raw" ? "formatted" : "raw";
+                  rememberLiveMode(m);
+                  setLiveMode(m);
+                }}
+                style={{ ...S.btn("ghost"), fontSize: 10, padding: "0 4px", marginLeft: 4 }}>
+                {t(liveMode === "raw" ? "cfg.liveRaw" : "cfg.liveFormatted")}
+              </button>
+            </th>
             <th style={S.th} />
           </tr>
           {/* riga filtri per colonna — con sfondo ed etichetta, perché a scheda
@@ -580,13 +616,24 @@ export function TagsTab({ scheda }: { scheda: IdScheda }) {
                         {aperta ? "▾" : "▸"}
                       </button>
                     )}
-                    <input
-                      style={S.input}
-                      placeholder="es. pump1.speed"
-                      value={tag.id}
-                      onChange={(e) => updateTag(i, { id: e.target.value })}
-                      spellCheck={false}
-                    />
+                    {vieneDalDisco(tag) ? (
+                      <input
+                        style={{ ...S.input, cursor: "default", opacity: 0.85 }}
+                        value={tag.id}
+                        readOnly
+                        data-testid={`id-salvato-${tag.id}`}
+                        title={t("cfg.savedTagIdLocked")}
+                        spellCheck={false}
+                      />
+                    ) : (
+                      <input
+                        style={S.input}
+                        placeholder="es. pump1.speed"
+                        value={tag.id}
+                        onChange={(e) => updateTag(i, { id: e.target.value })}
+                        spellCheck={false}
+                      />
+                    )}
                   </div>
                 </td>
                 <td style={tdRow}>
@@ -655,7 +702,7 @@ export function TagsTab({ scheda }: { scheda: IdScheda }) {
                       fontSize: 12,
                       color: tv.quality === "Good" ? "var(--brand-success, #22c55e)" : tv.quality === "Bad" ? "var(--brand-danger, #ef4444)" : "var(--brand-warning, #eab308)",
                     }}>
-                      {String(tv.value)}
+                      {liveText(tv.value, tag, liveMode)}
                     </span>
                   ) : (
                     <span style={{ color: "var(--brand-surface-2, #334155)", fontSize: 12 }}>—</span>
@@ -717,13 +764,28 @@ export function TagsTab({ scheda }: { scheda: IdScheda }) {
                     <td style={{ ...S.td, fontFamily: "monospace", paddingLeft: 30 }}>{f.percorso.slice(tag.id.length)}</td>
                     <td style={{ ...S.td, color: "var(--brand-text-subtle, #94a3b8)" }}>{m?.description ?? ""}</td>
                     <td style={{ ...S.td, fontFamily: "monospace" }}>{f.tipo}</td>
-                    <td style={S.td} />
+                    <td style={{ ...S.td, textAlign: "center" }}>
+                      {/* The history of this leaf, for this instance only (phase
+                          C2): the member in the type gives the default. */}
+                      {(() => {
+                        const rel = relativePath(tag.id, f.percorso);
+                        const own = tag.member_history?.[rel] !== undefined;
+                        return (
+                          <input type="checkbox" data-testid={`storico-${f.percorso}`}
+                            checked={leafHistory(tag, rel, m)}
+                            title={t(own ? "cfg.leafHistoryOwn" : "cfg.leafHistoryDefault",
+                              { stato: t(leafHistoryDefault(tag, m) ? "cfg.leafHistoryOn" : "cfg.leafHistoryOff") })}
+                            style={own ? { outline: "1px solid var(--brand-primary, #3b82f6)" } : undefined}
+                            onChange={(e) => updateTag(i, { member_history: setLeafHistory(tag, rel, e.target.checked, m) })} />
+                        );
+                      })()}
+                    </td>
                     <td style={S.td}>
                       {[m?.unit, m?.decimals !== undefined ? t("cfg.tagFogliaDecimali", { n: m.decimals }) : "", intervallo]
                         .filter(Boolean).join(" · ")}
                     </td>
                     <td style={{ ...S.td, textAlign: "center" }}>
-                      {v != null ? `${String(v.value)}${m?.unit ? ` ${m.unit}` : ""}` : "—"}
+                      {v != null ? liveText(v.value, m, liveMode) : "—"}
                     </td>
                     <td style={S.td}>
                       {/* Il ruolo di scrittura della foglia (03-11-2026): sta nel
@@ -744,6 +806,18 @@ export function TagsTab({ scheda }: { scheda: IdScheda }) {
                             : t("cfg.tagFogliaScrivePredefinito")}
                         </button>
                       )}
+                      {/* Phase C3: the role of this leaf for this instance only.
+                          It wins over the member above and over the root. */}
+                      <select data-testid={`ruolo-istanza-${f.percorso}`}
+                        title={t("cfg.leafRoleHint")}
+                        value={tag.member_write_roles?.[relativePath(tag.id, f.percorso)] ?? ""}
+                        onChange={(e) => updateTag(i, {
+                          member_write_roles: setLeafWriteRole(tag, relativePath(tag.id, f.percorso), e.target.value),
+                        })}
+                        style={{ ...S.input, width: "auto", fontSize: 11, padding: "1px 4px", marginLeft: 4 }}>
+                        <option value="">{t("cfg.leafRoleFromType")}</option>
+                        {WRITE_ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
+                      </select>
                     </td>
                   </tr>
                 );

@@ -1,6 +1,6 @@
 // The test values of a symbol: the «Try» tab of the symbol editor, and the
 // states the assistant's proposal shows before «Apply» (plan
-// docs/plans/2026-12-01-assistente-pipe-e-foglie.md, phase A2, points 2 and 4).
+// docs/archive/2026-12-01-assistente-pipe-e-foglie.md, phase A2, points 2 and 4).
 //
 // A signal part is tried by choosing one of its entries. The effects and the
 // values that follow that input compare a number, not the index of the entry:

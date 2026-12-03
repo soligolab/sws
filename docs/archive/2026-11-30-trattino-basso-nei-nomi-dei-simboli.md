@@ -1,6 +1,6 @@
 # «_» nei nomi degli ingressi, delle parti e delle bocche dei simboli (seme, 30-11-2026)
 
-> **CHIUSO SENZA CODICE il 01-12-2026**: il maintainer ha scelto di tenere la regola di oggi. Decisione 7 del [piano unico](../plans/2026-12-01-assistente-pipe-e-foglie.md).
+> **CHIUSO SENZA CODICE il 01-12-2026**: il maintainer ha scelto di tenere la regola di oggi. Decisione 7 del [piano unico](2026-12-01-assistente-pipe-e-foglie.md).
 
 > **Seme — decisione.** Quando questo lavoro comincia, il primo passo è una sessione di plan dedicata e approfondita,
 > che definisce ogni dettaglio. Il testo qui sotto è l'idea e le misure del giorno, non il progetto.

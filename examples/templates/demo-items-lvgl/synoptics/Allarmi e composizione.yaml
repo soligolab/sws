@@ -189,3 +189,36 @@ objects:
     etichetta: "{{t0063}}"
     tag: demo.sim.flow
     formato: '{value:.1f} l/m'
+- id: c_fp_linea
+  type: text
+  x: 30.0
+  y: 694.0
+  width: 210.0
+  height: 14.0
+  text: "{{t0112}}"
+  font_size: 10.0
+  color: '#94a3b8'
+- id: o_fp_linea
+  type: faceplate
+  x: 30.0
+  y: 708.0
+  width: 150.0
+  height: 30.0
+  faceplate_id: linea_tubo
+  faceplate_scale: fit
+- id: o_fp_ramo
+  type: pipe
+  x: 105.0
+  y: 708.0
+  width: 130.0
+  height: 15.0
+  from_obj_id: o_fp_linea/tubo
+  from_port: at:0.5
+  pipe_style: metallo
+  points:
+  - x: 105.0
+    y: 723.0
+  - x: 235.0
+    y: 708.0
+  stroke: '#475569'
+  stroke_width: 10.0

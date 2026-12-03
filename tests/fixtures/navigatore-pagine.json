@@ -79,11 +79,11 @@
         {"id":"p1","label":"Pompa 1","attiva":false,"percorso":false},
         {"id":"p2","label":"Pompa 2","attiva":false,"percorso":false}
       ] },
-    { "nome": "il percorso con «tutte» o «radici» non si applica",
+    { "nome": "il percorso con «tutte» o «radici» non si applica; il gruppo della pagina corrente resta acceso",
       "corrente": "p1", "lang": "it", "cfg": {"source":"roots","breadcrumb":true},
       "atteso": [
         {"id":"home","label":"Home","attiva":false,"percorso":false},
-        {"id":"imp","label":"Impianto","attiva":false,"percorso":false},
+        {"id":"imp","label":"Impianto","attiva":true,"percorso":false},
         {"id":"al","label":"Allarmi","attiva":false,"percorso":false},
         {"id":"imp2","label":"Impianto 2","attiva":false,"percorso":false}
       ] },
@@ -167,6 +167,24 @@
         {"id":"home","label":"Home","attiva":false,"percorso":false},
         {"id":"imp","label":"Impianto","attiva":false,"percorso":false},
         {"id":"al","label":"Alarms","attiva":true,"percorso":false},
+        {"id":"imp2","label":"Impianto 2","attiva":false,"percorso":false}
+      ] },
+    { "nome": "radici da una sottopagina: il gruppo che la contiene è acceso",
+      "corrente": "p2", "lang": "it", "cfg": {"source":"roots"},
+      "atteso": [
+        {"id":"home","label":"Home","attiva":false,"percorso":false},
+        {"id":"imp","label":"Impianto","attiva":true,"percorso":false},
+        {"id":"al","label":"Allarmi","attiva":false,"percorso":false},
+        {"id":"imp2","label":"Impianto 2","attiva":false,"percorso":false}
+      ] },
+    { "nome": "tutte, con la pagina corrente esclusa: si accende il genitore più vicino",
+      "corrente": "p1", "lang": "it",
+      "cfg": {"source":"all","items":[{"page_id":"p1","hidden":true}]},
+      "atteso": [
+        {"id":"home","label":"Home","attiva":false,"percorso":false},
+        {"id":"imp","label":"Impianto","attiva":true,"percorso":false},
+        {"id":"p2","label":"Pompa 2","attiva":false,"percorso":false},
+        {"id":"al","label":"Allarmi","attiva":false,"percorso":false},
         {"id":"imp2","label":"Impianto 2","attiva":false,"percorso":false}
       ] }
   ]

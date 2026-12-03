@@ -106,12 +106,27 @@ export function vociNavigatore(
     ? percorsoFinoA(alb, contenitore).filter(visibile)
     : [];
 
+  // The group stays lit on its sub-pages (02-12-2026): when the current page
+  // is not an entry here, the nearest entry that contains it lights up — on a
+  // `roots` menu, «Pipes» on every page of the group. Breadcrumbs don't count.
+  // An extra button lit by its own rule (below) already marks the place.
+  const genitoreDi = (id: string) => posizioneDi(alb, id)?.genitore ?? null;
+  const segnato = voci.some((s) => {
+    if ("page" in s) return s.page === corrente;
+    const g = genitoreDi(s.link.page_id);
+    return s.link.page_id === corrente || (g !== null && genitoreDi(corrente) === g);
+  });
+  const antenatoAcceso = segnato
+    ? null
+    : (percorsoFinoA(alb, corrente).slice(0, -1).reverse()
+        .find((id) => voci.some((s) => "page" in s && s.page === id)) ?? null);
+
   const voce = (id: string, dalPercorso: boolean): VoceNavigatore => {
     const propria = eccezioni.get(id)?.label?.trim();
     return {
       id,
       label: resolveMsg(propria ? propria : nome.get(id) ?? id, lang, table),
-      attiva: id === corrente,
+      attiva: id === corrente || (!dalPercorso && id === antenatoAcceso),
       percorso: dalPercorso,
     };
   };

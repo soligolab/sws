@@ -472,6 +472,50 @@
         "tag": "demo.sim.flow",
         "formato": "{value:.1f} l/m"
        }
+      },
+      {
+       "id": "c_fp_linea",
+       "type": "text",
+       "x": 30.0,
+       "y": 694.0,
+       "width": 210.0,
+       "height": 14.0,
+       "text": "{{t0112}}",
+       "font_size": 10.0,
+       "color": "#94a3b8"
+      },
+      {
+       "id": "o_fp_linea",
+       "type": "faceplate",
+       "x": 30.0,
+       "y": 708.0,
+       "width": 150.0,
+       "height": 30.0,
+       "faceplate_id": "linea_tubo",
+       "faceplate_scale": "fit"
+      },
+      {
+       "id": "o_fp_ramo",
+       "type": "pipe",
+       "x": 105.0,
+       "y": 708.0,
+       "width": 130.0,
+       "height": 15.0,
+       "from_obj_id": "o_fp_linea/tubo",
+       "from_port": "at:0.5",
+       "pipe_style": "metallo",
+       "points": [
+        {
+         "x": 105.0,
+         "y": 723.0
+        },
+        {
+         "x": 235.0,
+         "y": 708.0
+        }
+       ],
+       "stroke": "#475569",
+       "stroke_width": 10.0
       }
      ]
     },
@@ -1707,7 +1751,45 @@
        "stroke_width": 18.0,
        "fill_color": "#0ea5e9",
        "fill_level_tag": "demo.sim.level",
-       "fill_level_scale": "0-100"
+       "fill_level_scale": "0-100",
+       "pipe_labels": [
+        {
+         "tag": "demo.sim.level",
+         "format": "{value:.1f} %",
+         "position": 0.2,
+         "offset": 14.0
+        },
+        {
+         "tag": "demo.sim.ramp",
+         "format": "{value:.0f}",
+         "position": 0.85,
+         "offset": -24.0,
+         "color": "#fbbf24"
+        }
+       ]
+      },
+      {
+       "id": "o_pipe_branch",
+       "type": "pipe",
+       "x": 690.0,
+       "y": 242.0,
+       "width": 30.0,
+       "height": 90.0,
+       "from_obj_id": "o_pipe",
+       "from_port": "at:0.15",
+       "routing": "orthogonal",
+       "points": [
+        {
+         "x": 702.5,
+         "y": 242.0
+        },
+        {
+         "x": 702.5,
+         "y": 330.0
+        }
+       ],
+       "stroke": "#475569",
+       "stroke_width": 10.0
       },
       {
        "id": "c_lang",
@@ -2077,6 +2159,33 @@
     }
    ],
    "faceplates": [
+    {
+     "id": "linea_tubo",
+     "label": "Linea con tubo",
+     "width": 200,
+     "height": 40,
+     "objects": [
+      {
+       "id": "tubo",
+       "type": "pipe",
+       "x": 0,
+       "y": 0,
+       "points": [
+        {
+         "x": 0,
+         "y": 20
+        },
+        {
+         "x": 200,
+         "y": 20
+        }
+       ],
+       "pipe_style": "metallo",
+       "stroke": "#475569",
+       "stroke_width": 10
+      }
+     ]
+    },
     {
      "id": "riquadro_valore",
      "label": "Riquadro valore",
@@ -2405,6 +2514,50 @@
         "tag": "demo.sim.flow",
         "formato": "{value:.1f} l/m"
        }
+      },
+      {
+       "id": "c_fp_linea",
+       "type": "text",
+       "x": 30.0,
+       "y": 694.0,
+       "width": 210.0,
+       "height": 14.0,
+       "text": "{{t0112}}",
+       "font_size": 10.0,
+       "color": "#94a3b8"
+      },
+      {
+       "id": "o_fp_linea",
+       "type": "faceplate",
+       "x": 30.0,
+       "y": 708.0,
+       "width": 150.0,
+       "height": 30.0,
+       "faceplate_id": "linea_tubo",
+       "faceplate_scale": "fit"
+      },
+      {
+       "id": "o_fp_ramo",
+       "type": "pipe",
+       "x": 105.0,
+       "y": 708.0,
+       "width": 130.0,
+       "height": 15.0,
+       "from_obj_id": "o_fp_linea/tubo",
+       "from_port": "at:0.5",
+       "pipe_style": "metallo",
+       "points": [
+        {
+         "x": 105.0,
+         "y": 723.0
+        },
+        {
+         "x": 235.0,
+         "y": 708.0
+        }
+       ],
+       "stroke": "#475569",
+       "stroke_width": 10.0
       }
      ]
     },
@@ -3640,7 +3793,45 @@
        "stroke_width": 18.0,
        "fill_color": "#0ea5e9",
        "fill_level_tag": "demo.sim.level",
-       "fill_level_scale": "0-100"
+       "fill_level_scale": "0-100",
+       "pipe_labels": [
+        {
+         "tag": "demo.sim.level",
+         "format": "{value:.1f} %",
+         "position": 0.2,
+         "offset": 14.0
+        },
+        {
+         "tag": "demo.sim.ramp",
+         "format": "{value:.0f}",
+         "position": 0.85,
+         "offset": -24.0,
+         "color": "#fbbf24"
+        }
+       ]
+      },
+      {
+       "id": "o_pipe_branch",
+       "type": "pipe",
+       "x": 690.0,
+       "y": 242.0,
+       "width": 30.0,
+       "height": 90.0,
+       "from_obj_id": "o_pipe",
+       "from_port": "at:0.15",
+       "routing": "orthogonal",
+       "points": [
+        {
+         "x": 702.5,
+         "y": 242.0
+        },
+        {
+         "x": 702.5,
+         "y": 330.0
+        }
+       ],
+       "stroke": "#475569",
+       "stroke_width": 10.0
       },
       {
        "id": "c_lang",
@@ -4010,6 +4201,33 @@
     }
    ],
    "faceplates": [
+    {
+     "id": "linea_tubo",
+     "label": "Linea con tubo",
+     "width": 200,
+     "height": 40,
+     "objects": [
+      {
+       "id": "tubo",
+       "type": "pipe",
+       "x": 0,
+       "y": 0,
+       "points": [
+        {
+         "x": 0,
+         "y": 20
+        },
+        {
+         "x": 200,
+         "y": 20
+        }
+       ],
+       "pipe_style": "metallo",
+       "stroke": "#475569",
+       "stroke_width": 10
+      }
+     ]
+    },
     {
      "id": "riquadro_valore",
      "label": "Riquadro valore",

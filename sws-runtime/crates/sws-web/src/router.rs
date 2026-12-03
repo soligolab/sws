@@ -7212,6 +7212,8 @@ impl Modifiche {
                 }
                 "description" => t.description = v.to_string(),
                 "history" => t.history = bool_csv(v),
+                "member_history" => t.member_history = member_history_csv(v),
+                "member_write_roles" => t.member_write_roles = member_write_roles_csv(v),
                 "expression" => t.expression = testo(),
                 "unit" => t.unit = testo(),
                 "type_ref" => t.type_ref = testo(),
@@ -7279,6 +7281,33 @@ impl Modifiche {
             }
         });
     }
+}
+
+/// The history choice per leaf, from one cell: `a.b=true;c=false` (phase C2,
+/// 02-12-2026). An empty cell removes the map; a part without `=` is ignored.
+fn member_history_csv(v: &str) -> Option<std::collections::BTreeMap<String, bool>> {
+    let map: std::collections::BTreeMap<String, bool> = v
+        .split(';')
+        .filter_map(|part| {
+            let (k, val) = part.split_once('=')?;
+            let k = k.trim();
+            (!k.is_empty()).then(|| (k.to_string(), bool_csv(val)))
+        })
+        .collect();
+    (!map.is_empty()).then_some(map)
+}
+
+/// The write role per leaf, from one cell: `a.b=Viewer;c=Admin` (phase C3).
+fn member_write_roles_csv(v: &str) -> Option<std::collections::BTreeMap<String, String>> {
+    let map: std::collections::BTreeMap<String, String> = v
+        .split(';')
+        .filter_map(|part| {
+            let (k, r) = part.split_once('=')?;
+            let (k, r) = (k.trim(), r.trim());
+            (!k.is_empty() && !r.is_empty()).then(|| (k.to_string(), r.to_string()))
+        })
+        .collect();
+    (!map.is_empty()).then_some(map)
 }
 
 fn set_f64(dst: &mut Option<f64>, v: &str) {
@@ -9133,6 +9162,24 @@ async fn get_synoptic(
                             &p.tags,
                             &p.types,
                         );
+                        // The same for the children of the faceplates, which
+                        // the panel composes by itself (defect 14 of
+                        // sws-validator, 02-12-2026).
+                        let mut defs = std::collections::HashMap::new();
+                        for id in page.objects.iter().filter_map(|o| o.faceplate_id.clone()) {
+                            if defs.contains_key(&id) {
+                                continue;
+                            }
+                            if let Some(d) = leggi_faceplate(&project_dir, &id).await {
+                                defs.insert(id, d);
+                            }
+                        }
+                        crate::synoptic::predefiniti_dei_figli(
+                            &mut page.objects,
+                            &defs,
+                            &p.tags,
+                            &p.types,
+                        );
                     }
                 }
                 // Q30: la versione di **questa** pagina. Le pagine sono file
@@ -9941,6 +9988,17 @@ fn testo_builtin_faceplate(id: &str) -> Option<&'static str> {
         .iter()
         .find(|(bid, _)| *bid == id)
         .map(|(_, yaml)| *yaml)
+}
+
+/// A faceplate definition: the project file, else the builtin one. `None`
+/// when there is none or it does not parse.
+async fn leggi_faceplate(project_dir: &std::path::Path, id: &str) -> Option<FaceplateDef> {
+    let path = faceplates_dir_at(project_dir).join(format!("{}.yaml", safe_filename(id)));
+    let text = match tokio::fs::read_to_string(&path).await {
+        Ok(t) => t,
+        Err(_) => testo_builtin_faceplate(id)?.to_string(),
+    };
+    serde_yaml::from_str(&text).ok()
 }
 
 async fn get_faceplate(State(s): State<AppState>, Path(id): Path<String>) -> Response {
@@ -15568,6 +15626,34 @@ mod csv_tag_tests {
         assert_eq!(t.decimals, Some(2));
         assert_eq!(t.history_min_interval_ms, Some(5000));
         assert_eq!(t.write_min_role.as_deref(), Some("Operator"));
+    }
+
+    /// The history choice per leaf travels in one cell (phase C2), and an
+    /// empty cell removes it.
+    #[test]
+    fn member_history_comes_from_one_cell() {
+        let mut t = TagDef::nuovo("t1", "float");
+        m(&[(
+            "member_history",
+            "phase1.voltage=true; phase2.voltage=false;junk",
+        )])
+        .applica(&mut t);
+        let map = t.member_history.clone().unwrap();
+        assert_eq!(map.get("phase1.voltage"), Some(&true));
+        assert_eq!(map.get("phase2.voltage"), Some(&false));
+        assert_eq!(map.len(), 2);
+        m(&[("member_history", "")]).applica(&mut t);
+        assert_eq!(t.member_history, None);
+    }
+
+    /// Phase C3: the write role per leaf, in the same form.
+    #[test]
+    fn member_write_roles_come_from_one_cell() {
+        let mut t = TagDef::nuovo("t1", "float");
+        m(&[("member_write_roles", "comando=Viewer;portata=Admin")]).applica(&mut t);
+        let map = t.member_write_roles.clone().unwrap();
+        assert_eq!(map.get("comando").map(String::as_str), Some("Viewer"));
+        assert_eq!(map.len(), 2);
     }
 
     /// Un numero illeggibile non fa fallire l'import di tutto il file: quella

@@ -765,16 +765,17 @@ export interface SynopticObject {
   end_marker?: "auto" | "none" | "arrow" | "dot" | "flange" | "welded" | "union" | "quick" | "reducer" | "gland" | "collar";
   /** Marker size multiplier. Default 1.0. */
   marker_size?: number;
-  /** Static label shown at the midpoint of the pipe. */
-  pipe_label?: string;
-  /** Tag whose value is displayed as the pipe label (overrides pipe_label). */
-  pipe_label_tag?: string;
-  /** Format string for the pipe label tag value. Default "{value}". */
-  pipe_label_format?: string;
-  /** Perpendicular offset of the label from the midpoint (px). Default 10. */
-  pipe_label_offset?: number;
+  /** The labels along the pipe (phase B3, 02-12-2026): a fixed text or the
+   *  value of a tag, each at its place. They replace `pipe_label`,
+   *  `pipe_label_tag`, `pipe_label_format` and `pipe_label_offset`. */
+  pipe_labels?: PipeLabel[];
   /** SVG stroke-dasharray value applied to the pipe body (e.g. "6,3" for dashes). */
   stroke_dasharray?: string;
+  /** Render only, never in a file: one screen pixel in the units of this
+   *  object. `trueStrokeChild` sets it on a pipe, line or polyline in a
+   *  scaled faceplate, so that the ends, the outline, the flow and the dashes
+   *  keep their pixel size, as on LVGL. Absent = 1. */
+  px_unit?: number;
   /** ID of the object the pipe starts from (its first waypoint follows the object). */
   from_obj_id?: string;
   /** Where on the source object the pipe starts: one of the five box points
@@ -1157,6 +1158,30 @@ export interface Membro {
   history_min_interval_ms?: number;
 }
 
+/** One label on a pipe (phase B3, 02-12-2026). */
+export interface PipeLabel {
+  /** The fixed text, shown when there is no tag. */
+  text?: string;
+  /** The tag whose value the label shows. */
+  tag?: string;
+  /** The format of the value (`{value:.1f} kW`). Empty: the decimals and
+   *  the unit of the tag. */
+  format?: string;
+  /** Where along the pipe, from 0 (start) to 1 (end). Default 0.5. */
+  position?: number;
+  /** The distance from the pipe in px, upwards (to the right on a vertical
+   *  segment); negative is the other side. Default 10. */
+  offset?: number;
+  /** The colour of the text. Default: the `color` of the pipe. */
+  color?: string;
+  /** The size of the text in px. Default: the `font_size` of the pipe. */
+  font_size?: number;
+  /** Decimals and unit for the value without `format`. The server fills
+   *  them from the tag for the panel; the IDE reads the tag. */
+  decimals?: number;
+  unit?: string;
+}
+
 export interface TagDef {
   id: string;
   description: string;
@@ -1182,6 +1207,14 @@ export interface TagDef {
   write_data_type?: TagDataType;
   /** When true, samples are persisted to `datastore_id` (or the default datastore). */
   history?: boolean;
+  /** The history choice per leaf of this instance (phase C2, 02-12-2026),
+   *  keyed by the path from the tag (`phase1.voltage`). An entry wins over
+   *  the member default; a leaf without an entry follows `history` and the
+   *  member. A leaf set to true records even when `history` is off. */
+  member_history?: Record<string, boolean>;
+  /** The write role per leaf of this instance (phase C3, 02-12-2026), keyed
+   *  like `member_history`. It wins over the member and the root, both ways. */
+  member_write_roles?: Record<string, string>;
   /** Which datastore (by DatastoreConfig.id) stores this tag's history. */
   datastore_id?: string;
   /** Deadband: minimum change in value to trigger a new record. */

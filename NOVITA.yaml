@@ -47,18 +47,66 @@ versioni:
     compatibilita:
       - it: "Un valore Bad ora si vede su tutti gli oggetti con un tag e sui faceplate: grigio e un «?». Dove non serve, togli la casella «Valore Bad: grigio e «?»»."
         en: "A Bad value now shows on every object with a tag and on faceplates: grey and a «?». Where you do not want it, clear the «Bad value: grey and «?»» box."
+      # I valori sul tubo (piano docs/archive/2026-12-01-assistente-pipe-e-foglie.md, fase B3): chiavi nuove, senza alias.
+      - it: "Tubi: l'etichetta di un tubo ora sta nella lista «Etichette» (pipe_labels). Un tubo con la vecchia etichetta (pipe_label) la perde: riscrivila lì."
+        en: "Pipes: the label of a pipe is now in the «Labels» list (pipe_labels). A pipe with the old label (pipe_label) loses it: write it again there."
     voci:
-      # Una parte segue un altro ingresso (piano docs/plans/2026-12-01-assistente-pipe-e-foglie.md, fase A2b).
+      # Il navigatore di pagine accende il gruppo (decisione del maintainer, 02-12-2026).
+      - it: "Navigatore di pagine: su una sottopagina resta acceso il pulsante del gruppo che la contiene."
+        en: "Page navigator: on a sub-page, the button of the group that holds it stays lit."
+      # Il setpoint su un tag mai scritto (collaudo di sws-validator, 02-12-2026).
+      - it: "Setpoint: un valore mai ricevuto mostra «—» e il campo vuoto, non più 0."
+        en: "Setpoint: a value never received shows «—» and an empty field, no longer 0."
+      # Pixel sizes of pipes in scaled faceplates (sws-validator v_p1, 02-12-2026).
+      - it: "Faceplate scalati: punte, contorno e flusso dei tubi hanno la stessa misura del pannello LVGL."
+        en: "Scaled faceplates: the ends, outline and flow of pipes have the same size as on the LVGL panel."
+      # Points and segments of routed pipes in the IDE (sws-validator v_p2, 02-12-2026).
+      - it: "IDE, tubi ortogonali: il «+» dà sempre una maniglia, e un tratto non fa più denti né giri a U sulle bocche."
+        en: "IDE, orthogonal pipes: the «+» always gives a handle, and a segment makes no teeth or U turns at the ports."
+      # Labels of pipes in scaled faceplates, and the unit of a child (sws-validator v_p3, defects 13-14, 02-12-2026).
+      - it: "Faceplate scalati: i valori lungo un tubo crescono e calano con il faceplate, e sul pannello hanno l'unità e i decimali del tag."
+        en: "Scaled faceplates: the values along a pipe grow and shrink with the faceplate, and on the panel they show the unit and decimals of the tag."
+      # A branch on a pipe moved by motion_tag (sws-validator v_p4, defect 15, 02-12-2026).
+      - it: "Tubi: una diramazione resta attaccata al tubo anche quando un oggetto in movimento sposta il tubo."
+        en: "Pipes: a branch stays joined to its pipe also when a moving object moves the pipe."
+      # The badge of the warnings after an import of the CSV (sws-validator v_p5, defect 16, 03-12-2026).
+      - it: "IDE, Variabili: dopo l'import del CSV gli avvisi △ in testata si aggiornano subito, senza ricaricare."
+        en: "IDE, Variables: after the import of the CSV, the △ warnings in the header update immediately, with no reload."
+      # The id of a saved tag (sws-validator v_p6, defect 18, 03-12-2026).
+      - it: "IDE, Variabili: l'id di una variabile salvata non si scrive più nel campo; si cambia con ✎ «Rinomina ovunque»."
+        en: "IDE, Variables: you cannot write the id of a saved variable in the field; change it with ✎ «Rename everywhere»."
+      # The bezier pipe on an LVGL panel (sws-validator v_p2 and v_p3, defect 11, 03-12-2026).
+      - it: "IDE: in un progetto per pannello LVGL, un tubo «bezier» ha un avviso △, perché il pannello non lo disegna."
+        en: "IDE: in a project for an LVGL panel, a «bezier» pipe has a △ warning, because the panel does not draw it."
+      # Le foglie delle variabili strutturate (piano docs/archive/2026-12-01-assistente-pipe-e-foglie.md, fasi C1-C3).
+      - it: "Variabili: la colonna «Valore live» mostra il valore grezzo o formattato (decimali e unità), con un interruttore per tutta la tabella."
+        en: "Variables: the «Live value» column shows the raw or the formatted value (decimals and unit), with one switch for the whole table."
+      - it: "Variabili strutturate: lo storico si accende o si spegne per ogni foglia, solo in quella variabile."
+        en: "Structured variables: you can turn the history on or off for each leaf, in that variable only."
+      - it: "Variabili strutturate: il ruolo per scrivere una foglia si sceglie per ogni variabile; il lucchetto dei viewer segue."
+        en: "Structured variables: you can set the role to write a leaf for each variable; the lock of the viewers follows."
+      # I tubi (piano docs/archive/2026-12-01-assistente-pipe-e-foglie.md, fasi B1-B4).
+      - it: "Tubi: un tubo può partire da un altro tubo (una diramazione), con il pezzo di innesto del suo stile."
+        en: "Pipes: a pipe can start from another pipe (a branch), with the joint piece of its style."
+      - it: "Tubi: un ramo sulla pagina può partire dal tubo dentro un faceplate, e resta attaccato anche col faceplate ingrandito."
+        en: "Pipes: a branch on the page can start from the pipe inside a faceplate, and it stays joined when the faceplate is larger."
+      - it: "Tubi: più valori lungo lo stesso tubo, ognuno con il suo tag, posto, colore e dimensione."
+        en: "Pipes: more values along the same pipe, each with its tag, place, colour and size."
+      - it: "Tubi: sul canvas un «+» al centro di un tratto aggiunge un punto, un tratto si trascina, il clic destro toglie un punto."
+        en: "Pipes: on the canvas a «+» in the middle of a segment adds a point, you can drag a segment, a right click removes a point."
+      - it: "Tubi e linee in un faceplate ingrandito o rimpicciolito mantengono lo spessore in px che hai scritto."
+        en: "Pipes and lines in a faceplate that is made larger or smaller keep the thickness in px that you set."
+      # Una parte segue un altro ingresso (piano docs/archive/2026-12-01-assistente-pipe-e-foglie.md, fase A2b).
       - it: "Editor dei simboli: un pezzo può seguire un altro ingresso del simbolo (due spie con «accesa»); in pagina si collega una volta sola."
         en: "Symbol editor: a piece can follow another input of the symbol (two lamps with «on»); on the page you bind it only once."
-      # L'assistente dei simboli (piano docs/plans/2026-12-01-assistente-pipe-e-foglie.md, fase A2).
+      # L'assistente dei simboli (piano docs/archive/2026-12-01-assistente-pipe-e-foglie.md, fase A2).
       - it: "Editor dei simboli: prima di «Applica» la proposta dell'assistente mostra il simbolo spento, acceso e a metà."
         en: "Symbol editor: before «Apply» the assistant's proposal shows the symbol off, on and at half."
       - it: "Editor dei simboli: dopo un disegno l'assistente chiude con una domanda e i suoi pulsanti."
         en: "Symbol editor: after a drawing the assistant ends with a question and its buttons."
       - it: "Editor dei simboli: nella scheda «Prova» un valore che dipende da una foto del simbolo ora si vede."
         en: "Symbol editor: in the «Try» tab a value that depends on a photo of the symbol now shows."
-      # La chat in JSON e «chi risponde» (piano docs/plans/2026-12-01-assistente-pipe-e-foglie.md, fase A1).
+      # La chat in JSON e «chi risponde» (piano docs/archive/2026-12-01-assistente-pipe-e-foglie.md, fase A1).
       - it: "La chat dell'assistente si esporta in un file JSON (pulsante ⤓ in testata): messaggi, strumenti, modello e token, senza immagini e senza chiavi."
         en: "The assistant chat can be exported as a JSON file (the ⤓ button in the header): messages, tools, model and tokens, without images and without keys."
       - it: "Accanto al modello la chat dice chi lo ha scelto: il progetto, il tuo account, l'ambiente o nessuno."

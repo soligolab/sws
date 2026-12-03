@@ -1,5 +1,5 @@
 // The chat as a JSON file (01-12-2026, plan
-// docs/plans/2026-12-01-assistente-pipe-e-foglie.md, phase A1). The server
+// docs/archive/2026-12-01-assistente-pipe-e-foglie.md, phase A1). The server
 // makes the file (`ai/export.rs`): it has the full messages, the tool calls,
 // the model and the tokens, without images and without secrets. This module
 // gives the file a name and hands it to the browser.

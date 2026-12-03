@@ -89,6 +89,7 @@ import { AnteprimaPng } from "@/boot/AnteprimaPng";
 import { PermessoTagNota } from "@/editor/PermessoTagNota";
 import { rangoRuolo, sogliaEreditata } from "@/auth/permessoScrittura";
 import { CampoNumero } from "@/components/CampoNumero";
+import { PipeLabelsEditor } from "./proprieta/PipeLabelsEditor";
 
 // ── Shared styles ─────────────────────────────────────────────────────────────
 
@@ -6064,9 +6065,13 @@ export function ObjectProps({
             </select>
           </div>
         </div>
+        {/* Thickness beside the style (phase B1, 02-12-2026): a true pixel
+            width, also inside a scaled faceplate. */}
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+          <div>{field(t("props.thicknessPx"), numInput("stroke_width", 8))}</div>
+          <div>{field(t("props.dashArray"), textInput("stroke_dasharray", "6,3"))}</div>
+        </div>
         <AnteprimaTubo obj={obj} />
-        {/* Tratteggio */}
-        {field(t("props.dashArray"), textInput("stroke_dasharray", "6,3"))}
           {field(t("props.fontSize"), <BindableInput obj={obj} propName="font_size" onChange={onChange}>{numInput("font_size", 12)}</BindableInput>)}
         {/* Markers */}
         <>
@@ -6196,22 +6201,12 @@ export function ObjectProps({
           {obj.pipe_flow && <RimandoCollegamenti tag={obj.pipe_flow_tag} />}
       </>);
       metti("testo", <>
-        {/* Label */}
-        <SottoTitolo chiave="label" />
-          {field(t("props.text"), textInput("pipe_label", "es. P-101"))}
-          {field(t("props.format"), textInput("pipe_label_format", "{value:.1f}"))}
-          {field(t("props.offsetPx"), numInput("pipe_label_offset", 10))}
+        {/* The labels along the pipe (phase B3, 02-12-2026). */}
+        <SottoTitolo chiave="pipeLabels" />
+        <PipeLabelsEditor obj={obj} onChange={onChange} />
       </>);
       metti("colori", <>
-        {/* Stroke */}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
-          <div>
-            {field(t("props.colorPipe"), <BindableInput obj={obj} propName="stroke" onChange={onChange}>{colorInput("stroke")}</BindableInput>)}
-          </div>
-          <div>
-            {field(t("props.thicknessPx"), numInput("stroke_width", 8))}
-          </div>
-        </div>
+        {field(t("props.colorPipe"), <BindableInput obj={obj} propName="stroke" onChange={onChange}>{colorInput("stroke")}</BindableInput>)}
         {/* Gradiente (tube style) */}
         {(obj.pipe_style === "tube" || obj.pipe_gradient) && (
           <>

@@ -1,6 +1,6 @@
 # Il «Live value» di Tags: il valore grezzo o il valore con le regole del tag (27-11-2026)
 
-> **CONFLUITO il 01-12-2026** nel [piano unico](../plans/2026-12-01-assistente-pipe-e-foglie.md), fase C1.
+> **CONFLUITO il 01-12-2026** nel [piano unico](2026-12-01-assistente-pipe-e-foglie.md), fase C1.
 
 > **Seme — decisione.** Quando questo lavoro comincia, il primo passo è una sessione di plan dedicata e approfondita,
 > che definisce ogni dettaglio. Il testo qui sotto è l'idea e le misure del giorno, non il progetto.

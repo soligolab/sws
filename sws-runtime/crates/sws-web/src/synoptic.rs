@@ -783,14 +783,12 @@ pub struct SynopticObject {
     pub end_marker: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub marker_size: Option<f64>,
+    /// The labels along a pipe (phase B3, 02-12-2026): `[{text, tag, format,
+    /// position, offset, color, font_size}]`. The frontend owns the shape, as
+    /// for `trend_tags`. It replaces `pipe_label`, `pipe_label_tag`,
+    /// `pipe_label_format` and `pipe_label_offset`.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub pipe_label: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub pipe_label_tag: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub pipe_label_format: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub pipe_label_offset: Option<f64>,
+    pub pipe_labels: Option<Value>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub stroke_dasharray: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -823,6 +821,12 @@ pub struct SynopticObject {
     pub faceplate_zoom: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub faceplate_overrides: Option<Value>,
+    /// The composed page for a viewer only, never in a file (defect 14 of
+    /// sws-validator, 02-12-2026): on a faceplate instance, the unit and the
+    /// decimals of the tags its children read, by tag id. The panel has no
+    /// `TagDef`; it completes the labels of a pipe child with them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub child_tag_defaults: Option<Value>,
     // Text list (type === "text_list") — same pre-existing gap.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub text_list_entries: Option<Value>,
@@ -945,6 +949,16 @@ pub fn applica_predefiniti_tag(
             .into_iter()
             .flatten()
             .chain(tags_of_parts(o.symbol_parts.as_ref()))
+            .chain(
+                o.pipe_labels
+                    .as_ref()
+                    .and_then(Value::as_array)
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|l| l.get("tag").and_then(Value::as_str))
+                    .filter(|t| !t.is_empty())
+                    .map(str::to_string),
+            )
             .collect::<Vec<_>>()
     };
     for o in objects.iter() {
@@ -989,6 +1003,29 @@ pub fn applica_predefiniti_tag(
         // The parts of a symbol bound to a tag (plan 2026-11-29-valore-nei-
         // simboli): unit and decimals, for the values written in the symbol.
         // The web does the same with `partsWithTagDefaults`.
+        // The labels of a pipe (phase B3, 02-12-2026): without a format, the
+        // value uses the unit and the decimals of the tag. The web reads the
+        // tag (`pipeLabelText`); the panel finds them written in the label.
+        if let Some(labels) = o.pipe_labels.as_mut().and_then(Value::as_array_mut) {
+            for l in labels.iter_mut().filter_map(Value::as_object_mut) {
+                let senza_formato = l
+                    .get("format")
+                    .and_then(Value::as_str)
+                    .is_none_or(str::is_empty);
+                if !senza_formato {
+                    continue;
+                }
+                let Some(d) = l.get("tag").and_then(Value::as_str).and_then(def_di) else {
+                    continue;
+                };
+                if let (None, Some(u)) = (l.get("unit"), d.unit) {
+                    l.insert("unit".into(), Value::String(u));
+                }
+                if let (None, Some(dec)) = (l.get("decimals"), d.decimals) {
+                    l.insert("decimals".into(), Value::from(dec));
+                }
+            }
+        }
         if let Some(parts) = o.symbol_parts.as_mut().and_then(Value::as_object_mut) {
             for b in parts.values_mut().filter_map(Value::as_object_mut) {
                 let Some(d) = b.get("tag").and_then(Value::as_str).and_then(def_di) else {
@@ -1013,6 +1050,148 @@ pub fn applica_predefiniti_tag(
         o.alarm_low = o.alarm_low.or(def.limit_lo_lo);
         o.warn_high = o.warn_high.or(def.limit_hi);
         o.alarm_high = o.alarm_high.or(def.limit_hi_hi);
+    }
+}
+
+/// The parameters of an instance with the defaults of the definition: the
+/// value of the instance when it is not empty, else the declared `default`.
+/// Twin of `parametri_effettivi` (LVGL) and `effectiveFaceplateParams` (web).
+fn parametri_effettivi(
+    declared: &[Value],
+    instance: Option<&Value>,
+) -> std::collections::HashMap<String, String> {
+    let text = |v: &Value| match v {
+        Value::String(s) => Some(s.clone()),
+        Value::Null => None,
+        other => Some(other.to_string()),
+    };
+    let given = instance.and_then(Value::as_object);
+    let mut out = std::collections::HashMap::new();
+    for p in declared {
+        let (name, default) = match p {
+            Value::String(n) => (n.as_str(), None),
+            Value::Object(m) => match m.get("name").and_then(Value::as_str) {
+                Some(n) => (n, m.get("default")),
+                None => continue,
+            },
+            _ => continue,
+        };
+        let value = given
+            .and_then(|g| g.get(name))
+            .and_then(text)
+            .filter(|v| !v.is_empty())
+            .or_else(|| default.and_then(text));
+        if let Some(v) = value {
+            out.insert(name.to_string(), v);
+        }
+    }
+    for (k, v) in given.into_iter().flatten() {
+        if let Some(v) = text(v).filter(|v| !v.is_empty()) {
+            out.entry(k.clone()).or_insert(v);
+        }
+    }
+    out
+}
+
+/// `{param}` replaced in each string of a child, except `id` and `type`.
+/// A placeholder without a value stays `{name}`, as on the panel.
+fn sostituisci_segnaposti(v: &Value, params: &std::collections::HashMap<String, String>) -> Value {
+    match v {
+        Value::String(s) => {
+            let mut out = s.clone();
+            for (k, val) in params {
+                out = out.replace(&format!("{{{k}}}"), val);
+            }
+            Value::String(out)
+        }
+        Value::Array(a) => Value::Array(
+            a.iter()
+                .map(|x| sostituisci_segnaposti(x, params))
+                .collect(),
+        ),
+        Value::Object(m) => Value::Object(
+            m.iter()
+                .map(|(k, x)| {
+                    let keep = k == "id" || k == "type";
+                    (
+                        k.clone(),
+                        if keep {
+                            x.clone()
+                        } else {
+                            sostituisci_segnaposti(x, params)
+                        },
+                    )
+                })
+                .collect(),
+        ),
+        other => other.clone(),
+    }
+}
+
+/// Fills `child_tag_defaults` of each faceplate instance: its children with
+/// the parameters replaced go through `applica_predefiniti_tag`, and the unit
+/// and the decimals it writes in the labels of a pipe are kept by tag.
+/// `defs` gives the definition of a faceplate id. For now only the pipe
+/// labels: they are what the panel reads from here (defect 14).
+pub fn predefiniti_dei_figli(
+    objects: &mut [SynopticObject],
+    defs: &std::collections::HashMap<String, FaceplateDef>,
+    tags: &[sws_core::TagDef],
+    types: &[sws_core::TypeDef],
+) {
+    for o in objects.iter_mut().filter(|o| o.obj_type == "faceplate") {
+        let Some(def) = o.faceplate_id.as_deref().and_then(|id| defs.get(id)) else {
+            continue;
+        };
+        let params = parametri_effettivi(&def.params, o.faceplate_params.as_ref());
+        let mut children: Vec<SynopticObject> = def
+            .objects
+            .iter()
+            .filter(|c| c.get("type").and_then(Value::as_str) == Some("pipe"))
+            .filter_map(|c| {
+                let mut v = sostituisci_segnaposti(c, &params);
+                let m = v.as_object_mut()?;
+                for k in ["x", "y"] {
+                    m.entry(k).or_insert(Value::from(0.0));
+                }
+                m.entry("id").or_insert(Value::from(""));
+                serde_json::from_value(v).ok()
+            })
+            .collect();
+        if children.is_empty() {
+            continue;
+        }
+        applica_predefiniti_tag(&mut children, tags, types);
+        let mut out = serde_json::Map::new();
+        for c in &children {
+            for l in c
+                .pipe_labels
+                .as_ref()
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+            {
+                let Some(tag) = l
+                    .get("tag")
+                    .and_then(Value::as_str)
+                    .filter(|t| !t.is_empty())
+                else {
+                    continue;
+                };
+                let mut d = serde_json::Map::new();
+                for k in ["unit", "decimals"] {
+                    if let Some(x) = l.get(k) {
+                        d.insert(k.into(), x.clone());
+                    }
+                }
+                if !d.is_empty() {
+                    out.entry(tag.to_string()).or_insert(Value::Object(d));
+                }
+            }
+        }
+        if !out.is_empty() {
+            o.child_tag_defaults = Some(Value::Object(out));
+        }
     }
 }
 
@@ -1257,6 +1436,37 @@ mod tests_assegnazioni {
 #[cfg(test)]
 mod tests_predefiniti_tag {
     use super::*;
+
+    /// Defect 14 of sws-validator: the labels of a pipe in a faceplate get
+    /// the unit and the decimals of their tag on the panel too. The server
+    /// gives them on the instance, after the substitution of `{flow}`.
+    #[test]
+    fn a_faceplate_instance_gives_the_unit_of_the_tags_of_its_children() {
+        let tags: Vec<sws_core::TagDef> =
+            serde_yaml::from_str("- { id: p3.flow, unit: 'm³/h', decimals: 1 }").unwrap();
+        let def: FaceplateDef = serde_yaml::from_str(
+            "id: line\nlabel: Line\nparams: [{ name: flow, default: p3.other }]\nobjects:\n\
+             - { id: pipe, type: pipe, points: [{x: 0, y: 0}, {x: 100, y: 0}], \
+                 pipe_labels: [{ tag: '{flow}' }, { tag: '{flow}', format: '%.0f' }] }\n\
+             - { id: t, type: text, x: 0, y: 0, text: '{flow}' }",
+        )
+        .unwrap();
+        let mut objs: Vec<SynopticObject> = serde_yaml::from_str(
+            "- { id: a, type: faceplate, x: 0, y: 0, faceplate_id: line, faceplate_params: { flow: p3.flow } }\n\
+             - { id: b, type: faceplate, x: 0, y: 0, faceplate_id: line }\n\
+             - { id: c, type: faceplate, x: 0, y: 0, faceplate_id: none }",
+        )
+        .unwrap();
+        let defs = std::collections::HashMap::from([("line".to_string(), def)]);
+        predefiniti_dei_figli(&mut objs, &defs, &tags, &[]);
+        assert_eq!(
+            objs[0].child_tag_defaults,
+            Some(serde_json::json!({ "p3.flow": { "unit": "m³/h", "decimals": 1 } }))
+        );
+        // The default parameter names a tag that does not exist: nothing.
+        assert_eq!(objs[1].child_tag_defaults, None);
+        assert_eq!(objs[2].child_tag_defaults, None);
+    }
 
     #[test]
     fn il_tag_riempie_solo_quello_che_l_oggetto_non_scrive() {

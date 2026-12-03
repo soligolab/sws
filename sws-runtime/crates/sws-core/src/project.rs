@@ -144,6 +144,18 @@ pub struct TagDef {
     /// `1: GREEN`): the viewers show the label in place of the number.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub value_labels: Option<std::collections::BTreeMap<i64, String>>,
+    /// The history of single leaves of this instance (phase C2, 02-12-2026):
+    /// leaf path relative to the tag (`ingressi.ai1`, `[2].stato`) → on or
+    /// off. It wins over `history` of the member, both ways; with the tag's
+    /// own `history` off, only the leaves switched on here are recorded.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub member_history: Option<std::collections::BTreeMap<String, bool>>,
+    /// The write role of single leaves of this instance (phase C3,
+    /// 02-12-2026): leaf path relative to the tag → role. It wins over the
+    /// member of the type and over the root, both ways (it can open a leaf to
+    /// Viewer or close it to Supervisor).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub member_write_roles: Option<std::collections::BTreeMap<String, String>>,
 }
 
 /// Un tipo struttura riusabile (Fase 1b): i suoi membri, con i metadati che
@@ -381,7 +393,17 @@ impl TagDef {
             array: None,
             array_start: None,
             value_labels: None,
+            member_history: None,
+            member_write_roles: None,
         }
+    }
+
+    /// The path of a leaf relative to this tag: `motore1.ingressi.ai1` →
+    /// `ingressi.ai1`, `valvole[2].stato` → `[2].stato`. The key of
+    /// `member_history` (phase C2).
+    pub fn percorso_relativo<'a>(&self, percorso: &'a str) -> &'a str {
+        let resto = percorso.strip_prefix(self.id.as_str()).unwrap_or(percorso);
+        resto.strip_prefix('.').unwrap_or(resto)
     }
 
     /// Initial `TagValue` to seed the TagDb with for this definition.
@@ -3721,7 +3743,12 @@ mod template_tests {
             }
         }
         assert!(rotti.is_empty(), "{}", rotti.join("\n"));
-        assert_eq!(values, 2, "the value display of the two demo twins");
+        // Two in the demo twins (the value display), two in sws-validator
+        // (page v_p6: `value` of p6-value-display, `reading` of p6-photo-screen).
+        assert_eq!(
+            values, 4,
+            "the value parts of the demo twins and of sws-validator"
+        );
     }
 }
 

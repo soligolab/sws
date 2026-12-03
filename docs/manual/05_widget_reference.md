@@ -57,6 +57,12 @@ modalità disegno, ogni clic aggiunge un punto, doppio clic o Invio finisce, Esc
 si trascinano; un clic su un segmento offre «Dividi qui» e «Aggiungi in coda»; Canc toglie il punto scelto
 (mai sotto i due).
 
+I percorsi sul canvas (polilinea, pipe e percorso di movimento) hanno anche questi comandi:
+
+- il «+» al centro di un segmento aggiunge un punto in quel posto;
+- un segmento si trascina: i suoi due punti si spostano insieme;
+- il clic destro su un punto apre «Togli il punto».
+
 | Proprietà | Descrizione |
 |-----------|-------------|
 | `points` | I punti, in coordinate pagina (`[{x, y}, …]`, almeno due) |
@@ -978,17 +984,38 @@ Ideale per diagrammi P&ID.
 | `pipe_style` | `flat`, `tube` (3D), `wire` (linea fine) |
 | `pipe_gradient` | Abilita gradiente 3D (auto per `tube`) |
 | `stroke` | Colore base della tubazione |
-| `stroke_width` | Diametro esterno |
+| `stroke_width` | Diametro esterno, in px veri: anche dentro un faceplate in «fit» o con zoom il tubo ha questo spessore |
 | `fill_level` | Livello fluido statico (0.0-1.0) |
 | `fill_level_tag` | Tag che controlla il livello dinamicamente |
 | `fill_level_scale` | Scala tag: `0-1` o `0-100` |
 | `fill_color` | Colore fluido |
 | `fill_direction` | `start-to-end` o `end-to-start` |
 | `start_marker / end_marker` | `none`, `arrow`, `dot`, `flange` |
-| `pipe_label_tag` | Tag il cui valore appare come etichetta |
+| `pipe_labels` | Le etichette lungo il tubo: `[{text, tag, format, position, offset, color, font_size}]`. `position` va da 0 a 1 lungo il percorso (0,5 = a metà); `offset` è la distanza dal tubo in px, verso l'alto (a destra su un tratto verticale). Senza `format`, il valore usa i decimali e l'unità del tag |
 | `stroke_dasharray` | Tratteggio SVG (es. `"6,3"`) |
 | `from_obj_id / to_obj_id` | Aggancia la pipe a un altro oggetto |
-| `from_port / to_port` | Porta di ancoraggio: `top`, `bottom`, `left`, `right`, `center` |
+| `from_port / to_port` | Porta di ancoraggio: `top`, `bottom`, `left`, `right`, `center`, una bocca del simbolo, oppure `at:0.42` su un altro tubo |
+
+Le etichette si aggiungono nella sezione «Etichette sul tubo» del pannello proprietà. Sul canvas ogni etichetta ha un
+quadratino azzurro: trascinato, sposta l'etichetta lungo il tubo e di lato. Fino alla 2.28.0-dev.21 il tubo aveva
+un'etichetta sola (`pipe_label`, `pipe_label_tag`, `pipe_label_format`, `pipe_label_offset`). Quei campi non si
+leggono più: un progetto che li usa va aggiornato a mano.
+
+**Diramazioni.** Un capo trascinato vicino a un altro tubo ci si aggancia: `from_obj_id` (o `to_obj_id`) è quel tubo, e
+la porta `at:0.42` dice dove, da 0 (inizio) a 1 (fine) della sua lunghezza. Il ramo segue il tubo quando il tubo si
+sposta o cambia percorso, ed esce perpendicolare al tratto. Con gli stili 2.5D e l'estremità «auto», nel punto
+d'innesto c'è l'estremità propria dello stile (per esempio la flangia di `metallo`); niente per `cavo` e `segnale`. Un
+tubo non si aggancia a un tubo che dipende da lui: il validatore lo segnala come errore.
+
+**Un ramo dal tubo di un faceplate.** Un capo si aggancia anche a un oggetto dentro un faceplate: `from_obj_id` è
+`<istanza>/<figlio>`, per esempio `o_fp_linea/tubo`. Il capo sta dove il figlio si vede, anche con il faceplate
+ingrandito o rimpicciolito (`fit`, `stretch`, zoom). Nell'editor la calamita offre i tubi e le bocche dei simboli dentro
+i faceplate, non i lati del riquadro dei figli. Il validatore segnala un figlio che non c'è nella definizione. Un limite:
+il capo segue la posizione scritta dell'istanza, non una posizione legata a una variabile. Esempio nei template
+`demo-items`, pagina «Allarmi e composizione».
+
+Con `orthogonal` e `diagonal` le maniglie stanno sugli angoli che si vedono. Al primo tocco quegli angoli diventano
+punti del tubo. Con `orthogonal`, un segmento trascinato resta orizzontale o verticale.
 
 ---
 

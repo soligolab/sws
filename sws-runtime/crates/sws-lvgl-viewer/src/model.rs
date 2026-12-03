@@ -536,10 +536,8 @@ pub struct SynopticObject {
     pub pipe_flow: Option<bool>,
     pub pipe_flow_tag: Option<String>,
     pub pipe_gradient: Option<bool>,
-    pub pipe_label: Option<String>,
-    pub pipe_label_tag: Option<String>,
-    pub pipe_label_format: Option<String>,
-    pub pipe_label_offset: Option<f64>,
+    /// The labels along the pipe (phase B3, 02-12-2026).
+    pub pipe_labels: Option<Vec<PipeLabel>>,
 
     // ── Sparkline ──
     pub spark_stroke_width: Option<f64>,
@@ -557,6 +555,10 @@ pub struct SynopticObject {
     /// The content at its own size times this factor (25-11-2026).
     pub faceplate_zoom: Option<f64>,
     pub faceplate_overrides: Option<serde_json::Value>,
+    /// On an instance, from the server (`predefiniti_dei_figli`): the unit
+    /// and the decimals of the tags its children read, by tag id. The labels
+    /// of a pipe child take them (defect 14 of sws-validator, 02-12-2026).
+    pub child_tag_defaults: Option<serde_json::Value>,
 
     // ── Animazione di movimento ──
     pub motion_path: Option<serde_json::Value>,
@@ -885,6 +887,22 @@ pub struct TrendTrace {
     pub fill_opacity: Option<f64>,
     pub smooth: Option<bool>,
     pub own_scale: Option<bool>,
+}
+
+/// One label on a pipe (phase B3, 02-12-2026), twin of `PipeLabel` in
+/// `sws-editor/src/types/index.ts`. `unit` and `decimals` come from the
+/// server (`applica_predefiniti_tag`) when the label has a tag and no format.
+#[derive(Debug, Deserialize, Clone, Default)]
+pub struct PipeLabel {
+    pub text: Option<String>,
+    pub tag: Option<String>,
+    pub format: Option<String>,
+    pub position: Option<f64>,
+    pub offset: Option<f64>,
+    pub color: Option<String>,
+    pub font_size: Option<f64>,
+    pub decimals: Option<f64>,
+    pub unit: Option<String>,
 }
 
 /// Una coppia X/Y del `xy_plot` (F5.3x/T-70). `label`/`width`/`dash` esistono

@@ -183,6 +183,32 @@ objects:
   fill_color: '#0ea5e9'
   fill_level_tag: demo.sim.level
   fill_level_scale: 0-100
+  pipe_labels:
+  - tag: demo.sim.level
+    format: '{value:.1f} %'
+    position: 0.2
+    offset: 14.0
+  - tag: demo.sim.ramp
+    format: '{value:.0f}'
+    position: 0.85
+    offset: -24.0
+    color: '#fbbf24'
+- id: o_pipe_branch
+  type: pipe
+  x: 690.0
+  y: 242.0
+  width: 30.0
+  height: 90.0
+  from_obj_id: o_pipe
+  from_port: at:0.15
+  routing: orthogonal
+  points:
+  - x: 702.5
+    y: 242.0
+  - x: 702.5
+    y: 330.0
+  stroke: '#475569'
+  stroke_width: 10.0
 - id: c_lang
   type: text
   x: 960.0

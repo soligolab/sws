@@ -198,6 +198,9 @@ pub async fn validate_project(
     findings.extend(crate::validate::rilievi_finestre(&project, &pages));
     let faceplate = carica_faceplate(&dir).await;
     findings.extend(crate::validate::rilievi_faceplate(&project, &faceplate));
+    findings.extend(crate::validate::rilievi_figli_agganciati(
+        &pages, &faceplate,
+    ));
     let trasporti = trasporti_catalogo(&s).await;
     findings.extend(crate::validate::rilievi_trasporto(&project, &trasporti));
     let images = crate::validate::project_image_names(&dir);
@@ -219,6 +222,9 @@ pub async fn validate_project(
             prima.insert(chiave(&f));
         }
         for f in crate::validate::rilievi_faceplate(&p0, &faceplate) {
+            prima.insert(chiave(&f));
+        }
+        for f in crate::validate::rilievi_figli_agganciati(&pg0, &faceplate) {
             prima.insert(chiave(&f));
         }
         for f in crate::validate::rilievi_trasporto(&p0, &trasporti) {
@@ -271,9 +277,10 @@ pub async fn project_findings(State(s): State<AppState>) -> Json<Vec<Finding>> {
         &carica_cornici(&dir).await,
     ));
     out.extend(crate::validate::rilievi_finestre(&project, &pages));
-    out.extend(crate::validate::rilievi_faceplate(
-        &project,
-        &carica_faceplate(&dir).await,
+    let faceplate = carica_faceplate(&dir).await;
+    out.extend(crate::validate::rilievi_faceplate(&project, &faceplate));
+    out.extend(crate::validate::rilievi_figli_agganciati(
+        &pages, &faceplate,
     ));
     out.extend(crate::validate::rilievi_trasporto(
         &project,

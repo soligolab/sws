@@ -64,6 +64,23 @@ versionarla, e separarla dall'impianto di casa — sono nel seme
 [CasaDomotica versionata e separata](docs/archive/2026-10-21-casadomotica-versionata-e-separata.md), lasciato il
 05-11-2026: per ora non si fanno.
 
+## Il validatore di SWS: `examples/templates/sws-validator` (decisione del maintainer, 2026-12-02)
+
+**`sws-validator` è il progetto di prova vivo di SWS**, non un esempio per i clienti. Ha una pagina per ogni funzione, e
+cresce con il prodotto. Parole del maintainer: «quando serve genero un progetto a partire da questo template e mi
+troverò tutte le funzioni di SWS man mano che evolve». È quello che CasaDomotica doveva essere all'inizio.
+
+1. **Una funzione visibile nuova porta la sua prova nel validatore**: una sottopagina (o oggetti in una esistente) e
+   una sezione nel suo `README.md`, con «where — objects, action, Correct if». Una funzione cambiata aggiorna le due.
+2. **Le pagine stanno in un albero**: un gruppo per tema alla radice di `page_tree`, le prove come sottopagine. Il piede
+   della cornice sceglie il gruppo, la testata la pagina del gruppo.
+3. **La lingua è l'inglese**, con l'italiano come seconda lingua. Lo spagnolo non c'è. L'italiano resta per parlare con
+   il maintainer.
+4. **`project.yaml` è la sorgente**: si modifica a mano, come ogni progetto.
+5. **Le regole dei template** valgono come dice `examples/templates/README.md` («Il validatore»): R3 e R7 no, R2 con due
+   lingue, le altre sì.
+6. Un collaudo che il validatore copre rimanda a lui da `docs/COLLAUDI_IN_SOSPESO.md`.
+
 ## I file di lavoro stanno in `sws/tmp/` (regola del maintainer, 2026-10-22)
 
 **Qualunque file che il maintainer debba guardare va in `sws/tmp/`, mai in `/tmp`.** Istantanee

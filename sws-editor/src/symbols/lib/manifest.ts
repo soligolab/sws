@@ -8,7 +8,7 @@ export type FamigliaLib = "controls" | "process" | "electrical" | "machines" | "
 
 /** Una parte viva: la geometria è in unità del viewBox del simbolo. */
 /** The symbol input a moving part follows when it is not its own id (plan
- *  docs/plans/2026-12-01-assistente-pipe-e-foglie.md, phase A2b): two lamps
+ *  docs/archive/2026-12-01-assistente-pipe-e-foglie.md, phase A2b): two lamps
  *  that light with `accesa`. Twin of `input` in `ParteLib` (`simboli_lib.rs`). */
 export interface PartInput { input?: string }
 

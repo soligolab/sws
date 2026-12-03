@@ -123,7 +123,19 @@ La modalità di progettazione del sinottico. Permette:
 Tutta la configurazione non grafica del progetto. Dal 2026-09-24 non ha più una barra di schede:
 le schede si scelgono dalla vista **⚙ Configurazione** del pannello sinistro, che resta visibile
 anche qui (vedi sotto). In cima all'area un'intestazione dice dove si è: *Progetto › Protocolli ›
-plc1*. La scheda **Variabili** mostra anche il *valore live* di ogni tag in tempo reale.
+plc1*. La scheda **Variabili** mostra anche il *valore live* di ogni tag in tempo reale. L'interruttore accanto al titolo della colonna
+sceglie fra «grezzo» (il valore come arriva) e «formattato» (con i decimali e l'unità del tag, o del membro per una
+foglia). L'IDE ricorda la scelta in questo browser.
+
+Una variabile strutturata aperta mostra le sue foglie. La casella **Storico** di una foglia vale solo per quella
+variabile. Senza una scelta, la foglia segue la radice e il membro del tipo. Con una scelta (bordo blu), la scelta
+vince in tutti e due i versi: una foglia accesa registra anche con lo storico della radice spento. Per tornare al tipo,
+rimetti il valore che il tipo darebbe. Nel CSV la colonna `member_history` porta le scelte: `fase1.tensione=true;fase2.tensione=false`.
+
+Accanto al ruolo del membro, il menu **ruolo** di una foglia sceglie chi la scrive, solo in quella variabile. La scelta
+vince sul membro del tipo e sulla radice, in tutti e due i versi: apre una foglia a Viewer o la chiude ad Admin.
+«dal tipo» toglie la scelta. Il lucchetto dei due viewer segue. Nel CSV la colonna `member_write_roles`:
+`comando=Viewer;portata=Admin`.
 
 I link del tipo `#config/<scheda>` e `#config/<scheda>/<elemento>` (per esempio
 `#config/protocols/plc1`) aprono direttamente quella scheda, o quell'elemento.
