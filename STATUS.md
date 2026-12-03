@@ -12,6 +12,33 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
+## ▶ Riprendere da qui — collaudo della dev.22 sul WP630, fermo al test 2/12; tre correzioni sul ramo `fix/tunnel-dead-detection` (2026-12-03, `ut1-HP-EliteBook-850-G6`)
+
+- **Collaudo** con `/test-changes` sul WP630 (`pixsys@192.168.1.116`, nel cloud `wp630-ufficio`), progetto dal template
+  `sws-validator`, pannello e gateway sulla 2.28.0-dev.22. Il test 1 ha trovato le anomalie qui sotto. **Il prossimo
+  è il test 2/12**: B1, lo spessore dei tubi nei faceplate ridimensionati (gruppo Pipes → «Stroke width», `fp_ref`,
+  `fp_fit_small`, `fp_fit_large`, `fp_stretch` contro il righello `r_*`, web e LVGL). Poi B1 «Spessore px», B2 tubo
+  ortogonale e annulla, B3 etichette, B4 diramazioni (anche da un faceplate), C1 «Valore live», C2 storico della
+  foglia, C3 ruolo di scrittura della foglia, compatibilità con CasaDomotica. Niente è ancora registrato in
+  `docs/COLLAUDI_IN_SOSPESO.md`.
+- **Ramo aperto `fix/tunnel-dead-detection`** (da `main`, pushato su origin, **non collaudato**), le anomalie del
+  collaudo, scelta del maintainer «correggi subito»:
+  1. `78e41e2f` **tunnel**: il pannello non vedeva un tunnel morto. Dopo un cambio d'indirizzo (da .114 a .116) il
+     gateway chiudeva la connessione e il pannello la credeva aperta per 15–30 minuti. Ora il gateway rimanda il byte
+     del battito (l'eco) e il pannello chiude e riapre il tunnel dopo 95 s senza eco (solo dopo una prima eco: un
+     gateway vecchio non lo fa scattare). Il runtime del WP630 è stato riavviato con il sì del maintainer;
+  2. `34d7fe2f` **tubi**: il raccordo di una diramazione stava sull'asse del tubo principale; ora il capo del ramo
+     arretra di mezza larghezza del tubo ospite (`rientri`, web e LVGL, caso nuovo in `stili-tubo.json`);
+  3. `71b5dcb0` **estremità**: «Estremità e raccordi», tendina con il disegno di ogni pezzo (`ScegliEstremita`).
+     Il maintainer non aveva trovato le estremità per lato: c'erano, ma con il nome «marker»;
+  4. `515be1cf`, `b190f87f`: CHANGELOG e NOVITA.
+  Controlli sul ramo: `cargo check`, `pnpm build`, 59 guardie, fmt, clippy, audit, lint, type-check verdi;
+  `vitest` 3299 verdi.
+- **Prossimi passi**: finire il collaudo della dev.22 sul ramo aperto (test 2–12), raccogliere altre anomalie sullo
+  stesso ramo, poi la **dev.23** (gateway e pannello). Sulla dev.23 la prova del tunnel: bloccare per 2 minuti il
+  traffico verso il gateway e misurare quanto ci mette il pannello a tornare nel cloud.
+- **Non provabile sul WP630**: la casella «Scritture» di LogicLab (progetto `PLX800_Orizzontale` nel cloud).
+
 ## ▶ Riprendere da qui — 2.28.0-dev.22, una dev unica: LogicLab fase 2 e la catena B1-C3 in `main` (2026-12-03, `ut1-HP-EliteBook-850-G6`)
 
 - **Scelta del maintainer** (03-12-2026): «una dev22 unica di tutto e riallinearci». In `main` due squash:
