@@ -19,7 +19,11 @@
   battito del tunnel, il raccordo delle diramazioni sul fianco del tubo, la tendina «Estremità e raccordi».
 - **Il collaudo della dev.22 resta fermo al test 2/12** (blocco qui sotto): il maintainer non può collaudare adesso.
   Le tre correzioni si collaudano sulla dev.23.
-- **Prossimo**: una sessione di plan su un seme di `docs/plans/semi/`, scelto dal maintainer; solo documenti.
+- **Sessione di plan fatta**: il seme del datetime è diventato il piano
+  [le ore delle pagine in ora del pannello](docs/plans/2026-12-01-datetime-in-ora-locale-nei-widget.md), **pronto**,
+  quattro decisioni del maintainer sulla proposta. Misura nuova: il quadlet del viewer LVGL non ha `Timezone=local`,
+  quindi le ore «del pannello» sul vetro sono probabilmente UTC (da verificare sul TC620, col sì per ssh).
+- **Prossimo**: il ramo del piano, quando il maintainer lo vuole; oppure la dev.23 con le correzioni della dev.22.
 
 ## ▶ Riprendere da qui — collaudo della dev.22 sul WP630, fermo al test 2/12; tre correzioni sul ramo `fix/tunnel-dead-detection` (2026-12-03, `ut1-HP-EliteBook-850-G6`)
 

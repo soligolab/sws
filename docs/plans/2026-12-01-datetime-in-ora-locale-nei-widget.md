@@ -1,8 +1,9 @@
 # Le ore nelle pagine in ora del pannello: i `datetime` nei widget, il viewer LVGL (piano, 03-12-2026)
 
-> **Stato: piano — da approvare.** Nato come seme il 01-12-2026, durante la fase 2a di LogicLab. Sessione di plan del
-> 03-12-2026 (maintainer, «una sessione di plan su un seme», poi «Datetime in ora locale»). Le decisioni da prendere
-> sono in fondo, con una proposta per ognuna. Il codice si scrive dopo il sì.
+> **Stato: pronto** (03-12-2026). Nato come seme il 01-12-2026, durante la fase 2a di LogicLab. Sessione di plan del
+> 03-12-2026 (maintainer, «una sessione di plan su un seme», poi «Datetime in ora locale»). Le quattro decisioni sono
+> prese, tutte sulla proposta (tabella in fondo). Primo passo del ramo: la misura del punto 3 sul TC620, col sì per
+> ssh.
 
 ## L'idea (dal seme del 01-12-2026)
 
@@ -54,9 +55,11 @@ Però **i widget mostrano un `datetime` in UTC**, sul web e su LVGL: il formato 
 6. **Manuale** (capitolo dei formati), `CHANGELOG.md`, `NOVITA.yaml` (con un avviso di compatibilità per chi usava il
    formato, anche se oggi non risulta nessuno).
 
-## Da decidere
+## Le decisioni del maintainer (03-12-2026)
 
-| | Domanda | Proposta |
+Tutte e quattro sulla proposta.
+
+| | Domanda | Decisione |
 |---|---|---|
 | 1 | Il fuso di una pagina: quello del **pannello** o quello del **browser** che la guarda? | **Del pannello**, ovunque: è l'ora dell'impianto, quella del PLC, del cron e dei report. Un browser remoto in un altro fuso vede l'ora dell'impianto, come sul vetro. |
 | 2 | Quali ore: solo il **formato** `{value:…}`, o **tutte le ore delle pagine** (tabelle, trend, allarmi)? | **Tutte le ore delle pagine del viewer**, sui due motori: una pagina con due fusi diversi è peggio del problema di partenza. Le pagine dell'IDE (Datastore, registri) restano col fuso del browser: fuori da questo piano. |
