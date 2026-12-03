@@ -16,7 +16,8 @@ pub mod transport;
 
 use std::{collections::HashMap, sync::Arc, time::Duration};
 
-use sws_core::{LogicLabConfig, TagDb, TagQuality, TagValue};
+use sws_core::{LogicLabConfig, TagDb, TagQuality, TagValue, TagWriteBus, WriteRequest};
+use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
 use tracing::{info, warn};
 
@@ -62,9 +63,24 @@ fn quality(plc: PlcState) -> TagQuality {
 
 /// The source loop. The channel is blocking, so the loop runs on a blocking
 /// thread and hands the values to the tag database through the runtime.
-pub async fn run(cfg: LogicLabConfig, db: Arc<TagDb>, cancel: CancellationToken) {
+pub async fn run(
+    cfg: LogicLabConfig,
+    db: Arc<TagDb>,
+    bus: Arc<TagWriteBus>,
+    cancel: CancellationToken,
+) {
     let handle = tokio::runtime::Handle::current();
-    let task = tokio::task::spawn_blocking(move || blocking_loop(cfg, db, cancel, handle));
+    // Writes (phase 2): the tags of the points take the writes of SWS, also
+    // for their leaves (the bus routes `tag.a[2]` to `tag` with the rest).
+    let (tx, mut rx) = mpsc::channel::<WriteRequest>(64);
+    if cfg.writes {
+        for p in &cfg.points {
+            bus.register(p.tag.clone(), tx.clone()).await;
+        }
+        info!(source = %cfg.id, points = cfg.points.len(), "logiclab: writes on (the plugin must allow them too)");
+    }
+    drop(tx);
+    let task = tokio::task::spawn_blocking(move || blocking_loop(cfg, db, cancel, handle, &mut rx));
     if let Err(e) = task.await {
         warn!("logiclab: the source loop stopped: {e}");
     }
@@ -75,6 +91,7 @@ fn blocking_loop(
     db: Arc<TagDb>,
     cancel: CancellationToken,
     rt: tokio::runtime::Handle,
+    rx: &mut mpsc::Receiver<WriteRequest>,
 ) {
     let poll = Duration::from_millis(cfg.poll_interval_ms.max(20));
     let all_tags: Vec<String> = cfg.points.iter().map(|p| p.tag.clone()).collect();
@@ -101,7 +118,7 @@ fn blocking_loop(
             }
         };
         announced_down = false;
-        if let Err(e) = session(&cfg, &db, &cancel, &rt, &mut conn, poll) {
+        if let Err(e) = session(&cfg, &db, &cancel, &rt, &mut conn, poll, rx) {
             warn!(source = %cfg.id, "logiclab: channel lost: {e}");
         }
         mark_all(TagQuality::Bad, "channel lost");
@@ -118,6 +135,7 @@ fn session(
     rt: &tokio::runtime::Handle,
     conn: &mut Conn,
     poll: Duration,
+    rx: &mut mpsc::Receiver<WriteRequest>,
 ) -> std::io::Result<()> {
     let mut ev = |_s: Status, _e: u32| {};
     let (proto, s) = conn.hello(&mut ev)?;
@@ -210,9 +228,80 @@ fn session(
                 last.clear();
                 continue 'symbols;
             }
-            std::thread::sleep(poll);
+            // The pause until the next read, serving the writes meanwhile.
+            let fine = std::time::Instant::now() + poll;
+            while std::time::Instant::now() < fine {
+                match rx.try_recv() {
+                    Ok(req) => {
+                        scrivi(cfg, &table, sym_generation, conn, &req)?;
+                    }
+                    Err(mpsc::error::TryRecvError::Empty) => {
+                        std::thread::sleep(Duration::from_millis(10).min(poll));
+                    }
+                    Err(mpsc::error::TryRecvError::Disconnected) => {
+                        std::thread::sleep(
+                            fine.saturating_duration_since(std::time::Instant::now()),
+                        );
+                    }
+                }
+            }
         }
     }
+}
+
+/// The errnos of the plugin for a refused write.
+fn perche(errno: i32) -> &'static str {
+    match errno {
+        libc::EPERM => "the plugin does not allow writes (install.sh --writes)",
+        libc::ESTALE => "the PLC is not running, or its code changed",
+        libc::EACCES => "the address is outside the areas DATA and RETAIN",
+        libc::ENOENT => "the plugin does not know the areas of the PLC",
+        libc::EINVAL => "malformed request",
+        _ => "write error",
+    }
+}
+
+/// One write of SWS: tag (and rest of the path of a leaf) → symbol of the PLC →
+/// bytes → WRITE with the generation of the symbols in use. A write the
+/// plugin refuses is logged and dropped; only a lost channel is an error.
+fn scrivi(
+    cfg: &LogicLabConfig,
+    table: &SymTable,
+    generation: u32,
+    conn: &mut Conn,
+    (tag, resto, valore): &WriteRequest,
+) -> std::io::Result<()> {
+    let Some(p) = cfg.points.iter().find(|p| &p.tag == tag) else {
+        return Ok(());
+    };
+    let simbolo = format!("{}{}", p.symbol.trim(), resto.as_deref().unwrap_or(""));
+    let Some(r) = table.resolve(&simbolo) else {
+        warn!(source = %cfg.id, %simbolo, "logiclab: write dropped, the symbol does not resolve");
+        return Ok(());
+    };
+    if !r.writable {
+        warn!(source = %cfg.id, %simbolo, "logiclab: write dropped, the variable is read only (system or Access=1)");
+        return Ok(());
+    }
+    let bytes = match codec::encode(&chrono::Local, &r.layout, valore) {
+        Some(Ok(b)) => b,
+        Some(Err(e)) => {
+            warn!(source = %cfg.id, %simbolo, "logiclab: write dropped, {e}");
+            return Ok(());
+        }
+        None => {
+            warn!(source = %cfg.id, %simbolo, "logiclab: write dropped, a structure or an array is written by its leaves");
+            return Ok(());
+        }
+    };
+    let mut ev = |_s: Status, _e: u32| {};
+    let (errno, _, _) = conn.write(generation, &[(r.addr, bytes)], &mut ev)?;
+    if errno == 0 {
+        info!(source = %cfg.id, %simbolo, "logiclab: written");
+    } else {
+        warn!(source = %cfg.id, %simbolo, errno, "logiclab: write refused by the plugin: {}", perche(errno));
+    }
+    Ok(())
 }
 
 #[cfg(test)]

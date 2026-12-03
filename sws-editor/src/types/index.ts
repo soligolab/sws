@@ -1854,6 +1854,9 @@ export interface LogicLabSource {
   poll_interval_ms: number;
   /** Abstract socket of the plugin; default `sws-llx-0`. */
   socket?: string;
+  /** SWS may write the variables of the program (phase 2). The plugin must
+   *  allow it too (`install.sh --writes`). Absent = read only. */
+  writes?: boolean;
   points: LogicLabMapping[];
 }
 

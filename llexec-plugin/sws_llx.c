@@ -1,12 +1,12 @@
 /*
  * LLXPlugin_SwsBridge: lets SWS read the variables of a LogicLab PLC without a
- * protocol (plan docs/plans/2026-11-23-logiclab-memoria-diretta.md, phase 1).
+ * protocol (plan docs/plans/2026-11-23-logiclab-memoria-diretta.md, phases 1 and 2).
  *
  * The plugin lives inside LLExec. It does not use the LLExec API: the
  * addresses come from PLC.sym.xml (DataRelocation="none", measured on the
  * PLX800 on 30-11-2026), and every read goes through process_vm_readv on the
  * own process, so an address that is not mapped gives EFAULT, never a SIGSEGV
- * inside the PLC runtime. Version 1 reads only.
+ * inside the PLC runtime. Writes (phase 2) are off unless `write=1`.
  *
  * Rules learned on the fault bench (30-11-2026):
  *   - InitializePlugin always returns TRUE: FALSE stops LLExec with status 14;
@@ -21,6 +21,9 @@
  *   sock=<name>     abstract socket name          (default sws-llx-0)
  *   uid=<n>         uid allowed besides root       (default 1000)
  *   sym=<path>      symbol table of the PLC        (default /data/logiclab/PLC.sym.xml)
+ *   write=1         accept WRITE (phase 2, 01-12-2026; default 0: read only)
+ *   data=<size>     <data size> of the LLExec configuration     (default 0x100000)
+ *   dataret=<size>  <dataret size> of the LLExec configuration  (default 0x1000)
  *
  * Messages, little endian. Every message starts with a header of 8 bytes:
  *   u16 type, u16 reserved, u32 seq (the answer repeats the seq of the request).
@@ -33,6 +36,21 @@
  *                                   then the bytes of every range one after the other
  *                                   (status 0 = ok; otherwise errno, bad_index = range that failed)
  *   7 EVENT      plugin -> client   u32 generation, u8 plc_state, u8 pad[3], u32 event (0 = heartbeat)
+ *   8 WRITE      client -> plugin   u32 generation, u32 count, then count x { u64 address, u32 length,
+ *                                   length bytes } one after the other
+ *   9 WRITTEN    plugin -> client   i32 status, u32 generation, u8 plc_state, u8 pad[3], u32 bad_index
+ *                                   (status: 0 ok; EPERM writes off; ESTALE other generation or PLC not
+ *                                   running; EACCES a range outside DATA and RETAIN; ENOENT the areas are
+ *                                   not known; EINVAL a malformed request; otherwise the errno of the write)
+ *
+ * Writes (phase 2): only with write=1, only while the PLC runs, only with the
+ * generation the client read the symbols with, and only inside the areas DATA
+ * and RETAIN, which the plugin reads from PLC.sym.xml at each generation:
+ * DATA from $$STKPOINTER$$ to $$DATASIZE$$, RETAIN from $$STKPOINTER$$ + data
+ * to $$RITDATASIZE$$ (measured on the PLX800 on 01-12-2026). Every range goes
+ * through process_vm_writev on the own process. A stop, a download or a
+ * restart changes the generation; the notification waits (at most 50 ms) for a
+ * write in progress to end, so no write lands after the code changed.
  */
 #define _GNU_SOURCE
 #include <errno.h>
@@ -80,18 +98,21 @@ _Static_assert(sizeof(LLEXEC_FUNDEF) == (sizeof(void *) == 8 ? 48 : 40), "LLEXEC
 #define MAX_RANGES 1024
 #define MAX_READ (MAX_MSG - 32)
 
-enum { MSG_HELLO = 1, MSG_WELCOME, MSG_GET_SYM, MSG_SYM, MSG_READ, MSG_DATA, MSG_EVENT };
+enum { MSG_HELLO = 1, MSG_WELCOME, MSG_GET_SYM, MSG_SYM, MSG_READ, MSG_DATA, MSG_EVENT, MSG_WRITE, MSG_WRITTEN };
 enum { PLC_UNKNOWN = 0, PLC_RUNNING = 1, PLC_STOPPED = 2, PLC_STOPPING = 3 };
 
 static char g_sock[64] = "sws-llx-0";
 static char g_sym[256] = "/data/logiclab/PLC.sym.xml";
 static unsigned g_uid = 1000;
+static int g_write = 0;
+static uint64_t g_data_size = 0x100000, g_dataret_size = 0x1000;
 
 static atomic_uint g_generation = 1;
 static atomic_int g_plc_state = PLC_UNKNOWN;
 static atomic_int g_stop = 0;
 static atomic_int g_helper_done = 0;   /* the helper thread has returned */
 static int g_wake[2] = {-1, -1};     /* the notify callback wakes the helper */
+static atomic_int g_in_write = 0;    /* the helper is writing: a notification waits for it */
 static pthread_t g_thread;
 static atomic_int g_thread_started = 0;
 
@@ -126,6 +147,9 @@ static void parse_params(const char *p) {
     if (!strcmp(k, "sock")) { strncpy(g_sock, v, sizeof g_sock - 1); }
     else if (!strcmp(k, "sym")) { strncpy(g_sym, v, sizeof g_sym - 1); }
     else if (!strcmp(k, "uid")) { g_uid = (unsigned)strtoul(v, NULL, 10); }
+    else if (!strcmp(k, "write")) { g_write = !strcmp(v, "1"); }
+    else if (!strcmp(k, "data")) { g_data_size = strtoull(v, NULL, 0); }
+    else if (!strcmp(k, "dataret")) { g_dataret_size = strtoull(v, NULL, 0); }
   }
 }
 
@@ -216,6 +240,119 @@ done:
   return send_all(fd, g_out, used);
 }
 
+static double now_s(void);
+
+/* ── writes (phase 2) ───────────────────────────────────────────────────── */
+
+/* The writable areas of the code of generation `g_areas_gen`. */
+static uint64_t g_area_lo[2], g_area_hi[2];
+static unsigned g_areas_gen = 0;
+static int g_areas_ok = 0;
+static double g_last_refusal_log = 0;
+
+/* The Addr of `<Var Name="NAME" ... Addr="0x..."` in the symbol file, or 0. */
+static uint64_t sym_addr(const char *xml, const char *name) {
+  char key[64];
+  snprintf(key, sizeof key, "Name=\"%s\"", name);
+  const char *p = strstr(xml, key);
+  if (!p) return 0;
+  const char *end = strchr(p, '>');
+  const char *a = strstr(p, "Addr=\"");
+  if (!a || (end && a > end)) return 0;
+  return strtoull(a + 6, NULL, 0);
+}
+
+/* Reads the areas DATA and RETAIN from PLC.sym.xml (in the helper thread). */
+static void load_areas(unsigned gen) {
+  g_areas_ok = 0;
+  g_areas_gen = gen;
+  int fd = open(g_sym, O_RDONLY | O_CLOEXEC);
+  if (fd < 0) return;
+  struct stat st;
+  if (fstat(fd, &st) < 0 || st.st_size <= 0 || st.st_size > 64 * 1024 * 1024) { close(fd); return; }
+  char *xml = malloc((size_t)st.st_size + 1);
+  if (!xml) { close(fd); return; }
+  ssize_t got = 0, r;
+  while (got < st.st_size && (r = read(fd, xml + got, (size_t)(st.st_size - got))) > 0) got += r;
+  close(fd);
+  xml[got] = 0;
+  uint64_t base = sym_addr(xml, "$$STKPOINTER$$");
+  uint64_t data_end = sym_addr(xml, "$$DATASIZE$$");
+  uint64_t ret_end = sym_addr(xml, "$$RITDATASIZE$$");
+  free(xml);
+  if (!base || data_end <= base || data_end > base + g_data_size) {
+    logm(LOG_WARNING, "write: the DATA area is not known (base %llx, end %llx)",
+         (unsigned long long)base, (unsigned long long)data_end);
+    return;
+  }
+  g_area_lo[0] = base; g_area_hi[0] = data_end;
+  g_area_lo[1] = base + g_data_size;
+  g_area_hi[1] = (ret_end > g_area_lo[1] && ret_end <= g_area_lo[1] + g_dataret_size) ? ret_end : g_area_lo[1];
+  g_areas_ok = 1;
+  logm(LOG_INFO, "write: DATA %llx-%llx, RETAIN %llx-%llx (generation %u)",
+       (unsigned long long)g_area_lo[0], (unsigned long long)g_area_hi[0],
+       (unsigned long long)g_area_lo[1], (unsigned long long)g_area_hi[1], gen);
+}
+
+static int in_areas(uint64_t addr, uint32_t len) {
+  for (int k = 0; k < 2; k++)
+    if (addr >= g_area_lo[k] && addr + len >= addr && addr + len <= g_area_hi[k]) return 1;
+  return 0;
+}
+
+static int handle_write(int fd, uint32_t seq, const uint8_t *req, size_t n) {
+  uint8_t b[24];
+  header(b, MSG_WRITTEN, seq);
+  int32_t status = 0; uint32_t bad = 0;
+  unsigned gen = atomic_load(&g_generation);
+  if (!g_write) { status = EPERM; goto done; }
+  if (n < 16) { status = EINVAL; goto done; }
+  uint32_t want = get32(req + 8), count = get32(req + 12);
+  if (count == 0 || count > MAX_RANGES) { status = EINVAL; goto done; }
+  if (want != gen || atomic_load(&g_plc_state) != PLC_RUNNING) { status = ESTALE; goto done; }
+  if (g_areas_gen != gen) load_areas(gen);
+  if (!g_areas_ok) { status = ENOENT; goto done; }
+  /* Every range is checked before the first byte is written. */
+  size_t off = 16;
+  for (uint32_t i = 0; i < count; i++) {
+    if (off + 12 > n) { status = EINVAL; bad = i; goto done; }
+    uint64_t addr = get64(req + off); uint32_t len = get32(req + off + 8);
+    if (len == 0 || off + 12 + len > n) { status = EINVAL; bad = i; goto done; }
+    if (!in_areas(addr, len)) { status = EACCES; bad = i; goto done; }
+    off += 12 + len;
+  }
+  /* The access section: a notification that changes the generation waits for
+     it to end, and a generation changed meanwhile stops it before writing. */
+  atomic_store(&g_in_write, 1);
+  if (atomic_load(&g_generation) != gen || atomic_load(&g_plc_state) != PLC_RUNNING) {
+    atomic_store(&g_in_write, 0);
+    status = ESTALE; goto done;
+  }
+  off = 16;
+  for (uint32_t i = 0; i < count; i++) {
+    uint64_t addr = get64(req + off); uint32_t len = get32(req + off + 8);
+    struct iovec local = {(void *)(req + off + 12), len};
+    struct iovec remote = {(void *)(uintptr_t)addr, len};
+    ssize_t r = process_vm_writev(getpid(), &local, 1, &remote, 1, 0);
+    if (r != (ssize_t)len) { status = r < 0 ? errno : EFAULT; bad = i; break; }
+    off += 12 + len;
+  }
+  atomic_store(&g_in_write, 0);
+done:
+  if (status != 0) {
+    double t = now_s();
+    if (t - g_last_refusal_log > 5) {
+      g_last_refusal_log = t;
+      logm(LOG_WARNING, "write refused: %s (range %u, generation %u)", strerror(status), bad, gen);
+    }
+  }
+  put32(b + 8, (uint32_t)status);
+  put32(b + 12, atomic_load(&g_generation));
+  b[16] = (uint8_t)atomic_load(&g_plc_state); b[17] = b[18] = b[19] = 0;
+  put32(b + 20, bad);
+  return send_all(fd, b, sizeof b);
+}
+
 /* ── the helper thread ──────────────────────────────────────────────────── */
 
 static int open_listener(void) {
@@ -300,6 +437,7 @@ static void *helper(void *arg) {
         if (type == MSG_HELLO) rc = handle_hello(cli[i], seq);
         else if (type == MSG_GET_SYM) rc = handle_get_sym(cli[i], seq);
         else if (type == MSG_READ) rc = handle_read(cli[i], seq, g_in, (size_t)n);
+        else if (type == MSG_WRITE) rc = handle_write(cli[i], seq, g_in, (size_t)n);
         if (rc < 0) { close(cli[i]); cli[i] = -1; }
       }
     }
@@ -346,14 +484,29 @@ static bool_t init_l0(void) {
   return 1;                                        /* never stop LLExec */
 }
 
+/* Waits (at most 50 ms) for a write in progress to end: called after the
+   generation changed, in the thread of LLExec, only at a stop, a download or
+   a restart. The helper checks the generation after it marks the write, so
+   one of the two always sees the other. */
+static void wait_write(void) {
+  for (int i = 0; i < 50 && atomic_load(&g_in_write); i++) {
+    struct timespec ms = {0, 1000000};
+    nanosleep(&ms, NULL);
+  }
+}
+
 static void notify(uint16_t rt, uint32_t ev) {
   if (rt != 0 && rt != 0xFFFF) return;
   switch (ev) {
     case LLNOTIFY_STARTPLC: atomic_store(&g_plc_state, PLC_RUNNING); break;
-    case LLNOTIFY_STOPPLC: case LLNOTIFY_FAULT: atomic_store(&g_plc_state, PLC_STOPPED); break;
-    case LLNOTIFY_STOPPINGRT: case LLNOTIFY_STOPPEDRT: atomic_store(&g_plc_state, PLC_STOPPING); break;
+    /* A stop changes the generation too (phase 2): a download starts with a
+       stop, and no write may use the addresses of the code that goes away. */
+    case LLNOTIFY_STOPPLC: case LLNOTIFY_FAULT:
+      atomic_store(&g_plc_state, PLC_STOPPED); atomic_fetch_add(&g_generation, 1); wait_write(); break;
+    case LLNOTIFY_STOPPINGRT: case LLNOTIFY_STOPPEDRT:
+      atomic_store(&g_plc_state, PLC_STOPPING); atomic_fetch_add(&g_generation, 1); wait_write(); break;
     case LLNOTIFY_PLC_ENDLOAD: case LLNOTIFY_WARMRESTART: case LLNOTIFY_HOTRESTART: case LLNOTIFY_STARTRT:
-      atomic_fetch_add(&g_generation, 1); break;
+      atomic_fetch_add(&g_generation, 1); wait_write(); break;
     default: break;
   }
   wake(ev);                                         /* non-blocking: never stops the PLC thread */
@@ -374,6 +527,7 @@ static void shutdown_fn(void) {
   logm(LOG_INFO, "SHUTDOWN");
   atomic_store(&g_plc_state, PLC_STOPPING);
   atomic_fetch_add(&g_generation, 1);
+  wait_write();
   wake(LLNOTIFY_STOPPEDRT);
 }
 
@@ -388,7 +542,7 @@ static LLEXEC_FUNDEF g_defs[] = {
 EXPORT bool_t InitializePlugin(const void *api, const char *params) {
   (void)api;
   parse_params(params);
-  logm(LOG_INFO, "loaded (socket @%s, uid %u, symbols %s)", g_sock, g_uid, g_sym);
+  logm(LOG_INFO, "loaded (socket @%s, uid %u, symbols %s, writes %s)", g_sock, g_uid, g_sym, g_write ? "on" : "off");
   return 1;
 }
 EXPORT void DestroyPlugin(void) { logm(LOG_INFO, "DestroyPlugin"); stop_helper(); }

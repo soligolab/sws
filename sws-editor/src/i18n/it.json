@@ -6230,7 +6230,7 @@
   },
   "logiclab": {
     "add": "+ Aggiungi PLC LogicLab",
-    "intro": "Le variabili del PLC LogicLab dello stesso dispositivo, lette dalla memoria di LLExec con il plugin LLXPlugin_SwsBridge, senza protocolli. Sola lettura. Il simbolo è il nome della variabile in LogicLab: una globale (cnt), una locale (main.swsReal), un elemento di array (arr[5]).",
+    "intro": "Le variabili del PLC LogicLab dello stesso dispositivo, lette dalla memoria di LLExec con il plugin LLXPlugin_SwsBridge, senza protocolli. Il simbolo è il nome della variabile in LogicLab: una globale (cnt), una locale (main.swsReal), un elemento di array (arr[5]), un campo (main.tstSt.inner.a).",
     "summary": "{{n}} variabili · sola lettura",
     "poll": "Lettura (ms)",
     "socket": "Socket del plugin",
@@ -6257,7 +6257,10 @@
     "groupProgram": "Programma {{name}} — variabili locali",
     "groupGlobal": "Variabili globali — {{name}}",
     "tooBig": "Troppo grande per un tag solo (più di 4096 foglie o di 64 KB): apri la variabile e collega una parte, per esempio una riga dell'array.",
-    "tooBigShort": "troppo grande: collega una parte"
+    "tooBigShort": "troppo grande: collega una parte",
+    "writes": "Scritture",
+    "writesHint": "SWS può scrivere le variabili del programma (aree DATA e RETAIN; mai I/O e variabili di sistema). Serve anche il permesso sul dispositivo: chi gestisce il PLC lancia install.sh --writes. Senza tutti e due, la sorgente resta in sola lettura. Una struttura o un array si scrivono una foglia alla volta.",
+    "summaryWrites": "{{n}} variabili · lettura e scrittura"
   },
   "plx800": {
     "add": "+ Aggiungi modulo I/O PLX800",

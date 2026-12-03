@@ -1965,6 +1965,11 @@ pub struct LogicLabConfig {
     /// Name of the abstract socket of the plugin (its `sock=` parameter).
     #[serde(default = "default_logiclab_socket")]
     pub socket: String,
+    /// SWS may write the variables of the program (phase 2, 01-12-2026). The
+    /// plugin must allow it too (`write=1`, `install.sh --writes`): with only
+    /// one of the two, the source stays read only.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub writes: bool,
     #[serde(default)]
     pub points: Vec<LogicLabMapping>,
 }
@@ -3965,8 +3970,7 @@ impl SourceDef {
             // PLX800: one switch for the whole source; without it the source
             // does not even take the writer lock.
             SourceDef::Plx800Io(c) => c.writes = false,
-            // LogicLab: read only in version 1.
-            SourceDef::LogicLab(_) => {}
+            SourceDef::LogicLab(c) => c.writes = false,
             // Modbus e OPC-UA: la scrittura non passa da un campo della
             // sorgente ma dal registro/nodo mappato, e il divieto vero sta a
             // valle in `write_tag`. Dichiarato qui perché un `_ => {}` muto

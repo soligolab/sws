@@ -6230,7 +6230,7 @@
   },
   "logiclab": {
     "add": "+ Add LogicLab PLC",
-    "intro": "The variables of the LogicLab PLC on the same device, read from the memory of LLExec through the plugin LLXPlugin_SwsBridge, without a protocol. Read only. The symbol is the name of the variable in LogicLab: a global (cnt), a local (main.swsReal), an array element (arr[5]).",
+    "intro": "The variables of the LogicLab PLC on the same device, read from the memory of LLExec through the plugin LLXPlugin_SwsBridge, without a protocol. The symbol is the name of the variable in LogicLab: a global (cnt), a local (main.swsReal), an array element (arr[5]).",
     "summary": "{{n}} variables · read only",
     "poll": "Read interval (ms)",
     "socket": "Plugin socket",
@@ -6257,7 +6257,10 @@
     "groupProgram": "Program {{name}} — local variables",
     "groupGlobal": "Global variables — {{name}}",
     "tooBig": "Too big for one tag (more than 4096 leaves or 64 KB): open the variable and link a part, for example one row of the array.",
-    "tooBigShort": "too big: link a part"
+    "tooBigShort": "too big: link a part",
+    "writes": "Writes",
+    "writesHint": "SWS may write the variables of the program (areas DATA and RETAIN; never I/O and system variables). The device must allow it too: who manages the PLC runs install.sh --writes. Without both, the source stays read only. A structure or an array is written one leaf at a time.",
+    "summaryWrites": "{{n}} variables · read and write"
   },
   "plx800": {
     "add": "+ Add PLX800 I/O module",

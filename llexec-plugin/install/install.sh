@@ -2,6 +2,9 @@
 # Installs the LogicLab bridge of SWS on a device with LLExec. Run as root.
 #   install.sh              copy the plugin and the ensure script, add the drop-in
 #   install.sh --enable     after a crash loop: allow the plugin line again
+#   install.sh --writes     allow SWS to write variables of the program (DATA and RETAIN);
+#                           the project must also say `writes: true` in its source
+#   install.sh --no-writes  read only again (the default)
 #   install.sh --remove     take everything away and give LLExec its configuration back
 # LLExec loads the plugin at its next start: `systemctl restart logiclab`
 # stops the PLC for some seconds, so it is left to who installs.
@@ -11,6 +14,8 @@ DIR=/data/logiclab/sws-llx
 DROPIN=/etc/systemd/system/logiclab.service.d/50-sws-llx.conf
 case "${1:-}" in
   --enable) rm -f "$DIR/disabled" /run/sws-llx/starts; echo "enabled: the line goes back at the next start"; exit 0 ;;
+  --writes) mkdir -p "$DIR"; date '+%F %T' > "$DIR/writes"; echo "writes allowed from the next start of logiclab"; exit 0 ;;
+  --no-writes) rm -f "$DIR/writes"; echo "read only from the next start of logiclab"; exit 0 ;;
   --remove)
     rm -f "$DROPIN"; systemctl daemon-reload
     CONF=$(readlink -f /data/logiclab/LLExecLinux.conf)

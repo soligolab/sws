@@ -185,6 +185,10 @@ pub struct Var {
     /// A variable of the system (on a data block of LLExec, or of the
     /// compiler): the discovery hides it by default.
     pub system: bool,
+    /// SWS may write it (phase 2): a variable of the program, not of the
+    /// system, without `Access="1"` (read only). The plugin also checks that
+    /// the address is inside DATA or RETAIN.
+    pub writable: bool,
 }
 
 #[derive(Debug, Default)]
@@ -208,6 +212,8 @@ pub struct Resolved {
     pub addr: u64,
     pub layout: Layout,
     pub size: u32,
+    /// The variable the path starts from may be written (see `Var::writable`).
+    pub writable: bool,
 }
 
 /// The 4 GiB window of the areas that the LLExec configuration fixes (DATA,
@@ -408,12 +414,14 @@ impl SymTable {
             }
             let name = v.attribute("OrigName").or(v.attribute("Name"))?.to_string();
             let group = v.attribute("Group").unwrap_or("").to_string();
+            let system = v.attribute("OnDataBlock") == Some("true")
+                || name.starts_with("$$")
+                || group.starts_with("$$");
             Some(Var {
                 addr,
                 layout: layout_of(v, &names, &t.enums)?,
-                system: v.attribute("OnDataBlock") == Some("true")
-                    || name.starts_with("$$")
-                    || group.starts_with("$$"),
+                writable: !system && v.attribute("Access").is_none_or(|a| a != "1"),
+                system,
                 name,
                 group,
             })
@@ -548,7 +556,12 @@ impl SymTable {
             }
         }
         let size = self.size_of(&layout)?;
-        Some(Resolved { addr, layout, size })
+        Some(Resolved {
+            addr,
+            layout,
+            size,
+            writable: var.writable,
+        })
     }
 }
 
@@ -650,6 +663,8 @@ pub(crate) mod tests {
     fn refuses_data_blocks_outside_the_fixed_areas() {
         let t = SymTable::parse(XML).unwrap();
         assert_eq!(t.resolve("sysTimer").map(|r| r.addr), Some(0x7F758100B2C8));
+        assert_eq!(t.resolve("sysTimer").map(|r| r.writable), Some(false));
+        assert_eq!(t.resolve("cnt").map(|r| r.writable), Some(true));
         assert_eq!(t.resolve("sysAlarmCount"), None);
         assert!(t.is_moving("sysAlarmCount"));
         assert!(!t.is_moving("cnt"));

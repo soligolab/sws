@@ -18,6 +18,14 @@ PARAMS="${SWS_LLX_PARAMS:-uid=1000}"
 CONF=$(readlink -f /data/logiclab/LLExecLinux.conf 2>/dev/null) || exit 0
 [ -f "$CONF" ] || exit 0
 mkdir -p "$DIR" /run/sws-llx
+# Writes (phase 2): only when who manages the PLC asked for them
+# (`install.sh --writes` leaves the file `writes`). The plugin gets the sizes of
+# the areas DATA and RETAIN from this configuration.
+if [ -f "$DIR/writes" ]; then
+  DATA=$(sed -n 's|.*<data size="\(0x[0-9a-fA-F]*\)".*|\1|p' "$CONF" | head -1)
+  DATARET=$(sed -n 's|.*<dataret size="\(0x[0-9a-fA-F]*\)".*|\1|p' "$CONF" | head -1)
+  PARAMS="$PARAMS;write=1;data=${DATA:-0x100000};dataret=${DATARET:-0x1000}"
+fi
 log() { echo "sws-llx-ensure: $*"; logger -t sws-llx-ensure "$*" 2>/dev/null || true; }
 
 remove_line() {

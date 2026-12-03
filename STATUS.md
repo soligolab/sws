@@ -47,6 +47,24 @@
 - **Prossimo passo**: le due risposte della B1 e il ramo `fix/pipe-thickness`; oppure prima il collaudo di dev.20 e
   dev.21 nell'IDE del cloud. In ufficio c'è anche il lavoro di LogicLab (`origin/feat/logiclab-write`, di un'altra
   sessione): un ramo alla volta, quindi va chiuso o annidato prima di aprire `fix/pipe-thickness`.
+## ▶ Riprendere da qui — LogicLab fase 2, le scritture: codice pronto, banco da finire (2026-12-01 sera, `ut1-HP-EliteBook-850-G6`)
+
+- **Ramo aperto `feat/logiclab-write`** (pushato, non mergiato). Piano: sezione «Fase 2 — le scritture» del
+  [piano LogicLab](docs/plans/2026-11-23-logiclab-memoria-diretta.md), con le quattro decisioni del maintainer.
+  - plugin: WRITE/WRITTEN solo con `write=1`, PLC in marcia, generazione giusta, dentro DATA e RETAIN (lette da
+    PLC.sym.xml); uno stop cambia la generazione; `install.sh --writes` / `--no-writes`;
+  - sorgente: `writes: true`, codifica dei tipi, solo variabili del programma, le foglie una alla volta;
+  - IDE: la casella «Scritture»; banco `llexec-plugin/tools/llx_bench.py`.
+- **Sul PLX800**: plugin con le scritture installato e acceso (`--writes`, riga `write=1;data=0x100000;dataret=0x1000`);
+  SWS da archivio locale costruito dal ramo; nel programma `sws_test2` le variabili `benchW`, `benchA..C`, `benchR`
+  (LogicLab toglie dai simboli le variabili che il codice non usa: per questo `benchR := benchW + benchA + …`).
+- **Banco**: prima corsa di 213 s senza download, 10 103 scritture accettate, testimoni a 0: PASS. **Mancano i circa
+  20 download** (freddo, caldo, stop/start, restart, variabili spostate con `pad1 : ARRAY[0..9] OF DINT` prima di
+  `benchW`, progetto diverso). Il banco si lancia sul PLX800 come `user`:
+  `systemd-run --user --unit=llx-bench --collect -p RuntimeMaxSec=7200 -p KillSignal=SIGINT sh -c "python3 -u /tmp/llx_bench.py > /tmp/bench.log 2>&1"`
+  (copiare prima lo script in /tmp; un processo lanciato con ssh e `&` muore all'uscita da ssh).
+- **Poi**: una scrittura da SWS (`writes: true` nella sorgente, un widget o l'API), squash e una dev.
+- La chiave di `pixsys` sul PLX800 si perde: rifatta due volte oggi (`ssh-copy-id -i ~/.ssh/id_ed25519`).
 
 ## ▶ Riprendere da qui — LogicLab fase 2a in `main` (2.28.0-dev.19): tutti i tipi, la discovery, array_start e value_labels (2026-12-01, `ut1-HP-EliteBook-850-G6`)
 

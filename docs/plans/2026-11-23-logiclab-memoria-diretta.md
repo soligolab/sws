@@ -299,6 +299,55 @@ che abbiamo fissato noi in caso ci siano contestazioni»):
 
 Le scritture (fase 2) restano dopo la 2a.
 
+## Fase 2 — le scritture (sessione di plan del 01-12-2026, ramo `feat/logiclab-write`)
+
+**Decisioni del maintainer (01-12-2026)**:
+1. **Solo DATA e RETAIN**: le variabili del programma (globali, locali, foglie di strutture e array) nelle aree DATA e
+   RETAIN. Mai I/O (`%I`/`%Q`), datablock, variabili di sistema o con `Access="1"`, mai le variabili `$$…` del
+   compilatore.
+2. **Due interruttori, spenti**: `write=1` nei parametri del plugin (`install.sh --writes`, lo decide chi gestisce il
+   PLC) **e** `writes: true` nella sorgente. Senza tutti e due, sola lettura come oggi.
+3. **Subito, fuori dal ciclo**: l'helper scrive appena arriva la richiesta, con `process_vm_writev` sul proprio
+   processo (un indirizzo non mappato dà EFAULT, mai un SIGSEGV in LLExec). Uno scalare alla volta; una struttura intera
+   non è atomica fra i campi. L'aggancio al ciclo I/O resta per la fase 4.
+4. **Il banco**: uno script scrive di continuo una variabile e controlla delle variabili «testimoni» che non deve
+   toccare; il maintainer fa circa 20 download (freddo, caldo, progetto diverso, variabili spostate). Fatto quando:
+   zero testimoni cambiate, e zero scritture accettate con una generazione vecchia.
+
+**Le aree, misurate il 01-12-2026**: in `PLC.sym.xml` `$$STKPOINTER$$` è l'inizio di DATA (0x7F7571000000) e
+`$$DATASIZE$$` la sua fine usata (0x…218); RETAIN parte dopo `<data size>` della conf (0x100000) e finisce a
+`$$RITDATASIZE$$`. Nella conf del PLX800: `data size="0x100000"`, `dataret size="0x1000"`.
+
+**Il disegno**:
+- **Plugin**: messaggio WRITE (generazione, elenco di `{addr, len, byte}`) e WRITE_RESULT (esito, generazione, indice
+  dell'errore). Rifiuta tutto se `write=1` manca, se la generazione non è quella corrente (un download in mezzo), se un
+  intervallo esce dalle aree scrivibili: le legge lui da `PLC.sym.xml` a ogni generazione nuova, con i parametri
+  `data=` e `dataret=` che `llx-ensure.sh` copia dalla conf. Log di ogni scrittura rifiutata.
+- **Sorgente**: `writes: true`; registra sul `TagWriteBus` i tag dei punti scrivibili (anche le foglie di un tag
+  strutturato, col percorso relativo); codifica il valore SWS nei byte del tipo IEC (con i limiti del tipo; una
+  stringa troncata alla sua lunghezza, chiusa da 0); manda WRITE con la generazione dei simboli in uso; dopo la
+  scrittura rilegge.
+- **IDE**: nella scheda della sorgente la casella «Scritture» con l'avviso dei due interruttori; il ruolo minimo per
+  scrivere resta quello del tag.
+
+**Il banco, 03-12-2026 sul PLX800** (ora a 192.168.1.98, `plx800-a-p3-l2-a2-0891bc.local`; log in
+`tmp/logiclab/banco/`): **21 prove, zero scritture fuori posto.** Due corse di `llx_bench.py`: 642 s e 17 generazioni
+(28 247 scritture accettate, 1232 rifiutate), poi 513 s e 24 generazioni (21 193 accettate, 202 rifiutate, PASS).
+Le prove: 7 download con F5 (anche col codice cambiato, CodeId nuovo), stop + cold/warm/hot restart, 4 «Rebuild
+all» (Ctrl+Alt+F7) con la memoria ridisposta, il cambio di progetto (`TestVar` e ritorno), 4 F5 di seguito. Il caso
+peggiore è successo davvero: con `benchW` da DINT a LINT, `benchW` e la testimone `benchA` si sono **scambiate di
+posto** (`…41854` ↔ `…41858`), e la testimone è rimasta a 0. Misure nuove:
+- **LogicLab alloca in modo incrementale**: un download tiene le variabili dove sono e mette le nuove in coda; l'ordine
+  della dichiarazione non conta. Solo «Rebuild all» ridispone la memoria, e **fa sempre un Cold restart** (lo dice
+  l'IDE: «ALL retain data areas will be reinitialized»);
+- un download con F5 a PLC in marcia manda **solo ENDLOAD** (niente STOPPLC): la generazione cambia lì, e il plugin
+  rifiuta le scritture partite prima (ESTALE). A ogni download la fine usata di DATA cresce di 12 byte;
+- **LogicLab toglie da `PLC.sym.xml` le variabili che il codice non usa**: per il banco servono letture nel codice
+  (`benchR := benchW + benchA + …`);
+- durante un download con la memoria ridisposta, finché il PLC non riparte, ai nuovi indirizzi ci sono ancora i byte
+  della disposizione vecchia: un falso allarme della prima corsa (`0x0B140B13`, due INT di `arr`), non una scrittura
+  (il plugin rifiuta tutto a PLC fermo). Il banco ora controlla le testimoni solo a PLC in marcia.
+
 ## Architettura
 
 ### Il plugin `LLXPlugin_SwsBridge.so`

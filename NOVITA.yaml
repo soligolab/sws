@@ -193,6 +193,9 @@ versioni:
       # LogicLab a memoria diretta, fase 1 (ramo feat/logiclab-read, 30-11-2026).
       - it: "Nuova sorgente LogicLab: SWS legge le variabili del PLC LogicLab dello stesso dispositivo, senza protocolli, con un plugin dentro LLExec."
         en: "New LogicLab source: SWS reads the variables of the LogicLab PLC on the same device, without a protocol, through a plugin inside LLExec."
+      # LogicLab fase 2, le scritture (ramo feat/logiclab-write, 03-12-2026).
+      - it: "LogicLab: SWS può scrivere le variabili del programma del PLC, se lo permettono sia il progetto (casella «Scritture») sia il dispositivo (install.sh --writes)."
+        en: "LogicLab: SWS can write the variables of the PLC program, if both the project («Writes» check box) and the device (install.sh --writes) allow it."
       # LogicLab fase 2a (ramo feat/logiclab-types, 01-12-2026).
       - it: "LogicLab: «Sfoglia le variabili del PLC» mostra tutte le variabili del programma e le collega con un clic, anche strutture, array e date."
         en: "LogicLab: «Browse the PLC variables» shows all the variables of the program and links them with one click, also structures, arrays and dates."

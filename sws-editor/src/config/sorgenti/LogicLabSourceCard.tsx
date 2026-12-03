@@ -43,7 +43,7 @@ export function LogicLabSourceCard({
         id={source.id}
         enabled={source.enabled !== false}
         onEnabled={(on) => onChange({ ...source, enabled: on ? undefined : false })}
-        riepilogo={t("logiclab.summary", { n: source.points.length })}
+        riepilogo={t(source.writes ? "logiclab.summaryWrites" : "logiclab.summary", { n: source.points.length })}
         aperta={!collapsed}
         onToggle={() => setCollapsed((c) => !c)}
         azioni={<button style={S.btn("danger")} onClick={onDelete}>{t("cfgUi.delete")}</button>}
@@ -68,6 +68,15 @@ export function LogicLabSourceCard({
                 <input value={source.id} style={S.input} spellCheck={false} onChange={(e) => upd({ id: e.target.value })} />
               </div>
             </div>
+            <label style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 12, marginTop: 4 }}
+                   data-testid="logiclab-writes">
+              <input type="checkbox" checked={source.writes === true}
+                onChange={(e) => upd({ writes: e.target.checked ? true : undefined })} />
+              <span>
+                <strong>{t("logiclab.writes")}</strong>
+                <span style={{ display: "block", color: "var(--brand-text-muted, #94a3b8)" }}>{t("logiclab.writesHint")}</span>
+              </span>
+            </label>
           </SezioneSorgente>
           <SezioneSorgente titolo={`${t("sorgenti.sezioni.variabili")} (${source.points.length})`}>
             <button style={{ ...S.btn("primary"), marginBottom: 8 }} data-testid="logiclab-browse"

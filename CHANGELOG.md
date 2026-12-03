@@ -79,6 +79,17 @@ Fase A1 del [piano unico](docs/plans/2026-12-01-assistente-pipe-e-foglie.md).
 - Il prompt di sistema di un turno si costruisce in un posto solo (`system_blocks`), usato dal turno e dall'export.
 - Test: `ai::export` (4), `tests/chatExport.test.tsx` (5).
 
+### Aggiunto — LogicLab, fase 2: le scritture (01–03-12-2026, ramo `feat/logiclab-write`)
+
+- **Plugin**: WRITE/WRITTEN; scrive solo con `write=1` (`install.sh --writes`), a PLC in marcia, con la generazione
+  dei simboli in uso, dentro le aree DATA e RETAIN (lette da PLC.sym.xml a ogni generazione), con `process_vm_writev`.
+  Uno stop cambia la generazione; la notifica aspetta al più 50 ms una scrittura in corso.
+- **Sorgente**: `writes: true`; i tag dei punti (e le loro foglie) accettano le scritture; codifica dei tipi (numeri
+  fuori dai limiti rifiutati, stringhe tagliate e chiuse da 0, date dall'ora del pannello); mai variabili di sistema o
+  con `Access="1"`; una struttura o un array si scrivono una foglia alla volta. IDE: la casella «Scritture».
+- **Banco** `llexec-plugin/tools/llx_bench.py`: sul PLX800 21 prove (download, restart, «Rebuild all» con la memoria
+  ridisposta, cambio di progetto), zero scritture fuori posto; la scrittura da SWS confermata dal maintainer.
+
 ### Aggiunto — LogicLab, fase 2a: tutti i tipi, la discovery, `array_start` e `value_labels` (01-12-2026, ramo `feat/logiclab-types`)
 
 - **Tutti i tipi** (`sws-plugin-logiclab`, `sym.rs`, `codec.rs`): strutture, function block, enum, array a più

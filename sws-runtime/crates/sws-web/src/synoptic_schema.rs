@@ -1599,41 +1599,12 @@ pub const SOURCE_PLX800_IO_PLX800POINTMAPPING_FIELDS: &[Field] = &[
 
 /// Campi della sorgente `logiclab` (LogicLabConfig).
 pub const SOURCE_LOGICLAB_FIELDS: &[Field] = &[
-    Field {
-        name: "id",
-        ty: "string",
-        required: true,
-        group: "",
-        doc: "",
-    },
-    Field {
-        name: "enabled",
-        ty: "bool",
-        required: false,
-        group: "",
-        doc: "`false` = kept in the project but not started (see `HostConfig`).",
-    },
-    Field {
-        name: "poll_interval_ms",
-        ty: "number",
-        required: false,
-        group: "",
-        doc: "Read interval in milliseconds.",
-    },
-    Field {
-        name: "socket",
-        ty: "string",
-        required: false,
-        group: "",
-        doc: "Name of the abstract socket of the plugin (its `sock=` parameter).",
-    },
-    Field {
-        name: "points",
-        ty: "LogicLabMapping[]",
-        required: false,
-        group: "",
-        doc: "",
-    },
+    Field { name: "id", ty: "string", required: true, group: "", doc: "" },
+    Field { name: "enabled", ty: "bool", required: false, group: "", doc: "`false` = kept in the project but not started (see `HostConfig`)." },
+    Field { name: "poll_interval_ms", ty: "number", required: false, group: "", doc: "Read interval in milliseconds." },
+    Field { name: "socket", ty: "string", required: false, group: "", doc: "Name of the abstract socket of the plugin (its `sock=` parameter)." },
+    Field { name: "writes", ty: "bool", required: false, group: "", doc: "SWS may write the variables of the program (phase 2, 01-12-2026). The plugin must allow it too (`write=1`, `install.sh --writes`): with only one of the two, the source stays read only." },
+    Field { name: "points", ty: "LogicLabMapping[]", required: false, group: "", doc: "" },
 ];
 
 /// Campi di `LogicLabMapping`, usato dentro la sorgente `logiclab`.

@@ -13,6 +13,8 @@ const MSG_SYM: u16 = 4;
 const MSG_READ: u16 = 5;
 const MSG_DATA: u16 = 6;
 const MSG_EVENT: u16 = 7;
+const MSG_WRITE: u16 = 8;
+const MSG_WRITTEN: u16 = 9;
 /// The largest message of the plugin.
 pub const MAX_MSG: usize = 65536;
 /// The most bytes one READ can return (the plugin keeps 32 for the header).
@@ -246,6 +248,43 @@ impl Conn {
             bad_index: u32::from_le_bytes([m[20], m[21], m[22], m[23]]),
             bytes: m[24..].to_vec(),
         })
+    }
+
+    /// Writes the ranges `(address, bytes)` in one message, with the
+    /// generation the addresses come from (phase 2). `Ok(0)` = written;
+    /// otherwise the errno of the plugin (EPERM writes off, ESTALE other
+    /// generation or PLC not running, EACCES outside DATA and RETAIN) and the
+    /// index of the range.
+    pub fn write(
+        &mut self,
+        generation: u32,
+        ranges: &[(u64, Vec<u8>)],
+        on_event: &mut dyn FnMut(Status, u32),
+    ) -> io::Result<(i32, u32, Status)> {
+        let mut body = Vec::with_capacity(8 + ranges.iter().map(|r| 12 + r.1.len()).sum::<usize>());
+        body.extend_from_slice(&generation.to_le_bytes());
+        body.extend_from_slice(&(ranges.len() as u32).to_le_bytes());
+        for (a, b) in ranges {
+            body.extend_from_slice(&a.to_le_bytes());
+            body.extend_from_slice(&(b.len() as u32).to_le_bytes());
+            body.extend_from_slice(b);
+        }
+        if body.len() + 8 > MAX_MSG {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "write too large",
+            ));
+        }
+        let seq = self.send(MSG_WRITE, &body)?;
+        let (m, _) = self.answer(MSG_WRITTEN, seq, on_event)?;
+        if m.len() < 24 {
+            return Err(io::Error::new(io::ErrorKind::InvalidData, "short WRITTEN"));
+        }
+        Ok((
+            i32::from_le_bytes([m[8], m[9], m[10], m[11]]),
+            u32::from_le_bytes([m[20], m[21], m[22], m[23]]),
+            status_at(&m, 12),
+        ))
     }
 
     /// Takes the events that arrived while nobody asked anything.
