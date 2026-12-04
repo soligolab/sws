@@ -719,8 +719,8 @@ languages:
       it: Tubi
   - key: t0901
     values:
-      en: 'SWS validator. This project has a page for each function of SWS, and it grows with the product. Generate a project from this template, open it in the browser or send it to a panel, and walk the pages. Every page says what to look at. README.md gives the expected result of each check. The footer has two rows: the groups, then the pages of the group that is lit.'
-      it: 'Validatore SWS. Questo progetto ha una pagina per ogni funzione di SWS, e cresce con il prodotto. Genera un progetto da questo template, aprilo nel browser o mandalo a un pannello, e percorri le pagine. Ogni pagina dice cosa guardare. README.md dà il risultato atteso di ogni verifica. Il piede ha due righe: i gruppi, poi le pagine del gruppo acceso.'
+      en: 'SWS validator. This project has a page for each function of SWS, and it grows with the product. Generate a project from this template, open it in the browser or send it to a panel, and walk the pages. Every page says what to look at. README.md gives the expected result of each check. The footer has two rows: the groups at the bottom and, above them, the pages of the group that is lit.'
+      it: 'Validatore SWS. Questo progetto ha una pagina per ogni funzione di SWS, e cresce con il prodotto. Genera un progetto da questo template, aprilo nel browser o mandalo a un pannello, e percorri le pagine. Ogni pagina dice cosa guardare. README.md dà il risultato atteso di ogni verifica. Il piede ha due righe: i gruppi in basso e, sopra, le pagine del gruppo acceso.'
   - key: t0902
     values:
       en: 'Pipes: the stroke width in scaled faceplates, the points and segments, the values along the pipe, the branches

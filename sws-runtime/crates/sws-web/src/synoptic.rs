@@ -281,6 +281,10 @@ pub struct SynopticObject {
     /// columns when vertical; with `nav_source: levels`, one level per line.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub nav_lines: Option<f64>,
+    /// The lines in the opposite order (04-12-2026): line 1 at the bottom, or
+    /// on the right when vertical.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub nav_lines_reversed: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub nav_items: Option<Value>,
     /// Extra buttons of the page navigator, `[{page_id, label?, order?}]`: they

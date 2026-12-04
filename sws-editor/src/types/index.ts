@@ -423,6 +423,10 @@ export interface SynopticObject {
    *  columns of a vertical one. With `nav_source: "levels"` line 1 has the
    *  top pages and line k the children of the lit page of line k−1. */
   nav_lines?: number;
+  /** The lines in the opposite order (04-12-2026): line 1 at the bottom of a
+   *  horizontal navigator, on the right of a vertical one. For a footer by
+   *  levels: the main menu below, the second level above it. */
+  nav_lines_reversed?: boolean;
   nav_node?: string;
   /** Prima delle voci, il percorso dalla radice al loro genitore. */
   nav_breadcrumb?: boolean;

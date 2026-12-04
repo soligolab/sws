@@ -5744,6 +5744,7 @@ fn nav_impostazioni(
     );
     let geo = NavGeometria {
         linee: cfg.linee,
+        invertite: obj.nav_lines_reversed.unwrap_or(false),
         ..geo
     };
     (cfg, geo)

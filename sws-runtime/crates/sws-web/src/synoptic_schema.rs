@@ -91,6 +91,7 @@ pub const OBJECT_FIELDS: &[Field] = &[
     Field { name: "nav_node", ty: "string", required: false, group: "Page navigator (`page_navigator`): un bottone per pagina, dall'albero delle pagine.", doc: "" },
     Field { name: "nav_breadcrumb", ty: "bool", required: false, group: "Page navigator (`page_navigator`): un bottone per pagina, dall'albero delle pagine.", doc: "" },
     Field { name: "nav_lines", ty: "number", required: false, group: "Page navigator (`page_navigator`): un bottone per pagina, dall'albero delle pagine.", doc: "Lines of buttons of the page navigator, 1–4 (03-12-2026): rows, or columns when vertical; with `nav_source: levels`, one level per line." },
+    Field { name: "nav_lines_reversed", ty: "bool", required: false, group: "Page navigator (`page_navigator`): un bottone per pagina, dall'albero delle pagine.", doc: "The lines in the opposite order (04-12-2026): line 1 at the bottom, or on the right when vertical." },
     Field { name: "nav_items", ty: "any", required: false, group: "Page navigator (`page_navigator`): un bottone per pagina, dall'albero delle pagine.", doc: "" },
     Field { name: "nav_links", ty: "any", required: false, group: "Page navigator (`page_navigator`): un bottone per pagina, dall'albero delle pagine.", doc: "Extra buttons of the page navigator, `[{page_id, label?, order?}]`: they open the chosen page (to enter a sub-menu or to leave it)." },
     Field { name: "min", ty: "number", required: false, group: "Numeric range", doc: "" },

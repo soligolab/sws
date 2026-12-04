@@ -252,6 +252,8 @@ pub struct SynopticObject {
     pub nav_breadcrumb: Option<bool>,
     /// Lines of buttons, 1–4 (03-12-2026).
     pub nav_lines: Option<f64>,
+    /// The lines in the opposite order (04-12-2026).
+    pub nav_lines_reversed: Option<bool>,
     pub nav_items: Option<Vec<NavItem>>,
     pub nav_links: Option<Vec<NavLink>>,
 

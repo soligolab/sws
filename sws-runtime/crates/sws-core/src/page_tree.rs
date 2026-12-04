@@ -486,6 +486,9 @@ pub struct NavGeometria {
     pub allineamento: u8,
     /// Lines of buttons, 1–4 (`nav_lines`).
     pub linee: usize,
+    /// `nav_lines_reversed`: the first line is the last one drawn — at the
+    /// bottom, or on the right when vertical (04-12-2026).
+    pub invertite: bool,
 }
 
 impl NavGeometria {
@@ -499,6 +502,7 @@ impl NavGeometria {
     ) -> Self {
         NavGeometria {
             linee: 1,
+            invertite: false,
             verticale: orientamento == Some("vertical"),
             riempie: riempie.unwrap_or(true),
             misura: misura.unwrap_or(120.0),
@@ -586,7 +590,12 @@ fn disponi_linee(
                 _ => 0.0,
             }
         };
-        let t_pos = (l as f64 * (fascia + gap)).round() as i32;
+        let riga = if g.invertite {
+            conteggi.len().max(1) - 1 - l
+        } else {
+            l
+        };
+        let t_pos = (riga as f64 * (fascia + gap)).round() as i32;
         let t_len = fascia.round() as i32;
         for i in 0..n {
             let pos = (inizio + i as f64 * (esatto + gap)).round() as i32;
@@ -762,6 +771,7 @@ mod tests {
             let cfg = &c["cfg"];
             let g = NavGeometria {
                 linee: linee_navigatore(cfg["lines"].as_f64()),
+                invertite: cfg["reversed"].as_bool().unwrap_or(false),
                 ..NavGeometria::da_campi(
                     cfg["orientation"].as_str(),
                     cfg["fill"].as_bool(),

@@ -3388,6 +3388,8 @@
     "sourceLevels": "Livelli: principali, poi sottopagine",
     "lines": "Righe",
     "linesVertical": "Colonne",
+    "linesReversed": "Prima riga in basso",
+    "linesReversedVertical": "Prima colonna a destra",
     "node": "Pagina",
     "breadcrumb": "Percorso",
     "breadcrumbHint": "mostra il percorso prima delle voci",

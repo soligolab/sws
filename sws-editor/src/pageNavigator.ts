@@ -192,6 +192,9 @@ export interface ConfigGeometria {
   align?: "start" | "center" | "end";
   /** Lines of buttons, 1–4 (`nav_lines`). */
   lines?: number;
+  /** `nav_lines_reversed`: the first line is the last one drawn — at the
+   *  bottom, or on the right when vertical (04-12-2026). */
+  reversed?: boolean;
 }
 
 /** Dove cade ogni bottone, relativo all'origine dell'oggetto, in pixel interi.
@@ -235,7 +238,7 @@ function disponiLinee(w: number, h: number, conteggi: readonly number[], posti: 
     const inizio = cfg.fill !== false && n === slot
       ? 0
       : (cfg.align === "center" ? (principale - totale) / 2 : cfg.align === "end" ? principale - totale : 0);
-    const tPos = Math.round(l * (fascia + gap));
+    const tPos = Math.round((cfg.reversed ? linee - 1 - l : l) * (fascia + gap));
     const tLen = Math.round(fascia);
     for (let i = 0; i < n; i++) {
       const pos = Math.round(inizio + i * (esatto + gap));

@@ -1,7 +1,9 @@
 # The frame of every page (rule R6 of the templates). Header: the page name
 # and the date. Footer: one navigator with `nav_source: levels` and
 # `nav_lines: 2` (04-12-2026): row 1 has the groups (the top level of
-# `page_tree`), row 2 the pages of the group that is lit. Before, there were
+# `page_tree`), row 2 the pages of the group that is lit. With
+# `nav_lines_reversed` the groups are the bottom row and the pages of the
+# group are above them (asked by the maintainer at the check of dev.25). Before, there were
 # two navigators: `roots` in the footer and `children_of_current` in the
 # header. The content stays between the two bands, from y 56 to 740.
 id: cornice
@@ -44,6 +46,7 @@ oggetti:
   type: page_navigator
   nav_source: levels
   nav_lines: 2
+  nav_lines_reversed: true
   x: 10.0
   y: 742.0
   width: 1260.0

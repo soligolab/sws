@@ -3388,6 +3388,8 @@
     "sourceLevels": "Levels: top pages, then sub-pages",
     "lines": "Rows",
     "linesVertical": "Columns",
+    "linesReversed": "First row at the bottom",
+    "linesReversedVertical": "First column on the right",
     "node": "Page",
     "breadcrumb": "Path",
     "breadcrumbHint": "show the path before the entries",

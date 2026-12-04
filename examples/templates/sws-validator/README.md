@@ -77,12 +77,13 @@ default language of the project.
 
 The root of `page_tree` has 4 group pages. Each group page has a short text and a navigator of its sub-pages
 (`nav_source: children_of_current`). The frame `cornice` adds one navigator to each page, in the footer:
-`navigatore`, with `nav_source: levels` and `nav_lines: 2` (since 04-12-2026). Row 1 has one button for each group.
-Row 2 has the pages of the group that is lit. Before, the frame had two navigators: `roots` in the footer and
+`navigatore`, with `nav_source: levels`, `nav_lines: 2` and `nav_lines_reversed: true` (since 04-12-2026). Line 1
+has one button for each group, and line 2 has the pages of the group that is lit. `nav_lines_reversed` draws line 1
+at the bottom: the groups are the bottom row, and the pages of the group are the row above them. Before, the frame had two navigators: `roots` in the footer and
 `children_of_current` in the header. The header keeps the title and the clock.
 
 The navigators are a check too. A new sub-page goes into `page_tree` as a child of its group. Then the group page and
-row 2 of the footer show it, with no other change.
+the top row of the footer show it, with no other change.
 
 | Group | Group page | Navigator of the group page | Sub-pages |
 |---|---|---|---|
@@ -91,16 +92,16 @@ row 2 of the footer show it, with no other change.
 | «Navigation and time» | `v_nav` | `v_nav_pages` | `v_p8`, `v_p9` |
 | «Pending checks» | `v_pending` | `v_pending_pages` | `v_p6` |
 
-1. **web and LVGL** — `navigatore` (footer of the frame), row 1
-   Look at the footer. Push each button of row 1.
-   Correct if: row 1 has 4 buttons, «Pipes», «Tags», «Navigation and time» and «Pending checks», in this order. Each
+1. **web and LVGL** — `navigatore` (footer of the frame), the bottom row
+   Look at the footer. Push each button of the bottom row.
+   Correct if: the bottom row has 4 buttons, «Pipes», «Tags», «Navigation and time» and «Pending checks», in this order. Each
    button opens its group page. On a group page and on each of its sub-pages, the button of that group is blue
    (`#2563eb`). The group stays lit on its sub-pages (decision of the maintainer, 02-12-2026).
-2. **web and LVGL** — `navigatore`, row 2
+2. **web and LVGL** — `navigatore`, the top row
    Open each group page, then each of its sub-pages.
-   Correct if: row 2 has the sub-pages of the group that is lit, and only those. On a sub-page, the button of that
-   sub-page is blue. Each row divides the width among its own buttons: 4 buttons in row 1, 5 in row 2 for «Pipes».
-   The buttons of row 1 do not move when the page changes.
+   Correct if: the top row has the sub-pages of the group that is lit, and only those. On a sub-page, the button of that
+   sub-page is blue. Each row divides the width among its own buttons: 4 groups in the bottom row, 5 pages in the top
+   row for «Pipes». The buttons of the groups do not move when the page changes.
 3. **web and LVGL** — `v_pipes_pages`, `v_tags_pages`, `v_nav_pages`, `v_pending_pages`
    Open each group page. Read its text and its navigator.
    Correct if: each group page shows a text (`v_pipes_text1`, `v_pipes_text2`, `v_tags_text1`, `v_nav_text1`,
@@ -646,6 +647,12 @@ The shapes of `page_navigator` that came with 2.28.0-dev.23: `nav_lines` (1 to 4
 6. **web and LVGL** — all the navigators of the page
    Push «Panel time» in a navigator, then come back.
    Correct if: on `v_p9` the footer lights «Panel time». Back on this page, no button of any navigator moved.
+8. **IDE** (properties panel, on the second project) — `navigatore` of the frame, `o_p8_levels3`
+   Open the frame. Select `navigatore` and clear «Prima riga in basso» / «First row at the bottom». Then set it on
+   `o_p8_levels3`.
+   Correct if: without the check box the groups go to the top row of the footer. With it, `o_p8_levels3` shows the
+   groups in the bottom row, the pages in the middle and the empty row at the top. With one row the check box is not
+   there.
 7. **IDE** (properties panel, on the second project) — `o_p8_levels3`
    Select `o_p8_levels3`. Set «Righe» / «Rows» to 1, then set the source to a different value and back to
    «Livelli» / «Levels».

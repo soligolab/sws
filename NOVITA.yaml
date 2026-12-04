@@ -272,6 +272,10 @@ versioni:
         en: "IDE: theme, language, layout and shortcuts are saved in your account: the same on every project and every PC."
       - it: "Deploy: la finestra delle domande mostra il pannello a cui stai inviando, con nome, indirizzo e versione."
         en: "Deploy: the questions window shows the panel you are sending to, with name, address and version."
+      - it: "Navigatore di pagine su più righe: la casella «Prima riga in basso» mette il menù principale sotto e il secondo livello sopra."
+        en: "Page navigator on more rows: the «First row at the bottom» check box puts the main menu below and the second level above."
+      - it: "Tubi: l'etichetta toccata sul disegno ha il bordo giallo nel pannello; dopo il «+» il tubo resta selezionato."
+        en: "Pipes: the label touched on the drawing has a yellow edge in the panel; after the «+» the pipe stays selected."
       # Collaudo della dev.22 (ramo fix/tunnel-dead-detection, 03-12-2026).
       - it: "Se la rete cambia (per esempio un nuovo indirizzo), il pannello torna raggiungibile dal cloud in circa 2 minuti, non più dopo un quarto d'ora."
         en: "If the network changes (for example a new address), the panel is reachable from the cloud again in about 2 minutes, not after a quarter of an hour."

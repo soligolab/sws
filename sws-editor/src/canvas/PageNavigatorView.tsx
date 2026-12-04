@@ -52,6 +52,7 @@ export function PageNavigatorView({
     gap: obj.nav_gap,
     align: obj.nav_align,
     lines: obj.nav_lines,
+    reversed: obj.nav_lines_reversed,
   };
   // By levels every line divides the space among its own buttons; the other
   // sources fill the lines in order (`pageNavigator.ts`).

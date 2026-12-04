@@ -89,6 +89,14 @@ export function NavigatorProperties({
       {field(obj.nav_orientation === "vertical" ? t("nav.linesVertical") : t("nav.lines"), select(String(obj.nav_lines ?? 1),
         [["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]],
         (v) => onChange({ nav_lines: v === "1" ? undefined : Number(v) })))}
+      {/* The order of the lines (04-12-2026): with more than one line only. */}
+      {(obj.nav_lines ?? 1) > 1 && (
+        <label data-field="nav_lines_reversed" style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 12, margin: "4px 0", cursor: "pointer" }}>
+          <input type="checkbox" data-testid="nav-lines-reversed" checked={!!obj.nav_lines_reversed}
+            onChange={(e) => onChange({ nav_lines_reversed: e.target.checked || undefined })} />
+          {obj.nav_orientation === "vertical" ? t("nav.linesReversedVertical") : t("nav.linesReversed")}
+        </label>
+      )}
 
       {sorgente === "children_of" && field(t("nav.node"),
         <select style={{ ...inputStyle, cursor: "pointer" }} value={obj.nav_node ?? ""}

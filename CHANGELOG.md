@@ -64,6 +64,16 @@ bene, le novità della notte.
   Test: `tests/nomePagina.test.tsx`. La finestra «Risoluzione» è confermata dal maintainer il 04-12-2026, sulla dev.25
   nel cloud.
 
+### Aggiunto — l'ordine delle righe del navigatore: `nav_lines_reversed` (04-12-2026, ramo `feat/project-settings-page`)
+
+- `nav_lines_reversed: true` disegna la prima riga per ultima: in basso con un navigatore orizzontale, a destra con uno
+  verticale. Serve a un piede per livelli col menù principale sotto e il secondo livello sopra (richiesta del
+  maintainer al collaudo della dev.25). Stessa geometria su web e LVGL (`disponiLinee` / `disponi_linee`, due casi
+  nuovi in `geometria-navigatore.json`); casella «Prima riga in basso» nel pannello proprietà, solo con più righe;
+  schema dell'assistente rigenerato.
+- Validatore: il piede della cornice lo usa (gruppi in basso, pagine del gruppo sopra); README, voce 8 di v_p8.
+- CasaDomotica: campo nuovo e facoltativo, niente da adeguare.
+
 ### Aggiunto — l'etichetta del tubo in mano si vede nel pannello (04-12-2026, ramo `feat/project-settings-page`)
 
 - Premendo la maniglia azzurra di un'etichetta sul canvas, la sua scheda in «Etichette sul tubo» prende il bordo

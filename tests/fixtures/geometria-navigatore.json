@@ -44,6 +44,12 @@
       "atteso": [{"x":0,"y":0,"w":97,"h":30},{"x":101,"y":0,"w":97,"h":30},{"x":202,"y":0,"w":97,"h":30},{"x":303,"y":0,"w":97,"h":30},{"x":0,"y":34,"w":198,"h":30},{"x":202,"y":34,"w":198,"h":30}] },
     { "nome": "livelli: la riga 2 vuota lascia il suo spazio", "w": 400, "h": 64, "n": 0, "per_line": [3,0],
       "cfg": {"orientation":"horizontal","fill":true,"gap":4,"lines":2},
-      "atteso": [{"x":0,"y":0,"w":131,"h":30},{"x":135,"y":0,"w":131,"h":30},{"x":269,"y":0,"w":131,"h":30}] }
+      "atteso": [{"x":0,"y":0,"w":131,"h":30},{"x":135,"y":0,"w":131,"h":30},{"x":269,"y":0,"w":131,"h":30}] },
+    { "nome": "livelli invertiti: la riga 1 sta in basso", "w": 400, "h": 64, "n": 0, "per_line": [3,2],
+      "cfg": {"orientation":"horizontal","fill":true,"gap":4,"lines":2,"reversed":true},
+      "atteso": [{"x":0,"y":34,"w":131,"h":30},{"x":135,"y":34,"w":131,"h":30},{"x":269,"y":34,"w":131,"h":30},{"x":0,"y":0,"w":198,"h":30},{"x":202,"y":0,"w":198,"h":30}] },
+    { "nome": "verticale invertito, 2 colonne: la prima sta a destra", "w": 204, "h": 100, "n": 3,
+      "cfg": {"orientation":"vertical","fill":true,"gap":4,"lines":2,"reversed":true},
+      "atteso": [{"x":104,"y":0,"w":100,"h":48},{"x":104,"y":52,"w":100,"h":48},{"x":0,"y":0,"w":100,"h":48}] }
   ]
 }
