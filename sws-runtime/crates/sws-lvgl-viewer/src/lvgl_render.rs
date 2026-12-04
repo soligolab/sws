@@ -2553,7 +2553,11 @@ fn scostamento_locale_s(ms: i64) -> i64 {
     let mut tm: libc::tm = unsafe { std::mem::zeroed() };
     let ok = unsafe { !libc::localtime_r(&t, &mut tm).is_null() };
     if ok {
-        tm.tm_gmtoff as i64
+        // `tm_gmtoff` is a `c_long`: i64 on x86_64 and aarch64, i32 on armv7
+        // (Tiny TY). The cast is needed on armv7 only.
+        #[allow(clippy::unnecessary_cast)]
+        let s = tm.tm_gmtoff as i64;
+        s
     } else {
         0
     }
