@@ -173,7 +173,15 @@ resta 404: così un bundle che manca non torna come HTML con stato 200.
 (`10.89.0.x`): il limite di 20 richieste/s vale per tutti insieme finché non c'è l'indirizzo vero (seme «indirizzo vero
 dietro Traefik»). Si aggiorna con `scripts/manuale/pubblica.sh`.
 
-**Versione in esecuzione: `5c18654d-amd64` (2.28.0-dev.25)** dal 04-12-2026, su richiesta del maintainer («sì, fai la
+**Versione in esecuzione: `89b89af5-amd64` (2.28.0-dev.26)** dal 04-12-2026, su richiesta del maintainer («sì a tutte e
+due, aggiorna il gateway»): le correzioni del collaudo della dev.25 (il «+» tiene la selezione, il bordo giallo
+dell'etichetta in mano, `nav_lines_reversed`). **Dal ramo `feat/project-settings-page`** (`SWS_BUILD_FUORI_RAMO=1`):
+amd64 e arm64, 19 min 36 s. Da `ut1-HP-EliteBook-850-G6`, sequenza solita, copia
+`~/sws-vps/sws-gateway.container.prima-2.28dev26`. Verificato: gateway `healthy` su `89b89af5`, `SWS_VERSION` =
+2.28.0-dev.26, radice 200, `/health` «ok»; `sws-validator_V2` ripartito sulla dev.26. Ripiego la dev.25
+(`5c18654d-amd64`).
+
+Prima: **Versione in esecuzione: `5c18654d-amd64` (2.28.0-dev.25)** dal 04-12-2026, su richiesta del maintainer («sì, fai la
 dev.25 e aggiorna il gateway»): la pagina unica «Project settings», le preferenze dell'IDE nell'account (tabella
 `ide_preferences` in `identita.db`, creata all'avvio), il pannello nella finestra del deploy, i nomi tradotti nella
 finestra «Risoluzione». **Costruita dal ramo `feat/project-settings-page`** (annidato su `feat/validator-dev23`,
