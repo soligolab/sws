@@ -59,12 +59,14 @@ tutti. Il template di prova è `demo-items-web` (o `-lvgl`), il tubo `o_pipe` e 
 Dal 02-12-2026 tutte le voci, una per una, sono anche nel template `sws-validator`: gruppi «Pipes» e «Tags» (fino al 04-12-2026 «Structured tags»).
 
 - [ ] **B1** — un faceplate `fit` più grande dell'originale: tubi e linee hanno lo spessore scritto, web e LVGL. → `sws-validator`, v_p1
-- [ ] **B1** — «Spessore px» sta sotto «Stile», accanto al tratteggio, e non più sotto «Colori». → `sws-validator`, v_p1
+- [x] **B1** — «Spessore px» sta sotto «Stile», accanto al tratteggio, e non più sotto «Colori». → `sws-validator`, v_p1
+  **Confermato dal maintainer il 04-12-2026** (dev.25, IDE nel cloud).
 - [ ] **B2** — un tubo `orthogonal`: le maniglie stanno sugli angoli visibili; un «+» al centro di un tratto aggiunge
   un punto; un tratto trascinato resta orizzontale o verticale; clic destro su un punto → «Togli il punto». → `sws-validator`, v_p2
   **04-12-2026 (dev.25, cloud): non passa** — dopo il «+» il tubo perde la selezione e va riselezionato («è
   fastidioso»). Corretto sul ramo `feat/project-settings-page`, da riprovare sulla prossima dev.
-- [ ] **B2** — un Annulla dopo ognuna delle tre operazioni torna indietro di un passo solo. → `sws-validator`, v_p2
+- [x] **B2** — un Annulla dopo ognuna delle tre operazioni torna indietro di un passo solo. → `sws-validator`, v_p2
+  **Confermato dal maintainer il 04-12-2026** (dev.25, IDE nel cloud).
 - [ ] **B3** — `o_pipe` ha due etichette; la maniglia azzurra sposta un'etichetta lungo il tubo; colore e dimensione
   per etichetta; il valore del tag con unità e decimali; uguale su web e LVGL. → `sws-validator`, v_p3
 - [ ] **B4** — `o_pipe_branch` parte da `o_pipe` e lo segue quando `o_pipe` si sposta; il pezzo di innesto è quello
