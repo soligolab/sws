@@ -173,7 +173,16 @@ resta 404: così un bundle che manca non torna come HTML con stato 200.
 (`10.89.0.x`): il limite di 20 richieste/s vale per tutti insieme finché non c'è l'indirizzo vero (seme «indirizzo vero
 dietro Traefik»). Si aggiorna con `scripts/manuale/pubblica.sh`.
 
-**Versione in esecuzione: `07d52c9c-amd64` (2.28.0-dev.24)** dal 04-12-2026, su richiesta del maintainer («fai la dev.24
+**Versione in esecuzione: `5c18654d-amd64` (2.28.0-dev.25)** dal 04-12-2026, su richiesta del maintainer («sì, fai la
+dev.25 e aggiorna il gateway»): la pagina unica «Project settings», le preferenze dell'IDE nell'account (tabella
+`ide_preferences` in `identita.db`, creata all'avvio), il pannello nella finestra del deploy, i nomi tradotti nella
+finestra «Risoluzione». **Costruita dal ramo `feat/project-settings-page`** (annidato su `feat/validator-dev23`,
+`SWS_BUILD_FUORI_RAMO=1`): amd64 e arm64, 9 min 59 s. Da `ut1-HP-EliteBook-850-G6`, sequenza solita, copia
+`~/sws-vps/sws-gateway.container.prima-2.28dev25`. Verificato: gateway `healthy` su `5c18654d`, `SWS_VERSION` =
+2.28.0-dev.25, radice 200, `/health` «ok»; il container di `sws-validator_V2` è ripartito sulla dev.25 col gateway.
+Ripiego la dev.24 (`07d52c9c-amd64`).
+
+Prima: **Versione in esecuzione: `07d52c9c-amd64` (2.28.0-dev.24)** dal 04-12-2026, su richiesta del maintainer («fai la dev.24
 e aggiorna il gateway»): il validatore sulla dev.23 (menu per livelli, raccordi, ore del pannello, calcolati senza
 ingresso) e la correzione di clippy. **Costruita dal ramo `feat/validator-dev23`, non da `main`**
 (`SWS_BUILD_FUORI_RAMO=1`): amd64 e arm64 in parallelo, 16 min 44 s. Da `ut1-HP-EliteBook-850-G6`, sequenza solita,
