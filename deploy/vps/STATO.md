@@ -173,7 +173,15 @@ resta 404: così un bundle che manca non torna come HTML con stato 200.
 (`10.89.0.x`): il limite di 20 richieste/s vale per tutti insieme finché non c'è l'indirizzo vero (seme «indirizzo vero
 dietro Traefik»). Si aggiorna con `scripts/manuale/pubblica.sh`.
 
-**Versione in esecuzione: `95bce436-amd64` (2.28.0-dev.23)** dal 04-12-2026, su richiesta del maintainer («sì, aggiorna
+**Versione in esecuzione: `07d52c9c-amd64` (2.28.0-dev.24)** dal 04-12-2026, su richiesta del maintainer («fai la dev.24
+e aggiorna il gateway»): il validatore sulla dev.23 (menu per livelli, raccordi, ore del pannello, calcolati senza
+ingresso) e la correzione di clippy. **Costruita dal ramo `feat/validator-dev23`, non da `main`**
+(`SWS_BUILD_FUORI_RAMO=1`): amd64 e arm64 in parallelo, 16 min 44 s. Da `ut1-HP-EliteBook-850-G6`, sequenza solita,
+copia `~/sws-vps/sws-gateway.container.prima-2.28dev24`. Verificato: gateway `healthy` su `07d52c9c`, `SWS_VERSION` =
+2.28.0-dev.24, radice 200, `/health` «ok»; nessun container di progetto acceso in quel momento. Ripiego la dev.23
+(`95bce436-amd64`).
+
+Prima: **Versione in esecuzione: `95bce436-amd64` (2.28.0-dev.23)** dal 04-12-2026, su richiesta del maintainer («sì, aggiorna
 anche il gateway»): le correzioni della dev.22, le ore in ora del pannello, il navigatore su più righe, i calcolati con
 ingressi inesistenti, deploy/utenti/connessione. Sequenza solita da `ufficio`, copia
 `sws-gateway.container.prima-2.28dev23`. Verificato: gateway `healthy` su `95bce436`, `SWS_VERSION` = 2.28.0-dev.23,
