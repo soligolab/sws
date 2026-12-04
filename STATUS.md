@@ -12,6 +12,31 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
+## ▶ Riprendere da qui — 2.28.0-dev.23 costruita e sul gateway: tutto da collaudare (2026-12-04, `ufficio`)
+
+- **`2.28.0-dev.23`** (`95bce436`, tag su origin), arm64 e amd64 in 23 min, sulla base `sws-base:2026.11.1`;
+  **gateway di sws.soligo.net sulla dev.23** (`healthy`, copia `sws-gateway.container.prima-2.28dev23`). Dentro, cinque
+  lavori mai collaudati:
+  1. le correzioni della dev.22 (`86e858d9`): l'eco del battito del tunnel, il raccordo delle diramazioni, la tendina
+     delle estremità;
+  2. [le ore delle pagine in ora del pannello](docs/plans/2026-12-01-datetime-in-ora-locale-nei-widget.md)
+     (`79f6bb6f`), con `Timezone=local` nel quadlet del viewer (quadlet 9);
+  3. [il navigatore su più righe e per livelli](docs/plans/2026-11-24-navigatore-su-piu-righe.md) (`c5d6d701`);
+  4. [i calcolati con ingressi inesistenti](docs/plans/2026-11-29-calcolati-con-ingressi-inesistenti.md) (`658dbc13`):
+     Bad, avviso, ⚠ in Tags, rinomina di `tags.get`;
+  5. [deploy, utenti e connessione](docs/plans/2026-12-04-deploy-utenti-e-connessione.md) (`4f4c2317`): una finestra
+     per le domande del deploy, niente 429, menu Device con «Aggiornamento», pannello di controllo dallo schermo remoto.
+- **Collaudo**: ogni piano ha la sua sezione «Com'è andata» con le voci da provare; restano anche le voci 2–12 della
+  dev.22 sul WP630. I pannelli (TC620, WP630) vanno portati alla dev.23 («Aggiorna ora» dal canale di sviluppo).
+- **Dopo il collaudo, per CasaDomotica** (solo col sì del maintainer e con la copia): i 39 nomi dei quattro calcolati
+  `openings.*`; il navigatore della copia verticale su due righe o per livelli; le parti di prova (`Test-RC23`, 6
+  simboli `stufa*`/`caldaia*`).
+- **La skill `finalizza-giornata`** fa tutte le domande al passo 0, poi lavora fino in fondo; questa chiusura l'ha
+  usata: nessun ramo, albero pulito, origin in pari, controlli della CI verdi (fmt, check, clippy, audit con i soli
+  avvisi ammessi, build, lint, type-check, `check_static.sh`). Niente deciso da sola.
+- **Semi**: accorpamenti possibili già visti, per le prossime sessioni di plan: «Storico e analisi», «Il cloud: chi
+  entra», «Sorgenti».
+
 ## ▶ Riprendere da qui — le ore delle pagine in ora del pannello, in `main` senza dev (2026-12-03 sera, `ufficio`)
 
 - **Piano [le ore delle pagine in ora del pannello](docs/plans/2026-12-01-datetime-in-ora-locale-nei-widget.md)
