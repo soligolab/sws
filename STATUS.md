@@ -28,8 +28,12 @@
   `nav_lines` 1–4 e `nav_source: levels` (prima riga le principali, sotto le sottopagine della pagina accesa), una
   geometria sola per web e LVGL, i gemelli `demo-items` su due righe. CasaDomotica (copia verticale): la proposta dopo
   la dev, col sì del maintainer.
-- **Prossimo**: un'altra sessione di plan su un seme, o la dev.23 con tutto quello che è in `main` senza immagine
-  (correzioni della dev.22, ore in ora del pannello, navigatore).
+- **Sessione di plan sui calcolati con ingressi inesistenti** (04-12-2026): piano
+  [calcolati con ingressi inesistenti](docs/plans/2026-11-29-calcolati-con-ingressi-inesistenti.md), **pronto**: Bad,
+  avviso del validatore, icona nella scheda Tags; «Rinomina ovunque» e la ricerca degli usi non vedono `tags.get`.
+  CasaDomotica: 4 calcolati con 39 ingressi inesistenti in tutte e due le copie del cloud.
+- **Prossimo**: implementare quel piano, un'altra sessione di plan, o la dev.23 con tutto quello che è in `main` senza
+  immagine (correzioni della dev.22, ore in ora del pannello, navigatore).
 
 ## ▶ Riprendere da qui — le correzioni della dev.22 in `main`, senza build; una sessione di plan su un seme (2026-12-03 sera, `ufficio`)
 

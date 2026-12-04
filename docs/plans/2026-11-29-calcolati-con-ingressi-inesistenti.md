@@ -1,7 +1,8 @@
 # Un tag calcolato che legge tag inesistenti si presenta come buono (piano, 04-12-2026; seme del 29-11-2026)
 
-> **Stato: piano — da approvare.** Sessione di plan del 04-12-2026 (il maintainer: «altra sessione di plan», poi
-> «Calcolati senza ingressi»). Le misure e la proposta sono in fondo, dopo il testo del seme.
+> **Stato: pronto** (04-12-2026). Sessione di plan del 04-12-2026 (il maintainer: «altra sessione di plan», poi
+> «Calcolati senza ingressi»). Le tre decisioni sono prese, tutte sulla proposta. Le misure e la proposta sono in
+> fondo, dopo il testo del seme.
 
 ## Cosa si è visto
 
@@ -68,9 +69,11 @@ propone al maintainer e si fa solo col suo sì, con la copia di sicurezza prima.
    sicurezza. Un nome senza un corrispondente chiaro si chiede, non si indovina.
 6. CHANGELOG, NOVITA (un avviso: i calcolati con ingressi inesistenti cambiano qualità), manuale.
 
-## Da decidere
+## Le decisioni del maintainer (04-12-2026)
 
-| | Domanda | Proposta |
+Tutte e tre sulla proposta.
+
+| | Domanda | Decisione |
 |---|---|---|
 | 1 | La qualità di un calcolato che legge un tag inesistente | **Bad**: il valore viene da un dato che non c'è, e col Bad di default si vede il «?». Uncertain mostrerebbe solo il pallino giallo, e il numero sembrerebbe ancora buono. |
 | 2 | La gravità nel validatore | **Avviso**, non errore: un errore fermerebbe il deploy di un impianto vero (CasaDomotica compresa) per un calcolato sbagliato; il Bad sul pannello e l'avviso nell'IDE bastano a vederlo. |
