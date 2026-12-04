@@ -31,11 +31,32 @@
 Le sezioni chiuse e le voci superate, non riproducibili o doppie stanno in
 [`history/COLLAUDI-chiusi-2026-12.md`](history/COLLAUDI-chiusi-2026-12.md) (02-12-2026), parola per parola e con il motivo.
 
+## Collaudo 2.28.0-dev.23 (da fare, WP630 o TC620) — le voci che il validatore copre
+
+Dal 04-12-2026 queste voci hanno una pagina nel template `sws-validator` (ramo `feat/validator-dev23`). Il README del
+template dà le prove una per una. Le altre voci della dev.23 restano nei piani e in `STATUS.md`: l'eco del tunnel,
+deploy/utenti/connessione, CasaDomotica.
+
+- [ ] **Raccordo del ramo** (correzione della dev.22): il pezzo d'innesto sta sul ramo, appena fuori dal tubo
+  principale, non sul suo asse; web e LVGL. → `sws-validator`, v_p4 (voci 1 e 5) e v_p7 (voce 6)
+- [ ] **Estremità per lato**: «Automatica» su una bocca mette il raccordo dello stile, o una riduzione se tubo e bocca
+  non hanno la stessa misura; `start_marker` e `end_marker` diversi; un tee con tre bocche; un capo libero con la
+  flangia. → `sws-validator`, v_p7
+- [ ] **Tendina «Estremità e raccordi»**: il disegno di ogni pezzo nella tendina, e del pezzo scelto nel campo. →
+  `sws-validator`, v_p7 (voce 9)
+- [ ] **Navigatore per livelli e su più righe**: il piede della cornice (`levels`, 2 righe); 3 righe con la riga vuota;
+  `nav_fill` spento e centrato; `all` su 3 righe; verticale su 2 colonne; il campo «Righe» nell'IDE. →
+  `sws-validator`, cornice e v_p8
+- [ ] **Ore in ora del pannello**: `{value:datetime}` e `_utc`, l'orologio, la colonna «ora» della tabella, l'asse del
+  trend; un browser in un altro fuso; l'orologio LVGL prima e dopo l'aggiornamento. → `sws-validator`, v_p9
+- [ ] **Calcolato con un ingresso inesistente**: Bad col «?» su web e LVGL; l'avviso del validatore; il ⚠ nella scheda
+  Tags; «Rinomina ovunque» su un tag letto con `tags.get`. → `sws-validator`, v_p10
+
 ## Collaudo rami B1-C3 (da fare, IDE locale e TC620) — tubi e foglie delle variabili strutturate
 
 Rami annidati, non ancora in `main` (vedi `STATUS.md`). Si provano dall'ultimo, `feat/pipe-branch-faceplate`, che li contiene
 tutti. Il template di prova è `demo-items-web` (o `-lvgl`), il tubo `o_pipe` e la diramazione `o_pipe_branch`.
-Dal 02-12-2026 tutte le voci, una per una, sono anche nel template `sws-validator`: gruppi «Pipes» e «Structured tags».
+Dal 02-12-2026 tutte le voci, una per una, sono anche nel template `sws-validator`: gruppi «Pipes» e «Tags» (fino al 04-12-2026 «Structured tags»).
 
 - [ ] **B1** — un faceplate `fit` più grande dell'originale: tubi e linee hanno lo spessore scritto, web e LVGL. → `sws-validator`, v_p1
 - [ ] **B1** — «Spessore px» sta sotto «Stile», accanto al tratteggio, e non più sotto «Colori». → `sws-validator`, v_p1

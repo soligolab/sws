@@ -13,6 +13,34 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Cambiato — il validatore sulla dev.23 (04-12-2026, ramo `feat/validator-dev23`)
+
+Template `sws-validator`, richiesta del maintainer del 04-12-2026: il menu nuovo delle pagine, tubi e raccordi usati
+bene, le novità della notte.
+
+- **Cornice**: un solo navigatore nel piede, `nav_source: levels` con `nav_lines: 2` (riga 1 i gruppi, riga 2 le
+  pagine del gruppo acceso). Prima due navigatori: `roots` nel piede e `children_of_current` nella testata.
+- **Quattro gruppi**: «Pipes», «Tags» (prima «Structured tags»), «Navigation and time» (nuovo, `v_nav`), «Pending
+  checks». Quattordici pagine.
+- **v_p7 «Connections and fittings»**: l'estremità «Automatica» di ogni stile 2.5D su una bocca, la riduzione, un
+  piccolo impianto con ogni tubo sulle bocche dei simboli (anche un tee), estremità diverse per lato, un ramo col
+  raccordo sul fianco, due capi liberi con la flangia.
+- **v_p8 «Navigators»**: `levels` su 3 righe (la riga vuota), `levels` centrato, `all` su 3 righe, `children_of` su 2
+  righe, verticale su 2 colonne.
+- **v_p9 «Panel time»**: due istanti fissi con `{value:datetime}` e `_utc` (script `p9_time_sim`), orologio, tabella
+  e trend contro l'orologio del pannello.
+- **v_p10 «Computed with a missing input»**: due calcolati Bad voluti (`tags.get` e `tags['…']`) e uno Good. Il test
+  `every_template_derived_is_good_when_its_inputs_are_good` li conosce (`WANTED_BAD`) e controlla che restino Bad.
+- **v_p2**: il serbatoio passa a 72 × 144: la sua bocca (d 9) ora prende la flangia, non la riduzione.
+- README: sezioni nuove, e le voci di v_p4 dicono che il raccordo del ramo sta fuori dal tubo principale.
+  `docs/COLLAUDI_IN_SOSPESO.md`: sezione «Collaudo 2.28.0-dev.23», con il rimando alle pagine.
+- Lo schema dell'assistente rigenerato: il navigatore del validatore porta `nav_align` e `nav_btn_size`.
+
+### Corretto — clippy (04-12-2026, ramo `feat/validator-dev23`)
+
+- `scostamento_locale_s` (viewer LVGL): il cast di `tm_gmtoff` serve solo su armv7; un `allow` col perché. Il job
+  «Rust lint» della CI era rosso da `79f6bb6f`.
+
 ### Corretto — deploy, utenti e connessione (04-12-2026, ramo `feat/deploy-users-connection`)
 
 Piano unico `docs/plans/2026-12-04-deploy-utenti-e-connessione.md` (sei semi dei collaudi), quattro decisioni del

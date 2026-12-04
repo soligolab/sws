@@ -23,9 +23,15 @@ page_layout:
     - id: v_p2
     - id: v_p3
     - id: v_p4
+    - id: v_p7
   - id: v_tags
     children:
     - id: v_p5
+    - id: v_p10
+  - id: v_nav
+    children:
+    - id: v_p8
+    - id: v_p9
   - id: v_pending
     children:
     - id: v_p6
@@ -713,13 +719,8 @@ languages:
       it: Tubi
   - key: t0901
     values:
-      en: SWS validator. This project has a page for each function of SWS, and it grows with the product. Generate a project
-        from this template, open it in the browser or send it to a panel, and walk the pages. Every page says what to look
-        at. README.md gives the expected result of each check. The footer selects a group; the header selects a page of the
-        group.
-      it: Validatore SWS. Questo progetto ha una pagina per ogni funzione di SWS, e cresce con il prodotto. Genera un progetto
-        da questo template, aprilo nel browser o mandalo a un pannello, e percorri le pagine. Ogni pagina dice cosa guardare.
-        README.md dà il risultato atteso di ogni verifica. Il piede sceglie un gruppo; la testata sceglie una pagina del gruppo.
+      en: 'SWS validator. This project has a page for each function of SWS, and it grows with the product. Generate a project from this template, open it in the browser or send it to a panel, and walk the pages. Every page says what to look at. README.md gives the expected result of each check. The footer has two rows: the groups, then the pages of the group that is lit.'
+      it: 'Validatore SWS. Questo progetto ha una pagina per ogni funzione di SWS, e cresce con il prodotto. Genera un progetto da questo template, aprilo nel browser o mandalo a un pannello, e percorri le pagine. Ogni pagina dice cosa guardare. README.md dà il risultato atteso di ogni verifica. Il piede ha due righe: i gruppi, poi le pagine del gruppo acceso.'
   - key: t0902
     values:
       en: 'Pipes: the stroke width in scaled faceplates, the points and segments, the values along the pipe, the branches
@@ -728,12 +729,12 @@ languages:
         tubo dentro un faceplate).'
   - key: t0910
     values:
-      en: Structured tags
-      it: Variabili strutturate
+      en: 'Tags'
+      it: 'Variabili'
   - key: t0911
     values:
-      en: 'Structured tags: the formatted live value, the history and the write role of each leaf of an instance.'
-      it: 'Variabili strutturate: il valore live formattato, lo storico e il ruolo di scrittura di ogni foglia di un''istanza.'
+      en: 'Tags: the leaves of an instance (live value, history, write role), and a computed tag that reads a tag that does not exist.'
+      it: 'Variabili: le foglie di un''istanza (valore live, storico, ruolo di scrittura), e un calcolato che legge una variabile che non esiste.'
   - key: t0920
     values:
       en: Pending checks
@@ -742,6 +743,214 @@ languages:
     values:
       en: 'Pending checks: older functions that were never checked on a panel. Each page says which item it closes.'
       it: 'Verifiche arretrate: funzioni più vecchie mai provate su un pannello. Ogni pagina dice quale voce chiude.'
+  - key: t0007
+    values:
+      en: 'Connections and fittings'
+      it: 'Collegamenti e raccordi'
+  - key: t0008
+    values:
+      en: 'Navigators'
+      it: 'Navigatori'
+  - key: t0009
+    values:
+      en: 'Panel time'
+      it: 'Ora del pannello'
+  - key: t0010
+    values:
+      en: 'Computed with a missing input'
+      it: 'Calcolato con un ingresso mancante'
+  - key: t0700
+    values:
+      en: 'Each pipe has its ends on the nozzles of the symbols, on a different pipe, or on a free end with an end piece. Correct if: each end piece is at the end of its pipe, out of the body of the symbol or of the host pipe. Web and LVGL are the same.'
+      it: 'Ogni tubo ha i capi sulle bocche dei simboli, su un altro tubo, o su un capo libero con un''estremità. Corretto se: ogni estremità sta al capo del suo tubo, fuori dal corpo del simbolo o del tubo che lo ospita. Web e LVGL sono uguali.'
+  - key: t0701
+    values:
+      en: 'A · «Automatic» end piece on a nozzle'
+      it: 'A · Estremità «Automatica» su una bocca'
+  - key: t0702
+    values:
+      en: 'Two valves and a pipe for each style. Correct if: each row shows the end piece of its name at the two ends. The last row (16 px on a nozzle of 10 px) shows a reducer.'
+      it: 'Due valvole e un tubo per ogni stile. Corretto se: ogni riga mostra l''estremità del suo nome ai due capi. L''ultima riga (16 px su una bocca di 10 px) mostra una riduzione.'
+  - key: t0703
+    values:
+      en: 'B · A small plant'
+      it: 'B · Un piccolo impianto'
+  - key: t0704
+    values:
+      en: 'Correct if: a union on the valve and a weld on the pump; a reducer at the two ends of the 16 px pipe; the union of the branch on the side of the pipe, not on its axis; a flange on the two free ends; a quick coupling on the hose.'
+      it: 'Corretto se: un bocchettone sulla valvola e una saldatura sulla pompa; una riduzione ai due capi del tubo da 16 px; il bocchettone del ramo sul fianco del tubo, non sul suo asse; una flangia sui due capi liberi; un attacco rapido sul flessibile.'
+  - key: t0710
+    values:
+      en: 'metallo: flange'
+      it: 'metallo: flangia'
+  - key: t0711
+    values:
+      en: 'inox: weld'
+      it: 'inox: saldatura'
+  - key: t0712
+    values:
+      en: 'coibentato 7.5 px: flange'
+      it: 'coibentato 7,5 px: flangia'
+  - key: t0713
+    values:
+      en: 'pvc: union'
+      it: 'pvc: bocchettone'
+  - key: t0714
+    values:
+      en: 'flessibile: quick coupling'
+      it: 'flessibile: attacco rapido'
+  - key: t0715
+    values:
+      en: 'canale: collar'
+      it: 'canale: collare'
+  - key: t0716
+    values:
+      en: 'cavo 18 px: cable gland'
+      it: 'cavo 18 px: pressacavo'
+  - key: t0717
+    values:
+      en: 'segnale: none'
+      it: 'segnale: nessuna'
+  - key: t0718
+    values:
+      en: 'metallo 16 px: reducer'
+      it: 'metallo 16 px: riduzione'
+  - key: t0800
+    values:
+      en: 'The navigators of 2.28.0-dev.23: nav_lines (1 to 4 rows, or columns when vertical) and nav_source: levels. The footer of the frame is a navigator by levels on 2 rows.'
+      it: 'I navigatori della 2.28.0-dev.23: nav_lines (da 1 a 4 righe, o colonne in verticale) e nav_source: levels. Il piede della cornice è un navigatore per livelli su 2 righe.'
+  - key: t0801
+    values:
+      en: 'A · levels, 3 rows. Correct if: row 1 has the 4 groups, row 2 the pages of «Navigation and time», row 3 is empty (this page has no sub-pages). The lit button of each row is blue.'
+      it: 'A · levels, 3 righe. Corretto se: la riga 1 ha i 4 gruppi, la riga 2 le pagine di «Navigazione e ore», la riga 3 è vuota (questa pagina non ha sottopagine). In ogni riga il bottone acceso è blu.'
+  - key: t0802
+    values:
+      en: 'B · levels, 2 rows, nav_fill off, buttons of 200 px, centred. Correct if: each row puts its buttons in the centre: 4 groups above, 2 pages below.'
+      it: 'B · levels, 2 righe, nav_fill spento, bottoni da 200 px, al centro. Corretto se: ogni riga mette i suoi bottoni al centro: 4 gruppi sopra, 2 pagine sotto.'
+  - key: t0803
+    values:
+      en: 'C · all, 3 rows, nav_align end. Correct if: 14 pages, 5 + 5 + 4. The buttons stay in columns; the short row is on the right.'
+      it: 'C · all, 3 righe, nav_align end. Corretto se: 14 pagine, 5 + 5 + 4. I bottoni restano in colonna; la riga corta sta a destra.'
+  - key: t0804
+    values:
+      en: 'D · children_of v_pipes, 2 rows, buttons of 150 px, centred. Correct if: 3 + 2 buttons. The second row is in the centre, under the first.'
+      it: 'D · children_of v_pipes, 2 righe, bottoni da 150 px, al centro. Corretto se: 3 + 2 bottoni. La seconda riga sta al centro, sotto la prima.'
+  - key: t0805
+    values:
+      en: 'E · all, vertical, nav_lines 2. Correct if: two columns of 7, in reading order: the first column, then the second.'
+      it: 'E · all, verticale, nav_lines 2. Corretto se: due colonne da 7, nell''ordine di lettura: la prima colonna, poi la seconda.'
+  - key: t0930
+    values:
+      en: 'Navigation and time'
+      it: 'Navigazione e ore'
+  - key: t0931
+    values:
+      en: 'Navigation and time: the navigators on more rows and by levels, and the times of the pages in the time of the panel.'
+      it: 'Navigazione e ore: i navigatori su più righe e per livelli, e le ore delle pagine nell''ora del pannello.'
+  - key: t0950
+    values:
+      en: 'The times of the pages use the time of the panel, on the web and on LVGL. A browser in a different time zone shows the same times. Compare them with the clock of the operating system of the panel.'
+      it: 'Le ore delle pagine usano l''ora del pannello, sul web e su LVGL. Un browser in un altro fuso mostra le stesse ore. Confrontale con l''orologio del sistema operativo del pannello.'
+  - key: t0951
+    values:
+      en: 'A · Two fixed instants'
+      it: 'A · Due istanti fissi'
+  - key: t0952
+    values:
+      en: 'Winter: {value:datetime}'
+      it: 'Inverno: {value:datetime}'
+  - key: t0953
+    values:
+      en: 'Winter, UTC: {value:datetime_utc}'
+      it: 'Inverno, UTC: {value:datetime_utc}'
+  - key: t0954
+    values:
+      en: 'Summer: {value:datetime}'
+      it: 'Estate: {value:datetime}'
+  - key: t0955
+    values:
+      en: 'Summer, UTC: {value:datetime_utc}'
+      it: 'Estate, UTC: {value:datetime_utc}'
+  - key: t0956
+    values:
+      en: 'Summer, date: {value:date}'
+      it: 'Estate, data: {value:date}'
+  - key: t0957
+    values:
+      en: 'Summer, time: {value:time}'
+      it: 'Estate, ora: {value:time}'
+  - key: t0958
+    values:
+      en: 'Summer, time UTC: {value:time_utc}'
+      it: 'Estate, ora UTC: {value:time_utc}'
+  - key: t0959
+    values:
+      en: 'p9.winter = 15-01-2026 12:00:00 UTC, p9.summer = 15-07-2026 12:00:00 UTC. Correct if, with the panel in Europe/Rome: winter 13:00:00, summer 14:00:00, the UTC rows 12:00:00. In a different time zone of the panel, the panel time changes and the UTC rows do not.'
+      it: 'p9.winter = 15-01-2026 12:00:00 UTC, p9.summer = 15-07-2026 12:00:00 UTC. Corretto se, con il pannello in Europe/Rome: inverno 13:00:00, estate 14:00:00, le righe UTC 12:00:00. Con un altro fuso del pannello, l''ora del pannello cambia e le righe UTC no.'
+  - key: t0960
+    values:
+      en: 'Correct if: the clock, the «time» column of the table and the right end of the axis of the trend show the time of the panel, the same as the clock of the operating system. Before 2.28.0-dev.23 the LVGL viewer was in UTC.'
+      it: 'Corretto se: l''orologio, la colonna «ora» della tabella e il capo destro dell''asse del trend mostrano l''ora del pannello, uguale all''orologio del sistema operativo. Prima della 2.28.0-dev.23 il viewer LVGL era in UTC.'
+  - key: t0961
+    values:
+      en: 'B · The time of now'
+      it: 'B · L''ora di adesso'
+  - key: t0962
+    values:
+      en: 'Last update'
+      it: 'Ultimo aggiornamento'
+  - key: t0963
+    values:
+      en: 'Wave (p9.wave)'
+      it: 'Onda (p9.wave)'
+  - key: t0964
+    values:
+      en: 'Summer (p9.summer)'
+      it: 'Estate (p9.summer)'
+  - key: t1000
+    values:
+      en: 'Three computed tags. p10.ok reads p10.base with tags.get. p10.missing_get reads p10.no_such_tag with tags.get, and p10.missing_index reads p10.no_such_tag_2 with tags[''…'']: these two inputs do not exist. Correct if: p10.ok is two times p10.base, with Good quality. The other two are Bad, with the mark of the Bad quality, on the web and on LVGL.'
+      it: 'Tre calcolati. p10.ok legge p10.base con tags.get. p10.missing_get legge p10.no_such_tag con tags.get, e p10.missing_index legge p10.no_such_tag_2 con tags[''…'']: questi due ingressi non esistono. Corretto se: p10.ok vale due volte p10.base, con qualità Good. Gli altri due sono Bad, con il segno della qualità Bad, sul web e su LVGL.'
+  - key: t1001
+    values:
+      en: 'p10.base: {value:.1f}'
+      it: 'p10.base: {value:.1f}'
+  - key: t1002
+    values:
+      en: 'p10.ok = 2 × p10.base: {value:.1f}'
+      it: 'p10.ok = 2 × p10.base: {value:.1f}'
+  - key: t1003
+    values:
+      en: 'p10.missing_get: {value:.1f}'
+      it: 'p10.missing_get: {value:.1f}'
+  - key: t1004
+    values:
+      en: 'p10.missing_index: {value:.1f}'
+      it: 'p10.missing_index: {value:.1f}'
+  - key: t1005
+    values:
+      en: 'Quality'
+      it: 'Qualità'
+  - key: t1006
+    values:
+      en: 'p10.base'
+      it: 'p10.base'
+  - key: t1007
+    values:
+      en: 'p10.ok'
+      it: 'p10.ok'
+  - key: t1008
+    values:
+      en: 'p10.missing_get'
+      it: 'p10.missing_get'
+  - key: t1009
+    values:
+      en: 'p10.missing_index'
+      it: 'p10.missing_index'
+  - key: t1010
+    values:
+      en: 'In the IDE: 1. The validation of the project gives a warning for p10.missing_get and for p10.missing_index. 2. In the Tags tab these two tags have the ⚠ mark; a click on it opens the expression. 3. On a second project, «Rinomina ovunque» / «Rename everywhere» on p10.base changes also the expression of p10.ok, which reads it with tags.get.'
+      it: 'Nell''IDE: 1. La validazione del progetto dà un avviso per p10.missing_get e per p10.missing_index. 2. Nella scheda Tags questi due tag hanno il segno ⚠; un clic apre l''espressione. 3. Su un secondo progetto, «Rinomina ovunque» su p10.base cambia anche l''espressione di p10.ok, che lo legge con tags.get.'
 tags:
 - id: p1.flow
   description: 'Moves by itself: -1 / +1 every 4 s (direction of the flow)'
@@ -996,6 +1205,50 @@ tags:
   description: 'Written by the critical momentary button: true while pressed, false on release.'
   data_type: bool
   write_min_role: Viewer
+- id: p9.winter
+  description: 'Written by p9_time_sim: 2026-01-15 12:00:00 UTC in ms (page v_p9).'
+  data_type: float
+  decimals: 0
+- id: p9.summer
+  description: 'Written by p9_time_sim: 2026-07-15 12:00:00 UTC in ms (page v_p9).'
+  data_type: float
+  decimals: 0
+- id: p9.wave
+  description: 'Moves by itself: 0..100 in 120 s, with history. Table and trend of v_p9.'
+  data_type: float
+  decimals: 0
+  history: true
+  generator:
+    shape: triangle
+    period_ms: 120000
+    min: 0.0
+    max: 100.0
+    enabled: true
+- id: p10.base
+  description: 'Moves by itself: 0..10 in 20 s. p10.ok reads it with tags.get (page v_p10).'
+  data_type: float
+  decimals: 1
+  generator:
+    shape: ramp
+    period_ms: 20000
+    min: 0.0
+    max: 10.0
+    enabled: true
+- id: p10.ok
+  description: 'Computed: two times p10.base, read with tags.get. Good.'
+  data_type: float
+  decimals: 1
+  expression: round(tags.get('p10.base', 0) * 2, 2)
+- id: p10.missing_get
+  description: 'Computed, WANTED Bad: it reads p10.no_such_tag with tags.get, and that tag does not exist (page v_p10).'
+  data_type: float
+  decimals: 1
+  expression: tags.get('p10.no_such_tag', 0) + 1
+- id: p10.missing_index
+  description: 'Computed, WANTED Bad: it reads p10.no_such_tag_2 with tags[...], and that tag does not exist (page v_p10).'
+  data_type: float
+  decimals: 1
+  expression: tags['p10.no_such_tag_2'] * 2
 types:
 - id: p3_meter
   description: 'A meter: one power value, written by the slider of page 3.'
@@ -1141,6 +1394,16 @@ global_scripts:
     tags.write("p6.fx_pump", (t // 5) % 2 == 1)
     tags.write("p6.step", t % 10)
     tags.write("p6.peak", 80.0 if t % 30 == 0 else 20.0 + (t % 7))
+- id: p9_time_sim
+  enabled: true
+  trigger:
+    kind: interval
+    interval_s: 1
+  code: |
+    # Writes the two fixed instants of page v_p9, in ms since 1970 (UTC).
+    # NO `import`: global scripts run in RestrictedPython with safe_builtins.
+    tags.write("p9.winter", 1768478400000.0)
+    tags.write("p9.summer", 1784116800000.0)
 simboli:
 - slug: p6-value-display
   w: 120

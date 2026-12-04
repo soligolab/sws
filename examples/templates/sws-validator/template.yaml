@@ -1,3 +1,3 @@
 id: sws-validator
 label: "sws-validator"
-description: "SWS validator, not a customer example: a living test project with a page for each function of SWS, kept aligned as the product grows. Internal variables move by themselves, so it runs without a plant, in the browser and on an LVGL panel. The footer selects a group, the header a page of the group. README.md gives the expected result of every check."
+description: "SWS validator, not a customer example: a living test project with a page for each function of SWS, kept aligned as the product grows. Internal variables move by themselves, so it runs without a plant, in the browser and on an LVGL panel. The footer has two rows: the groups, then the pages of the group that is lit. README.md gives the expected result of every check."

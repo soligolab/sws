@@ -383,12 +383,16 @@ objects:
   text_wrap: true
   text_valign: middle
   text_anchor: start
+# 72 x 144 (0.9 of the viewBox 80 x 160): the nozzle n-right is d 9, near
+# enough to the 10 px pipe for `auto` to put a flange (the limit is 15 %).
+# Up to 04-12-2026 the tank was 64 x 128 (0.8, nozzle d 8): `auto` put a
+# reducer on the tank.
 - id: o_tank
   type: symbol
   x: 40.0
-  y: 600.0
-  width: 64.0
-  height: 128.0
+  y: 590.0
+  width: 72.0
+  height: 144.0
   symbol_id: lib:process/vertical-tank
   fill_level_tag: p2.level
 - id: o_valve
@@ -414,15 +418,15 @@ objects:
   symbol_id: lib:process/ball-valve
 - id: o_tank_valve
   type: pipe
-  x: 104.0
+  x: 112.0
   y: 670.0
-  width: 196.0
-  height: 34.0
+  width: 188.0
+  height: 37.0
   points:
-  - x: 104.0
-    y: 704.0
+  - x: 112.0
+    y: 707.0
   - x: 200.0
-    y: 704.0
+    y: 707.0
   - x: 200.0
     y: 670.0
   - x: 300.0

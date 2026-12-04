@@ -22,18 +22,24 @@ On 02-12-2026 the maintainer made it the validator of SWS.
 
 ## What is in it
 
-- **Three groups of pages** at the root of `page_tree`. Each group has a group page and its sub-pages (see «Groups and
+- **Four groups of pages** at the root of `page_tree`. Each group has a group page and its sub-pages (see «Groups and
   navigators»):
-  - «Pipes» (`v_pipes`, the home page): `v_p1`, `v_p2`, `v_p3` and `v_p4`.
-  - «Structured tags» (`v_tags`): `v_p5`.
+  - «Pipes» (`v_pipes`, the home page): `v_p1`, `v_p2`, `v_p3`, `v_p4` and `v_p7`.
+  - «Tags» (`v_tags`): `v_p5` and `v_p10`.
+  - «Navigation and time» (`v_nav`): `v_p8` and `v_p9`.
   - «Pending checks» (`v_pending`): `v_p6`.
-- **Nine pages** in total: 3 group pages and 6 sub-pages. Each sub-page has captions that say what to look at and
-  what is correct.
+- **Fourteen pages** in total: 4 group pages and 10 sub-pages. Each sub-page has captions that say what to look at
+  and what is correct.
 - **Languages**: `en` (the default) and `it`. The home page has a language selector (`v_pipes_lang`), and `v_p3` has
   one more (`o_p3_lang`).
 - **Five faceplates**: `p1_strokes`, `p3_line`, `p4_line`, `p5_pump` and `p6_value`.
 - **Four project symbols** (`prj:p6-*`, in `simboli:` of `project.yaml`) and **four images** in `images/`, all for
   `v_p6`.
+- **Library symbols with nozzles** on `v_p2` and `v_p7`: tanks, valves, pumps, a filter, a tee. On `v_p7` each symbol
+  keeps the size of its viewBox, so each nozzle is d 10.
+- **Three global scripts**: `p5_pumps_sim` (`v_p5`), `p6_sim` (`v_p6`) and `p9_time_sim` (`v_p9`).
+- **Two wanted warnings** of the validator of the project: `p10.missing_get` and `p10.missing_index` read a tag that
+  does not exist (`v_p10`).
 - **Two types** with their instances: `p3_meter` (`p3_meter1`) and `p5_pump` (`p5_pump1`, `p5_pump2`, `p5_pump3`),
   with the nested type `p5_motor`.
 - **Three commands above Viewer**, all on `v_p5` (rule R7 of `check_templates.sh`, maximum 3): `p5_pump1.setpoint`
@@ -47,8 +53,9 @@ default language of the project.
 
 ## Before you start
 
-1. Use an IDE and a runtime built from the branch `feat/pipe-branch-faceplate`, or from a later `main`. That branch
-   has all the phases B1-C3.
+1. Use an IDE and a runtime of `2.28.0-dev.23` or later. The pages `v_p7` to `v_p10` and the footer by levels need
+   the functions of that dev: `nav_lines` and `nav_source: levels`, the time of the panel, the Bad of a computed tag
+   with a missing input, the end piece of a branch on the side of the host pipe.
 2. In the IDE, create a project from the template «sws-validator».
 3. Open Configurazione → Sicurezza → Utenti / Configuration → Security → Users, and add an Admin user. Save.
    Without users you see no lock: a project without users lets all users write.
@@ -59,8 +66,8 @@ default language of the project.
    At the first access, accept the self-signed certificate.
 7. For the anonymous web user, open the viewer in a private window, or log out. An anonymous user is Viewer.
 8. Create a second project from the same template. Do there the checks that change the pages or write to the server
-   (`v_p4`, checks 13, 15, 17, 18 and 19; `v_p5`, check 16; the IDE checks of `v_p6`). The first project stays
-   the same as the project on the panel.
+   (`v_p4`, checks 13, 15, 17, 18 and 19; `v_p5`, check 16; the IDE checks of `v_p6`; `v_p7`, check 10; `v_p8`,
+   check 7; `v_p10`, check 5). The first project stays the same as the project on the panel.
 9. For `v_p5`, use this order: first the trends and the locks, then the IDE, and last the import of the CSV.
    Do not change a tag before the checks on the viewer.
 10. The lines of the trends of `v_p5` need approximately 2 minutes of history and a reload of the page.
@@ -68,38 +75,42 @@ default language of the project.
 
 ## Groups and navigators
 
-The root of `page_tree` has 3 group pages. Each group page has a short text and a navigator of its sub-pages
-(`nav_source: children_of_current`). The frame `cornice` adds two navigators to each page:
-
-- the footer `navigatore` (`nav_source: roots`) has one button for each group;
-- the header `group_pages` (`nav_source: children_of_current`) has the pages of the current group.
+The root of `page_tree` has 4 group pages. Each group page has a short text and a navigator of its sub-pages
+(`nav_source: children_of_current`). The frame `cornice` adds one navigator to each page, in the footer:
+`navigatore`, with `nav_source: levels` and `nav_lines: 2` (since 04-12-2026). Row 1 has one button for each group.
+Row 2 has the pages of the group that is lit. Before, the frame had two navigators: `roots` in the footer and
+`children_of_current` in the header. The header keeps the title and the clock.
 
 The navigators are a check too. A new sub-page goes into `page_tree` as a child of its group. Then the group page and
-the header show it, with no other change.
+row 2 of the footer show it, with no other change.
 
 | Group | Group page | Navigator of the group page | Sub-pages |
 |---|---|---|---|
-| «Pipes» | `v_pipes` (home page) | `v_pipes_pages` | `v_p1`, `v_p2`, `v_p3`, `v_p4` |
-| «Structured tags» | `v_tags` | `v_tags_pages` | `v_p5` |
+| «Pipes» | `v_pipes` (home page) | `v_pipes_pages` | `v_p1`, `v_p2`, `v_p3`, `v_p4`, `v_p7` |
+| «Tags» | `v_tags` | `v_tags_pages` | `v_p5`, `v_p10` |
+| «Navigation and time» | `v_nav` | `v_nav_pages` | `v_p8`, `v_p9` |
 | «Pending checks» | `v_pending` | `v_pending_pages` | `v_p6` |
 
-1. **web and LVGL** — `navigatore` (footer of the frame)
-   Look at the footer. Push each button.
-   Correct if: there are 3 buttons, «Pipes», «Structured tags» and «Pending checks», in this order. Each button
-   opens its group page. On a group page and on each of its sub-pages, the button of that group is blue (`#2563eb`).
-   The group stays lit on its sub-pages (decision of the maintainer, 02-12-2026).
-2. **web and LVGL** — `v_pipes_pages`, `v_tags_pages`, `v_pending_pages`
+1. **web and LVGL** — `navigatore` (footer of the frame), row 1
+   Look at the footer. Push each button of row 1.
+   Correct if: row 1 has 4 buttons, «Pipes», «Tags», «Navigation and time» and «Pending checks», in this order. Each
+   button opens its group page. On a group page and on each of its sub-pages, the button of that group is blue
+   (`#2563eb`). The group stays lit on its sub-pages (decision of the maintainer, 02-12-2026).
+2. **web and LVGL** — `navigatore`, row 2
+   Open each group page, then each of its sub-pages.
+   Correct if: row 2 has the sub-pages of the group that is lit, and only those. On a sub-page, the button of that
+   sub-page is blue. Each row divides the width among its own buttons: 4 buttons in row 1, 5 in row 2 for «Pipes».
+   The buttons of row 1 do not move when the page changes.
+3. **web and LVGL** — `v_pipes_pages`, `v_tags_pages`, `v_nav_pages`, `v_pending_pages`
    Open each group page. Read its text and its navigator.
-   Correct if: each group page shows a text (`v_pipes_text1`, `v_pipes_text2`, `v_tags_text1`, `v_pending_text1`)
-   and a button for each sub-page of its group. «Pipes» lists «Stroke width», «Points and segments», «Values on the
-   pipe» and «Branches». «Structured tags» lists «Leaves of an instance». «Pending checks» lists «Symbols and quality».
-3. **web and LVGL** — `group_pages` (header of the frame)
-   Open a group page, then each of its sub-pages.
-   Correct if: on a group page and on its sub-pages, the header shows the sub-pages of that group. On a sub-page, the
-   button of that sub-page is blue. The title on the left (`titolo`) is the name of the current page.
+   Correct if: each group page shows a text (`v_pipes_text1`, `v_pipes_text2`, `v_tags_text1`, `v_nav_text1`,
+   `v_pending_text1`) and a button for each sub-page of its group. «Pipes» lists «Stroke width», «Points and
+   segments», «Values on the pipe», «Branches» and «Connections and fittings». «Tags» lists «Leaves of an instance»
+   and «Computed with a missing input». «Navigation and time» lists «Navigators» and «Panel time». «Pending checks»
+   lists «Symbols and quality». The title on the left of the header (`titolo`) is the name of the current page.
 4. **web and LVGL** — `v_pipes_lang`, all the texts of the frame and of the group pages
    On the home page, switch the language en ↔ it.
-   Correct if: the names of the groups and of the pages, in the footer and in the header, change language. The texts
+   Correct if: the names of the groups and of the pages, in the two rows of the footer, change language. The texts
    of the group pages change language too. On LVGL each text has 4 lines or less.
 
 ## Pipes ▸ Stroke width (v_p1, phase B1)
@@ -262,6 +273,10 @@ You change the paths only in the IDE. At run time the page must be the same on t
     are the same. The only expected difference: `o_bezier` does not draw. It is a known limit, and the caption says
     it. In the IDE, the badge △ has the warning «il progetto è per LVGL e il tubo `o_bezier` è `bezier`».
 
+Note (04-12-2026): `o_tank` is 72 × 144, 0.9 of its viewBox, so its nozzle `n-right` is d 9. With `auto`, the
+10 px pipe `o_tank_valve` gets a flange on the tank and on the valve. Up to that day the tank was 64 × 128 (nozzle
+d 8), and `auto` put a reducer on the tank: the size of the nozzle and of the pipe differed by more than 15 %.
+
 ## Pipes ▸ Values on the pipe (v_p3, phase B3)
 
 Web and LVGL must show the same text at the same place. At the top right there are the values with 3 decimals, for
@@ -353,8 +368,9 @@ Zone C has the pipes that move and the chain of the depth. Zone D has the facepl
    `p4_br_a90`
    Look at zone A. From the left: flat, metal, pvc, cable, metal with `start_marker: none`, signal, metal.
    Correct if: each branch starts on the pipe at its percentage and goes out at 90°. At the joint there is a flange
-   on a25 and a90, and a union on a40 (pvc). There is nothing on a10 (flat), a50 (cable), a60 (`start_marker:
-   none`) and a75 (signal). Web and LVGL are the same.
+   on a25 and a90, and a union on a40 (pvc). The piece is on the branch, immediately out of the main pipe, not on its
+   axis (fix of 03-12-2026, found on the WP630 with 2.28.0-dev.22). There is nothing on a10 (flat), a50 (cable),
+   a60 (`start_marker: none`) and a75 (signal). Web and LVGL are the same.
 2. **web and LVGL** — `p4_br_a90`, `p4_br_a10`, `p4_main_a`
    Compare `p4_br_a90` (metal, without `stroke_width`) and `p4_br_a10` (flat, without `stroke_width`) with
    `p4_main_a` (16 px).
@@ -370,7 +386,8 @@ Zone C has the pipes that move and the chain of the depth. Zone D has the facepl
    b75.
 5. **web and LVGL** — `p4_br_b90`
    Look at the pipe that goes down on the right and ends on `p4_main_b` at 90 %.
-   Correct if: it comes perpendicular from above and touches the main pipe, with a flange.
+   Correct if: it comes perpendicular from above and touches the main pipe, with a flange out of the body of the
+   main pipe.
 6. **web and LVGL** — `p4_mover`, `p4_main_c`, `p4_br_c1`, `p4_br_c2`, `p4_br_c3` (tag `p4.lift`)
    Look at zone C on the left for 20 s. The block moves 70 px (binding on y).
    Correct if: `p4_main_c` follows the block. c1 stays on the pipe, c2 on c1 and c3 on c2, on the two engines.
@@ -429,7 +446,60 @@ Zone C has the pipes that move and the chain of the depth. Zone D has the facepl
     Switch the language en ↔ it.
     Correct if: each text changes language and stays in its box. On LVGL each text has 4 lines or less.
 
-## Structured tags ▸ Leaves of an instance (v_p5, phases C1, C2 and C3)
+## Pipes ▸ Connections and fittings (v_p7, 04-12-2026)
+
+Every pipe of this page has its ends on the nozzles of library symbols, on a different pipe (a branch), or on a free
+end with an explicit end piece. The symbols keep the size of their viewBox, so each nozzle is d 10. With
+`auto` (no `start_marker` or `end_marker`), a pipe gets on a nozzle the end piece of its style. It gets a reducer when
+the body (the diameter × the width of the style) and the nozzle differ by more than 15 %. On a free end, `auto` puts
+nothing.
+
+1. **web and LVGL** — zone A, `p7_row_metal` … `p7_row_signal`, `p7_cv_*`
+   Look at the 8 rows of zone A, between two check valves.
+   Correct if: at the two ends of each row, metallo has a flange, inox a weld, coibentato a flange, pvc a union,
+   flessibile a quick coupling, canale a collar, cavo a cable gland, segnale nothing. Each piece touches the valve and
+   is out of its body. Web and LVGL are the same.
+2. **web and LVGL** — `p7_row_insul` (7.5 px), `p7_row_cable` (18 px)
+   Look at the bodies of coibentato and cavo.
+   Correct if: the two bodies are 10 px (7.5 × 1.35, 18 × 0.55), the size of the nozzle, so there is no reducer.
+   This is why the two rows set a `stroke_width`: without it, the body would be 13.5 px and 5.5 px, and `auto` would
+   put a reducer.
+3. **web and LVGL** — `p7_row_reducer`
+   Look at the last row: metallo of 16 px on nozzles of 10 px.
+   Correct if: a reducer at each end, from 16 px to the valve.
+4. **web and LVGL** — `p7_b1`, `p7_b2`, `p7_tank1`, `p7_valve1`, `p7_pump1`
+   Look at the line tank → valve → pump.
+   Correct if: `p7_b1` has a flange on the tank and on the valve. `p7_b2` has a union on the valve
+   (`start_marker: union`) and a weld on the pump (`end_marker: welded`): a different piece on each side.
+5. **web and LVGL** — `p7_b3`
+   Look at the 16 px pipe from the top of the pump to the filter.
+   Correct if: a reducer on the pump and a reducer on the filter.
+6. **web and LVGL** — `p7_b4`, `p7_b5`, `p7_valve2`
+   Look at the inox pipe from the filter down to the second tank, and at the pvc branch on its vertical segment
+   (`at:0.6`).
+   Correct if: `p7_b4` has a weld at the two ends. The branch starts on the vertical segment and goes out to the left,
+   to the valve. Its union at the joint is on the branch, immediately out of the body of `p7_b4`, not on its axis. A
+   second union is on the valve.
+7. **web and LVGL** — `p7_b6`, `p7_b10`
+   Look at the two free ends: under the valve on the right, and under the tee.
+   Correct if: each free end has a flange (`end_marker: flange`). The other end of `p7_b6` has a flange on the valve.
+8. **web and LVGL** — `p7_b7`, `p7_b8`, `p7_b9`, `p7_tee`, `p7_valve3`, `p7_b11`
+   Look at the return line: tank → hose → gear pump → tee → valve → back to the top of the first tank.
+   Correct if: the hose has a quick coupling at the two ends. The tee has a flange on each of its three nozzles. The
+   coibentato pipe (7.5 px) has a flange on the valve and on the top of the tank.
+9. **IDE** (canvas) — any pipe of the page
+   Select the pipe. Look at the section «Estremità e raccordi» / «Ends and fittings» of the properties panel.
+   Correct if: «Inizio (raccordo o marker)» / «Start (fitting or marker)» and «Fine (raccordo o marker)» / «End
+   (fitting or marker)» show a picture of the end piece. On `p7_b2` they show the union and the weld. The list of each
+   field shows a picture of each piece.
+10. **IDE** (canvas, on the second project) — `p7_valve1`
+    Drag `p7_valve1` up by 40 px.
+    Correct if: `p7_b1` and `p7_b2` follow the nozzles of the valve, and keep their end pieces.
+11. **web and LVGL** — titles and captions
+    Switch the language en ↔ it.
+    Correct if: each text changes language and stays in its box. On LVGL each text has 4 lines or less.
+
+## Tags ▸ Leaves of an instance (v_p5, phases C1, C2 and C3)
 
 Three instances of the type `p5_pump`, with the nested type `p5_motor`:
 
@@ -520,6 +590,103 @@ Do the checks in their order. Do checks 1 to 7 before each change in the IDE. Do
 
 Note: the 3 boxes with the IDE checks (400 × 102, font 12) have 276 to 312 characters. On the LVGL panel, make sure
 that the text is not cut.
+
+## Tags ▸ Computed with a missing input (v_p10, 04-12-2026)
+
+Three computed tags in `project.yaml`. `p10.ok` reads `p10.base` with `tags.get`. `p10.missing_get` reads
+`p10.no_such_tag` with `tags.get`, and `p10.missing_index` reads `p10.no_such_tag_2` with `tags['…']`: these two
+inputs do not exist, on purpose. Plan
+[`docs/plans/2026-11-29-calcolati-con-ingressi-inesistenti.md`](../../../docs/plans/2026-11-29-calcolati-con-ingressi-inesistenti.md).
+
+1. **web and LVGL** — `r_p10_base`, `r_p10_ok`, `o_p10_table`
+   Look at `p10.base` (0..10 in 20 s) and `p10.ok`.
+   Correct if: `p10.ok` is two times `p10.base`, it moves with it, and its quality is Good (green dot).
+2. **web and LVGL** — `r_p10_get`, `r_p10_index`, `o_p10_table`
+   Look at the two tags with a missing input.
+   Correct if: the two are Bad: the mark «?» on the texts, a red dot in the column «Q» of the table. Before
+   2.28.0-dev.23 they were Good.
+3. **IDE** (validation of the project)
+   Open the project, and look at the result of the validation.
+   Correct if: there is a warning for each of the two tags: «il tag calcolato legge 1 tag che non esistono:
+   `p10.no_such_tag`» (and `p10.no_such_tag_2`). There is no warning for `p10.ok`.
+4. **IDE** (Configurazione → Tags / Configuration → Tags)
+   Find `p10.missing_get` and `p10.missing_index` in the list. Click the ⚠ mark.
+   Correct if: the two rows have the ⚠ mark, and `p10.ok` does not. The click opens the expression.
+5. **IDE** (on the second project) — `p10.base`
+   Rename `p10.base` with ✎ «Rinomina ovunque» / «Rename everywhere», for example to `p10.base2`.
+   Correct if: the expression of `p10.ok` becomes `round(tags.get('p10.base2', 0) * 2, 2)`. `p10.ok` stays Good.
+   The search of the uses of `p10.base` also finds `p10.ok`.
+6. **web and LVGL** — the texts of the page
+   Switch the language en ↔ it.
+   Correct if: each text changes language and stays in its box.
+
+## Navigation and time ▸ Navigators (v_p8, 04-12-2026)
+
+The shapes of `page_navigator` that came with 2.28.0-dev.23: `nav_lines` (1 to 4 rows, or columns when vertical) and
+`nav_source: levels`. Plan
+[`docs/plans/2026-11-24-navigatore-su-piu-righe.md`](../../../docs/plans/2026-11-24-navigatore-su-piu-righe.md).
+
+1. **web and LVGL** — `o_p8_levels3`
+   Look at A: `levels` on 3 rows.
+   Correct if: row 1 has the 4 groups, with «Navigation and time» blue. Row 2 has «Navigators» (blue) and «Panel
+   time». Row 3 is empty: this page has no sub-pages, and the space stays (decision 6).
+2. **web and LVGL** — `o_p8_levels2c`
+   Look at B: `levels` on 2 rows, `nav_fill: false`, buttons of 200 px, `nav_align: center`.
+   Correct if: each row centres its own buttons: 4 buttons of 200 px in row 1, 2 in row 2 (decision 7).
+3. **web and LVGL** — `o_p8_all3`
+   Look at C: `all` on 3 rows, `nav_align: end`.
+   Correct if: 14 buttons, 5 + 5 + 4, in reading order. The buttons stay in columns, and the short row is on the
+   right.
+4. **web and LVGL** — `o_p8_node2`
+   Look at D: `children_of` `v_pipes` on 2 rows, buttons of 150 px, centred.
+   Correct if: 3 buttons in row 1 and 2 in row 2. The second row is in the centre, under the first.
+5. **web and LVGL** — `o_p8_vertical`
+   Look at E: `all`, vertical, `nav_lines: 2`.
+   Correct if: two columns of 7 buttons. The first column has the first 7 pages, from «Pipes» to «Tags».
+6. **web and LVGL** — all the navigators of the page
+   Push «Panel time» in a navigator, then come back.
+   Correct if: on `v_p9` the footer lights «Panel time». Back on this page, no button of any navigator moved.
+7. **IDE** (properties panel, on the second project) — `o_p8_levels3`
+   Select `o_p8_levels3`. Set «Righe» / «Rows» to 1, then set the source to a different value and back to
+   «Livelli» / «Levels».
+   Correct if: the field «Righe» / «Rows» is a list from 1 to 4. When you choose «Livelli» / «Levels» with one row,
+   the panel sets 2 rows: one row would show only the groups. With the vertical orientation the field is «Colonne» /
+   «Columns».
+
+## Navigation and time ▸ Panel time (v_p9, 04-12-2026)
+
+The times of the pages use the time of the panel, on the web and on LVGL. Plan
+[`docs/plans/2026-12-01-datetime-in-ora-locale-nei-widget.md`](../../../docs/plans/2026-12-01-datetime-in-ora-locale-nei-widget.md).
+The script `p9_time_sim` writes two fixed instants every second: `p9.winter` = 2026-01-15 12:00:00 UTC and
+`p9.summer` = 2026-07-15 12:00:00 UTC, in ms.
+
+Before the checks, read the time zone of the panel: `timedatectl` on the panel, or Configurazione → Istanza → Device
+→ Stato / Configuration → Instance → Device → Status. The expected times below are for Europe/Rome.
+
+1. **web and LVGL** — `r_p9_w_dt`, `r_p9_w_utc`, `r_p9_s_dt`, `r_p9_s_utc`
+   Read the four rows of zone A.
+   Correct if: «Winter: 2026-01-15 13:00:00», «Winter, UTC: 2026-01-15 12:00:00», «Summer: 2026-07-15 14:00:00»,
+   «Summer, UTC: 2026-07-15 12:00:00». The panel time knows the daylight saving time: +1 h in winter, +2 h in summer.
+2. **web and LVGL** — `r_p9_s_date`, `r_p9_s_time`, `r_p9_s_time_utc`
+   Read the three rows below.
+   Correct if: «2026-07-15», «14:00:00», «12:00:00».
+3. **web** (a browser in a different time zone) — zone A
+   On the PC, set a different time zone (for example America/New_York), or open the browser with `TZ=America/New_York`.
+   Reload the page.
+   Correct if: the times stay the same as in check 1. The web uses the time zone of the panel, not that of the
+   browser.
+4. **web and LVGL** — `o_p9_clock`, `o_p9_table`, `o_p9_trend`
+   Compare the clock of the page, the column «Time» of the table and the right end of the axis of the trend with the
+   clock of the operating system of the panel (`date` on the panel).
+   Correct if: the four times are the same, ±1 minute. Before 2.28.0-dev.23 the LVGL viewer was in UTC: on a panel in
+   Europe/Rome its times were 1 h behind (2 h in summer).
+5. **web and LVGL** — `o_p9_table`, row «Summer (p9.summer)»
+   Read the value of the row.
+   Correct if: «14:00:00»: the format `{value:time}` of a table row uses the time of the panel too.
+6. **LVGL** (panel updated from 2.28.0-dev.22) — `o_p9_clock`
+   Before the update, write down the time of the clock of a page. After the update, compare again.
+   Correct if: after the update the LVGL clock and the time of the operating system are the same (quadlet 9 of the
+   viewer, `Timezone=local`).
 
 ## Pending checks ▸ Symbols and quality (v_p6)
 
@@ -880,7 +1047,7 @@ today.
     **Fixed** on 02-12-2026 (branch `fix/pipes-collaudo-defects`): `ancoreInMoto` follows the chain of the pipes, each
     object once, as LVGL does. The branch draws again at each frame while the ball moves.
 
-**Structured tags ▸ Leaves of an instance (v_p5, C1-C3)**
+**Tags ▸ Leaves of an instance (v_p5, C1-C3)**
 
 16. **IDE** — The badge △ of the warnings does not update after an import of the CSV. `RilieviProgetto` updates only
     when `nomeProgetto` changes or after `saveAll`.
