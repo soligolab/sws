@@ -62,6 +62,8 @@ Dal 02-12-2026 tutte le voci, una per una, sono anche nel template `sws-validato
 - [ ] **B1** — «Spessore px» sta sotto «Stile», accanto al tratteggio, e non più sotto «Colori». → `sws-validator`, v_p1
 - [ ] **B2** — un tubo `orthogonal`: le maniglie stanno sugli angoli visibili; un «+» al centro di un tratto aggiunge
   un punto; un tratto trascinato resta orizzontale o verticale; clic destro su un punto → «Togli il punto». → `sws-validator`, v_p2
+  **04-12-2026 (dev.25, cloud): non passa** — dopo il «+» il tubo perde la selezione e va riselezionato («è
+  fastidioso»). Corretto sul ramo `feat/project-settings-page`, da riprovare sulla prossima dev.
 - [ ] **B2** — un Annulla dopo ognuna delle tre operazioni torna indietro di un passo solo. → `sws-validator`, v_p2
 - [ ] **B3** — `o_pipe` ha due etichette; la maniglia azzurra sposta un'etichetta lungo il tubo; colore e dimensione
   per etichetta; il valore del tag con unità e decimali; uguale su web e LVGL. → `sws-validator`, v_p3

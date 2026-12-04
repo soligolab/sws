@@ -64,6 +64,12 @@ bene, le novità della notte.
   Test: `tests/nomePagina.test.tsx`. La finestra «Risoluzione» è confermata dal maintainer il 04-12-2026, sulla dev.25
   nel cloud.
 
+### Corretto — il «+» di un tratto non toglie la selezione al tubo (04-12-2026, ramo `feat/project-settings-page`)
+
+- Dopo il «+» che aggiunge un punto a un tubo, a una polilinea o a un percorso, l'oggetto restava senza selezione e
+  andava riselezionato: il «+» si ridisegna, e il `click` della stessa pressione arrivava allo sfondo. Trovato dal
+  maintainer al collaudo della dev.25 (voce B2). Test: `tests/pathInsertKeepsSelection.test.tsx`.
+
 ### Corretto — clippy (04-12-2026, ramo `feat/validator-dev23`)
 
 - `scostamento_locale_s` (viewer LVGL): il cast di `tm_gmtoff` serve solo su armv7; un `allow` col perché. Il job

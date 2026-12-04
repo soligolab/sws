@@ -2612,6 +2612,11 @@ export function SvgCanvas({
                     e.stopPropagation();
                     setSegmentoScelto(null);
                     setPointMenu(null);
+                    // The «+» goes away with this redraw, so the `click` of
+                    // the same press lands on the `<svg>`, whose `onClick`
+                    // clears the selection: the pipe lost its handles and
+                    // had to be selected again (maintainer, 04-12-2026).
+                    suppressClick.current = true;
                     scriviPercorso(insertMidpoint(punti, i, chiusa, m));
                   }}>
                   <title>{t("props.pathInsertPoint")}</title>
