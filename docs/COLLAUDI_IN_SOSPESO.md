@@ -71,8 +71,10 @@ Dal 02-12-2026 tutte le voci, una per una, sono anche nel template `sws-validato
 - [ ] **B4 punto 4** — pagina «Allarmi e composizione» dei `demo-items`: `o_fp_ramo` parte dal tubo dentro
   `o_fp_linea` (`fit` a 0,75), su web e LVGL. Spostato o ridimensionato `o_fp_linea`, il ramo resta attaccato. La
   calamita aggancia un capo al tubo del faceplate; il pannello proprietà mostra `o_fp_linea/tubo` e «lungo il tubo». → `sws-validator`, v_p4
-- [ ] **C1** — Variabili: l'interruttore nell'intestazione di «Valore live» passa da grezzo a formattato, anche per
+- [x] **C1** — Variabili: l'interruttore nell'intestazione di «Valore live» passa da grezzo a formattato, anche per
   le foglie, e dopo un ricaricamento della pagina resta come era. → `sws-validator`, v_p5
+  **Confermato dal maintainer il 04-12-2026** (dev.25, IDE nel cloud): «la vista raw/formatted nell'elenco tag è
+  corretta».
 - [ ] **C2** — `Slider_WP630` (copia): storico solo su `mcm280x_1.ingressi.ai1`, non su `mcm280x_1_2`; il trend la
   mostra. Una casella rimessa al valore del tipo perde il bordo blu. Il CSV esporta e reimporta la colonna. → `sws-validator`, v_p5
 - [ ] **C3** — `pompa1.comando` aperto a Viewer, `pompa2.comando` no: lucchetto giusto su web e LVGL, e il server
