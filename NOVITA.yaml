@@ -50,10 +50,16 @@ versioni:
       # Le ore delle pagine in ora del pannello (piano 2026-12-01-datetime-in-ora-locale-nei-widget).
       - it: "{value:datetime}, {value:date} e {value:time} ora scrivono l'ora del pannello, non più UTC. Per UTC usa {value:datetime_utc}."
         en: "{value:datetime}, {value:date} and {value:time} now write the panel's time, no longer UTC. For UTC use {value:datetime_utc}."
+      # I calcolati con ingressi inesistenti (piano 2026-11-29-calcolati-con-ingressi-inesistenti).
+      - it: "Un tag calcolato che legge un tag che non esiste ora è Bad, non più buono: controlla gli avvisi del validatore e il ⚠ nella scheda Tags."
+        en: "A derived tag that reads a tag that does not exist is now Bad, no longer good: check the validator warnings and the ⚠ in the Tags tab."
       # I valori sul tubo (piano docs/archive/2026-12-01-assistente-pipe-e-foglie.md, fase B3): chiavi nuove, senza alias.
       - it: "Tubi: l'etichetta di un tubo ora sta nella lista «Etichette» (pipe_labels). Un tubo con la vecchia etichetta (pipe_label) la perde: riscrivila lì."
         en: "Pipes: the label of a pipe is now in the «Labels» list (pipe_labels). A pipe with the old label (pipe_label) loses it: write it again there."
     voci:
+      # I calcolati con ingressi inesistenti.
+      - it: "«Rinomina ovunque» cambia anche tags.get(...) nelle espressioni e negli script."
+        en: "«Rename everywhere» also changes tags.get(...) in expressions and scripts."
       # Il navigatore su più righe e per livelli.
       - it: "Il navigatore delle pagine va su più righe, o per livelli: la prima riga con le pagine principali, la seconda con le sottopagine di quella scelta."
         en: "The page navigator goes on more rows, or by levels: the first row with the main pages, the second with the sub-pages of the selected one."

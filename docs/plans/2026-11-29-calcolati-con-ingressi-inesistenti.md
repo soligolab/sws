@@ -1,6 +1,7 @@
 # Un tag calcolato che legge tag inesistenti si presenta come buono (piano, 04-12-2026; seme del 29-11-2026)
 
-> **Stato: pronto** (04-12-2026). Sessione di plan del 04-12-2026 (il maintainer: «altra sessione di plan», poi
+> **Stato: fatto, da collaudare** (04-12-2026, ramo `fix/derived-missing-inputs`, in `main` senza dev). Prima:
+> **pronto** (04-12-2026). Sessione di plan del 04-12-2026 (il maintainer: «altra sessione di plan», poi
 > «Calcolati senza ingressi»). Le tre decisioni sono prese, tutte sulla proposta. Le misure e la proposta sono in
 > fondo, dopo il testo del seme.
 
@@ -78,3 +79,16 @@ Tutte e tre sulla proposta.
 | 1 | La qualità di un calcolato che legge un tag inesistente | **Bad**: il valore viene da un dato che non c'è, e col Bad di default si vede il «?». Uncertain mostrerebbe solo il pallino giallo, e il numero sembrerebbe ancora buono. |
 | 2 | La gravità nel validatore | **Avviso**, non errore: un errore fermerebbe il deploy di un impianto vero (CasaDomotica compresa) per un calcolato sbagliato; il Bad sul pannello e l'avviso nell'IDE bastano a vederlo. |
 | 3 | Il segno nella scheda Tags | **Sì**: un'icona d'avviso sulla riga del calcolato, con l'elenco dei nomi mancanti; un clic apre l'espressione. |
+
+## Com'è andata (04-12-2026, sessione su `ufficio`)
+
+- Fatti i punti 1–4 e 6. **Il punto 5 (CasaDomotica) resta da fare**, dopo la dev e col sì del maintainer: la tabella
+  dei 39 nomi vecchi e nuovi, poi la correzione delle quattro espressioni nelle due copie del cloud.
+- **Runtime**: `derived_quality` dà Bad quando un nome letto non è nello stato dei tag; il log dice «the derived tag is
+  Bad». Il test di prima («un nome che non è un tag è neutro») è diventato quello del Bad.
+- **Validatore**: l'avviso sta dopo le foglie sintetiche delle istanze, quindi `istanza.membro` conta come tag; un
+  segnaposto di faceplate (`{…}`) e il proprio id non contano.
+- **IDE**: `tag/ingressiMancanti.ts` porta `expression_reads` (commenti esclusi, `null` per le letture dinamiche) e
+  usa le foglie del progetto; il ⚠ della scheda Tags apre l'espressione.
+- **Da collaudare** (sulla prossima dev): un calcolato con `tags.get('x')` inesistente è Bad sul pannello col «?»;
+  l'avviso nell'IDE; il ⚠ nella scheda Tags; «Rinomina ovunque» su un tag letto con `tags.get`.

@@ -28,6 +28,7 @@ import { segnalaSalvataggioFallito } from "@/config/salvataggioFallito";
 import { CampoNumero } from "@/components/CampoNumero";
 import { Icona } from "@/components/Icona";
 import { AiFieldButton } from "@/components/AiFieldButton";
+import { ingressiMancanti } from "@/tag/ingressiMancanti";
 
 /** The leaves listed under an open variable (01-12-2026): an array of a PLC
  *  can have thousands, and the tab must stay usable; the filter by name finds
@@ -252,6 +253,13 @@ export function TagsTab({ scheda }: { scheda: IdScheda }) {
       functions: storeProject?.functions,
     }),
     [allPages, allFaceplates, storeProject?.alarms, storeProject?.global_scripts, storeProject?.functions, tags],
+  );
+
+  // The derived tags that read by name a tag that does not exist (04-12-2026):
+  // Bad on the panel, a warning of the validator, an icon on the row here.
+  const mancantiPerTag = useMemo(
+    () => ingressiMancanti(tags, storeProject?.types ?? []),
+    [tags, storeProject?.types],
   );
 
   // Vista derivata: filtro → sort; ogni riga conserva origIdx per l'editing.
@@ -720,6 +728,19 @@ export function TagsTab({ scheda }: { scheda: IdScheda }) {
                   >
                     λ
                   </button>
+                  {mancantiPerTag.has(tag.id) && (
+                    <button
+                      data-testid={`ingressi-mancanti-${i}`}
+                      style={{ ...bottoneDettaglio(true, false), color: "var(--brand-warning, #eab308)" }}
+                      title={t("cfgUi.missingInputs", {
+                        n: mancantiPerTag.get(tag.id)!.length,
+                        names: mancantiPerTag.get(tag.id)!.join(", "),
+                      })}
+                      onClick={() => { if (!showExpr) toggleExpr(i); }}
+                    >
+                      <Icona emoji="⚠" />
+                    </button>
+                  )}
                   <button
                     data-testid={`dettaglio-meta-${i}`}
                     aria-pressed={showMeta}

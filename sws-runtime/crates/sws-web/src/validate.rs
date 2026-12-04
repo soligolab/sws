@@ -1303,6 +1303,44 @@ pub fn semantic(project: &Project, pages: &[SynopticPage]) -> Vec<Finding> {
         per_id.entry(f.id.as_str()).or_insert(f);
     }
 
+    // A derived tag that reads by name a tag that does not exist (04-12-2026,
+    // plan docs/plans/2026-11-29-calcolati-con-ingressi-inesistenti.md): on
+    // the panel it is Bad, and here a warning, not an error, so a plant with
+    // an old expression still deploys (decision 2). The names are the ones the
+    // runtime follows (`expression_reads`); an expression it cannot follow
+    // (`tags[k]` with a name in a variable) is not checked.
+    for t in &project.tags {
+        let Some(expr) = t.expression.as_deref() else {
+            continue;
+        };
+        let Some(reads) = sws_pyscript::expression_reads(expr) else {
+            continue;
+        };
+        let mut mancanti: Vec<&str> = reads
+            .iter()
+            .map(String::as_str)
+            .filter(|n| *n != t.id && !e_segnaposto(n) && !per_id.contains_key(n))
+            .collect();
+        mancanti.sort_unstable();
+        mancanti.dedup();
+        if !mancanti.is_empty() {
+            let elenco = mancanti
+                .iter()
+                .map(|n| format!("`{n}`"))
+                .collect::<Vec<_>>()
+                .join(", ");
+            out.push(Finding::warn(
+                format!("project.tags[{}].expression", t.id),
+                format!(
+                    "il tag calcolato legge {} tag che non esistono: {elenco}",
+                    mancanti.len()
+                ),
+                "correggi i nomi nell'espressione (dopo una rinomina, per esempio): sul pannello \
+                 il calcolato è Bad finché legge un tag che non c'è",
+            ));
+        }
+    }
+
     // Sorgenti: id univoci, e i tag mappati devono esistere.
     let mut visti_src: HashSet<String> = HashSet::new();
     // Per ogni tag: se una sorgente MQTT lo mappa, sa anche scriverlo?
@@ -4673,6 +4711,34 @@ alarms: []
                      - { id: b, type: pipe, x: 0, y: 0, from_obj_id: r, from_port: 'at:0.5', points: [{x: 0, y: 0}, {x: 50, y: 80}] }";
         let rs = rilievi(PROGETTO, &pagina(fuori));
         assert!(cita(&rs, "vale solo su un altro tubo"), "{rs:?}");
+    }
+
+    #[test]
+    fn un_calcolato_che_legge_un_tag_inesistente_e_un_avviso() {
+        let progetto = r#"
+meta: { name: prova, version: "1.0.0" }
+tags:
+  - { id: pos, data_type: float }
+  - { id: somma, data_type: float, expression: "(tags.get('pos') or 0) + (tags.get('vecchio') or 0) + tags['altro']" }
+  - { id: dinamico, data_type: float, expression: "tags[k]" }
+sources: []
+alarms: []
+"#;
+        let rs = rilievi(progetto, &pagina("- { id: x, type: text, x: 0, y: 0 }"));
+        let avvisi: Vec<_> = rs
+            .iter()
+            .filter(|f| {
+                f.severity == Severity::Warning && f.path == "project.tags[somma].expression"
+            })
+            .collect();
+        assert_eq!(avvisi.len(), 1, "{rs:?}");
+        assert!(
+            avvisi[0].message.contains("`altro`, `vecchio`"),
+            "{:?}",
+            avvisi[0]
+        );
+        assert!(!rs.iter().any(|f| f.path.contains("dinamico")), "{rs:?}");
+        assert!(!cita(&errori(&rs), "somma"), "{rs:?}");
     }
 
     #[test]

@@ -42,7 +42,11 @@ fn never_received(s: &TagState) -> bool {
 /// - An input takes the quality it has in `states`, the union of leaves and
 ///   roots the expression sees: `tags['sala.temperatura']` the leaf's,
 ///   `tags['sala']['temperatura']` the whole root's.
-/// - A name not in `states` does not count; `undeclared` hears about it. With
+/// - A name not in `states` is not a tag: the derived tag is **Bad** (04-12-2026,
+///   plan docs/plans/2026-11-29-calcolati-con-ingressi-inesistenti.md), and
+///   `undeclared` hears about it. Before, it did not count: with
+///   `tags.get('old')` the expression ran on `None` and a wrong value was Good
+///   (CasaDomotica, four counts of open windows that never moved). With
 ///   `tags['x']` the expression fails anyway (KeyError → Bad).
 /// - No input (a constant), or reads the scan cannot follow (`reads` None:
 ///   `tags[k]`, `tags.values()`): Good, as before.
@@ -67,7 +71,10 @@ pub fn derived_quality<'a>(
                 worst = worst.worst(s.quality.clone());
                 input_never_received |= never_received(s);
             }
-            None => undeclared(name),
+            None => {
+                worst = TagQuality::Bad;
+                undeclared(name);
+            }
         }
     }
     if worst == TagQuality::Bad {
@@ -178,7 +185,7 @@ pub async fn run_derived_round(
                 if !seen {
                     warn!(
                         tag = %id,
-                        "derived tag reads «{name}», which is not a tag: it does not count for the quality"
+                        "derived tag reads «{name}», which is not a tag: the derived tag is Bad"
                     );
                     undeclared
                         .entry(id.to_string())
@@ -479,11 +486,11 @@ mod tests {
         assert_eq!((d.value, d.quality), (TagValue::Float(5.0), Bad));
     }
 
-    /// A name that is not a tag does not count, and is logged once per
-    /// (derived tag, name) until the registry changes. `tags['x']` on it is
-    /// still an error.
+    /// A name that is not a tag makes the derived tag Bad (04-12-2026), and is
+    /// logged once per (derived tag, name) until the registry changes.
+    /// `tags['x']` on it is still an error.
     #[tokio::test]
-    async fn an_undeclared_name_is_neutral_and_logged_once() {
+    async fn an_undeclared_name_makes_it_bad_and_is_logged_once() {
         let db = TagDb::new(64);
         seeded(&db, &["d", "e"]).await;
         db.set("a".into(), TagValue::Float(1.0), Good).await;
@@ -495,7 +502,7 @@ mod tests {
         full(&db, &p, &mut st).await;
         full(&db, &p, &mut st).await;
         let d = get(&db, "d").await;
-        assert_eq!((d.value, d.quality), (TagValue::Float(1.0), Good));
+        assert_eq!((d.value, d.quality), (TagValue::Float(1.0), Bad));
         assert_eq!(get(&db, "e").await.quality, Bad, "KeyError");
         assert_eq!(st.undeclared.len(), 2);
         assert_eq!(st.undeclared["d"], ids(&["missing"]));

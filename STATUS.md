@@ -32,8 +32,13 @@
   [calcolati con ingressi inesistenti](docs/plans/2026-11-29-calcolati-con-ingressi-inesistenti.md), **pronto**: Bad,
   avviso del validatore, icona nella scheda Tags; «Rinomina ovunque» e la ricerca degli usi non vedono `tags.get`.
   CasaDomotica: 4 calcolati con 39 ingressi inesistenti in tutte e due le copie del cloud.
-- **Prossimo**: implementare quel piano, un'altra sessione di plan, o la dev.23 con tutto quello che è in `main` senza
-  immagine (correzioni della dev.22, ore in ora del pannello, navigatore).
+- **Piano dei calcolati fatto** (ramo `fix/derived-missing-inputs`, squashato in `main`), **senza build**: Bad, avviso
+  del validatore, ⚠ nella scheda Tags, «Rinomina ovunque» e ricerca degli usi con `tags.get`. Resta CasaDomotica (i 39
+  nomi), dopo la dev e col sì del maintainer.
+- **La skill `finalizza-giornata` riscritta** (04-12-2026): tutte le domande in un passo 0, poi nessuna; scelte sicure
+  scritte; se origin è andato avanti, i commit su `finalizza/<host>-<data>`.
+- **In `main` senza immagine**: correzioni della dev.22, ore in ora del pannello, navigatore su più righe, calcolati.
+  **Prossimo**: la dev.23 per collaudarli, oppure altre sessioni di plan sui semi.
 
 ## ▶ Riprendere da qui — le correzioni della dev.22 in `main`, senza build; una sessione di plan su un seme (2026-12-03 sera, `ufficio`)
 

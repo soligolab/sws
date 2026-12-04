@@ -13,6 +13,19 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Corretto — un calcolato che legge un tag inesistente non è più Good (04-12-2026, ramo `fix/derived-missing-inputs`)
+
+Piano `docs/plans/2026-11-29-calcolati-con-ingressi-inesistenti.md`, tre decisioni del maintainer del 04-12-2026.
+
+- **Bad**: un tag calcolato che legge per nome un tag che non esiste (`tags.get('vecchio')`) è Bad
+  (`derived_quality`, `sws-pyscript`); prima quel nome non contava, e il conto sbagliato era Good (CasaDomotica: i
+  quattro `openings.*`, 39 nomi di prima delle rinomine).
+- **Avviso del validatore** («il tag calcolato legge N tag che non esistono: …»), non un errore: il deploy passa.
+- **Scheda Tags**: un ⚠ sulla riga del calcolato, con i nomi mancanti; un clic apre l'espressione
+  (`tag/ingressiMancanti.ts`, gemello di `expression_reads`).
+- **«Rinomina ovunque» e la ricerca degli usi riconoscono `tags.get("x")`**, come il runtime: prima una rinomina la
+  lasciava indietro.
+
 ### Aggiunto — il navigatore su più righe e per livelli (03-12-2026, ramo `feat/nav-lines`)
 
 Piano `docs/plans/2026-11-24-navigatore-su-piu-righe.md`, sette decisioni del maintainer del 03-12-2026.

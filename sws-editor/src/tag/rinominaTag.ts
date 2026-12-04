@@ -90,7 +90,10 @@ export function nuovoRiferimento(
 
 /** I riferimenti letterali nel codice Python degli script e nelle espressioni
  *  dei tag calcolati: `tags["x"]`, `tags['x']`, `tags.read("x")`,
- *  `tags.write('x', …)`. Stesso perimetro di `EXPR_RE` in tagUsage.ts.
+ *  `tags.write('x', …)` e, dal 04-12-2026, `tags.get("x")`, che il runtime
+ *  legge come gli altri (`expression_reads`): prima una rinomina la lasciava
+ *  indietro, e il calcolato restava Good su un tag che non c'era più.
+ *  Stesso perimetro di `EXPR_RE` in tagUsage.ts.
  *  Con `eRadice` prende anche i percorsi (`tags["motore1.velocita"]`). */
 export function sostituisciNelCodice(
   codice: string,
@@ -101,7 +104,7 @@ export function sostituisciNelCodice(
   let n = 0;
   const esc = vecchio.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const coda = eRadice ? "((?:\\.[\\w-]+|\\[\\d+\\])*)" : "()";
-  const re = new RegExp(`(tags\\[|tags\\.(?:read|write)\\(\\s*)(['"])${esc}${coda}\\2`, "g");
+  const re = new RegExp(`(tags\\[|tags\\.(?:read|write|get)\\(\\s*)(['"])${esc}${coda}\\2`, "g");
   const testo = codice.replace(re, (_m, pre: string, q: string, resto: string) => {
     n++;
     return `${pre}${q}${nuovo}${resto ?? ""}${q}`;

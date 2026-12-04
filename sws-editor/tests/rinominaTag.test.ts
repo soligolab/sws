@@ -19,6 +19,12 @@ describe("sostituisciNelCodice", () => {
     expect(r.n).toBe(4);
     expect(r.testo).toBe(`v = tags["c.d"] + tags['c.d']\ntags.write("c.d", 1); tags.read('c.d'); x = "a.b"; tags["a.bc"]`);
   });
+
+  it("cambia anche tags.get (04-12-2026): il runtime lo legge come gli altri", () => {
+    const r = sostituisciNelCodice(`(tags.get('a.b') or 0) + (tags.get( "a.b", 0) or 0) + (tags.get('a.bc') or 0)`, "a.b", "c.d");
+    expect(r.n).toBe(2);
+    expect(r.testo).toBe(`(tags.get('c.d') or 0) + (tags.get( "c.d", 0) or 0) + (tags.get('a.bc') or 0)`);
+  });
 });
 
 describe("rinomina", () => {

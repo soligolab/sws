@@ -397,8 +397,10 @@ pubblicazioni MQTT mandano `null`.
   senza sorgente usata come parametro (un prezzo, una soglia) torna «mai ricevuta» a ogni riavvio: finché qualcuno non
   la riscrive, anche i tag calcolati che la leggono non sono Good.
 - **Un errore dell'espressione** lascia l'ultimo valore, marcato Bad.
-- **Un nome che non è un tag** (per esempio in `tags.get('x', 0)`) non conta per la qualità; il runtime lo scrive una
-  volta nel log. I commenti (`# …`) non contano.
+- **Un nome che non è un tag** (per esempio in `tags.get('x', 0)`, dopo una rinomina fatta a mano) rende il tag
+  calcolato **Bad** (dalla 2.28.0-dev.23; prima non contava, e il calcolato restava Good su un conto sbagliato). Il
+  runtime lo scrive una volta nel log, il validatore dà un avviso, e nella scheda Tags la riga ha un ⚠ con i nomi
+  mancanti. I commenti (`# …`) non contano. «Rinomina ovunque» riscrive anche `tags.get("x")`.
 
 Tre limiti:
 - contano **tutti** i tag scritti nell'espressione, anche quelli di un ramo `if` non preso: `'offline' if not
