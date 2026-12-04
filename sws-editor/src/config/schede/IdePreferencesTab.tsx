@@ -5,6 +5,7 @@ import { UiLangSelect } from "@/components/UiLangSelect";
 import { DISPOSIZIONI_IDE, MISURE_ICONE, useAppStore, type DisposizioneIde } from "@/store";
 import { IconaStrumento } from "@/editor/IconaStrumento";
 import { DEFAULT_SOBER, IDE_STYLES, resolveMode, soberContrasts, type IdeStyle, type SoberColors } from "@/theme";
+import { useDovePreferenze } from "@/auth/accountPreferences";
 
 // ── Preferenze IDE ───────────────────────────────────────────────────────────
 //
@@ -173,10 +174,14 @@ function IdeStyleSection() {
 
 export function IdePreferencesTab() {
   const { t } = useTranslation();
+  const dove = useDovePreferenze();
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20, maxWidth: 480 }}>
       <div style={{ color: "var(--brand-text-muted, #94a3b8)", fontSize: 13, lineHeight: 1.5 }}>
         {t("cfgUi.settingsOfThisEditorThey")}
+      </div>
+      <div data-testid="preferenze-dove" data-dove={dove} style={{ fontSize: 12, color: "var(--brand-text-2, #cbd5e1)" }}>
+        {t(dove === "account" ? "cfgUi.preferenzeNellAccount" : "cfgUi.preferenzeNelBrowser")}
       </div>
       <div style={{ background: "var(--brand-bg, #0f172a)", border: "1px solid var(--brand-surface, #1e293b)", borderRadius: 6, padding: "10px 14px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
         <div>
@@ -197,7 +202,7 @@ export function IdePreferencesTab() {
       <MisuraIconeSection />
       <SezioneScorciatoie />
       <div style={{ fontSize: 11, color: "var(--brand-text-subtle, #64748b)", lineHeight: 1.5 }}>
-        {t("cfgUi.notaPreferenze")}
+        {t(dove === "account" ? "cfgUi.notaPreferenzeAccount" : "cfgUi.notaPreferenze")}
       </div>
     </div>
   );

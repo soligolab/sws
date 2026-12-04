@@ -335,6 +335,8 @@ pub const PIN_PROOF_TTL: Duration = Duration::from_secs(10 * 60);
 mod ai_keys;
 pub mod two_factor;
 pub use ai_keys::{AiKeyInfo, AI_PREFERENCE_KINDS, MASTER_KEY_FILE};
+mod ide_prefs;
+pub use ide_prefs::IDE_PREFS_MAX_BYTES;
 pub use two_factor::{ChallengeKind, TwoFactorSetup, TwoFactorStatus};
 mod registrazione;
 pub use registrazione::{Registrato, Scopo, VERSIONE_CONDIZIONI};
@@ -556,6 +558,14 @@ CREATE TABLE IF NOT EXISTS ai_preferences (
     kind        TEXT    NOT NULL CHECK (kind IN ('text', 'images')),
     provider    TEXT    NOT NULL,
     PRIMARY KEY (user_id, kind)
+);
+
+-- The IDE preferences of a user (04-12-2026): one JSON object, whose keys
+-- only the IDE reads. Before, they were in the browser's localStorage.
+CREATE TABLE IF NOT EXISTS ide_preferences (
+    user_id     INTEGER PRIMARY KEY REFERENCES utenti(id) ON DELETE CASCADE,
+    json        TEXT    NOT NULL,
+    updated_ms  INTEGER NOT NULL
 );
 "#;
 

@@ -265,6 +265,13 @@ versioni:
       # LogicLab a memoria diretta, fase 1 (ramo feat/logiclab-read, 30-11-2026).
       - it: "Nuova sorgente LogicLab: SWS legge le variabili del PLC LogicLab dello stesso dispositivo, senza protocolli, con un plugin dentro LLExec."
         en: "New LogicLab source: SWS reads the variables of the LogicLab PLC on the same device, without a protocol, through a plugin inside LLExec."
+      # Impostazioni del progetto, preferenze nell'account, il pannello nel deploy (ramo feat/project-settings-page, 04-12-2026).
+      - it: "IDE: le impostazioni del progetto stanno in una pagina sola, Progetto › Impostazioni progetto, con anche «Schermo e accesso»."
+        en: "IDE: the project settings are on one page, Project › Project settings, with «Screen and access» too."
+      - it: "IDE: tema, lingua, disposizione e scorciatoie si salvano nel tuo account: uguali su ogni progetto e su ogni PC."
+        en: "IDE: theme, language, layout and shortcuts are saved in your account: the same on every project and every PC."
+      - it: "Deploy: la finestra delle domande mostra il pannello a cui stai inviando, con nome, indirizzo e versione."
+        en: "Deploy: the questions window shows the panel you are sending to, with name, address and version."
       # Collaudo della dev.22 (ramo fix/tunnel-dead-detection, 03-12-2026).
       - it: "Se la rete cambia (per esempio un nuovo indirizzo), il pannello torna raggiungibile dal cloud in circa 2 minuti, non più dopo un quarto d'ora."
         en: "If the network changes (for example a new address), the panel is reachable from the cloud again in about 2 minutes, not after a quarter of an hour."

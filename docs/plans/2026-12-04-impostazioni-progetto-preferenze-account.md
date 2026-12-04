@@ -1,7 +1,7 @@
 # Impostazioni del progetto in una pagina, preferenze dell'IDE nell'account, il pannello nella finestra del deploy
 
-> Dopo l'approvazione questo file si copia in `docs/plans/2026-12-04-impostazioni-progetto-preferenze-account.md`
-> (regola «Plans» di `CLAUDE.md`), con la riga in `docs/plans/README.md`.
+> **Stato: fatto, da collaudare** (04-12-2026, ramo `feat/project-settings-page`, annidato su
+> `feat/validator-dev23`). Sessione di plan dello stesso giorno, quattro decisioni del maintainer.
 
 ## Contesto
 
@@ -120,4 +120,21 @@ disposizione (`sws.ide.disposizione`), misura delle icone (`sws.ide.misuraIcone`
    progetto attivo.
 7. Collaudo del maintainer con `/test-changes`, poi squash nel ramo padre.
 
-Ultracode: spento, non conviene. Sono tre parti in sequenza su file che si toccano.
+## Com'è andata (04-12-2026)
+
+- **Parte 1**: come da piano, con due differenze.
+  1. Il primo avvio di un progetto nuovo vuoto: il piano diceva di chiudere l'impostazione iniziale alla prima
+     apertura della pagina. Così il formato andava sulle pagine prima della scelta. Ora la pagina mostra un riquadro
+     con il testo del primo avvio e il bottone «Fatto», che fa quello che faceva la chiusura della finestra.
+  2. `SceltaMisura`, `INPUT` e `LABEL` restano in `EditorShell.tsx` (li usa anche il pannello della pagina) e
+     `ProjectSettingsSections.tsx` li importa da lì: una dipendenza in un verso solo.
+- **Parte 2**: come da piano. Il magazzino controlla solo misura e forma dell'oggetto; il JSON lo legge `sws-web`
+  (`sws-identita` non ha `serde_json` fra le dipendenze).
+- **Parte 3**: come da piano. **Limite**: il riquadro è nella finestra delle domande. Un deploy con una sola domanda
+  semplice usa ancora la finestra di conferma breve, senza riquadro; un deploy senza domande non apre finestre.
+- **Da collaudare** (su una dev, nel cloud):
+  1. il bottone «Impostazioni progetto…» del pannello della pagina apre la scheda; lì si spunta lo schermo intero;
+  2. un progetto nuovo vuoto apre la scheda col riquadro del primo avvio; «Fatto» porta all'editor;
+  3. un utente non Admin vede i campi spenti;
+  4. tema e disposizione cambiati in un progetto si ritrovano in un altro progetto e in un altro browser;
+  5. il deploy di un progetto con un altro nome verso il WP630 mostra nome, indirizzo, nome host, versione e progetto.

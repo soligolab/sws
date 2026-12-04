@@ -1478,6 +1478,11 @@ pub fn build(
             "/api/identity/ai-preferences",
             get(crate::ai_keys::get_preferences).put(crate::ai_keys::put_preferences),
         )
+        // The IDE preferences of the account (04-12-2026).
+        .route(
+            "/api/identity/ide-preferences",
+            get(crate::ai_keys::get_ide_preferences).put(crate::ai_keys::put_ide_preferences),
+        )
         .route("/api/identita/marchio", get(marchio_mio))
         .route("/api/identita/marchio/privato", get(marchio_privato))
         .route("/api/identita/spazio", get(spazio_mio));

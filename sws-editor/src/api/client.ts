@@ -1023,6 +1023,8 @@ export const sulGateway = (path: string) =>
   || path === "/api/identity/ai-keys" || path.startsWith("/api/identity/ai-keys/")
   // And the providers they prefer (17-11-2026), for the same reason.
   || path === "/api/identity/ai-preferences"
+  // The IDE preferences of the account (04-12-2026): the same reason.
+  || path === "/api/identity/ide-preferences"
   // The company's symbol library (21-11-2026): the company is the gateway's.
   || path.startsWith("/api/library/")
   // Two-factor authentication (22-11-2026): the accounts are the gateway's.
@@ -2816,6 +2818,15 @@ export const api = {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(p),
+    }),
+  /** The IDE preferences of the account (theme, language, layout…): `null`
+   *  when none was saved. 404 on an installation without accounts. */
+  getIdePreferences: () => request<{ prefs: Record<string, unknown> | null }>("/api/identity/ide-preferences"),
+  putIdePreferences: (prefs: object) =>
+    request<void>("/api/identity/ide-preferences", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prefs }),
     }),
   /** The AI price list of the platform: the prices in effect, and the manual
    *  rows as they were written. */

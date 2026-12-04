@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { avviaProfiloUtente } from "@/auth/profiloUtente";
+import { avviaPreferenzeAccount } from "@/auth/accountPreferences";
 import { avviaPonteSimboliIde } from "@/symbols/editor/ponteSimboli";
 import { useTranslation } from "react-i18next";
 import { azioneDi } from "@/scorciatoie/registro";
@@ -146,6 +147,7 @@ export function App() {
   useEffect(() => avviaSincroniaSimboli(), []);
   // Who is signed in, for the `{{user.*}}` of the pages (22-11-2026).
   useEffect(() => avviaProfiloUtente(), []);
+  useEffect(() => avviaPreferenzeAccount(), []);
   // The symbol editor's own windows talk to this IDE (22-11-2026).
   useEffect(() => avviaPonteSimboliIde(), []);
   // Each project remembers its panel; opening one asks to reconnect (20-11-2026).

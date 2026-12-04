@@ -378,6 +378,56 @@ pub async fn put_preferences(State(s): State<AppState>, req: Request) -> Respons
     StatusCode::NO_CONTENT.into_response()
 }
 
+/// `GET /api/identity/ide-preferences` → `{prefs}`: the IDE preferences of the
+/// account (theme, language, layout…), or `null` when none was saved. The
+/// object is opaque here: the IDE owns its keys (04-12-2026).
+pub async fn get_ide_preferences(State(s): State<AppState>, req: Request) -> Response {
+    let user = match user_of(&s, username_of(&req)).await {
+        Ok(u) => u,
+        Err(r) => return r,
+    };
+    let id = s.identita.as_ref().expect("checked by user_of");
+    match id.ide_prefs(user.id).await {
+        Ok(saved) => {
+            let prefs = saved
+                .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+                .unwrap_or(serde_json::Value::Null);
+            Json(json!({ "prefs": prefs })).into_response()
+        }
+        Err(e) => {
+            tracing::error!("IDE preferences: cannot read: {e}");
+            StatusCode::INTERNAL_SERVER_ERROR.into_response()
+        }
+    }
+}
+
+/// `PUT /api/identity/ide-preferences` `{prefs: {...}}`: replaces the saved
+/// object with this one.
+pub async fn put_ide_preferences(State(s): State<AppState>, req: Request) -> Response {
+    let user = match user_of(&s, username_of(&req)).await {
+        Ok(u) => u,
+        Err(r) => return r,
+    };
+    // The envelope `{"prefs":…}` adds a few bytes to the object.
+    let limit = sws_identita::IDE_PREFS_MAX_BYTES + 64;
+    let bytes = match axum::body::to_bytes(req.into_body(), limit).await {
+        Ok(b) => b,
+        Err(_) => return (StatusCode::BAD_REQUEST, "body too large").into_response(),
+    };
+    let expected = "expected {\"prefs\": {...}}";
+    let Ok(serde_json::Value::Object(mut body)) = serde_json::from_slice(&bytes) else {
+        return (StatusCode::BAD_REQUEST, expected).into_response();
+    };
+    let Some(prefs @ serde_json::Value::Object(_)) = body.remove("prefs") else {
+        return (StatusCode::BAD_REQUEST, expected).into_response();
+    };
+    let id = s.identita.as_ref().expect("checked by user_of");
+    match id.set_ide_prefs(user.id, &prefs.to_string()).await {
+        Ok(()) => StatusCode::NO_CONTENT.into_response(),
+        Err(e) => (StatusCode::BAD_REQUEST, e.to_string()).into_response(),
+    }
+}
+
 #[derive(Deserialize)]
 pub struct PreferencesQuery {
     user: String,

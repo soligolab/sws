@@ -13,6 +13,26 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Cambiato — impostazioni del progetto, preferenze nell'account, il pannello nel deploy (04-12-2026, ramo `feat/project-settings-page`)
+
+Piano `docs/plans/2026-12-04-impostazioni-progetto-preferenze-account.md`, tre richieste del maintainer del 04-12-2026.
+
+- **Una pagina sola per le impostazioni del progetto**: Configurazione → Progetto → «Impostazioni progetto». Dentro:
+  motore, formato predefinito, cornice, visualizzazione e pagina iniziale, e la sezione «Schermo e accesso» (viewer a
+  schermo intero, fps, luce, cicalino, pannello di controllo). **Tolte** la finestra «Impostazioni progetto…» e la
+  scheda Device › «Schermo e accesso»; `#config/screen` porta alla pagina nuova. I bottoni «Impostazioni progetto…» e
+  il progetto nuovo vuoto aprono la pagina; il primo avvio ha lì il suo riquadro con «Fatto». Chi non è Admin vede i
+  campi spenti. Le sezioni sono uscite da `EditorShell.tsx` (`editor/ProjectSettingsSections.tsx`).
+- **Le preferenze dell'IDE nell'account**: tema, lingua, stile e colori sobri, disposizione, misura delle icone e
+  scorciatoie si salvano in `identita.db` (tabella `ide_preferences`, rotte `GET`/`PUT /api/identity/ide-preferences`,
+  un oggetto JSON opaco di 32 KB al più). Al login l'account vince sul browser; un account vuoto prende le preferenze
+  del browser; ogni cambio parte dopo 1 s. Senza account (IDE locale senza utenti) restano nel browser. La scheda
+  «Preferenze IDE» dice dove sono salvate. `auth/accountPreferences.ts`.
+- **La finestra «Prima del deploy» dice a quale pannello si invia**: nome e indirizzo subito; nome host, versione del
+  runtime e progetto attivo appena il pannello risponde (`PannelloDelDeploy` in `store/DomandeDeploy.tsx`).
+- Test: `tests/accountPreferences.test.ts` (5), `tests/domandeDeploy.test.tsx` (+3), `tests/pannelloPagina.test.tsx`
+  (la pagina al posto della finestra), `sws-identita` `ide_prefs` (2).
+
 ### Cambiato — il validatore sulla dev.23 (04-12-2026, ramo `feat/validator-dev23`)
 
 Template `sws-validator`, richiesta del maintainer del 04-12-2026: il menu nuovo delle pagine, tubi e raccordi usati
