@@ -61,7 +61,8 @@ bene, le novità della notte.
 - La finestra «Risoluzione» (scalare il progetto), le «pagine orfane» del rapporto dei collegamenti e l'albero degli
   oggetti mostravano il nome di una pagina della tabella lingue come chiave (`{{t0002}}`). Ora usano `useNomePagina`,
   come le linguette e l'albero delle pagine. Trovato dal maintainer scalando il validatore a 1920×1080 per il WP630.
-  Test: `tests/nomePagina.test.tsx`.
+  Test: `tests/nomePagina.test.tsx`. La finestra «Risoluzione» è confermata dal maintainer il 04-12-2026, sulla dev.25
+  nel cloud.
 
 ### Corretto — clippy (04-12-2026, ramo `feat/validator-dev23`)
 
