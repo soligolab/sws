@@ -12,6 +12,38 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
+## ▶ Riprendere da qui — dev.24, .25 e .26 dai rami annidati, gateway sulla dev.26, collaudo in corso nell'IDE del cloud (2026-12-04, `ut1-HP-EliteBook-850-G6`)
+
+- **Due rami aperti, annidati, non in `main`**:
+  1. `feat/validator-dev23` (su origin, in pari): il validatore sulla dev.23 (`c846ad15`): cornice con un navigatore
+     per livelli, gruppi Pipes / Tags / Navigation and time / Pending, pagine nuove v_p7 «Connections and fittings»,
+     v_p8 «Navigators», v_p9 «Panel time», v_p10 «Computed with a missing input»; serbatoio di v_p2 a 72 × 144; la
+     correzione di clippy (`ee732d3e`); i nomi tradotti nella finestra «Risoluzione» (`3ec0a668`, confermata).
+  2. `feat/project-settings-page`, figlio del primo: piano
+     [impostazioni progetto, preferenze, deploy](docs/plans/2026-12-04-impostazioni-progetto-preferenze-account.md)
+     (pagina unica Progetto › Impostazioni progetto; preferenze dell'IDE nell'account, `identita.db`; il pannello
+     nella finestra «Before the deploy»), più le correzioni del collaudo: il «+» tiene la selezione (`0f6e5786`),
+     l'etichetta in mano col bordo giallo (`4f14a00d`), `nav_lines_reversed` (`22d18440`), l'innesto di una
+     diramazione che scivola lungo il tubo (`bfab2aba`).
+  **`bfab2aba` è su origin solo nel ramo `wip/ut1-HP-EliteBook-850-G6-2026-12-04-project-settings-page`**
+  (`feat/project-settings-page` su origin si ferma alla dev.26, `89b89af5`). Per riprendere: `git checkout -b
+  feat/project-settings-page origin/wip/ut1-HP-EliteBook-850-G6-2026-12-04-project-settings-page` se il ramo locale
+  manca, o `git merge --ff-only` se c'è.
+- **Dev e gateway**: dev.24 (`07d52c9c`), dev.25 (`5c18654d`), dev.26 (`89b89af5`), tutte con `SWS_BUILD_FUORI_RAMO=1`,
+  amd64 e arm64. **Gateway di sws.soligo.net sulla dev.26** (`deploy/vps/STATO.md`). Lo scivolamento dell'innesto
+  (`bfab2aba`) **non** è nella dev.26: va nella dev.27.
+- **Collaudo del maintainer nell'IDE del cloud** (progetto `sws-validator_V2`, scalato a 1920×1080), voci di
+  `docs/COLLAUDI_IN_SOSPESO.md`: confermate C1, B1 «Spessore px», B2 Annulla, il resto di B2, B4, B4 punto 4, raccordo
+  del ramo, estremità per lato, tendina delle estremità (nell'IDE), navigatore (piede e v_p8). Da riprovare sulla
+  dev.26: T2 (il «+»), T4 (bordo giallo), N1 (prima riga in basso). Da provare: N3 (campo «Rows»), V1-V4, S1, S2, O1-O3
+  (pagina impostazioni, preferenze nell'account, pannello nel deploy). L'elenco breve dei codici è in questa sessione:
+  T = tubi, N = navigatore, V = variabili, S = simboli, O = di oggi.
+- **Prossimo passo**: finire il collaudo, poi dev.27 (con `bfab2aba`), poi squash dei due rami in `main` e
+  cancellazione (prima `feat/project-settings-page` nel padre, poi il padre in `main`); i piani «da collaudare» si
+  archiviano lì.
+- **Decisioni di questa chiusura**: rami pushati come `wip/` invece che mergiati (scelta del maintainer al passo 0);
+  controlli tutti verdi (check, fmt, clippy, audit con i soli avvisi ammessi, build, lint, type-check, 59 guardie).
+
 ## ▶ Riprendere da qui — 2.28.0-dev.23 costruita e sul gateway: tutto da collaudare (2026-12-04, `ufficio`)
 
 - **`2.28.0-dev.23`** (`95bce436`, tag su origin), arm64 e amd64 in 23 min, sulla base `sws-base:2026.11.1`;
