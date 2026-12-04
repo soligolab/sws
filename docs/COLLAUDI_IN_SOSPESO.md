@@ -65,10 +65,15 @@ Dal 02-12-2026 tutte le voci, una per una, sono anche nel template `sws-validato
   un punto; un tratto trascinato resta orizzontale o verticale; clic destro su un punto → «Togli il punto». → `sws-validator`, v_p2
   **04-12-2026 (dev.25, cloud): non passa** — dopo il «+» il tubo perde la selezione e va riselezionato («è
   fastidioso»). Corretto sul ramo `feat/project-settings-page`, da riprovare sulla prossima dev.
+  Il resto della voce (maniglie sugli angoli, tratto orizzontale o verticale, «Togli il punto») è confermato dal
+  maintainer il 04-12-2026.
 - [x] **B2** — un Annulla dopo ognuna delle tre operazioni torna indietro di un passo solo. → `sws-validator`, v_p2
   **Confermato dal maintainer il 04-12-2026** (dev.25, IDE nel cloud).
 - [ ] **B3** — `o_pipe` ha due etichette; la maniglia azzurra sposta un'etichetta lungo il tubo; colore e dimensione
   per etichetta; il valore del tag con unità e decimali; uguale su web e LVGL. → `sws-validator`, v_p3
+  **04-12-2026 (dev.25, cloud)**: nell'IDE la maniglia, il colore e la dimensione per etichetta funzionano (maintainer).
+  Richiesta: il pannello deve dire quale scheda è l'etichetta toccata; fatto sul ramo `feat/project-settings-page`
+  (bordo giallo), da riprovare. Web e LVGL sul pannello restano da guardare.
 - [ ] **B4** — `o_pipe_branch` parte da `o_pipe` e lo segue quando `o_pipe` si sposta; il pezzo di innesto è quello
   dello stile; il magnete aggancia un capo trascinato su un altro tubo; due tubi che si agganciano in cerchio danno
   l'errore `tubo_in_ciclo`. → `sws-validator`, v_p4

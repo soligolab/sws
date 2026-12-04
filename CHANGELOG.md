@@ -64,6 +64,13 @@ bene, le novità della notte.
   Test: `tests/nomePagina.test.tsx`. La finestra «Risoluzione» è confermata dal maintainer il 04-12-2026, sulla dev.25
   nel cloud.
 
+### Aggiunto — l'etichetta del tubo in mano si vede nel pannello (04-12-2026, ramo `feat/project-settings-page`)
+
+- Premendo la maniglia azzurra di un'etichetta sul canvas, la sua scheda in «Etichette sul tubo» prende il bordo
+  giallo e viene in vista; un clic in un campo della scheda segna la maniglia sul canvas (più grande, bordo giallo).
+  Richiesta del maintainer al collaudo della dev.25 (voce B3): con quattro etichette non si capiva quale scheda
+  toccare. `selectedPipeLabel` nello store. Test: `tests/pipeLabelInHand.test.tsx`.
+
 ### Corretto — il «+» di un tratto non toglie la selezione al tubo (04-12-2026, ramo `feat/project-settings-page`)
 
 - Dopo il «+» che aggiunge un punto a un tubo, a una polilinea o a un percorso, l'oggetto restava senza selezione e

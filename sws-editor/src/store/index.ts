@@ -383,6 +383,11 @@ interface AppState {
   savedGlobalScripts: string | null;
   /** Currently-selected grid cell in edit mode (moved from EditorShell local state). */
   selectedCell: { objectId: string; row: number; col: number } | null;
+  /** The pipe label in hand (04-12-2026): pressed on the canvas (its cyan
+   *  handle) or in the properties panel (its card). Each side marks it, so the
+   *  card and the handle of the same label are seen together. */
+  selectedPipeLabel: { objectId: string; index: number } | null;
+  setSelectedPipeLabel: (l: { objectId: string; index: number } | null) => void;
   /** The child object inside the selected cell that has been individually clicked. */
   selectedCellChild: { objectId: string; row: number; col: number } | null;
   /** Rectangular range of grid cells selected for merge. Normalised so r1≤r2, c1≤c2. */
@@ -1276,6 +1281,8 @@ export const useAppStore = create<AppState>((set, get) => {
     planimetriaAperta: null,
     floorPlansRev: 0,
     selectedCell: null,
+    selectedPipeLabel: null,
+    setSelectedPipeLabel: (l) => set({ selectedPipeLabel: l }),
     selectedCellChild: null,
     selectedCellRange: null,
     selectedSubCell: null,

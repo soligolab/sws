@@ -996,6 +996,7 @@ export function SvgCanvas({
   // Set to true when a rect-selection just completed so the SVG onClick
   // (which fires on every mouseup) does not deselect the result.
   const suppressClick  = useRef(false);
+  const etichettaScelta = useAppStore((s) => s.selectedPipeLabel);
 
   // Zoom + pan (edit mode only). Use refs for event handler closures +
   // state for render. panDragRef: middle-click panning.
@@ -2810,14 +2811,18 @@ export function SvgCanvas({
             {/* Phase B3: each label of the list has a handle where it sits. */}
             {(obj.pipe_labels ?? []).map((l, i) => {
               const place = labelPlace(percorsoTubo(obj, anchors), l.position, l.offset);
-              const side = 7 / viewT.zoom;
+              // The label in hand: larger, with a yellow edge, as its card
+              // in the properties panel (maintainer, 04-12-2026).
+              const scelta = etichettaScelta?.objectId === obj.id && etichettaScelta.index === i;
+              const side = (scelta ? 10 : 7) / viewT.zoom;
               return (
-                <rect key={`lbl-${i}`} data-testid={`pipe-label-handle-${i}`}
+                <rect key={`lbl-${i}`} data-testid={`pipe-label-handle-${i}`} data-selected={scelta || undefined}
                   x={place.x - side / 2} y={place.y - side / 2} width={side} height={side}
-                  fill="#22d3ee" stroke="#0e7490" strokeWidth={sw} style={{ cursor: "move" }}
+                  fill="#22d3ee" stroke={scelta ? "#facc15" : "#0e7490"} strokeWidth={scelta ? 2 * sw : sw} style={{ cursor: "move" }}
                   onMouseDown={(e) => {
                     if (e.button !== 0) return;
                     e.stopPropagation();
+                    useAppStore.getState().setSelectedPipeLabel({ objectId: obj.id, index: i });
                     dragRef.current = null;
                     selDragRef.current = null;
                     setSelRect(null);
