@@ -35,6 +35,21 @@ Quindi:
    merge o un rebase sulla storia di un'altra macchina.
 4. **La skill finisce sempre**: anche quando un passo non riesce, i passi dopo che si possono fare si fanno, e il
    riepilogo dice cosa non è andato.
+5. **Nessuna conferma di permesso** (04-12-2026, il maintainer: «la skill mi chiede ancora queste conferme»). Un
+   comando fuori dalle regole di `.claude/settings.json` ferma la skill su una richiesta di permesso, come una domanda.
+   Quindi:
+   - **un comando per chiamata**, nella forma esatta di una regola: `cargo …`, `pnpm …` (dentro `sws-runtime/` o
+     `sws-editor/` con `cd <cartella> && …`), `./scripts/…`, `git fetch|status|log|branch|add|commit -s|tag …`;
+   - **niente comandi composti** con `;`, `{ … }`, `for`, `if`, pipe o redirezioni verso file, e **niente script
+     `python3`**: un controllo per chiamata, e i file (`STATUS.md`, `CHANGELOG.md`, `NOVITA.yaml`) si scrivono con
+     Edit e Write;
+   - **i push** sono solo quelli che le regole consentono: `git push origin main`,
+     `git push origin main:refs/heads/finalizza/<host>-<data>`, `git push origin wip/<…>` (o con `-u`). Un ramo aperto
+     (`feat/…`, `fix/…`) da pushare si copia prima in un ramo locale `wip/<host>-<data>-<nome>`
+     (`git branch wip/<host>-<data>-<nome> <ramo>`), e si pusha quello: `git push origin wip/<host>-<data>-<nome>`.
+     Il riepilogo dice il nome, così `/riprendi` lo trova;
+   - uno strumento che non è una shell (la notifica, `ListAgents`) può chiedere il permesso alla prima chiamata: se lo
+     chiede, si salta e il riepilogo lo dice.
 
 ## 0. La ricognizione e le domande
 
@@ -51,7 +66,7 @@ Poi **una** `AskUserQuestion` con le sole domande che servono:
 
 | Se c'è | Domanda | Opzioni (la prima è la scelta sicura) |
 |---|---|---|
-| un ramo aperto | «Il ramo `<nome>`: cosa ne faccio?» (un ramo per domanda; con più di due rami, una domanda sola per tutti) | **Push del ramo com'è** (resta aperto, `/riprendi` lo trova) · Squash in `main` se i controlli sono verdi, poi elimina il ramo · Lascialo solo su questa macchina |
+| un ramo aperto | «Il ramo `<nome>`: cosa ne faccio?» (un ramo per domanda; con più di due rami, una domanda sola per tutti) | **Push del ramo com'è, come `wip/<host>-<data>-<nome>`** (resta aperto, `/riprendi` lo trova) · Squash in `main` se i controlli sono verdi, poi elimina il ramo · Lascialo solo su questa macchina |
 | codice non committato fuori dai meta | «Ci sono modifiche non committate a `<file>`: cosa ne faccio?» | **Commit su un ramo `wip/<host>-<data>` e push del ramo** · Lasciale come sono, non le tocco |
 | `main` indietro rispetto a origin | «Origin ha N commit che qui non ci sono (`<primo>`…): come pusho?» | **Push dei miei commit su un ramo `finalizza/<host>-<data>`** · Fast-forward di `main` se i miei commit non toccano gli stessi file, poi push |
 | sempre, se c'è qualcosa da pushare | «Se un controllo resta rosso anche dopo le correzioni meccaniche?» | **Push su un ramo `finalizza/<host>-<data>`, `main` non si pusha** · Nessun push, solo il riepilogo |
