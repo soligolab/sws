@@ -5,7 +5,7 @@ version…»: segnale → annuncio 3 ms → sorgenti 15 ms → coda dello storic
 esco» 26 ms; nessun SIGKILL, fermo completo 33 s. Anche lo stop della dev.8 verso la dev.9, col database nuovo, è uscito
 in 40 ms. `/api/system` 0,13-0,16 s (prima circa 1 s). Storico su cambio: in 14,5 minuti `host.serial_number` 3 righe,
 `host.swap` 51, `temperature.kitchen` 3. I residui sono nel seme
-[`2026-11-28-residui-dello-spegnimento-e-dello-storico.md`](../plans/semi/2026-11-28-residui-dello-spegnimento-e-dello-storico.md).
+[`2026-11-28-residui-dello-spegnimento-e-dello-storico.md`](2026-11-28-residui-dello-spegnimento-e-dello-storico.md).
 
 Nato dal collaudo della 2.28.0-dev.8 sul TC620. Il maintainer: «sì, registra e parti col piano del SIGKILL». Regola
 «un'anomalia che rovina l'uso passa davanti»: il rischio è uno storico o un `project.yaml` scritti a metà a ogni

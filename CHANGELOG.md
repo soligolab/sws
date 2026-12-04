@@ -750,7 +750,7 @@ Piano `docs/archive/2026-11-25-correzioni-collaudo-dev3.md`.
   attesa di abbinamento» e stampava un codice valido. Ora, se il tunnel è configurato, dice che è abbinato al cloud e
   il codice non si stampa. Se
   quel codice debba ancora aprire un abbinamento dalla rete locale è un seme
-  (`docs/plans/semi/2026-11-25-codice-di-abbinamento-col-cloud-senza-utenti.md`).
+  (`docs/archive/2026-11-25-codice-di-abbinamento-col-cloud-senza-utenti.md`).
 
 ### Corretto — «Cambia risoluzione» rimpicciolisce anche il contenuto dei faceplate (24-11-2026, ramo `fix/rc30-leftovers`)
 - Un faceplate disegna il suo contenuto alla sua misura se `faceplate_scale` non dice di seguire il riquadro: scalato,

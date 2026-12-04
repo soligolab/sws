@@ -303,7 +303,7 @@ sessione**, su richiesta del maintainer («riesci a fare tutto il test in autono
        (i test automatici le coprono). → `sws-validator`, v_p6 (in parte)
 
 Residui piccoli nel seme
-[`2026-11-28-residui-dello-spegnimento-e-dello-storico.md`](plans/semi/2026-11-28-residui-dello-spegnimento-e-dello-storico.md):
+[`2026-11-28-residui-dello-spegnimento-e-dello-storico.md`](archive/2026-11-28-residui-dello-spegnimento-e-dello-storico.md):
 l'IDE che resta su «Update to ? started» a fine aggiornamento, «1 old images», il timestamp vicino al 1970
 dell'inverter.
 

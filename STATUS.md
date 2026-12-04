@@ -1256,7 +1256,7 @@ verde su ogni ramo tranne la conferma del maintainer.
     parametro chiamato `state` rifiutato al salvataggio.
 
 **Rimandato, col maintainer**: il bug «Later» al cambio password (seme
-`docs/plans/semi/2026-11-15-cambio-password-later-errore.md`). Nell'IDE il codice non lo spiega (con la vecchia
+`docs/archive/2026-11-15-cambio-password-later-errore.md`). Nell'IDE il codice non lo spiega (con la vecchia
 password vuota l'invio è disabilitato, «Più tardi» non legge i campi): va riprodotto sul TC620 con un utente che deve
 cambiare la password, cioè toccando gli utenti del pannello — non fatto di notte senza di lui.
 

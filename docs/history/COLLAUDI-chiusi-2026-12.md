@@ -174,7 +174,7 @@ dell'IDE). Azioni dall'IDE del cloud, letture via ssh.
        confermato dal maintainer il 27-11-2026.
 2. [x] Con la casella accesa, «It is the same plant» dice «The users come from the project» — confermato dal
        maintainer il 27-11-2026 (progetto `WP630_DemoTY570`, poi «Cancel»). La finestra si legge male: punto 3 del seme
-       [conferme di un deploy](plans/semi/2026-11-25-deploy-conferme-e-login-dopo-gli-utenti.md).
+       [conferme di un deploy](archive/2026-11-25-deploy-conferme-e-login-dopo-gli-utenti.md).
 
 Motivo: CHIUSA. Le 2 voci sono spuntate il 27-11-2026.
 

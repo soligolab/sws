@@ -121,8 +121,8 @@ Si misura nello stesso ramo. Una correzione piccola e ovvia entra; il resto va i
 
 - **A, B e C fatte** sul ramo `fix/dev3-collaudo` (`e43f96e2`, `fa672528`, `65a8fbb4`).
 - **D**: il log all'avvio è corretto (il messaggio del cloud prima, niente codice stampato). Il resto è in due semi:
-  [il codice di abbinamento col cloud senza utenti](semi/2026-11-25-codice-di-abbinamento-col-cloud-senza-utenti.md) e
-  [le conferme del deploy e il login dopo gli utenti](semi/2026-11-25-deploy-conferme-e-login-dopo-gli-utenti.md).
+  [il codice di abbinamento col cloud senza utenti](2026-11-25-codice-di-abbinamento-col-cloud-senza-utenti.md) e
+  [le conferme del deploy e il login dopo gli utenti](2026-11-25-deploy-conferme-e-login-dopo-gli-utenti.md).
 - **Revisione a più agenti** (25-11-2026, 66 agenti, verifica avversaria a tre voti): 19 rilievi confermati su 20,
   13 distinti dopo i doppioni. Corretti nel ramo: la ricarica dopo il reset annullata dal 401 della sessione; lo
   stiramento che lasciava fermi `x2`/`y2`, `points` e `motion_path`; su LVGL linee e polilinee del faceplate non
@@ -131,7 +131,7 @@ Si misura nello stesso ramo. Una correzione piccola e ovvia entra; il resto va i
   salvate; il nome codificato in «Salva come» e nella schermata iniziale; `/health` col prefisso dello schermo remoto.
   Restano annotati: `faceplate_scale` senza un controllo dei valori; il test della parte C che prova la funzione e non
   il menu; fit e zoom su LVGL che non scalano tratti e raggi (preesistente). Il pannello di controllo dallo schermo
-  remoto è un seme: [pannello di controllo dallo schermo remoto](semi/2026-11-25-pannello-di-controllo-dallo-schermo-remoto.md).
+  remoto è un seme: [pannello di controllo dallo schermo remoto](2026-11-25-pannello-di-controllo-dallo-schermo-remoto.md).
 - **Verifica fatta**: vitest 3057/3057, cargo test 2252/0, `pnpm build`, lint, type-check, fmt, clippy come la CI,
   `check_static.sh` 58/58. Da fare: la revisione a più agenti, la dev.4, il collaudo sul PLX800.
 - **Compatibilità da proporre al maintainer**: la copia verticale di CasaDomotica e `PLX800_Verticale` hanno il
