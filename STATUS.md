@@ -455,7 +455,7 @@ due rami, squashati in `main` uno dopo l'altro. **Niente push, niente build, nie
   Restano 19 piani vivi.
 - **CasaDomotica, da proporre al maintainer**: i quattro `openings.*` leggono 39 tag che non esistono più (i nomi di
   prima dell'inglese): i conteggi di finestre e tapparelle sono costanti e si presentano Good. Seme
-  [calcolati con ingressi inesistenti](docs/plans/semi/2026-11-29-calcolati-con-ingressi-inesistenti.md). Due test
+  [calcolati con ingressi inesistenti](docs/plans/2026-11-29-calcolati-con-ingressi-inesistenti.md). Due test
   (`symbolEditorModel.test.ts`, `trendQuality.test.tsx`) rimandano al piano della rc.30 in `docs/plans/`: nel prossimo
   ramo di codice. Il pannello resta sulla dev.11 fissata, con la domanda di conferma ancora aperta.
 - Nel cloud i progetti di prova `collaudo-2911-opcua3` (per la A2, ex `collaudo-2911-rinominato`) e `collaudo-2911-demo2`.
