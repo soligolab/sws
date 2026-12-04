@@ -57,6 +57,9 @@ versioni:
       - it: "Tubi: l'etichetta di un tubo ora sta nella lista «Etichette» (pipe_labels). Un tubo con la vecchia etichetta (pipe_label) la perde: riscrivila lì."
         en: "Pipes: the label of a pipe is now in the «Labels» list (pipe_labels). A pipe with the old label (pipe_label) loses it: write it again there."
     voci:
+      # Validatore (ramo fix/validator-report-and-function-fields).
+      - it: "Validatore: i tag di un'istanza nei report (es. presa.energia) e il ruolo minimo di una funzione non sono più errori."
+        en: "Validator: the tags of an instance in a report (e.g. plug.energy) and the minimum role of a function are no longer errors."
       # Deploy, utenti e connessione (piano 2026-12-04-deploy-utenti-e-connessione).
       - it: "Le domande di un deploy arrivano in una finestra sola, con un solo «Procedi», e la rotazione dello schermo si vede subito."
         en: "The questions of a deploy come in one window, with one «Proceed», and the screen rotation shows at once."

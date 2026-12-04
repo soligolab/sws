@@ -13,6 +13,17 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Corretto — due falsi errori del validatore (04-12-2026, ramo `fix/validator-report-and-function-fields`)
+
+Visti sul progetto CasaDomotica durante l'allineamento alla rete Zigbee di dicembre: 19 errori, nessuno vero.
+
+- **I tag dei report**: `rilievi_report` conosceva solo gli id dichiarati, e segnava come «non dichiarato» ogni foglia
+  di un'istanza (`plug.tv.energy`, `inverter.main.pv_power`, `host.cpu.cpu0`). Adesso conta anche le foglie, come gli
+  allarmi e le pagine. Test `a_report_names_the_leaves_of_an_instance`.
+- **`min_role` di una funzione**: il campo esiste dal 22-11-2026 (ruolo minimo per lanciarla da una pagina), ma non era
+  in `CAMPI_FUNZIONE`, e il validatore diceva «il campo `min_role` non esiste qui». Il test che tiene allineata la
+  costante costruiva la funzione con `min_role: None`, che non si serializza: adesso imposta ogni campo facoltativo.
+
 ### Corretto — deploy, utenti e connessione (04-12-2026, ramo `feat/deploy-users-connection`)
 
 Piano unico `docs/plans/2026-12-04-deploy-utenti-e-connessione.md` (sei semi dei collaudi), quattro decisioni del

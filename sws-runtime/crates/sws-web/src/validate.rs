@@ -217,7 +217,7 @@ pub fn unknown_fields(raw_project: Option<&Value>, raw_pages: &[Value]) -> Vec<F
 /// tiene onesto con un test che serializza le due struct e confronta le chiavi:
 /// aggiungere un campo e non aggiornare queste costanti fa diventare rosso
 /// `cargo test`, non silenzioso il validatore.
-const CAMPI_FUNZIONE: &[&str] = &["id", "name", "description", "code", "params"];
+const CAMPI_FUNZIONE: &[&str] = &["id", "name", "description", "code", "params", "min_role"];
 const CAMPI_SCRIPT_GLOBALE: &[&str] = &["id", "trigger", "code", "enabled", "description"];
 
 /// Campi inventati dentro `functions` e `global_scripts`. Stessa logica di
@@ -1918,7 +1918,15 @@ pub fn custom_symbol_ports_findings(project: &Project) -> Vec<Finding> {
 
 pub fn rilievi_report(project: &Project) -> Vec<Finding> {
     let mut out = Vec::new();
-    let tag: HashSet<&str> = project.tags.iter().map(|t| t.id.as_str()).collect();
+    // The tags a report row can name: the declared ids and the leaves of the
+    // instances (`plug.tv.energy`, `host.cpu.cpu0`). Until 04-12-2026 only the
+    // declared ids counted, and CasaDomotica had 18 false errors here.
+    let mut tag: HashSet<String> = project.tags.iter().map(|t| t.id.clone()).collect();
+    for t in &project.tags {
+        if let Ok(Some(forma)) = sws_core::Forma::da_tag(t, &project.types) {
+            tag.extend(forma.foglie(&t.id, &project.types).into_iter().map(|f| f.percorso));
+        }
+    }
     let mut visti = HashSet::new();
     for r in &project.reports {
         let base = format!("project.reports[{}]", r.id);
@@ -3531,7 +3539,9 @@ global_scripts:
                 name: "p".into(),
                 default: None,
             }],
-            min_role: None,
+            // Every optional field set: a `None` is not serialized, and the
+            // test would not see the field (`min_role` was missed this way).
+            min_role: Some("Viewer".into()),
         };
         let v = serde_json::to_value(&f).unwrap();
         let mut chiavi: Vec<&str> = v.as_object().unwrap().keys().map(String::as_str).collect();
@@ -5516,6 +5526,30 @@ reports:
             1,
             "solo il secondo ha il tag sbagliato"
         );
+    }
+
+    /// A leaf of an instance is a tag a report can name (04-12-2026: the weekly
+    /// report of CasaDomotica had 18 false errors, `plug.tv.energy` and the like).
+    #[test]
+    fn a_report_names_the_leaves_of_an_instance() {
+        let prog: Project = serde_yaml::from_str(
+            r#"
+meta: { name: prova, version: "1.0.0" }
+types:
+  - id: plug
+    members:
+      - { name: energy, data_type: f64 }
+tags: [{ id: plug.tv, type_ref: plug }]
+sources: []
+alarms: []
+reports:
+  - { id: week, tags: [plug.tv.energy, plug.tv.missing] }
+"#,
+        )
+        .unwrap();
+        let e = errori(&rilievi_report(&prog));
+        assert!(!cita(&e, "plug.tv.energy"), "{e:?}");
+        assert!(cita(&e, "plug.tv.missing"), "{e:?}");
     }
 
     /// Il setup del modulo: un valore fuori dai 16 bit e un parametro ripetuto
