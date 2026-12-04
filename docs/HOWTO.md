@@ -1095,7 +1095,7 @@ Da riga di comando la stessa sonda si lancia con
 
 ## 13. Dove sta la lista dei dispositivi registrati
 
-Dal 2026-09-10 (Q50) la lista di Configurazione → Istanza → Device → Dispositivi non è più nel browser: la tiene il
+Dal 2026-09-10 (Q50) la lista dei pannelli salvati (oggi Device → Connessione → «Pannelli salvati», prima la voce «Dispositivi») non è più nel browser: la tiene il
 runtime che serve l'editor, nel file
 
 ```

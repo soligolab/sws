@@ -28,7 +28,7 @@ import { ContainerTab } from "./schede/ContainerTab";
 import { InstallTab } from "./schede/InstallTab";
 import { DevPackageTab } from "./schede/DevPackageTab";
 import { RuntimeConnectionTab } from "@/config/schede/RuntimeConnectionTab";
-import { DevicesTab } from "@/config/schede/DevicesTab";
+import { UpdateTab } from "@/config/schede/UpdateTab";
 import { LanguagesTab } from "@/config/schede/LanguagesTab";
 import { StileSimboliTab } from "@/config/schede/StileSimboliTab";
 import { BackupsTab } from "@/config/schede/BackupsTab";
@@ -62,8 +62,8 @@ const COMPONENTI: Record<IdConComponente, React.ComponentType<{ scheda: IdScheda
   system: SystemTab,
   screen: DeviceScreenTab,
   backups: BackupsTab,
-  devices: DevicesTab,
   runtime: RuntimeConnectionTab,
+  update: UpdateTab,
   firewall: FirewallTab,
   install: InstallTab,
   container: ContainerTab,

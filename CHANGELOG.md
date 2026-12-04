@@ -13,6 +13,31 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Corretto — deploy, utenti e connessione (04-12-2026, ramo `feat/deploy-users-connection`)
+
+Piano unico `docs/plans/2026-12-04-deploy-utenti-e-connessione.md` (sei semi dei collaudi), quattro decisioni del
+maintainer del 04-12-2026.
+
+- **A — niente 429 dopo un deploy**: l'IDE non riprova più una password che il pannello ha rifiutato
+  (`RemoteTarget.credenziali_rifiutate`), e dopo un deploy che porta gli utenti controlla la password del «Connetti»
+  contro il `users.yaml` appena mandato (`sws_auth::password_apre_account`) prima di provarla. Prima il canale dei tag
+  la riprovava a ogni 401, e ogni tentativo contava nel blocco del pannello.
+- **B — le domande del deploy in una finestra**: la scelta dell'impianto, gli utenti, i simboli mancanti e la
+  rotazione che riavvia arrivano insieme (`remote.rs`, campo `conferme`), con un solo «Procedi»
+  (`store/DomandeDeploy.tsx`); la scelta dell'impianto è tre righe, ciascuna con la sua spiegazione, e con «tieni gli
+  utenti del pannello» la domanda sugli utenti sparisce. La scelta non scrive niente finché non c'è la risposta. I
+  blocchi (sessione di progetto, pannello da aggiornare, Admin mancante) restano domande sole.
+- **C — l'abbinamento**: un pannello abbinato al cloud e senza utenti rifiuta un abbinamento in rete locale col codice
+  («si entra dall'IDE del cloud»).
+- **D — «Più tardi»** del cambio password non fa più partire il modulo (un Invio della tastiera a schermo diceva
+  «password sbagliata» mentre si entrava).
+- **E — il menu Device**: «Dispositivi» non è più una voce; la rubrica è in «Connessione» → «Pannelli salvati»
+  (nascosta nel cloud); l'aggiornamento del runtime e «Fissa una versione…» hanno una voce loro, «Aggiornamento».
+- **F — lo schermo remoto**: il pannello di controllo funziona anche da `/schermo/<pannello>/` (le chiamate prendono il
+  prefisso, `control-panel/api.ts`).
+- **G — fine aggiornamento**: l'IDE torna allo stato normale quando il pannello risponde dopo il riavvio, e la riga dice
+  la versione chiesta invece di «?»; «1 old image» al singolare.
+
 ### Corretto — un calcolato che legge un tag inesistente non è più Good (04-12-2026, ramo `fix/derived-missing-inputs`)
 
 Piano `docs/plans/2026-11-29-calcolati-con-ingressi-inesistenti.md`, tre decisioni del maintainer del 04-12-2026.

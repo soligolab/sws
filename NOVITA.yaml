@@ -57,6 +57,15 @@ versioni:
       - it: "Tubi: l'etichetta di un tubo ora sta nella lista «Etichette» (pipe_labels). Un tubo con la vecchia etichetta (pipe_label) la perde: riscrivila lì."
         en: "Pipes: the label of a pipe is now in the «Labels» list (pipe_labels). A pipe with the old label (pipe_label) loses it: write it again there."
     voci:
+      # Deploy, utenti e connessione (piano 2026-12-04-deploy-utenti-e-connessione).
+      - it: "Le domande di un deploy arrivano in una finestra sola, con un solo «Procedi», e la rotazione dello schermo si vede subito."
+        en: "The questions of a deploy come in one window, with one «Proceed», and the screen rotation shows at once."
+      - it: "Dopo un deploy che cambia gli utenti l'IDE non riprova più la password vecchia: niente più blocco del pannello (429)."
+        en: "After a deploy that changes the users the IDE no longer tries the old password: no more panel lockout (429)."
+      - it: "Menu Device: «Aggiornamento» è una voce sua, e i pannelli salvati stanno in «Connessione»."
+        en: "Device menu: «Update» is an entry of its own, and the saved panels are in «Connection»."
+      - it: "Il pannello di controllo si apre anche dallo schermo remoto del cloud."
+        en: "The control panel opens from the remote screen of the cloud too."
       # I calcolati con ingressi inesistenti.
       - it: "«Rinomina ovunque» cambia anche tags.get(...) nelle espressioni e negli script."
         en: "«Rename everywhere» also changes tags.get(...) in expressions and scripts."

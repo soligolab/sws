@@ -1,5 +1,5 @@
 import { CampoPassword } from "@/components/CampoPassword";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api, AuthError } from "@/api/client";
 import { lasciaAvvisoAccesso } from "@/auth/avvisoAccesso";
@@ -60,8 +60,17 @@ export function ChangePasswordScreen({ onAnnulla, rimandabile }: {
     return () => { alive = false; };
   }, []);
 
+  // «Più tardi» on its way (plan docs/plans/2026-12-04-deploy-utenti-e-connessione.md,
+  // phase D): an Enter of the on-screen keyboard, or the focus leaving a field
+  // on a touch panel, sent the form too. The panel showed «the old password is
+  // wrong» while «Later» had already let the user in.
+  const rimandando = useRef(false);
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    // Not while «Later» runs, and not with the old password missing: the
+    // button is disabled then, and an implicit submit must not go past it.
+    if (rimandando.current || busy || (!pinRecente && !oldPassword) || !newPassword) return;
     setError(null);
 
     if (newPassword.length < 4) {
@@ -111,16 +120,19 @@ export function ChangePasswordScreen({ onAnnulla, rimandabile }: {
 
   const rimanda = async (perSempre: boolean) => {
     if (perSempre && !(await conferma({ testo: t("auth.nonChiederePiuConferma"), pericolo: true }))) return;
+    rimandando.current = true;
     setError(null);
     setBusy(true);
     try {
       await api.rimandaCambioPassword(perSempre);
+      setError(null);
       setMustChangePassword(false);
     } catch (e: any) {
       const msg = String(e?.message ?? "");
       // admin/admin is not postponed (CRA D18): it says so in the UI's language.
       setError(msg.includes("factory_password") ? t("auth.factoryPassword") : dettaglio(msg) ?? t("auth.pwChangeError"));
     } finally {
+      rimandando.current = false;
       setBusy(false);
     }
   };

@@ -40,8 +40,12 @@
 - **Piano unico [deploy, utenti e connessione](docs/plans/2026-12-04-deploy-utenti-e-connessione.md), pronto**: sei
   semi dei collaudi accorpati (archiviati), sette fasi, quattro decisioni sulla proposta. Il 429 dopo un deploy viene
   da `rinnova_sessione`, che a ogni 401 del canale dei tag riprova la password di prima.
-- **In `main` senza immagine**: correzioni della dev.22, ore in ora del pannello, navigatore su più righe, calcolati.
-  **Prossimo**: implementare il piano unico, la dev.23 per collaudare, o altre sessioni di plan.
+- **Piano unico deploy, utenti e connessione fatto** (ramo `feat/deploy-users-connection`, squashato in `main`),
+  **senza build**: niente 429 dopo un deploy, domande del deploy in una finestra, abbinamento locale rifiutato su un
+  pannello del cloud, «Più tardi», menu Device (voce «Aggiornamento», rubrica in «Connessione»), pannello di controllo
+  dallo schermo remoto, fine aggiornamento.
+- **In `main` senza immagine**: correzioni della dev.22, ore in ora del pannello, navigatore su più righe, calcolati,
+  deploy/utenti/connessione. **Prossimo**: la dev.23 per collaudare tutto, o altre sessioni di plan.
 
 ## ▶ Riprendere da qui — le correzioni della dev.22 in `main`, senza build; una sessione di plan su un seme (2026-12-03 sera, `ufficio`)
 

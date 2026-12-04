@@ -35,6 +35,13 @@ pub struct RemoteTarget {
     /// memorizzato: una risposta vera a una domanda diversa da quella che
     /// faceva chi guardava il pulsante verde (16-10-2026).
     pub autenticato: bool,
+    /// The panel refused `credenziali` once, or the users this IDE just
+    /// deployed do not take them (plan
+    /// docs/plans/2026-12-04-deploy-utenti-e-connessione.md, phase A): they are
+    /// not tried again until a new «Connetti». Before, the tag channel tried
+    /// them at every 401, every failure counted toward the panel's lockout,
+    /// and after a deploy that replaced the users the IDE reached the 429.
+    pub credenziali_rifiutate: bool,
 }
 
 #[derive(Deserialize)]
@@ -530,6 +537,7 @@ pub async fn connect_remote(
         credenziali: (!username.is_empty())
             .then(|| (username.clone(), body.password.clone().unwrap_or_default())),
         autenticato: true,
+        credenziali_rifiutate: false,
     });
     tracing::info!(remote = %url, "connected to remote runtime");
     // Nel cloud il pannello del progetto si ricorda (25-10-2026): riaprendo il
@@ -1453,6 +1461,15 @@ pub(crate) fn differenza_utenti(
     solo_progetto.sort();
     solo_dispositivo.sort();
     (solo_progetto, solo_dispositivo)
+}
+
+/// The body of the 428 that asks the questions of a deploy together (phase
+/// B, 04-12-2026): the fields of the first one at the top level, and the list
+/// in `conferme`. `None` when there is nothing to ask.
+fn risposta_domande(domande: Vec<serde_json::Value>) -> Option<serde_json::Value> {
+    let mut corpo = domande.first()?.clone();
+    corpo["conferme"] = serde_json::Value::Array(domande);
+    Some(corpo)
 }
 
 /// Dice nel log cosa il deploy **sta per fare** agli account, prima di farlo.
@@ -3814,6 +3831,12 @@ pub async fn remote_deploy(
         .as_ref()
         .and_then(|p| p.meta.plant_id.clone());
     let sul_pannello = leggi_progetti_dispositivo(&client, &base, &auth_hdr).await;
+    // The questions of this deploy, asked together in one window (plan
+    // docs/plans/2026-12-04-deploy-utenti-e-connessione.md, phase B, decision
+    // 1). Before, each one answered a 428 of its own: three windows in a row,
+    // with the restart last. The blocks that are not confirmations (an old
+    // panel, a missing Admin, a project session) still answer alone.
+    let mut domande: Vec<serde_json::Value> = Vec::new();
     let scelta = match opz.replace_mode.as_deref() {
         None => None,
         Some(m) => match ReplaceMode::parse(m) {
@@ -3866,7 +3889,10 @@ pub async fn remote_deploy(
                     serde_json::Value::Null
                 };
             }
-            return (StatusCode::PRECONDITION_REQUIRED, Json(corpo)).into_response();
+            // Asked with the others: nothing is decided, nor written, until
+            // the answer comes back.
+            domande.push(corpo);
+            (None, ReplaceMode::SamePlant, false)
         }
     };
     // Keeping history or users needs a panel that renames its project: an
@@ -3944,14 +3970,10 @@ pub async fn remote_deploy(
     {
         // Niente è stato toccato. 428 e non 409: il 409 qui significa già «un
         // deploy è in corso», e i due casi non devono confondersi.
-        return (
-            StatusCode::PRECONDITION_REQUIRED,
-            Json(serde_json::json!({
-                "conferma": "utenti-vuoti",
-                "utenti_dispositivo": utenti_dispositivo,
-            })),
-        )
-            .into_response();
+        domande.push(serde_json::json!({
+            "conferma": "utenti-vuoti",
+            "utenti_dispositivo": utenti_dispositivo,
+        }));
     }
 
     // Gli utenti del progetto al posto di quelli del pannello: lo si dice
@@ -3972,16 +3994,12 @@ pub async fn remote_deploy(
             utenti_dispositivo.as_deref()
         };
         if chiede_sostituzione_utenti(utenti_progetto.len(), pannello, da_cambiare.len()) {
-            return (
-                StatusCode::PRECONDITION_REQUIRED,
-                Json(serde_json::json!({
-                    "conferma": "utenti-sostituiti",
-                    "utenti": da_cambiare,
-                    "utenti_progetto": utenti_progetto,
-                    "utenti_dispositivo": utenti_dispositivo,
-                })),
-            )
-                .into_response();
+            domande.push(serde_json::json!({
+                "conferma": "utenti-sostituiti",
+                "utenti": da_cambiare,
+                "utenti_progetto": utenti_progetto,
+                "utenti_dispositivo": utenti_dispositivo,
+            }));
         }
     }
 
@@ -4026,16 +4044,12 @@ pub async fn remote_deploy(
                 mancanti.extend(prj);
             }
             if !mancanti.is_empty() {
-                return (
-                    StatusCode::PRECONDITION_REQUIRED,
-                    Json(serde_json::json!({
-                        "conferma": "simboli-mancanti",
-                        "simboli": mancanti,
-                        "non_verificabile": noti.is_none(),
-                        "versione_pannello": versione,
-                    })),
-                )
-                    .into_response();
+                domande.push(serde_json::json!({
+                    "conferma": "simboli-mancanti",
+                    "simboli": mancanti,
+                    "non_verificabile": noti.is_none(),
+                    "versione_pannello": versione,
+                }));
             }
         }
     }
@@ -4059,17 +4073,20 @@ pub async fn remote_deploy(
             _ => serde_json::Value::Null,
         };
         if let Some((current, wanted)) = rotation_to_confirm(&system, portrait) {
-            return (
-                StatusCode::PRECONDITION_REQUIRED,
-                Json(serde_json::json!({
-                    "conferma": "rotate-screen",
-                    "current": current,
-                    "wanted": wanted,
-                    "portrait": portrait,
-                })),
-            )
-                .into_response();
+            domande.push(serde_json::json!({
+                "conferma": "rotate-screen",
+                "current": current,
+                "wanted": wanted,
+                "portrait": portrait,
+            }));
         }
+    }
+
+    // All the questions in one answer: the first one's fields at the top, as
+    // before (an IDE of the same version reads `conferme`; the fields of the
+    // first keep the one-question path working), and the whole list.
+    if let Some(corpo) = risposta_domande(domande) {
+        return (StatusCode::PRECONDITION_REQUIRED, Json(corpo)).into_response();
     }
 
     let (tx, rx) = tokio::sync::mpsc::channel::<String>(64);
@@ -4387,6 +4404,21 @@ pub async fn remote_deploy(
                 // prima non vale più. Finora l'IDE restava «connesso» col
                 // token morto e ogni azione dopo rispondeva 401 senza che
                 // niente lo dicesse (16-10-2026).
+                // The users just sent: the password of the «Connetti» is
+                // checked against them before it is tried (phase A). One that
+                // does not open its account is not sent to the panel, where
+                // it would count toward the lockout.
+                if let Some(bytes) = &users_yaml_sent {
+                    let testo = String::from_utf8_lossy(bytes);
+                    let mut g = s.remote_target.write().await;
+                    if let Some(t) = g.as_mut().filter(|t| t.url == url_bersaglio) {
+                        if let Some((u, p)) = &t.credenziali {
+                            if sws_auth::password_apre_account(&testo, u, p) == Some(false) {
+                                t.credenziali_rifiutate = true;
+                            }
+                        }
+                    }
+                }
                 let mut hdr = auth_hdr.clone();
                 match assicura_sessione(&s, &client, &base, &mut hdr).await {
                     Ok(_) => {}
@@ -4612,6 +4644,12 @@ async fn rientra(s: &AppState, client: &reqwest::Client, base: &str, forza: bool
         segna_non_autenticato(s).await;
         return Esito::ServonoCredenziali;
     };
+    // Refused once: not again, or every round of the tag channel is one more
+    // failed login on the panel (phase A, 04-12-2026).
+    if t.credenziali_rifiutate {
+        segna_non_autenticato(s).await;
+        return Esito::Rifiutato;
+    }
     let res = client
         .post(format!("{base}/api/auth/login"))
         .json(&serde_json::json!({ "username": utente, "password": password }))
@@ -4634,7 +4672,10 @@ async fn rientra(s: &AppState, client: &reqwest::Client, base: &str, forza: bool
             Esito::Rientrato
         }
         None => {
-            segna_non_autenticato(s).await;
+            if let Some(t) = s.remote_target.write().await.as_mut() {
+                t.autenticato = false;
+                t.credenziali_rifiutate = true;
+            }
             Esito::Rifiutato
         }
     }
@@ -4775,6 +4816,44 @@ mod tests {
 
     /// Opening or closing a project outside the cloud drops the panel: no
     /// project inherits the one before (plan of 20-11-2026).
+    /// Phase B (04-12-2026): the questions of a deploy go in one answer; the
+    /// first one's fields stay at the top for the one-question path.
+    #[test]
+    fn the_deploy_questions_go_together() {
+        assert!(super::risposta_domande(Vec::new()).is_none());
+        let c = super::risposta_domande(vec![
+            serde_json::json!({ "conferma": "utenti-sostituiti", "utenti": ["a"] }),
+            serde_json::json!({ "conferma": "rotate-screen", "wanted": 1 }),
+        ])
+        .unwrap();
+        assert_eq!(c["conferma"], "utenti-sostituiti");
+        assert_eq!(c["utenti"][0], "a");
+        assert_eq!(c["conferme"].as_array().unwrap().len(), 2);
+        assert_eq!(c["conferme"][1]["conferma"], "rotate-screen");
+    }
+
+    /// Phase A (04-12-2026): credentials the panel refused are not tried
+    /// again — no request leaves, so no failure counts toward the lockout.
+    #[tokio::test]
+    async fn refused_credentials_are_not_tried_again() {
+        let d = tempfile::tempdir().unwrap();
+        let s = crate::router::stato_di_prova(d.path()).await;
+        *s.remote_target.write().await = Some(super::RemoteTarget {
+            // Nothing listens there: a login attempt would show as an error,
+            // not as a quick «refused».
+            url: "http://127.0.0.1:9".into(),
+            token: "t".into(),
+            connected_at_ms: 0,
+            credenziali: Some(("admin".into(), "vecchia".into())),
+            autenticato: true,
+            credenziali_rifiutate: true,
+        });
+        assert!(super::rinnova_sessione(&s).await.is_none());
+        let t = s.remote_target.read().await.clone().unwrap();
+        assert!(!t.autenticato);
+        assert!(t.credenziali_rifiutate);
+    }
+
     #[tokio::test]
     async fn a_project_change_drops_the_panel() {
         let d = tempfile::tempdir().unwrap();
@@ -4785,6 +4864,7 @@ mod tests {
             connected_at_ms: 0,
             credenziali: None,
             autenticato: true,
+            credenziali_rifiutate: false,
         });
         super::drop_on_project_change(&s).await;
         assert!(s.remote_target.read().await.is_none());

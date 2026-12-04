@@ -96,9 +96,10 @@ describe("pannello sinistro — un albero solo", () => {
   it("le schede del dispositivo stanno in un sotto-ramo, le altre restano dirette", () => {
     monta();
     expect(screen.getByTestId("sottoramo-config-device")).toBeTruthy();
-    // Le foglie del sotto-ramo ci sono: Stato, Dispositivi e le tre in cui
-    // «Runtime» si è diviso il 25-09-2026.
-    for (const id of ["system", "devices", "runtime", "install", "container"]) {
+    // Le foglie del sotto-ramo ci sono: Stato, le tre in cui «Runtime» si è
+    // diviso il 25-09-2026, e «Aggiornamento» (04-12-2026). «Dispositivi» è
+    // dentro «Connessione» dal 04-12-2026.
+    for (const id of ["system", "runtime", "update", "install", "container"]) {
       expect(screen.getByTestId(`foglia-config-${id}`)).toBeTruthy();
     }
     // Risorse e Backup non sono in nessun sotto-ramo.
@@ -416,7 +417,7 @@ describe("schede visibili — nel cloud (15-11-2026)", () => {
     expect(id(false)).toContain("container");
     expect(id(true)).not.toContain("container");
     // Il resto del ramo Device resta.
-    for (const resta of ["system", "screen", "devices", "runtime", "install"]) expect(id(true)).toContain(resta);
+    for (const resta of ["system", "screen", "runtime", "update", "install"]) expect(id(true)).toContain(resta);
   });
 
   it("il titolo di una scheda porta il nome del menù da cui si arriva, non il ramo interno", () => {

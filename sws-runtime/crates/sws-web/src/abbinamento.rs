@@ -497,6 +497,18 @@ pub async fn rivendica(
             "questo pannello ha già degli utenti: si entra con quelli",
         );
     }
+    // Paired to the cloud and without users (plan
+    // docs/plans/2026-12-04-deploy-utenti-e-connessione.md, phase C, decision
+    // 4): the code is not shown anywhere, and it does not open a local
+    // pairing either — closed on the local network, one enters from the IDE of
+    // the cloud. Before, the code kept working from the LAN.
+    if r.tunnel.is_none() && s.abbinamento.tunnel().is_some() {
+        return errore(
+            StatusCode::CONFLICT,
+            "abbinato_al_cloud",
+            "questo pannello è abbinato al cloud: si entra dall'IDE del cloud",
+        );
+    }
     match s.abbinamento.verifica(&r.codice) {
         Ok(()) => {}
         Err(Rifiuto::TroppiTentativi) => {
@@ -730,6 +742,23 @@ mod tests {
         let r = stato(State(s.clone()), origin).await;
         let body = axum::body::to_bytes(r.into_body(), 1 << 16).await.unwrap();
         serde_json::from_slice(&body).unwrap()
+    }
+
+    /// Phase C (04-12-2026): a panel paired to the cloud and without users
+    /// does not take a local pairing with its code.
+    #[tokio::test]
+    async fn a_panel_paired_to_the_cloud_refuses_a_local_pairing() {
+        let dir = tempfile::tempdir().unwrap();
+        let s = crate::router::stato_di_prova(dir.path()).await;
+        let code = s.abbinamento.codice().expect("a fresh panel has a code");
+        s.abbinamento.imposta_tunnel("pannello", "segreto").unwrap();
+        let r: Rivendica = serde_json::from_value(serde_json::json!({
+            "codice": code, "username": "admin", "password": "password-lunga"
+        }))
+        .unwrap();
+        let res = rivendica(axum::extract::State(s.clone()), axum::Json(r)).await;
+        assert_eq!(res.status(), StatusCode::CONFLICT);
+        assert!(s.abbinamento.codice().is_some(), "the code is not spent");
     }
 
     /// D16 (18-11-2026): the code is shown on the device's screen only (and

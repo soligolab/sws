@@ -255,6 +255,25 @@ pub fn hash_password(password: &str) -> anyhow::Result<String> {
 }
 
 /// Verify `password` against a PHC-formatted Argon2id hash.
+/// Does `password` open the account `username` of this `users.yaml` text?
+/// `None` when the text does not parse. The IDE asks it before entering a
+/// panel again after a deploy that sent these users (plan
+/// docs/plans/2026-12-04-deploy-utenti-e-connessione.md, phase A): a password
+/// that does not open it is not tried, so it does not count toward the lockout.
+pub fn password_apre_account(users_yaml: &str, username: &str, password: &str) -> Option<bool> {
+    let file: UserFile = if users_yaml.trim().is_empty() {
+        UserFile::default()
+    } else {
+        serde_yaml::from_str(users_yaml).ok()?
+    };
+    Some(
+        file.users
+            .iter()
+            .find(|u| u.username == username)
+            .is_some_and(|u| verify_password(password, &u.password_hash)),
+    )
+}
+
 pub fn verify_password(password: &str, hash: &str) -> bool {
     let Ok(parsed) = PasswordHash::new(hash) else {
         return false;
@@ -1153,6 +1172,27 @@ fn now_unix_ms() -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_password_is_checked_against_the_users_file() {
+        let hash = hash_password("nuova-password").unwrap();
+        let yaml =
+            format!("users:\n  - username: admin\n    password_hash: '{hash}'\n    role: Admin\n");
+        assert_eq!(
+            password_apre_account(&yaml, "admin", "nuova-password"),
+            Some(true)
+        );
+        assert_eq!(
+            password_apre_account(&yaml, "admin", "vecchia"),
+            Some(false)
+        );
+        assert_eq!(
+            password_apre_account(&yaml, "altro", "nuova-password"),
+            Some(false)
+        );
+        assert_eq!(password_apre_account("", "admin", "x"), Some(false));
+        assert_eq!(password_apre_account("users: [", "admin", "x"), None);
+    }
 
     // ── Seed da variabili d'ambiente: di solo recupero (2026-09-11) ──────────
     //

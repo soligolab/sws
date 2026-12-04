@@ -1,6 +1,7 @@
 # Deploy, utenti e connessione: un piano unico da sei semi (04-12-2026)
 
-> **Stato: pronto** (04-12-2026). Sessione di plan del 04-12-2026: il maintainer ha chiesto quali semi si possono
+> **Stato: fatto, da collaudare** (04-12-2026, ramo `feat/deploy-users-connection`, in `main` senza dev). Prima:
+> **pronto** (04-12-2026). Sessione di plan del 04-12-2026: il maintainer ha chiesto quali semi si possono
 > accorpare in un piano unico, poi ha scelto «Deploy, utenti e connessione». Le quattro decisioni sono prese, tutte
 > sulla proposta (tabella in fondo).
 
@@ -79,3 +80,25 @@ Tutte e quattro sulla proposta.
 | 2 | Il rientro dopo un deploy che ha sostituito gli utenti | **Controllo prima, poi una domanda sola**: se la password in memoria vale col `users.yaml` nuovo si rientra; se no, nessun tentativo e l'IDE chiede la password una volta. |
 | 3 | Il menu Device | **La rubrica dentro «Connessione»** («Pannelli salvati», nascosta nel cloud) e l'**aggiornamento del runtime in una voce sua** («Aggiornamento»), con «Fissa una versione…». La voce «Dispositivi» sparisce dal menu Device. |
 | 4 | Il codice di abbinamento | **Solo a un pannello non abbinato**: abbinato al cloud e senza utenti, il log e il pannello di controllo dicono «abbinato al cloud, nessun utente: si entra dall'IDE del cloud». |
+
+## Com'è andata (04-12-2026, sessione su `ufficio`)
+
+- **A**: `credenziali_rifiutate` in `RemoteTarget` (una password rifiutata non si riprova fino al «Connetti») e il
+  controllo contro `users.yaml` dopo un deploy che porta gli utenti. La domanda all'utente c'era già: l'IDE mostra
+  «riconnettiti» quando `autenticato` è falso; ora ci arriva con al più un tentativo, o nessuno.
+- **B**: le cinque conferme vere si raccolgono in `domande` e partono in **un** 428 (`risposta_domande`: i campi
+  della prima in cima, l'elenco in `conferme`). La scelta dell'impianto ora non scrive `meta.plant_id` né decide
+  niente finché non torna la risposta. **Differenza dalla decisione 1**: i blocchi (`project-session`,
+  `symbol-photos-unsupported`, `plant-identity-unsupported`, `serve-admin`) restano finestre sole, perché non si
+  confermano: si corregge. Se la scelta dell'impianto cambia gli utenti in un modo che l'IDE non ha previsto, il server
+  fa ancora una domanda sola: niente si perde.
+- **C**: il log all'avvio era già corretto dal 25-11; restava il codice che apriva ancora un abbinamento in rete
+  locale: ora `rivendica` risponde 409 `abbinato_al_cloud`. La pagina di stato il codice non lo mostrava già.
+- **D**: la causa non si è riprodotta; il modulo ora ignora un invio mentre «Più tardi» lavora, e uno senza la
+  password vecchia (il pulsante è spento, ma un invio implicito passava).
+- **E**: la scheda `devices` non è più nel menu né nell'elenco delle schede; il componente vive in «Connessione».
+  Nuova scheda `update`.
+- **Da collaudare** (sulla prossima dev): un deploy con nome diverso, utenti e rotazione (una finestra); un deploy che
+  sostituisce gli utenti con la password del «Connetti» che non vale più (nessun 429, l'avviso «riconnettiti»); un
+  pannello abbinato al cloud senza utenti e il codice dalla rete locale; «Più tardi» sul pannello; il menu Device; il
+  pannello di controllo dallo schermo remoto; un aggiornamento con la pagina aperta fino alla fine.

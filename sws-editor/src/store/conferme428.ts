@@ -60,7 +60,13 @@ export interface Dati428 {
   /** «Replace users too» is on: with «same plant» the users come from the
    *  project (27-11-2026). */
   sostituisci_utenti?: boolean;
+  /** All the questions of this deploy, asked together (04-12-2026, phase B
+   *  of docs/plans/2026-12-04-deploy-utenti-e-connessione.md). */
+  conferme?: Dati428[];
 }
+
+/** The questions that the one window asks; the others are blocks, said alone. */
+const NELLA_FINESTRA = new Set(["sostituisce-progetti", "utenti-vuoti", "utenti-sostituiti", "utenti-da-cambiare", "simboli-mancanti", "rotate-screen"]);
 
 /** - `riprova`: chi guarda ha confermato, si rifà la richiesta con `conferme`;
  *  - `annullato`: ha detto no, e non si è toccato niente;
@@ -131,6 +137,15 @@ export function testoSostituzioneUtenti(d: Dati428): string {
 
 /** Chiede quello che il 428 chiede, e dice come proseguire. */
 export async function confermaDopo428(d: Dati428, gia: ConfermeDeploy): Promise<Esito428> {
+  // The questions of the deploy together, in one window (phase B): when the
+  // server sends the list, and it has more than one question or the choice of
+  // the plant (three rows, each with its explanation). Dynamic: the store
+  // imports this module, and the window is React.
+  const insieme = (d.conferme ?? []).filter((x) => x.conferma && NELLA_FINESTRA.has(x.conferma));
+  if (insieme.length > 1 || (insieme.length === 1 && insieme[0].conferma === "sostituisce-progetti" && (insieme[0].scelte?.length ?? 0) > 0)) {
+    const { chiediDomandeDeploy } = await import("./DomandeDeploy");
+    return chiediDomandeDeploy(insieme, gia);
+  }
   // Il pannello non conosce dei simboli di libreria (M9): si avvisa, e si può
   // procedere — li disegnerà come segnaposto.
   if (d.conferma === "simboli-mancanti" && !gia.confirmMissingSymbols) {

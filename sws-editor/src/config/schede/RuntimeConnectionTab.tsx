@@ -10,14 +10,13 @@ import { selectIsDirty, useAppStore } from "@/store";
 import { INSTALL_HOST, ricorda } from "@/config/campiDispositivo";
 import { StatoBootImage } from "@/boot/StatoBootImage";
 import { StatoDisplay } from "@/boot/StatoDisplay";
-import { AggiornamentoRuntime } from "@/boot/AggiornamentoRuntime";
 import { ConfigurazioneServizio } from "@/boot/ConfigurazioneServizio";
 import { LogicaPlcDelProgetto, OpenplcSulPannello } from "@/boot/OpenplcSulPannello";
 import { OriginiIframe } from "@/boot/OriginiIframe";
 import { StoricoDispositivo } from "@/boot/StoricoDispositivo";
-import { ConfermaAggiornamento } from "@/boot/ConfermaAggiornamento";
 import { TRANS_COMP } from "@/config/comuni";
-import { registraDispositivo, flushBeforeDeploy } from "@/config/schede/DevicesTab";
+import { DevicesTab, registraDispositivo, flushBeforeDeploy } from "@/config/schede/DevicesTab";
+import { prefissoGateway } from "@/api/prefisso";
 import { Icona } from "@/components/Icona";
 
 const CAMPO_PULL: React.CSSProperties = {
@@ -862,6 +861,21 @@ export function RuntimeConnectionTab() {
         </div>
       </section>
 
+      {/* The address book of panels, under the address (04-12-2026, phase E of
+          docs/plans/2026-12-04-deploy-utenti-e-connessione.md): it was the
+          menu entry «Devices», easy to confuse with this one. Not in the
+          cloud, where panels enter by pairing and the book stays empty. */}
+      {!prefissoGateway() && (
+        <details data-testid="saved-panels">
+          <summary style={{ cursor: "pointer", fontSize: 13, fontWeight: 600, color: "var(--brand-text-muted, #94a3b8)" }}>
+            {t("cfgUi.savedPanels")}
+          </summary>
+          <div style={{ marginTop: 8 }}>
+            <DevicesTab />
+          </div>
+        </details>
+      )}
+
       {/* Status */}
       <section style={{
         padding: "10px 14px", borderRadius: 6,
@@ -1033,11 +1047,13 @@ export function RuntimeConnectionTab() {
       )}
 
       {/* T-72 F5 — com'è andata l'installazione dell'immagine di boot. */}
-      {/* Aggiornamento del runtime (27-09-2026). */}
-      {connected && <AggiornamentoRuntime />}
-
-      {/* Dopo un aggiornamento (03-10-2026): confermare, rimandare, tornare indietro. */}
-      {connected && <ConfermaAggiornamento />}
+      {/* The runtime update and the confirmation after it moved to the entry
+          «Update» (04-12-2026, phase E of docs/plans/2026-12-04-deploy-utenti-e-connessione.md). */}
+      {connected && (
+        <div data-testid="update-moved" style={{ fontSize: 12, color: "var(--brand-text-subtle, #64748b)" }}>
+          {t("cfgUi.updateMoved")}
+        </div>
+      )}
 
       {/* Il quadlet che viaggia (02-10-2026): la configurazione del servizio. */}
       {connected && <ConfigurazioneServizio />}

@@ -116,8 +116,11 @@ export const SCHEDE = [
   // The project fields about how the device behaves (14-11-2026): moved out of
   // the «Project settings» window, which keeps how the pages look.
   { id: "screen",        ramo: "istanza",   icona: "🖥", soloAdmin: true,  portaBozza: false, richiedeProgetto: true,  sottoRamo: "device" },
-  { id: "devices",       ramo: "istanza",   icona: "📇", soloAdmin: true,  portaBozza: false, richiedeProgetto: false, sottoRamo: "device" },
   { id: "runtime",       ramo: "istanza",   icona: "🔗", soloAdmin: true,  portaBozza: false, richiedeProgetto: false, sottoRamo: "device" },
+  // The runtime update in an entry of its own (04-12-2026, phase E): it was at
+  // the bottom of «Connection». «Devices», the address book, is now inside
+  // «Connection» («Saved panels») and no longer in the Device menu.
+  { id: "update",        ramo: "istanza",   icona: "⬆", soloAdmin: true,  portaBozza: false, richiedeProgetto: false, sottoRamo: "device" },
   // The device firewall (26-11-2026): firewalld on the connected panel.
   { id: "firewall",      ramo: "istanza",   icona: "🔐", soloAdmin: true,  portaBozza: false, richiedeProgetto: false, sottoRamo: "device" },
   { id: "install",       ramo: "istanza",   icona: "⬇", soloAdmin: true,  portaBozza: false, richiedeProgetto: false, sottoRamo: "device" },

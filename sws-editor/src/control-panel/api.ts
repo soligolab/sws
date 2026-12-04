@@ -5,6 +5,11 @@
 // so the paths are relative.
 
 import type { Zone } from "./timezones";
+// From the remote screen of the cloud (`/schermo/<panel>/`) the calls go
+// through the same prefix as the rest of the page, or they would reach the
+// gateway, which has no control panel (plan
+// docs/plans/2026-12-04-deploy-utenti-e-connessione.md, phase F).
+import { prefissoSchermo } from "@/api/prefisso";
 import type { FirewallView, Op as FirewallOp } from "@/firewall/core";
 
 export const SESSION_HEADER = "x-sws-control-panel";
@@ -226,13 +231,13 @@ async function errorText(res: Response): Promise<string> {
 }
 
 export async function getStatus(): Promise<ControlPanelStatus> {
-  const res = await fetch("/api/control-panel");
+  const res = await fetch(prefissoSchermo() + "/api/control-panel");
   if (!res.ok) throw new Error(await errorText(res));
   return res.json();
 }
 
 export async function openSession(pin: string): Promise<string> {
-  const res = await fetch("/api/control-panel/session", {
+  const res = await fetch(prefissoSchermo() + "/api/control-panel/session", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ pin }),
@@ -253,7 +258,7 @@ export function session(token: string) {
     const headers = new Headers(init?.headers);
     headers.set(SESSION_HEADER, token);
     if (init?.body !== undefined) headers.set("Content-Type", "application/json");
-    const res = await fetch(`/api/control-panel${path}`, { ...init, headers });
+    const res = await fetch(`${prefissoSchermo()}/api/control-panel${path}`, { ...init, headers });
     if (res.status === 401) throw new SessionExpired();
     if (!res.ok) throw new Error(await errorText(res));
     if (res.status === 204 || res.status === 202) return undefined as T;
@@ -266,7 +271,7 @@ export function session(token: string) {
     openplc: () => call<OpenPlc>("/openplc"),
     /** The diagnostic export, as the zip to save. */
     diagnostics: async (): Promise<Blob> => {
-      const res = await fetch("/api/control-panel/diagnostics", { headers: { [SESSION_HEADER]: token } });
+      const res = await fetch(prefissoSchermo() + "/api/control-panel/diagnostics", { headers: { [SESSION_HEADER]: token } });
       if (res.status === 401) throw new SessionExpired();
       if (!res.ok) throw new Error(await errorText(res));
       return res.blob();
@@ -293,7 +298,7 @@ export function session(token: string) {
      *  or, with `keepCloud`, everything but the cloud pairing. The PIN is asked
      *  again; `false` = the PIN was wrong. */
     reset: async (pin: string, keepCloud = false): Promise<boolean> => {
-      const res = await fetch("/api/control-panel/reset", {
+      const res = await fetch(prefissoSchermo() + "/api/control-panel/reset", {
         method: "POST",
         headers: { [SESSION_HEADER]: token, "Content-Type": "application/json" },
         body: JSON.stringify({ pin, keep_cloud: keepCloud }),

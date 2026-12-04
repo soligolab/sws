@@ -58,6 +58,10 @@ export function AggiornamentoRuntime() {
   const [stato, setStato] = useState<StatoAggiornamento | null | undefined>(undefined);
   const [errore, setErrore] = useState<string | null>(null);
   const [avviato, setAvviato] = useState(false);
+  // The version asked for, kept when the update starts: once the panel is on
+  // it, `disponibile` is empty, and the line said «Update to ? started»
+  // (plan docs/plans/2026-12-04-deploy-utenti-e-connessione.md, phase G).
+  const [versioneAvviata, setVersioneAvviata] = useState<string | null>(null);
   const [inCorso, setInCorso] = useState(false);
   const [esitoChiusoOra, setEsitoChiusoOra] = useState(false);
   // A channel change on its way (the panel takes the snapshot first), and
@@ -79,7 +83,14 @@ export function AggiornamentoRuntime() {
     // Visto partire da qui o da un'altra scheda: lo si ricorda per quando il
     // pannello sparirà. Tornato a rispondere dopo il riavvio: il segno ha finito.
     if (s.in_corso) segnaPartito();
-    else if (riavvio) dimenticaPartito();
+    else if (riavvio) {
+      dimenticaPartito();
+      // The panel is back after the restart: the update is over, the outcome
+      // shows above, and the page goes back to its normal state (phase G).
+      setAvviato(false);
+      setChannelSwitch(false);
+      setVersioneAvviata(null);
+    }
     setRiavvio(false);
     setStato(s);
     setErrore(null);
@@ -145,6 +156,7 @@ export function AggiornamentoRuntime() {
     try {
       await api.remoteAvviaAggiornamento();
       segnaPartito();
+      setVersioneAvviata(stato?.disponibile ?? null);
       setAvviato(true);
     } catch (e) {
       setErrore(e instanceof Error ? e.message : String(e));
@@ -167,10 +179,10 @@ export function AggiornamentoRuntime() {
   else if (stato === null) riga = t("aggiornamento.illeggibile");
   else if (avviato) {
     riga = channelSwitch === "pin"
-      ? t("aggiornamento.fissaAvviata", { a: stato.disponibile ?? "?" })
+      ? t("aggiornamento.fissaAvviata", { a: versioneAvviata ?? stato.disponibile ?? "?" })
       : channelSwitch
-      ? t("aggiornamento.canaleAvviato", { a: stato.disponibile ?? "?" })
-      : t("aggiornamento.avviato", { a: stato.disponibile ?? "?" });
+      ? t("aggiornamento.canaleAvviato", { a: versioneAvviata ?? stato.disponibile ?? "?" })
+      : t("aggiornamento.avviato", { a: versioneAvviata ?? stato.disponibile ?? "?" });
     tono = "var(--brand-warning, #f59e0b)";
   }
   // Già chiesto, da qui o da un'altra scheda: niente «disponibile» né pulsante,
@@ -301,7 +313,7 @@ export function AggiornamentoRuntime() {
         <UpdateChannel
           stato={stato}
           onChanged={(s) => setStato(s)}
-          onSwitchStarted={(s, kind) => { setStato(s); segnaPartito(); setChannelSwitch(kind === "pin" ? "pin" : true); setAvviato(true); }}
+          onSwitchStarted={(s, kind) => { setStato(s); segnaPartito(); setVersioneAvviata(s.disponibile ?? null); setChannelSwitch(kind === "pin" ? "pin" : true); setAvviato(true); }}
           onBusy={setChannelBusy}
         />
       )}

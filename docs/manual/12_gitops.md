@@ -151,7 +151,7 @@ mostrano lo stesso progetto.
 
 ### Dispositivi registrati
 
-**Configurazione → Istanza → Device → Dispositivi** (`DevicesTab.tsx`) elenca i dispositivi salvati, con **Stato**
+**Device → Connessione → Pannelli salvati** (dalla 2.28.0-dev.23; prima era la voce «Dispositivi»; `DevicesTab.tsx`, solo nell'IDE in locale) elenca i dispositivi salvati, con **Stato**
 (raggiungibile o no) e **Firma** (uguale a quella dell'IDE o diversa), e i pulsanti per connettersi e fare il
 deploy.
 
