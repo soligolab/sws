@@ -36,6 +36,13 @@ bene, le novità della notte.
   `docs/COLLAUDI_IN_SOSPESO.md`: sezione «Collaudo 2.28.0-dev.23», con il rimando alle pagine.
 - Lo schema dell'assistente rigenerato: il navigatore del validatore porta `nav_align` e `nav_btn_size`.
 
+### Corretto — i nomi tradotti delle pagine in tre elenchi dell'IDE (04-12-2026, ramo `feat/validator-dev23`)
+
+- La finestra «Risoluzione» (scalare il progetto), le «pagine orfane» del rapporto dei collegamenti e l'albero degli
+  oggetti mostravano il nome di una pagina della tabella lingue come chiave (`{{t0002}}`). Ora usano `useNomePagina`,
+  come le linguette e l'albero delle pagine. Trovato dal maintainer scalando il validatore a 1920×1080 per il WP630.
+  Test: `tests/nomePagina.test.tsx`.
+
 ### Corretto — clippy (04-12-2026, ramo `feat/validator-dev23`)
 
 - `scostamento_locale_s` (viewer LVGL): il cast di `tm_gmtoff` serve solo su armv7; un `allow` col perché. Il job

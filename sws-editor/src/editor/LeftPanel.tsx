@@ -845,6 +845,7 @@ function LinkReportModal({
   onJumpTo: (pageId: string, objId?: string) => void;
 }) {
   const { t } = useTranslation();
+  const nomePagina = useNomePagina();
   const broken = findBrokenNavLinks(pages);
   const orphanPages = pages.filter((p) => orphanIds.has(p.id));
 
@@ -886,7 +887,7 @@ function LinkReportModal({
               {orphanPages.map((p) => (
                 <div key={p.id} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, background: "var(--sws-warning-bg, #78350f22)", border: "1px solid var(--sws-warning-border, #92400e)", borderRadius: 4, padding: "4px 8px" }}>
                   <span style={{ flex: 1, color: "var(--brand-warning, #f59e0b)" }}>
-                    "{p.name}" {t("leftPanel.noLinkReachesItAnd")}
+                    "{nomePagina(p.name)}" {t("leftPanel.noLinkReachesItAnd")}
                   </span>
                   <button style={S.iconBtn} onClick={() => onJumpTo(p.id)}>Vai</button>
                 </div>
@@ -1377,6 +1378,7 @@ type ContextMenuState =
 function ObjectsSection() {
   const corpoPagina = useCorpo(280);
   const { t } = useTranslation();
+  const nomePagina = useNomePagina();
   const pages               = useAppStore((s) => s.pages);
   const currentPageId       = useAppStore((s) => s.currentPageId);
   const selectedId          = useAppStore((s) => s.selectedObjectId);
@@ -1855,7 +1857,7 @@ function ObjectsSection() {
                   style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 11 }}
                   onDoubleClick={(e) => { e.stopPropagation(); setCurrentPage(pg.id); }}
                 >
-                  {pg.name}
+                  {nomePagina(pg.name)}
                 </span>
                 <span style={{ fontSize: 10, color: "var(--brand-text-subtle, #64748b)", flexShrink: 0 }}>
                   {fq ? hitsByPage.get(pg.id)?.length : pg.objects.length}

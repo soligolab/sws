@@ -14,6 +14,7 @@ import { salvaLayout } from "@/formatoProgettoAzioni";
 import { fattore, misuraDaProporre, type Misura } from "./scalaPagina";
 import { CampoNumero } from "@/components/CampoNumero";
 import { Cornice } from "@/finestraAvviso/FinestraAvviso";
+import { useNomePagina } from "@/i18n/nomePagina";
 
 const INPUT: React.CSSProperties = {
   width: "100%", background: "var(--brand-bg, #0f172a)", color: "var(--brand-text, #e2e8f0)",
@@ -34,6 +35,7 @@ const uguale = (a: Misura | null, w?: number, h?: number) => !!a && a.width === 
  *  (`Cornice`, F3). */
 export function DialogoRisoluzione({ onClose, inModulo = false }: { onClose: () => void; inModulo?: boolean }) {
   const { t } = useTranslation();
+  const nomePagina = useNomePagina();
   // I faceplate non si scalano col progetto (29-10-2026): le istanze li
   // scalano già, e cambiare la loro misura sposterebbe ogni istanza.
   const tutte = useAppStore((s) => s.pages);
@@ -136,7 +138,7 @@ export function DialogoRisoluzione({ onClose, inModulo = false }: { onClose: () 
                     if (e.target.checked) n.add(p.id); else n.delete(p.id);
                     setScelte(n);
                   }} />
-                <span style={{ flex: 1 }}>{p.name}</span>
+                <span style={{ flex: 1 }}>{nomePagina(p.name)}</span>
                 <span style={{ color: "var(--brand-text-subtle, #64748b)" }}>{tipo(p)} · {p.width && p.height ? `${p.width}×${p.height}` : t("scala.fluida")}</span>
               </label>
             ))}
