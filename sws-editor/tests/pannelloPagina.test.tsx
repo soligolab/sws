@@ -8,7 +8,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import "../src/i18n";
 import { useAppStore } from "../src/store";
 import { api } from "../src/api/client";
-import { GRUPPI_PAGINA, PageProps, PannelloDestro, apriImpostazioniProgetto } from "../src/editor/EditorShell";
+import { GRUPPI_PAGINA, PageProps, PannelloDestro, RiepilogoProgetto } from "../src/editor/EditorShell";
+import { ImpostazioniProgettoTab } from "../src/config/schede/ImpostazioniProgettoTab";
 import { salvaLayout } from "../src/formatoProgettoAzioni";
 import { PREFISSO_MEMORIA } from "../src/editor/stilePannelli";
 import { FinestraAvviso } from "../src/finestraAvviso/FinestraAvviso";
@@ -112,7 +113,8 @@ describe("i difetti trovati dalla revisione del 05-11-2026", () => {
   });
 });
 
-describe("la finestra «Impostazioni progetto»", () => {
+// 04-12-2026: the window became the page Configuration → Project → Project settings.
+describe("la pagina «Impostazioni progetto»", () => {
   const layout: PageLayoutConfig = {
     size_mode: "fixed", default_width: 1280, default_height: 800, cornice_predefinita: "c1", page_tree: undefined,
   } as PageLayoutConfig;
@@ -124,22 +126,34 @@ describe("la finestra «Impostazioni progetto»", () => {
     });
   });
 
-  it("si apre dal codice, ogni campo scrive subito il page_layout intero", async () => {
+  it("ogni campo scrive subito il page_layout intero; lo schermo del dispositivo sta nella stessa pagina", async () => {
     const scrivi = vi.spyOn(api, "updatePageLayout").mockResolvedValue(undefined as never);
-    render(<FinestraAvviso />);
-    let fatto!: Promise<null>;
-    await act(async () => { fatto = apriImpostazioniProgetto("Impostazioni progetto"); });
-    expect(screen.getByTestId("impostazioni-progetto")).toBeTruthy();
+    render(<ImpostazioniProgettoTab scheda="impostazioni" />);
+    expect(screen.getByTestId("scheda-impostazioni-progetto")).toBeTruthy();
     const home = screen.getAllByRole("combobox").find((c) => [...(c as HTMLSelectElement).options].some((o) => o.value === "p1")) as HTMLSelectElement;
     await act(async () => { fireEvent.change(home, { target: { value: "p1" } }); });
     expect(scrivi).toHaveBeenCalledTimes(1);
     // Il resto del page_layout viaggia con lui: il server lo sostituisce intero.
     expect(scrivi.mock.calls[0][0]).toMatchObject({ home_page_id: "p1", default_width: 1280, cornice_predefinita: "c1" });
     expect(useAppStore.getState().project?.page_layout?.home_page_id).toBe("p1");
-    // What the device does lives under Instance → Device now, not here.
-    expect(screen.queryByTestId("control-panel-settings")).toBeNull();
-    fireEvent.click(screen.getByTestId("chiudi-impostazioni-progetto"));
-    await expect(fatto).resolves.toBeNull();
+    // «Full-screen viewer» and the control panel are here too: one place.
+    expect(screen.getByRole("checkbox", { name: /full-screen|tutto schermo/i })).toBeTruthy();
+    expect(screen.getByTestId("control-panel-settings")).toBeTruthy();
+  });
+
+  it("chi non è Admin vede la pagina con i campi spenti", () => {
+    useAppStore.setState({ authRole: "Operator" });
+    render(<ImpostazioniProgettoTab scheda="impostazioni" />);
+    expect(screen.getByTestId("impostazioni-solo-admin")).toBeTruthy();
+    expect((screen.getByRole("checkbox", { name: /full-screen|tutto schermo/i }) as HTMLInputElement).matches(":disabled")).toBe(true);
+  });
+
+  it("il bottone del pannello della pagina apre la scheda", () => {
+    useAppStore.setState({ appMode: "edit" });
+    render(<RiepilogoProgetto />);
+    fireEvent.click(screen.getByTestId("apri-impostazioni-progetto"));
+    expect(useAppStore.getState().appMode).toBe("config");
+    expect(useAppStore.getState().configTab).toBe("impostazioni");
   });
 
   it("device leaf: full screen writes the whole page_layout", async () => {
@@ -200,16 +214,12 @@ describe("la finestra «Impostazioni progetto»", () => {
 
   it("passare a LVGL chiede conferma nella Finestra di avviso, e Annulla non cambia niente", async () => {
     const target = vi.spyOn(api, "updateProjectTarget").mockResolvedValue(undefined as never);
-    render(<FinestraAvviso />);
-    await act(async () => { void apriImpostazioniProgetto("Impostazioni progetto"); });
+    render(<><ImpostazioniProgettoTab scheda="impostazioni" /><FinestraAvviso /></>);
     const motore = screen.getAllByRole("combobox").find((c) => (c as HTMLSelectElement).value === "web") as HTMLSelectElement;
     await act(async () => { fireEvent.change(motore, { target: { value: "lvgl_wayland" } }); });
-    // La conferma sta sopra la finestra delle impostazioni, che resta sotto.
     expect(screen.getByTestId("finestra-avviso").getAttribute("data-tipo")).toBe("conferma");
-    expect(screen.getByTestId("finestra-avviso-sotto").getAttribute("data-tipo")).toBe("modulo");
     await act(async () => { fireEvent.click(screen.getByTestId("finestra-avviso-annulla")); });
     expect(target).not.toHaveBeenCalled();
-    expect(screen.getByTestId("finestra-avviso").getAttribute("data-tipo")).toBe("modulo");
     // E confermando il motore cambia.
     await act(async () => { fireEvent.change(motore, { target: { value: "lvgl_wayland" } }); });
     await act(async () => { fireEvent.click(screen.getByTestId("finestra-avviso-ok")); });

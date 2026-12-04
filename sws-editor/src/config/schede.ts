@@ -115,7 +115,6 @@ export const SCHEDE = [
   { id: "system",        ramo: "istanza",   icona: "📊", soloAdmin: false, portaBozza: false, richiedeProgetto: false, sottoRamo: "device" },
   // The project fields about how the device behaves (14-11-2026): moved out of
   // the «Project settings» window, which keeps how the pages look.
-  { id: "screen",        ramo: "istanza",   icona: "🖥", soloAdmin: true,  portaBozza: false, richiedeProgetto: true,  sottoRamo: "device" },
   { id: "runtime",       ramo: "istanza",   icona: "🔗", soloAdmin: true,  portaBozza: false, richiedeProgetto: false, sottoRamo: "device" },
   // The runtime update in an entry of its own (04-12-2026, phase E): it was at
   // the bottom of «Connection». «Devices», the address book, is now inside

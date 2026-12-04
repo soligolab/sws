@@ -277,8 +277,7 @@
       "ia_scopi": "Un modello per scopo",
       "ia_spending": "Spesa",
       "ia_regole": "Regole del progetto",
-      "impostazioni": "Impostazioni",
-      "screen": "Schermo e accesso"
+      "impostazioni": "Impostazioni progetto"
     },
     "sottorami": {
       "device": "Device",
@@ -5138,7 +5137,8 @@
     "rispostaAnnullata": "annullato"
   },
   "impostazioniTab": {
-    "testo": "Quello che vale per tutte le pagine del progetto. Si cambia nella finestra «Impostazioni progetto», che si apre anche dal pannello di una pagina."
+    "testo": "Quello che vale per tutto il progetto: motore, formato delle pagine, cornice, visualizzazione, e come si comporta lo schermo del dispositivo. Ogni modifica si salva subito e arriva al dispositivo con il deploy.",
+    "schermoTitolo": "Schermo e accesso"
   },
   "logica": {
     "funzioni": "Funzioni ({{n}})",

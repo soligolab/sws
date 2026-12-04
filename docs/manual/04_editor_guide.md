@@ -263,7 +263,7 @@ Tutte le schede di configurazione, divise in rami (`sws-editor/src/config/schede
 
 | Ramo | Schede |
 |---|---|
-| **Progetto** | Variabili, Tipi, Protocolli, Allarmi, Python, Ricette, **Notifiche** (SMTP, Telegram, Cosa e dove), Stile, Lingue, Git |
+| **Progetto** | **Impostazioni progetto** (motore, formato, cornice, visualizzazione, schermo e accesso del dispositivo), Variabili, Tipi, Protocolli, Allarmi, Python, Ricette, **Notifiche** (SMTP, Telegram, Cosa e dove), Stile, Lingue, Git |
 | **Dati** | Datastore |
 | **Sicurezza** | Utenti |
 | **Istanza** | Risorse, Backup, **Device** (Stato, Dispositivi, Connessione, Installazione, Container), **Sviluppatore** (Pacchetto runtime, solo da un checkout) |
@@ -582,8 +582,8 @@ comandi di una valvola, una conferma.
 ## Cambiare risoluzione del progetto
 
 Per portare un progetto su uno schermo diverso (per esempio da Full HD a un pannello 1280×800) senza
-riposizionare tutto a mano: pannello proprietà, con nessun oggetto selezionato → **Impostazioni progetto** →
-**«Cambia risoluzione del progetto…»**.
+riposizionare tutto a mano: Configurazione → Progetto → **Impostazioni progetto** (il bottone «Impostazioni progetto…» del
+pannello proprietà, con nessun oggetto selezionato, porta lì) → **«Cambia risoluzione del progetto…»**.
 
 - **Da / A.** «Da» propone la misura più frequente fra le pagine; «A» si sceglie da un preset o scrivendo
   larghezza e altezza.

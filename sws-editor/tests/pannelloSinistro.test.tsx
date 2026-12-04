@@ -417,7 +417,7 @@ describe("schede visibili — nel cloud (15-11-2026)", () => {
     expect(id(false)).toContain("container");
     expect(id(true)).not.toContain("container");
     // Il resto del ramo Device resta.
-    for (const resta of ["system", "screen", "runtime", "update", "install"]) expect(id(true)).toContain(resta);
+    for (const resta of ["system", "runtime", "update", "install"]) expect(id(true)).toContain(resta);
   });
 
   it("il titolo di una scheda porta il nome del menù da cui si arriva, non il ramo interno", () => {

@@ -1016,7 +1016,7 @@ Il lavoro del 15-11. Le voci confermate dal maintainer il giorno stesso sono in 
 3. [ ] **Angoli**: un secondo di attesa prima che compaia l'anello e che inizi il conto.
 4. [ ] **Progetto verticale**: Impostazioni progetto → Orientamento → Verticale, deploy, pannello girato di 90° in senso orario:
        pagine dritte, tocco giusto, angoli giusti, pannello di controllo con le schede in alto, immagine di avvio.
-5. [ ] **Voce divisa**: gesto spento + pulsante acceso (e viceversa) in Impostazioni progetto; e «Il dispositivo può avere un angolo che lo riavvia».
+5. [ ] **Voce divisa**: gesto spento + pulsante acceso (e viceversa) in Impostazioni progetto → «Schermo e accesso»; e «Il dispositivo può avere un angolo che lo riavvia».
 6. [ ] **Elimina progetto e abbinamento**: PIN sbagliato rifiutato, PIN giusto: il runtime riparte senza progetto e col codice di abbinamento.
 7. [ ] **UPS** a corrente staccata, **chiavetta Wi-Fi dopo il riavvio**; un collegamento Wi-Fi senza IPv4 mostra l'IPv6 e la riga che lo dice.
 **Sul TC620**:

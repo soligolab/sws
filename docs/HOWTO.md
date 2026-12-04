@@ -1121,7 +1121,8 @@ rifiutare, apposta.
 ## 14. Convertire un progetto da LVGL a Web (o viceversa)
 
 **Dall'editor**, con il progetto aperto: deseleziona tutto (un clic sullo sfondo del canvas), e
-nel pannello destro, in fondo, sezione **«IMPOSTAZIONI PROGETTO» → «Motore di rendering»**.
+nel pannello destro, in fondo, il bottone **«Impostazioni progetto…»** apre la pagina Configurazione → Progetto →
+Impostazioni progetto: lì c'è **«Motore di rendering»**.
 
 Sta lì e non in Configurazione perché è lì che vivono già le altre impostazioni di livello
 progetto — modalità pagina, home page — e tenerne due case è il modo di farle divergere.

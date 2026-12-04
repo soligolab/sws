@@ -26,9 +26,9 @@ const pericoloso: React.CSSProperties = { ...blocco, borderColor: "var(--brand-d
 const titolo: React.CSSProperties = { fontWeight: 600, fontSize: 13 };
 const testo: React.CSSProperties = { fontSize: 12, whiteSpace: "pre-wrap", color: "var(--brand-text-2, #cbd5e1)" };
 
-/** The panel that receives the deploy (04-12-2026, asked by the maintainer:
- *  «mostra chiaramente anche il prodotto a cui si è connessi, è una sicurezza
- *  aggiuntiva»). The name and the address are in the store. The host name, the
+/** The panel that receives the deploy (04-12-2026, asked by the maintainer
+ *  as one more safety: the window must say clearly which product it is
+ *  connected to). The name and the address are in the store. The host name, the
  *  runtime version and the active project come from the panel; if that read
  *  fails, the name and the address stay. The host name of a Pixsys panel
  *  starts with its model (`wp630-…`): no API gives the model as a field. */
@@ -47,11 +47,14 @@ export function PannelloDelDeploy() {
     return () => { vivo = false; };
   }, []);
   if (!url) return null;
-  const riga = (chiave: string, valore: string | undefined, testid: string) => valore ? (
-    <div style={{ fontSize: 12 }} data-testid={testid}>
-      <span style={{ color: "var(--brand-text-subtle, #94a3b8)" }}>{i18n.t(chiave)}: </span>{valore}
-    </div>
-  ) : null;
+  const riga = (chiave: string, valore: string | undefined, testid: string) => {
+    if (!valore) return null;
+    return (
+      <div style={{ fontSize: 12 }} data-testid={testid}>
+        <span style={{ color: "var(--brand-text-subtle, #94a3b8)" }}>{i18n.t(chiave)}: </span>{valore}
+      </div>
+    );
+  };
   return (
     <div data-testid="deploy-pannello" style={{
       border: "2px solid var(--brand-primary, #3b82f6)", borderRadius: 6, padding: "10px 12px",

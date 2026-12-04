@@ -4,7 +4,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useAppStore } from "../src/store";
 import { api } from "../src/api/client";
-import { chiudiImpostazioneIniziale } from "../src/editor/EditorShell";
+import { chiudiImpostazioneIniziale } from "../src/editor/ProjectSettingsSections";
 
 beforeEach(() => {
   vi.restoreAllMocks();

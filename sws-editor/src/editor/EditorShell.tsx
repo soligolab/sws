@@ -1,4 +1,4 @@
-import { avviso, chiedi, conferma, modulo } from "@/finestraAvviso/finestraAvviso";
+import { avviso, chiedi, conferma } from "@/finestraAvviso/finestraAvviso";
 import { SymbolEditorHost } from "@/symbols/editor/SymbolEditor";
 import { openSymbolEditorFor } from "@/symbols/editor/open";
 import { createContext, Fragment, lazy, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -6,7 +6,6 @@ import { AnteprimaImmagine, ImgProgetto } from "@/canvas/ImmagineSvg";
 import { ProprietaFinestra } from "@/finestre/ProprietaFinestra";
 import { azioneDi, righeDalRegistro } from "@/scorciatoie/registro";
 import { FAMIGLIE, cssFamiglia, famigliaDi } from "@/font/famiglie";
-import { DialogoRisoluzione } from "@/scala/DialogoRisoluzione";
 import { ProprietaFasce, SceltaCornice } from "@/cornici/ProprietaCornice";
 import { corniceDellaPagina, eCornice, idCornice, oggettiComposti, oggettoSfondoArea, paginaACornice } from "@/cornici/modello";
 import { CampoSfondoArea } from "@/editor/CampoSfondoArea";
@@ -46,7 +45,7 @@ import { AnteprimaTubo } from "@/editor/AnteprimaTubo";
 import { ESTREMITA_TUBO, STILI_TUBO, stileTubo } from "@/canvas/stiliTubo";
 import { BindableInput } from "@/components/BindableInput";
 import { ImageBrowser } from "@/components/ImageBrowser";
-import { ASPECT_RATIOS, editorFitSize, effectiveSizeMode, getDevicePresets, isOffPage, referenceResolutionFor, SFONDO_PREDEFINITO, STANDARD_DEVICE_PRESETS, translateObject } from "@/pageLayout";
+import { editorFitSize, effectiveSizeMode, getDevicePresets, isOffPage, referenceResolutionFor, SFONDO_PREDEFINITO, STANDARD_DEVICE_PRESETS, translateObject } from "@/pageLayout";
 import { getBrand, type DevicePreset } from "@/branding";
 import { genId } from "@/id";
 import { faceplateDallaSelezione } from "@/editor/faceplateDaSelezione";
@@ -69,7 +68,6 @@ import { placedSize } from "@/images/place";
 import { UploadImage } from "@/images/UploadImage";
 import { IntestazioneSezione, PREFISSO_MEMORIA, RigaProprieta, SPAZIO, TESTO, TitoloVista, migraMemorieVecchie, useSezioneAperta } from "./stilePannelli";
 import { cosaCancella, eliminaWaypoint, percorsoDaSalvare, puntiMovimento } from "@/canvas/percorsoMovimento";
-import { targetDaSalvare, versoRischioso } from "./targetProgetto";
 import { LinguaContenutiProvider } from "@/i18n/linguaContenuti";
 import { TEXT_FIELDS } from "@/i18n/projectI18n";
 import { useNomePagina } from "@/i18n/nomePagina";
@@ -78,14 +76,13 @@ import { CampoTestoTradotto } from "@/editor/CampoTestoTradotto";
 import { CampoFormato } from "@/components/CampoFormato";
 import { AiFieldButton } from "@/components/AiFieldButton";
 import type { AlignMode } from "@/store";
-import type { AlarmSeverity, ButtonAction, FunctionDef, GridCell, PageLayoutConfig, PageSizeMode, ProjectTargetKind, RadioOption, SubCellEntry, SubGrid, SynopticObject, SynopticPage, TableRow, TagDef, TypeDef, TextListEntry, TrendTrace, XySeries } from "@/types";
+import type { AlarmSeverity, ButtonAction, FunctionDef, GridCell, PageSizeMode, ProjectTargetKind, RadioOption, SubCellEntry, SubGrid, SynopticObject, SynopticPage, TableRow, TagDef, TypeDef, TextListEntry, TrendTrace, XySeries } from "@/types";
 import { eBoot, paginePerNavigazione } from "@/boot/tipi";
-import { aggiornaPagina, applicaATutte, applicaPredefinito, cambiaOrientamento, generePagina, salvaLayout } from "@/formatoProgettoAzioni";
+import { aggiornaPagina } from "@/formatoProgettoAzioni";
 import { dalTag, descrizioniDeiTag } from "@/tag/forma";
-import { eVerticale, patchSovrascrittura, seguePredefinito, SPUNTATA_DI_PARTENZA, type GenerePagina } from "@/formatoProgetto";
+import { seguePredefinito } from "@/formatoProgetto";
 import { impostaBootAbilitata } from "@/boot/abilitata";
 import { Icona } from "@/components/Icona";
-import { CampoCornice } from "@/cornici/CampoCornice";
 import { AnteprimaPng } from "@/boot/AnteprimaPng";
 import { PermessoTagNota } from "@/editor/PermessoTagNota";
 import { rangoRuolo, sogliaEreditata } from "@/auth/permessoScrittura";
@@ -119,7 +116,7 @@ const CHIAVE_RAMI_APPUNTATI = PREFISSO_MEMORIA + "destra.ramiAppuntati";
 const RIGHT_PANEL_MIN = 220;
 const RIGHT_PANEL_MAX = 560;
 
-const LABEL: React.CSSProperties = { fontSize: 11, color: "var(--brand-text-muted, #94a3b8)", marginBottom: 2 };
+export const LABEL: React.CSSProperties = { fontSize: 11, color: "var(--brand-text-muted, #94a3b8)", marginBottom: 2 };
 /** Tre campi numerici in fila, che vanno a capo quando il pannello è stretto.
  *
  *  Con `1fr 1fr 1fr` fisse il difetto era visibile (segnalato il 23-09-2026):
@@ -156,7 +153,7 @@ const RIGA_CON_CHIP: React.CSSProperties = {
   flexWrap: "wrap",
 };
 
-const INPUT: React.CSSProperties = {
+export const INPUT: React.CSSProperties = {
   width: "100%",
   background: "var(--brand-bg, #0f172a)",
   color: "var(--brand-text, #e2e8f0)",
@@ -506,7 +503,7 @@ function presetPerGruppo(): [string, DevicePreset[]][] {
  *  sempre «Personalizzato...» anche su una pagina da 1280x800: non diceva quale
  *  pannello si stesse disegnando, perche il suo `value` era fisso a stringa
  *  vuota. */
-function SceltaMisura({ width, height, disabled, chiave, segnaposto, onChange }: {
+export function SceltaMisura({ width, height, disabled, chiave, segnaposto, onChange }: {
   width?: number;
   height?: number;
   disabled?: boolean;
@@ -588,192 +585,7 @@ function SceltaMisura({ width, height, disabled, chiave, segnaposto, onChange }:
   );
 }
 
-/** «Formato predefinito del progetto»: dal 05-11-2026 nella finestra
- *  «Impostazioni progetto» (prima stava fra i campi della pagina, e non si
- *  capiva cosa valesse per la pagina e cosa per il progetto). Ha lo stesso
- *  controllo della misura della pagina, e scrive subito: `page_layout` passa da
- *  `salvaLayout`, come gia faceva la prima impostazione automatica. */
-function FormatoPredefinitoProgetto() {
-  const { t } = useTranslation();
-  const layout = useAppStore((s) => s.project?.page_layout);
-  const [applicate, setApplicate] = useState<number | null>(null);
-  const [errore, setErrore] = useState<string | null>(null);
-  const [girate, setGirate] = useState<number | null>(null);
-  const verticale = eVerticale(layout);
-  const gira = (o: "landscape" | "portrait") => {
-    setErrore(null); setApplicate(null); setGirate(null);
-    cambiaOrientamento(o).then(setGirate, (e) => setErrore(e instanceof Error ? e.message : String(e)));
-  };
 
-  // «Applica a tutte le pagine» (05-11-2026): sopra le impostazioni, come modulo
-  // annidato; restituisce quante pagine ha cambiato.
-  const apriATutte = () => {
-    void modulo<number>({ titolo: t("shell.applyAllTitolo"), corpo: (fine) => <ApplicaATutte fine={fine} /> })
-      .then((n) => { if (n !== null) setApplicate(n); });
-  };
-  const apriScala = () => {
-    void modulo<null>({ titolo: t("scala.titolo"), corpo: (fine) => <DialogoRisoluzione inModulo onClose={() => fine(null)} /> });
-  };
-  const scrivi = async (patch: Partial<PageLayoutConfig>): Promise<PageLayoutConfig | null> => {
-    setErrore(null); setApplicate(null);
-    try { return await salvaLayout((base) => ({ size_mode: "fixed", ...base, ...patch })); }
-    catch (e) { setErrore(e instanceof Error ? e.message : String(e)); return null; }
-  };
-
-  return (
-    <div style={{ marginTop: 10, paddingTop: 8, borderTop: "1px solid var(--brand-surface-2, #334155)" }}>
-      <div style={{ fontSize: 11, color: "var(--brand-text-muted, #94a3b8)", marginBottom: 4, fontWeight: 700 }}>
-        {t("shell.projectFormat")}
-      </div>
-      <p style={{ fontSize: 10, color: "var(--brand-text-subtle, #94a3b8)", margin: "0 0 6px" }}>
-        {t("shell.projectFormatHelp")}
-      </p>
-      <SceltaMisura
-        width={layout?.default_width}
-        height={layout?.default_height}
-        segnaposto={t("shell.notSet")}
-        // A preset is the panel as built, landscape: a portrait project takes it turned.
-        onChange={(m) => {
-          const [w, h] = verticale && m.dispositivo ? [m.height, m.width] : [m.width, m.height];
-          void scrivi({ default_width: w, default_height: h, dispositivo: m.dispositivo });
-        }}
-      />
-      <div style={{ marginTop: 6 }}>
-        <div style={LABEL}>{t("shell.orientation")}</div>
-        <select data-testid="project-orientation" value={verticale ? "portrait" : "landscape"}
-          onChange={(e) => gira(e.target.value as "landscape" | "portrait")}
-          style={{ background: "var(--brand-surface-2, #334155)", color: "var(--brand-text-2, #cbd5e1)", border: "1px solid var(--brand-border, #475569)", borderRadius: 4, padding: "3px 6px", fontSize: 12 }}>
-          <option value="landscape">{t("shell.orientationLandscape")}</option>
-          <option value="portrait">{t("shell.orientationPortrait")}</option>
-        </select>
-        <p style={{ fontSize: 10, color: "var(--brand-text-subtle, #94a3b8)", margin: "4px 0 0" }}>
-          {girate !== null && girate > 0 ? t("shell.orientationTurned", { count: girate }) : t("shell.orientationHelp")}
-        </p>
-      </div>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginTop: 6 }}>
-        <div style={{ minWidth: 0 }}>
-          <div style={LABEL}>{t("props.backgroundLight")}</div>
-          <CampoColore valore={layout?.default_background || undefined} regola={{ hex: "#0f172a" }} sfondo={"#0f172a" /* fixed-colour */}
-            onChange={(v) => { void scrivi({ default_background: v || undefined }); }} />
-        </div>
-        <div style={{ minWidth: 0 }}>
-          <div style={LABEL}>{t("props.backgroundDark")}</div>
-          <CampoColore valore={layout?.default_background_dark || undefined}
-            regola={{ hex: layout?.default_background || "#0f172a" }} sfondo={"#0f172a" /* fixed-colour */}
-            onChange={(v) => { void scrivi({ default_background_dark: v || undefined }); }} />
-        </div>
-      </div>
-      <button
-        type="button"
-        onClick={() => { void scrivi({}).then((cfg) => { if (cfg) setApplicate(applicaPredefinito(cfg)); }); }}
-        title={t("shell.applyFormatHelp")}
-        style={{ marginTop: 6, background: "var(--brand-surface-2, #334155)", color: "var(--brand-text-2, #cbd5e1)", border: "1px solid var(--brand-border, #475569)", borderRadius: 4, padding: "4px 10px", fontSize: 12, cursor: "pointer" }}
-      >
-        {t("shell.applyFormat")}
-      </button>
-      <button
-        type="button"
-        data-testid="applica-a-tutte"
-        onClick={apriATutte}
-        title={t("shell.applyAllHelp")}
-        style={{ marginTop: 6, marginLeft: 6, background: "var(--brand-surface-2, #334155)", color: "var(--brand-text-2, #cbd5e1)", border: "1px solid var(--brand-border, #475569)", borderRadius: 4, padding: "4px 10px", fontSize: 12, cursor: "pointer" }}
-      >
-        {t("shell.applyAll")}
-      </button>
-      {applicate !== null && (
-        <span style={{ marginLeft: 8, fontSize: 11, color: "var(--brand-text-subtle, #94a3b8)" }}>
-          {t("shell.applyFormatResult", { count: applicate })}
-        </span>
-      )}
-      <div>
-        <button
-          type="button"
-          data-testid="apri-scala-risoluzione"
-          // Sopra la finestra delle impostazioni, come modulo annidato: Esc e
-          // Tab valgono per lei sola, e la finestra sotto resta com'era.
-          onClick={apriScala}
-          title={t("scala.aiuto")}
-          style={{ marginTop: 6, background: "var(--brand-surface-2, #334155)", color: "var(--brand-text-2, #cbd5e1)", border: "1px solid var(--brand-border, #475569)", borderRadius: 4, padding: "4px 10px", fontSize: 12, cursor: "pointer" }}
-        >
-          {t("scala.apri")}
-        </button>
-      </div>
-      {errore && (
-        <p style={{ fontSize: 10, color: "var(--brand-danger-soft, #f87171)", margin: "4px 0 0" }}>{errore}</p>
-      )}
-    </div>
-  );
-}
-
-/** L'elenco di «Applica a tutte le pagine» (05-11-2026, scelta del maintainer:
- *  «elenco da spuntare, già compilato»). Misura e sfondi del formato del
- *  progetto sulle pagine spuntate, anche dove ne avevano di loro; di partenza
- *  le pagine normali, le cornici e il boot, non finestre e faceplate. */
-function ApplicaATutte({ fine }: { fine: (n: number | null) => void }) {
-  const { t } = useTranslation();
-  const nomePagina = useNomePagina();
-  const layout = useAppStore((s) => s.project?.page_layout);
-  const pages = useAppStore((s) => s.pages);
-  const [scelte, setScelte] = useState<Set<string>>(() =>
-    new Set(pages.filter((p) => SPUNTATA_DI_PARTENZA[generePagina(p)]).map((p) => p.id)));
-  const misuraOk = !!layout?.default_width && !!layout?.default_height;
-  const sfondiOk = !!layout?.default_background;
-  const [misura, setMisura] = useState(misuraOk);
-  const [sfondi, setSfondi] = useState(sfondiOk);
-  const fisso = effectiveSizeMode(layout) === "fixed";
-  const daCambiare = patchSovrascrittura(
-    pages.filter((p) => scelte.has(p.id)).map((pagina) => ({ pagina, genere: generePagina(pagina) })), layout, { misura, sfondi },
-  ).length;
-  const commuta = (id: string) => setScelte((v) => { const n = new Set(v); if (n.has(id)) n.delete(id); else n.add(id); return n; });
-  const etichettaGenere: Record<GenerePagina, string | null> = {
-    pagina: null, finestra: t("shell.genereFinestra"), cornice: t("shell.genereCornice"), faceplate: t("shell.genereFaceplate"), boot: t("shell.genereBoot"),
-  };
-  const riga: React.CSSProperties = { display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "var(--brand-text-2, #cbd5e1)", cursor: "pointer" };
-  return (
-    <div data-testid="applica-a-tutte-elenco" style={{ display: "flex", flexDirection: "column", gap: 10, width: 420, maxWidth: "100%" }}>
-      <div style={{ fontSize: 12, color: "var(--brand-text-muted, #94a3b8)" }}>
-        {t("shell.applyAllFormato", { misura: misuraOk ? `${layout!.default_width}×${layout!.default_height}` : t("shell.notSet") })}
-      </div>
-      <div style={{ display: "flex", gap: 16 }}>
-        <label style={riga}>
-          <input type="checkbox" data-testid="applica-misura" checked={misura} disabled={!misuraOk} onChange={(e) => setMisura(e.target.checked)} />
-          {t("shell.applyAllMisura")}
-        </label>
-        <label style={riga}>
-          <input type="checkbox" data-testid="applica-sfondi" checked={sfondi} disabled={!sfondiOk} onChange={(e) => setSfondi(e.target.checked)} />
-          {t("shell.applyAllSfondi")}
-        </label>
-      </div>
-      {misura && !fisso && <p style={{ fontSize: 11, color: "var(--brand-text-subtle, #94a3b8)", margin: 0 }}>{t("shell.applyAllSoloFisso")}</p>}
-      <div style={{ maxHeight: 260, overflowY: "auto", display: "flex", flexDirection: "column", gap: 4,
-        border: "1px solid var(--brand-surface-2, #334155)", borderRadius: 4, padding: 8 }}>
-        {pages.map((p) => {
-          const genere = generePagina(p);
-          return (
-            <label key={p.id} style={riga}>
-              <input type="checkbox" data-testid={`applica-pagina-${p.id}`} checked={scelte.has(p.id)} onChange={() => commuta(p.id)} />
-              <span style={{ flex: 1 }}>{nomePagina(p.name)}{etichettaGenere[genere] ? ` (${etichettaGenere[genere]})` : ""}</span>
-              <span style={{ color: "var(--brand-text-subtle, #64748b)" }}>{p.width && p.height ? `${p.width}×${p.height}` : "—"}</span>
-            </label>
-          );
-        })}
-      </div>
-      <p style={{ fontSize: 11, color: "var(--brand-text-subtle, #94a3b8)", margin: 0 }}>{t("shell.applyAllNota")}</p>
-      <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
-        <button type="button" data-testid="applica-annulla" onClick={() => fine(null)}
-          style={{ background: "var(--brand-surface-2, #334155)", color: "var(--brand-text, #e2e8f0)", border: "none", borderRadius: 5, padding: "8px 16px", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
-          {t("common.cancel")}
-        </button>
-        <button type="button" data-testid="applica-conferma" disabled={daCambiare === 0}
-          onClick={() => fine(applicaATutte([...scelte], { misura, sfondi }))}
-          style={{ background: "var(--brand-primary, #3b82f6)", color: "var(--brand-on-primary, #fff)", border: "none", borderRadius: 5, padding: "8px 16px", fontSize: 13, fontWeight: 600,
-            cursor: daCambiare === 0 ? "default" : "pointer", opacity: daCambiare === 0 ? 0.6 : 1 }}>
-          {t("shell.applyAllBottone", { count: daCambiare })}
-        </button>
-      </div>
-    </div>
-  );
-}
 
 /** Il canvas dell'editor coi valori vivi (piano «viewer leggero», passo 5a).
  *  È l'unico pezzo dell'editor iscritto alla mappa dei valori: prima la
@@ -2938,151 +2750,12 @@ function useMaterializzaRatio() {
   }, [project?.page_layout, pages, updatePageProps]);
 }
 
-/** Il motore di rendering del progetto (T-58).
- *
- *  Si sceglieva solo alla creazione, e cambiarlo voleva dire editare
- *  `project.yaml` a mano — con una trappola: il runtime riscrive il file
- *  **dalla memoria** al primo salvataggio, quindi la modifica fatta a progetto
- *  aperto spariva senza dire niente. Passando dalla rotta il progetto in
- *  memoria si aggiorna e il runtime del pannello commuta lo schermo da sé.
- *
- *  **Il verso rischioso è uno solo** e va detto prima, non dopo: LVGL → web non
- *  perde niente, perché il browser disegna più tipi di quanti ne disegni il
- *  pannello; web → LVGL sì. Finché non c'è il referto di compatibilità (T-59)
- *  qui si può solo avvisare — e si avvisa, invece di lasciar scoprire la cosa
- *  aprendo le pagine una per una sul pannello. */
-function ProjectTargetSettings() {
-  const { t } = useTranslation();
-  const project = useAppStore((s) => s.project);
-  const updateProjectTarget = useAppStore((s) => s.updateProjectTarget);
-  const attuale: ProjectTargetKind = project?.target?.kind ?? "web";
-  const [salvando, setSalvando] = useState(false);
-  const [errore, setErrore] = useState<string | null>(null);
 
-  const cambia = async (nuovo: ProjectTargetKind) => {
-    if (nuovo === attuale) return;
-    if (versoRischioso(attuale, nuovo)
-      && !(await conferma({ titolo: t("props.targetRiskyTitolo"), testo: t("props.targetRiskyTesto"), pericolo: true, si: t("props.targetRiskySi") }))) return;
-    setSalvando(true); setErrore(null);
-    const target = targetDaSalvare(nuovo);
-    try {
-      await api.updateProjectTarget(target);
-      updateProjectTarget(target);
-    } catch (e: any) {
-      setErrore(String(e?.message ?? e));
-    } finally {
-      setSalvando(false);
-    }
-  };
-
-  return (
-    <div style={{ marginTop: 6 }}>
-      <RigaProprieta etichetta={t("props.targetKind")}>
-        <select style={{ ...INPUT, cursor: "pointer" }} value={attuale} disabled={salvando}
-          onChange={(e) => void cambia(e.target.value as ProjectTargetKind)}>
-          <option value="web">{t("props.targetWeb")}</option>
-          <option value="lvgl_framebuffer">{t("props.targetLvglFramebuffer")}</option>
-          <option value="lvgl_wayland">{t("props.targetLvglWayland")}</option>
-        </select>
-      </RigaProprieta>
-      <p style={{ fontSize: 10, color: "var(--brand-text-subtle, #94a3b8)", margin: "2px 0 0" }}>
-        {t("props.targetHint")}
-      </p>
-      {errore && (
-        <p style={{ fontSize: 10, color: "var(--brand-danger-soft, #f87171)", margin: "4px 0 0" }}>{errore}</p>
-      )}
-    </div>
-  );
-}
-
-/** Dimensionamento, pagina iniziale e visualizzatore a tutto schermo, nella
- *  finestra «Impostazioni progetto» (05-11-2026). Leggono dal negozio e
- *  scrivono subito, come gli altri campi del progetto: prima tenevano una copia
- *  presa al montaggio, che non seguiva le modifiche fatte altrove, e un bottone
- *  di salvataggio tutto loro. Il `page_layout` si scrive intero (il server lo
- *  sostituisce): si parte da quello attuale, così nessun campo d'altri si perde. */
-function ProjectPageLayoutSettings() {
-  const { t } = useTranslation();
-  // I nomi tradotti (`{{t0001}}`) come li legge chi disegna: il collaudo della
-  // 2.25.0 ha trovato «Home page» che mostrava i token.
-  const nomePagina = useNomePagina();
-  const layout = useAppStore((s) => s.project?.page_layout);
-  const pages = useAppStore((s) => s.pages);
-  const updatePageProps = useAppStore((s) => s.updatePageProps);
-  const [errore, setErrore] = useState<string | null>(null);
-  const sizeMode: PageSizeMode = layout?.size_mode ?? "fixed";
-  const aspectRatio = layout?.aspect_ratio ?? ASPECT_RATIOS[0].ratio;
-  const ref = referenceResolutionFor(aspectRatio);
-
-  const cambia = async (patch: Partial<PageLayoutConfig>) => {
-    setErrore(null);
-    try {
-      const cfg = await salvaLayout((base) => {
-        const c: PageLayoutConfig = { size_mode: "fixed", ...base, ...patch };
-        if (c.size_mode !== "ratio") c.aspect_ratio = undefined;
-        else c.aspect_ratio ??= ASPECT_RATIOS[0].ratio;
-        return c;
-      });
-      // "Ratio" mode: every page must share the same standard reference
-      // resolution — otherwise a page with a stale literal width/height
-      // (e.g. 800×480, a different ratio) would letterbox-scale against the
-      // WRONG aspect ratio at runtime. Client-side only; the maintainer still
-      // saves the project explicitly like any other canvas edit.
-      if (cfg.size_mode === "ratio") {
-        const r = referenceResolutionFor(cfg.aspect_ratio);
-        for (const p of paginePerNavigazione(pages)) updatePageProps(p.id, { width: r.width, height: r.height });
-      }
-    } catch (e) {
-      setErrore(e instanceof Error ? e.message : String(e));
-    }
-  };
-
-  const select: React.CSSProperties = { background: "var(--brand-bg, #0f172a)", color: "var(--brand-text, #e2e8f0)", border: "1px solid var(--brand-surface-2, #334155)", borderRadius: 4, padding: "4px 8px", fontSize: 12, width: "100%" };
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 4 }}>
-      <div>
-        <div style={{ fontSize: 11, color: "var(--brand-text-muted, #94a3b8)", marginBottom: 6 }}>{t("shell.sizingMode")}</div>
-        {([
-          { v: "fixed" as const, label: t("shell.sizingFixed") },
-          { v: "ratio" as const, label: t("shell.sizingRatio") },
-          { v: "fluid" as const, label: t("shell.sizingFluid") },
-        ]).map((opt) => (
-          <label key={opt.v} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "var(--brand-text-2, #cbd5e1)", padding: "4px 0", cursor: "pointer" }}>
-            <input type="radio" name="sizeMode" checked={sizeMode === opt.v} onChange={() => void cambia({ size_mode: opt.v })} />
-            {opt.label}
-          </label>
-        ))}
-      </div>
-
-      {sizeMode === "ratio" && (
-        <div>
-          <div style={{ fontSize: 11, color: "var(--brand-text-muted, #94a3b8)", marginBottom: 4 }}>{t("shell.rapporto")}</div>
-          <select value={aspectRatio} onChange={(e) => void cambia({ aspect_ratio: e.target.value })} style={select}>
-            {ASPECT_RATIOS.map((a) => <option key={a.ratio} value={a.ratio}>{a.label}</option>)}
-          </select>
-          <div style={{ fontSize: 11, color: "var(--brand-text-subtle, #64748b)", marginTop: 4 }}>
-            {t("shell.risoluzioneRiferimento", { w: ref.width, h: ref.height })}
-          </div>
-        </div>
-      )}
-
-      <div>
-        <div style={{ fontSize: 11, color: "var(--brand-text-muted, #94a3b8)", marginBottom: 4 }}>{t("shell.homePage")}</div>
-        <select value={layout?.home_page_id ?? ""} onChange={(e) => void cambia({ home_page_id: e.target.value || undefined })} style={select}>
-          <option value="">{t("shell.firstPageInTheList")}</option>
-          {paginePerNavigazione(pages).map((p) => <option key={p.id} value={p.id}>{nomePagina(p.name)}</option>)}
-        </select>
-      </div>
-
-      {errore && <div style={{ color: "var(--brand-danger, #ef4444)", fontSize: 12 }}>{t("shell.erroreSalvataggio", { errore })}</div>}
-    </div>
-  );
-}
 
 /** La riga in fondo al pannello della pagina (05-11-2026): cosa vale per tutto
  *  il progetto, in breve, e il bottone che apre la finestra per cambiarlo. Le
  *  `PUT /api/project/*` sono solo per un Admin: a chi non lo è la riga lo dice. */
-function RiepilogoProgetto({ boot = false }: { boot?: boolean }) {
+export function RiepilogoProgetto({ boot = false }: { boot?: boolean }) {
   const { t } = useTranslation();
   const nomePagina = useNomePagina();
   const project = useAppStore((s) => s.project);
@@ -3110,7 +2783,7 @@ function RiepilogoProgetto({ boot = false }: { boot?: boolean }) {
       </div>
       <div style={{ fontSize: 12, color: "var(--brand-text-2, #cbd5e1)" }}>{parti.join(" · ")}</div>
       <button type="button" data-testid="apri-impostazioni-progetto" disabled={!admin}
-        onClick={() => void apriImpostazioniProgetto(t("shell.projectSettingsTitle"))}
+        onClick={() => useAppStore.getState().navigateToConfig("impostazioni")}
         style={{ alignSelf: "flex-start", background: "var(--brand-surface-2, #334155)", color: "var(--brand-text, #e2e8f0)",
           border: "1px solid var(--brand-border, #475569)", borderRadius: 4, padding: "5px 12px", fontSize: 12,
           cursor: admin ? "pointer" : "default", opacity: admin ? 1 : 0.6 }}>
@@ -3121,47 +2794,16 @@ function RiepilogoProgetto({ boot = false }: { boot?: boolean }) {
   );
 }
 
-/** La finestra «Impostazioni progetto» (05-11-2026, piano dell'impostazione
- *  iniziale, sessione I2): motore, formato predefinito, cornice,
- *  dimensionamento, pagina iniziale, tutto schermo. È un `modulo` della
- *  Finestra di avviso; ogni campo si salva subito, e la finestra lo dice.
- *
- *  `iniziale` (sessione I1, 08-11-2026): la finestra che si apre da sola su un
- *  progetto vuoto appena creato. Alla chiusura — col bottone, con Esc o con la
- *  ✕ — il formato scelto va sulle pagine con cui il progetto è nato, si salva,
- *  e il segnale si spegne: non si riapre più da sola. */
-export async function apriImpostazioniProgetto(titolo: string, opzioni: { iniziale?: boolean } = {}): Promise<null> {
-  await modulo<null>({ titolo, corpo: (fine) => <ImpostazioniProgetto iniziale={opzioni.iniziale} fine={() => fine(null)} /> });
-  if (opzioni.iniziale) await chiudiImpostazioneIniziale();
-  return null;
-}
 
-/** Il formato del progetto sulle pagine nate col progetto («Pagina 1» e il
- *  boot), il salvataggio, e il segnale spento. Le pagine nascono senza misura:
- *  senza questo passo la prima pagina restava fluida qualunque cosa si
- *  scegliesse nella finestra. */
-export async function chiudiImpostazioneIniziale(): Promise<void> {
-  const st = useAppStore.getState();
-  const nate = st.pages.filter((p) => { const g = generePagina(p); return g === "pagina" || g === "boot"; }).map((p) => p.id);
-  if (applicaATutte(nate, { misura: true, sfondi: true }) > 0) {
-    try { await useAppStore.getState().saveAll(); } catch { /* resta da salvare: lo dice l'editor */ }
-  }
-  try {
-    await api.fineImpostazioneIniziale();
-    useAppStore.setState((s) => (s.project ? { project: { ...s.project, impostazione_iniziale: undefined } } : {}));
-    try { window.dispatchEvent(new CustomEvent("sws:project-switched")); } catch { /* test */ }
-  } catch { /* si riaprirà al prossimo caricamento: meglio di un progetto che non la mostra mai */ }
-}
 
 /** Una volta per progetto caricato: la finestra aperta da sé non deve
  *  riaprirsi mentre si chiude (il segnale si spegne dopo il salvataggio). */
 let impostazioneAperta: string | null = null;
 
-/** Apre da sé la finestra su un progetto appena creato vuoto. Solo a un Admin:
+/** Apre da sé la pagina «Impostazioni progetto» su un progetto appena creato vuoto. Solo a un Admin:
  *  le `PUT /api/project/*` sono sue, e una finestra che non può salvare niente
  *  sarebbe solo d'intralcio. */
 function useImpostazioneIniziale() {
-  const { t } = useTranslation();
   const progetto = useAppStore((s) => s.project);
   const ciSonoPagine = useAppStore((s) => s.pages.length > 0);
   const admin = useAppStore((s) => s.authRole === "Admin");
@@ -3169,46 +2811,12 @@ function useImpostazioneIniziale() {
     const nome = progetto?.meta?.name;
     if (!progetto?.impostazione_iniziale || !admin || !ciSonoPagine || !nome || impostazioneAperta === nome) return;
     impostazioneAperta = nome;
-    void apriImpostazioniProgetto(t("shell.impostazioneInizialeTitolo"), { iniziale: true });
-  }, [progetto, admin, ciSonoPagine, t]);
+    // Since 04-12-2026 the settings are a page, not a window: the page shows
+    // the first-setup text and its «Done» while `impostazione_iniziale` is set.
+    useAppStore.getState().navigateToConfig("impostazioni");
+  }, [progetto, admin, ciSonoPagine]);
 }
 
-function ImpostazioniProgetto({ fine, iniziale }: { fine: () => void; iniziale?: boolean }) {
-  const { t } = useTranslation();
-  const blocco: React.CSSProperties = { display: "flex", flexDirection: "column", gap: 4, paddingTop: 10, borderTop: "1px solid var(--brand-surface-2, #334155)" };
-  const titolo: React.CSSProperties = { fontSize: 11, fontWeight: 700, color: "var(--brand-text-muted, #94a3b8)", letterSpacing: 0.5, textTransform: "uppercase" };
-  return (
-    // `zoom` (13-11-2026, maintainer: «the whole menu is too small» on a PC
-    // screen): the fields share their sizes with the narrow properties panel,
-    // and here they are read in a window with room to spare.
-    <div data-testid="impostazioni-progetto" style={{ display: "flex", flexDirection: "column", gap: 12, width: 480, maxWidth: "100%", zoom: 1.25 }}>
-      {iniziale && <p data-testid="impostazione-iniziale" style={{ fontSize: 13, color: "var(--brand-text-2, #cbd5e1)", margin: 0 }}>{t("shell.impostazioneInizialeTesto")}</p>}
-      <p style={{ fontSize: 12, color: "var(--brand-text-subtle, #94a3b8)", margin: 0 }}>{t("shell.impostazioniSubito")}</p>
-      <div style={blocco}>
-        <div style={titolo}>{t("props.targetKind")}</div>
-        <ProjectTargetSettings />
-      </div>
-      <div style={blocco}>
-        <FormatoPredefinitoProgetto />
-      </div>
-      <div style={blocco}>
-        <div style={titolo}>{t("cornici.campoTitolo")}</div>
-        <CampoCornice />
-      </div>
-      <div style={blocco}>
-        <div style={titolo}>{t("shell.visualizzazioneProgetto")}</div>
-        <ProjectPageLayoutSettings />
-      </div>
-      <div style={{ display: "flex", justifyContent: "flex-end" }}>
-        <button type="button" data-testid="chiudi-impostazioni-progetto" onClick={fine}
-          style={{ background: "var(--brand-primary, #3b82f6)", color: "var(--brand-on-primary, #fff)", border: "none", borderRadius: 5,
-            padding: "8px 16px", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
-          {t(iniziale ? "shell.impostazioneInizialeFine" : "common.close")}
-        </button>
-      </div>
-    </div>
-  );
-}
 
 // ── Multi-selection properties (alignment toolbar) ────────────────────────────
 
