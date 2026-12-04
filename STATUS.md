@@ -37,8 +37,11 @@
   nomi), dopo la dev e col sì del maintainer.
 - **La skill `finalizza-giornata` riscritta** (04-12-2026): tutte le domande in un passo 0, poi nessuna; scelte sicure
   scritte; se origin è andato avanti, i commit su `finalizza/<host>-<data>`.
+- **Piano unico [deploy, utenti e connessione](docs/plans/2026-12-04-deploy-utenti-e-connessione.md), pronto**: sei
+  semi dei collaudi accorpati (archiviati), sette fasi, quattro decisioni sulla proposta. Il 429 dopo un deploy viene
+  da `rinnova_sessione`, che a ogni 401 del canale dei tag riprova la password di prima.
 - **In `main` senza immagine**: correzioni della dev.22, ore in ora del pannello, navigatore su più righe, calcolati.
-  **Prossimo**: la dev.23 per collaudarli, oppure altre sessioni di plan sui semi.
+  **Prossimo**: implementare il piano unico, la dev.23 per collaudare, o altre sessioni di plan.
 
 ## ▶ Riprendere da qui — le correzioni della dev.22 in `main`, senza build; una sessione di plan su un seme (2026-12-03 sera, `ufficio`)
 

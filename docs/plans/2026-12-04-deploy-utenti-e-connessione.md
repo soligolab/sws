@@ -1,7 +1,8 @@
 # Deploy, utenti e connessione: un piano unico da sei semi (04-12-2026)
 
-> **Stato: piano — da approvare.** Sessione di plan del 04-12-2026: il maintainer ha chiesto quali semi si possono
-> accorpare in un piano unico, poi ha scelto «Deploy, utenti e connessione». Le decisioni da prendere sono in fondo.
+> **Stato: pronto** (04-12-2026). Sessione di plan del 04-12-2026: il maintainer ha chiesto quali semi si possono
+> accorpare in un piano unico, poi ha scelto «Deploy, utenti e connessione». Le quattro decisioni sono prese, tutte
+> sulla proposta (tabella in fondo).
 
 ## Da dove viene
 
@@ -68,9 +69,11 @@ sono già; la lettura delle norme è del piano CRA, parcheggiato.
 
 CasaDomotica: nessuna modifica del progetto. Gli esempi non servono (sono schermate dell'IDE).
 
-## Da decidere
+## Le decisioni del maintainer (04-12-2026)
 
-| | Domanda | Proposta |
+Tutte e quattro sulla proposta.
+
+| | Domanda | Decisione |
 |---|---|---|
 | 1 | Le domande del deploy | **Una finestra sola**: l'elenco di cosa succederà (gli utenti, il progetto sostituito, la rotazione che riavvia), ogni voce con la sua scelta, un solo «Procedi». |
 | 2 | Il rientro dopo un deploy che ha sostituito gli utenti | **Controllo prima, poi una domanda sola**: se la password in memoria vale col `users.yaml` nuovo si rientra; se no, nessun tentativo e l'IDE chiede la password una volta. |
