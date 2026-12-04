@@ -64,6 +64,13 @@ bene, le novità della notte.
   Test: `tests/nomePagina.test.tsx`. La finestra «Risoluzione» è confermata dal maintainer il 04-12-2026, sulla dev.25
   nel cloud.
 
+### Corretto — il primo tratto di una diramazione si sposta: l'innesto scivola lungo il tubo (04-12-2026, ramo `feat/project-settings-page`)
+
+- Il tratto che parte da un innesto `at:<t>` (o quello che ci arriva, con `to_port`) non si spostava: trascinato,
+  restava fermo, e il «+» lo tagliava in pezzi che restavano fermi anche loro. Ora trascinandolo l'innesto scivola
+  lungo il tubo che lo ospita (`from_port`/`to_port` cambiano), e il tratto va con lui. `slideBranchSegment` in
+  `canvas/pathEditing.ts`. Trovato dal maintainer al collaudo della dev.25. Test: `tests/slideBranchSegment.test.ts`.
+
 ### Aggiunto — l'ordine delle righe del navigatore: `nav_lines_reversed` (04-12-2026, ramo `feat/project-settings-page`)
 
 - `nav_lines_reversed: true` disegna la prima riga per ultima: in basso con un navigatore orizzontale, a destra con uno

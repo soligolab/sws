@@ -68,6 +68,7 @@ import { bersaglioSuTubo, bersagli, calamita, frazioneLungo, diametriCapi, instr
 import { labelFromPoint, labelPlace, pipeLabelsOf, pipeLabelText } from "./pipeLabels";
 import {
   editablePipePath, editablePipePoints, insertMidpoint, moveSegment, removePoint, removeRoutedPoint, samePoints, segmentGuide,
+  slideBranchSegment,
   type EditablePath,
 } from "./pathEditing";
 import { ancoreInMoto, scostamentoMoto, useSegueIlMoto } from "./motoVivo";
@@ -1403,16 +1404,24 @@ export function SvgCanvas({
         const sdx = a ? snap(a.x + dx) - a.x : dx;
         const sdy = a ? snap(a.y + dy) - a.y : dy;
         const last = seg.startPoints.length - 1;
-        const nuovi = moveSegment(seg.startPoints, idx, sdx, sdy, {
-          orthogonal: seg.orthogonal,
-          closed: seg.closed,
-          fixed: (k) => (k === 0 && seg.fixedEnds[0]) || (k === last && seg.fixedEnds[1]),
-          routed: !!seg.routed,
-          exits: seg.routed?.exits,
-          stubs: seg.routed?.stubs,
-        });
-        if (Math.abs(dx) + Math.abs(dy) > 0) setSegmentoScelto(null);
-        muovi(objId, { [seg.field]: nuovi });
+        // The end segment of a branch: the joint slides along its host pipe.
+        const tuboObj = seg.field === "points" ? objects.find((o) => o.id === objId && o.type === "pipe") : undefined;
+        const scivola = tuboObj ? slideBranchSegment(tuboObj, anchors, seg.startPoints, idx, dx, dy) : null;
+        if (scivola) {
+          if (Math.abs(dx) + Math.abs(dy) > 0) setSegmentoScelto(null);
+          muovi(objId, { points: scivola.points, ...scivola.patch });
+        } else {
+          const nuovi = moveSegment(seg.startPoints, idx, sdx, sdy, {
+            orthogonal: seg.orthogonal,
+            closed: seg.closed,
+            fixed: (k) => (k === 0 && seg.fixedEnds[0]) || (k === last && seg.fixedEnds[1]),
+            routed: !!seg.routed,
+            exits: seg.routed?.exits,
+            stubs: seg.routed?.stubs,
+          });
+          if (Math.abs(dx) + Math.abs(dy) > 0) setSegmentoScelto(null);
+          muovi(objId, { [seg.field]: nuovi });
+        }
       } else if (handle.startsWith("lbl-")) {
         // Phase B3: a label moves along the pipe (`position`) and to the side
         // (`offset`), from where the mouse is.

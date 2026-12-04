@@ -73,6 +73,8 @@ Dal 02-12-2026 tutte le voci, una per una, sono anche nel template `sws-validato
   fastidioso»). Corretto sul ramo `feat/project-settings-page`, da riprovare sulla prossima dev.
   Il resto della voce (maniglie sugli angoli, tratto orizzontale o verticale, «Togli il punto») è confermato dal
   maintainer il 04-12-2026.
+  **04-12-2026, anomalia nuova**: il primo tratto di una diramazione non si spostava, e il «+» lo tagliava in pezzi
+  fermi. Corretto sul ramo `feat/project-settings-page` (l'innesto scivola lungo il tubo), da riprovare sulla dev.27.
 - [x] **B2** — un Annulla dopo ognuna delle tre operazioni torna indietro di un passo solo. → `sws-validator`, v_p2
   **Confermato dal maintainer il 04-12-2026** (dev.25, IDE nel cloud).
 - [ ] **B3** — `o_pipe` ha due etichette; la maniglia azzurra sposta un'etichetta lungo il tubo; colore e dimensione

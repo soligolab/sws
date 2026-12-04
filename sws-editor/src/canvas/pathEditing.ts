@@ -6,7 +6,9 @@
 // writes it with `onMove`, so one drag is one history step.
 
 import type { PipePoint, SynopticObject } from "@/types";
-import { TRATTO_DI_USCITA, aggancioCapi, percorsoTubo, type Aggancio } from "@/canvas/tubazioni";
+import {
+  TRATTO_DI_USCITA, aggancioCapi, aggancioLungo, frazioneLungo, percorsoTubo, piuVicinoSulPercorso, portaLungo, type Aggancio,
+} from "@/canvas/tubazioni";
 
 type Point = { x: number; y: number };
 
@@ -303,4 +305,47 @@ export function removeRoutedPoint(
 /** True when two point lists are the same, within half a pixel. */
 export function samePoints(a: Point[], b: Point[]): boolean {
   return a.length === b.length && a.every((p, i) => same(p, b[i]));
+}
+
+/** The drag of the end segment of a branch (04-12-2026, collaudo of the
+ *  2.28.0-dev.25): the joint slides along the pipe it joins, and the segment
+ *  goes with it. Before, the segment from an `at:<t>` joint did not move, and a
+ *  «+» only cut it in pieces that did not move either.
+ *
+ *  `i` is the first segment with a `from_port` of `at:<t>`, or the last one with
+ *  a `to_port` of `at:<t>`. `start` are the editable points at the start of the
+ *  drag. `null` when the segment is not such a segment, or the host pipe is not
+ *  among `objects`: the caller moves it as any other segment. */
+export function slideBranchSegment(
+  pipe: SynopticObject,
+  objects: SynopticObject[],
+  start: PipePoint[],
+  i: number,
+  dx: number,
+  dy: number,
+): { points: PipePoint[]; patch: Partial<SynopticObject> } | null {
+  const last = start.length - 1;
+  if (last < 1) return null;
+  const side = i === 0 && frazioneLungo(pipe.from_port) !== undefined ? "from"
+    : i === last - 1 && frazioneLungo(pipe.to_port) !== undefined ? "to" : null;
+  if (!side) return null;
+  const hostId = side === "from" ? pipe.from_obj_id : pipe.to_obj_id;
+  const host = objects.find((o) => o.id === hostId && o.type === "pipe");
+  if (!host) return null;
+  const route = percorsoTubo(host, objects);
+  if (route.length < 2) return null;
+  const [k, other] = side === "from" ? [0, 1] : [last, last - 1];
+  const joint = start[k];
+  const near = piuVicinoSulPercorso(route, { x: joint.x + dx, y: joint.y + dy });
+  const placed = aggancioLungo(route, near.t);
+  const mx = placed.x - joint.x, my = placed.y - joint.y;
+  // The other end of the segment goes with the joint, if it is not joined itself.
+  const otherFixed = (side === "from" ? other === last && !!pipe.to_obj_id : other === 0 && !!pipe.from_obj_id);
+  const points = start.map((p, n) => {
+    if (n === k) return { ...p, x: placed.x, y: placed.y };
+    if (n === other && !otherFixed) return { ...p, x: p.x + mx, y: p.y + my };
+    return p;
+  });
+  const port = portaLungo(near.t);
+  return { points, patch: side === "from" ? { from_port: port } : { to_port: port } };
 }
