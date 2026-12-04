@@ -37,16 +37,22 @@ Dal 04-12-2026 queste voci hanno una pagina nel template `sws-validator` (ramo `
 template dà le prove una per una. Le altre voci della dev.23 restano nei piani e in `STATUS.md`: l'eco del tunnel,
 deploy/utenti/connessione, CasaDomotica.
 
-- [ ] **Raccordo del ramo** (correzione della dev.22): il pezzo d'innesto sta sul ramo, appena fuori dal tubo
+- [x] **Raccordo del ramo** (correzione della dev.22): il pezzo d'innesto sta sul ramo, appena fuori dal tubo
   principale, non sul suo asse; web e LVGL. → `sws-validator`, v_p4 (voci 1 e 5) e v_p7 (voce 6)
-- [ ] **Estremità per lato**: «Automatica» su una bocca mette il raccordo dello stile, o una riduzione se tubo e bocca
+  **Confermato dal maintainer il 04-12-2026** (dev.25, IDE nel cloud): nell'IDE; web e LVGL sul pannello restano da guardare.
+- [x] **Estremità per lato**: «Automatica» su una bocca mette il raccordo dello stile, o una riduzione se tubo e bocca
   non hanno la stessa misura; `start_marker` e `end_marker` diversi; un tee con tre bocche; un capo libero con la
   flangia. → `sws-validator`, v_p7
-- [ ] **Tendina «Estremità e raccordi»**: il disegno di ogni pezzo nella tendina, e del pezzo scelto nel campo. →
+  **Confermato dal maintainer il 04-12-2026** (dev.25, IDE nel cloud): nell'IDE; web e LVGL sul pannello restano da guardare.
+- [x] **Tendina «Estremità e raccordi»**: il disegno di ogni pezzo nella tendina, e del pezzo scelto nel campo. →
   `sws-validator`, v_p7 (voce 9)
+  **Confermato dal maintainer il 04-12-2026** (dev.25, IDE nel cloud).
 - [ ] **Navigatore per livelli e su più righe**: il piede della cornice (`levels`, 2 righe); 3 righe con la riga vuota;
   `nav_fill` spento e centrato; `all` su 3 righe; verticale su 2 colonne; il campo «Righe» nell'IDE. →
   `sws-validator`, cornice e v_p8
+  **04-12-2026 (dev.25, cloud)**: il piede a 2 righe e le cinque forme di v_p8 sono confermati dal maintainer.
+  Richiesta: un parametro per l'ordine delle righe dei livelli (il menù principale sotto, il secondo livello sopra).
+  Resta da provare il campo «Righe» nell'IDE.
 - [ ] **Ore in ora del pannello**: `{value:datetime}` e `_utc`, l'orologio, la colonna «ora» della tabella, l'asse del
   trend; un browser in un altro fuso; l'orologio LVGL prima e dopo l'aggiornamento. → `sws-validator`, v_p9
 - [ ] **Calcolato con un ingresso inesistente**: Bad col «?» su web e LVGL; l'avviso del validatore; il ⚠ nella scheda
@@ -74,12 +80,14 @@ Dal 02-12-2026 tutte le voci, una per una, sono anche nel template `sws-validato
   **04-12-2026 (dev.25, cloud)**: nell'IDE la maniglia, il colore e la dimensione per etichetta funzionano (maintainer).
   Richiesta: il pannello deve dire quale scheda è l'etichetta toccata; fatto sul ramo `feat/project-settings-page`
   (bordo giallo), da riprovare. Web e LVGL sul pannello restano da guardare.
-- [ ] **B4** — `o_pipe_branch` parte da `o_pipe` e lo segue quando `o_pipe` si sposta; il pezzo di innesto è quello
+- [x] **B4** — `o_pipe_branch` parte da `o_pipe` e lo segue quando `o_pipe` si sposta; il pezzo di innesto è quello
   dello stile; il magnete aggancia un capo trascinato su un altro tubo; due tubi che si agganciano in cerchio danno
   l'errore `tubo_in_ciclo`. → `sws-validator`, v_p4
-- [ ] **B4 punto 4** — pagina «Allarmi e composizione» dei `demo-items`: `o_fp_ramo` parte dal tubo dentro
+  **Confermato dal maintainer il 04-12-2026** (dev.25, IDE nel cloud).
+- [x] **B4 punto 4** — pagina «Allarmi e composizione» dei `demo-items`: `o_fp_ramo` parte dal tubo dentro
   `o_fp_linea` (`fit` a 0,75), su web e LVGL. Spostato o ridimensionato `o_fp_linea`, il ramo resta attaccato. La
   calamita aggancia un capo al tubo del faceplate; il pannello proprietà mostra `o_fp_linea/tubo` e «lungo il tubo». → `sws-validator`, v_p4
+  **Confermato dal maintainer il 04-12-2026** (dev.25, IDE nel cloud).
 - [x] **C1** — Variabili: l'interruttore nell'intestazione di «Valore live» passa da grezzo a formattato, anche per
   le foglie, e dopo un ricaricamento della pagina resta come era. → `sws-validator`, v_p5
   **Confermato dal maintainer il 04-12-2026** (dev.25, IDE nel cloud): «la vista raw/formatted nell'elenco tag è
