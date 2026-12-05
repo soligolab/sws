@@ -31,6 +31,26 @@
 Le sezioni chiuse e le voci superate, non riproducibili o doppie stanno in
 [`history/COLLAUDI-chiusi-2026-12.md`](history/COLLAUDI-chiusi-2026-12.md) (02-12-2026), parola per parola e con il motivo.
 
+## Collaudo 2.28.0-dev.29 (da fare, IDE nel cloud e tc620-garage) — scheda Git, punti del tubo, valori Modbus dal vivo
+
+La dev.29 (05-12-2026, `f6187226`, dal ramo `feat/device-live-values`, annidato su `feat/header-assistant`) porta anche il
+lavoro della dev.28, che non è mai andata sul gateway. Gateway di sws.soligo.net sulla dev.29; immagini amd64 e arm64.
+
+- [ ] **Scheda Git, modifiche non committate**: con file cambiati la storia si apre già su «Uncommitted changes», con
+  l'albero dei file e il diff del primo file; la riga dice «compared with the last commit» e il numero dei file. Un clic
+  su un file di «Record a version» apre il suo diff.
+- [ ] **«Togli il punto» su estremità e angoli**: sull'estremità di un tubo con più di 2 punti il punto prima diventa
+  l'estremità (staccata dalla bocca); l'ultimo angolo di un tubo ortogonale se ne va davvero e il tubo si raccorda. →
+  `sws-validator`, v_p2 prove 5, 6, 12, 18.
+- [ ] **Canc**: su un punto giallo scelto (giallo pieno) lo toglie; su un segmento scelto unisce i suoi due punti a metà
+  strada; con un punto o un segmento scelto non cancella l'oggetto. → `sws-validator`, v_p2 prova 19.
+- [ ] **Colonna «Variable (tag ID)»**: nelle mappature Modbus è larga quanto il nome più lungo; nessun nome tagliato.
+- [ ] **Colonna «Value» dal vivo**: in CasaDomotica, `mcm260x_5ad_1` mostra i valori letti dalla seriale di
+  tc620-garage ogni 2 s, anche per righe non ancora salvate; ✕ rosso col motivo dove il modulo risponde con un errore;
+  «⏸ Stop reading» ferma le richieste. **Serve tc620-garage aggiornato alla dev.29** (arm64): prima la colonna dice «Not
+  read: …» col pannello troppo vecchio. Il bus del pannello continua il suo giro (nessun «porta occupata» nel log). →
+  `sws-validator`, sezione «Live values of a Modbus device» (con un simulatore, su una copia).
+
 ## Collaudo 2.28.0-dev.27 (da fare, IDE nel cloud e pannello) — l'assistente in testata, il pulsante «Test funzioni», l'innesto che scivola
 
 La dev.27 (05-12-2026, `b52da8c7`, dal ramo `feat/header-assistant`) porta tre commit sopra la dev.26. Gateway di
