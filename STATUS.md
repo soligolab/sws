@@ -12,6 +12,22 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
+## ▶ Riprendere da qui — dev.30 sul gateway: catalogo in bozza, tag persistenti, modulo Energia fase 1 (2026-12-05, `ufficio`)
+
+- **La catena dei rami annidati, tutti su origin, niente in `main`**: `feat/validator-dev23` → `feat/project-settings-page`
+  → `feat/header-assistant` → `feat/tag-column-width` → `feat/modbus-test-read` → `feat/device-live-values` →
+  `feat/catalog-draft` → `fix/ai-key-refresh` → `feat/catalog-import-draft` → `feat/persistent-tags` →
+  `feat/energy-engine` (dev.30 `abbe037e`).
+- **Gateway sulla dev.30**; amd64 e arm64 pubblicate. Per i tag persistenti e l'energia serve tc620-garage aggiornato
+  (l'«Aggiorna ora» lo fa il maintainer).
+- **Fatto oggi dopo la dev.29**: la chiave IA rinnovata a chat aperta (`0faac9a3`), il catalogo in bozza fino al Save
+  (`cc22c774`), i tag persistenti (`0505d2e1`, piano `docs/plans/2026-12-05-tag-persistenti.md`), il modulo Energia
+  fase 1 (`95a29751`, piano `docs/plans/2026-11-01-gestione-energia.md`). «Togli il punto» e Canc confermati.
+- **Prossimo**: la fase 2 dell'Energia (l'oggetto «Energia» web: barre per periodo, ripartizione per utilizzatore); la
+  configurazione energia di CasaDomotica (proposta nella chat del 05-12: rete, fotovoltaico e batteria dall'inverter coi
+  contatori del giorno, casa da `load_power`, 9 utilizzatori, i due rack) e `persistent` sui 4 `dryer.*`, tutte e due
+  solo col sì del maintainer; la fase 4 dei valori live (proprietà del tag in anteprima); il collaudo delle dev.27-30.
+
 ## ▶ Riprendere da qui — dev.29 dalla catena di rami annidati, gateway sulla dev.29; valori Modbus dal vivo, fasi 0-2 (2026-12-05, `ufficio`)
 
 - **Sei rami aperti, annidati, non in `main`** (tutti su origin): `feat/validator-dev23` → `feat/project-settings-page`
