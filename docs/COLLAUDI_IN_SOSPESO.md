@@ -31,6 +31,23 @@
 Le sezioni chiuse e le voci superate, non riproducibili o doppie stanno in
 [`history/COLLAUDI-chiusi-2026-12.md`](history/COLLAUDI-chiusi-2026-12.md) (02-12-2026), parola per parola e con il motivo.
 
+## Collaudo 2.28.0-dev.30 (da fare, IDE nel cloud e tc620-garage) — chiave IA, catalogo in bozza, tag persistenti, Energia
+
+La dev.30 (05-12-2026, `abbe037e`, dal ramo `feat/energy-engine`, in cima alla catena annidata). Gateway di sws.soligo.net
+sulla dev.30; immagini amd64 e arm64. **Tag persistenti ed Energia lavorano nel runtime del pannello: serve tc620-garage
+aggiornato alla dev.30.**
+
+- [ ] **Chiave IA rinnovata a chat aperta**: con la chat dell'editor dei simboli aperta, cambiare la chiave OpenAI nel
+  progetto; il messaggio successivo usa quella nuova (niente 401 della vecchia).
+- [ ] **Catalogo in bozza**: «Dal catalogo» mette il dispositivo nella bozza con la scritta «non ancora salvato»; nessun
+  tipo e nessuna variabile nuovi prima del Save; togliere tre righe e un gruppo; al Save il tipo non ha quei membri.
+  Togliere il dispositivo prima del Save non lascia niente. → `sws-validator`, «Live values of a Modbus device», prova 5.
+- [ ] **Tag persistenti**: la casella «Persistente» nei dettagli ⚙; un tag scritto da uno script riparte dal suo valore
+  dopo un riavvio del runtime. → `sws-validator`, v_p10 blocco B. Poi, col sì del maintainer, i 4 tag `dryer.*` di
+  CasaDomotica.
+- [ ] **Energia, fase 1**: Configurazione → Report → Energia; rete, produzione, accumulo, casa, albero degli
+  utilizzatori; «Usa <contatore>»; i tag `energy.*` crescono ogni minuto sul pannello. → `sws-validator`, v_p10 blocco C.
+
 ## Collaudo 2.28.0-dev.29 (da fare, IDE nel cloud e tc620-garage) — scheda Git, punti del tubo, valori Modbus dal vivo
 
 La dev.29 (05-12-2026, `f6187226`, dal ramo `feat/device-live-values`, annidato su `feat/header-assistant`) porta anche il
