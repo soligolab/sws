@@ -235,7 +235,7 @@ export function TagsTab({ scheda }: { scheda: IdScheda }) {
 
   /** True se il tag definisce almeno un campo F1 (unità/scaling/range/limiti). */
   const hasMeta = (t: TagDef) =>
-    t.unit !== undefined || t.decimals !== undefined || t.write_min_role !== undefined ||
+    t.unit !== undefined || t.decimals !== undefined || t.write_min_role !== undefined || !!t.persistent ||
     t.write_data_type !== undefined ||
     t.raw_min !== undefined || t.raw_max !== undefined || t.eng_min !== undefined || t.eng_max !== undefined ||
     t.range_lo !== undefined || t.range_hi !== undefined ||
@@ -864,6 +864,14 @@ export function TagsTab({ scheda }: { scheda: IdScheda }) {
                 <tr style={{ background: rowBg }}>
                   {detailBar("meta")}
                   <td colSpan={7} style={{ ...detailTd("meta"), paddingTop: 6, paddingBottom: 8 }}>
+                    {/* Persistent (05-12-2026): for a simple tag and an instance alike. */}
+                    <label data-testid={`tag-persistent-${tag.id}`} title={t("cfg.tagPersistentHint")}
+                      style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 12, color: "var(--brand-text-2, #cbd5e1)", marginBottom: 8, cursor: "pointer" }}>
+                      <input type="checkbox" checked={!!tag.persistent}
+                        onChange={(e) => updateTag(i, { persistent: e.target.checked || undefined })} />
+                      {t("cfg.tagPersistent")}
+                      <span style={{ fontSize: 11, color: "var(--brand-text-subtle, #64748b)" }}>{t("cfg.tagPersistentShort")}</span>
+                    </label>
                     {tag.type_ref ? (
                       // Una struttura non ha un'unità sua: ce l'hanno i membri del
                       // tipo (02-11-2026). I campi di una variabile semplice qui

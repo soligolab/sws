@@ -962,6 +962,14 @@ languages:
     values:
       en: Runs {value:.0f}
       it: Esecuzioni {value:.0f}
+  - key: t1011
+    values:
+      en: 'B · Persistent tag (05-12-2026). p10.persistent_count goes up by 1 every 5 s. Restart the runtime (or close and open the project): the count goes on from its last value, it does not start again from 0.'
+      it: 'B · Tag persistente (05-12-2026). p10.persistent_count sale di 1 ogni 5 s. Riavvia il runtime (o chiudi e riapri il progetto): il conteggio riprende dall''ultimo valore, non ricomincia da 0.'
+  - key: t1012
+    values:
+      en: Persistent count {value:.0f}
+      it: Conteggio persistente {value:.0f}
   - key: t1010
     values:
       en: 'In the IDE: 1. The validation of the project gives a warning for p10.missing_get and for p10.missing_index. 2. In the Tags tab these two tags have the ⚠ mark; a click on it opens the expression. 3. On a second project, «Rinomina ovunque» / «Rename everywhere» on p10.base changes also the expression of p10.ok, which reads it with tags.get.'
@@ -1253,6 +1261,11 @@ tags:
     min: 0.0
     max: 10.0
     enabled: true
+- id: p10.persistent_count
+  description: 'Persistent: goes up by 1 every 5 s (script p10_persistent_count). After a restart of the runtime it goes on from its last value (page v_p10, block B).'
+  data_type: float
+  decimals: 0
+  persistent: true
 - id: p10.ok
   description: 'Computed: two times p10.base, read with tags.get. Good.'
   data_type: float
@@ -1413,6 +1426,16 @@ global_scripts:
     tags.write("p6.fx_pump", (t // 5) % 2 == 1)
     tags.write("p6.step", t % 10)
     tags.write("p6.peak", 80.0 if t % 30 == 0 else 20.0 + (t % 7))
+- id: p10_persistent_count
+  enabled: true
+  trigger:
+    kind: interval
+    interval_s: 5
+  code: |
+    # The persistent tag of page v_p10 (block B): +1 every 5 s. After a restart
+    # of the runtime the count goes on from the saved value.
+    n = tags.read("p10.persistent_count")
+    tags.write("p10.persistent_count", (0 if n is None else int(n)) + 1)
 - id: p9_time_sim
   enabled: true
   trigger:

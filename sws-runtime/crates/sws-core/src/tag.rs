@@ -500,6 +500,18 @@ impl TagDb {
         self.set_alle(id, value, TagQuality::Uncertain, 0).await
     }
 
+    /// A value put back as it was saved, with its quality and its timestamp:
+    /// a persistent tag when the project opens (05-12-2026).
+    pub async fn restore(
+        &self,
+        id: TagId,
+        value: TagValue,
+        quality: TagQuality,
+        timestamp_ms: u64,
+    ) {
+        self.set_alle(id, value, quality, timestamp_ms).await
+    }
+
     async fn set_alle(&self, id: TagId, value: TagValue, quality: TagQuality, ts: u64) {
         // Una foglia di una radice composita (Fase 1b): leggi-modifica-scrivi
         // sulla radice, e la sua qualità diventa la peggiore delle foglie

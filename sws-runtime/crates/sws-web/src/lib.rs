@@ -42,6 +42,7 @@ pub mod netif;
 pub mod notifications;
 pub mod openplc;
 pub mod packaging;
+pub mod persistent_values;
 pub mod planimetrie;
 pub mod power_fail;
 pub mod prestazioni;

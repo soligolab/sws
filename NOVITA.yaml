@@ -60,6 +60,9 @@ versioni:
       - it: "Tubi: l'etichetta di un tubo ora sta nella lista «Etichette» (pipe_labels). Un tubo con la vecchia etichetta (pipe_label) la perde: riscrivila lì."
         en: "Pipes: the label of a pipe is now in the «Labels» list (pipe_labels). A pipe with the old label (pipe_label) loses it: write it again there."
     voci:
+      # I tag persistenti (05-12-2026).
+      - it: "Un tag può essere «Persistente»: il suo ultimo valore resta dopo un riavvio del pannello, invece di ripartire dal valore iniziale."
+        en: "A tag can be «Persistent»: its last value stays after a restart of the panel, instead of starting again from the initial value."
       # Il catalogo in bozza (05-12-2026).
       - it: "Un dispositivo dal catalogo resta in bozza fino al Save: togli le righe che non servono, e il Save crea variabile e tipo solo con quelle rimaste."
         en: "A device from the catalogue stays in the draft until the Save: remove the rows you do not need, and the Save creates variable and type with the rest only."

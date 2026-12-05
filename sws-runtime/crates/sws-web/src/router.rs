@@ -7018,6 +7018,8 @@ async fn add_tag_rename(
         None => 0,
     };
     s.historian.rename_tag(&r.from, &r.to).await;
+    // A persistent tag keeps its saved value under the new name (05-12-2026).
+    crate::persistent_values::rename(&s.db, &r.from, &r.to).await;
     let mut out = Json(serde_json::json!({ "rename": r, "applied": applied })).into_response();
     if let Some(et) = res.headers().get(axum::http::header::ETAG) {
         out.headers_mut()
@@ -7231,6 +7233,7 @@ impl Modifiche {
                 }
                 "description" => t.description = v.to_string(),
                 "history" => t.history = bool_csv(v),
+                "persistent" => t.persistent = bool_csv(v),
                 "member_history" => t.member_history = member_history_csv(v),
                 "member_write_roles" => t.member_write_roles = member_write_roles_csv(v),
                 "expression" => t.expression = testo(),

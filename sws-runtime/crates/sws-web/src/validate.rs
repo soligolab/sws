@@ -1341,6 +1341,23 @@ pub fn semantic(project: &Project, pages: &[SynopticPage]) -> Vec<Finding> {
         }
     }
 
+    // A persistent tag that the runtime writes by itself (05-12-2026, plan
+    // docs/plans/2026-12-05-tag-persistenti.md): a computed or generated tag
+    // gets its value again at once, the saved one is overwritten. A warning:
+    // nothing breaks, the field does nothing.
+    for t in project
+        .tags
+        .iter()
+        .filter(|t| t.persistent && t.is_computed())
+    {
+        out.push(Finding::warn(
+            format!("project.tags[{}].persistent", t.id),
+            "un tag calcolato o generato non tiene il valore: il runtime lo riscrive subito"
+                .to_string(),
+            "togli «Persistente» da questo tag; serve ai tag che scrive uno script o un operatore",
+        ));
+    }
+
     // Sorgenti: id univoci, e i tag mappati devono esistere.
     let mut visti_src: HashSet<String> = HashSet::new();
     // Per ogni tag: se una sorgente MQTT lo mappa, sa anche scriverlo?

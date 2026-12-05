@@ -124,6 +124,14 @@ plc1*. La scheda **Variabili** mostra anche il *valore live* di ogni tag in temp
 sceglie fra «grezzo» (il valore come arriva) e «formattato» (con i decimali e l'unità del tag, o del membro per una
 foglia). L'IDE ricorda la scelta in questo browser.
 
+**Persistente** (dal 05-12-2026, nei dettagli ⚙ di una variabile, semplice o strutturata): l'ultimo valore resta dopo
+un riavvio del runtime. Il runtime lo salva nella cartella del progetto sul dispositivo (`persistent_values.json`, al
+più ogni 10 secondi e alla chiusura) e lo rimette quando il progetto si apre, con la sua qualità e la sua ora. Serve ai
+valori che scrive uno script o un operatore (l'ultimo ciclo di un'asciugatrice, l'energia a mezzanotte); un tag
+calcolato o generato non lo tiene, e la validazione lo dice. Il deploy non cancella i valori salvati, e il file non va
+in git. «Rinomina ovunque» sposta il valore; se il tipo cambia e il valore non si converte, si riparte dal valore
+iniziale (il log lo dice). Nel CSV è la colonna `persistent`.
+
 Una variabile strutturata aperta mostra le sue foglie. La casella **Storico** di una foglia vale solo per quella
 variabile. Senza una scelta, la foglia segue la radice e il membro del tipo. Con una scelta (bordo blu), la scelta
 vince in tutti e due i versi: una foglia accesa registra anche con lo storico della radice spento. Per tornare al tipo,

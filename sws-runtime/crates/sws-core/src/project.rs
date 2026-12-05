@@ -48,6 +48,14 @@ pub struct TagDef {
     /// default datastore when unset). Default false.
     #[serde(default)]
     pub history: bool,
+    /// The last value survives a restart of the runtime (05-12-2026, plan
+    /// `docs/plans/2026-12-05-tag-persistenti.md`): the runtime saves it in
+    /// `persistent_values.json` of the project and puts it back, with its
+    /// quality and timestamp, when the project opens. For values a script
+    /// writes (the last cycle of a dryer, the energy at midnight). Written only
+    /// when true.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub persistent: bool,
     /// Which datastore (by `DatastoreConfig::id`) receives this tag's samples.
     /// When None and `history` is true, uses the first configured datastore (or
     /// the built-in SQLite fallback).
@@ -370,6 +378,7 @@ impl TagDef {
             description: String::new(),
             data_type: data_type.into(),
             history: false,
+            persistent: false,
             datastore_id: None,
             history_deadband: None,
             history_min_interval_ms: None,

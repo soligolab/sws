@@ -1215,6 +1215,10 @@ export interface TagDef {
   write_data_type?: TagDataType;
   /** When true, samples are persisted to `datastore_id` (or the default datastore). */
   history?: boolean;
+  /** The last value survives a restart of the runtime (05-12-2026, plan
+   *  docs/plans/2026-12-05-tag-persistenti.md): saved in the project folder on
+   *  the device and put back when the project opens. */
+  persistent?: boolean;
   /** The history choice per leaf of this instance (phase C2, 02-12-2026),
    *  keyed by the path from the tag (`phase1.voltage`). An entry wins over
    *  the member default; a leaf without an entry follows `history` and the

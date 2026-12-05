@@ -636,6 +636,24 @@ inputs do not exist, on purpose. Plan
    Switch the language en ↔ it.
    Correct if: each text changes language and stays in its box.
 
+## Tags ▸ A persistent tag (v_p10, block B, 05-12-2026)
+
+A tag with `persistent: true` keeps its last value over a restart of the runtime. Plan
+[`docs/plans/2026-12-05-tag-persistenti.md`](../../../docs/plans/2026-12-05-tag-persistenti.md). The script
+`p10_persistent_count` raises `p10.persistent_count` by 1 every 5 s.
+
+1. **web and LVGL** — `r_p10_persistent`
+   Read the count. Wait 15 s. Restart the runtime (`systemctl --user restart sws-runtime` on the panel, or Stop and
+   start of the local stack).
+   Correct if: after the restart the count goes on from the value before (±3), it does not start again from 0. On the
+   panel the file `persistent_values.json` is in the folder of the project.
+2. **IDE** — Tags tab, `p10.persistent_count`, ⚙
+   Correct if: the box «Persistente» / «Persistent» is on. Turn it off and save: after a restart the count starts
+   again from 0. Turn it on again.
+3. **IDE** — validation of the project
+   Turn on «Persistent» on `p10.ok` (a computed tag) and validate.
+   Correct if: a warning says that a computed tag does not keep its value. Turn it off again.
+
 ## Navigation and time ▸ Navigators (v_p8, 04-12-2026)
 
 The shapes of `page_navigator` that came with 2.28.0-dev.23: `nav_lines` (1 to 4 rows, or columns when vertical) and

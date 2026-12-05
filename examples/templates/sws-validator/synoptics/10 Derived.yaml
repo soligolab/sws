@@ -8,6 +8,8 @@
 # the project («the expression reads … that is not a tag») and the ⚠ in the
 # Tags tab of the IDE. They count in the threshold of the warnings of the
 # templates (test gli_avvisi_dei_template_sono_pochi_e_noti).
+# Block B (05-12-2026): p10.persistent_count, a persistent tag that the script
+# p10_persistent_count raises every 5 s; it survives a restart of the runtime.
 id: v_p10
 name: '{{t0010}}'
 width: 1280.0
@@ -114,3 +116,28 @@ objects:
   text_wrap: true
   text_valign: top
   color: '#94a3b8'
+- id: c_p10_persistent
+  type: text
+  x: 40.0
+  y: 600.0
+  width: 600.0
+  height: 44.0
+  text: '{{t1011}}'
+  font_size: 11.0
+  text_anchor: start
+  text_wrap: true
+  text_valign: top
+  color: '#94a3b8'
+- id: r_p10_persistent
+  type: text
+  x: 40.0
+  y: 648.0
+  width: 600.0
+  height: 36.0
+  tag: p10.persistent_count
+  format: '{{t1012}}'
+  font_size: 20.0
+  text_anchor: start
+  text_wrap: true
+  text_valign: middle
+  color: '#e2e8f0'

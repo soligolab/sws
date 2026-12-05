@@ -1505,6 +1505,7 @@ pub async fn apply_tags(
     db.set_write_roles(build_tag_write_roles(tags, types)).await;
     db.set_data_types(build_tag_data_types(tags, types)).await;
     db.set_computed_tags(build_computed_tags(tags)).await;
+    crate::persistent_values::set_tags(tags).await;
     (seminati, tolti)
 }
 
@@ -1543,6 +1544,18 @@ pub async fn apply_loaded_project(
         &project.types,
     )
     .await;
+    // The persistent tags get their saved values back, before sources and
+    // scripts start (05-12-2026). Not on an IDE instance: there the project is
+    // the design, and the values live on the device.
+    if !ide_only {
+        crate::persistent_values::start(
+            db.clone(),
+            project_dir,
+            &project.tags,
+            &project.tag_renames,
+        )
+        .await;
+    }
     // Init datastore registry before consuming the project fields.
     // Il registro di prima si ferma: senza, il suo registratore restava vivo e
     // i registratori si accumulavano a ogni apertura.
@@ -1790,6 +1803,8 @@ pub async fn open_project(
         ns.stop();
     }
     crate::telegram::stop_sender(&s).await;
+    // The last values of the persistent tags, before the tags go (05-12-2026).
+    crate::persistent_values::stop().await;
     s.db.clear().await;
     s.historian.clear().await;
     // Messo da parte, non buttato: se si riapre lo stesso progetto (un deploy
@@ -1936,6 +1951,8 @@ pub async fn close_project(State(s): State<AppState>) -> Response {
         ns.stop();
     }
     crate::telegram::stop_sender(&s).await;
+    // The last values of the persistent tags, before the tags go (05-12-2026).
+    crate::persistent_values::stop().await;
     s.db.clear().await;
     // Nessun tag: azzera scale, ruoli, tipi, calcolati, derivati e generatori.
     apply_tags(&s.db, &s.derived_tags, &s.generator_tags, &[], &[]).await;

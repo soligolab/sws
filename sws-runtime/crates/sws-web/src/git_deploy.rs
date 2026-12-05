@@ -1254,6 +1254,8 @@ fn e_file_di_dati(percorso: &str) -> bool {
             .any(|e| percorso.ends_with(e))
         // A safety copy (`*.prima-*` in the `.gitignore`).
         || nome.contains(".prima-")
+        // The values of the persistent tags (`/persistent_values.json`).
+        || percorso == crate::persistent_values::FILE
 }
 
 /// Lista `-z` di git → percorsi. `-z` e non righe: senza, git mette fra
@@ -1540,6 +1542,9 @@ const RIGHE_GITIGNORE_DATI: &[&str] = &[
     // La miniatura della pagina iniziale (29-10-2026): si rifà a ogni
     // salvataggio dalle pagine, che sono già nel repository.
     "/anteprima.png",
+    // The values of the persistent tags (05-12-2026): they belong to the
+    // device, not to the design; a deploy keeps them, git must not carry them.
+    "/persistent_values.json",
     // The safety copies made before a change by hand (`project.yaml.prima-<what>-<date>`,
     // also of a page): git already keeps the versions. The first commit of
     // CasaDomotica took 9 of them (30-11-2026, decision of the maintainer).
@@ -1740,7 +1745,7 @@ mod tests {
         let gi = std::fs::read_to_string(tmp.path().join(".gitignore")).unwrap();
         assert_eq!(
             gi,
-            "*.log\nsecrets.yaml\nbackups/\n*.db\n*.db-wal\n*.db-shm\n*.db-journal\nhistory/ritenzione.json\n/anteprima.png\n*.prima-*\n"
+            "*.log\nsecrets.yaml\nbackups/\n*.db\n*.db-wal\n*.db-shm\n*.db-journal\nhistory/ritenzione.json\n/anteprima.png\n/persistent_values.json\n*.prima-*\n"
         );
     }
 
@@ -2019,6 +2024,7 @@ mod tests {
             "synoptics/Energy dati.yaml.prima-prova-bad-20261129"
         ));
         assert!(!e_file_di_dati("synoptics/Prima pagina.yaml"));
+        assert!(e_file_di_dati("persistent_values.json"));
     }
 
     /// The copies a commit of before the 30-11-2026 took leave the index with

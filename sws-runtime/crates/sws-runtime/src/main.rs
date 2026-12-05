@@ -2134,6 +2134,19 @@ async fn main() -> anyhow::Result<()> {
     {
         info!(ms = ms(uscita), "exit: sources stopped");
     }
+    // The last values of the persistent tags (05-12-2026): one small JSON
+    // file, after the sources stopped writing.
+    if passo(
+        "persistent",
+        millis(1_000),
+        uscita,
+        sws_web::persistent_values::stop(),
+    )
+    .await
+    .is_some()
+    {
+        info!(ms = ms(uscita), "exit: persistent values written");
+    }
     // Lo storico tiene i campioni in coda e li scrive ogni dieci secondi
     // (27-10-2026): qui la coda si svuota per forza, altrimenti l'ultimo
     // pezzo di storico muore col processo. È il patto su cui quei dieci

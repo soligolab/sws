@@ -13,6 +13,24 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Aggiunto — i tag persistenti: l'ultimo valore resta dopo un riavvio (05-12-2026, ramo `feat/persistent-tags`)
+
+Piano `docs/plans/2026-12-05-tag-persistenti.md`, richiesta del maintainer arrivata dalla sessione `sws-ce` (l'asciugatrice
+di CasaDomotica: ultima accensione, ultimo spegnimento, energia del ciclo, scritti da uno script).
+
+- `TagDef.persistent` (scritto solo se acceso). Il runtime (`sws-web/src/persistent_values.rs`) salva l'ultimo valore
+  in `persistent_values.json` nella cartella del progetto, in modo atomico, solo se un valore persistente è cambiato e
+  al più ogni 10 s; e alla chiusura del progetto, al cambio di progetto e allo stop del runtime (un passo di 1 s).
+  All'apertura lo rimette, con qualità e ora, prima che partano sorgenti e script. Un valore seminato («mai
+  ricevuto») non si salva sopra uno buono.
+- «Rinomina ovunque» sposta il valore (anche sul pannello, con le rinomine del progetto); un tipo cambiato che non si
+  converte riparte dal valore iniziale con un avviso. Il deploy conserva il file (`preserve_state`); il file è in
+  `.gitignore` del progetto (`RIGHE_GITIGNORE_DATI`). Non sulle istanze IDE.
+- `TagDb::restore` (valore, qualità e ora). Validatore: un avviso per un tag calcolato o generato persistente. Import
+  CSV (runtime) e colonna CSV (IDE). La casella «Persistente» nei dettagli ⚙ della scheda Tags.
+- Test Rust (il ciclo chiudi-riapri, la rinomina, il tipo, il file rotto) e vitest; manuale cap. 04; validatore
+  (v_p10, blocco B, con lo script `p10_persistent_count`).
+
 ### Cambiato — il catalogo dei dispositivi va in bozza fino al Save (05-12-2026, ramo `feat/catalog-import-draft`)
 
 Piano `docs/plans/2026-12-05-valori-live-dei-dispositivi.md`, fase 3. Il maintainer: «se importo un dispositivo da
