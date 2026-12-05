@@ -13,6 +13,20 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Cambiato — «Togli il punto» anche sulle estremità del tubo, e Canc su punti e segmenti (05-12-2026, ramo `feat/header-assistant`, dev.28)
+
+Collaudo della dev.27 del maintainer: «devo poter eliminare il punto anche se è l'ultimo e il pipe si deve raccordare
+di conseguenza», e «l'ideale sarebbe anche supportare il CANC su un segmento selezionato».
+
+- **«Togli il punto» su un'estremità** di un tubo con più di due punti: il punto prima diventa l'estremità; se il
+  tubo era agganciato lì, si stacca (`from_obj_id`/`from_port` o `to_obj_id`/`to_port` tolti).
+- **Un angolo che il router rimetterebbe uguale** (per esempio l'ultimo prima di un'estremità libera): se ne va anche
+  l'angolo vicino, e il tubo si raccorda. Prima il disegno non cambiava. `removePipePoint` in `canvas/pathEditing.ts`.
+- **Canc su un punto giallo scelto** del tubo: come «Togli il punto». Il punto preso resta giallo pieno.
+- **Canc su un segmento scelto** (tubo, polilinea, percorso di movimento): i suoi due punti diventano uno, a metà
+  strada; su un tubo le estremità restano dove sono. `mergeSegment`, `mergePipeSegment`, `deleteChosenSegment`.
+- Validatore: v_p2, le prove 5, 6 e 12 aggiornate, le prove 18 e 19 nuove. Test `pipePointDelete.test.ts`.
+
 ### Cambiato — la scheda Git mostra subito le modifiche non committate (05-12-2026, ramo `feat/header-assistant`, dev.28)
 
 - **Con file non committati la storia si apre su di loro**: la riga «Modifiche non committate» è scelta da sola, con

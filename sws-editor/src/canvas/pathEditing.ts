@@ -289,8 +289,14 @@ export function removeRoutedPoint(
   i: number,
 ): PipePoint[] | null {
   if (i <= 0 || i >= points.length - 1) return null;
-  let out = removePoint(points, i, 2);
-  if (!out) return null;
+  const out = removePoint(points, i, 2);
+  return out ? dropBacktracks(pipe, objects, out) : null;
+}
+
+/** Removes each inner point where the route of `pipe` with `points` goes back
+ *  on itself. */
+function dropBacktracks(pipe: SynopticObject, objects: SynopticObject[], points: PipePoint[]): PipePoint[] {
+  let out = points;
   for (let guard = 0; guard < points.length; guard++) {
     const route = percorsoTubo({ ...pipe, points: out }, objects);
     const k = backtrack(route);
@@ -300,6 +306,73 @@ export function removeRoutedPoint(
     out = out.filter((_, m) => m !== at);
   }
   return out;
+}
+
+/** An edit of a pipe: its points, and the fields that change with them. */
+export interface PipeEdit { points: PipePoint[]; patch: Partial<SynopticObject> }
+
+const routedPipe = (pipe: SynopticObject) => pipe.routing === "orthogonal" || pipe.routing === "diagonal";
+
+/** The fields that free end `i` (0 or the last) of a pipe: the new end joins
+ *  nothing. */
+const freeEnd = (first: boolean): Partial<SynopticObject> =>
+  first ? { from_obj_id: undefined, from_port: undefined } : { to_obj_id: undefined, to_port: undefined };
+
+/** «Remove the point», and Delete on a point of a pipe (collaudo of the
+ *  2.28.0-dev.27, 05-12-2026: «devo poter eliminare il punto anche se è
+ *  l'ultimo e il pipe si deve raccordare di conseguenza»).
+ *
+ *  `i` is an index of the editable points (`editablePipePoints`).
+ *  - An end goes: the point before it becomes the end, and joins nothing.
+ *  - An inner point goes. On a routed pipe, when the router puts the same
+ *    corner back (a corner the router makes by itself, as the last corner
+ *    before a free end), the corner before it goes too, or the one after:
+ *    then the route really changes.
+ *  `null` = the pipe keeps only its two points. */
+export function removePipePoint(pipe: SynopticObject, objects: SynopticObject[], i: number): PipeEdit | null {
+  const points = editablePipePoints(pipe, objects);
+  const last = points.length - 1;
+  if (points.length <= 2 || !Number.isInteger(i) || i < 0 || i > last) return null;
+  if (i === 0 || i === last) {
+    const out = points.filter((_, k) => k !== i);
+    return { points: routedPipe(pipe) ? dropBacktracks(pipe, objects, out) : out, patch: freeEnd(i === 0) };
+  }
+  if (!routedPipe(pipe)) return { points: removePoint(points, i, 2)!, patch: {} };
+  let out = removeRoutedPoint(pipe, objects, points, i);
+  if (!out) return null;
+  const before = percorsoTubo(pipe, objects);
+  if (samePoints(percorsoTubo({ ...pipe, points: out }, objects), before)) {
+    const more = (i - 1 > 0 ? removeRoutedPoint(pipe, objects, out, i - 1) : null)
+      ?? (i < out.length - 1 ? removeRoutedPoint(pipe, objects, out, i) : null);
+    if (more) out = more;
+  }
+  return { points: out, patch: {} };
+}
+
+/** The two points of segment `i` become one (Delete on a selected segment,
+ *  05-12-2026): they meet halfway. With `keepEnds` (a pipe) an end stays where
+ *  it is, so a joined pipe stays joined. On a closed path the last segment
+ *  joins the last point to the first. `null` = fewer than `min` points would
+ *  stay. */
+export function mergeSegment(
+  points: PipePoint[], i: number, closed: boolean, min: number, keepEnds = false,
+): PipePoint[] | null {
+  const last = points.length - 1;
+  if (!Number.isInteger(i) || i < 0 || i > (closed ? last : last - 1) || points.length - 1 < min) return null;
+  const j = segmentEnd(points.length, i, closed);
+  if (keepEnds && !closed && i === 0) return points.filter((_, k) => k !== 1);
+  if (keepEnds && !closed && j === last) return points.filter((_, k) => k !== i);
+  const a = points[i], b = points[j];
+  const mid = { ...a, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  return points.flatMap((p, k) => (k === j ? [] : k === i ? [mid] : [p]));
+}
+
+/** Delete on a selected segment of a pipe: `mergeSegment` on its editable
+ *  points, and the route made clean again. */
+export function mergePipeSegment(pipe: SynopticObject, objects: SynopticObject[], i: number): PipeEdit | null {
+  const out = mergeSegment(editablePipePoints(pipe, objects), i, false, 2, true);
+  if (!out) return null;
+  return { points: routedPipe(pipe) ? dropBacktracks(pipe, objects, out) : out, patch: {} };
 }
 
 /** True when two point lists are the same, within half a pixel. */

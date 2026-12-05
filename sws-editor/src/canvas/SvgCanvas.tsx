@@ -67,7 +67,7 @@ import { withFaceplateChildren } from "./faceplateChildren";
 import { bersaglioSuTubo, bersagli, calamita, frazioneLungo, diametriCapi, instrada, percorsoTubo, type Bersaglio } from "./tubazioni";
 import { labelFromPoint, labelPlace, pipeLabelsOf, pipeLabelText } from "./pipeLabels";
 import {
-  editablePipePath, editablePipePoints, insertMidpoint, moveSegment, removePoint, removeRoutedPoint, samePoints, segmentGuide,
+  editablePipePath, editablePipePoints, insertMidpoint, moveSegment, removePipePoint, removePoint, samePoints, segmentGuide,
   slideBranchSegment,
   type EditablePath,
 } from "./pathEditing";
@@ -2722,11 +2722,13 @@ export function SvgCanvas({
                 <g data-testid="path-point-menu" style={{ cursor: "pointer" }}
                   onMouseDown={(e) => {
                     e.stopPropagation();
-                    const nuovi = instradato
-                      ? removeRoutedPoint(obj!, anchors, punti, pointMenu.index)
-                      : removePoint(punti, pointMenu.index, 0);
+                    // A pipe (05-12-2026): also an end, and a corner the
+                    // router would put back; a freed end joins nothing.
+                    const edit = tubo ? removePipePoint(obj!, anchors, pointMenu.index) : null;
+                    const nuovi = tubo ? null : removePoint(punti, pointMenu.index, 0);
                     setPointMenu(null);
                     setWaypointScelto(null);
+                    if (edit) onMove(obj!.id, { points: edit.points, ...edit.patch });
                     if (nuovi) scriviPercorso(nuovi);
                   }}>
                   <rect x={x} y={y} width={w} height={h} rx={4 / z}
@@ -2847,16 +2849,18 @@ export function SvgCanvas({
               );
             })}
             {pts.map((pt, i) => (
-              <circle key={i}
+              <circle key={i} data-testid={`pipe-point-${i}`}
                 cx={pt.x} cy={pt.y} r={r}
-                fill="white" stroke="#facc15" strokeWidth={sw}
+                fill={waypointScelto?.objectId === obj.id && waypointScelto.index === i ? "#facc15" : "white"}
+                stroke="#facc15" strokeWidth={sw}
                 style={{ cursor: "crosshair" }}
                 onContextMenu={(e) => {
-                  // Phase B2: «Remove the point», only for the inner points.
+                  // Phase B2: «Remove the point». Since 05-12-2026 also on an
+                  // end: the point before it becomes the end.
                   e.preventDefault();
                   e.stopPropagation();
                   setSegmentoScelto(null);
-                  setPointMenu(i > 0 && i < pts.length - 1 && pts.length > 2 ? { objectId: obj.id, index: i } : null);
+                  setPointMenu(pts.length > 2 ? { objectId: obj.id, index: i } : null);
                 }}
                 onMouseDown={(e) => {
                   if (e.button !== 0) return;
@@ -2865,6 +2869,8 @@ export function SvgCanvas({
                   dragRef.current = null;
                   selDragRef.current = null;
                   setSelRect(null);
+                  // The point in hand is the one Delete removes (05-12-2026).
+                  setWaypointScelto({ objectId: obj.id, index: i });
                   openInteraction("history.moveWaypoint", { n: i });
                   // The visible points become written points at the first
                   // touch, also when the pipe had none.

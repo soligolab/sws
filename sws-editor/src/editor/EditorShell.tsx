@@ -68,6 +68,8 @@ import { placedSize } from "@/images/place";
 import { UploadImage } from "@/images/UploadImage";
 import { IntestazioneSezione, PREFISSO_MEMORIA, RigaProprieta, SPAZIO, TESTO, TitoloVista, migraMemorieVecchie, useSezioneAperta } from "./stilePannelli";
 import { cosaCancella, eliminaWaypoint, percorsoDaSalvare, puntiMovimento } from "@/canvas/percorsoMovimento";
+import { mergePipeSegment, mergeSegment, removePipePoint } from "@/canvas/pathEditing";
+import { withFaceplateChildren } from "@/canvas/faceplateChildren";
 import { LinguaContenutiProvider } from "@/i18n/linguaContenuti";
 import { TEXT_FIELDS } from "@/i18n/projectI18n";
 import { useNomePagina } from "@/i18n/nomePagina";
@@ -903,7 +905,7 @@ export function EditorShell() {
         useAppStore.getState().setGruppoAperto(null);
       }
       if (az === "elimina" || az === "eliminaAlt") {
-        if (cancellaWaypointScelto()) { e.preventDefault(); return; }
+        if (cancellaWaypointScelto() || deleteChosenSegment()) { e.preventDefault(); return; }
         if (ids.length === 0) return;
         e.preventDefault(); deleteSelection();
       } else if (az === "annulla") {
@@ -2169,9 +2171,16 @@ export function cancellaWaypointScelto(): boolean {
   const st = useAppStore.getState();
   if (cosaCancella(st.waypointScelto, st.selectedObjectIds) !== "waypoint") return false;
   const w = st.waypointScelto!;
-  const obj = st.pages
-    .find((p) => p.id === st.currentPageId)?.objects
-    .find((o) => o.id === w.objectId);
+  const objects = st.pages.find((p) => p.id === st.currentPageId)?.objects ?? [];
+  const obj = objects.find((o) => o.id === w.objectId);
+  if (obj?.type === "pipe") {
+    // A point of a pipe (05-12-2026): as «Remove the point», an end too. A
+    // pipe of two points stays as it is: to remove it, delete the object.
+    const edit = removePipePoint(obj, withFaceplateChildren(objects, st.faceplates, true), w.index);
+    if (edit) st.updateObject(w.objectId, { points: edit.points, ...edit.patch });
+    st.setWaypointScelto(null);
+    return true;
+  }
   if (obj?.type === "polyline") {
     // Il punto di una polilinea (26-09-2026). Sotto i due punti non si scende:
     // una polilinea di un punto non si vede e non si riprende più col mouse,
@@ -2184,6 +2193,31 @@ export function cancellaWaypointScelto(): boolean {
   const rimasti = eliminaWaypoint(puntiMovimento(obj?.motion_path), w.index);
   st.updateObject(w.objectId, { motion_path: percorsoDaSalvare(rimasti) });
   st.setWaypointScelto(null);
+  return true;
+}
+
+/** Delete with a segment chosen on the canvas (05-12-2026): its two points
+ *  become one, halfway, and the path stays one path (the maintainer's choice:
+ *  «Unisce i due punti»). On a pipe the ends stay where they are. Returns
+ *  `true` when it did the work. Like the waypoint, the segment wins over the
+ *  object: with a segment chosen, the object is selected too. */
+export function deleteChosenSegment(): boolean {
+  const st = useAppStore.getState();
+  const sg = st.segmentoScelto;
+  if (!sg || !st.selectedObjectIds.includes(sg.objectId)) return false;
+  const objects = st.pages.find((p) => p.id === st.currentPageId)?.objects ?? [];
+  const obj = objects.find((o) => o.id === sg.objectId);
+  if (obj?.type === "pipe") {
+    const edit = mergePipeSegment(obj, withFaceplateChildren(objects, st.faceplates, true), sg.index);
+    if (edit) st.updateObject(sg.objectId, { points: edit.points, ...edit.patch });
+  } else if (obj?.type === "polyline") {
+    const out = mergeSegment(puntiMovimento(obj.points), sg.index, !!obj.closed, 2);
+    if (out) st.updateObject(sg.objectId, { points: out });
+  } else if (obj) {
+    const out = mergeSegment(puntiMovimento(obj.motion_path), sg.index, false, 1);
+    if (out) st.updateObject(sg.objectId, { motion_path: percorsoDaSalvare(out) });
+  }
+  st.setSegmentoScelto(null);
   return true;
 }
 

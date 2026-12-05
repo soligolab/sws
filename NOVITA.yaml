@@ -60,6 +60,9 @@ versioni:
       - it: "Tubi: l'etichetta di un tubo ora sta nella lista «Etichette» (pipe_labels). Un tubo con la vecchia etichetta (pipe_label) la perde: riscrivila lì."
         en: "Pipes: the label of a pipe is now in the «Labels» list (pipe_labels). A pipe with the old label (pipe_label) loses it: write it again there."
     voci:
+      # I punti del tubo (05-12-2026).
+      - it: "«Togli il punto» funziona anche sulle estremità e sugli angoli del tubo, che si raccorda. Canc toglie il punto scelto, o unisce i due punti del segmento scelto."
+        en: "«Remove the point» works also on the ends and the corners of a pipe, which joins again. Delete removes the chosen point, or joins the two points of the chosen segment."
       # La scheda Git apre le modifiche non committate (05-12-2026).
       - it: "Nella scheda Git le modifiche non ancora committate si vedono subito, file per file, come un commit. Un clic su un file cambiato apre le sue differenze."
         en: "In the Git tab the changes not yet committed show at once, file by file, as a commit. A click on a changed file opens its differences."

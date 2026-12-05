@@ -202,14 +202,16 @@ You change the paths only in the IDE. At run time the page must be the same on t
 5. **IDE** (canvas) — `o_ortho`
    Right-click the elbow at the top left (480,175) → «Togli il punto» / «Remove the point». Push Ctrl+Z. Then
    right-click the point at the bottom (480,290) → «Togli il punto» / «Remove the point».
-   Correct if: with the elbow at the top, the pipe stays the same, because the router puts the corner back. With the
-   point at the bottom, the pipe draws again and does not go back on itself: it becomes a straight line at y 175.
+   Correct if: each of the two removals makes the pipe a straight line at y 175, with no turn back. Before
+   2.28.0-dev.28 the elbow at the top did not change the drawing (the router put the corner back): now, when the
+   router would put the same corner back, the corner next to it goes too.
 6. **IDE** (canvas) — `o_diag`
    Select the diagonal pipe (3 written points). Drag the horizontal segment at the top in any direction. Click the
    «+» at the middle of a segment. Right-click the written point (820,180) → «Togli il punto» / «Remove the point».
    Correct if: there are 5 handles, also on the elbows at 45°. The segment moves in all directions, and the router
    puts it back at 0°, 45° or 90°. The «+» gives a new handle. A removed written point makes the flat segment
-   shorter. A removed router elbow does not change the drawing.
+   shorter. A removed router elbow changes the drawing too (from 2.28.0-dev.28): the elbow at (780,180) gives
+   670,290 → 710,250 → 925,250.
 7. **IDE** (canvas) — `o_bezier`
    Select the bezier with 4 points. Drag a segment on the straight line between two handles, where the «+» is.
    Click the «+». Right-click an internal point → «Togli il punto» / «Remove the point».
@@ -243,8 +245,8 @@ You change the paths only in the IDE. At run time the page must be the same on t
     Push Ctrl+Z. Right-click the elbow at the top (200,670) → «Togli il punto» / «Remove the point».
     Correct if: the vertical segment moves only to the right and to the left, and stays vertical. The ends stay on
     the port `n-right` of the tank and on the port `n-left` of the valve. «Togli il punto» / «Remove the point» on
-    the elbow at the top moves the step near the valve, with no teeth. On the elbow at the bottom, the router puts the
-    corner back: no visible change.
+    the elbow at the top moves the step near the valve, with no teeth. The elbow at the bottom gives the same drawing
+    (from 2.28.0-dev.28; before, the router put the corner back and nothing changed).
 13. **IDE** (canvas and list of the waypoints) — `o_valve_pump`, `o_valve`, `o_pump`
     The pipe valve→pump has no `points` in the file. Select it and count the handles. Click the vertical segment near
     the pump. Drag it to the left, then to the right. Look at the list of the waypoints.
@@ -278,6 +280,18 @@ You change the paths only in the IDE. At run time the page must be the same on t
 Note (04-12-2026): `o_tank` is 72 × 144, 0.9 of its viewBox, so its nozzle `n-right` is d 9. With `auto`, the
 10 px pipe `o_tank_valve` gets a flange on the tank and on the valve. Up to that day the tank was 64 × 128 (nozzle
 d 8), and `auto` put a reducer on the tank: the size of the nozzle and of the pipe differed by more than 15 %.
+18. **IDE** (canvas) — `o_ortho`, then `o_tank_valve` (from 2.28.0-dev.28)
+    Right-click the end at the right of `o_ortho` (610,175) → «Togli il punto» / «Remove the point». Push Ctrl+Z.
+    Right-click the end on the tank of `o_tank_valve` → «Togli il punto» / «Remove the point».
+    Correct if: the ends of a pipe with more than 2 points have the menu. On `o_ortho` the pipe ends at (610,290), the
+    point before. On `o_tank_valve` the pipe starts at (200,707) and is no longer on the port of the tank.
+19. **IDE** (canvas) — `o_ortho`, then `o_poly` (from 2.28.0-dev.28)
+    Click the vertical segment at (480, 230) of `o_ortho`: it becomes blue. Push Delete. Push Ctrl+Z. Click a yellow
+    handle in the middle of the pipe: it becomes yellow. Push Delete. On `o_poly` click a side, then push Delete.
+    Correct if: Delete on a segment joins its two points into one, halfway, and the pipe stays one pipe; the ends stay
+    where they are. Delete on a chosen handle removes it, as «Togli il punto» / «Remove the point». On the polyline the
+    two points of the side become one at the middle of the side. Delete never removes the whole object while a point or
+    a segment is chosen.
 
 ## Pipes ▸ Values on the pipe (v_p3, phase B3)
 

@@ -61,7 +61,12 @@ I percorsi sul canvas (polilinea, pipe e percorso di movimento) hanno anche ques
 
 - il «+» al centro di un segmento aggiunge un punto in quel posto;
 - un segmento si trascina: i suoi due punti si spostano insieme;
-- il clic destro su un punto apre «Togli il punto».
+- il clic destro su un punto apre «Togli il punto». Su un tubo con più di due punti vale anche per
+  un'estremità: il punto prima diventa l'estremità, e se il tubo era su una bocca si stacca. Su un tubo instradato,
+  se il router rimetterebbe lo stesso angolo, se ne va anche l'angolo vicino: il tubo si raccorda davvero;
+- Canc su un punto scelto lo toglie come «Togli il punto»; Canc su un segmento scelto unisce i suoi due punti in
+  uno, a metà strada (su un tubo le estremità restano dove sono). Con un punto o un segmento scelto, Canc non
+  cancella l'oggetto.
 
 | Proprietà | Descrizione |
 |-----------|-------------|
