@@ -2075,6 +2075,7 @@
       "spento": "Non attivo (sorgente ferma, mai collegata o non ancora salvata)"
     },
     "modbusMappature": "MAPPATURE",
+    "catalogImportWaiting": "Dal catalogo, non ancora salvato: la variabile «{{tag}}» e il suo tipo nascono al Save, con le sole righe rimaste. Togli con la ✕ le righe che non servono: i valori dal vivo aiutano a riconoscerle.",
     "modbusLiveValue": "Valore",
     "modbusLiveStop": "⏸ Ferma lettura",
     "modbusLiveStart": "▶ Leggi dal vivo",

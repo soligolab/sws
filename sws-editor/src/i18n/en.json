@@ -2075,6 +2075,7 @@
       "spento": "Not active (source stopped, never connected or not saved yet)"
     },
     "modbusMappature": "MAPPINGS",
+    "catalogImportWaiting": "From the catalogue, not saved yet: the variable «{{tag}}» and its type are born at the Save, with the rows that are left only. Remove with the ✕ the rows you do not need: the live values help to recognise them.",
     "modbusLiveValue": "Value",
     "modbusLiveStop": "⏸ Stop reading",
     "modbusLiveStart": "▶ Read live",

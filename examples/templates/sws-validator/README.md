@@ -1024,6 +1024,13 @@ example `pymodbus`, port 5020, holding registers 0-9 with known values).
    Correct if: the column «Value» shows the values read by the panel; the bus of the panel keeps its round (no
    «port busy» in the log of the panel). Without a linked panel: «Not read: …» says to link one.
 
+5. **IDE** — a copy of the project, a Modbus TCP or RTU bus, «+ From catalogue…» / «+ Dal catalogo…», a model with
+   two groups or more (for example Pixsys MCM260X-5AD)
+   Add it. Look at the tree of the Tags tab. Remove three rows with the ✕, and all the rows of one group. Save.
+   Correct if: before the Save the card says «From the catalogue, not saved yet», and the Tags tab has no new variable
+   and no new type. After the Save the variable exists, and its type has neither the three members removed nor the
+   group with no rows. Remove the device before the Save instead: no type and no variable are left.
+
 ## Known defects found while preparing the template
 
 These are defects of the product, not of the template. The pages show them, and the checks above tell what you see

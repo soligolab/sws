@@ -13,6 +13,23 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Cambiato — il catalogo dei dispositivi va in bozza fino al Save (05-12-2026, ramo `feat/catalog-import-draft`)
+
+Piano `docs/plans/2026-12-05-valori-live-dei-dispositivi.md`, fase 3. Il maintainer: «se importo un dispositivo da
+catalogo mi presenta tutte le variabili dei gruppi scelti, a quel punto posso eliminarle con la X a destra, quelle che
+rimangono le salvi quando faccio salva».
+
+- «Dal catalogo» mette il dispositivo nella bozza del bus; tipo e variabile aspettano nello store
+  (`catalogImports`). Al Save della scheda Protocolli (e nel salvataggio immediato del bus) `saveCatalogImports` crea
+  i tipi sfoltiti ai membri che le righe rimaste leggono (`importToSave`, un gruppo senza righe non entra), poi la
+  variabile, poi le sorgenti. Un tipo che c'era già non si sfoltisce; la riassociazione a una variabile esistente non
+  cambia.
+- Il difetto del 04-10-2026 (127 variabili orfane con una rinomina fra variabile salvata e dispositivo in bozza) non
+  torna: prima del Save nessuno dei tre esiste.
+- La scheda del dispositivo dice «Dal catalogo, non ancora salvato»; il campo del tag conosce la radice in attesa.
+- Test `catalogImport.test.ts`, `catalogoModal.test.tsx` riscritto; manuale cap. 06; validatore (prova 5 dei valori
+  dal vivo).
+
 ### Corretto — una chiave IA cambiata a chat aperta si usa dal messaggio successivo (05-12-2026, ramo `fix/ai-key-refresh`)
 
 Il maintainer, 05-12-2026: la chiave di OpenAI era scaduta, ne ha salvata una nuova nel progetto, e l'editor dei simboli

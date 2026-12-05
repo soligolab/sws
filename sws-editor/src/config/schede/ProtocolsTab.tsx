@@ -22,6 +22,7 @@ import { ModbusSourceCard } from "@/config/sorgenti/ModbusSourceCard";
 import { ModbusRtuSourceCard } from "@/config/sorgenti/ModbusRtuSourceCard";
 import { MqttSourceCard } from "@/config/sorgenti/MqttSourceCard";
 import { DispositivoModbusCard, SalvaBusContext } from "@/config/sorgenti/DispositiviModbus";
+import { importToSave } from "@/config/sorgenti/daCatalogo";
 import {
   busImplicito, dispositiviDi, eBusModbus, etichettaDispositivo, focusDispositivo, idElementiProtocolli, leggiFocus,
 } from "@/config/sorgenti/modbusDispositivi";
@@ -38,6 +39,35 @@ import { segnalaSalvataggioFallito } from "@/config/salvataggioFallito";
  *  project in place of the real one (collaudo of the dev.9, rename in the
  *  cloud: the rename keeps the tab in the address). */
 const NO_SOURCES: SourceDef[] = [];
+
+/** Creates what the catalogue imports in waiting still need, cut to the rows
+ *  left in `sources` (`importToSave`), then empties the list. One PUT for the
+ *  types and one for the variables, as the Tags tab does. */
+async function saveCatalogImports(sources: readonly SourceDef[]): Promise<void> {
+  const st = useAppStore.getState();
+  if (st.catalogImports.length === 0) return;
+  let types = st.project?.types ?? [];
+  let tags = st.project?.tags ?? [];
+  let typesChanged = false;
+  let tagsChanged = false;
+  for (const imp of st.catalogImports) {
+    const plan = importToSave(imp, sources);
+    if (!plan) continue;
+    const ids = new Set(plan.types.map((t) => t.id));
+    if (plan.types.length > 0) {
+      types = [...types.filter((t) => !ids.has(t.id)), ...plan.types];
+      typesChanged = true;
+    }
+    if (plan.tag) {
+      const tag = plan.tag;
+      tags = tags.some((x) => x.id === tag.id) ? tags.map((x) => (x.id === tag.id ? tag : x)) : [...tags, tag];
+      tagsChanged = true;
+    }
+  }
+  if (typesChanged) { await api.updateTypes(types); st.updateProjectTypes(types); }
+  if (tagsChanged) { await api.updateTags(tags); st.updateProjectTags(tags); }
+  st.clearCatalogImports();
+}
 
 export function ProtocolsTab() {
   const { t }                  = useTranslation();
@@ -139,6 +169,8 @@ export function ProtocolsTab() {
   const salvaBus = async (bus: SourceDef) => {
     const prossime = sources.some((x) => x.id === bus.id) ? sources.map((x) => (x.id === bus.id ? bus : x)) : [...sources, bus];
     const puliti = sorgentiSenzaRigheVuote(prossime);
+    // The draft goes to disk: the imports it reads go first, as at the Save.
+    await saveCatalogImports(puliti);
     await api.updateSources(puliti);
     applica(puliti);
     updateProjectSources(puliti);
@@ -151,6 +183,9 @@ export function ProtocolsTab() {
       // c'era prima della potatura.
       const puliti = sorgentiSenzaRigheVuote(sources);
       if (puliti !== sources) setSources(puliti);
+      // The catalogue imports first (05-12-2026, phase 3): types, then the
+      // variable, then the sources that read it — each names the one before.
+      await saveCatalogImports(puliti);
       await api.updateSources(puliti);
       // What is saved is the new base: the store gets the same array.
       applicatoRef.current = puliti;

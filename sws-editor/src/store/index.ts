@@ -1,4 +1,5 @@
 import { prefissoSchermo } from "@/api/prefisso";
+import type { CatalogImport } from "@/config/sorgenti/daCatalogo";
 import { sostituisciFunzione } from "@/logica/rinominaFunzione";
 import { inCodaLayout } from "@/layoutInCoda";
 import { create } from "zustand";
@@ -512,6 +513,13 @@ interface AppState {
   svuotaAllarmeInAttesa: () => void;
   aggiungiTagInAttesa: (t: TagDef) => void;
   svuotaTagInAttesa: () => void;
+  /** Catalogue imports that wait for the Save (05-12-2026, plan
+   *  docs/plans/2026-12-05-valori-live-dei-dispositivi.md, phase 3): the
+   *  device is in the draft of the Protocols tab; types and variable are born
+   *  at the Save, with the rows left. */
+  catalogImports: CatalogImport[];
+  addCatalogImport: (i: CatalogImport) => void;
+  clearCatalogImports: () => void;
   /** Gli id creati dall'ultimo salvataggio riuscito, per il riepilogo. */
   ultimiTagCreati: string[];
   /** I rilievi semantici del progetto letti dopo l'ultimo salvataggio
@@ -1315,6 +1323,7 @@ export const useAppStore = create<AppState>((set, get) => {
     anteprimaFirma: null,
     pendingSections: {},
     tagInAttesa: [],
+    catalogImports: [],
     allarmeInAttesa: null,
     ultimiTagCreati: [],
     rilieviProgetto: [],
@@ -3280,6 +3289,10 @@ export const useAppStore = create<AppState>((set, get) => {
         tagInAttesa: [...s.tagInAttesa.filter((x) => x.id !== t.id), t],
       })),
     svuotaTagInAttesa: () => set({ tagInAttesa: [] }),
+    // The same variable twice: the last import wins.
+    addCatalogImport: (i) =>
+      set((s) => ({ catalogImports: [...s.catalogImports.filter((x) => x.tag.id !== i.tag.id), i] })),
+    clearCatalogImports: () => set({ catalogImports: [] }),
     preparaAllarme: (a) => set({ allarmeInAttesa: a, appMode: "config", configTab: "alarms", configFocus: a.id }),
     svuotaAllarmeInAttesa: () => set({ allarmeInAttesa: null }),
 

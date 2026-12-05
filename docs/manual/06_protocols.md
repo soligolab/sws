@@ -75,8 +75,11 @@ campi di prima sono ignorati (il validatore lo segnala).
 
 ### Il catalogo dei dispositivi
 
-Dentro un bus, **«+ Dal catalogo…»** aggiunge un dispositivo completo e già configurato (tipo, variabile e
-dispositivo si salvano subito, insieme alle altre modifiche aperte nei Protocolli): si sceglie il modello (con la
+Dentro un bus, **«+ Dal catalogo…»** aggiunge un dispositivo completo e già configurato. Dal 05-12-2026 il dispositivo
+va nella **bozza**, con tutte le righe dei gruppi scelti e i loro valori dal vivo: si tolgono con la ✕ le righe che non
+servono, e al **Save** nascono il tipo e la variabile **con le sole righe rimaste** (un gruppo senza righe non entra
+nel tipo), poi il bus. Prima del Save non esiste niente: togliere il dispositivo, o tutte le sue righe, non lascia
+tipi né variabili. Si sceglie il modello (con la
 sua icona), l'unit id, il nome della variabile e i gruppi di registri da leggere. La finestra mostra **solo i modelli
 che quel bus raggiunge** (dal 25-10-2026, `modbus.trasporto` nei file del catalogo): un MCM280X parla solo TCP, un
 ATR121 solo RTU, e un modello messo sul bus sbagliato è un errore di validazione. Nascono dei **tipi annidati** per il modello — un sotto-tipo per gruppo (`pixsys_mcm260x_9ad__ingressi`) e il tipo

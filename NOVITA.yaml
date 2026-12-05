@@ -60,6 +60,9 @@ versioni:
       - it: "Tubi: l'etichetta di un tubo ora sta nella lista «Etichette» (pipe_labels). Un tubo con la vecchia etichetta (pipe_label) la perde: riscrivila lì."
         en: "Pipes: the label of a pipe is now in the «Labels» list (pipe_labels). A pipe with the old label (pipe_label) loses it: write it again there."
     voci:
+      # Il catalogo in bozza (05-12-2026).
+      - it: "Un dispositivo dal catalogo resta in bozza fino al Save: togli le righe che non servono, e il Save crea variabile e tipo solo con quelle rimaste."
+        en: "A device from the catalogue stays in the draft until the Save: remove the rows you do not need, and the Save creates variable and type with the rest only."
       # La chiave IA rinnovata a chat aperta (05-12-2026).
       - it: "Una chiave IA rinnovata mentre la chat dell'assistente è aperta vale dal messaggio successivo: non serve più chiudere la chat."
         en: "An AI key renewed while the assistant chat is open works from the next message: you no longer need to close the chat."

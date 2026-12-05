@@ -101,9 +101,15 @@ export function TagInput({ value, onChange, placeholder, style, tipoSuggerito }:
   const navigateToConfig = useAppStore((s) => s.navigateToConfig);
   const dichiarati = useMemo(() => new Set((project?.tags ?? []).map((x) => x.id)), [project]);
   const idsInAttesa = useMemo(() => new Set(inAttesa.map((x) => x.id)), [inAttesa]);
+  // A catalogue import that waits for the Save is a root too (05-12-2026):
+  // its rows are paths of a variable the Save creates.
+  const catalogImports = useAppStore((s) => s.catalogImports);
   const radiciComposite = useMemo(
-    () => (project?.tags ?? []).filter((x) => x.type_ref || x.array).map((x) => x.id),
-    [project],
+    () => [
+      ...(project?.tags ?? []).filter((x) => x.type_ref || x.array).map((x) => x.id),
+      ...catalogImports.map((i) => i.tag.id),
+    ],
+    [project, catalogImports],
   );
   const idSorgenti = useMemo(() => (project?.sources ?? []).map((x) => x.id), [project]);
   const stato = statoTag(value, dichiarati, idsInAttesa, radiciComposite, idSorgenti);
