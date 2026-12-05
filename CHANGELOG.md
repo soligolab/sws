@@ -13,6 +13,15 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Cambiato — la colonna «Variabile» delle mappature Modbus non tronca più i nomi (05-12-2026, ramo `feat/tag-column-width`)
+
+Piano `docs/plans/2026-12-05-valori-live-dei-dispositivi.md`, fase 0. Il maintainer: «la colonna "Variable (tag ID)"
+tronca il nome dei tag contenuti, sarebbe bene fosse a larghezza dinamica».
+
+- La colonna prende la larghezza del nome più lungo (da 180 a 560 px, `tagColumnWidth`), e il campo la riempie: prima
+  restava largo circa 170 px qualunque fosse la colonna. Le colonne numeriche hanno una misura fissa. Il nome intero
+  anche al passaggio del mouse. `TabellaRegistriModbus.tsx`; test `tabellaRegistriModbus.test.tsx`.
+
 ### Cambiato — «Togli il punto» anche sulle estremità del tubo, e Canc su punti e segmenti (05-12-2026, ramo `feat/header-assistant`, dev.28)
 
 Collaudo della dev.27 del maintainer: «devo poter eliminare il punto anche se è l'ultimo e il pipe si deve raccordare

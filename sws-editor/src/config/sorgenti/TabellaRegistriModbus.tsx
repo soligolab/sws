@@ -24,6 +24,15 @@ export function CampoOrdineModbus({ value, onChange }: { value: OrdineModbus | u
   );
 }
 
+/** The width of the column «Variable (tag ID)»: as the longest name, so no
+ *  name is cut (the maintainer, 05-12-2026: «tronca il nome dei tag contenuti,
+ *  sarebbe bene fosse a larghezza dinamica»). About 7 px a character at 12 px,
+ *  plus the ▾ of the field and the ＋; at least 180 px, at most 560 px. */
+export function tagColumnWidth(tags: string[]): number {
+  const longest = tags.reduce((n, tag) => Math.max(n, tag.length), 0);
+  return Math.min(560, Math.max(180, Math.round(longest * 7.2) + 76));
+}
+
 /** La tabella delle mappature, la stessa per Modbus TCP e RTU (prima erano due
  *  copie). Le colonne nuove della Fase 3: l'area e i registri **calcolati** dal
  *  tipo del tag — non si scrivono a mano. */
@@ -35,6 +44,7 @@ export function TabellaRegistriModbus({ registri, setRegister, removeRegister, o
 }) {
   const { t } = useTranslation();
   const project = useAppStore((s) => s.project);
+  const tagWidth = tagColumnWidth(registri.map((r) => r.tag));
   return (
     <>
       <div style={{ marginBottom: 6, fontSize: 12, color: "var(--brand-text-subtle, #64748b)", fontWeight: 600, letterSpacing: 0.5 }}>
@@ -43,15 +53,15 @@ export function TabellaRegistriModbus({ registri, setRegister, removeRegister, o
       <table style={{ ...S.table, marginBottom: 8 }}>
         <thead>
           <tr>
-            <th style={{ ...S.th, width: "28%" }}>{t("cfg.variableTagId")}</th>
-            <th style={{ ...S.th, width: "13%" }}>{t("cfg.modbusArea")}</th>
-            <th style={{ ...S.th, width: "9%" }}>{t("cfg.registerAddr")}</th>
-            <th style={{ ...S.th, width: "10%" }} title={t("cfg.modbusFormatoHint")}>{t("cfg.modbusFormato")}</th>
-            <th style={{ ...S.th, width: "7%" }} title={t("cfg.modbusBitHint")}>{t("cfg.modbusBitCol")}</th>
-            <th style={{ ...S.th, width: "9%" }}>{t("cfg.scale")}</th>
-            <th style={{ ...S.th, width: "5%" }} title={t("cfg.modbusSolaLetturaHint")}>{t("cfg.modbusSolaLettura")}</th>
-            <th style={{ ...S.th, width: "14%" }}>{t("cfg.modbusRegistri")}</th>
-            <th style={S.th} />
+            <th data-testid="modbus-col-tag" style={{ ...S.th, width: tagWidth }}>{t("cfg.variableTagId")}</th>
+            <th style={{ ...S.th, width: 150 }}>{t("cfg.modbusArea")}</th>
+            <th style={{ ...S.th, width: 90 }}>{t("cfg.registerAddr")}</th>
+            <th style={{ ...S.th, width: 100 }} title={t("cfg.modbusFormatoHint")}>{t("cfg.modbusFormato")}</th>
+            <th style={{ ...S.th, width: 64 }} title={t("cfg.modbusBitHint")}>{t("cfg.modbusBitCol")}</th>
+            <th style={{ ...S.th, width: 90 }}>{t("cfg.scale")}</th>
+            <th style={{ ...S.th, width: 32 }} title={t("cfg.modbusSolaLetturaHint")}>{t("cfg.modbusSolaLettura")}</th>
+            <th style={{ ...S.th, minWidth: 110 }}>{t("cfg.modbusRegistri")}</th>
+            <th style={{ ...S.th, width: 40 }} />
           </tr>
         </thead>
         <tbody>
@@ -70,7 +80,11 @@ export function TabellaRegistriModbus({ registri, setRegister, removeRegister, o
               <tr key={i} style={{ background: i % 2 === 0 ? "transparent" : "var(--brand-bg, #0f172a)33" }}>
                 <td style={S.td}>
                   <div style={{ display: "flex", gap: 4 }}>
-                    <TagInput style={S.inputSm} placeholder="pump1.speed" value={r.tag} onChange={(v) => setRegister(i, { tag: v })} />
+                    {/* `flex: 1`: without it the field kept its own width
+                        (about 170 px) and cut the names (05-12-2026). */}
+                    <div style={{ flex: 1, minWidth: 0 }} title={r.tag}>
+                      <TagInput style={S.inputSm} placeholder="pump1.speed" value={r.tag} onChange={(v) => setRegister(i, { tag: v })} />
+                    </div>
                     <button style={{ ...S.btn("ghost"), padding: "4px 7px", fontSize: 14, lineHeight: 1 }} title={t("cfg.createTag")}
                       onClick={() => onQuickCreate(i, r.tag)}>＋</button>
                   </div>
