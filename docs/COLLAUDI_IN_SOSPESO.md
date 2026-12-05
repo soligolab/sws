@@ -31,6 +31,22 @@
 Le sezioni chiuse e le voci superate, non riproducibili o doppie stanno in
 [`history/COLLAUDI-chiusi-2026-12.md`](history/COLLAUDI-chiusi-2026-12.md) (02-12-2026), parola per parola e con il motivo.
 
+## Collaudo 2.28.0-dev.27 (da fare, IDE nel cloud e pannello) — l'assistente in testata, il pulsante «Test funzioni», l'innesto che scivola
+
+La dev.27 (05-12-2026, `b52da8c7`, dal ramo `feat/header-assistant`) porta tre commit sopra la dev.26. Gateway di
+sws.soligo.net sulla dev.27; immagini amd64 e arm64.
+
+- [ ] **Assistente IA nella testata**: da Admin, il pulsante «Assistente IA» sta nella testata, prima del menu utente, in
+  ogni finestra (Configurazione, simboli, tag, editor). Apre la chat in una finestra a parte; con la finestra già aperta
+  la porta davanti. Nella barra dell'editor dei sinottici non c'è più. Da Operator non c'è.
+- [ ] **Pulsante 🧪 «Test funzioni» spento di default**: in CasaDomotica (una funzione, `tapparelle_tutte`) il pulsante
+  non c'è più, nel viewer e nell'anteprima dell'IDE. Impostazioni progetto › «Schermo e accesso»: la casella lo
+  riaccende, e spenta toglie `show_function_tester` dal `project.yaml`. → `sws-validator`, v_p6 blocco G (4 prove).
+- [ ] **L'innesto di una diramazione scivola lungo il tubo** (`bfab2aba`): trascinando il primo tratto di un ramo,
+  l'innesto si sposta sul tubo principale e il tratto va con lui. → `sws-validator`, v_p4.
+- [ ] **Da riprovare dalla dev.26**: T2 (il «+» tiene la selezione), T4 (bordo giallo dell'etichetta in mano), N1
+  (prima riga in basso, `nav_lines_reversed`); da provare N3 (campo «Righe»), V1-V4, S1, S2, O1-O3 (vedi `STATUS.md`).
+
 ## Collaudo 2.28.0-dev.23 (da fare, WP630 o TC620) — le voci che il validatore copre
 
 Dal 04-12-2026 queste voci hanno una pagina nel template `sws-validator` (ramo `feat/validator-dev23`). Il README del
