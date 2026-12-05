@@ -173,7 +173,16 @@ resta 404: così un bundle che manca non torna come HTML con stato 200.
 (`10.89.0.x`): il limite di 20 richieste/s vale per tutti insieme finché non c'è l'indirizzo vero (seme «indirizzo vero
 dietro Traefik»). Si aggiorna con `scripts/manuale/pubblica.sh`.
 
-**Versione in esecuzione: `89b89af5-amd64` (2.28.0-dev.26)** dal 04-12-2026, su richiesta del maintainer («sì a tutte e
+**Versione in esecuzione: `b52da8c7-amd64` (2.28.0-dev.27)** dal 05-12-2026, su richiesta del maintainer («fai la
+dev.27 e push», poi «Adesso» per il riavvio): il pulsante «Assistente IA» nella testata, il pulsante 🧪 «Test funzioni»
+spento di default (`page_layout.show_function_tester`), l'innesto di una diramazione che scivola lungo il tubo.
+**Dal ramo `feat/header-assistant`** (annidato su `feat/project-settings-page`, `SWS_BUILD_FUORI_RAMO=1`): amd64
+(19 min 39 s) e arm64 (18 min 35 s), una gamba alla volta. Da `ufficio`: `podman pull`, copia
+`~/sws-vps/sws-gateway.container.prima-2.28dev27`, `sed` del commit, `daemon-reload`, `restart`. Verificato: gateway
+`healthy` su `b52da8c7`, `SWS_VERSION` = 2.28.0-dev.27, radice 200, `/health` «ok»; CasaDomotica ripartito sulla
+dev.27 col gateway. Ripiego la dev.26 (`89b89af5-amd64`).
+
+Prima: **Versione in esecuzione: `89b89af5-amd64` (2.28.0-dev.26)** dal 04-12-2026, su richiesta del maintainer («sì a tutte e
 due, aggiorna il gateway»): le correzioni del collaudo della dev.25 (il «+» tiene la selezione, il bordo giallo
 dell'etichetta in mano, `nav_lines_reversed`). **Dal ramo `feat/project-settings-page`** (`SWS_BUILD_FUORI_RAMO=1`):
 amd64 e arm64, 19 min 36 s. Da `ut1-HP-EliteBook-850-G6`, sequenza solita, copia

@@ -12,6 +12,26 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
+## ▶ Riprendere da qui — dev.27 dal ramo `feat/header-assistant`, gateway sulla dev.27; in coda Git e punti del tubo per la dev.28 (2026-12-05, `ufficio`)
+
+- **Tre rami aperti, annidati, non in `main`**: `feat/validator-dev23` → `feat/project-settings-page` (preso da
+  `origin/wip/ut1-HP-EliteBook-850-G6-2026-12-04-project-settings-page`, con `bfab2aba`) → `feat/header-assistant`
+  (su origin). Sopra la dev.26: il pulsante «Assistente IA» nella testata (`1cc4174d`), il pulsante 🧪 «Test funzioni»
+  spento di default con la casella `page_layout.show_function_tester` (`fd9debc7`, richiesta arrivata dalla sessione
+  `sws-ce`), la dev.27 (`b52da8c7`), le voci del collaudo (`9e653685`).
+- **dev.27**: amd64 e arm64 pubblicate; **gateway di sws.soligo.net sulla dev.27** (`deploy/vps/STATO.md`).
+- **In coda per la dev.28** (scelte del maintainer del 05-12-2026):
+  1. Scheda Git: con file non committati la storia apre da sola «Uncommitted changes», col visualizzatore dei file
+     aperto come per un commit; i file di «Record a version» aprono il loro diff; la riga si capisce meglio (il numero
+     dei file). Il maintainer non aveva visto la riga: «non si capisce proprio».
+  2. «Remove the point»: deve togliere anche un'estremità (il punto prima diventa l'estremità; se era su una bocca il
+     tubo si stacca) e l'ultimo angolo (il tubo si raccorda). Oggi `removeRoutedPoint` (`canvas/pathEditing.ts`) rifiuta
+     le estremità, e su un tubo ortogonale un angolo del router torna uguale.
+  3. Canc: su un segmento selezionato unisce i suoi due punti (a metà strada, il tubo resta uno); su un punto
+     selezionato fa come «Remove the point».
+- **Collaudo**: la sezione «Collaudo 2.28.0-dev.27» di `docs/COLLAUDI_IN_SOSPESO.md` (sul ramo), più le voci aperte
+  della dev.26 (blocco qui sotto).
+
 ## ▶ Riprendere da qui — dev.24, .25 e .26 dai rami annidati, gateway sulla dev.26, collaudo in corso nell'IDE del cloud (2026-12-04, `ut1-HP-EliteBook-850-G6`)
 
 - **Due rami aperti, annidati, non in `main`**:
