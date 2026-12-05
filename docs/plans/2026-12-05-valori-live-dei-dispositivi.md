@@ -89,6 +89,28 @@ arriva la loro fase.
    test nuovo «tolgo 3 righe, Save crea il tipo senza quei 3 membri».
 6. **Compatibilità CasaDomotica**: nessuna. Cambia solo il momento in cui nascono i tag di un'importazione nuova.
 
+### Fase 3, il piano breve (05-12-2026)
+
+Il vincolo: il salvataggio immediato del catalogo è nato da un difetto (collaudo del 04-10-2026). Con il dispositivo in
+bozza e il tipo e la variabile già salvati, una rinomina nel frattempo ha creato 127 variabili orfane. Per questo la
+bozza tiene **insieme** tipo, variabile e dispositivo, e il Save li scrive nell'ordine, nella stessa catena seriale.
+
+1. **Un'importazione in attesa nello store** (`catalogImports`): bus, unit id, i tipi nuovi, la variabile, e i flag di
+   oggi (`riusaTipo`, `riusaVariabile`, `sostituisciVariabile`). `daCatalogoConfermato` mette il dispositivo nella
+   bozza del bus (`onChange`, non più `salvaBus`) e l'importazione nello store. Nessuna chiamata API.
+2. **Al Save della scheda Protocolli** (la sua funzione in `pendingSections`, prima di `updateSources`): per ogni
+   importazione il cui dispositivo è ancora nella bozza, i tipi si sfoltiscono ai membri che le righe rimaste citano
+   (`<nome>.<gruppo>.<membro>`, o `<nome>.<membro>` per i tipi piatti); un gruppo senza righe esce dal tipo. Poi
+   `updateTypes`, `updateTags`, `updateSources`, in quest'ordine. Un tipo che c'era già (`riusaTipo`) non si tocca: lo
+   usano altre istanze.
+3. **Un dispositivo tolto dalla bozza** prima del Save: la sua importazione cade. Chiudere la bozza (Annulla): cadono
+   tutte.
+4. **L'elenco «variabili in attesa»** della scheda non mostra le righe di un'importazione in attesa: le crea il Save
+   col tipo, non `riconciliaTag` come tag piatti.
+5. **Sulla scheda del dispositivo** un segno «non salvato: tipo e variabile nasceranno al Save, con le righe rimaste».
+6. Test: l'importazione non chiama l'API; il Save sfoltisce (tre righe tolte, tre membri in meno; un gruppo vuoto
+   sparisce); l'ordine delle chiamate; un dispositivo tolto non crea niente.
+
 ## Fase 4 — Le proprietà del tag nella scheda del dispositivo, in anteprima fino al Save
 
 Richiesta del maintainer del 05-12-2026: «poter definire già in questa schermata le proprietà del tag che verrà creato
