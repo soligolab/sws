@@ -68,17 +68,14 @@ canvas.
 | **⚠ Aggiorna progetto** | Compare se il progetto è stato salvato da una versione di SWS più vecchia — vedi [sotto](#-aggiorna-progetto) |
 | **Impianto in servizio** | Compare quando l'istanza ha un viewer operatori: si sta modificando il progetto che l'impianto usa |
 | **Deploy** | Collegamento al runtime remoto: **Invia ora**, **al salvataggio** (invia a ogni salvataggio riuscito), **Utenti e segreti** (invia anche quelli, con conferma). Se sul pannello c'è un progetto con un **altro nome**, prima chiede conferma: il deploy lo cancella, storico compreso, e la domanda dice quale e quanto pesa |
+| **Assistente IA** | Solo per l'Admin, in ogni finestra dell'IDE. Apre la chat dell'assistente in una finestra a parte; se è già aperta, la porta davanti. La testata della chat dice il modello e chi lo ha scelto. Il pulsante **⤓** della chat scarica la conversazione come file JSON (`sws-chat-…json`), senza le immagini e senza le chiavi: si manda a chi sviluppa SWS quando una risposta sembra sbagliata |
 | **Utente** | Il menu dell'utente: tema, lingua dell'interfaccia, preferenze, Esci |
-| **☰ Menu** | Salva tutto, Salva come…, Rinomina, Chiudi progetto, copia sul PC, log, assistente IA, Reboot, Esci. Il pulsante fa anche da esito dell'ultimo salvataggio (⟳ / ✓ / ⚠) |
+| **☰ Menu** | Salva tutto, Salva come…, Rinomina, Chiudi progetto, copia sul PC, log, Reboot, Esci. Il pulsante fa anche da esito dell'ultimo salvataggio (⟳ / ✓ / ⚠) |
 
 **Barra dell'editor** (`editor/EditorToolbar.tsx`): annulla e ripristina con la **cronologia** a tendina, zoom
 (100 % con `Ctrl+0`, **Adatta pagina** con `Ctrl+Shift+0`, adatta agli oggetti), **Griglia** (dimensione, colore,
 snap), **Copia stile** / **Applica stile**, **Effetti** (l'anteprima di lampeggi, rotazioni, flusso delle pipe e
-bordi d'allarme, spenta di default) e la lingua in cui il canvas mostra i testi tradotti. In fondo a destra,
-**Assistente IA** (solo per l'Admin) apre la chat dell'assistente in una finestra a parte; se è già aperta, la porta
-davanti. La testata della chat dice il modello e chi lo ha scelto. Il pulsante **⤓** scarica la chat come
-file JSON (`sws-chat-…json`), senza le immagini e senza le chiavi: si manda a chi sviluppa SWS quando una risposta
-sembra sbagliata.
+bordi d'allarme, spenta di default) e la lingua in cui il canvas mostra i testi tradotti. L'**Assistente IA** è nella testata.
 
 ### RUN e STOP: fermare l'acquisizione
 

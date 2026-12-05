@@ -19,6 +19,7 @@ import { DispositivoCollegato } from "@/components/DispositivoCollegato";
 import { SpiaLog } from "@/components/SpiaLog";
 import { VersioneRuntime } from "@/components/VersioneRuntime";
 import { MainMenu } from "@/components/MainMenu";
+import { AssistantButton } from "@/components/AssistantButton";
 import { RuntimeCtrl } from "@/components/RuntimeCtrl";
 import { ViewerLink } from "@/components/ViewerLink";
 import { UserMenu } from "@/components/UserMenu";
@@ -1147,6 +1148,7 @@ export function App() {
             </label>
           </>
         )}
+        <AssistantButton />
         <UserMenu onLogout={handleLogout} />
         <MainMenu
           onLogout={handleLogout}

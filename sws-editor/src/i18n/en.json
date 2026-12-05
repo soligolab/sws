@@ -86,6 +86,8 @@
     "model_silent": "The model closed the turn without writing anything, twice. Write «continue» to make it go on, or try a bigger model."
   },
   "header": {
+    "assistant": "AI assistant",
+    "assistantTitle": "Opens the assistant's chat in a separate window; if it is already open, brings it to the front.",
     "start": "Start",
     "stop": "Stop",
     "reboot": "Reboot",
@@ -183,8 +185,6 @@
     "copyStyleTitle": "Copy the selected object's appearance (colours, border, font, corners, gradient). Tag and geometry are not copied.",
     "applyStyle": "Apply style",
     "applyStyleTitle": "Apply the copied style to every selected object.",
-    "assistant": "AI assistant",
-    "assistantTitle": "Opens the assistant's chat in a separate window; if it is already open, brings it to the front.",
     "originale": "(original)"
   },
   "unsaved": {

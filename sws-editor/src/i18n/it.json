@@ -86,6 +86,8 @@
     "model_silent": "Il modello ha chiuso il turno senza scrivere niente, due volte. Scrivi «continua» per farlo proseguire, oppure prova un modello più grande."
   },
   "header": {
+    "assistant": "Assistente IA",
+    "assistantTitle": "Apre la chat dell'assistente in una finestra a parte; se è già aperta, la porta davanti.",
     "start": "Start",
     "stop": "Stop",
     "reboot": "Reboot",
@@ -183,8 +185,6 @@
     "copyStyleTitle": "Copia i campi di aspetto dell'oggetto selezionato (colori, bordo, font, angoli, sfumatura). Non copia il tag né la geometria.",
     "applyStyle": "Applica stile",
     "applyStyleTitle": "Applica lo stile copiato a tutti gli oggetti selezionati.",
-    "assistant": "Assistente IA",
-    "assistantTitle": "Apre la chat dell'assistente in una finestra a parte; se è già aperta, la porta davanti.",
     "originale": "(originale)"
   },
   "unsaved": {

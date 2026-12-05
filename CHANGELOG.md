@@ -13,6 +13,14 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Cambiato — il pulsante «Assistente IA» nella testata (05-12-2026, ramo `feat/header-assistant`)
+
+- **Il pulsante «Assistente IA» passa dalla barra dell'editor dei sinottici alla testata dell'IDE**, prima del menu
+  utente: si vede da ogni finestra (Configurazione, simboli, tag, editor). Richiesta del maintainer del 05-12-2026.
+  Fa le stesse cose: apre la chat in una finestra a parte, o la porta davanti; solo per l'Admin.
+  `components/AssistantButton.tsx`; le chiavi i18n `toolbar.assistant*` diventano `header.assistant*`; il test
+  `toolbarAssistant.test.tsx` diventa `headerAssistant.test.tsx` (`data-testid="header-assistant"`).
+
 ### Cambiato — impostazioni del progetto, preferenze nell'account, il pannello nel deploy (04-12-2026, ramo `feat/project-settings-page`)
 
 Piano `docs/plans/2026-12-04-impostazioni-progetto-preferenze-account.md`, tre richieste del maintainer del 04-12-2026.
