@@ -39,11 +39,13 @@ lavoro della dev.28, che non è mai andata sul gateway. Gateway di sws.soligo.ne
 - [ ] **Scheda Git, modifiche non committate**: con file cambiati la storia si apre già su «Uncommitted changes», con
   l'albero dei file e il diff del primo file; la riga dice «compared with the last commit» e il numero dei file. Un clic
   su un file di «Record a version» apre il suo diff.
-- [ ] **«Togli il punto» su estremità e angoli**: sull'estremità di un tubo con più di 2 punti il punto prima diventa
+- [x] **«Togli il punto» su estremità e angoli**: sull'estremità di un tubo con più di 2 punti il punto prima diventa
   l'estremità (staccata dalla bocca); l'ultimo angolo di un tubo ortogonale se ne va davvero e il tubo si raccorda. →
   `sws-validator`, v_p2 prove 5, 6, 12, 18.
-- [ ] **Canc**: su un punto giallo scelto (giallo pieno) lo toglie; su un segmento scelto unisce i suoi due punti a metà
+- [x] **Canc**: su un punto giallo scelto (giallo pieno) lo toglie; su un segmento scelto unisce i suoi due punti a metà
   strada; con un punto o un segmento scelto non cancella l'oggetto. → `sws-validator`, v_p2 prova 19.
+  **«Togli il punto» e Canc confermati dal maintainer il 05-12-2026** (dev.29, IDE nel cloud): «mi sembra funzioni bene
+  ora la cancellazione di un punto anche col tasto canc».
 - [ ] **Colonna «Variable (tag ID)»**: nelle mappature Modbus è larga quanto il nome più lungo; nessun nome tagliato.
 - [ ] **Colonna «Value» dal vivo**: in CasaDomotica, `mcm260x_5ad_1` mostra i valori letti dalla seriale di
   tc620-garage ogni 2 s, anche per righe non ancora salvate; ✕ rosso col motivo dove il modulo risponde con un errore;
