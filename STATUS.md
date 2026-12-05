@@ -12,6 +12,26 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
+## ▶ Riprendere da qui — dev.29 dalla catena di rami annidati, gateway sulla dev.29; valori Modbus dal vivo, fasi 0-2 (2026-12-05, `ufficio`)
+
+- **Sei rami aperti, annidati, non in `main`** (tutti su origin): `feat/validator-dev23` → `feat/project-settings-page`
+  → `feat/header-assistant` (assistente in testata, pulsante 🧪, dev.27, scheda Git, punti del tubo e Canc, dev.28) →
+  `feat/tag-column-width` (fase 0) → `feat/modbus-test-read` (fase 1) → `feat/device-live-values` (fase 2, dev.29
+  `f6187226`, voci del collaudo `13fd5b00`).
+- **Gateway di sws.soligo.net sulla dev.29**; immagini amd64 e arm64. La dev.28 (`4222848f`) è stata costruita (amd64)
+  ma non è andata sul gateway: il suo lavoro è nella dev.29.
+- **Piano vivo** [valori live dei dispositivi](docs/plans/2026-12-05-valori-live-dei-dispositivi.md): fatte le fasi 0-2
+  (colonna «Variabile» dinamica, lettura di prova Modbus nel runtime, colonna «Valore» ogni 2 s). Restano la fase 3
+  (il catalogo in bozza fino al Save: tipo e tag solo con le righe rimaste) e la fase 4 (le proprietà del tag nella
+  scheda del dispositivo, con i pulsanti della vista Tags, in anteprima), ognuna dopo un piano breve; poi gli altri
+  protocolli (OPC-UA, MQTT, S7/EtherNet-IP, host/LogicLab/PLX800/HA).
+- **Collaudo**: «Collaudo 2.28.0-dev.29» e «Collaudo 2.28.0-dev.27» in `docs/COLLAUDI_IN_SOSPESO.md` (sul ramo). Per la
+  colonna «Value» su CasaDomotica serve tc620-garage aggiornato alla dev.29 (l'«Aggiorna ora» lo fa il maintainer).
+- **Regola nuova** (memoria): in sviluppo si aggiornano solo gateway e IDE (amd64); arm64 e pannelli solo quando il
+  lavoro li richiede, deciso caso per caso.
+- **Prossimo passo**: il collaudo; poi lo squash della catena, dal ramo più interno verso `main`, e la cancellazione dei
+  rami.
+
 ## ▶ Riprendere da qui — dev.27 dal ramo `feat/header-assistant`, gateway sulla dev.27; in coda Git e punti del tubo per la dev.28 (2026-12-05, `ufficio`)
 
 - **Tre rami aperti, annidati, non in `main`**: `feat/validator-dev23` → `feat/project-settings-page` (preso da

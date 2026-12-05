@@ -173,7 +173,17 @@ resta 404: così un bundle che manca non torna come HTML con stato 200.
 (`10.89.0.x`): il limite di 20 richieste/s vale per tutti insieme finché non c'è l'indirizzo vero (seme «indirizzo vero
 dietro Traefik»). Si aggiorna con `scripts/manuale/pubblica.sh`.
 
-**Versione in esecuzione: `b52da8c7-amd64` (2.28.0-dev.27)** dal 05-12-2026, su richiesta del maintainer («fai la
+**Versione in esecuzione: `f6187226-amd64` (2.28.0-dev.29)** dal 05-12-2026, su richiesta del maintainer («fai la
+dev.29 e push e aggiorna il gateway»): la scheda Git aperta sulle modifiche non committate, «Togli il punto» ed estremità
+del tubo, Canc su punti e segmenti (il lavoro della dev.28, mai andata sul gateway), la colonna «Variabile» Modbus a
+larghezza dinamica, la colonna «Valore» dal vivo con la lettura di prova Modbus. **Dal ramo `feat/device-live-values`**
+(annidato su `feat/modbus-test-read` → `feat/tag-column-width` → `feat/header-assistant`, `SWS_BUILD_FUORI_RAMO=1`):
+amd64 (17 min 13 s) e arm64 (13 min 52 s; serve a tc620-garage per la lettura di prova). Da `ufficio`: `podman pull`,
+copia `~/sws-vps/sws-gateway.container.prima-2.28dev29`, `sed` del commit, `daemon-reload`, `restart`. Verificato:
+gateway `healthy` su `f6187226`, `SWS_VERSION` = 2.28.0-dev.29, radice 200, `/health` «ok». Ripiego la dev.27
+(`b52da8c7-amd64`).
+
+Prima: **Versione in esecuzione: `b52da8c7-amd64` (2.28.0-dev.27)** dal 05-12-2026, su richiesta del maintainer («fai la
 dev.27 e push», poi «Adesso» per il riavvio): il pulsante «Assistente IA» nella testata, il pulsante 🧪 «Test funzioni»
 spento di default (`page_layout.show_function_tester`), l'innesto di una diramazione che scivola lungo il tubo.
 **Dal ramo `feat/header-assistant`** (annidato su `feat/project-settings-page`, `SWS_BUILD_FUORI_RAMO=1`): amd64
