@@ -13,6 +13,15 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Cambiato — la scheda Git mostra subito le modifiche non committate (05-12-2026, ramo `feat/header-assistant`, dev.28)
+
+- **Con file non committati la storia si apre su di loro**: la riga «Modifiche non committate» è scelta da sola, con
+  l'albero dei file e il diff del primo file, come per un commit. Il maintainer non aveva visto la riga: «non si capisce
+  proprio… almeno rendila selezionata di default in modo da vedere subito il viewer aperto».
+- La riga dice «confrontate con l'ultimo commit» e il numero dei file, con un aiuto al passaggio del mouse.
+- **Un clic su un file di «Registra una versione»** apre il suo diff nella storia, che scorre fino al visualizzatore.
+  `GitStoria.tsx` (`open`, `changed`), `GitTab.tsx`; test in `gitTab.test.tsx`.
+
 ### Cambiato — il pulsante 🧪 «Test funzioni» del viewer si accende dal progetto (05-12-2026, ramo `feat/header-assistant`)
 
 - **Il pulsante 🧪 «Test funzioni» del viewer è spento di default.** Prima compariva in basso a sinistra su ogni

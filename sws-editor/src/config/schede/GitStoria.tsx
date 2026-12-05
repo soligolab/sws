@@ -4,7 +4,7 @@
 // di un commit contro il precedente, o fra due commit qualsiasi. Solo lettura:
 // tornare a un commit vecchio è la Fase 2.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api, type CommitInfo, type FileCambiato } from "@/api/client";
 import { selectIsDirty, useAppStore } from "@/store";
@@ -25,9 +25,20 @@ const estremi = (s: Scelta): { from?: string; to?: string } =>
 
 const stessa = (a: Scelta | null, b: Scelta) => JSON.stringify(a) === JSON.stringify(b);
 
+/** A request to open the diff of one uncommitted file (a click on a file of
+ *  «Record a version»). `n` changes at every click, so the same file opens again. */
+export interface OpenUncommitted { path: string; n: number }
+
 /** `versione` cambia quando cambia il repository (sha o albero pulito/sporco):
- *  la storia si ricarica dopo un Commit, un Deploy, un Rollback. */
-export function GitStoria({ versione, pulito, inProva }: { versione: string; pulito: boolean; inProva: boolean }) {
+ *  la storia si ricarica dopo un Commit, un Deploy, un Rollback.
+ *
+ *  With uncommitted files the history opens on them (05-12-2026, the
+ *  maintainer: «almeno rendila selezionata di default in modo da vedere subito
+ *  il viewer aperto»): the file viewer shows them as it shows a commit.
+ *  `changed` is how many they are; `open` opens one of them. */
+export function GitStoria({ versione, pulito, inProva, changed, open }: {
+  versione: string; pulito: boolean; inProva: boolean; changed?: number; open?: OpenUncommitted | null;
+}) {
   const { t } = useTranslation();
   const bozze = useAppStore(selectIsDirty);
   const [provaErr, setProvaErr] = useState<string | null>(null);
@@ -116,15 +127,24 @@ export function GitStoria({ versione, pulito, inProva }: { versione: string; pul
     void carica(0);
     // Il repository è cambiato: quello che si guardava può non esistere più.
     setScelta(null); setFile(null); setFileScelto(null); setDiff(null);
+    // Uncommitted files: they are what one wants to see first.
+    if (!pulito) void scegli({ kind: "wip" });
   }, [versione]);
 
-  const scegli = async (s: Scelta) => {
+  const viewer = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open || pulito) return;
+    void scegli({ kind: "wip" }, open.path).then(() => viewer.current?.scrollIntoView?.({ block: "nearest" }));
+  }, [open?.n]);
+
+  /** Show `s`. `path`: the file to open; without it, the first one. */
+  const scegli = async (s: Scelta, path?: string) => {
     setScelta(s); setFile(null); setFileScelto(null); setDiff(null); setErrore(null);
     try {
       const list = await api.gitChanges(estremi(s));
       setFile(list);
       // The first file opens at once: the diff pane is never empty for nothing.
-      const first = treeOrder(list)[0];
+      const first = list.find((f) => f.path === path) ?? treeOrder(list)[0];
       if (first) await apriFile(first.path, s);
     } catch (e: any) {
       setErrore(String(e?.message ?? e));
@@ -161,8 +181,13 @@ export function GitStoria({ versione, pulito, inProva }: { versione: string; pul
 
       <div style={{ maxHeight: 240, overflowY: "auto", display: "flex", flexDirection: "column", gap: 1 }}>
         {!pulito && (
-          <div data-testid="git-storia-wip" style={riga(stessa(scelta, { kind: "wip" }))} onClick={() => void scegli({ kind: "wip" })}>
-            <span style={{ color: "var(--sws-warning-text, #fb923c)", fontWeight: 600 }}>● {t("gitStoria.nonCommittate")}</span>
+          <div data-testid="git-storia-wip" style={riga(stessa(scelta, { kind: "wip" }))} onClick={() => void scegli({ kind: "wip" })}
+            title={t("gitStoria.nonCommittateHint")}>
+            <span style={{ color: "var(--sws-warning-text, #fb923c)", fontWeight: 600, flexShrink: 0 }}>● {t("gitStoria.nonCommittate")}</span>
+            <span style={{ color: "var(--brand-text, #e2e8f0)", flex: 1 }}>{t("gitStoria.controUltimo")}</span>
+            {changed !== undefined && changed > 0 && (
+              <span style={{ color: "var(--brand-text-subtle, #64748b)", flexShrink: 0, fontSize: 11 }}>{t("gitStoria.nFile", { n: changed })}</span>
+            )}
           </div>
         )}
         {commit.map((c) => (
@@ -279,7 +304,7 @@ export function GitStoria({ versione, pulito, inProva }: { versione: string; pul
 
       {scelta && file && (file.length === 0
         ? <div style={{ fontSize: 12, color: "var(--brand-text-subtle, #64748b)", fontStyle: "italic" }}>{t("gitStoria.nessunFile")}</div>
-        : <GitFileBrowser files={file} selected={fileScelto} diff={diff} onSelect={(p) => void apriFile(p)} />)}
+        : <div ref={viewer}><GitFileBrowser files={file} selected={fileScelto} diff={diff} onSelect={(p) => void apriFile(p)} /></div>)}
     </div>
   );
 }

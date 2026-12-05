@@ -3478,6 +3478,7 @@
     "annulla": "(only before Publish) Removes the last commit and keeps its changes in the project, to record again."
   },
   "gitFlusso": {
+    "vediDiff": "Shows the differences of this file with the last commit, in the history below.",
     "pulito": "✓ no changes",
     "fileCambiati": "● changed files: {{n}}",
     "daPubblicare": "↑ to publish: {{n}}",
@@ -3528,6 +3529,8 @@
   "gitStoria": {
     "titolo": "HISTORY",
     "nonCommittate": "Uncommitted changes",
+    "nonCommittateHint": "The files as they are now, compared with the last commit. A click shows the files and the differences.",
+    "controUltimo": "compared with the last commit",
     "nFile": "{{n}} files",
     "nessunCommit": "No commits yet.",
     "altri": "Older commits…",

@@ -3478,6 +3478,7 @@
     "annulla": "(solo prima di Pubblica) Toglie l'ultimo commit e lascia le sue modifiche nel progetto, da registrare di nuovo."
   },
   "gitFlusso": {
+    "vediDiff": "Mostra le differenze di questo file con l'ultimo commit, nella storia qui sotto.",
     "pulito": "✓ nessuna modifica",
     "fileCambiati": "● file cambiati: {{n}}",
     "daPubblicare": "↑ da pubblicare: {{n}}",
@@ -3528,6 +3529,8 @@
   "gitStoria": {
     "titolo": "STORIA",
     "nonCommittate": "Modifiche non committate",
+    "nonCommittateHint": "I file come sono adesso, confrontati con l'ultimo commit. Un clic mostra i file e le differenze.",
+    "controUltimo": "confrontate con l'ultimo commit",
     "nFile": "{{n}} file",
     "nessunCommit": "Nessun commit ancora.",
     "altri": "Commit più vecchi…",
