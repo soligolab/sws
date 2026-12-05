@@ -16,6 +16,8 @@
 #   E  history: a 24 h trend, a time-weighted mean, a still mini trend, peaks.
 #   F  setpoints (min/max, confirm, critical, colour of the check), a critical
 #      momentary button with a reason, an increment, the stale mark.
+#   G  the «Test functions» button of the viewer: off unless the project
+#      switches it on (show_function_tester); v_fn_bump writes fn.runs.
 # The project symbols (prj:p6-*) are in `simboli:` of project.yaml, the photos
 # in images/. Every command writes a tag with write_min_role Viewer (R7); the
 # critical ones ask the password of a user of the project.
@@ -558,3 +560,27 @@ objects:
   text_wrap: true
   text_valign: middle
   stale_after_s: 10.0
+# ── G · «Test functions» button ────────────────────────────────────────────
+- id: c_p6_g
+  type: text
+  x: 250.0
+  y: 352.0
+  width: 420.0
+  height: 46.0
+  text: '{{t0650}}'
+  font_size: 11.0
+  color: '#94a3b8'
+  text_wrap: true
+  text_valign: top
+- id: r_p6_fn_runs
+  type: text
+  x: 680.0
+  y: 364.0
+  width: 170.0
+  height: 22.0
+  tag: fn.runs
+  format: '{{t0651}}'
+  font_size: 12.0
+  color: '#e2e8f0'
+  text_wrap: true
+  text_valign: middle

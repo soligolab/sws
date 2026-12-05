@@ -53,6 +53,9 @@ versioni:
       # I calcolati con ingressi inesistenti (piano 2026-11-29-calcolati-con-ingressi-inesistenti).
       - it: "Un tag calcolato che legge un tag che non esiste ora è Bad, non più buono: controlla gli avvisi del validatore e il ⚠ nella scheda Tags."
         en: "A derived tag that reads a tag that does not exist is now Bad, no longer good: check the validator warnings and the ⚠ in the Tags tab."
+      # Il pulsante «Test funzioni» del viewer (05-12-2026).
+      - it: "Il pulsante 🧪 «Test funzioni» non compare più sul pannello. Per riaverlo, accendi la sua casella in Impostazioni progetto › Schermo e accesso."
+        en: "The 🧪 «Test functions» button no longer shows on the panel. To get it back, turn on its box in Project settings › Screen and access."
       # I valori sul tubo (piano docs/archive/2026-12-01-assistente-pipe-e-foglie.md, fase B3): chiavi nuove, senza alias.
       - it: "Tubi: l'etichetta di un tubo ora sta nella lista «Etichette» (pipe_labels). Un tubo con la vecchia etichetta (pipe_label) la perde: riscrivila lì."
         en: "Pipes: the label of a pipe is now in the «Labels» list (pipe_labels). A pipe with the old label (pipe_label) loses it: write it again there."

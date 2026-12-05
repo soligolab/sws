@@ -38,6 +38,7 @@ On 02-12-2026 the maintainer made it the validator of SWS.
 - **Library symbols with nozzles** on `v_p2` and `v_p7`: tanks, valves, pumps, a filter, a tee. On `v_p7` each symbol
   keeps the size of its viewBox, so each nozzle is d 10.
 - **Three global scripts**: `p5_pumps_sim` (`v_p5`), `p6_sim` (`v_p6`) and `p9_time_sim` (`v_p9`).
+- **One function**: `v_fn_bump` (`v_p6`, block G), for the 🧪 «Test functions» button.
 - **Two wanted warnings** of the validator of the project: `p10.missing_get` and `p10.missing_index` read a tag that
   does not exist (`v_p10`).
 - **Two types** with their instances: `p3_meter` (`p3_meter1`) and `p5_pump` (`p5_pump1`, `p5_pump2`, `p5_pump3`),
@@ -963,6 +964,25 @@ The checks:
   you cannot get it.
 - The items of other subjects: AI assistant, updates and certificates, git and cloud, protocol sources, hardware and
   measurements through SSH, CasaDomotica. They are not checks to do on a page.
+
+## Pending checks ▸ The «Test functions» button (v_p6, block G, 05-12-2026)
+
+The 🧪 «Test functions» button of the viewer runs a project function by hand. Before 2.28.0-dev.27 it was on every
+page of a project with a function, for every operator. Now it is off by default. A box in Configuration → Project → Project settings, section «Screen and access», turns
+it on (`page_layout.show_function_tester`). The project has one function, `v_fn_bump`, that writes `fn.runs`.
+
+1. **web** — every page, bottom left
+   Open the viewer with the box off (as the template comes).
+   Correct if: no 🧪 button on any page, also in the preview of the IDE.
+2. **IDE** — Project settings, «Screen and access»
+   Turn the box on. Deploy.
+   Correct if: the 🧪 button is at the bottom left of every page of the viewer.
+3. **web** — `c_p6_g`, `r_p6_fn_runs`
+   Push 🧪, choose `v_fn_bump`, push «Run» two times.
+   Correct if: «Runs» goes up by 1 at each run.
+4. **IDE** — Project settings, «Screen and access»
+   Turn the box off. Deploy.
+   Correct if: the 🧪 button goes away; in `project.yaml` the key `show_function_tester` is not there.
 
 ## Known defects found while preparing the template
 

@@ -13205,6 +13205,8 @@ struct PageLayoutBody {
     #[serde(default)]
     hide_viewer_chrome: Option<bool>,
     #[serde(default)]
+    show_function_tester: Option<bool>,
+    #[serde(default)]
     boot_page_id: Option<String>,
     #[serde(default)]
     default_width: Option<f64>,
@@ -13231,6 +13233,7 @@ impl From<PageLayoutBody> for PageLayoutConfig {
             aspect_ratio: b.aspect_ratio,
             home_page_id: b.home_page_id,
             hide_viewer_chrome: b.hide_viewer_chrome,
+            show_function_tester: b.show_function_tester,
             boot_page_id: b.boot_page_id,
             default_width: b.default_width,
             default_height: b.default_height,
@@ -14790,6 +14793,7 @@ mod write_safety_tests {
             aspect_ratio: None,
             home_page_id: None,
             hide_viewer_chrome: None,
+            show_function_tester: None,
             boot_page_id: None,
             default_width: None,
             default_height: None,
@@ -14804,6 +14808,25 @@ mod write_safety_tests {
         assert!(
             !y.contains("default_") && !y.contains("page_tree"),
             "campi vuoti scritti su disco:\n{y}"
+        );
+    }
+
+    #[test]
+    fn page_layout_takes_the_function_tester_switch() {
+        // 05-12-2026: the IDE sends `show_function_tester`; without it in the
+        // DTO, every save of the project settings would get a 400.
+        let b = serde_json::from_str::<PageLayoutBody>(
+            r#"{"size_mode":"fixed","show_function_tester":true}"#,
+        )
+        .expect("show_function_tester must be accepted");
+        let c: sws_core::project::PageLayoutConfig = b.into();
+        assert_eq!(c.show_function_tester, Some(true));
+        // Absent stays absent on disk: existing project.yaml files do not change.
+        let off = serde_json::from_str::<PageLayoutBody>(r#"{"size_mode":"fixed"}"#).unwrap();
+        let y = serde_yaml::to_string(&sws_core::project::PageLayoutConfig::from(off)).unwrap();
+        assert!(
+            !y.contains("show_function_tester"),
+            "absent field written:\n{y}"
         );
     }
 

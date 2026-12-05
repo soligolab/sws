@@ -8,7 +8,14 @@ target:
   kind: lvgl_framebuffer
 sources: []
 alarms: []
-functions: []
+functions:
+- id: v_fn_bump
+  name: v_fn_bump
+  description: 'Adds 1 to fn.runs. Only the «Test functions» button of the viewer runs it (v_p6, block G).'
+  code: |-
+    n = state.get('n', 0) + 1
+    state.set('n', n)
+    tags.write('fn.runs', n)
 custom_symbols: []
 datastores: []
 page_layout:
@@ -947,6 +954,14 @@ languages:
     values:
       en: 'p10.missing_index'
       it: 'p10.missing_index'
+  - key: t0650
+    values:
+      en: 'G · 🧪 «Test functions» (05-12-2026): off by default, no 🧪 button on any page. Turn on its box in Project settings and deploy: the button comes back; run v_fn_bump and the counter goes up by 1.'
+      it: 'G · 🧪 «Test funzioni» (05-12-2026): spento di default, nessun pulsante 🧪 nelle pagine. Accendi la sua casella in Impostazioni progetto e fai il deploy: il pulsante torna; esegui v_fn_bump e il contatore sale di 1.'
+  - key: t0651
+    values:
+      en: Runs {value:.0f}
+      it: Esecuzioni {value:.0f}
   - key: t1010
     values:
       en: 'In the IDE: 1. The validation of the project gives a warning for p10.missing_get and for p10.missing_index. 2. In the Tags tab these two tags have the ⚠ mark; a click on it opens the expression. 3. On a second project, «Rinomina ovunque» / «Rename everywhere» on p10.base changes also the expression of p10.ok, which reads it with tags.get.'
@@ -1156,6 +1171,10 @@ tags:
   unit: l/min
   decimals: 2
   expression: round(tags['p6.fast'] / (0 if tags['p6.make_bad'] else 1), 2)
+- id: fn.runs
+  description: 'Written by the function v_fn_bump: how many times the «Test functions» button ran it (v_p6, block G).'
+  data_type: float
+  decimals: 0
 - id: p6.fast
   description: 'Moves by itself: 0..50 in 120 s, with history. Trend, weighted mean and popup.'
   data_type: float

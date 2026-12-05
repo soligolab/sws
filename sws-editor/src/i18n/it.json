@@ -2507,6 +2507,8 @@
     "homePage": "Pagina iniziale (home)",
     "firstPageInTheList": "— Prima pagina della lista —",
     "fullScreenViewerHideThe": "Viewer a schermo pieno: nascondi barra superiore e fascia allarmi",
+    "showFunctionTester": "Pulsante «🧪 Test funzioni» sul pannello",
+    "showFunctionTesterHelp": "Mostra in basso a sinistra di ogni pagina il pulsante per eseguire a mano una funzione del progetto. Serve a provare le funzioni: lo vede chiunque sia davanti al pannello. Spento di default.",
     "delete": "Elimina",
     "showQualityIndicator": "Mostra indicatore qualità",
     "addEntry": "+ Aggiungi voce",

@@ -2507,6 +2507,8 @@
     "homePage": "Home page",
     "firstPageInTheList": "— First page in the list —",
     "fullScreenViewerHideThe": "Full-screen viewer: hide the top bar and the alarm strip",
+    "showFunctionTester": "«🧪 Test functions» button on the panel",
+    "showFunctionTesterHelp": "Shows, at the bottom left of every page, the button to run a project function by hand. It is for trying the functions: everyone in front of the panel sees it. Off by default.",
     "delete": "Delete",
     "showQualityIndicator": "Show quality indicator",
     "addEntry": "+ Add entry",

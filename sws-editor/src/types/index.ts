@@ -2175,6 +2175,10 @@ export interface PageLayoutConfig {
    *  Non riguarda l'header dell'IDE. Con la barra nascosta la navigazione tra
    *  pagine passa dagli oggetti `navbutton` o dalla rotazione automatica. */
   hide_viewer_chrome?: boolean;
+  /** The «Test functions» button (🧪) of the viewer, bottom left. Off when
+   *  absent (05-12-2026): before, every page of a project with a function
+   *  showed it to every operator. */
+  show_function_tester?: boolean;
   /** Id della pagina di boot «abilitata» (T-72): quella che il deploy installa
    *  come immagine di avvio del pannello. Una sola, per costruzione. */
   boot_page_id?: string;

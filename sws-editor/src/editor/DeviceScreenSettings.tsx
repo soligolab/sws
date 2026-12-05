@@ -318,6 +318,7 @@ const smallButton = {
 export function DeviceScreenSettings() {
   const { t } = useTranslation();
   const hideChrome = useAppStore((s) => !!s.project?.page_layout?.hide_viewer_chrome);
+  const functionTester = useAppStore((s) => !!s.project?.page_layout?.show_function_tester);
   const [error, setError] = useState<string | null>(null);
   // The brightness set by hand on this device's control panel wins over the
   // project's: say so here, or the slider above seems to do nothing. Read once;
@@ -333,6 +334,11 @@ export function DeviceScreenSettings() {
     try { await salvaLayout((base) => ({ size_mode: "fixed", ...base, hide_viewer_chrome: on || undefined })); }
     catch (e) { setError(e instanceof Error ? e.message : String(e)); }
   };
+  const setFunctionTester = async (on: boolean) => {
+    setError(null);
+    try { await salvaLayout((base) => ({ size_mode: "fixed", ...base, show_function_tester: on || undefined })); }
+    catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+  };
   return (
     <div data-testid="device-screen-settings" style={{ maxWidth: 560, display: "flex", flexDirection: "column", gap: 16 }}>
       <p style={{ fontSize: 13, color: "var(--brand-text-2, #cbd5e1)", margin: 0 }}>{t("shell.deviceScreenIntro")}</p>
@@ -344,6 +350,15 @@ export function DeviceScreenSettings() {
           <div style={stileAiutoPannello}>
             {t("shell.hideChromeHelp")} <strong>{t("shell.warning")}</strong>{t("shell.hideChromeWarning")}
           </div>
+        </span>
+      </label>
+      <label style={{ display: "flex", alignItems: "flex-start", gap: 8, fontSize: 12, color: "var(--brand-text-2, #cbd5e1)", cursor: "pointer" }}>
+        <input type="checkbox" data-testid="show-function-tester" checked={functionTester}
+          onChange={(e) => void setFunctionTester(e.target.checked)}
+          style={{ marginTop: 2, accentColor: "var(--brand-primary, #3b82f6)" }} />
+        <span>
+          {t("shell.showFunctionTester")}
+          <div style={stileAiutoPannello}>{t("shell.showFunctionTesterHelp")}</div>
         </span>
       </label>
       <NumeroPannello campo="fps" min={1} max={60} placeholder="20" etichetta={t("shell.fpsPannello")} unita="fps"

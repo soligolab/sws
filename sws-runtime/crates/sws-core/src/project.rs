@@ -3179,6 +3179,11 @@ pub struct PageLayoutConfig {
     /// esistenti che non hanno il campo.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hide_viewer_chrome: Option<bool>,
+    /// The «Test functions» button (🧪) of the viewer, bottom left: a tool to
+    /// run a project function by hand. Off when absent (05-12-2026): before,
+    /// every page of a project with a function showed it to every operator.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub show_function_tester: Option<bool>,
     /// Id della pagina di boot «abilitata» (T-72): quella che il deploy installa
     /// come immagine di avvio del pannello. Una sola, per costruzione — gemello
     /// di `home_page_id`. `None` = nessuna: il deploy non tocca l'immagine.

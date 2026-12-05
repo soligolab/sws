@@ -678,7 +678,7 @@ function PaginaViva({ riquadro, pagina, objects, customSymbols, faceplates, size
 // by canvas `on_press_fn` dispatches the call, so output appears in the
 // existing toast surface and the runtime metrics counter increments.
 
-function FunctionTestPanel({
+export function FunctionTestPanel({
   onRun,
 }: {
   onRun: (fn: string, args: Record<string, string | number | boolean>) => void;
@@ -692,7 +692,11 @@ function FunctionTestPanel({
   // within the same session so the operator can iterate without retyping.
   const [overrides, setOverrides] = useState<Record<string, Record<string, string>>>({});
 
-  if (functions.length === 0) return null; // nothing to test
+  // Off unless the project switches it on (05-12-2026): it is a tool to try
+  // the functions, not a control for the operator. The IDE preview follows
+  // the same rule.
+  const enabled = project?.page_layout?.show_function_tester === true;
+  if (!enabled || functions.length === 0) return null; // nothing to test
 
   const selected = functions.find((f) => f.id === selectedId) ?? functions[0];
   const currentOverrides = overrides[selected.id] ?? {};

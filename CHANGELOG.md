@@ -13,6 +13,19 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Cambiato — il pulsante 🧪 «Test funzioni» del viewer si accende dal progetto (05-12-2026, ramo `feat/header-assistant`)
+
+- **Il pulsante 🧪 «Test funzioni» del viewer è spento di default.** Prima compariva in basso a sinistra su ogni
+  pagina, appena il progetto aveva una funzione, e lo vedeva chiunque fosse davanti al pannello (dal commit
+  `8d9449e7` del 19-05-2026). Il maintainer lo ha visto sul TC620 con CasaDomotica. Campo nuovo
+  `page_layout.show_function_tester` (assente = spento), accanto a `hide_viewer_chrome`: `sws-core` `project.rs`,
+  `PageLayoutBody` in `router.rs`, `types/index.ts`. La casella sta in Impostazioni progetto › «Schermo e accesso»
+  (`DeviceScreenSettings.tsx`). Vale anche per l'anteprima dell'IDE. Test `functionTester.test.tsx` e
+  `page_layout_takes_the_function_tester_switch`.
+- **Validatore**: la funzione `v_fn_bump`, il tag `fn.runs` e il blocco G di `v_p6`, con la sua sezione nel README.
+- **Compatibilità**: nei progetti che usano il pulsante va accesa la casella. In CasaDomotica il pulsante sparisce:
+  è quello che vuole il maintainer, e il progetto non cambia.
+
 ### Cambiato — il pulsante «Assistente IA» nella testata (05-12-2026, ramo `feat/header-assistant`)
 
 - **Il pulsante «Assistente IA» passa dalla barra dell'editor dei sinottici alla testata dell'IDE**, prima del menu
