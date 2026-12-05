@@ -1101,6 +1101,31 @@ pub async fn remote_mqtt_browse(
     .await
 }
 
+/// `POST /api/remote/sources/modbus/read` → `"{base}/api/sources/modbus/read"`:
+/// the test read of a Modbus device on the panel that sees the field
+/// (05-12-2026). The wait grows with the rows, as on the panel.
+pub async fn remote_modbus_read(
+    State(s): State<AppState>,
+    Json(b): Json<serde_json::Value>,
+) -> Response {
+    let righe = b
+        .get("rows")
+        .and_then(|v| v.as_array())
+        .map(|v| v.len())
+        .unwrap_or(0) as u64;
+    let timeout_ms = b.get("timeout_ms").and_then(|v| v.as_u64()).unwrap_or(1000);
+    let attesa = ((timeout_ms * (righe / 20 + 3)) / 1000).clamp(10, 70);
+    inoltra_al_pannello(
+        &s,
+        None,
+        reqwest::Method::POST,
+        "/api/sources/modbus/read",
+        Some(b),
+        attesa,
+    )
+    .await
+}
+
 /// `POST /api/remote/sources/opcua/browse` → `"{base}/api/sources/opcua/browse"`.
 pub async fn remote_opcua_browse(
     State(s): State<AppState>,

@@ -37,6 +37,7 @@ pub mod logiclab_api;
 pub mod marchi;
 pub mod mcp;
 pub mod metrics;
+pub mod modbus_test_read;
 pub mod netif;
 pub mod notifications;
 pub mod openplc;

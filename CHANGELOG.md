@@ -13,6 +13,19 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Aggiunto — la lettura di prova di un dispositivo Modbus (05-12-2026, ramo `feat/modbus-test-read`)
+
+Piano `docs/plans/2026-12-05-valori-live-dei-dispositivi.md`, fase 1: il runtime legge una volta le righe di un
+dispositivo e dà il valore di ognuna, senza tag. La colonna «Valore» dell'IDE arriva con la fase 2.
+
+- `POST /api/sources/modbus/read` (sul pannello) e `POST /api/remote/sources/modbus/read` (dal cloud, attraverso il
+  tunnel). Corpo: il bus della bozza (`source`), `unit_id`, `ordine`, `timeout_ms`, `rows` (area, indirizzo, formato,
+  bit, scala, testi). Risposta: `{rows: [{value?, error?}]}`, o `{error}` se il bus non si legge.
+- Se un bus gira sulla stessa linea (la stessa seriale, o lo stesso host e porta), la lettura entra nella sua sessione
+  fra un giro e l'altro: la seriale e la chiavetta Solarman non si aprono due volte. Altrimenti una connessione
+  temporanea. `sws-plugin-modbus/src/test_read.rs`; le righe vicine in una lettura sola (al più 120 registri).
+- La decodifica di uno slot è una funzione sola (`decode_slot`) per il giro e per la prova.
+
 ### Cambiato — la colonna «Variabile» delle mappature Modbus non tronca più i nomi (05-12-2026, ramo `feat/tag-column-width`)
 
 Piano `docs/plans/2026-12-05-valori-live-dei-dispositivi.md`, fase 0. Il maintainer: «la colonna "Variable (tag ID)"

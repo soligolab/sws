@@ -389,7 +389,10 @@ async fn sessione_per(
         tokio::time::sleep(per).await;
         c.cancel();
     };
-    let (r, ()) = tokio::join!(sessione(dev, "bus", unita, db, stato, &rx, &cancel), fermo);
+    let (r, ()) = tokio::join!(
+        sessione(dev, "bus", unita, db, stato, &rx, None, &cancel),
+        fermo
+    );
     r
 }
 
@@ -517,7 +520,7 @@ async fn una_scrittura_va_allo_slave_che_mappa_il_tag() {
     };
     dev.imposta_unita(1);
     let (r, ()) = tokio::join!(
-        sessione(dev, "bus", &mut unita, &db, &stato, &rx, &cancel),
+        sessione(dev, "bus", &mut unita, &db, &stato, &rx, None, &cancel),
         fermo
     );
     r.unwrap();
@@ -1336,4 +1339,86 @@ async fn the_recovery_of_an_error_says_how_long_it_lasted() {
 fn the_line_says_what_happens_to_the_tags() {
     assert_eq!(destino_dei_tag(0), "Bad");
     assert_eq!(destino_dei_tag(3), "incerti per 3 giri, poi Bad");
+}
+
+/// The test read of the IDE goes into the running session, between two rounds,
+/// on the connection the bus already has (05-12-2026, plan
+/// docs/plans/2026-12-05-valori-live-dei-dispositivi.md, phase 1). No tag is
+/// written: «c» has no tag.
+#[tokio::test(start_paused = true)]
+async fn a_test_read_goes_through_the_running_session() {
+    use crate::test_read::{Job, RowResult, TestRead, TestRow};
+    let db = db_con(&[tag("a", "u16")], &[]).await;
+    let mut dev = Finto::default();
+    dev.per_unita.insert((7, 3), 2350);
+    dev.per_unita.insert((7, 4), 0b1000);
+    dev.eccezioni.insert(40);
+    let mut unita = vec![Unita::da(
+        &disp(1, vec![mappa("a", 0, AreaModbus::Holding)]),
+        60_000,
+    )];
+    let stato = StatoSorgenti::new();
+    let (_wtx, wrx) = mpsc::channel(4);
+    let wrx = Mutex::new(wrx);
+    let (ttx, trx) = mpsc::channel::<Job>(4);
+    let trx = Mutex::new(trx);
+    let cancel = CancellationToken::new();
+    let c = cancel.clone();
+    let row = |address: u16, formato: Option<&str>, bit: Option<u8>, scale: f64| TestRow {
+        area: AreaModbus::Holding,
+        address,
+        formato: formato.map(str::to_string),
+        bit,
+        scale,
+        testi: None,
+    };
+    let ask = async move {
+        let (reply, answer) = tokio::sync::oneshot::channel();
+        let req = TestRead {
+            unit_id: 7,
+            ordine: OrdineModbus::Abcd,
+            timeout_ms: 100,
+            rows: vec![
+                row(3, Some("u16"), None, 0.01),
+                row(4, None, Some(3), 1.0),
+                row(40, Some("u16"), None, 1.0),
+            ],
+        };
+        ttx.send((req, reply)).await.unwrap();
+        let out = answer.await.unwrap().unwrap();
+        c.cancel();
+        out
+    };
+    let (r, out) = tokio::join!(
+        sessione(
+            dev,
+            "bus",
+            &mut unita,
+            &db,
+            &stato,
+            &wrx,
+            Some(&trx),
+            &cancel
+        ),
+        ask
+    );
+    r.unwrap();
+    assert_eq!(
+        out[0],
+        RowResult {
+            value: Some(TagValue::Float(23.5)),
+            error: None
+        }
+    );
+    assert_eq!(out[1].value, Some(TagValue::Bool(true)));
+    assert!(
+        out[2]
+            .error
+            .as_deref()
+            .unwrap()
+            .contains("Illegal data address"),
+        "{:?}",
+        out[2]
+    );
+    assert!(db.get("c").await.is_none(), "a test read writes no tag");
 }

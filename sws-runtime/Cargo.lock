@@ -4151,6 +4151,7 @@ name = "sws-plugin-modbus"
 version = "2.28.0"
 dependencies = [
  "anyhow",
+ "serde",
  "serde_json",
  "serde_yaml",
  "sws-core",

@@ -24,6 +24,7 @@
 
 pub mod codec;
 pub mod solarman;
+pub mod test_read;
 pub mod trama_rtu;
 pub mod trasporti;
 
@@ -388,7 +389,7 @@ fn blocco_di(blocchi: &[BloccoModbus], area: AreaModbus, addr: u16, n: u16) -> O
 }
 
 /// Il pezzo di un blocco letto che serve a una mappatura.
-fn ritaglia(l: &Letti, da: u16, addr: u16, n: u16) -> Option<Letti> {
+pub(crate) fn ritaglia(l: &Letti, da: u16, addr: u16, n: u16) -> Option<Letti> {
     let (a, b) = ((addr - da) as usize, (addr - da) as usize + n as usize);
     match l {
         Letti::Registri(r) if r.len() >= b => Some(Letti::Registri(r[a..b].to_vec())),
@@ -582,27 +583,7 @@ pub async fn leggi_giro<D: Dispositivo>(
             info!(source = %sorgente, tag = %m.tag, "Modbus: la mappatura risponde di nuovo, dopo {}", durata_breve(d));
         }
         for s in &m.slots {
-            let (a, b) = (s.offset as usize, (s.offset + s.n) as usize);
-            let valore = match &letti {
-                Letti::Registri(r) if r.len() >= b && m.bit.is_some() => {
-                    Ok(TagValue::Bool(codec::estrai_bit(r[a], m.bit.unwrap_or(0))))
-                }
-                Letti::Registri(r) if r.len() >= b && m.formato.is_some() => {
-                    codec::decodifica_formato(
-                        m.formato.as_ref().unwrap(),
-                        &r[a..b],
-                        ordine,
-                        m.scale,
-                    )
-                }
-                Letti::Registri(r) if r.len() >= b => {
-                    codec::decodifica(s.tipo.as_ref(), &r[a..b], ordine, m.scale)
-                }
-                Letti::Bit(bit) if bit.len() > a => {
-                    Ok(codec::decodifica_bit(s.tipo.as_ref(), bit[a]))
-                }
-                _ => Err("risposta più corta del blocco".into()),
-            };
+            let valore = decode_slot(&letti, s, m.bit, m.formato.as_ref(), ordine, m.scale);
             match valore {
                 Ok(v) if fuori_limiti(m, &v) => {
                     esito_giro.diagnostica.non_plausibili += 1;
@@ -628,6 +609,33 @@ pub async fn leggi_giro<D: Dispositivo>(
         }
     }
     Ok(esito_giro)
+}
+
+/// The value of one slot from what the device answered: a bit of a register,
+/// a declared wire format, the declared type, or a coil. The same rule for the
+/// read round and for the test read ([`test_read`]): one place only.
+pub fn decode_slot(
+    letti: &Letti,
+    s: &Slot,
+    bit: Option<u8>,
+    formato: Option<&sws_core::TipoScalare>,
+    ordine: OrdineModbus,
+    scale: f64,
+) -> Result<TagValue, String> {
+    let (a, b) = (s.offset as usize, (s.offset + s.n) as usize);
+    match letti {
+        Letti::Registri(r) if r.len() >= b && bit.is_some() => {
+            Ok(TagValue::Bool(codec::estrai_bit(r[a], bit.unwrap_or(0))))
+        }
+        Letti::Registri(r) if r.len() >= b && formato.is_some() => {
+            codec::decodifica_formato(formato.unwrap(), &r[a..b], ordine, scale)
+        }
+        Letti::Registri(r) if r.len() >= b => {
+            codec::decodifica(s.tipo.as_ref(), &r[a..b], ordine, scale)
+        }
+        Letti::Bit(x) if x.len() > a => Ok(codec::decodifica_bit(s.tipo.as_ref(), x[a])),
+        _ => Err("risposta più corta del blocco".into()),
+    }
 }
 
 /// Gli slot da scrivere per una richiesta del bus, con il valore di ciascuno.
@@ -1005,6 +1013,9 @@ pub async fn applica_setup<D: Dispositivo>(
 
 /// Una sessione sul bus: i dispositivi a turno, ognuno col suo intervallo, e le
 /// scritture, finché la connessione regge.
+// Eight inputs since the test reads (05-12-2026): the session owns the
+// connection, and each channel into it comes from the run that opened it.
+#[allow(clippy::too_many_arguments)]
 pub async fn sessione<D: Dispositivo>(
     mut dev: D,
     sorgente: &str,
@@ -1012,9 +1023,16 @@ pub async fn sessione<D: Dispositivo>(
     db: &TagDb,
     stato: &StatoSorgenti,
     write_rx: &Mutex<mpsc::Receiver<WriteRequest>>,
+    test_rx: Option<&Mutex<mpsc::Receiver<test_read::Job>>>,
     cancel: &CancellationToken,
 ) -> anyhow::Result<()> {
     let mut rx = write_rx.lock().await;
+    // The test reads of the IDE (05-12-2026): between two rounds, on the
+    // connection the bus already has.
+    let mut test_rx = match test_rx {
+        Some(m) => Some(m.lock().await),
+        None => None,
+    };
     let mut ultima_diagnostica: Option<Diagnostica> = None;
     for u in unita.iter_mut() {
         u.prossimo = Instant::now();
@@ -1045,6 +1063,19 @@ pub async fn sessione<D: Dispositivo>(
                 }
                 if !unita.is_empty() && unita.iter().all(Unita::muto) {
                     return Err(anyhow::anyhow!("nessun dispositivo risponde da {GIRI_MUTI_PER_RICONNETTERE} giri"));
+                }
+            }
+            Some((req, reply)) = async {
+                match test_rx.as_mut() {
+                    Some(r) => r.recv().await,
+                    None => std::future::pending().await,
+                }
+            } => {
+                let esito = test_read::read_rows(&mut dev, &req).await;
+                let caduta = esito.as_ref().err().map(|e| e.to_string());
+                let _ = reply.send(esito);
+                if let Some(e) = caduta {
+                    return Err(anyhow::anyhow!("lettura di prova: {e}"));
                 }
             }
             Some(req) = rx.recv() => {
@@ -1141,6 +1172,7 @@ pub async fn run(
     let registri = tutti_i_registri(&dispositivi);
     stato.registra(&cfg.id, dispositivi.iter().map(|d| d.unit_id.to_string()));
     let rx = registra(&bus, &registri).await;
+    let prove = test_read::register(&cfg.id, test_read::endpoint_tcp(&cfg));
     let indirizzo = format!("{}:{}", cfg.host, cfg.port);
     if cfg.trasporto == TrasportoTcp::SolarmanV5 && cfg.seriale_logger.is_none() {
         warn!(source = %cfg.id, "Modbus: Solarman V5 senza il numero di serie della chiavetta — ferma finché non si corregge la configurazione");
@@ -1182,7 +1214,7 @@ pub async fn run(
                             .map_err(|e| anyhow::anyhow!("connessione a {addr}: {e}"))?;
                         racconta!(quieto, source = %cfg.id, "Modbus TCP: connesso");
                         stato.bus(&cfg.id, Collegamento::Ok, None);
-                        sessione(trasporti::Ritmato::nuovo(ctx, pausa, tentativi), &cfg.id, u.as_mut_slice(), &db, &stato, &rx, &cancel).await
+                        sessione(trasporti::Ritmato::nuovo(ctx, pausa, tentativi), &cfg.id, u.as_mut_slice(), &db, &stato, &rx, Some(&prove.rx), &cancel).await
                     }
                     TrasportoTcp::RtuSuTcp => {
                         let s = tokio::net::TcpStream::connect(addr)
@@ -1193,7 +1225,7 @@ pub async fn run(
                             .map_err(|e| anyhow::anyhow!("RTU su TCP {addr}: {e}"))?;
                         racconta!(quieto, source = %cfg.id, "Modbus RTU su TCP: connesso");
                         stato.bus(&cfg.id, Collegamento::Ok, None);
-                        sessione(trasporti::Ritmato::nuovo(ctx, pausa, tentativi), &cfg.id, u.as_mut_slice(), &db, &stato, &rx, &cancel).await
+                        sessione(trasporti::Ritmato::nuovo(ctx, pausa, tentativi), &cfg.id, u.as_mut_slice(), &db, &stato, &rx, Some(&prove.rx), &cancel).await
                     }
                     TrasportoTcp::SolarmanV5 => {
                         let s = tokio::net::TcpStream::connect(addr)
@@ -1209,7 +1241,7 @@ pub async fn run(
                         }
                         racconta!(quieto, source = %cfg.id, "Modbus su Solarman V5: connesso");
                         stato.bus(&cfg.id, Collegamento::Ok, None);
-                        sessione(trasporti::Ritmato::nuovo(client, pausa, tentativi), &cfg.id, u.as_mut_slice(), &db, &stato, &rx, &cancel).await
+                        sessione(trasporti::Ritmato::nuovo(client, pausa, tentativi), &cfg.id, u.as_mut_slice(), &db, &stato, &rx, Some(&prove.rx), &cancel).await
                     }
                 }
             }
@@ -1224,19 +1256,8 @@ pub async fn run(
     .await;
 }
 
-/// Modbus RTU (seriale): la porta si apre una volta per tutto il bus, gli
-/// slave si interrogano a turno.
-pub async fn run_rtu(
-    cfg: ModbusRtuConfig,
-    db: Arc<TagDb>,
-    bus: Arc<TagWriteBus>,
-    stato: Arc<StatoSorgenti>,
-    cancel: CancellationToken,
-) {
-    let dispositivi = cfg.dispositivi();
-    let registri = tutti_i_registri(&dispositivi);
-    stato.registra(&cfg.id, dispositivi.iter().map(|d| d.unit_id.to_string()));
-    let rx = registra(&bus, &registri).await;
+/// The line settings of a serial bus: parity, data bits, stop bits.
+pub(crate) fn serial_settings(cfg: &ModbusRtuConfig) -> (Parity, DataBits, StopBits) {
     let parity = match cfg.parity.to_ascii_uppercase().as_str() {
         "E" => Parity::Even,
         "O" => Parity::Odd,
@@ -1252,6 +1273,24 @@ pub async fn run_rtu(
     } else {
         StopBits::One
     };
+    (parity, data_bits, stop_bits)
+}
+
+/// Modbus RTU (seriale): la porta si apre una volta per tutto il bus, gli
+/// slave si interrogano a turno.
+pub async fn run_rtu(
+    cfg: ModbusRtuConfig,
+    db: Arc<TagDb>,
+    bus: Arc<TagWriteBus>,
+    stato: Arc<StatoSorgenti>,
+    cancel: CancellationToken,
+) {
+    let dispositivi = cfg.dispositivi();
+    let registri = tutti_i_registri(&dispositivi);
+    stato.registra(&cfg.id, dispositivi.iter().map(|d| d.unit_id.to_string()));
+    let rx = registra(&bus, &registri).await;
+    let prove = test_read::register(&cfg.id, test_read::endpoint_rtu(&cfg));
+    let (parity, data_bits, stop_bits) = serial_settings(&cfg);
     let mut unita: Vec<Unita> = dispositivi
         .iter()
         .map(|d| Unita {
@@ -1280,7 +1319,7 @@ pub async fn run_rtu(
                 racconta!(quieto, source = %cfg.id, "Modbus RTU: porta aperta");
                 stato.bus(&cfg.id, Collegamento::Ok, None);
                 let mut u = unita.lock().await;
-                sessione(ctx, &cfg.id, u.as_mut_slice(), &db, &stato, &rx, &cancel).await
+                sessione(ctx, &cfg.id, u.as_mut_slice(), &db, &stato, &rx, Some(&prove.rx), &cancel).await
             }
             .await;
             con_stato(&stato, &cfg.id, r).await

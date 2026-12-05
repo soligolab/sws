@@ -792,6 +792,11 @@ pub fn build(
         .route("/ws/logs", get(ws_logs_handler))
         // MQTT broker browse: temporary connection, subscribe #, return topics.
         .route("/api/sources/mqtt/browse", post(mqtt_browse_handler))
+        // The test read of a Modbus device, before its tags exist (05-12-2026).
+        .route(
+            "/api/sources/modbus/read",
+            post(crate::modbus_test_read::handler),
+        )
         // OPC-UA server browse: one level under a NodeId (default Objects).
         .route("/api/sources/opcua/browse", post(opcua_browse_handler))
         // OPC-UA Euromap 77/83 companion-spec auto-detect.
@@ -1040,6 +1045,10 @@ pub fn build(
         .route(
             "/api/remote/sources/mqtt/browse",
             post(crate::remote::remote_mqtt_browse),
+        )
+        .route(
+            "/api/remote/sources/modbus/read",
+            post(crate::remote::remote_modbus_read),
         )
         .route(
             "/api/remote/sources/opcua/browse",
@@ -2131,6 +2140,11 @@ fn deploy_only_app(state: AppState) -> Router<AppState> {
         // progetto che fa fede, il suo. Piano
         // `docs/archive/2026-10-25-impianto-dal-dispositivo.md`.
         .route("/api/sources/mqtt/browse", post(mqtt_browse_handler))
+        // The test read of a Modbus device, before its tags exist (05-12-2026).
+        .route(
+            "/api/sources/modbus/read",
+            post(crate::modbus_test_read::handler),
+        )
         .route("/api/sources/opcua/browse", post(opcua_browse_handler))
         .route(
             "/api/sources/opcua/detect-euromap",
