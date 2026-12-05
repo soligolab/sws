@@ -2063,6 +2063,39 @@ export interface TelegramConfig {
 
 /** Un destinatario email, con la lingua in cui scrivergli (29-09-2026). */
 /** Un report programmato (P3, 26-10-2026). Gemello di `sws_core::ReportDef`. */
+/** A meter of the grid, of a production or of a storage (05-12-2026). The
+ *  power's sign gives the direction (grid: + import; storage: + charge); the
+ *  counters (kWh or Wh, cumulative) win over the power when present. */
+export interface EnergyMeter {
+  id: string;
+  name?: string;
+  power_tag?: string;
+  counter_in?: string;
+  counter_out?: string;
+}
+
+/** A consumer, or a group of consumers when it has no tag. */
+export interface EnergyNode {
+  id: string;
+  name?: string;
+  power_tag?: string;
+  counter_tag?: string;
+  children?: EnergyNode[];
+}
+
+/** The energy section of a project: twin of `EnergyConfig` in sws-core. */
+export interface EnergyConfig {
+  grid?: EnergyMeter;
+  production?: EnergyMeter[];
+  storage?: EnergyMeter[];
+  house_power_tag?: string;
+  consumers?: EnergyNode[];
+  /** Days the minutes are kept, then hours (default 365). */
+  minute_days?: number;
+  /** Seconds without a value after which a power is no longer integrated (default 900). */
+  max_gap_s?: number;
+}
+
 export interface ReportDef {
   id: string;
   titolo?: string;
@@ -2333,6 +2366,8 @@ export interface ProjectInfo {
   global_scripts?: GlobalScriptDef[];
   /** I report programmati (P3, 26-10-2026). */
   reports?: ReportDef[];
+  /** The energy of the plant (05-12-2026, plan docs/plans/2026-11-01-gestione-energia.md). */
+  energy?: EnergyConfig | null;
   notifications?: NotificationConfig;
   /** The panel's users from LDAP (plan 2026-11-21-p6-2fa-e-ldap). */
   ldap?: import("@/api/client").LdapConfig;

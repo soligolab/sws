@@ -13,6 +13,32 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Aggiunto — il modulo Energia, fase 1: il motore, la configurazione, i tag (05-12-2026, ramo `feat/energy-engine`)
+
+Piano `docs/plans/2026-11-01-gestione-energia.md` (il seme del 01-11-2026, portato in piano il 05-12-2026). Il maintainer:
+«un componente globale in cui inserisco tutti i generatori, utilizzatori e moduli bidirezionali […] una visibilità sui
+consumi di casa divisi per utilizzatori».
+
+- `Project.energy` (`EnergyConfig`): rete, produzione, accumulo (`EnergyMeter`: potenza col segno, contatori in/out),
+  `house_power_tag`, gli utilizzatori in un albero (`EnergyNode`), `minute_days` (365), `max_gap_s` (900).
+- Il motore `sws-web/src/energy/`: un accumulatore per elemento (il contatore con la differenza e gli azzeramenti, se
+  no la potenza integrata col valore tenuto, ferma oltre il vuoto massimo o con qualità Bad, i secondi coperti); i
+  minuti in `energy.db` (SQLite, nella cartella del progetto, fuori dalla ritenzione), la casa dai ruoli; l'ultimo
+  valore dei contatori salvato (il riavvio recupera); la compattazione giornaliera minuti → ore; i periodi nel fuso
+  del pannello con l'ora legale (`energy/calendar.rs`). Parte all'apertura del progetto, si ferma alla chiusura, al
+  cambio di progetto e allo stop (un passo di 1 s); non sulle istanze IDE.
+- I tag `energy.<id>.power/.today/.yesterday/.month/.last_month/.year`, `energy.house.unattributed_today`, rete
+  (`import_*`, `export_*`), accumulo (`charge_today`, `discharge_today`), `energy.self_consumption_today` e
+  `energy.self_sufficiency_today`; il validatore del progetto li conosce.
+- API: `GET /api/energy/series|breakdown|status` e le gemelle `/api/remote/energy/...`; `PUT /api/project/energy`
+  (il motore riparte con la sezione nuova).
+- Validatore: id doppi o `house`, tag che non esistono, nodi vuoti, tag di progetto in `energy.`.
+- IDE: Configurazione → Report → **Energia** (`EnergyTab.tsx`, `config/energia/energyModel.ts`): rete, produzione,
+  accumulo, casa, l'albero degli utilizzatori (aggiungi, sposta, dentro e fuori), «Usa <contatore>» dello stesso
+  dispositivo, la potenza e «oggi» dal vivo, la copertura di 7 giorni, la conservazione.
+- Test Rust (integrale, contatore, casa, unità, gruppi, calendario, compattazione, il motore dal vivo, il validatore)
+  e vitest; manuale cap. 04; validatore (v_p10, blocco C).
+
 ### Aggiunto — i tag persistenti: l'ultimo valore resta dopo un riavvio (05-12-2026, ramo `feat/persistent-tags`)
 
 Piano `docs/plans/2026-12-05-tag-persistenti.md`, richiesta del maintainer arrivata dalla sessione `sws-ce` (l'asciugatrice

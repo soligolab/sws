@@ -649,7 +649,10 @@ for nome in nomi:
               if t.get("type_ref") or t.get("array")]
     def foglia_di_una_radice(u):
         return any(u.startswith(r) and u[len(r):len(r) + 1] in (".", "[") for r in radici)
-    mancanti = sorted(u for u in (usati_tag - dichiarati) if not foglia_di_una_radice(u))
+    # The energy section (05-12-2026): its engine writes the tags `energy.*`.
+    def da_energia(u):
+        return bool(prj.get("energy")) and u.startswith("energy.")
+    mancanti = sorted(u for u in (usati_tag - dichiarati) if not foglia_di_una_radice(u) and not da_energia(u))
     if mancanti:
         problema(f"{nome}: {len(mancanti)} tag usati e mai dichiarati → {mancanti[:4]}"
                  + (" …" if len(mancanti) > 4 else ""))

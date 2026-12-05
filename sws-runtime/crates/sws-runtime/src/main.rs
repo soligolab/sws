@@ -2136,6 +2136,12 @@ async fn main() -> anyhow::Result<()> {
     }
     // The last values of the persistent tags (05-12-2026): one small JSON
     // file, after the sources stopped writing.
+    if passo("energy", millis(1_000), uscita, sws_web::energy::stop())
+        .await
+        .is_some()
+    {
+        info!(ms = ms(uscita), "exit: energy minute written");
+    }
     if passo(
         "persistent",
         millis(1_000),

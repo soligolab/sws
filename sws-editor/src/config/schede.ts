@@ -95,6 +95,8 @@ export const SCHEDE = [
   // dal ramo Faceplate dell'albero delle pagine.
   // I report programmati (P3, 26-10-2026).
   { id: "reports",       ramo: "progetto",  icona: "📑", soloAdmin: false, portaBozza: true,  richiedeProgetto: true, sezione: "reports" },
+  // The energy of the plant (05-12-2026, plan 2026-11-01-gestione-energia).
+  { id: "energy",        ramo: "progetto",  icona: "⚡", soloAdmin: false, portaBozza: true,  richiedeProgetto: true, sezione: "energy" },
   { id: "recipes",       ramo: "logica",    icona: "📋", soloAdmin: false, portaBozza: true,  richiedeProgetto: false, elementi: true, sezione: "recipes" },
   { id: "notifications", ramo: "progetto",  icona: "✉", soloAdmin: false, portaBozza: true,  richiedeProgetto: false, sezione: "notifications", sottoRamo: "notifiche" },
   { id: "telegram",      ramo: "progetto",  icona: "💬", soloAdmin: false, portaBozza: true,  richiedeProgetto: false, sezione: "notifications", sottoRamo: "notifiche", ospite: "notifications" },

@@ -1126,6 +1126,32 @@ pub async fn remote_modbus_read(
     .await
 }
 
+/// `GET /api/remote/energy/series` → `"{base}/api/energy/series"`: the energy
+/// of the linked panel (05-12-2026). The query passes as it is.
+pub async fn remote_energy_series(
+    State(s): State<AppState>,
+    axum::extract::RawQuery(q): axum::extract::RawQuery,
+) -> Response {
+    proxy_get_json(&s, &format!("/api/energy/series?{}", q.unwrap_or_default())).await
+}
+
+/// `GET /api/remote/energy/breakdown` → `"{base}/api/energy/breakdown"`.
+pub async fn remote_energy_breakdown(
+    State(s): State<AppState>,
+    axum::extract::RawQuery(q): axum::extract::RawQuery,
+) -> Response {
+    proxy_get_json(
+        &s,
+        &format!("/api/energy/breakdown?{}", q.unwrap_or_default()),
+    )
+    .await
+}
+
+/// `GET /api/remote/energy/status` → `"{base}/api/energy/status"`.
+pub async fn remote_energy_status(State(s): State<AppState>) -> Response {
+    proxy_get_json(&s, "/api/energy/status").await
+}
+
 /// `POST /api/remote/sources/opcua/browse` → `"{base}/api/sources/opcua/browse"`.
 pub async fn remote_opcua_browse(
     State(s): State<AppState>,

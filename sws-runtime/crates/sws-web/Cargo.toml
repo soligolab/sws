@@ -95,8 +95,9 @@ chrono                       = { version = "0.4", default-features = false, feat
 sws-identita                 = { path = "../sws-identita" }
 yamux = "0.14"
 percent-encoding = "2.3.2"
+# The energy of the plant: its own database (energy.db, 05-12-2026).
+rusqlite.workspace = true
 
 [dev-dependencies]
-rusqlite.workspace = true
 # The paused clock of the audit rows of the tag socket (`ws_audit.rs`).
 tokio = { workspace = true, features = ["test-util"] }

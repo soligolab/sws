@@ -654,6 +654,25 @@ A tag with `persistent: true` keeps its last value over a restart of the runtime
    Turn on «Persistent» on `p10.ok` (a computed tag) and validate.
    Correct if: a warning says that a computed tag does not keep its value. Turn it off again.
 
+## Tags ▸ Energy (v_p10, block C, 05-12-2026)
+
+The energy section of the project. Plan [`docs/plans/2026-11-01-gestione-energia.md`](../../../docs/plans/2026-11-01-gestione-energia.md),
+phase 1. Three tags move by themselves: `p10.heater_w` (a power, 0..2000 W), `p10.lamp_kwh` (a cumulative counter that
+starts again every 5 min) and `p10.house_w` (the house, 2500..3000 W). The group `v_room` holds `v_heater` and `v_lamp`.
+
+1. **web and LVGL** — `r_p10_house`, `r_p10_room`, `r_p10_heater`, `r_p10_unattributed`
+   Wait 3 minutes after the opening of the project.
+   Correct if: the three totals grow every minute; «Heater now» follows the triangle 0..2000 W; «Not attributed» is
+   House − Room (±0.002 kWh).
+2. **web** — the same, after 6 minutes
+   Correct if: the lamp counter started again (at 5 minutes) and Room did not go back: a counter that starts again
+   adds, it does not subtract.
+3. **IDE** — Configuration → Report → Energy / Energia
+   Correct if: the house, the group Room and its two children are there; next to them the power and «today» live (on
+   the panel, or from the cloud with the panel linked).
+4. **runtime** — restart the runtime, then look again after 2 minutes
+   Correct if: the totals go on from where they were (the database `energy.db` in the project folder keeps them).
+
 ## Navigation and time ▸ Navigators (v_p8, 04-12-2026)
 
 The shapes of `page_navigator` that came with 2.28.0-dev.23: `nav_lines` (1 to 4 rows, or columns when vertical) and

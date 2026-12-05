@@ -10,6 +10,7 @@
 # templates (test gli_avvisi_dei_template_sono_pochi_e_noti).
 # Block B (05-12-2026): p10.persistent_count, a persistent tag that the script
 # p10_persistent_count raises every 5 s; it survives a restart of the runtime.
+# Block C (05-12-2026): the energy section of project.yaml, its totals energy.*.
 id: v_p10
 name: '{{t0010}}'
 width: 1280.0
@@ -136,6 +137,70 @@ objects:
   height: 36.0
   tag: p10.persistent_count
   format: '{{t1012}}'
+  font_size: 20.0
+  text_anchor: start
+  text_wrap: true
+  text_valign: middle
+  color: '#e2e8f0'
+- id: c_p10_energy
+  type: text
+  x: 680.0
+  y: 176.0
+  width: 580.0
+  height: 80.0
+  text: '{{t1013}}'
+  font_size: 11.0
+  text_anchor: start
+  text_wrap: true
+  text_valign: top
+  color: '#94a3b8'
+- id: r_p10_house
+  type: text
+  x: 680.0
+  y: 264.0
+  width: 580.0
+  height: 36.0
+  tag: energy.house.today
+  format: '{{t1014}}'
+  font_size: 20.0
+  text_anchor: start
+  text_wrap: true
+  text_valign: middle
+  color: '#e2e8f0'
+- id: r_p10_room
+  type: text
+  x: 680.0
+  y: 308.0
+  width: 580.0
+  height: 36.0
+  tag: energy.v_room.today
+  format: '{{t1015}}'
+  font_size: 20.0
+  text_anchor: start
+  text_wrap: true
+  text_valign: middle
+  color: '#e2e8f0'
+- id: r_p10_heater
+  type: text
+  x: 680.0
+  y: 352.0
+  width: 580.0
+  height: 36.0
+  tag: energy.v_heater.power
+  format: '{{t1016}}'
+  font_size: 20.0
+  text_anchor: start
+  text_wrap: true
+  text_valign: middle
+  color: '#e2e8f0'
+- id: r_p10_unattributed
+  type: text
+  x: 680.0
+  y: 396.0
+  width: 580.0
+  height: 36.0
+  tag: energy.house.unattributed_today
+  format: '{{t1017}}'
   font_size: 20.0
   text_anchor: start
   text_wrap: true

@@ -2447,7 +2447,7 @@ export const VOCI_SINISTRA = [
   { id: "comunicazione", gruppo: "dati", schede: ["protocols"] },
   { id: "allarmi", gruppo: "dati", schede: ["alarms", "notifications", "telegram", "telefono", "eventi"], apre: "alarms" },
   { id: "logica", gruppo: "dati", schede: ["scripts", "recipes"], modifica: true },
-  { id: "report", gruppo: "dati", schede: ["reports"], apre: "reports" },
+  { id: "report", gruppo: "dati", schede: ["reports", "energy"], apre: "reports" },
   { id: "utenti", gruppo: "fondo", inFondo: true, schede: ["users", "certificati"], apre: "users" },
   { id: "dispositivo", gruppo: "fondo", inFondo: true,
     schede: ["system", "runtime", "update", "firewall", "install", "container", "prestazioni", "resources", "backups", "devpackage"], apre: "system" },

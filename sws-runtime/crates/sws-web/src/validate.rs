@@ -1109,6 +1109,21 @@ pub fn semantic(project: &Project, pages: &[SynopticPage]) -> Vec<Finding> {
         }
     }
 
+    // The tags the energy engine writes (05-12-2026): a page may show them.
+    let energy_tags: Vec<sws_core::TagDef> = project
+        .energy
+        .as_ref()
+        .map(|e| {
+            crate::energy::tag_ids(e)
+                .into_iter()
+                .map(|(id, unit)| {
+                    let mut t = sws_core::TagDef::nuovo(id, "f64");
+                    t.unit = Some(unit.to_string());
+                    t
+                })
+                .collect()
+        })
+        .unwrap_or_default();
     // Tag: indice per id, e quali sono di sola lettura.
     let mut per_id: HashMap<&str, &sws_core::TagDef> = HashMap::new();
     for t in &project.tags {
@@ -1356,6 +1371,99 @@ pub fn semantic(project: &Project, pages: &[SynopticPage]) -> Vec<Finding> {
                 .to_string(),
             "togli «Persistente» da questo tag; serve ai tag che scrive uno script o un operatore",
         ));
+    }
+
+    // The energy section (05-12-2026, plan docs/plans/2026-11-01-gestione-energia.md):
+    // ids once each (the energy database keeps them), tags that exist, and no
+    // project tag in the `energy.` names the engine writes.
+    if let Some(e) = &project.energy {
+        let mut items: Vec<(String, String, Vec<Option<&String>>)> = Vec::new();
+        if let Some(g) = &e.grid {
+            items.push((
+                "grid".into(),
+                g.id.clone(),
+                vec![
+                    g.power_tag.as_ref(),
+                    g.counter_in.as_ref(),
+                    g.counter_out.as_ref(),
+                ],
+            ));
+        }
+        for (k, list) in [("production", &e.production), ("storage", &e.storage)] {
+            for m in list {
+                items.push((
+                    format!("{k}[{}]", m.id),
+                    m.id.clone(),
+                    vec![
+                        m.power_tag.as_ref(),
+                        m.counter_in.as_ref(),
+                        m.counter_out.as_ref(),
+                    ],
+                ));
+            }
+        }
+        for (n, _) in e.consumer_nodes() {
+            items.push((
+                format!("consumers[{}]", n.id),
+                n.id.clone(),
+                vec![n.power_tag.as_ref(), n.counter_tag.as_ref()],
+            ));
+            if n.power_tag.is_none() && n.counter_tag.is_none() && n.children.is_empty() {
+                out.push(Finding::warn(
+                    format!("project.energy.consumers[{}]", n.id),
+                    format!("l'utilizzatore `{}` non ha né un tag né dei figli", n.id),
+                    "dagli la potenza o il contatore, oppure mettici sotto gli utilizzatori del gruppo",
+                ));
+            }
+        }
+        if let Some(h) = &e.house_power_tag {
+            items.push((
+                "house_power_tag".into(),
+                crate::energy::HOUSE.into(),
+                vec![Some(h)],
+            ));
+        }
+        // `house` is the id of the house: no element may take it.
+        let mut seen: HashSet<String> = HashSet::from([crate::energy::HOUSE.to_string()]);
+        for (path, id, tags) in &items {
+            if path == "house_power_tag" {
+                // The house itself.
+            } else if id.trim().is_empty() {
+                out.push(Finding::err(
+                    format!("project.energy.{path}"),
+                    "un elemento dell'energia ha l'id vuoto",
+                    "dagli un id: i totali si salvano per id",
+                ));
+            } else if !seen.insert(id.clone()) {
+                out.push(Finding::err(
+                    format!("project.energy.{path}"),
+                    format!("due elementi dell'energia hanno lo stesso id `{id}`"),
+                    "ogni elemento ha un id suo: i totali si salvano per id, e due elementi uguali si sommerebbero",
+                ));
+            }
+            for t in tags.iter().flatten() {
+                if !per_id.contains_key(t.as_str()) {
+                    out.push(Finding::warn(
+                        format!("project.energy.{path}"),
+                        format!("l'energia legge il tag `{t}`, che non esiste"),
+                        "correggi il nome: un tag che non c'è non dà energia, e i totali restano a zero",
+                    ));
+                }
+            }
+        }
+        for t in &energy_tags {
+            per_id.entry(t.id.as_str()).or_insert(t);
+        }
+        for t in project.tags.iter().filter(|t| t.id.starts_with("energy.")) {
+            out.push(Finding::warn(
+                format!("project.tags[{}]", t.id),
+                format!(
+                    "il tag `{}` sta nei nomi `energy.` che scrive il modulo energia",
+                    t.id
+                ),
+                "rinomina il tag: il modulo energia scrive i suoi totali in energy.<id>.*",
+            ));
+        }
     }
 
     // Sorgenti: id univoci, e i tag mappati devono esistere.
@@ -3337,6 +3445,35 @@ mod symbol_photo_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The energy section (05-12-2026): ids once each and not `house`, tags
+    /// that exist, no empty node, no project tag in the `energy.` names.
+    #[test]
+    fn the_energy_section_is_checked() {
+        let p: Project = serde_yaml::from_str(
+            r#"
+meta: { name: p, version: "1" }
+tags:
+  - { id: tv.power, data_type: f64 }
+  - { id: energy.mine, data_type: f64 }
+energy:
+  consumers:
+    - { id: tv, power_tag: tv.power }
+    - { id: tv, power_tag: hob.power }
+    - { id: house, power_tag: tv.power }
+    - { id: empty }
+"#,
+        )
+        .unwrap();
+        let f = semantic(&p, &[]);
+        let has = |part: &str| f.iter().any(|x| x.message.contains(part));
+        assert!(has("lo stesso id `tv`"), "{f:#?}");
+        assert!(has("lo stesso id `house`"));
+        assert!(has("`hob.power`, che non esiste"));
+        assert!(has("`empty` non ha né un tag né dei figli"));
+        assert!(has("`energy.mine` sta nei nomi"));
+        assert!(!has("`tv.power`, che non esiste"));
+    }
 
     fn carica(dir: &std::path::Path) -> (Project, Vec<SynopticPage>) {
         let project = Project::load(dir).unwrap_or_else(|e| panic!("{}: {e:#}", dir.display()));

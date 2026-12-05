@@ -124,6 +124,21 @@ plc1*. La scheda **Variabili** mostra anche il *valore live* di ogni tag in temp
 sceglie fra «grezzo» (il valore come arriva) e «formattato» (con i decimali e l'unità del tag, o del membro per una
 foglia). L'IDE ricorda la scelta in questo browser.
 
+**Energia** (dal 05-12-2026, Configurazione → Report → **Energia**). Il componente globale dell'energia: chi la porta
+(**Rete**, con il segno + prelievo / − immissione; **Produzione**, il fotovoltaico; **Accumulo**, la batteria, + carica /
+− scarica), la **Casa** (un tag del carico, se un dispositivo lo misura; se no si calcola: prelievo − immissione +
+produzione − carica + scarica), e gli **Utilizzatori** in un albero. Un nodo con un tag misura sé stesso; senza tag è un
+gruppo dei figli; con tag e figli (un sottocontatore) la parte che i figli non spiegano è «non attribuita», come la casa
+rispetto ai suoi utilizzatori. Per ogni elemento si dà la potenza (W o kW) e, se c'è, il **contatore cumulativo** (kWh o
+Wh): il contatore vince, è più preciso e non perde energia ai riavvii; il pulsante «Usa …» propone quello dello stesso
+dispositivo (`plug.tv.power` → `plug.tv.energy`). Il runtime del dispositivo calcola i kWh **al minuto** (la potenza
+integrata col valore tenuto, ferma oltre il «vuoto massimo»; il contatore con la differenza, anche quando riparte da
+zero) e li salva in `energy.db` nella cartella del progetto: i minuti per 365 giorni (si cambia), poi le ore, per
+sempre. Scrive i tag `energy.<id>.power`, `.today`, `.yesterday`, `.month`, `.last_month`, `.year`, più
+`energy.house.unattributed_today`, i prelievi e le immissioni della rete, la carica e la scarica dell'accumulo,
+l'autoconsumo e l'autosufficienza: si mettono in pagina come ogni tag. Accanto a ogni riga, la potenza e il «oggi» dal
+vivo. L'oggetto di pagina «Energia» con le barre per periodo arriva con la fase 2.
+
 **Persistente** (dal 05-12-2026, nei dettagli ⚙ di una variabile, semplice o strutturata): l'ultimo valore resta dopo
 un riavvio del runtime. Il runtime lo salva nella cartella del progetto sul dispositivo (`persistent_values.json`, al
 più ogni 10 secondi e alla chiusura) e lo rimette quando il progetto si apre, con la sua qualità e la sua ora. Serve ai

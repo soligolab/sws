@@ -18,6 +18,18 @@ functions:
     tags.write('fn.runs', n)
 custom_symbols: []
 datastores: []
+energy:
+  house_power_tag: p10.house_w
+  consumers:
+  - id: v_room
+    name: Room
+    children:
+    - id: v_heater
+      name: Heater
+      power_tag: p10.heater_w
+    - id: v_lamp
+      name: Lamp
+      counter_tag: p10.lamp_kwh
 page_layout:
   size_mode: fixed
   default_width: 1280.0
@@ -970,6 +982,26 @@ languages:
     values:
       en: Persistent count {value:.0f}
       it: Conteggio persistente {value:.0f}
+  - key: t1013
+    values:
+      en: 'C · Energy (05-12-2026). The heater (power, 0..2 kW) and the lamp (a counter that starts again every 5 min) are in the group Room; the house is 2.5..3 kW. Correct if: the totals grow every minute, Room = Heater + Lamp, and «not attributed» = House − Room.'
+      it: 'C · Energia (05-12-2026). Il riscaldatore (potenza, 0..2 kW) e la lampada (un contatore che riparte ogni 5 min) stanno nel gruppo Stanza; la casa fa 2,5..3 kW. Giusto se: i totali crescono ogni minuto, Stanza = Riscaldatore + Lampada, e «non attribuito» = Casa − Stanza.'
+  - key: t1014
+    values:
+      en: House today {value:.3f} kWh
+      it: Casa oggi {value:.3f} kWh
+  - key: t1015
+    values:
+      en: Room today {value:.3f} kWh
+      it: Stanza oggi {value:.3f} kWh
+  - key: t1016
+    values:
+      en: Heater now {value:.0f} W
+      it: Riscaldatore ora {value:.0f} W
+  - key: t1017
+    values:
+      en: Not attributed today {value:.3f} kWh
+      it: Non attribuito oggi {value:.3f} kWh
   - key: t1010
     values:
       en: 'In the IDE: 1. The validation of the project gives a warning for p10.missing_get and for p10.missing_index. 2. In the Tags tab these two tags have the ⚠ mark; a click on it opens the expression. 3. On a second project, «Rinomina ovunque» / «Rename everywhere» on p10.base changes also the expression of p10.ok, which reads it with tags.get.'
@@ -1266,6 +1298,39 @@ tags:
   data_type: float
   decimals: 0
   persistent: true
+- id: p10.heater_w
+  description: 'Energy, block C of v_p10: a heater, 0..2000 W in 10 min (power, integrated in time).'
+  data_type: float
+  unit: W
+  decimals: 0
+  generator:
+    shape: triangle
+    period_ms: 600000
+    min: 0.0
+    max: 2000.0
+    enabled: true
+- id: p10.lamp_kwh
+  description: 'Energy, block C of v_p10: a lamp with a cumulative counter that starts again every 5 min (the reset of a counter).'
+  data_type: float
+  unit: kWh
+  decimals: 3
+  generator:
+    shape: ramp
+    period_ms: 300000
+    min: 0.0
+    max: 0.05
+    enabled: true
+- id: p10.house_w
+  description: 'Energy, block C of v_p10: the power of the whole house, 2500..3000 W.'
+  data_type: float
+  unit: W
+  decimals: 0
+  generator:
+    shape: triangle
+    period_ms: 120000
+    min: 2500.0
+    max: 3000.0
+    enabled: true
 - id: p10.ok
   description: 'Computed: two times p10.base, read with tags.get. Good.'
   data_type: float

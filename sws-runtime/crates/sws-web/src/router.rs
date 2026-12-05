@@ -544,6 +544,8 @@ pub fn build(
             put(update_project_global_scripts),
         )
         .route("/api/project/reports", put(update_project_reports))
+        // The energy section (05-12-2026, plan 2026-11-01-gestione-energia).
+        .route("/api/project/energy", put(update_project_energy))
         .route(
             "/api/project/notifications",
             put(update_project_notifications),
@@ -1051,6 +1053,18 @@ pub fn build(
             post(crate::remote::remote_modbus_read),
         )
         .route(
+            "/api/remote/energy/series",
+            get(crate::remote::remote_energy_series),
+        )
+        .route(
+            "/api/remote/energy/breakdown",
+            get(crate::remote::remote_energy_breakdown),
+        )
+        .route(
+            "/api/remote/energy/status",
+            get(crate::remote::remote_energy_status),
+        )
+        .route(
             "/api/remote/sources/opcua/browse",
             post(crate::remote::remote_opcua_browse),
         )
@@ -1262,6 +1276,10 @@ pub fn build(
         .route("/api/history/xy", get(get_history_xy)) // literal before :tag
         .route("/api/history/:tag/stats", get(tag_history_stats))
         .route("/api/history/:tag", get(get_history))
+        // The energy of the plant (05-12-2026, plan 2026-11-01-gestione-energia).
+        .route("/api/energy/series", get(crate::energy::api::series))
+        .route("/api/energy/breakdown", get(crate::energy::api::breakdown))
+        .route("/api/energy/status", get(crate::energy::api::status))
         // (Datastore routes are in a dedicated router below — see datastore_routes)
         // Synoptic REST (reads)
         .route("/api/synoptics", get(list_synoptics))
@@ -2145,6 +2163,10 @@ fn deploy_only_app(state: AppState) -> Router<AppState> {
             "/api/sources/modbus/read",
             post(crate::modbus_test_read::handler),
         )
+        // The energy of the plant, read by the IDE in the cloud (05-12-2026).
+        .route("/api/energy/series", get(crate::energy::api::series))
+        .route("/api/energy/breakdown", get(crate::energy::api::breakdown))
+        .route("/api/energy/status", get(crate::energy::api::status))
         .route("/api/sources/opcua/browse", post(opcua_browse_handler))
         .route(
             "/api/sources/opcua/detect-euromap",
@@ -2385,6 +2407,10 @@ fn build_runtime_inner(state: AppState, www_dir: Option<PathBuf>) -> Router {
         .route("/api/history/xy", get(get_history_xy)) // literal before :tag
         .route("/api/history/:tag/stats", get(tag_history_stats))
         .route("/api/history/:tag", get(get_history))
+        // The energy of the plant (05-12-2026, plan 2026-11-01-gestione-energia).
+        .route("/api/energy/series", get(crate::energy::api::series))
+        .route("/api/energy/breakdown", get(crate::energy::api::breakdown))
+        .route("/api/energy/status", get(crate::energy::api::status))
         .route("/api/synoptics", get(list_synoptics))
         .route("/api/pages/nav", get(pages_nav))
         .route("/api/synoptics/:name", get(get_synoptic))
@@ -6535,6 +6561,7 @@ where
             notifications: None,
             ldap: None,
             reports: Vec::new(),
+            energy: None,
             saved_by: None,
             languages: Default::default(),
             page_layout: None,
@@ -12030,6 +12057,39 @@ async fn update_project_reports(
         |p| p.reports = reports.clone(),
     )
     .await
+}
+
+/// `PUT /api/project/energy` — the energy section (05-12-2026). `null` takes it
+/// away. The engine starts again with the new section, on a device; on an IDE
+/// instance nothing runs.
+async fn update_project_energy(
+    State(s): State<AppState>,
+    Extension(user): Extension<AuthUser>,
+    headers: axum::http::HeaderMap,
+    Json(energy): Json<Option<sws_core::EnergyConfig>>,
+) -> Response {
+    s.audit.log(
+        "project.change",
+        Some(user.username),
+        serde_json::json!({"what": "energy"}),
+    );
+    let dir = match active_dir(&s).await {
+        Ok(d) => d,
+        Err(c) => return c.into_response(),
+    };
+    let res = patch_project_se(
+        &s.project_write_lock,
+        &dir,
+        versione_attesa(&headers),
+        |p| p.energy = energy.clone(),
+    )
+    .await;
+    if res.status().is_success() && !s.ide_only {
+        if let Ok(project) = Project::load(&dir) {
+            crate::energy::start(s.db.clone(), &dir, &project).await;
+        }
+    }
+    res
 }
 
 // ── T-24 Project fingerprint ─────────────────────────────────────────────────

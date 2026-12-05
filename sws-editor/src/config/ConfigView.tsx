@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { ReportsTab } from "@/config/schede/ReportsTab";
+import { EnergyTab } from "@/config/schede/EnergyTab";
 import { CertificatiTab } from "@/config/schede/CertificatiTab";
 import { PrestazioniTab } from "@/config/schede/PrestazioniTab";
 import { FirewallTab } from "@/config/schede/FirewallTab";
@@ -44,6 +45,7 @@ type IdConComponente = Exclude<IdScheda, IdOspitato>;
 const COMPONENTI: Record<IdConComponente, React.ComponentType<{ scheda: IdScheda }>> = {
   impostazioni: ImpostazioniProgettoTab,
   reports: ReportsTab,
+  energy: EnergyTab,
   certificati: CertificatiTab,
   prestazioni: PrestazioniTab,
   tags: TagsTab,

@@ -16,6 +16,7 @@ import type {
   FaceplateDef,
   FileReport,
   ReportDef,
+  EnergyConfig,
   ReportElenco,
   Cornice,
   CorniceInElenco,
@@ -928,7 +929,7 @@ const PATH_VERSIONATI = [
   "/api/project/ldap",
   "/api/project/tags", "/api/project/types", "/api/project/languages", "/api/project/sources",
   "/api/project/alarms", "/api/project/functions", "/api/project/custom-symbols",
-  "/api/project/datastores", "/api/project/global-scripts", "/api/project/reports",
+  "/api/project/datastores", "/api/project/global-scripts", "/api/project/reports", "/api/project/energy",
   "/api/project/notifications", "/api/project/page-layout", "/api/project/target", "/api/project/symbol-style",
   "/api/project/backup-config", "/api/project/retention-time", "/api/project/tags/import-csv",
   "/api/project/simboli", "/api/project/ai", "/api/project/impostazione-iniziale", "/api/project/pannello",
@@ -3150,6 +3151,17 @@ export const api = {
       body: JSON.stringify(scripts),
     }),
 
+  /** The energy section (05-12-2026): `null` takes it away. */
+  saveEnergy: (energy: EnergyConfig | null) =>
+    request<void>("/api/project/energy", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", ...seVersionato("/api/project/energy") },
+      body: JSON.stringify(energy),
+    }),
+  /** The engine of the energy, of this instance or of the linked panel. */
+  energyStatus: (remoto: boolean) =>
+    request<{ elements: { id: string; coverage_7d_pct: number }[]; minute_days: number }>(
+      remoto ? "/api/remote/energy/status" : "/api/energy/status"),
   saveReports: (reports: ReportDef[]) =>
     request<void>("/api/project/reports", {
       method: "PUT",

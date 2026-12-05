@@ -21,6 +21,7 @@ pub mod cron;
 pub mod discover;
 pub mod display_target;
 pub mod dispositivi;
+pub mod energy;
 pub mod firewall;
 pub mod floor_plan;
 pub mod gateway;
