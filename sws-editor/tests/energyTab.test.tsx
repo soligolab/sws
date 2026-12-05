@@ -51,6 +51,9 @@ describe("energyModel", () => {
     expect(counterFor("plug.tv.power", project)).toEqual(["plug.tv.energy"]);
     expect(counterFor("printer_plug.power", project)[0]).toBe("printer_plug.energy_total");
     expect(counterFor("plug.hob.power", project)).toEqual([]);
+    // Two devices that share a prefix: no proposal.
+    const flat = { ...(project as object), tags: [{ id: "p10.heater_w", data_type: "f64" }, { id: "p10.lamp_kwh", data_type: "f64" }] } as never;
+    expect(counterFor("p10.heater_w", flat)).toEqual([]);
   });
 });
 

@@ -1000,8 +1000,8 @@ languages:
       it: Riscaldatore ora {value:.0f} W
   - key: t1017
     values:
-      en: Not attributed today {value:.3f} kWh
-      it: Non attribuito oggi {value:.3f} kWh
+      en: Not attributed {value:.3f} kWh
+      it: Non attribuito {value:.3f} kWh
   - key: t1010
     values:
       en: 'In the IDE: 1. The validation of the project gives a warning for p10.missing_get and for p10.missing_index. 2. In the Tags tab these two tags have the ⚠ mark; a click on it opens the expression. 3. On a second project, «Rinomina ovunque» / «Rename everywhere» on p10.base changes also the expression of p10.ok, which reads it with tags.get.'

@@ -90,12 +90,19 @@ export function counterFor(powerTag: string | undefined, project: ProjectInfo | 
   if (!powerTag) return [];
   const dot = powerTag.lastIndexOf(".");
   if (dot < 0) return [];
+  // Only a power of a device (`plug.tv.power`), not a tag that only shares a
+  // prefix (`p10.heater_w` and `p10.lamp_kwh` are two devices: screenshots of
+  // 05-12-2026, the heater was offered the counter of the lamp).
+  if (!POWER_NAME.test(powerTag.slice(dot + 1))) return [];
   const parent = powerTag.slice(0, dot + 1);
   return tagCatalog(project)
     .map((e) => e.id)
     .filter((id) => id.startsWith(parent) && id !== powerTag && /energy|kwh|energia/i.test(id.slice(parent.length)))
     .sort((a, b) => score(a) - score(b) || a.localeCompare(b));
 }
+
+/** The last part of the name of a power. */
+const POWER_NAME = /^(power|active_power|p_active|potenza|load_power|w|watt)$/i;
 
 /** The plain counter first: `energy`, `energy_total`, then the rest. */
 const score = (id: string) => {

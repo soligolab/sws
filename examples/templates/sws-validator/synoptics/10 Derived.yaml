@@ -145,11 +145,11 @@ objects:
 - id: c_p10_energy
   type: text
   x: 680.0
-  y: 176.0
+  y: 600.0
   width: 580.0
-  height: 80.0
+  height: 44.0
   text: '{{t1013}}'
-  font_size: 11.0
+  font_size: 10.0
   text_anchor: start
   text_wrap: true
   text_valign: top
@@ -157,25 +157,25 @@ objects:
 - id: r_p10_house
   type: text
   x: 680.0
-  y: 264.0
-  width: 580.0
-  height: 36.0
+  y: 648.0
+  width: 285.0
+  height: 30.0
   tag: energy.house.today
   format: '{{t1014}}'
-  font_size: 20.0
+  font_size: 16.0
   text_anchor: start
   text_wrap: true
   text_valign: middle
   color: '#e2e8f0'
 - id: r_p10_room
   type: text
-  x: 680.0
-  y: 308.0
-  width: 580.0
-  height: 36.0
+  x: 975.0
+  y: 648.0
+  width: 285.0
+  height: 30.0
   tag: energy.v_room.today
   format: '{{t1015}}'
-  font_size: 20.0
+  font_size: 16.0
   text_anchor: start
   text_wrap: true
   text_valign: middle
@@ -183,25 +183,25 @@ objects:
 - id: r_p10_heater
   type: text
   x: 680.0
-  y: 352.0
-  width: 580.0
-  height: 36.0
+  y: 686.0
+  width: 285.0
+  height: 30.0
   tag: energy.v_heater.power
   format: '{{t1016}}'
-  font_size: 20.0
+  font_size: 16.0
   text_anchor: start
   text_wrap: true
   text_valign: middle
   color: '#e2e8f0'
 - id: r_p10_unattributed
   type: text
-  x: 680.0
-  y: 396.0
-  width: 580.0
-  height: 36.0
+  x: 975.0
+  y: 686.0
+  width: 285.0
+  height: 30.0
   tag: energy.house.unattributed_today
   format: '{{t1017}}'
-  font_size: 20.0
+  font_size: 16.0
   text_anchor: start
   text_wrap: true
   text_valign: middle
