@@ -115,8 +115,8 @@ describe("GitTab", () => {
   it("with uncommitted files the history opens on them, with the file viewer open (05-12-2026)", async () => {
     m.getGitStatus.mockResolvedValue(status());
     render(<GitTab />);
-    const wip = await screen.findByTestId("git-storia-wip");
-    expect(wip.textContent).toContain("2 file");
+    // The count arrives with the list of the changes, after the row.
+    await waitFor(() => expect(screen.getByTestId("git-storia-wip").textContent).toContain("2 file"));
     await waitFor(() => expect(screen.getAllByTestId("git-file")).toHaveLength(2));
     // Uncommitted = no `from`, no `to`: the files as they are now against HEAD.
     expect(m.gitDiff).toHaveBeenCalledWith({ path: expect.any(String) });

@@ -58,6 +58,17 @@ RTU il bus è la porta seriale e resta sempre visibile.
 qualche registro dà errore, rosso non risponde (il motivo nel tooltip), grigio non attivo (sorgente ferma, mai
 collegata o non ancora salvata). È lo stato visto dal runtime con cui l'IDE parla.
 
+**I valori dal vivo, prima dei tag** (dal 05-12-2026). Nelle mappature di un dispositivo la colonna
+**«Valore»** dice cosa c'è adesso in ogni registro, letto ogni 2 secondi, anche prima di salvare e anche se i tag non
+esistono ancora: serve a riconoscere le variabili giuste e a togliere le altre con la ✕. Verde = letto, ✕ rosso = il
+dispositivo ha risposto con un errore (il motivo nel tooltip); sopra la tabella, «Non letto: …» quando non si legge
+tutto il dispositivo (porta, connessione, nessun pannello collegato). **«⏸ Ferma lettura»** smette di interrogare il
+dispositivo; **«▶ Leggi dal vivo»** riprende. Legge il runtime che vede il campo: dal cloud il **pannello
+collegato**. Se il bus gira già, la lettura passa dalla sua connessione, fra un giro e l'altro (la seriale non si apre
+due volte); un bus nuovo si legge con una connessione temporanea. La lettura non scrive nessun tag.
+
+**La colonna «Variabile»** è larga quanto il nome più lungo: i nomi non si tagliano.
+
 **Il formato di prima** (`unit_id`, `ordine` e `registers` sulla sorgente, senza `devices`) si legge ancora come un bus
 con un dispositivo; l'IDE lo riscrive nel formato nuovo alla prima modifica di un dispositivo. Con `devices` presenti, i
 campi di prima sono ignorati (il validatore lo segnala).

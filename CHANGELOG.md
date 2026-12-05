@@ -13,6 +13,19 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Aggiunto — la colonna «Valore» nelle mappature Modbus, dal vivo prima dei tag (05-12-2026, ramo `feat/device-live-values`)
+
+Piano `docs/plans/2026-12-05-valori-live-dei-dispositivi.md`, fase 2. Il maintainer: «vorrei vedere subito live i dati
+delle variabili lette […] così posso identificare subito chi sono le variabili».
+
+- `TabellaRegistriModbus`: la colonna «Valore» dopo «Variabile» (verde letto, ✕ rosso con il motivo), «Non letto: …»
+  sopra la tabella, «⏸ Ferma lettura» / «▶ Leggi dal vivo».
+- `useTestRead` (`config/sorgenti/useTestRead.ts`): una lettura ogni 2 s mentre la scheda è aperta e la pagina è
+  visibile, una richiesta alla volta; il formato delle righe «dal tipo» risolto nell'IDE (`testRow`). Passa da
+  `suImpianto`: dal cloud la fa il pannello collegato.
+- `api.modbusTestRead`; test `modbusLiveValues.test.tsx`; manuale cap. 06; validatore, sezione «Live values of a Modbus
+  device».
+
 ### Aggiunto — la lettura di prova di un dispositivo Modbus (05-12-2026, ramo `feat/modbus-test-read`)
 
 Piano `docs/plans/2026-12-05-valori-live-dei-dispositivi.md`, fase 1: il runtime legge una volta le righe di un

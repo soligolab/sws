@@ -2075,6 +2075,11 @@
       "spento": "Non attivo (sorgente ferma, mai collegata o non ancora salvata)"
     },
     "modbusMappature": "MAPPATURE",
+    "modbusLiveValue": "Valore",
+    "modbusLiveStop": "⏸ Ferma lettura",
+    "modbusLiveStart": "▶ Leggi dal vivo",
+    "modbusLiveHint": "Il valore letto adesso dal dispositivo, ogni 2 s, prima di creare i tag: serve a riconoscere le variabili giuste. Lo legge il runtime che vede il campo (dal cloud, il pannello collegato).",
+    "modbusLiveNotRead": "Non letto: {{reason}}",
     "modbusArea": "Area",
     "modbusRegistri": "Registri",
     "modbusAree": {

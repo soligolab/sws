@@ -998,6 +998,32 @@ it on (`page_layout.show_function_tester`). The project has one function, `v_fn_
    Turn the box off. Deploy.
    Correct if: the 🧪 button goes away; in `project.yaml` the key `show_function_tester` is not there.
 
+## Communication ▸ Live values of a Modbus device (IDE, 05-12-2026)
+
+The mappings of a Modbus device show a column «Valore» / «Value»: the value of each row, read every 2 s, before the
+tags exist. Plan [`docs/plans/2026-12-05-valori-live-dei-dispositivi.md`](../../../docs/plans/2026-12-05-valori-live-dei-dispositivi.md).
+The template has no Modbus source (rows with tags that do not exist make the validator of the project red): the checks
+use a bus made by hand on a **copy** of the project, and a Modbus TCP simulator on the PC that runs the runtime (for
+example `pymodbus`, port 5020, holding registers 0-9 with known values).
+
+1. **IDE** — Communication → Protocols, a new Modbus TCP bus to 127.0.0.1:5020, a device with unit id 1, four rows:
+   holding 0 `u16`, holding 1 `u16` scale 0.01, holding 2 bit 3, holding 500 `u16`. Do not save.
+   Correct if: before the Save, the column «Value» shows the values of the simulator for the first three rows (the
+   second with two decimals, the third `true` or `false`), and a red ✕ for the row at 500, with the reason in the
+   tooltip. The values change within 2 s when they change in the simulator.
+2. **IDE** — the same device
+   Push «⏸ Stop reading». Change a value in the simulator.
+   Correct if: the column stops (dashes), and the log of the simulator shows no more requests. «▶ Read live» starts
+   again.
+3. **IDE** — the same device, a long name
+   Write a tag name of 40 characters in a row.
+   Correct if: the column «Variable (tag ID)» grows and the whole name shows; the other columns get narrower.
+4. **IDE in the cloud** — a project linked to a panel with a Modbus RTU bus that runs (for example CasaDomotica with
+   tc620-garage, MCM260X-5AD)
+   Open the device.
+   Correct if: the column «Value» shows the values read by the panel; the bus of the panel keeps its round (no
+   «port busy» in the log of the panel). Without a linked panel: «Not read: …» says to link one.
+
 ## Known defects found while preparing the template
 
 These are defects of the product, not of the template. The pages show them, and the checks above tell what you see

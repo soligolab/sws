@@ -5,6 +5,8 @@ import type { OrdineModbus, RegisterMapping } from "@/types";
 import { S } from "@/config/comuni";
 import { registriMappatura, type AreaModbus } from "@/config/sorgenti/modbusRegistri";
 import { CampoNumero } from "@/components/CampoNumero";
+import { testoValoreTag } from "@/editor/RigaTagLive";
+import type { TestReadState } from "@/config/sorgenti/useTestRead";
 
 const AREE: AreaModbus[] = ["holding", "input", "coil", "discrete"];
 /** I formati sul filo (catalogo, 04-10-2026): «dal tipo» è il vuoto. */
@@ -36,24 +38,40 @@ export function tagColumnWidth(tags: string[]): number {
 /** La tabella delle mappature, la stessa per Modbus TCP e RTU (prima erano due
  *  copie). Le colonne nuove della Fase 3: l'area e i registri **calcolati** dal
  *  tipo del tag — non si scrivono a mano. */
-export function TabellaRegistriModbus({ registri, setRegister, removeRegister, onQuickCreate }: {
+export function TabellaRegistriModbus({ registri, setRegister, removeRegister, onQuickCreate, live }: {
   registri: RegisterMapping[];
   setRegister: (idx: number, patch: Partial<RegisterMapping>) => void;
   removeRegister: (idx: number) => void;
   onQuickCreate: (idx: number, prefill: string) => void;
+  /** The test read of the device (05-12-2026): a «Value» column. */
+  live?: TestReadState;
 }) {
   const { t } = useTranslation();
   const project = useAppStore((s) => s.project);
   const tagWidth = tagColumnWidth(registri.map((r) => r.tag));
   return (
     <>
-      <div style={{ marginBottom: 6, fontSize: 12, color: "var(--brand-text-subtle, #64748b)", fontWeight: 600, letterSpacing: 0.5 }}>
-        {t("cfg.modbusMappature")}
+      <div style={{ marginBottom: 6, display: "flex", alignItems: "center", gap: 10 }}>
+        <span style={{ fontSize: 12, color: "var(--brand-text-subtle, #64748b)", fontWeight: 600, letterSpacing: 0.5 }}>
+          {t("cfg.modbusMappature")}
+        </span>
+        {live && registri.length > 0 && (
+          <button data-testid="modbus-live-toggle" style={{ ...S.btn("ghost"), padding: "2px 8px", fontSize: 11 }}
+            title={t("cfg.modbusLiveHint")} onClick={() => live.setRunning(!live.running)}>
+            {live.running ? t("cfg.modbusLiveStop") : t("cfg.modbusLiveStart")}
+          </button>
+        )}
+        {live?.running && live.error && (
+          <span data-testid="modbus-live-error" style={{ fontSize: 11, color: "var(--brand-danger-soft, #fca5a5)" }}>
+            {t("cfg.modbusLiveNotRead", { reason: live.error })}
+          </span>
+        )}
       </div>
       <table style={{ ...S.table, marginBottom: 8 }}>
         <thead>
           <tr>
             <th data-testid="modbus-col-tag" style={{ ...S.th, width: tagWidth }}>{t("cfg.variableTagId")}</th>
+            {live && <th style={{ ...S.th, width: 110 }} title={t("cfg.modbusLiveHint")}>{t("cfg.modbusLiveValue")}</th>}
             <th style={{ ...S.th, width: 150 }}>{t("cfg.modbusArea")}</th>
             <th style={{ ...S.th, width: 90 }}>{t("cfg.registerAddr")}</th>
             <th style={{ ...S.th, width: 100 }} title={t("cfg.modbusFormatoHint")}>{t("cfg.modbusFormato")}</th>
@@ -67,7 +85,7 @@ export function TabellaRegistriModbus({ registri, setRegister, removeRegister, o
         <tbody>
           {registri.length === 0 && (
             <tr>
-              <td colSpan={9} style={{ ...S.td, color: "var(--brand-text-subtle, #94a3b8)", textAlign: "center", padding: 12 }}>
+              <td colSpan={live ? 10 : 9} style={{ ...S.td, color: "var(--brand-text-subtle, #94a3b8)", textAlign: "center", padding: 12 }}>
                 {t("cfgUi.noRegistersAddAMapping")}
               </td>
             </tr>
@@ -89,6 +107,7 @@ export function TabellaRegistriModbus({ registri, setRegister, removeRegister, o
                       onClick={() => onQuickCreate(i, r.tag)}>＋</button>
                   </div>
                 </td>
+                {live && <LiveCell result={live.running ? live.results?.[i] : undefined} />}
                 <td style={S.td}>
                   <select style={S.inputSm} value={r.area ?? "holding"}
                     onChange={(e) => setRegister(i, { area: e.target.value === "holding" ? undefined : e.target.value as AreaModbus })}>
@@ -132,5 +151,18 @@ export function TabellaRegistriModbus({ registri, setRegister, removeRegister, o
         </tbody>
       </table>
     </>
+  );
+}
+
+/** The value of a row from the test read: green when read, red with the
+ *  reason when not, a dash before the first answer. */
+function LiveCell({ result }: { result: { value?: unknown; error?: string } | undefined }) {
+  const read = result && result.value !== undefined;
+  return (
+    <td data-testid="modbus-live-value" style={{ ...S.td, fontFamily: "monospace", fontSize: 12, whiteSpace: "nowrap",
+      color: read ? "var(--sws-success-text, #34d399)" : result?.error ? "var(--brand-danger-soft, #fca5a5)" : "var(--brand-text-subtle, #64748b)" }}
+      title={result?.error}>
+      {read ? testoValoreTag(result!.value) : result?.error ? "✕" : "—"}
+    </td>
   );
 }

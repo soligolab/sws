@@ -1914,6 +1914,31 @@ export interface HaBrowsedEntity {
 
 // ── MQTT broker browse ─────────────────────────────────────────────────────
 
+/** One row of a Modbus test read (05-12-2026): where and how, as in a mapping row. */
+export interface ModbusTestRow {
+  area?: string;
+  address: number;
+  formato?: string;
+  bit?: number;
+  scale?: number;
+  testi?: unknown;
+}
+
+export interface ModbusTestReadRequest {
+  /** The bus, as in the draft. */
+  source: unknown;
+  unit_id: number;
+  ordine?: string;
+  timeout_ms?: number;
+  rows: ModbusTestRow[];
+}
+
+/** A value, or the reason there is none. */
+export interface ModbusTestRowResult { value?: unknown; error?: string }
+
+/** `rows` (one per row, in order), or `error` when the bus cannot be read. */
+export interface ModbusTestReadResponse { rows?: ModbusTestRowResult[]; error?: string }
+
 export interface MqttBrowseRequest {
   host: string;
   port: number;

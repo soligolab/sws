@@ -60,6 +60,9 @@ versioni:
       - it: "Tubi: l'etichetta di un tubo ora sta nella lista «Etichette» (pipe_labels). Un tubo con la vecchia etichetta (pipe_label) la perde: riscrivila lì."
         en: "Pipes: the label of a pipe is now in the «Labels» list (pipe_labels). A pipe with the old label (pipe_label) loses it: write it again there."
     voci:
+      # I valori dal vivo di un dispositivo Modbus (05-12-2026).
+      - it: "Nelle mappature di un dispositivo Modbus la colonna «Valore» mostra dal vivo cosa c'è in ogni registro, prima di creare i tag."
+        en: "In the mappings of a Modbus device the «Value» column shows live what is in each register, before the tags exist."
       # La colonna delle variabili Modbus (05-12-2026).
       - it: "Nelle mappature di un dispositivo Modbus la colonna «Variabile» è larga quanto il nome più lungo: i nomi non si tagliano più."
         en: "In the mappings of a Modbus device the «Variable» column is as wide as the longest name: the names are no longer cut."

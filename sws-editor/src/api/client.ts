@@ -27,6 +27,8 @@ import type {
   LogEvent,
   LogFileEntry,
   MqttBrowseRequest,
+  ModbusTestReadRequest,
+  ModbusTestReadResponse,
   MqttBrowseResponse,
   NotificationConfig,
   SmtpConfig,
@@ -2633,6 +2635,16 @@ export const api = {
   /** Lo stesso, del **dispositivo connesso** (dalla 2.12.0-rc.23). */
   remoteStatoSorgenti: () =>
     request<Record<string, StatoSorgente>>("/api/remote/sources/stato"),
+
+  /** The test read of a Modbus device (05-12-2026, plan
+   *  docs/plans/2026-12-05-valori-live-dei-dispositivi.md): the runtime that
+   *  sees the field reads the rows once, with no tag. */
+  modbusTestRead: (req: ModbusTestReadRequest): Promise<ModbusTestReadResponse> =>
+    suImpianto<ModbusTestReadResponse>("/api/sources/modbus/read", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(req),
+    }),
 
   // MQTT broker browse: connect ephemerally, subscribe #, return discovered topics.
   browseMqttTopics: (req: MqttBrowseRequest): Promise<MqttBrowseResponse> =>

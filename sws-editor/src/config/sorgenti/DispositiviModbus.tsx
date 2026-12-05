@@ -9,6 +9,7 @@ import { S } from "@/config/comuni";
 import { useAppStore } from "@/store";
 import { emptyRegister } from "@/config/sorgenti/vuote";
 import { CampoOrdineModbus, TabellaRegistriModbus } from "@/config/sorgenti/TabellaRegistriModbus";
+import { useTestRead } from "@/config/sorgenti/useTestRead";
 import {
   type BusModbus, conDispositivi, dispositiviDi, eBusModbus, etichettaDispositivo, focusDispositivo, nuovoDispositivo,
   TIMEOUT_MODBUS_MS,
@@ -263,6 +264,9 @@ export function DispositivoModbusCard<B extends BusModbus>({ bus, unit, onChange
   const elimina = useEliminaDispositivo(bus, onChange);
   const dispositivi = dispositiviDi(bus);
   const d = dispositivi.find((x) => x.unit_id === unit);
+  // The values of the rows, read live before the tags exist (05-12-2026).
+  const project = useAppStore((s) => s.project);
+  const live = useTestRead(bus, d, project);
   if (!d) return null;
 
   const togli = () => {
@@ -341,7 +345,7 @@ export function DispositivoModbusCard<B extends BusModbus>({ bus, unit, onChange
         {d.modello && <SetupModulo modello={d.modello} setup={d.setup} onChange={(setup) => cambia({ setup: setup.length ? setup : undefined })} />}
 
         <TabellaRegistriModbus registri={d.registers} setRegister={setRegister} removeRegister={removeRegister}
-          onQuickCreate={(rowIdx, prefill) => setQuickCreate({ rowIdx, prefill })} />
+          onQuickCreate={(rowIdx, prefill) => setQuickCreate({ rowIdx, prefill })} live={live} />
 
         <button style={S.btn("ghost")} onClick={() => cambia({ registers: [...d.registers, emptyRegister()] })}>
           {t("cfgUi.addRegister")}

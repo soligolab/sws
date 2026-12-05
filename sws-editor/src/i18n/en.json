@@ -2075,6 +2075,11 @@
       "spento": "Not active (source stopped, never connected or not saved yet)"
     },
     "modbusMappature": "MAPPINGS",
+    "modbusLiveValue": "Value",
+    "modbusLiveStop": "⏸ Stop reading",
+    "modbusLiveStart": "▶ Read live",
+    "modbusLiveHint": "The value read now from the device, every 2 s, before the tags exist: it helps to find the right variables. The runtime that sees the field reads it (from the cloud, the linked panel).",
+    "modbusLiveNotRead": "Not read: {{reason}}",
     "modbusArea": "Area",
     "modbusRegistri": "Registers",
     "modbusAree": {
