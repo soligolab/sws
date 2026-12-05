@@ -60,6 +60,9 @@ versioni:
       - it: "Tubi: l'etichetta di un tubo ora sta nella lista «Etichette» (pipe_labels). Un tubo con la vecchia etichetta (pipe_label) la perde: riscrivila lì."
         en: "Pipes: the label of a pipe is now in the «Labels» list (pipe_labels). A pipe with the old label (pipe_label) loses it: write it again there."
     voci:
+      # La chiave IA rinnovata a chat aperta (05-12-2026).
+      - it: "Una chiave IA rinnovata mentre la chat dell'assistente è aperta vale dal messaggio successivo: non serve più chiudere la chat."
+        en: "An AI key renewed while the assistant chat is open works from the next message: you no longer need to close the chat."
       # I valori dal vivo di un dispositivo Modbus (05-12-2026).
       - it: "Nelle mappature di un dispositivo Modbus la colonna «Valore» mostra dal vivo cosa c'è in ogni registro, prima di creare i tag."
         en: "In the mappings of a Modbus device the «Value» column shows live what is in each register, before the tags exist."

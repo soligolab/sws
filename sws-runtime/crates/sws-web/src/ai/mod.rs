@@ -150,8 +150,8 @@ async fn sessione(
     // The project's own key wins, as it always did. For a provider it has no key
     // for, and only behind the gateway, the key of whoever is writing is asked
     // to the gateway, for this session and in memory only (`user_keys.rs`).
-    let user_keys = user_keys::fetch_all(&s, &di).await;
-    let scelta = client::carica_con(&s.config_dir, &user_keys);
+    let mut user_keys = user_keys::fetch_all(&s, &di).await;
+    let mut scelta = client::carica_con(&s.config_dir, &user_keys);
 
     // La conversazione: ritrovata se lo stesso id c'era già (riconnessione),
     // nuova altrimenti. `try_lock` perché un socket fantasma a metà turno non
@@ -257,7 +257,7 @@ async fn sessione(
 
     // Gli scopi configurati decidono gli strumenti in più: una volta, qui, così
     // l'elenco resta lo stesso per tutta la conversazione (la cache regge).
-    let ctx = strumenti_scopi::Contesto::for_scope(
+    let mut ctx = strumenti_scopi::Contesto::for_scope(
         &s.config_dir,
         &user_keys,
         s.in_cloud(),
@@ -351,6 +351,24 @@ async fn sessione(
         if domanda.trim().is_empty() {
             continue;
         }
+        // The keys of the project and of the account, read again at each turn
+        // (05-12-2026): a key replaced while the chat is open works at the next
+        // message, without closing the chat. Same provider and model only, so
+        // the conversation and its cache stay as they are.
+        user_keys = user_keys::fetch_all(&s, &di).await;
+        if let (Some(sc), Some(fresh)) = (
+            scelta.as_mut(),
+            client::carica_con(&s.config_dir, &user_keys),
+        ) {
+            if fresh.fornitore == sc.fornitore
+                && fresh.modello == sc.modello
+                && fresh.endpoint == sc.endpoint
+            {
+                sc.chiave = fresh.chiave;
+                sc.source = fresh.source;
+            }
+        }
+        ctx.refresh_keys(&s.config_dir, &user_keys);
 
         // A photo attached to the question (23-11-2026, both chats).
         let foto = match attached_photo(&v) {

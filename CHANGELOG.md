@@ -13,6 +13,17 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Corretto — una chiave IA cambiata a chat aperta si usa dal messaggio successivo (05-12-2026, ramo `fix/ai-key-refresh`)
+
+Il maintainer, 05-12-2026: la chiave di OpenAI era scaduta, ne ha salvata una nuova nel progetto, e l'editor dei simboli
+continuava a ricevere «Your API key has expired». La chat legge chiavi e strumenti una volta, quando si apre
+(`ai/mod.rs`): ogni ripresa mandava la chiave vecchia.
+
+- A ogni messaggio la chat rilegge le chiavi del progetto e dell'account: la chiave delle immagini, quella del modello
+  dei simboli e quella dell'assistente, se fornitore e modello non cambiano. L'elenco degli strumenti resta lo stesso
+  (la cache regge). `Contesto::refresh_keys` in `ai/strumenti_scopi.rs`; test
+  `a_key_replaced_while_the_chat_is_open_is_used_at_the_next_turn`.
+
 ### Aggiunto — la colonna «Valore» nelle mappature Modbus, dal vivo prima dei tag (05-12-2026, ramo `feat/device-live-values`)
 
 Piano `docs/plans/2026-12-05-valori-live-dei-dispositivi.md`, fase 2. Il maintainer: «vorrei vedere subito live i dati

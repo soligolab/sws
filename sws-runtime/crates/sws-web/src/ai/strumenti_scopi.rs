@@ -31,6 +31,28 @@ pub(crate) struct Contesto {
 }
 
 impl Contesto {
+    /// The keys read again, at each turn of a conversation (05-12-2026: an
+    /// expired OpenAI key, replaced in the project while the chat of the
+    /// symbol editor was open; every retry still sent the old one, because
+    /// the context is built once, when the chat opens). The tools stay as
+    /// they are, so the list the model sees does not change: only the key,
+    /// and the model, of a purpose already in the conversation.
+    pub fn refresh_keys(&mut self, config_dir: &std::path::Path, user: &client::UserKeys) {
+        if self.sfondi.is_some() {
+            if let Some(fresh) = scopi::carica_sfondi_con(config_dir, user) {
+                self.sfondi = Some(fresh);
+            }
+        }
+        if let Some(sc) = self.simboli.as_mut() {
+            if let Some(fresh) = scopi::carica_per_con(config_dir, scopi::Scopo::Simboli, user) {
+                if fresh.fornitore == sc.fornitore && fresh.endpoint == sc.endpoint {
+                    sc.chiave = fresh.chiave;
+                    sc.source = fresh.source;
+                }
+            }
+        }
+    }
+
     /// With the keys of the user who is writing (`user_keys.rs`); empty = the
     /// project's alone. `in_cloud` = a container behind the gateway.
     /// `assistant` = the model of the conversation: one that does not read
@@ -1431,6 +1453,22 @@ mod tests {
         assert!(editor.simboli.is_some());
         let chat = Contesto::da_con(d.path(), &user, false, None);
         assert!(!chat.opzioni.disegna_simboli && !chat.opzioni.symbol_scope);
+    }
+
+    /// 05-12-2026: an expired OpenAI key, replaced in the project while the
+    /// chat of the symbol editor was open. Every retry still sent the old key:
+    /// the context is built once. Now each turn reads the keys again.
+    #[test]
+    fn a_key_replaced_while_the_chat_is_open_is_used_at_the_next_turn() {
+        let d = tempfile::tempdir().unwrap();
+        let file = d.path().join(scopi::ImageProvider::OpenAi.key_file());
+        std::fs::write(&file, "sk-old").unwrap();
+        let user = client::UserKeys::default();
+        let mut ctx = Contesto::for_scope(d.path(), &user, false, None, true);
+        assert_eq!(ctx.sfondi.as_ref().unwrap().chiave, "sk-old");
+        std::fs::write(&file, "sk-new").unwrap();
+        ctx.refresh_keys(d.path(), &user);
+        assert_eq!(ctx.sfondi.as_ref().unwrap().chiave, "sk-new");
     }
 
     #[test]
