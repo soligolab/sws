@@ -181,6 +181,11 @@ killer ha ucciso VS Code (piano `docs/plans/2026-12-06-build-una-gamba-alla-volt
 copia `~/sws-vps/sws-gateway.container.prima-2.28dev31`, `sed` del commit, `daemon-reload`, `restart`. Verificato:
 gateway `healthy` su `5c5212fd`, `SWS_VERSION` = 2.28.0-dev.31, radice 200, `/health` «ok». Ripiego la dev.30
 (`abbe037e-amd64`).
+**Correzione dello stesso giorno:** il `sed` aveva cambiato solo `Image=`, non `--gateway-immagine`. I container di
+progetto ripartivano sulla dev.30 (CasaDomotica alle 10:50, senza l'oggetto «Energia»). Corretta la seconda riga sul VPS
+e riavviato il gateway: CasaDomotica è ripartita sulla dev.31. Nel quadlet del repo la riga era ferma alla dev.23
+(`95bce436`). **Le due righe vanno cambiate insieme**, come dice il commento alla riga 35: il `sed` giusto sostituisce
+il commit vecchio ovunque, non la sola riga `Image=`.
 
 Prima: **Versione in esecuzione: `abbe037e-amd64` (2.28.0-dev.30)** dal 05-12-2026, su richiesta del maintainer: la chiave IA
 rinnovata a chat aperta, il catalogo in bozza fino al Save, i tag persistenti, il modulo Energia (fase 1). **Dal ramo
