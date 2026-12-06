@@ -580,14 +580,30 @@ impl TagDb {
             return vec![(update.id.clone(), update.state.clone())];
         };
         let foglie = forma.foglie(&update.id, &[]);
-        let qf = self.qualita_foglie.read().await;
-        let per_foglia = qf.get(&update.id);
+        // La mappa delle qualità **prima**, il valore della radice **dopo**.
+        // Lo scrittore fa il contrario (prima il valore, poi la qualità della
+        // foglia, poi manda l'istantanea): così ogni foglia che la mappa dice
+        // arrivata ha già il suo valore nella radice. Con il valore preso
+        // dall'istantanea di `update`, vecchia di un attimo, una foglia
+        // arrivata nel frattempo risultava Good col suo zero di partenza: il
+        // 06-12-2026 la batteria di un sensore zigbee valeva «0 Good» per un
+        // millisecondo, e l'allarme «sotto il 15 %» scattava e mandava la
+        // notifica a ogni primo messaggio dopo un riavvio.
+        let per_foglia = self.qualita_foglie.read().await.get(&update.id).cloned();
+        let per_foglia = per_foglia.as_ref();
+        let radice_ora = self
+            .store
+            .read()
+            .await
+            .get(&update.id)
+            .map(|st| st.value.clone())
+            .unwrap_or_else(|| update.state.value.clone());
         foglie
             .iter()
             .filter_map(|f| {
                 let rel = f.percorso.strip_prefix(update.id.as_str())?;
                 let segmenti = forma.interni(&parse_segmenti(rel)?);
-                let valore = leggi(&update.state.value, &segmenti)?.clone();
+                let valore = leggi(&radice_ora, &segmenti)?.clone();
                 let (quality, timestamp_ms) = Self::qualita_della_foglia(
                     per_foglia,
                     &crate::percorso::testo_segmenti(&segmenti),
@@ -1165,6 +1181,26 @@ mod percorsi_tests {
             db.get("motore1.velocita").await.unwrap().quality,
             TagQuality::Good
         );
+    }
+
+    /// L'istantanea di un aggiornamento è vecchia quando la si espande: una
+    /// foglia arrivata nel frattempo non deve uscire Good col suo zero di
+    /// partenza (06-12-2026, la batteria dello studio).
+    #[tokio::test]
+    async fn una_istantanea_vecchia_non_da_una_foglia_buona_con_lo_zero() {
+        let db = db_con_radice().await;
+        let mut rx = db.subscribe();
+        db.set("motore1.marcia".into(), TagValue::Bool(true), TagQuality::Good).await;
+        db.set("motore1.velocita".into(), TagValue::Float(1500.0), TagQuality::Good).await;
+        // Il primo aggiornamento si espande solo ora, a velocità già arrivata.
+        let primo = rx.recv().await.unwrap();
+        let foglie = db.espandi_foglie(&primo).await;
+        let v = foglie.iter().find(|(i, _)| i == "motore1.velocita").unwrap().1.clone();
+        assert!(
+            !(v.value == TagValue::Float(0.0) && v.quality == TagQuality::Good),
+            "una foglia Good con lo zero di partenza: {v:?}"
+        );
+        assert_eq!(v.value, TagValue::Float(1500.0));
     }
 
     #[tokio::test]

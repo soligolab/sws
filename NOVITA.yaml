@@ -68,6 +68,8 @@ versioni:
         en: "Energy: a counter that reads zero for a moment and then returns to its true value no longer counts the whole counter as one minute of use."
       - it: "Energia: il riavvio del runtime non conta più il contatore intero come consumo di un minuto."
         en: "Energy: restarting the runtime no longer counts the whole counter as one minute of use."
+      - it: "Un allarme su una variabile di un dispositivo non scatta più per un attimo con valore 0 al primo messaggio dopo il riavvio (batterie dei sensori zigbee)."
+        en: "An alarm on a variable of a device no longer fires for a moment with value 0 on the first message after a restart (zigbee sensor batteries)."
       # La console e il menù utente (07-12-2026).
       - it: "La console ha le voci in gruppi (Organizzazione, Infrastruttura, Servizi), si adatta agli schermi piccoli e la pagina scelta resta dopo un ricarico. Il menù utente dice chi sei."
         en: "The console has its sections in groups (Organisation, Infrastructure, Services), fits small screens and keeps the chosen page after a reload. The user menu says who you are."

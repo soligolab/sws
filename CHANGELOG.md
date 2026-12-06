@@ -21,6 +21,15 @@ Sul progetto di casa i tag `ambient.garage.battery` e `ambient.study.battery` an
 scriveva come valore Good; un tag numerico la leggeva come 0. Ora un valore assente o `null` non cambia il tag. Test
 nuovo. Vale per ogni tag MQTT con `json_path`, non solo per le batterie.
 
+### Corretto — una foglia di un tag composto non esce più «0 Good» (06-12-2026, ramo `fix/foglie-istantanea-vecchia`)
+
+Dopo ogni riavvio, il primo messaggio dei sensori zigbee di casa faceva scattare per un millisecondo l'allarme «batteria
+sotto il 15 %» e mandava la notifica («Valore: 0»), con le pile cariche. Causa: `TagDb::espandi_foglie` espandeva
+l'istantanea di un aggiornamento (vecchia di un attimo) con la mappa delle qualità **di adesso**. La batteria, arrivata
+nel frattempo, risultava Good ma col valore 0 dell'istantanea. Ora la mappa si legge prima e il valore della radice dopo,
+l'ordine inverso di chi scrive: ogni foglia arrivata ha già il suo valore. Test nuovo, che prima della correzione
+fallisce con «Good, 0.0». Il difetto toccava anche lo storico e ogni altro consumatore delle foglie.
+
 ### Corretto — Energia: il riavvio non conta più il contatore intero (06-12-2026, ramo `fix/energy-contatore-riavvio`)
 
 La correzione precedente copriva un contatore che scende e risale dentro lo stesso processo, ma non l'arresto del
