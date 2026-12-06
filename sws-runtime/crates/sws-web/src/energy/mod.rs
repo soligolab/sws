@@ -377,13 +377,18 @@ impl Engine {
     }
 
     /// The last values of the counters, to save.
+    ///
+    /// A counter that went down in the last minutes is saved with its old
+    /// maximum, not with the low value: when the runtime stops, the sources
+    /// stop and the counters read zero, and the next start would take the true
+    /// value as a growth from zero (the whole counter in one minute, 06-12-2026).
     fn counters(&self) -> Vec<(String, &'static str, f64)> {
         let mut out = Vec::new();
         for (e, a) in self.elements.iter().zip(&self.accs) {
-            if let Some(v) = a.last_in {
+            if let Some(v) = a.dip_in.map(|(high, _)| high).or(a.last_in) {
                 out.push((e.id.clone(), "in", v));
             }
-            if let Some(v) = a.last_out {
+            if let Some(v) = a.dip_out.map(|(high, _)| high).or(a.last_out) {
                 out.push((e.id.clone(), "out", v));
             }
         }
@@ -897,6 +902,21 @@ mod tests {
         e.value("tv.energy", &good(263.79, 2), 3_000);
         let rows = e.close_minute(60_000);
         assert!(rows[0].1.kwh_in.abs() < 1e-9, "{:?}", rows);
+    }
+
+    #[test]
+    fn a_counter_that_went_down_is_saved_with_its_old_maximum() {
+        // The runtime stops: the sources read zero, then the counters are saved.
+        let mut e = Engine::new(vec![el("tv", Role::Consumer, false, true)], 900, 0);
+        e.value("tv.energy", &good(263.79, 1), 0);
+        e.value("tv.energy", &good(0.0, 2), 10_000);
+        assert_eq!(e.counters(), vec![("tv".to_string(), "in", 263.79)]);
+        // The next start: the saved maximum, then the true value: nothing counted.
+        let mut n = Engine::new(vec![el("tv", Role::Consumer, false, true)], 900, 0);
+        n.accs[0].last_in = Some(263.79);
+        n.value("tv.energy", &good(263.8, 3), 1_000);
+        let rows = n.close_minute(60_000);
+        assert!((rows[0].1.kwh_in - 0.01).abs() < 1e-9, "{:?}", rows);
     }
 
     #[test]

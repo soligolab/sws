@@ -21,6 +21,13 @@ Sul progetto di casa i tag `ambient.garage.battery` e `ambient.study.battery` an
 scriveva come valore Good; un tag numerico la leggeva come 0. Ora un valore assente o `null` non cambia il tag. Test
 nuovo. Vale per ogni tag MQTT con `json_path`, non solo per le batterie.
 
+### Corretto — Energia: il riavvio non conta più il contatore intero (06-12-2026, ramo `fix/energy-contatore-riavvio`)
+
+La correzione precedente copriva un contatore che scende e risale dentro lo stesso processo, ma non l'arresto del
+runtime: allo spegnimento le sorgenti si fermano, i contatori leggono zero e il motore salvava quello zero. Al riavvio
+il valore vero era una «crescita da zero» e un minuto portava tutto il contatore (la dev.32 ha rifatto il danno alle
+19:04). Ora un contatore sceso da poco si salva col suo vecchio massimo (`Engine::counters`). Un test nuovo.
+
 ### Corretto — Energia: un contatore che scende e risale non conta più tutto il valore (06-12-2026, ramo `fix/energy-contatore-calo`)
 
 Sull'impianto di casa la TV segnava 1055 kWh in un giorno con un consumo totale di 8,83 kWh; asciugatrice e
