@@ -14,6 +14,7 @@
 |---|---|---|
 | [`procedura-art14.md`](procedura-art14.md) | Chi fa cosa e quando se una vulnerabilità di SWS è sfruttata davvero, o se c'è un incidente grave (art. 14) | in uso dal 15-10-2026 |
 | [`valutazione-rischio.md`](valutazione-rischio.md) | La valutazione dei rischi (art. 13(2)-(3)): ambito, beni, attori, e lo stato di ogni requisito dell'Allegato I, parte I | **bozza** del 17-11-2026, **interna**: nomina difetti ancora aperti, e resta interna finché ne nomina uno che non sia già pubblico (decisione D5) |
+| [`vulnerabilita`](vulnerabilita/LEGGIMI.md) | Le vulnerabilità note di ogni rilascio, un report per tag, dalla skill `cra-vulnerabilita` (Allegato I, parte II) | in uso dal 06-12-2026, **interni** come la valutazione dei rischi |
 
 ## I documenti da scrivere
 
