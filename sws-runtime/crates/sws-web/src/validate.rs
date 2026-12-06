@@ -966,8 +966,7 @@ pub fn rilievi_finestre(project: &Project, pages: &[SynopticPage]) -> Vec<Findin
 }
 
 pub fn semantic(project: &Project, pages: &[SynopticPage]) -> Vec<Finding> {
-    let mut out = rilievi_report(project);
-    out.extend(rilievi_solarman(project));
+    let mut out = rilievi_solarman(project);
     out.extend(rilievi_blocchi(project));
     out.extend(rilievi_pubblicazioni(project));
     out.extend(rilievi_regole_ia(project));
@@ -1465,6 +1464,12 @@ pub fn semantic(project: &Project, pages: &[SynopticPage]) -> Vec<Finding> {
             ));
         }
     }
+
+    // The reports (06-12-2026): their tags are checked on the same index as
+    // the pages and the energy, so a leaf of an instance (`inverter.main.pv_power`,
+    // `host.cpu.cpu0`) and an `energy.*` total are known. Before, the check read
+    // only `project.tags`, and every leaf of an instance was «not declared».
+    out.extend(rilievi_report(project, |t| per_id.contains_key(t)));
 
     // Sorgenti: id univoci, e i tag mappati devono esistere.
     let mut visti_src: HashSet<String> = HashSet::new();
@@ -2041,9 +2046,10 @@ pub fn custom_symbol_ports_findings(project: &Project) -> Vec<Finding> {
     out
 }
 
-pub fn rilievi_report(project: &Project) -> Vec<Finding> {
+/// The findings of the reports. `known` says if a tag id exists: `semantic`
+/// gives its full index (instance leaves and `energy.*` totals included).
+pub fn rilievi_report(project: &Project, known: impl Fn(&str) -> bool) -> Vec<Finding> {
     let mut out = Vec::new();
-    let tag: HashSet<&str> = project.tags.iter().map(|t| t.id.as_str()).collect();
     let mut visti = HashSet::new();
     for r in &project.reports {
         let base = format!("project.reports[{}]", r.id);
@@ -2084,7 +2090,7 @@ pub fn rilievi_report(project: &Project) -> Vec<Finding> {
             ));
         }
         for (i, t) in r.tags.iter().enumerate() {
-            if !tag.contains(t.as_str()) {
+            if !known(t.as_str()) {
                 out.push(Finding::err(
                     format!("{base}.tags[{i}]"),
                     format!("il tag `{t}` non è dichiarato"),
@@ -5654,7 +5660,7 @@ reports:
 "#,
         )
         .unwrap();
-        let rs = rilievi_report(&prog);
+        let rs = rilievi_report(&prog, |t| t == "temp");
         let e = errori(&rs);
         assert!(
             cita(&e, "ripetuto")
@@ -5670,6 +5676,33 @@ reports:
             1,
             "solo il secondo ha il tag sbagliato"
         );
+    }
+
+    /// A report reads a leaf of an instance and an energy total (06-12-2026):
+    /// both are known, as on a page. Seen on CasaDomotica, where every
+    /// `inverter.main.*` of the weekly report was «not declared».
+    #[test]
+    fn a_report_reads_instance_leaves_and_energy_totals() {
+        let prog = r#"
+meta: { name: prova, version: "1.0.0" }
+types:
+  - id: Motore
+    members: [{ name: giri, data_type: f32 }]
+tags:
+  - { id: m1, type_ref: Motore }
+  - { id: p_w, data_type: f64 }
+energy:
+  consumers: [{ id: pump, name: Pump, power_tag: p_w }]
+reports:
+  - { id: settimana, tags: [m1.giri, energy.pump.today, manca] }
+"#;
+        let rs = rilievi(prog, &pagina("- { id: t, type: text, x: 0, y: 0 }"));
+        let r: Vec<_> = rs
+            .iter()
+            .filter(|f| f.path.starts_with("project.reports[settimana].tags"))
+            .collect();
+        assert_eq!(r.len(), 1, "only `manca` is unknown: {rs:?}");
+        assert!(r[0].message.contains("`manca`"), "{rs:?}");
     }
 
     /// Il setup del modulo: un valore fuori dai 16 bit e un parametro ripetuto

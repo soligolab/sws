@@ -13,6 +13,12 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Corretto — i tag dei report che sono foglie di un'istanza non sono più «non dichiarati» (06-12-2026, ramo `fix/report-tags`)
+
+- Il validatore controllava i tag dei report solo su `project.tags`. Una foglia di un'istanza (`inverter.main.pv_power`,
+  `host.cpu.cpu0`) e un totale `energy.*` risultavano «non dichiarati», con un errore per riga. Su CasaDomotica erano
+  18 errori nel report settimanale. Adesso il controllo usa lo stesso indice delle pagine e dell'energia.
+
 ### Cambiato — le build delle immagini, una gamba alla volta e con un limite di memoria (06-12-2026, ramo `fix/build-ram`)
 
 - `build_dev.sh` e `build_rc.sh` costruiscono le gambe (amd64, arm64, Tiny TY) una alla volta. In parallelo, il 30-11
