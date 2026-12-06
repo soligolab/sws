@@ -173,7 +173,16 @@ resta 404: così un bundle che manca non torna come HTML con stato 200.
 (`10.89.0.x`): il limite di 20 richieste/s vale per tutti insieme finché non c'è l'indirizzo vero (seme «indirizzo vero
 dietro Traefik»). Si aggiorna con `scripts/manuale/pubblica.sh`.
 
-**Versione in esecuzione: `abbe037e-amd64` (2.28.0-dev.30)** dal 05-12-2026, su richiesta del maintainer: la chiave IA
+**Versione in esecuzione: `5c5212fd-amd64` (2.28.0-dev.31)** dal 06-12-2026, su richiesta del maintainer («procedi con
+la dev»): l'oggetto «Energia» per il web (fase 2 del modulo Energia) e la correzione del contatore proposto. **Dal ramo
+`feat/energy-view`** (in cima alla catena annidata, `SWS_BUILD_FUORI_RAMO=1`): amd64 (8 min 27 s) e arm64 (8 min 27 s),
+**una gamba alla volta**. Il primo tentativo con le due gambe in parallelo ha esaurito la RAM di `ufficio` e l'OOM
+killer ha ucciso VS Code (piano `docs/plans/2026-12-06-build-una-gamba-alla-volta.md`). Da `ufficio`: `podman pull`,
+copia `~/sws-vps/sws-gateway.container.prima-2.28dev31`, `sed` del commit, `daemon-reload`, `restart`. Verificato:
+gateway `healthy` su `5c5212fd`, `SWS_VERSION` = 2.28.0-dev.31, radice 200, `/health` «ok». Ripiego la dev.30
+(`abbe037e-amd64`).
+
+Prima: **Versione in esecuzione: `abbe037e-amd64` (2.28.0-dev.30)** dal 05-12-2026, su richiesta del maintainer: la chiave IA
 rinnovata a chat aperta, il catalogo in bozza fino al Save, i tag persistenti, il modulo Energia (fase 1). **Dal ramo
 `feat/energy-engine`** (in cima alla catena annidata, `SWS_BUILD_FUORI_RAMO=1`): amd64 (15 min 39 s) e arm64 (15 min
 43 s; serve ai pannelli per i tag persistenti e l'energia). Da `ufficio`: `podman pull`, copia

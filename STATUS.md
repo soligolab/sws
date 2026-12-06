@@ -12,6 +12,21 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
+## ▶ Riprendere da qui — dev.31 sul gateway: l'oggetto «Energia» per il web (2026-12-06, `ufficio`)
+
+- **La catena dei rami annidati** cresce di uno: `… → feat/energy-engine → feat/energy-view` (dev.31 `5c5212fd`, più
+  `b5949a15` con le voci di collaudo). Tutti su origin, niente in `main`.
+- **Dentro la dev.31**: l'oggetto «Energia» (`energy_view`, fase 2 del modulo Energia, `25589c72`) con la rotta
+  `/api/energy/summary`, la pagina nei gemelli `demo-items` e `v_p11` nel validatore; la correzione del contatore
+  proposto (`768cc3e7`).
+- **Gateway sulla dev.31**; amd64 e arm64 pubblicate. Per il collaudo serve tc620-garage aggiornato alla dev.31
+  (l'«Aggiorna ora» lo fa il maintainer). Voci: `docs/COLLAUDI_IN_SOSPESO.md`, «Collaudo 2.28.0-dev.31».
+- **La build in parallelo ha ucciso VS Code** (OOM alle 09:21, secondo caso dopo il 30-11). Il maintainer ha deciso:
+  gambe una alla volta di default e un limite di memoria per i container. Piano
+  `docs/plans/2026-12-06-build-una-gamba-alla-volta.md`, ramo `fix/build-ram` annidato su `feat/energy-view`.
+- **Prossimo**: `fix/build-ram`; poi la configurazione energia di CasaDomotica e `persistent` sui 4 `dryer.*` (solo
+  col sì del maintainer); la fase 4 dei valori live; il collaudo delle dev.27-31.
+
 ## ▶ Riprendere da qui — dev.30 sul gateway: catalogo in bozza, tag persistenti, modulo Energia fase 1 (2026-12-05, `ufficio`)
 
 - **La catena dei rami annidati, tutti su origin, niente in `main`**: `feat/validator-dev23` → `feat/project-settings-page`
