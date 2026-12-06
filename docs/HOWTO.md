@@ -1488,13 +1488,18 @@ Da lì:
 |---|---|---|
 | versione | `X.Y.Z-dev.N`, da `main` | `X.Y.Z-rc.N` o `X.Y.Z`, da `release/X.Y` |
 | profilo Rust | `dev-image`: niente LTO, 16 unità, incrementale, tutti i core | `release`: thin LTO, un'unità — quello che gira sul PX30 |
-| cosa costruisce | amd64; `--arm64`, `--tiny-ty`, `--tutte` a richiesta | arm64, amd64 e Tiny TY, **in parallelo** |
+| cosa costruisce | amd64; `--arm64`, `--tiny-ty`, `--tutte` a richiesta | arm64, amd64 e Tiny TY |
 | archivi in `dist/` | solo con `--save` | sì (`--no-save` per no) |
 | tag mobili col `--push` | `dev-<arch>` | `rc-<arch>` (e `latest-<arch>` per una release), più `dev-<arch>` se è la versione più alta |
 
 In comune:
 - **la SPA e il controllo delle patch vendorizzate una volta sola**, poi le gambe, ognuna col suo log in
   `tmp/build-<versione>-<gamba>.log`, e i tempi alla fine;
+- **le gambe vanno una alla volta** (dal 06-12-2026): in parallelo hanno esaurito due volte la RAM di `ufficio`, e il
+  06-12 l'OOM killer ha ucciso VS Code. Con 4 core il parallelo fa risparmiare poco. `--parallelo` le lancia insieme;
+- **ogni container di build ha un limite di memoria**, 10 GB swap compreso: se la RAM finisce, cade la build e non il
+  desktop, e il riepilogo lo dice. `SWS_BUILD_MEMORIA=14g` lo alza, `SWS_BUILD_MEMORIA=0` lo toglie (piano
+  [`docs/plans/2026-12-06-build-una-gamba-alla-volta.md`](plans/2026-12-06-build-una-gamba-alla-volta.md));
 - **il Rust si ricompila solo se è cambiato**: l'impronta di `sws-runtime/` (e del builder, e del profilo) dell'ultima
   build riuscita sta in `target-container-*/.impronta-<profilo>`. Siccome la versione non è più nel binario, una dev o
   una rc che cambia solo l'IDE costa la SPA e l'immagine. `SWS_FORZA_RUST=1` ricompila comunque;

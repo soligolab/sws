@@ -13,6 +13,15 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Cambiato — le build delle immagini, una gamba alla volta e con un limite di memoria (06-12-2026, ramo `fix/build-ram`)
+
+- `build_dev.sh` e `build_rc.sh` costruiscono le gambe (amd64, arm64, Tiny TY) una alla volta. In parallelo, il 30-11
+  e il 06-12, hanno esaurito la RAM di `ufficio`; il 06-12 l'OOM killer ha ucciso VS Code. `--parallelo` (o
+  `SWS_BUILD_PARALLELO=1`) le lancia insieme.
+- Ogni `podman run` del builder ha un limite di memoria di 10 GB, swap compreso. Se il limite non basta, cade la build
+  e il riepilogo lo dice. `SWS_BUILD_MEMORIA=14g` lo alza, `SWS_BUILD_MEMORIA=0` lo toglie.
+- Piano: `docs/plans/2026-12-06-build-una-gamba-alla-volta.md`, nato dal seme del 30-11-2026.
+
 ### Aggiunto — il modulo Energia, fase 2: l'oggetto «Energia» per il web (06-12-2026, ramo `feat/energy-view`)
 
 - Il tipo di oggetto `energy_view` (gruppo Grafici, solo web): la testata con il nodo, Giorno / Mese / Anno, ◀ ▶ e

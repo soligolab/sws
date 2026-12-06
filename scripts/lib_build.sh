@@ -126,29 +126,71 @@ nomina_stadio_sysroot() {
         -f "$containerfile" "$(dirname "$containerfile")"
 }
 
-# Run the legs of a build side by side (22-11-2026). Each leg is a name and a
-# command; each writes its own log, tmp/build-<version>-<leg>.log. A leg that
-# fails does not stop the others — their work is still good, and the next run
-# reuses it — but the function returns 1, and the caller moves nothing more.
-# Measured on 22-11-2026 (rc.26, 4 cores): arm64 and the Tiny TY together cost
-# each other little, because most of a Rust build is the single-core link.
+# Run the legs of a build (22-11-2026). Each leg is a name and a command; each
+# writes its own log, tmp/build-<version>-<leg>.log. A leg that fails does not
+# stop the others — their work is still good, and the next run reuses it — but
+# the function returns 1, and the caller moves nothing more.
+#
+# One leg at a time since 06-12-2026 (plan
+# docs/plans/2026-12-06-build-una-gamba-alla-volta.md). Two legs side by side
+# compile sws_web at the same time, about 5 GB of rustc each: on `ufficio`
+# (22 GB, 4 cores, the desktop open) the RAM ran out twice, on 30-11 (dev.13)
+# and on 06-12 (dev.31, the OOM killer stopped VS Code). With 4 cores the legs
+# side by side save little time. SWS_BUILD_PARALLELO=1 (--parallelo) runs them
+# side by side, as before.
 esegui_gambe() {
     local versione="$1"; shift
-    local nomi=() pid=() inizio=() log n i esito=0 fine
+    local nomi=() pid=() inizio=() comandi=() log n i esito=0 fine rc
     mkdir -p "$REPO/tmp"
     while [ $# -ge 2 ]; do
-        n="$1"; log="$REPO/tmp/build-$versione-$n.log"
-        echo "==> $n: $2"
+        nomi+=("$1"); comandi+=("$2"); shift 2
+    done
+    for i in "${!nomi[@]}"; do
+        n="${nomi[$i]}"; log="$REPO/tmp/build-$versione-$n.log"
+        echo "==> $n: ${comandi[$i]}"
         echo "    log: tmp/build-$versione-$n.log"
-        ( cd "$REPO" && eval "$2" ) > "$log" 2>&1 &
-        nomi+=("$n"); pid+=("$!"); inizio+=("$(date +%s)")
-        shift 2
+        inizio+=("$(date +%s)")
+        ( cd "$REPO" && eval "${comandi[$i]}" ) > "$log" 2>&1 &
+        pid+=("$!")
+        if [ "${SWS_BUILD_PARALLELO:-0}" != "1" ]; then
+            rc=0; wait "${pid[$i]}" || rc=$?
+            riepilogo_gamba "$versione" "$n" "${inizio[$i]}" "$rc" || esito=1
+        fi
     done
-    for i in "${!pid[@]}"; do
-        if wait "${pid[$i]}"; then r="ok"; else r="FALLITA"; esito=1; fi
-        fine="$(date +%s)"
-        printf '    %-8s %-8s %3d min %02d s   (tmp/build-%s-%s.log)\n' "${nomi[$i]}" "$r" \
-            $(( (fine - inizio[i]) / 60 )) $(( (fine - inizio[i]) % 60 )) "$versione" "${nomi[$i]}"
-    done
+    if [ "${SWS_BUILD_PARALLELO:-0}" = "1" ]; then
+        for i in "${!pid[@]}"; do
+            rc=0; wait "${pid[$i]}" || rc=$?
+            riepilogo_gamba "$versione" "${nomi[$i]}" "${inizio[$i]}" "$rc" || esito=1
+        done
+    fi
     return "$esito"
+}
+
+# One line for a finished leg; returns 1 when it failed. A rustc stopped by the
+# memory limit (podman_memoria) leaves «SIGKILL» in the log: then the line says
+# so, with the variable that raises the limit.
+riepilogo_gamba() {
+    local versione="$1" n="$2" t0="$3" rc="$4" r="ok" fine log
+    log="$REPO/tmp/build-$versione-$n.log"
+    fine="$(date +%s)"
+    [ "$rc" -eq 0 ] || r="FALLITA"
+    printf '    %-8s %-8s %3d min %02d s   (tmp/build-%s-%s.log)\n' "$n" "$r" \
+        $(( (fine - t0) / 60 )) $(( (fine - t0) % 60 )) "$versione" "$n"
+    if [ "$rc" -ne 0 ] && grep -q "SIGKILL" "$log" 2>/dev/null; then
+        echo "             memoria finita nel container (limite ${SWS_BUILD_MEMORIA:-10g}): SWS_BUILD_MEMORIA=14g per alzarlo"
+    fi
+    [ "$rc" -eq 0 ]
+}
+
+# The memory limit of a build container (06-12-2026, same plan): when the RAM
+# runs out, the build stops with an error, not the desktop of the machine. The
+# arguments for `podman run`, one per line; nothing with SWS_BUILD_MEMORIA=0.
+# Swap is in the limit (--memory-swap equal to --memory): a build that swaps
+# is a build that stops the machine for minutes.
+# Usage:  mapfile -t MEMORIA < <(podman_memoria)
+#         podman run ${MEMORIA[@]+"${MEMORIA[@]}"} ...
+podman_memoria() {
+    local m="${SWS_BUILD_MEMORIA:-10g}"
+    [ "$m" = "0" ] && return 0
+    printf '%s\n' --memory "$m" --memory-swap "$m"
 }

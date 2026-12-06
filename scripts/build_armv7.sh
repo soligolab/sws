@@ -19,6 +19,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$SCRIPT_DIR/.." && pwd)"
 # shellcheck source=lib_build.sh
 . "$SCRIPT_DIR/lib_build.sh"
+# The memory limit of the build containers (lib_build.sh, podman_memoria).
+mapfile -t MEMORIA < <(podman_memoria)
 TARGET_TRIPLE="armv7-unknown-linux-gnueabihf"
 BUILDER_IMAGE="sws-runtime-builder:armv7-cross"
 WITH_LVGL=1
@@ -67,7 +69,7 @@ if [ "$WITH_LVGL" -eq 1 ]; then
 fi
 
 echo "==> [3/4] cargo build --profile $PROFILO --target $TARGET_TRIPLE -p sws-runtime"
-podman run --rm --network host \
+podman run --rm ${MEMORIA[@]+"${MEMORIA[@]}"} --network host \
     -v "$REPO":/src:Z \
     -w /src/sws-runtime \
     -e CARGO_HOME=/src/.cargo-container-armv7-cross \
@@ -78,7 +80,7 @@ podman run --rm --network host \
 if [ "$WITH_LVGL" -eq 1 ]; then
     # Dalla cartella del crate: il suo .cargo/config.toml dà DEP_LV_CONFIG_PATH.
     echo "==> [4/4] cargo build --profile $PROFILO --target $TARGET_TRIPLE (sws-lvgl-viewer)"
-    podman run --rm --network host \
+    podman run --rm ${MEMORIA[@]+"${MEMORIA[@]}"} --network host \
         -v "$REPO":/src:Z \
         -w /src/sws-runtime/crates/sws-lvgl-viewer \
         -e CARGO_HOME=/src/.cargo-container-armv7-cross \
