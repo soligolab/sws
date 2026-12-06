@@ -845,6 +845,7 @@ function LinkReportModal({
   onJumpTo: (pageId: string, objId?: string) => void;
 }) {
   const { t } = useTranslation();
+  const nomePagina = useNomePagina();
   const broken = findBrokenNavLinks(pages);
   const orphanPages = pages.filter((p) => orphanIds.has(p.id));
 
@@ -886,7 +887,7 @@ function LinkReportModal({
               {orphanPages.map((p) => (
                 <div key={p.id} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, background: "var(--sws-warning-bg, #78350f22)", border: "1px solid var(--sws-warning-border, #92400e)", borderRadius: 4, padding: "4px 8px" }}>
                   <span style={{ flex: 1, color: "var(--brand-warning, #f59e0b)" }}>
-                    "{p.name}" {t("leftPanel.noLinkReachesItAnd")}
+                    "{nomePagina(p.name)}" {t("leftPanel.noLinkReachesItAnd")}
                   </span>
                   <button style={S.iconBtn} onClick={() => onJumpTo(p.id)}>Vai</button>
                 </div>
@@ -929,7 +930,7 @@ export const PALETTE_GROUPS: PaletteGroup[] = [
   { category: "indicatori",
     items: [{ type: "led" }, { type: "state_lamp" }, { type: "gauge" }, { type: "progress_bar" }, { type: "kpi_tile" }, { type: "clock" }] },
   { category: "grafici",
-    items: [{ type: "trend" }, { type: "sparkline" }, { type: "xy_plot" }, { type: "bar_chart" }, { type: "pie_chart" }] },
+    items: [{ type: "trend" }, { type: "sparkline" }, { type: "xy_plot" }, { type: "bar_chart" }, { type: "pie_chart" }, { type: "energy_view" }] },
   { category: "tabelle",
     items: [{ type: "table" }, { type: "data_log" }, { type: "text_list" }, { type: "recipe_panel" }] },
   { category: "allarmi",
@@ -1377,6 +1378,7 @@ type ContextMenuState =
 function ObjectsSection() {
   const corpoPagina = useCorpo(280);
   const { t } = useTranslation();
+  const nomePagina = useNomePagina();
   const pages               = useAppStore((s) => s.pages);
   const currentPageId       = useAppStore((s) => s.currentPageId);
   const selectedId          = useAppStore((s) => s.selectedObjectId);
@@ -1855,7 +1857,7 @@ function ObjectsSection() {
                   style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 11 }}
                   onDoubleClick={(e) => { e.stopPropagation(); setCurrentPage(pg.id); }}
                 >
-                  {pg.name}
+                  {nomePagina(pg.name)}
                 </span>
                 <span style={{ fontSize: 10, color: "var(--brand-text-subtle, #64748b)", flexShrink: 0 }}>
                   {fq ? hitsByPage.get(pg.id)?.length : pg.objects.length}
@@ -2445,10 +2447,10 @@ export const VOCI_SINISTRA = [
   { id: "comunicazione", gruppo: "dati", schede: ["protocols"] },
   { id: "allarmi", gruppo: "dati", schede: ["alarms", "notifications", "telegram", "telefono", "eventi"], apre: "alarms" },
   { id: "logica", gruppo: "dati", schede: ["scripts", "recipes"], modifica: true },
-  { id: "report", gruppo: "dati", schede: ["reports"], apre: "reports" },
+  { id: "report", gruppo: "dati", schede: ["reports", "energy"], apre: "reports" },
   { id: "utenti", gruppo: "fondo", inFondo: true, schede: ["users", "certificati"], apre: "users" },
   { id: "dispositivo", gruppo: "fondo", inFondo: true,
-    schede: ["system", "screen", "runtime", "update", "firewall", "install", "container", "prestazioni", "resources", "backups", "devpackage"], apre: "system" },
+    schede: ["system", "runtime", "update", "firewall", "install", "container", "prestazioni", "resources", "backups", "devpackage"], apre: "system" },
   { id: "progetto", gruppo: "fondo", inFondo: true, schede: ["impostazioni", "stile", "languages", "git", "datastores"] },
   // Il menù IA (04-11-2026): la chat e la configurazione dei modelli.
   { id: "ia", gruppo: "fondo", inFondo: true, schede: ["ia_assistente", "ia_fornitori", "ia_scopi", "ia_spending", "ia_regole"], apre: "ia_assistente" },

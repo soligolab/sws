@@ -252,6 +252,8 @@ pub struct SynopticObject {
     pub nav_breadcrumb: Option<bool>,
     /// Lines of buttons, 1–4 (03-12-2026).
     pub nav_lines: Option<f64>,
+    /// The lines in the opposite order (04-12-2026).
+    pub nav_lines_reversed: Option<bool>,
     pub nav_items: Option<Vec<NavItem>>,
     pub nav_links: Option<Vec<NavLink>>,
 
@@ -348,6 +350,21 @@ pub struct SynopticObject {
     // ── lang_button ── (lang_selector non ha campi propri oltre a
     // width/height, la lista lingue viene dalla LanguageTable del progetto)
     pub target_lang: Option<String>,
+
+    // ── energy_view ── (06-12-2026) Web only for now: the panel reads the fields
+    // and does not draw the object. They are here so that check_lvgl_parity.sh
+    // stays the guard of every field; the LVGL phase of the plan
+    // 2026-11-01-gestione-energia uses them.
+    #[allow(dead_code)]
+    pub energy_node: Option<String>,
+    #[allow(dead_code)]
+    pub energy_period: Option<String>,
+    #[allow(dead_code)]
+    pub energy_show_totals: Option<bool>,
+    #[allow(dead_code)]
+    pub energy_show_flow: Option<bool>,
+    #[allow(dead_code)]
+    pub energy_show_breakdown: Option<bool>,
 
     // ── pipe ── (solo routing "straight", vedi render_pipe — gap dichiarati:
     // niente gradient/marker/animazione di riempimento).

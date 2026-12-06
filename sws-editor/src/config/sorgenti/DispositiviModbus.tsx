@@ -9,6 +9,7 @@ import { S } from "@/config/comuni";
 import { useAppStore } from "@/store";
 import { emptyRegister } from "@/config/sorgenti/vuote";
 import { CampoOrdineModbus, TabellaRegistriModbus } from "@/config/sorgenti/TabellaRegistriModbus";
+import { useTestRead } from "@/config/sorgenti/useTestRead";
 import {
   type BusModbus, conDispositivi, dispositiviDi, eBusModbus, etichettaDispositivo, focusDispositivo, nuovoDispositivo,
   TIMEOUT_MODBUS_MS,
@@ -20,7 +21,7 @@ import {
 import type { StatoCollegamento } from "@/types";
 import { api } from "@/api/client";
 import { CatalogoDispositiviModal, IconaCatalogo, useElencoCatalogo, voceDelModello } from "@/config/sorgenti/CatalogoDispositiviModal";
-import type { DaCatalogo } from "@/config/sorgenti/daCatalogo";
+import { catalogImportOf, type DaCatalogo } from "@/config/sorgenti/daCatalogo";
 import { pianoEliminazione } from "@/config/sorgenti/variabiliDispositivo";
 import { conParametro, parametriSetup } from "@/config/sorgenti/setupModulo";
 import { CampoNumero } from "@/components/CampoNumero";
@@ -135,35 +136,23 @@ export function ElencoDispositiviModbus<B extends BusModbus>({ bus, onChange }: 
   const stato = useStatoSorgenti()[bus.id];
   const elencoCatalogo = useElencoCatalogo();
   const [catalogo, setCatalogo] = useState(false);
-  const updateProjectTags = useAppStore((s) => s.updateProjectTags);
-  const updateProjectTypes = useAppStore((s) => s.updateProjectTypes);
-  const markSaveOk = useAppStore((s) => s.markSaveOk);
+  const addCatalogImport = useAppStore((s) => s.addCatalogImport);
   const dispositivi = dispositiviDi(bus);
-  const salvaBus = useContext(SalvaBusContext);
   const elimina = useEliminaDispositivo(bus, onChange);
-  // Dal catalogo: tipo, variabile **e dispositivo** si salvano subito, in
-  // quest'ordine (ognuno nomina il precedente). Prima il dispositivo restava
-  // nella bozza: una rinomina della variabile nel frattempo e il salvataggio
-  // della bozza vecchia hanno creato 127 variabili orfane (collaudo 04-10-2026).
+  // Dal catalogo (05-12-2026, piano 2026-12-05-valori-live-dei-dispositivi,
+  // fase 3): il dispositivo va nella **bozza** del bus, con tutte le righe dei
+  // gruppi scelti e i loro valori dal vivo; tipo e variabile aspettano il Save
+  // nello store, che li crea con le sole righe rimaste, insieme al bus e
+  // nell'ordine (tipo, variabile, bus). Fino al 04-12-2026 i tre si salvavano
+  // subito: il dispositivo in bozza con la variabile già salvata, e una
+  // rinomina nel mezzo, avevano creato 127 variabili orfane (collaudo
+  // 04-10-2026). Ora nessuno dei tre esiste prima del Save.
   const daCatalogoConfermato = async (r: DaCatalogo) => {
-    if (!r.riusaTipo) {
-      // I sotto-tipi dei gruppi e il tipo della variabile, in una volta sola.
-      const tipi = [...(useAppStore.getState().project?.types ?? []), ...r.tipiNuovi];
-      await api.updateTypes(tipi);
-      updateProjectTypes(tipi);
-    }
-    if (!r.riusaVariabile) {
-      const attuali = useAppStore.getState().project?.tags ?? [];
-      const tags = r.sostituisciVariabile ? attuali.map((x) => (x.id === r.tag.id ? r.tag : x)) : [...attuali, r.tag];
-      await api.updateTags(tags);
-      updateProjectTags(tags);
-    }
     // Le impostazioni che il modello vuole sul bus (una chiavetta Solarman):
     // `daCatalogo` le dà solo se il bus non ha dispositivi da rompere.
     const base = r.bus && bus.kind === "modbus_tcp" ? ({ ...bus, ...r.bus } as B) : bus;
-    const nuovo = conDispositivi(base, [...dispositivi, r.dispositivo]);
-    if (salvaBus) await salvaBus(nuovo); else onChange(nuovo);
-    markSaveOk();
+    onChange(conDispositivi(base, [...dispositivi, r.dispositivo]));
+    addCatalogImport(catalogImportOf(r));
     navigateToConfig("protocols", focusDispositivo(bus.id, r.dispositivo.unit_id));
   };
   const aggiungi = () => {
@@ -263,6 +252,11 @@ export function DispositivoModbusCard<B extends BusModbus>({ bus, unit, onChange
   const elimina = useEliminaDispositivo(bus, onChange);
   const dispositivi = dispositiviDi(bus);
   const d = dispositivi.find((x) => x.unit_id === unit);
+  // The values of the rows, read live before the tags exist (05-12-2026).
+  const project = useAppStore((s) => s.project);
+  const live = useTestRead(bus, d, project);
+  // From the catalogue, not yet saved: type and variable wait for the Save.
+  const waiting = useAppStore((s) => (d ? s.catalogImports.find((i) => d.registers.some((r) => r.tag.startsWith(`${i.tag.id}.`))) : undefined));
   if (!d) return null;
 
   const togli = () => {
@@ -340,8 +334,14 @@ export function DispositivoModbusCard<B extends BusModbus>({ bus, unit, onChange
 
         {d.modello && <SetupModulo modello={d.modello} setup={d.setup} onChange={(setup) => cambia({ setup: setup.length ? setup : undefined })} />}
 
+        {waiting && (
+          <div data-testid="catalog-import-waiting" style={{ fontSize: 12, margin: "4px 0 8px", padding: "6px 8px", borderRadius: 4,
+            border: "1px solid var(--brand-warning, #f59e0b)", color: "var(--brand-text, #e2e8f0)" }}>
+            {t("cfg.catalogImportWaiting", { tag: waiting.tag.id })}
+          </div>
+        )}
         <TabellaRegistriModbus registri={d.registers} setRegister={setRegister} removeRegister={removeRegister}
-          onQuickCreate={(rowIdx, prefill) => setQuickCreate({ rowIdx, prefill })} />
+          onQuickCreate={(rowIdx, prefill) => setQuickCreate({ rowIdx, prefill })} live={live} />
 
         <button style={S.btn("ghost")} onClick={() => cambia({ registers: [...d.registers, emptyRegister()] })}>
           {t("cfgUi.addRegister")}

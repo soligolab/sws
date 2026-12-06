@@ -19,6 +19,7 @@ import { AlarmBellPanel } from "@/components/AlarmBellPanel";
 import { NumericKeypad } from "@/components/NumericKeypad";
 import { AlarmBanner } from "@/components/AlarmBanner";
 import { AlarmHistory } from "@/components/AlarmHistory";
+import { EnergyView } from "@/components/EnergyView";
 import { RecipePanel } from "@/components/RecipePanel";
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
 import { SEV_COLOR } from "@/alarmSeverity";
@@ -67,7 +68,8 @@ import { withFaceplateChildren } from "./faceplateChildren";
 import { bersaglioSuTubo, bersagli, calamita, frazioneLungo, diametriCapi, instrada, percorsoTubo, type Bersaglio } from "./tubazioni";
 import { labelFromPoint, labelPlace, pipeLabelsOf, pipeLabelText } from "./pipeLabels";
 import {
-  editablePipePath, editablePipePoints, insertMidpoint, moveSegment, removePoint, removeRoutedPoint, samePoints, segmentGuide,
+  editablePipePath, editablePipePoints, insertMidpoint, moveSegment, removePipePoint, removePoint, samePoints, segmentGuide,
+  slideBranchSegment,
   type EditablePath,
 } from "./pathEditing";
 import { ancoreInMoto, scostamentoMoto, useSegueIlMoto } from "./motoVivo";
@@ -104,6 +106,7 @@ const MISURA_DI_RIPIEGO: Partial<Record<SynopticObjectType, [number, number]>> =
   xy_plot: [200, 200], bar_chart: [240, 180], pie_chart: [200, 200], data_log: [380, 240],
   kpi_tile: [180, 100], sparkline: [120, 30], alarm_viewer: [360, 160], alarm_bell: [130, 34],
   alarm_banner: [600, 32], alarm_history: [420, 220], recipe_panel: [260, 160],
+  energy_view: [760, 420],
 };
 
 // ── Canvas props ──────────────────────────────────────────────────────────────
@@ -996,6 +999,7 @@ export function SvgCanvas({
   // Set to true when a rect-selection just completed so the SVG onClick
   // (which fires on every mouseup) does not deselect the result.
   const suppressClick  = useRef(false);
+  const etichettaScelta = useAppStore((s) => s.selectedPipeLabel);
 
   // Zoom + pan (edit mode only). Use refs for event handler closures +
   // state for render. panDragRef: middle-click panning.
@@ -1402,16 +1406,24 @@ export function SvgCanvas({
         const sdx = a ? snap(a.x + dx) - a.x : dx;
         const sdy = a ? snap(a.y + dy) - a.y : dy;
         const last = seg.startPoints.length - 1;
-        const nuovi = moveSegment(seg.startPoints, idx, sdx, sdy, {
-          orthogonal: seg.orthogonal,
-          closed: seg.closed,
-          fixed: (k) => (k === 0 && seg.fixedEnds[0]) || (k === last && seg.fixedEnds[1]),
-          routed: !!seg.routed,
-          exits: seg.routed?.exits,
-          stubs: seg.routed?.stubs,
-        });
-        if (Math.abs(dx) + Math.abs(dy) > 0) setSegmentoScelto(null);
-        muovi(objId, { [seg.field]: nuovi });
+        // The end segment of a branch: the joint slides along its host pipe.
+        const tuboObj = seg.field === "points" ? objects.find((o) => o.id === objId && o.type === "pipe") : undefined;
+        const scivola = tuboObj ? slideBranchSegment(tuboObj, anchors, seg.startPoints, idx, dx, dy) : null;
+        if (scivola) {
+          if (Math.abs(dx) + Math.abs(dy) > 0) setSegmentoScelto(null);
+          muovi(objId, { points: scivola.points, ...scivola.patch });
+        } else {
+          const nuovi = moveSegment(seg.startPoints, idx, sdx, sdy, {
+            orthogonal: seg.orthogonal,
+            closed: seg.closed,
+            fixed: (k) => (k === 0 && seg.fixedEnds[0]) || (k === last && seg.fixedEnds[1]),
+            routed: !!seg.routed,
+            exits: seg.routed?.exits,
+            stubs: seg.routed?.stubs,
+          });
+          if (Math.abs(dx) + Math.abs(dy) > 0) setSegmentoScelto(null);
+          muovi(objId, { [seg.field]: nuovi });
+        }
       } else if (handle.startsWith("lbl-")) {
         // Phase B3: a label moves along the pipe (`position`) and to the side
         // (`offset`), from where the mouse is.
@@ -2612,6 +2624,11 @@ export function SvgCanvas({
                     e.stopPropagation();
                     setSegmentoScelto(null);
                     setPointMenu(null);
+                    // The «+» goes away with this redraw, so the `click` of
+                    // the same press lands on the `<svg>`, whose `onClick`
+                    // clears the selection: the pipe lost its handles and
+                    // had to be selected again (maintainer, 04-12-2026).
+                    suppressClick.current = true;
                     scriviPercorso(insertMidpoint(punti, i, chiusa, m));
                   }}>
                   <title>{t("props.pathInsertPoint")}</title>
@@ -2707,11 +2724,13 @@ export function SvgCanvas({
                 <g data-testid="path-point-menu" style={{ cursor: "pointer" }}
                   onMouseDown={(e) => {
                     e.stopPropagation();
-                    const nuovi = instradato
-                      ? removeRoutedPoint(obj!, anchors, punti, pointMenu.index)
-                      : removePoint(punti, pointMenu.index, 0);
+                    // A pipe (05-12-2026): also an end, and a corner the
+                    // router would put back; a freed end joins nothing.
+                    const edit = tubo ? removePipePoint(obj!, anchors, pointMenu.index) : null;
+                    const nuovi = tubo ? null : removePoint(punti, pointMenu.index, 0);
                     setPointMenu(null);
                     setWaypointScelto(null);
+                    if (edit) onMove(obj!.id, { points: edit.points, ...edit.patch });
                     if (nuovi) scriviPercorso(nuovi);
                   }}>
                   <rect x={x} y={y} width={w} height={h} rx={4 / z}
@@ -2805,14 +2824,18 @@ export function SvgCanvas({
             {/* Phase B3: each label of the list has a handle where it sits. */}
             {(obj.pipe_labels ?? []).map((l, i) => {
               const place = labelPlace(percorsoTubo(obj, anchors), l.position, l.offset);
-              const side = 7 / viewT.zoom;
+              // The label in hand: larger, with a yellow edge, as its card
+              // in the properties panel (maintainer, 04-12-2026).
+              const scelta = etichettaScelta?.objectId === obj.id && etichettaScelta.index === i;
+              const side = (scelta ? 10 : 7) / viewT.zoom;
               return (
-                <rect key={`lbl-${i}`} data-testid={`pipe-label-handle-${i}`}
+                <rect key={`lbl-${i}`} data-testid={`pipe-label-handle-${i}`} data-selected={scelta || undefined}
                   x={place.x - side / 2} y={place.y - side / 2} width={side} height={side}
-                  fill="#22d3ee" stroke="#0e7490" strokeWidth={sw} style={{ cursor: "move" }}
+                  fill="#22d3ee" stroke={scelta ? "#facc15" : "#0e7490"} strokeWidth={scelta ? 2 * sw : sw} style={{ cursor: "move" }}
                   onMouseDown={(e) => {
                     if (e.button !== 0) return;
                     e.stopPropagation();
+                    useAppStore.getState().setSelectedPipeLabel({ objectId: obj.id, index: i });
                     dragRef.current = null;
                     selDragRef.current = null;
                     setSelRect(null);
@@ -2828,16 +2851,18 @@ export function SvgCanvas({
               );
             })}
             {pts.map((pt, i) => (
-              <circle key={i}
+              <circle key={i} data-testid={`pipe-point-${i}`}
                 cx={pt.x} cy={pt.y} r={r}
-                fill="white" stroke="#facc15" strokeWidth={sw}
+                fill={waypointScelto?.objectId === obj.id && waypointScelto.index === i ? "#facc15" : "white"}
+                stroke="#facc15" strokeWidth={sw}
                 style={{ cursor: "crosshair" }}
                 onContextMenu={(e) => {
-                  // Phase B2: «Remove the point», only for the inner points.
+                  // Phase B2: «Remove the point». Since 05-12-2026 also on an
+                  // end: the point before it becomes the end.
                   e.preventDefault();
                   e.stopPropagation();
                   setSegmentoScelto(null);
-                  setPointMenu(i > 0 && i < pts.length - 1 && pts.length > 2 ? { objectId: obj.id, index: i } : null);
+                  setPointMenu(pts.length > 2 ? { objectId: obj.id, index: i } : null);
                 }}
                 onMouseDown={(e) => {
                   if (e.button !== 0) return;
@@ -2846,6 +2871,8 @@ export function SvgCanvas({
                   dragRef.current = null;
                   selDragRef.current = null;
                   setSelRect(null);
+                  // The point in hand is the one Delete removes (05-12-2026).
+                  setWaypointScelto({ objectId: obj.id, index: i });
                   openInteraction("history.moveWaypoint", { n: i });
                   // The visible points become written points at the first
                   // touch, also when the pipe had none.
@@ -6855,6 +6882,31 @@ function SvgObjectCorpo(p: ObjProps) {
             border: "1px solid #334155", borderRadius: 4,
           }}>
             <AlarmHistory alarmId={obj.alarm_history_id} corpo={obj.font_size ?? 11} />
+          </div>
+        </foreignObject>
+        {hitRect(obj.x, obj.y, w, h)}
+      </g>
+    );
+  }
+
+  // ── ENERGY (06-12-2026) ─────────────────────────────────────────────────────
+  // The energy of the house or of a group: tiles, bars per period, flow,
+  // breakdown. The same component in the editor (one fetch, WYSIWYG) and in
+  // the viewer.
+
+  if (obj.type === "energy_view") {
+    const w = obj.width ?? 760; const h = obj.height ?? 420;
+    return (
+      <g onMouseDown={handleMouseDown} onClick={(e) => e.stopPropagation()}>
+        {selRect(obj.x, obj.y, w, h)}
+        {bgLayer(obj.x, obj.y, w, h, 4)}
+        <foreignObject x={obj.x} y={obj.y} width={w} height={h}
+          style={isEditMode ? { pointerEvents: "none" } : undefined}>
+          <div style={{
+            width: "100%", height: "100%", boxSizing: "border-box", overflow: "hidden",
+            background: obj.bg_color ?? "#1e293b", border: "1px solid #334155", borderRadius: 4,
+          }}>
+            <EnergyView obj={obj} width={w} editMode={isEditMode} tagValues={tagValues} lang={lingua.lang} />
           </div>
         </foreignObject>
         {hitRect(obj.x, obj.y, w, h)}

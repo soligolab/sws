@@ -514,7 +514,7 @@
   commit, tieni le modifiche» e un commit nuovo, così le copie non entrano mai nella storia.
 - **Chiusura della giornata** (`/finalizza-giornata`): definition of done e controlli della CI verdi; `cargo fmt` aveva
   5 blocchi del lavoro di oggi, formattati in `9df8c63f`. Il blocco del PC durante la build della dev.13 è un seme:
-  [la build che esaurisce la RAM](docs/plans/semi/2026-11-30-build-che-esaurisce-la-ram.md). Fino alla decisione, le
+  [la build che esaurisce la RAM](docs/plans/2026-12-06-build-una-gamba-alla-volta.md). Fino alla decisione, le
   dev si costruiscono con `--solo`, una gamba alla volta.
 - **Prossimo passo**: gli esiti dei collaudi della dev.14 (la «Televisore») e della dev.15 (la scheda Git). Poi la
   sessione 4 del [piano dell'assistente dei simboli](docs/archive/2026-11-23-assistente-dei-simboli.md).

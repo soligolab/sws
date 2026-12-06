@@ -57,6 +57,7 @@ export const ICONE_STRUMENTI: Record<string, string> = {
   alarm_viewer: '<path d="M12 3.5l9 16H3z"/><path d="M12 10v4.2M12 16.8h.01"/>',
   alarm_bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.8 2H4.2z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
   alarm_banner: '<rect x="2" y="7.5" width="20" height="9" rx="1.5"/><path d="M7 9.8l2.2 4.2H4.8z"/><path d="M12.5 12h6"/>',
+  energy_view: '<path d="M13 3 5 14h6l-1 7 8-11h-6l1-7z"/>',
   alarm_history: '<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 3.5v4h4"/><path d="M12 7.5V12l3 2"/>',
   // ── impianto ──
   symbol: '<path d="M4 7.5v9l8-4.5zM20 7.5v9l-8-4.5z"/><path d="M12 12V5.5M9 5.5h6"/>',

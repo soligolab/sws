@@ -1,55 +1,79 @@
-// Configurazione → Progetto → Impostazioni (piano dell'impostazione iniziale,
-// sessione I2, 08-11-2026): il secondo ingresso alla finestra «Impostazioni
-// progetto», dopo la riga di riepilogo nel pannello della pagina. Qui non si
-// scrive niente: la scheda dice cosa vale per tutte le pagine e apre la
-// finestra, che resta l'unico posto che lo cambia (regola UI n. 2).
+// Configuration → Project → Project settings (04-12-2026, plan
+// docs/plans/2026-12-04-impostazioni-progetto-preferenze-account.md): the one
+// place for what applies to the whole project. Before, the same settings were
+// in three places: a window («Project settings…»), the Device leaf «Screen and
+// access», and this tab, which was a read-only summary. The maintainer: «il
+// bottone "Project settings" porti alla pagina […] e in quella pagina ci siano
+// tutte le impostazioni del progetto».
+//
+// Every field saves at once (no draft: the Save of the header is not used).
+// Only an Admin writes the project: for the other roles the fields are off.
 
 import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/store";
-import { useNomePagina } from "@/i18n/nomePagina";
-import { eCornice, idCornice } from "@/cornici/modello";
+import { CampoCornice } from "@/cornici/CampoCornice";
+import { DeviceScreenSettings } from "@/editor/DeviceScreenSettings";
+import {
+  FormatoPredefinitoProgetto, ProjectPageLayoutSettings, ProjectTargetSettings, chiudiImpostazioneIniziale,
+} from "@/editor/ProjectSettingsSections";
 import type { IdScheda } from "@/config/schede";
+
+const BLOCCO: React.CSSProperties = {
+  display: "flex", flexDirection: "column", gap: 4, paddingTop: 10, borderTop: "1px solid var(--brand-surface-2, #334155)",
+};
+const TITOLO: React.CSSProperties = {
+  fontSize: 11, fontWeight: 700, color: "var(--brand-text-muted, #94a3b8)", letterSpacing: 0.5, textTransform: "uppercase",
+};
 
 export function ImpostazioniProgettoTab(_: { scheda: IdScheda }) {
   const { t } = useTranslation();
-  const nomePagina = useNomePagina();
-  const project = useAppStore((s) => s.project);
-  const pages = useAppStore((s) => s.pages);
   const admin = useAppStore((s) => s.authRole === "Admin");
-  const l = project?.page_layout;
-  const motore = project?.target?.kind ?? "web";
-  const misura = l?.default_width && l?.default_height ? `${l.default_width}×${l.default_height}` : t("shell.notSet");
-  const cornice = l?.cornice_predefinita ? pages.find((p) => eCornice(p) && idCornice(p) === l.cornice_predefinita) : undefined;
-  const home = l?.home_page_id ? pages.find((p) => p.id === l.home_page_id) : undefined;
-  const righe: [string, string][] = [
-    [t("props.targetKind"), t(motore === "web" ? "props.targetWeb" : motore === "lvgl_wayland" ? "props.targetLvglWayland" : "props.targetLvglFramebuffer")],
-    [t("shell.projectFormat"), l?.dispositivo ? `${l.dispositivo} · ${misura}` : misura],
-    [t("props.backgroundLight"), l?.default_background ?? t("shell.notSet")],
-    [t("props.backgroundDark"), l?.default_background_dark ?? t("shell.notSet")],
-    [t("cornici.campoTitolo"), cornice ? nomePagina(cornice.name) : t("cornici.nessunaPredefinita")],
-    [t("shell.sizingMode"), t(l?.size_mode === "ratio" ? "shell.sizingRatio" : l?.size_mode === "fluid" ? "shell.sizingFluid" : "shell.sizingFixed")],
-    [t("shell.homePage"), home ? nomePagina(home.name) : t("shell.firstPageInTheList")],
-  ];
+  const iniziale = useAppStore((s) => !!s.project?.impostazione_iniziale);
+  const setMode = useAppStore((s) => s.setAppMode);
+  // The first setup of a new empty project: «Done» puts the chosen format on
+  // the pages the project was born with, saves, and goes back to the editor.
+  const fineIniziale = async () => {
+    await chiudiImpostazioneIniziale();
+    setMode("edit");
+  };
   return (
-    <div data-testid="scheda-impostazioni-progetto" style={{ maxWidth: 560, display: "flex", flexDirection: "column", gap: 12 }}>
+    <div data-testid="scheda-impostazioni-progetto" style={{ maxWidth: 600, display: "flex", flexDirection: "column", gap: 12 }}>
+      {iniziale && admin && (
+        <div data-testid="impostazione-iniziale" style={{
+          border: "1px solid var(--brand-primary, #3b82f6)", borderRadius: 6, padding: "10px 12px",
+          display: "flex", gap: 12, alignItems: "center",
+        }}>
+          <span style={{ flex: 1, fontSize: 13, color: "var(--brand-text-2, #cbd5e1)" }}>{t("shell.impostazioneInizialeTesto")}</span>
+          <button type="button" data-testid="impostazione-iniziale-fine" onClick={() => void fineIniziale()}
+            style={{ background: "var(--brand-primary, #3b82f6)", color: "var(--brand-on-primary, #fff)", border: "none", borderRadius: 5,
+              padding: "8px 16px", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
+            {t("shell.impostazioneInizialeFine")}
+          </button>
+        </div>
+      )}
       <p style={{ fontSize: 13, color: "var(--brand-text-2, #cbd5e1)", margin: 0 }}>{t("impostazioniTab.testo")}</p>
-      <dl style={{ display: "grid", gridTemplateColumns: "max-content 1fr", gap: "6px 16px", margin: 0, fontSize: 13 }}>
-        {righe.map(([k, v]) => (
-          <div key={k} style={{ display: "contents" }}>
-            <dt style={{ color: "var(--brand-text-muted, #94a3b8)" }}>{k}</dt>
-            <dd style={{ margin: 0, color: "var(--brand-text, #e2e8f0)" }}>{v}</dd>
-          </div>
-        ))}
-      </dl>
-      <div>
-        <button type="button" data-testid="scheda-apri-impostazioni" disabled={!admin}
-          onClick={() => { void import("@/editor/EditorShell").then((m) => m.apriImpostazioniProgetto(t("shell.projectSettingsTitle"))); }}
-          style={{ background: "var(--brand-primary, #3b82f6)", color: "var(--brand-on-primary, #fff)", border: "none", borderRadius: 5,
-            padding: "8px 16px", fontSize: 13, fontWeight: 600, cursor: admin ? "pointer" : "default", opacity: admin ? 1 : 0.6 }}>
-          {t("shell.apriImpostazioniProgetto")}
-        </button>
-        {!admin && <div style={{ fontSize: 11, color: "var(--brand-text-subtle, #94a3b8)", marginTop: 4 }}>{t("shell.soloAdminProgetto")}</div>}
-      </div>
+      {!admin && <p data-testid="impostazioni-solo-admin" style={{ fontSize: 12, color: "var(--brand-warning, #f59e0b)", margin: 0 }}>{t("shell.soloAdminProgetto")}</p>}
+      <fieldset disabled={!admin} style={{ border: "none", padding: 0, margin: 0, minWidth: 0, display: "flex", flexDirection: "column", gap: 12, opacity: admin ? 1 : 0.7 }}>
+        <div style={BLOCCO} data-testid="impostazioni-motore">
+          <div style={TITOLO}>{t("props.targetKind")}</div>
+          <ProjectTargetSettings />
+        </div>
+        <div style={BLOCCO} data-testid="impostazioni-formato">
+          <FormatoPredefinitoProgetto />
+        </div>
+        <div style={BLOCCO} data-testid="impostazioni-cornice">
+          <div style={TITOLO}>{t("cornici.campoTitolo")}</div>
+          <CampoCornice />
+        </div>
+        <div style={BLOCCO} data-testid="impostazioni-visualizzazione">
+          <div style={TITOLO}>{t("shell.visualizzazioneProgetto")}</div>
+          <ProjectPageLayoutSettings />
+        </div>
+        <div style={BLOCCO} data-testid="impostazioni-schermo">
+          <div style={TITOLO}>{t("impostazioniTab.schermoTitolo")}</div>
+          <DeviceScreenSettings />
+        </div>
+      </fieldset>
     </div>
   );
 }

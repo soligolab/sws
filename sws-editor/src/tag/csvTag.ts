@@ -21,7 +21,7 @@ import type { TagDef, TypeDef } from "@/types";
  *  vuol dire che un giro esporta→importa non perde niente. */
 export const COLONNE_CSV = [
   "kind", "owner", "id", "data_type", "type_ref", "array", "description",
-  "unit", "decimals", "history", "history_deadband", "history_min_interval_ms",
+  "unit", "decimals", "history", "persistent", "history_deadband", "history_min_interval_ms",
   "expression", "write_min_role", "raw_min", "raw_max", "eng_min", "eng_max",
   "range_lo", "range_hi", "limit_lo_lo", "limit_lo", "limit_hi", "limit_hi_hi",
   "member_history", "member_write_roles",

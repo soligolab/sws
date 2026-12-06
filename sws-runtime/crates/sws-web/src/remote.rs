@@ -1101,6 +1101,69 @@ pub async fn remote_mqtt_browse(
     .await
 }
 
+/// `POST /api/remote/sources/modbus/read` → `"{base}/api/sources/modbus/read"`:
+/// the test read of a Modbus device on the panel that sees the field
+/// (05-12-2026). The wait grows with the rows, as on the panel.
+pub async fn remote_modbus_read(
+    State(s): State<AppState>,
+    Json(b): Json<serde_json::Value>,
+) -> Response {
+    let righe = b
+        .get("rows")
+        .and_then(|v| v.as_array())
+        .map(|v| v.len())
+        .unwrap_or(0) as u64;
+    let timeout_ms = b.get("timeout_ms").and_then(|v| v.as_u64()).unwrap_or(1000);
+    let attesa = ((timeout_ms * (righe / 20 + 3)) / 1000).clamp(10, 70);
+    inoltra_al_pannello(
+        &s,
+        None,
+        reqwest::Method::POST,
+        "/api/sources/modbus/read",
+        Some(b),
+        attesa,
+    )
+    .await
+}
+
+/// `GET /api/remote/energy/series` → `"{base}/api/energy/series"`: the energy
+/// of the linked panel (05-12-2026). The query passes as it is.
+pub async fn remote_energy_series(
+    State(s): State<AppState>,
+    axum::extract::RawQuery(q): axum::extract::RawQuery,
+) -> Response {
+    proxy_get_json(&s, &format!("/api/energy/series?{}", q.unwrap_or_default())).await
+}
+
+/// `GET /api/remote/energy/breakdown` → `"{base}/api/energy/breakdown"`.
+pub async fn remote_energy_breakdown(
+    State(s): State<AppState>,
+    axum::extract::RawQuery(q): axum::extract::RawQuery,
+) -> Response {
+    proxy_get_json(
+        &s,
+        &format!("/api/energy/breakdown?{}", q.unwrap_or_default()),
+    )
+    .await
+}
+
+/// `GET /api/remote/energy/status` → `"{base}/api/energy/status"`.
+pub async fn remote_energy_status(State(s): State<AppState>) -> Response {
+    proxy_get_json(&s, "/api/energy/status").await
+}
+
+/// `GET /api/remote/energy/summary` → `"{base}/api/energy/summary"`.
+pub async fn remote_energy_summary(
+    State(s): State<AppState>,
+    axum::extract::RawQuery(q): axum::extract::RawQuery,
+) -> Response {
+    proxy_get_json(
+        &s,
+        &format!("/api/energy/summary?{}", q.unwrap_or_default()),
+    )
+    .await
+}
+
 /// `POST /api/remote/sources/opcua/browse` → `"{base}/api/sources/opcua/browse"`.
 pub async fn remote_opcua_browse(
     State(s): State<AppState>,

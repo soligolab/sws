@@ -6,7 +6,9 @@
 // writes it with `onMove`, so one drag is one history step.
 
 import type { PipePoint, SynopticObject } from "@/types";
-import { TRATTO_DI_USCITA, aggancioCapi, percorsoTubo, type Aggancio } from "@/canvas/tubazioni";
+import {
+  TRATTO_DI_USCITA, aggancioCapi, aggancioLungo, frazioneLungo, percorsoTubo, piuVicinoSulPercorso, portaLungo, type Aggancio,
+} from "@/canvas/tubazioni";
 
 type Point = { x: number; y: number };
 
@@ -287,8 +289,14 @@ export function removeRoutedPoint(
   i: number,
 ): PipePoint[] | null {
   if (i <= 0 || i >= points.length - 1) return null;
-  let out = removePoint(points, i, 2);
-  if (!out) return null;
+  const out = removePoint(points, i, 2);
+  return out ? dropBacktracks(pipe, objects, out) : null;
+}
+
+/** Removes each inner point where the route of `pipe` with `points` goes back
+ *  on itself. */
+function dropBacktracks(pipe: SynopticObject, objects: SynopticObject[], points: PipePoint[]): PipePoint[] {
+  let out = points;
   for (let guard = 0; guard < points.length; guard++) {
     const route = percorsoTubo({ ...pipe, points: out }, objects);
     const k = backtrack(route);
@@ -300,7 +308,117 @@ export function removeRoutedPoint(
   return out;
 }
 
+/** An edit of a pipe: its points, and the fields that change with them. */
+export interface PipeEdit { points: PipePoint[]; patch: Partial<SynopticObject> }
+
+const routedPipe = (pipe: SynopticObject) => pipe.routing === "orthogonal" || pipe.routing === "diagonal";
+
+/** The fields that free end `i` (0 or the last) of a pipe: the new end joins
+ *  nothing. */
+const freeEnd = (first: boolean): Partial<SynopticObject> =>
+  first ? { from_obj_id: undefined, from_port: undefined } : { to_obj_id: undefined, to_port: undefined };
+
+/** «Remove the point», and Delete on a point of a pipe (collaudo of the
+ *  2.28.0-dev.27, 05-12-2026: «devo poter eliminare il punto anche se è
+ *  l'ultimo e il pipe si deve raccordare di conseguenza»).
+ *
+ *  `i` is an index of the editable points (`editablePipePoints`).
+ *  - An end goes: the point before it becomes the end, and joins nothing.
+ *  - An inner point goes. On a routed pipe, when the router puts the same
+ *    corner back (a corner the router makes by itself, as the last corner
+ *    before a free end), the corner before it goes too, or the one after:
+ *    then the route really changes.
+ *  `null` = the pipe keeps only its two points. */
+export function removePipePoint(pipe: SynopticObject, objects: SynopticObject[], i: number): PipeEdit | null {
+  const points = editablePipePoints(pipe, objects);
+  const last = points.length - 1;
+  if (points.length <= 2 || !Number.isInteger(i) || i < 0 || i > last) return null;
+  if (i === 0 || i === last) {
+    const out = points.filter((_, k) => k !== i);
+    return { points: routedPipe(pipe) ? dropBacktracks(pipe, objects, out) : out, patch: freeEnd(i === 0) };
+  }
+  if (!routedPipe(pipe)) return { points: removePoint(points, i, 2)!, patch: {} };
+  let out = removeRoutedPoint(pipe, objects, points, i);
+  if (!out) return null;
+  const before = percorsoTubo(pipe, objects);
+  if (samePoints(percorsoTubo({ ...pipe, points: out }, objects), before)) {
+    const more = (i - 1 > 0 ? removeRoutedPoint(pipe, objects, out, i - 1) : null)
+      ?? (i < out.length - 1 ? removeRoutedPoint(pipe, objects, out, i) : null);
+    if (more) out = more;
+  }
+  return { points: out, patch: {} };
+}
+
+/** The two points of segment `i` become one (Delete on a selected segment,
+ *  05-12-2026): they meet halfway. With `keepEnds` (a pipe) an end stays where
+ *  it is, so a joined pipe stays joined. On a closed path the last segment
+ *  joins the last point to the first. `null` = fewer than `min` points would
+ *  stay. */
+export function mergeSegment(
+  points: PipePoint[], i: number, closed: boolean, min: number, keepEnds = false,
+): PipePoint[] | null {
+  const last = points.length - 1;
+  if (!Number.isInteger(i) || i < 0 || i > (closed ? last : last - 1) || points.length - 1 < min) return null;
+  const j = segmentEnd(points.length, i, closed);
+  if (keepEnds && !closed && i === 0) return points.filter((_, k) => k !== 1);
+  if (keepEnds && !closed && j === last) return points.filter((_, k) => k !== i);
+  const a = points[i], b = points[j];
+  const mid = { ...a, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  return points.flatMap((p, k) => (k === j ? [] : k === i ? [mid] : [p]));
+}
+
+/** Delete on a selected segment of a pipe: `mergeSegment` on its editable
+ *  points, and the route made clean again. */
+export function mergePipeSegment(pipe: SynopticObject, objects: SynopticObject[], i: number): PipeEdit | null {
+  const out = mergeSegment(editablePipePoints(pipe, objects), i, false, 2, true);
+  if (!out) return null;
+  return { points: routedPipe(pipe) ? dropBacktracks(pipe, objects, out) : out, patch: {} };
+}
+
 /** True when two point lists are the same, within half a pixel. */
 export function samePoints(a: Point[], b: Point[]): boolean {
   return a.length === b.length && a.every((p, i) => same(p, b[i]));
+}
+
+/** The drag of the end segment of a branch (04-12-2026, collaudo of the
+ *  2.28.0-dev.25): the joint slides along the pipe it joins, and the segment
+ *  goes with it. Before, the segment from an `at:<t>` joint did not move, and a
+ *  «+» only cut it in pieces that did not move either.
+ *
+ *  `i` is the first segment with a `from_port` of `at:<t>`, or the last one with
+ *  a `to_port` of `at:<t>`. `start` are the editable points at the start of the
+ *  drag. `null` when the segment is not such a segment, or the host pipe is not
+ *  among `objects`: the caller moves it as any other segment. */
+export function slideBranchSegment(
+  pipe: SynopticObject,
+  objects: SynopticObject[],
+  start: PipePoint[],
+  i: number,
+  dx: number,
+  dy: number,
+): { points: PipePoint[]; patch: Partial<SynopticObject> } | null {
+  const last = start.length - 1;
+  if (last < 1) return null;
+  const side = i === 0 && frazioneLungo(pipe.from_port) !== undefined ? "from"
+    : i === last - 1 && frazioneLungo(pipe.to_port) !== undefined ? "to" : null;
+  if (!side) return null;
+  const hostId = side === "from" ? pipe.from_obj_id : pipe.to_obj_id;
+  const host = objects.find((o) => o.id === hostId && o.type === "pipe");
+  if (!host) return null;
+  const route = percorsoTubo(host, objects);
+  if (route.length < 2) return null;
+  const [k, other] = side === "from" ? [0, 1] : [last, last - 1];
+  const joint = start[k];
+  const near = piuVicinoSulPercorso(route, { x: joint.x + dx, y: joint.y + dy });
+  const placed = aggancioLungo(route, near.t);
+  const mx = placed.x - joint.x, my = placed.y - joint.y;
+  // The other end of the segment goes with the joint, if it is not joined itself.
+  const otherFixed = (side === "from" ? other === last && !!pipe.to_obj_id : other === 0 && !!pipe.from_obj_id);
+  const points = start.map((p, n) => {
+    if (n === k) return { ...p, x: placed.x, y: placed.y };
+    if (n === other && !otherFixed) return { ...p, x: p.x + mx, y: p.y + my };
+    return p;
+  });
+  const port = portaLungo(near.t);
+  return { points, patch: side === "from" ? { from_port: port } : { to_port: port } };
 }

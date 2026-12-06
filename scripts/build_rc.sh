@@ -9,8 +9,9 @@
 #   arm64    the panel image (build_container.sh)
 #   amd64    the cloud gateway and the PC image (build_container_x86_64.sh)
 #   tiny-ty  the Tiny TY package, armv7 (pacchetto_tiny_ty.sh)
-# The SPA and the vendored-patch check are done once, then the three legs run in
-# parallel, each with its own log in tmp/. A leg whose Rust has not changed
+# The SPA and the vendored-patch check are done once, then the three legs run
+# one at a time (since 06-12-2026: side by side they ran out of RAM), each with
+# its own log in tmp/. A leg whose Rust has not changed
 # since its last build reuses its binaries (the version is not compiled in since
 # part 1), so an rc that changes only the IDE takes minutes.
 #
@@ -25,7 +26,10 @@
 #   ./scripts/build_rc.sh --push          ...and publish the images
 #   ./scripts/build_rc.sh --solo arm64    one leg (repeatable: --solo arm64 --solo amd64)
 #   ./scripts/build_rc.sh --no-save       no image archives in dist/
-# Environment: SWS_FORZA_RUST=1 recompiles the Rust even if unchanged.
+#   ./scripts/build_rc.sh --parallelo     the legs side by side (more RAM)
+# Environment: SWS_FORZA_RUST=1 recompiles the Rust even if unchanged;
+# SWS_BUILD_MEMORIA=14g changes the memory limit of a build container
+# (default 10g, 0 = none).
 #
 # The Tiny TY package is published afterwards, as before:
 #   ./scripts/publish_tiny_ty_package.sh dist/sws-<versione>-tiny-ty-armv7.tar.gz
@@ -39,9 +43,10 @@ PUSH=(); SAVE=(); SOLO=()
 while [ $# -gt 0 ]; do
     case "$1" in
         --push)    PUSH=(--push); shift ;;
+        --parallelo) export SWS_BUILD_PARALLELO=1; shift ;;
         --no-save) SAVE=(--no-save); shift ;;
         --solo)    SOLO+=("$2"); shift 2 ;;
-        -h|--help) sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,35p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "argomento sconosciuto: $1 (--help)" >&2; exit 2 ;;
     esac
 done

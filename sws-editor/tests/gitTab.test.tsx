@@ -10,6 +10,7 @@ const m = vi.hoisted(() => ({
   listGitTags: vi.fn(),
   gitChanges: vi.fn(),
   gitLog: vi.fn(),
+  gitDiff: vi.fn(),
   getChiaveProgetto: vi.fn(),
   commitProject: vi.fn(),
   amendCommit: vi.fn(),
@@ -45,6 +46,7 @@ describe("GitTab", () => {
     m.listGitTags.mockResolvedValue([]);
     m.gitChanges.mockResolvedValue([{ path: "project.yaml", status: "M" }, { path: "b.yaml", status: "?" }]);
     m.gitLog.mockResolvedValue([]);
+    m.gitDiff.mockImplementation(async (e: { path?: string }) => ({ diff: `diff --git a/${e.path} b/${e.path}` }));
     m.getChiaveProgetto.mockResolvedValue(null);
     m.conferma.mockResolvedValue(true);
   });
@@ -108,5 +110,35 @@ describe("GitTab", () => {
     fireEvent.click(screen.getByRole("button", { name: /Annulla il commit, tieni le modifiche/ }));
     await waitFor(() => expect(m.undoCommit).toHaveBeenCalled());
     expect(await screen.findByText(/è già pubblicato: non si cambia più/)).toBeTruthy();
+  });
+
+  it("with uncommitted files the history opens on them, with the file viewer open (05-12-2026)", async () => {
+    m.getGitStatus.mockResolvedValue(status());
+    render(<GitTab />);
+    // The count arrives with the list of the changes, after the row.
+    await waitFor(() => expect(screen.getByTestId("git-storia-wip").textContent).toContain("2 file"));
+    await waitFor(() => expect(screen.getAllByTestId("git-file")).toHaveLength(2));
+    // Uncommitted = no `from`, no `to`: the files as they are now against HEAD.
+    expect(m.gitDiff).toHaveBeenCalledWith({ path: expect.any(String) });
+  });
+
+  it("a click on a changed file of «Record a version» opens its diff", async () => {
+    m.getGitStatus.mockResolvedValue(status());
+    render(<GitTab />);
+    await waitFor(() => expect(screen.getAllByTestId("git-file")).toHaveLength(2));
+    m.gitDiff.mockClear();
+    const chip = screen.getAllByTestId("git-modifica").find((c) => c.textContent?.includes("project.yaml"))!;
+    fireEvent.click(chip);
+    await waitFor(() => expect(m.gitDiff).toHaveBeenCalledWith({ path: "project.yaml" }));
+    await waitFor(() => expect(screen.getAllByTestId("git-file").find((f) => f.getAttribute("aria-selected") === "true")?.textContent)
+      .toContain("project.yaml"));
+  });
+
+  it("with no uncommitted files nothing is chosen", async () => {
+    m.getGitStatus.mockResolvedValue(status({ clean: true }));
+    render(<GitTab />);
+    await screen.findByTestId("git-stato");
+    expect(screen.queryByTestId("git-storia-wip")).toBeNull();
+    expect(m.gitDiff).not.toHaveBeenCalled();
   });
 });

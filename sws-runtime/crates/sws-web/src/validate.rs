@@ -966,8 +966,7 @@ pub fn rilievi_finestre(project: &Project, pages: &[SynopticPage]) -> Vec<Findin
 }
 
 pub fn semantic(project: &Project, pages: &[SynopticPage]) -> Vec<Finding> {
-    let mut out = rilievi_report(project);
-    out.extend(rilievi_solarman(project));
+    let mut out = rilievi_solarman(project);
     out.extend(rilievi_blocchi(project));
     out.extend(rilievi_pubblicazioni(project));
     out.extend(rilievi_regole_ia(project));
@@ -1109,6 +1108,21 @@ pub fn semantic(project: &Project, pages: &[SynopticPage]) -> Vec<Finding> {
         }
     }
 
+    // The tags the energy engine writes (05-12-2026): a page may show them.
+    let energy_tags: Vec<sws_core::TagDef> = project
+        .energy
+        .as_ref()
+        .map(|e| {
+            crate::energy::tag_ids(e)
+                .into_iter()
+                .map(|(id, unit)| {
+                    let mut t = sws_core::TagDef::nuovo(id, "f64");
+                    t.unit = Some(unit.to_string());
+                    t
+                })
+                .collect()
+        })
+        .unwrap_or_default();
     // Tag: indice per id, e quali sono di sola lettura.
     let mut per_id: HashMap<&str, &sws_core::TagDef> = HashMap::new();
     for t in &project.tags {
@@ -1340,6 +1354,122 @@ pub fn semantic(project: &Project, pages: &[SynopticPage]) -> Vec<Finding> {
             ));
         }
     }
+
+    // A persistent tag that the runtime writes by itself (05-12-2026, plan
+    // docs/plans/2026-12-05-tag-persistenti.md): a computed or generated tag
+    // gets its value again at once, the saved one is overwritten. A warning:
+    // nothing breaks, the field does nothing.
+    for t in project
+        .tags
+        .iter()
+        .filter(|t| t.persistent && t.is_computed())
+    {
+        out.push(Finding::warn(
+            format!("project.tags[{}].persistent", t.id),
+            "un tag calcolato o generato non tiene il valore: il runtime lo riscrive subito"
+                .to_string(),
+            "togli «Persistente» da questo tag; serve ai tag che scrive uno script o un operatore",
+        ));
+    }
+
+    // The energy section (05-12-2026, plan docs/plans/2026-11-01-gestione-energia.md):
+    // ids once each (the energy database keeps them), tags that exist, and no
+    // project tag in the `energy.` names the engine writes.
+    if let Some(e) = &project.energy {
+        let mut items: Vec<(String, String, Vec<Option<&String>>)> = Vec::new();
+        if let Some(g) = &e.grid {
+            items.push((
+                "grid".into(),
+                g.id.clone(),
+                vec![
+                    g.power_tag.as_ref(),
+                    g.counter_in.as_ref(),
+                    g.counter_out.as_ref(),
+                ],
+            ));
+        }
+        for (k, list) in [("production", &e.production), ("storage", &e.storage)] {
+            for m in list {
+                items.push((
+                    format!("{k}[{}]", m.id),
+                    m.id.clone(),
+                    vec![
+                        m.power_tag.as_ref(),
+                        m.counter_in.as_ref(),
+                        m.counter_out.as_ref(),
+                    ],
+                ));
+            }
+        }
+        for (n, _) in e.consumer_nodes() {
+            items.push((
+                format!("consumers[{}]", n.id),
+                n.id.clone(),
+                vec![n.power_tag.as_ref(), n.counter_tag.as_ref()],
+            ));
+            if n.power_tag.is_none() && n.counter_tag.is_none() && n.children.is_empty() {
+                out.push(Finding::warn(
+                    format!("project.energy.consumers[{}]", n.id),
+                    format!("l'utilizzatore `{}` non ha né un tag né dei figli", n.id),
+                    "dagli la potenza o il contatore, oppure mettici sotto gli utilizzatori del gruppo",
+                ));
+            }
+        }
+        if let Some(h) = &e.house_power_tag {
+            items.push((
+                "house_power_tag".into(),
+                crate::energy::HOUSE.into(),
+                vec![Some(h)],
+            ));
+        }
+        // `house` is the id of the house: no element may take it.
+        let mut seen: HashSet<String> = HashSet::from([crate::energy::HOUSE.to_string()]);
+        for (path, id, tags) in &items {
+            if path == "house_power_tag" {
+                // The house itself.
+            } else if id.trim().is_empty() {
+                out.push(Finding::err(
+                    format!("project.energy.{path}"),
+                    "un elemento dell'energia ha l'id vuoto",
+                    "dagli un id: i totali si salvano per id",
+                ));
+            } else if !seen.insert(id.clone()) {
+                out.push(Finding::err(
+                    format!("project.energy.{path}"),
+                    format!("due elementi dell'energia hanno lo stesso id `{id}`"),
+                    "ogni elemento ha un id suo: i totali si salvano per id, e due elementi uguali si sommerebbero",
+                ));
+            }
+            for t in tags.iter().flatten() {
+                if !per_id.contains_key(t.as_str()) {
+                    out.push(Finding::warn(
+                        format!("project.energy.{path}"),
+                        format!("l'energia legge il tag `{t}`, che non esiste"),
+                        "correggi il nome: un tag che non c'è non dà energia, e i totali restano a zero",
+                    ));
+                }
+            }
+        }
+        for t in &energy_tags {
+            per_id.entry(t.id.as_str()).or_insert(t);
+        }
+        for t in project.tags.iter().filter(|t| t.id.starts_with("energy.")) {
+            out.push(Finding::warn(
+                format!("project.tags[{}]", t.id),
+                format!(
+                    "il tag `{}` sta nei nomi `energy.` che scrive il modulo energia",
+                    t.id
+                ),
+                "rinomina il tag: il modulo energia scrive i suoi totali in energy.<id>.*",
+            ));
+        }
+    }
+
+    // The reports (06-12-2026): their tags are checked on the same index as
+    // the pages and the energy, so a leaf of an instance (`inverter.main.pv_power`,
+    // `host.cpu.cpu0`) and an `energy.*` total are known. Before, the check read
+    // only `project.tags`, and every leaf of an instance was «not declared».
+    out.extend(rilievi_report(project, |t| per_id.contains_key(t)));
 
     // Sorgenti: id univoci, e i tag mappati devono esistere.
     let mut visti_src: HashSet<String> = HashSet::new();
@@ -1916,17 +2046,10 @@ pub fn custom_symbol_ports_findings(project: &Project) -> Vec<Finding> {
     out
 }
 
-pub fn rilievi_report(project: &Project) -> Vec<Finding> {
+/// The findings of the reports. `known` says if a tag id exists: `semantic`
+/// gives its full index (instance leaves and `energy.*` totals included).
+pub fn rilievi_report(project: &Project, known: impl Fn(&str) -> bool) -> Vec<Finding> {
     let mut out = Vec::new();
-    // The tags a report row can name: the declared ids and the leaves of the
-    // instances (`plug.tv.energy`, `host.cpu.cpu0`). Until 04-12-2026 only the
-    // declared ids counted, and CasaDomotica had 18 false errors here.
-    let mut tag: HashSet<String> = project.tags.iter().map(|t| t.id.clone()).collect();
-    for t in &project.tags {
-        if let Ok(Some(forma)) = sws_core::Forma::da_tag(t, &project.types) {
-            tag.extend(forma.foglie(&t.id, &project.types).into_iter().map(|f| f.percorso));
-        }
-    }
     let mut visti = HashSet::new();
     for r in &project.reports {
         let base = format!("project.reports[{}]", r.id);
@@ -1967,7 +2090,7 @@ pub fn rilievi_report(project: &Project) -> Vec<Finding> {
             ));
         }
         for (i, t) in r.tags.iter().enumerate() {
-            if !tag.contains(t.as_str()) {
+            if !known(t.as_str()) {
                 out.push(Finding::err(
                     format!("{base}.tags[{i}]"),
                     format!("il tag `{t}` non è dichiarato"),
@@ -3328,6 +3451,35 @@ mod symbol_photo_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The energy section (05-12-2026): ids once each and not `house`, tags
+    /// that exist, no empty node, no project tag in the `energy.` names.
+    #[test]
+    fn the_energy_section_is_checked() {
+        let p: Project = serde_yaml::from_str(
+            r#"
+meta: { name: p, version: "1" }
+tags:
+  - { id: tv.power, data_type: f64 }
+  - { id: energy.mine, data_type: f64 }
+energy:
+  consumers:
+    - { id: tv, power_tag: tv.power }
+    - { id: tv, power_tag: hob.power }
+    - { id: house, power_tag: tv.power }
+    - { id: empty }
+"#,
+        )
+        .unwrap();
+        let f = semantic(&p, &[]);
+        let has = |part: &str| f.iter().any(|x| x.message.contains(part));
+        assert!(has("lo stesso id `tv`"), "{f:#?}");
+        assert!(has("lo stesso id `house`"));
+        assert!(has("`hob.power`, che non esiste"));
+        assert!(has("`empty` non ha né un tag né dei figli"));
+        assert!(has("`energy.mine` sta nei nomi"));
+        assert!(!has("`tv.power`, che non esiste"));
+    }
 
     fn carica(dir: &std::path::Path) -> (Project, Vec<SynopticPage>) {
         let project = Project::load(dir).unwrap_or_else(|e| panic!("{}: {e:#}", dir.display()));
@@ -5510,7 +5662,7 @@ reports:
 "#,
         )
         .unwrap();
-        let rs = rilievi_report(&prog);
+        let rs = rilievi_report(&prog, |t| t == "temp");
         let e = errori(&rs);
         assert!(
             cita(&e, "ripetuto")
@@ -5528,28 +5680,31 @@ reports:
         );
     }
 
-    /// A leaf of an instance is a tag a report can name (04-12-2026: the weekly
-    /// report of CasaDomotica had 18 false errors, `plug.tv.energy` and the like).
+    /// A report reads a leaf of an instance and an energy total (06-12-2026):
+    /// both are known, as on a page. Seen on CasaDomotica, where every
+    /// `inverter.main.*` of the weekly report was «not declared».
     #[test]
-    fn a_report_names_the_leaves_of_an_instance() {
-        let prog: Project = serde_yaml::from_str(
-            r#"
+    fn a_report_reads_instance_leaves_and_energy_totals() {
+        let prog = r#"
 meta: { name: prova, version: "1.0.0" }
 types:
-  - id: plug
-    members:
-      - { name: energy, data_type: f64 }
-tags: [{ id: plug.tv, type_ref: plug }]
-sources: []
-alarms: []
+  - id: Motore
+    members: [{ name: giri, data_type: f32 }]
+tags:
+  - { id: m1, type_ref: Motore }
+  - { id: p_w, data_type: f64 }
+energy:
+  consumers: [{ id: pump, name: Pump, power_tag: p_w }]
 reports:
-  - { id: week, tags: [plug.tv.energy, plug.tv.missing] }
-"#,
-        )
-        .unwrap();
-        let e = errori(&rilievi_report(&prog));
-        assert!(!cita(&e, "plug.tv.energy"), "{e:?}");
-        assert!(cita(&e, "plug.tv.missing"), "{e:?}");
+  - { id: settimana, tags: [m1.giri, energy.pump.today, manca] }
+"#;
+        let rs = rilievi(prog, &pagina("- { id: t, type: text, x: 0, y: 0 }"));
+        let r: Vec<_> = rs
+            .iter()
+            .filter(|f| f.path.starts_with("project.reports[settimana].tags"))
+            .collect();
+        assert_eq!(r.len(), 1, "only `manca` is unknown: {rs:?}");
+        assert!(r[0].message.contains("`manca`"), "{rs:?}");
     }
 
     /// Il setup del modulo: un valore fuori dai 16 bit e un parametro ripetuto

@@ -44,6 +44,8 @@ export type SynopticObjectType =
   | "alarm_banner"
   // Storico allarmi (F7.5): la stessa tabella della modale, piazzabile
   | "alarm_history"
+  // Energy (06-12-2026): totals, bars per period, breakdown, flow
+  | "energy_view"
   // Recipe list + apply, promoted from the fixed RecipeModal (RuntimeView.tsx)
   | "recipe_panel"
   // SCADA symbols (pump/valve/motor/tank/fan from the built-in library)
@@ -423,6 +425,10 @@ export interface SynopticObject {
    *  columns of a vertical one. With `nav_source: "levels"` line 1 has the
    *  top pages and line k the children of the lit page of line k−1. */
   nav_lines?: number;
+  /** The lines in the opposite order (04-12-2026): line 1 at the bottom of a
+   *  horizontal navigator, on the right of a vertical one. For a footer by
+   *  levels: the main menu below, the second level above it. */
+  nav_lines_reversed?: boolean;
   nav_node?: string;
   /** Prima delle voci, il percorso dalla radice al loro genitore. */
   nav_breadcrumb?: boolean;
@@ -902,6 +908,17 @@ export interface SynopticObject {
   clock_secondi?: boolean;
   /** Modello del formato personalizzato: %d %m %Y %y %H %M %S %A %a %B %b %%. */
   clock_modello?: string;
+  // ── Energy (type === "energy_view", 06-12-2026) ─────────────────────────
+  /** The node the object starts from (a consumer or a group). Absent = the house. */
+  energy_node?: string;
+  /** The period it opens on: the hours of a day, the days of a month, the months of a year. Default day. */
+  energy_period?: "day" | "month" | "year";
+  /** The tiles of the totals. Absent = shown. */
+  energy_show_totals?: boolean;
+  /** The flow grid / production / storage / house with the live power. Absent = shown. */
+  energy_show_flow?: boolean;
+  /** The breakdown by consumer, with «not attributed». Absent = shown. */
+  energy_show_breakdown?: boolean;
 }
 
 // ── Faceplate definitions ─────────────────────────────────────────────────────
@@ -1211,6 +1228,10 @@ export interface TagDef {
   write_data_type?: TagDataType;
   /** When true, samples are persisted to `datastore_id` (or the default datastore). */
   history?: boolean;
+  /** The last value survives a restart of the runtime (05-12-2026, plan
+   *  docs/plans/2026-12-05-tag-persistenti.md): saved in the project folder on
+   *  the device and put back when the project opens. */
+  persistent?: boolean;
   /** The history choice per leaf of this instance (phase C2, 02-12-2026),
    *  keyed by the path from the tag (`phase1.voltage`). An entry wins over
    *  the member default; a leaf without an entry follows `history` and the
@@ -1910,6 +1931,31 @@ export interface HaBrowsedEntity {
 
 // ── MQTT broker browse ─────────────────────────────────────────────────────
 
+/** One row of a Modbus test read (05-12-2026): where and how, as in a mapping row. */
+export interface ModbusTestRow {
+  area?: string;
+  address: number;
+  formato?: string;
+  bit?: number;
+  scale?: number;
+  testi?: unknown;
+}
+
+export interface ModbusTestReadRequest {
+  /** The bus, as in the draft. */
+  source: unknown;
+  unit_id: number;
+  ordine?: string;
+  timeout_ms?: number;
+  rows: ModbusTestRow[];
+}
+
+/** A value, or the reason there is none. */
+export interface ModbusTestRowResult { value?: unknown; error?: string }
+
+/** `rows` (one per row, in order), or `error` when the bus cannot be read. */
+export interface ModbusTestReadResponse { rows?: ModbusTestRowResult[]; error?: string }
+
 export interface MqttBrowseRequest {
   host: string;
   port: number;
@@ -2030,6 +2076,39 @@ export interface TelegramConfig {
 
 /** Un destinatario email, con la lingua in cui scrivergli (29-09-2026). */
 /** Un report programmato (P3, 26-10-2026). Gemello di `sws_core::ReportDef`. */
+/** A meter of the grid, of a production or of a storage (05-12-2026). The
+ *  power's sign gives the direction (grid: + import; storage: + charge); the
+ *  counters (kWh or Wh, cumulative) win over the power when present. */
+export interface EnergyMeter {
+  id: string;
+  name?: string;
+  power_tag?: string;
+  counter_in?: string;
+  counter_out?: string;
+}
+
+/** A consumer, or a group of consumers when it has no tag. */
+export interface EnergyNode {
+  id: string;
+  name?: string;
+  power_tag?: string;
+  counter_tag?: string;
+  children?: EnergyNode[];
+}
+
+/** The energy section of a project: twin of `EnergyConfig` in sws-core. */
+export interface EnergyConfig {
+  grid?: EnergyMeter;
+  production?: EnergyMeter[];
+  storage?: EnergyMeter[];
+  house_power_tag?: string;
+  consumers?: EnergyNode[];
+  /** Days the minutes are kept, then hours (default 365). */
+  minute_days?: number;
+  /** Seconds without a value after which a power is no longer integrated (default 900). */
+  max_gap_s?: number;
+}
+
 export interface ReportDef {
   id: string;
   titolo?: string;
@@ -2171,6 +2250,10 @@ export interface PageLayoutConfig {
    *  Non riguarda l'header dell'IDE. Con la barra nascosta la navigazione tra
    *  pagine passa dagli oggetti `navbutton` o dalla rotazione automatica. */
   hide_viewer_chrome?: boolean;
+  /** The «Test functions» button (🧪) of the viewer, bottom left. Off when
+   *  absent (05-12-2026): before, every page of a project with a function
+   *  showed it to every operator. */
+  show_function_tester?: boolean;
   /** Id della pagina di boot «abilitata» (T-72): quella che il deploy installa
    *  come immagine di avvio del pannello. Una sola, per costruzione. */
   boot_page_id?: string;
@@ -2296,6 +2379,8 @@ export interface ProjectInfo {
   global_scripts?: GlobalScriptDef[];
   /** I report programmati (P3, 26-10-2026). */
   reports?: ReportDef[];
+  /** The energy of the plant (05-12-2026, plan docs/plans/2026-11-01-gestione-energia.md). */
+  energy?: EnergyConfig | null;
   notifications?: NotificationConfig;
   /** The panel's users from LDAP (plan 2026-11-21-p6-2fa-e-ldap). */
   ldap?: import("@/api/client").LdapConfig;

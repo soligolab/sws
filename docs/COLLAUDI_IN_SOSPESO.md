@@ -31,27 +31,140 @@
 Le sezioni chiuse e le voci superate, non riproducibili o doppie stanno in
 [`history/COLLAUDI-chiusi-2026-12.md`](history/COLLAUDI-chiusi-2026-12.md) (02-12-2026), parola per parola e con il motivo.
 
+## Collaudo 2.28.0-dev.31 (da fare, IDE nel cloud e tc620-garage) — l'oggetto «Energia»
+
+La dev.31 (06-12-2026, `5c5212fd`, dal ramo `feat/energy-view`, annidato su `feat/energy-engine`). Dentro c'è anche la
+correzione `768cc3e7` (niente contatore proposto fra dispositivi diversi). Immagini amd64 e arm64. **L'oggetto legge
+`energy.db` del runtime del pannello: serve tc620-garage aggiornato alla dev.31.**
+
+- [ ] **L'oggetto «Energia» nel viewer web**: testata, tessere, barre per giorno / mese / anno con il periodo prima,
+  flusso con la direzione, ripartizione, discesa nell'albero e nei periodi. → `sws-validator`, «Energy ▸ The object
+  «Energy»» (v_p11), prove 1-7.
+- [ ] **L'oggetto nell'editor**: gli stessi dati del viewer, una sola lettura; la sezione Energia del pannello
+  proprietà (nodo di partenza, periodo, tre caselle); niente «L» nella palette. → `sws-validator`, v_p11, prove 8-9.
+- [ ] **I gemelli**: la pagina «Energia» di `demo-items-web` (oggetto e tre tessere) e di `demo-items-lvgl` (le tessere
+  alle stesse coordinate), su un progetto nuovo da template.
+- [ ] **«Usa <contatore>»** nella scheda Energia: compare solo per una potenza di un dispositivo con il contatore dello
+  stesso dispositivo (`plug.tv.power` → `plug.tv.energy`), non fra dispositivi diversi.
+
+## Collaudo 2.28.0-dev.30 (da fare, IDE nel cloud e tc620-garage) — chiave IA, catalogo in bozza, tag persistenti, Energia
+
+La dev.30 (05-12-2026, `abbe037e`, dal ramo `feat/energy-engine`, in cima alla catena annidata). Gateway di sws.soligo.net
+sulla dev.30; immagini amd64 e arm64. **Tag persistenti ed Energia lavorano nel runtime del pannello: serve tc620-garage
+aggiornato alla dev.30.**
+
+- [ ] **Chiave IA rinnovata a chat aperta**: con la chat dell'editor dei simboli aperta, cambiare la chiave OpenAI nel
+  progetto; il messaggio successivo usa quella nuova (niente 401 della vecchia).
+- [ ] **Catalogo in bozza**: «Dal catalogo» mette il dispositivo nella bozza con la scritta «non ancora salvato»; nessun
+  tipo e nessuna variabile nuovi prima del Save; togliere tre righe e un gruppo; al Save il tipo non ha quei membri.
+  Togliere il dispositivo prima del Save non lascia niente. → `sws-validator`, «Live values of a Modbus device», prova 5.
+- [ ] **Tag persistenti**: la casella «Persistente» nei dettagli ⚙; un tag scritto da uno script riparte dal suo valore
+  dopo un riavvio del runtime. → `sws-validator`, v_p10 blocco B. Poi, col sì del maintainer, i 4 tag `dryer.*` di
+  CasaDomotica.
+- [ ] **Energia, fase 1**: Configurazione → Report → Energia; rete, produzione, accumulo, casa, albero degli
+  utilizzatori; «Usa <contatore>»; i tag `energy.*` crescono ogni minuto sul pannello. → `sws-validator`, v_p10 blocco C.
+
+## Collaudo 2.28.0-dev.29 (da fare, IDE nel cloud e tc620-garage) — scheda Git, punti del tubo, valori Modbus dal vivo
+
+La dev.29 (05-12-2026, `f6187226`, dal ramo `feat/device-live-values`, annidato su `feat/header-assistant`) porta anche il
+lavoro della dev.28, che non è mai andata sul gateway. Gateway di sws.soligo.net sulla dev.29; immagini amd64 e arm64.
+
+- [ ] **Scheda Git, modifiche non committate**: con file cambiati la storia si apre già su «Uncommitted changes», con
+  l'albero dei file e il diff del primo file; la riga dice «compared with the last commit» e il numero dei file. Un clic
+  su un file di «Record a version» apre il suo diff.
+- [x] **«Togli il punto» su estremità e angoli**: sull'estremità di un tubo con più di 2 punti il punto prima diventa
+  l'estremità (staccata dalla bocca); l'ultimo angolo di un tubo ortogonale se ne va davvero e il tubo si raccorda. →
+  `sws-validator`, v_p2 prove 5, 6, 12, 18.
+- [x] **Canc**: su un punto giallo scelto (giallo pieno) lo toglie; su un segmento scelto unisce i suoi due punti a metà
+  strada; con un punto o un segmento scelto non cancella l'oggetto. → `sws-validator`, v_p2 prova 19.
+  **«Togli il punto» e Canc confermati dal maintainer il 05-12-2026** (dev.29, IDE nel cloud): «mi sembra funzioni bene
+  ora la cancellazione di un punto anche col tasto canc».
+- [ ] **Colonna «Variable (tag ID)»**: nelle mappature Modbus è larga quanto il nome più lungo; nessun nome tagliato.
+- [ ] **Colonna «Value» dal vivo**: in CasaDomotica, `mcm260x_5ad_1` mostra i valori letti dalla seriale di
+  tc620-garage ogni 2 s, anche per righe non ancora salvate; ✕ rosso col motivo dove il modulo risponde con un errore;
+  «⏸ Stop reading» ferma le richieste. **Serve tc620-garage aggiornato alla dev.29** (arm64): prima la colonna dice «Not
+  read: …» col pannello troppo vecchio. Il bus del pannello continua il suo giro (nessun «porta occupata» nel log). →
+  `sws-validator`, sezione «Live values of a Modbus device» (con un simulatore, su una copia).
+
+## Collaudo 2.28.0-dev.27 (da fare, IDE nel cloud e pannello) — l'assistente in testata, il pulsante «Test funzioni», l'innesto che scivola
+
+La dev.27 (05-12-2026, `b52da8c7`, dal ramo `feat/header-assistant`) porta tre commit sopra la dev.26. Gateway di
+sws.soligo.net sulla dev.27; immagini amd64 e arm64.
+
+- [ ] **Assistente IA nella testata**: da Admin, il pulsante «Assistente IA» sta nella testata, prima del menu utente, in
+  ogni finestra (Configurazione, simboli, tag, editor). Apre la chat in una finestra a parte; con la finestra già aperta
+  la porta davanti. Nella barra dell'editor dei sinottici non c'è più. Da Operator non c'è.
+- [ ] **Pulsante 🧪 «Test funzioni» spento di default**: in CasaDomotica (una funzione, `tapparelle_tutte`) il pulsante
+  non c'è più, nel viewer e nell'anteprima dell'IDE. Impostazioni progetto › «Schermo e accesso»: la casella lo
+  riaccende, e spenta toglie `show_function_tester` dal `project.yaml`. → `sws-validator`, v_p6 blocco G (4 prove).
+- [ ] **L'innesto di una diramazione scivola lungo il tubo** (`bfab2aba`): trascinando il primo tratto di un ramo,
+  l'innesto si sposta sul tubo principale e il tratto va con lui. → `sws-validator`, v_p4.
+- [ ] **Da riprovare dalla dev.26**: T2 (il «+» tiene la selezione), T4 (bordo giallo dell'etichetta in mano), N1
+  (prima riga in basso, `nav_lines_reversed`); da provare N3 (campo «Righe»), V1-V4, S1, S2, O1-O3 (vedi `STATUS.md`).
+
+## Collaudo 2.28.0-dev.23 (da fare, WP630 o TC620) — le voci che il validatore copre
+
+Dal 04-12-2026 queste voci hanno una pagina nel template `sws-validator` (ramo `feat/validator-dev23`). Il README del
+template dà le prove una per una. Le altre voci della dev.23 restano nei piani e in `STATUS.md`: l'eco del tunnel,
+deploy/utenti/connessione, CasaDomotica.
+
+- [x] **Raccordo del ramo** (correzione della dev.22): il pezzo d'innesto sta sul ramo, appena fuori dal tubo
+  principale, non sul suo asse; web e LVGL. → `sws-validator`, v_p4 (voci 1 e 5) e v_p7 (voce 6)
+  **Confermato dal maintainer il 04-12-2026** (dev.25, IDE nel cloud): nell'IDE; web e LVGL sul pannello restano da guardare.
+- [x] **Estremità per lato**: «Automatica» su una bocca mette il raccordo dello stile, o una riduzione se tubo e bocca
+  non hanno la stessa misura; `start_marker` e `end_marker` diversi; un tee con tre bocche; un capo libero con la
+  flangia. → `sws-validator`, v_p7
+  **Confermato dal maintainer il 04-12-2026** (dev.25, IDE nel cloud): nell'IDE; web e LVGL sul pannello restano da guardare.
+- [x] **Tendina «Estremità e raccordi»**: il disegno di ogni pezzo nella tendina, e del pezzo scelto nel campo. →
+  `sws-validator`, v_p7 (voce 9)
+  **Confermato dal maintainer il 04-12-2026** (dev.25, IDE nel cloud).
+- [ ] **Navigatore per livelli e su più righe**: il piede della cornice (`levels`, 2 righe); 3 righe con la riga vuota;
+  `nav_fill` spento e centrato; `all` su 3 righe; verticale su 2 colonne; il campo «Righe» nell'IDE. →
+  `sws-validator`, cornice e v_p8
+  **04-12-2026 (dev.25, cloud)**: il piede a 2 righe e le cinque forme di v_p8 sono confermati dal maintainer.
+  Richiesta: un parametro per l'ordine delle righe dei livelli (il menù principale sotto, il secondo livello sopra).
+  Resta da provare il campo «Righe» nell'IDE.
+- [ ] **Ore in ora del pannello**: `{value:datetime}` e `_utc`, l'orologio, la colonna «ora» della tabella, l'asse del
+  trend; un browser in un altro fuso; l'orologio LVGL prima e dopo l'aggiornamento. → `sws-validator`, v_p9
+- [ ] **Calcolato con un ingresso inesistente**: Bad col «?» su web e LVGL; l'avviso del validatore; il ⚠ nella scheda
+  Tags; «Rinomina ovunque» su un tag letto con `tags.get`. → `sws-validator`, v_p10
+
 ## Collaudo rami B1-C3 (da fare, IDE locale e TC620) — tubi e foglie delle variabili strutturate
 
 Rami annidati, non ancora in `main` (vedi `STATUS.md`). Si provano dall'ultimo, `feat/pipe-branch-faceplate`, che li contiene
 tutti. Il template di prova è `demo-items-web` (o `-lvgl`), il tubo `o_pipe` e la diramazione `o_pipe_branch`.
-Dal 02-12-2026 tutte le voci, una per una, sono anche nel template `sws-validator`: gruppi «Pipes» e «Structured tags».
+Dal 02-12-2026 tutte le voci, una per una, sono anche nel template `sws-validator`: gruppi «Pipes» e «Tags» (fino al 04-12-2026 «Structured tags»).
 
 - [ ] **B1** — un faceplate `fit` più grande dell'originale: tubi e linee hanno lo spessore scritto, web e LVGL. → `sws-validator`, v_p1
-- [ ] **B1** — «Spessore px» sta sotto «Stile», accanto al tratteggio, e non più sotto «Colori». → `sws-validator`, v_p1
+- [x] **B1** — «Spessore px» sta sotto «Stile», accanto al tratteggio, e non più sotto «Colori». → `sws-validator`, v_p1
+  **Confermato dal maintainer il 04-12-2026** (dev.25, IDE nel cloud).
 - [ ] **B2** — un tubo `orthogonal`: le maniglie stanno sugli angoli visibili; un «+» al centro di un tratto aggiunge
   un punto; un tratto trascinato resta orizzontale o verticale; clic destro su un punto → «Togli il punto». → `sws-validator`, v_p2
-- [ ] **B2** — un Annulla dopo ognuna delle tre operazioni torna indietro di un passo solo. → `sws-validator`, v_p2
+  **04-12-2026 (dev.25, cloud): non passa** — dopo il «+» il tubo perde la selezione e va riselezionato («è
+  fastidioso»). Corretto sul ramo `feat/project-settings-page`, da riprovare sulla prossima dev.
+  Il resto della voce (maniglie sugli angoli, tratto orizzontale o verticale, «Togli il punto») è confermato dal
+  maintainer il 04-12-2026.
+  **04-12-2026, anomalia nuova**: il primo tratto di una diramazione non si spostava, e il «+» lo tagliava in pezzi
+  fermi. Corretto sul ramo `feat/project-settings-page` (l'innesto scivola lungo il tubo), da riprovare sulla dev.27.
+- [x] **B2** — un Annulla dopo ognuna delle tre operazioni torna indietro di un passo solo. → `sws-validator`, v_p2
+  **Confermato dal maintainer il 04-12-2026** (dev.25, IDE nel cloud).
 - [ ] **B3** — `o_pipe` ha due etichette; la maniglia azzurra sposta un'etichetta lungo il tubo; colore e dimensione
   per etichetta; il valore del tag con unità e decimali; uguale su web e LVGL. → `sws-validator`, v_p3
-- [ ] **B4** — `o_pipe_branch` parte da `o_pipe` e lo segue quando `o_pipe` si sposta; il pezzo di innesto è quello
+  **04-12-2026 (dev.25, cloud)**: nell'IDE la maniglia, il colore e la dimensione per etichetta funzionano (maintainer).
+  Richiesta: il pannello deve dire quale scheda è l'etichetta toccata; fatto sul ramo `feat/project-settings-page`
+  (bordo giallo), da riprovare. Web e LVGL sul pannello restano da guardare.
+- [x] **B4** — `o_pipe_branch` parte da `o_pipe` e lo segue quando `o_pipe` si sposta; il pezzo di innesto è quello
   dello stile; il magnete aggancia un capo trascinato su un altro tubo; due tubi che si agganciano in cerchio danno
   l'errore `tubo_in_ciclo`. → `sws-validator`, v_p4
-- [ ] **B4 punto 4** — pagina «Allarmi e composizione» dei `demo-items`: `o_fp_ramo` parte dal tubo dentro
+  **Confermato dal maintainer il 04-12-2026** (dev.25, IDE nel cloud).
+- [x] **B4 punto 4** — pagina «Allarmi e composizione» dei `demo-items`: `o_fp_ramo` parte dal tubo dentro
   `o_fp_linea` (`fit` a 0,75), su web e LVGL. Spostato o ridimensionato `o_fp_linea`, il ramo resta attaccato. La
   calamita aggancia un capo al tubo del faceplate; il pannello proprietà mostra `o_fp_linea/tubo` e «lungo il tubo». → `sws-validator`, v_p4
-- [ ] **C1** — Variabili: l'interruttore nell'intestazione di «Valore live» passa da grezzo a formattato, anche per
+  **Confermato dal maintainer il 04-12-2026** (dev.25, IDE nel cloud).
+- [x] **C1** — Variabili: l'interruttore nell'intestazione di «Valore live» passa da grezzo a formattato, anche per
   le foglie, e dopo un ricaricamento della pagina resta come era. → `sws-validator`, v_p5
+  **Confermato dal maintainer il 04-12-2026** (dev.25, IDE nel cloud): «la vista raw/formatted nell'elenco tag è
+  corretta».
 - [ ] **C2** — `Slider_WP630` (copia): storico solo su `mcm280x_1.ingressi.ai1`, non su `mcm280x_1_2`; il trend la
   mostra. Una casella rimessa al valore del tipo perde il bordo blu. Il CSV esporta e reimporta la colonna. → `sws-validator`, v_p5
 - [ ] **C3** — `pompa1.comando` aperto a Viewer, `pompa2.comando` no: lucchetto giusto su web e LVGL, e il server
@@ -995,7 +1108,7 @@ Il lavoro del 15-11. Le voci confermate dal maintainer il giorno stesso sono in 
 3. [ ] **Angoli**: un secondo di attesa prima che compaia l'anello e che inizi il conto.
 4. [ ] **Progetto verticale**: Impostazioni progetto → Orientamento → Verticale, deploy, pannello girato di 90° in senso orario:
        pagine dritte, tocco giusto, angoli giusti, pannello di controllo con le schede in alto, immagine di avvio.
-5. [ ] **Voce divisa**: gesto spento + pulsante acceso (e viceversa) in Impostazioni progetto; e «Il dispositivo può avere un angolo che lo riavvia».
+5. [ ] **Voce divisa**: gesto spento + pulsante acceso (e viceversa) in Impostazioni progetto → «Schermo e accesso»; e «Il dispositivo può avere un angolo che lo riavvia».
 6. [ ] **Elimina progetto e abbinamento**: PIN sbagliato rifiutato, PIN giusto: il runtime riparte senza progetto e col codice di abbinamento.
 7. [ ] **UPS** a corrente staccata, **chiavetta Wi-Fi dopo il riavvio**; un collegamento Wi-Fi senza IPv4 mostra l'IPv6 e la riga che lo dice.
 **Sul TC620**:

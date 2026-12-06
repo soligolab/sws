@@ -544,6 +544,8 @@ pub fn build(
             put(update_project_global_scripts),
         )
         .route("/api/project/reports", put(update_project_reports))
+        // The energy section (05-12-2026, plan 2026-11-01-gestione-energia).
+        .route("/api/project/energy", put(update_project_energy))
         .route(
             "/api/project/notifications",
             put(update_project_notifications),
@@ -792,6 +794,11 @@ pub fn build(
         .route("/ws/logs", get(ws_logs_handler))
         // MQTT broker browse: temporary connection, subscribe #, return topics.
         .route("/api/sources/mqtt/browse", post(mqtt_browse_handler))
+        // The test read of a Modbus device, before its tags exist (05-12-2026).
+        .route(
+            "/api/sources/modbus/read",
+            post(crate::modbus_test_read::handler),
+        )
         // OPC-UA server browse: one level under a NodeId (default Objects).
         .route("/api/sources/opcua/browse", post(opcua_browse_handler))
         // OPC-UA Euromap 77/83 companion-spec auto-detect.
@@ -1042,6 +1049,26 @@ pub fn build(
             post(crate::remote::remote_mqtt_browse),
         )
         .route(
+            "/api/remote/sources/modbus/read",
+            post(crate::remote::remote_modbus_read),
+        )
+        .route(
+            "/api/remote/energy/series",
+            get(crate::remote::remote_energy_series),
+        )
+        .route(
+            "/api/remote/energy/breakdown",
+            get(crate::remote::remote_energy_breakdown),
+        )
+        .route(
+            "/api/remote/energy/status",
+            get(crate::remote::remote_energy_status),
+        )
+        .route(
+            "/api/remote/energy/summary",
+            get(crate::remote::remote_energy_summary),
+        )
+        .route(
             "/api/remote/sources/opcua/browse",
             post(crate::remote::remote_opcua_browse),
         )
@@ -1253,6 +1280,11 @@ pub fn build(
         .route("/api/history/xy", get(get_history_xy)) // literal before :tag
         .route("/api/history/:tag/stats", get(tag_history_stats))
         .route("/api/history/:tag", get(get_history))
+        // The energy of the plant (05-12-2026, plan 2026-11-01-gestione-energia).
+        .route("/api/energy/series", get(crate::energy::api::series))
+        .route("/api/energy/breakdown", get(crate::energy::api::breakdown))
+        .route("/api/energy/status", get(crate::energy::api::status))
+        .route("/api/energy/summary", get(crate::energy::api::summary))
         // (Datastore routes are in a dedicated router below — see datastore_routes)
         // Synoptic REST (reads)
         .route("/api/synoptics", get(list_synoptics))
@@ -1477,6 +1509,11 @@ pub fn build(
         .route(
             "/api/identity/ai-preferences",
             get(crate::ai_keys::get_preferences).put(crate::ai_keys::put_preferences),
+        )
+        // The IDE preferences of the account (04-12-2026).
+        .route(
+            "/api/identity/ide-preferences",
+            get(crate::ai_keys::get_ide_preferences).put(crate::ai_keys::put_ide_preferences),
         )
         .route("/api/identita/marchio", get(marchio_mio))
         .route("/api/identita/marchio/privato", get(marchio_privato))
@@ -2126,6 +2163,16 @@ fn deploy_only_app(state: AppState) -> Router<AppState> {
         // progetto che fa fede, il suo. Piano
         // `docs/archive/2026-10-25-impianto-dal-dispositivo.md`.
         .route("/api/sources/mqtt/browse", post(mqtt_browse_handler))
+        // The test read of a Modbus device, before its tags exist (05-12-2026).
+        .route(
+            "/api/sources/modbus/read",
+            post(crate::modbus_test_read::handler),
+        )
+        // The energy of the plant, read by the IDE in the cloud (05-12-2026).
+        .route("/api/energy/series", get(crate::energy::api::series))
+        .route("/api/energy/breakdown", get(crate::energy::api::breakdown))
+        .route("/api/energy/status", get(crate::energy::api::status))
+        .route("/api/energy/summary", get(crate::energy::api::summary))
         .route("/api/sources/opcua/browse", post(opcua_browse_handler))
         .route(
             "/api/sources/opcua/detect-euromap",
@@ -2366,6 +2413,11 @@ fn build_runtime_inner(state: AppState, www_dir: Option<PathBuf>) -> Router {
         .route("/api/history/xy", get(get_history_xy)) // literal before :tag
         .route("/api/history/:tag/stats", get(tag_history_stats))
         .route("/api/history/:tag", get(get_history))
+        // The energy of the plant (05-12-2026, plan 2026-11-01-gestione-energia).
+        .route("/api/energy/series", get(crate::energy::api::series))
+        .route("/api/energy/breakdown", get(crate::energy::api::breakdown))
+        .route("/api/energy/status", get(crate::energy::api::status))
+        .route("/api/energy/summary", get(crate::energy::api::summary))
         .route("/api/synoptics", get(list_synoptics))
         .route("/api/pages/nav", get(pages_nav))
         .route("/api/synoptics/:name", get(get_synoptic))
@@ -6516,6 +6568,7 @@ where
             notifications: None,
             ldap: None,
             reports: Vec::new(),
+            energy: None,
             saved_by: None,
             languages: Default::default(),
             page_layout: None,
@@ -6999,6 +7052,8 @@ async fn add_tag_rename(
         None => 0,
     };
     s.historian.rename_tag(&r.from, &r.to).await;
+    // A persistent tag keeps its saved value under the new name (05-12-2026).
+    crate::persistent_values::rename(&s.db, &r.from, &r.to).await;
     let mut out = Json(serde_json::json!({ "rename": r, "applied": applied })).into_response();
     if let Some(et) = res.headers().get(axum::http::header::ETAG) {
         out.headers_mut()
@@ -7212,6 +7267,7 @@ impl Modifiche {
                 }
                 "description" => t.description = v.to_string(),
                 "history" => t.history = bool_csv(v),
+                "persistent" => t.persistent = bool_csv(v),
                 "member_history" => t.member_history = member_history_csv(v),
                 "member_write_roles" => t.member_write_roles = member_write_roles_csv(v),
                 "expression" => t.expression = testo(),
@@ -12010,6 +12066,39 @@ async fn update_project_reports(
     .await
 }
 
+/// `PUT /api/project/energy` — the energy section (05-12-2026). `null` takes it
+/// away. The engine starts again with the new section, on a device; on an IDE
+/// instance nothing runs.
+async fn update_project_energy(
+    State(s): State<AppState>,
+    Extension(user): Extension<AuthUser>,
+    headers: axum::http::HeaderMap,
+    Json(energy): Json<Option<sws_core::EnergyConfig>>,
+) -> Response {
+    s.audit.log(
+        "project.change",
+        Some(user.username),
+        serde_json::json!({"what": "energy"}),
+    );
+    let dir = match active_dir(&s).await {
+        Ok(d) => d,
+        Err(c) => return c.into_response(),
+    };
+    let res = patch_project_se(
+        &s.project_write_lock,
+        &dir,
+        versione_attesa(&headers),
+        |p| p.energy = energy.clone(),
+    )
+    .await;
+    if res.status().is_success() && !s.ide_only {
+        if let Ok(project) = Project::load(&dir) {
+            crate::energy::start(s.db.clone(), &dir, &project).await;
+        }
+    }
+    res
+}
+
 // ── T-24 Project fingerprint ─────────────────────────────────────────────────
 
 /// SHA-256 di `project.yaml` più tutti i sinottici, in ordine di nome.
@@ -13200,6 +13289,8 @@ struct PageLayoutBody {
     #[serde(default)]
     hide_viewer_chrome: Option<bool>,
     #[serde(default)]
+    show_function_tester: Option<bool>,
+    #[serde(default)]
     boot_page_id: Option<String>,
     #[serde(default)]
     default_width: Option<f64>,
@@ -13226,6 +13317,7 @@ impl From<PageLayoutBody> for PageLayoutConfig {
             aspect_ratio: b.aspect_ratio,
             home_page_id: b.home_page_id,
             hide_viewer_chrome: b.hide_viewer_chrome,
+            show_function_tester: b.show_function_tester,
             boot_page_id: b.boot_page_id,
             default_width: b.default_width,
             default_height: b.default_height,
@@ -14785,6 +14877,7 @@ mod write_safety_tests {
             aspect_ratio: None,
             home_page_id: None,
             hide_viewer_chrome: None,
+            show_function_tester: None,
             boot_page_id: None,
             default_width: None,
             default_height: None,
@@ -14799,6 +14892,25 @@ mod write_safety_tests {
         assert!(
             !y.contains("default_") && !y.contains("page_tree"),
             "campi vuoti scritti su disco:\n{y}"
+        );
+    }
+
+    #[test]
+    fn page_layout_takes_the_function_tester_switch() {
+        // 05-12-2026: the IDE sends `show_function_tester`; without it in the
+        // DTO, every save of the project settings would get a 400.
+        let b = serde_json::from_str::<PageLayoutBody>(
+            r#"{"size_mode":"fixed","show_function_tester":true}"#,
+        )
+        .expect("show_function_tester must be accepted");
+        let c: sws_core::project::PageLayoutConfig = b.into();
+        assert_eq!(c.show_function_tester, Some(true));
+        // Absent stays absent on disk: existing project.yaml files do not change.
+        let off = serde_json::from_str::<PageLayoutBody>(r#"{"size_mode":"fixed"}"#).unwrap();
+        let y = serde_yaml::to_string(&sws_core::project::PageLayoutConfig::from(off)).unwrap();
+        assert!(
+            !y.contains("show_function_tester"),
+            "absent field written:\n{y}"
         );
     }
 

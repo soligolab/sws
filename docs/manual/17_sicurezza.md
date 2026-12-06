@@ -159,8 +159,8 @@ Scritto qui perché chi installa SWS sappia cosa deve coprire da sé, finché no
 
 1. **Attivare HTTPS** sul pannello se non si è acceso da sé e la rete non è fidata (Configurazione → Sicurezza → Certificati), e accettare il certificato autofirmato nel browser al primo accesso.
 2. **Abbinare il pannello** appena acceso: finché non ha utenti è chiuso, ma il codice è sullo schermo.
-3. **Impostare un PIN del progetto** per il pannello di controllo del dispositivo: IDE → Istanza → Device →
-   «Schermo e accesso» → «Pannello di controllo del dispositivo». Finché manca, vale il PIN del dispositivo, che
+3. **Impostare un PIN del progetto** per il pannello di controllo del dispositivo: IDE → Progetto → «Impostazioni
+   progetto» → «Schermo e accesso» → «Pannello di controllo del dispositivo». Finché manca, vale il PIN del dispositivo, che
    chiunque in rete può leggere. Sulle installazioni native, **cambiare la password di `admin`**.
 4. **Non esporre la porta 7444** fuori dalla rete dell'impianto: ascolta su tutte le interfacce, anche sul pannello,
    quindi va chiusa col firewall verso chi non usa l'IDE. Con firewalld si fa da **Device → Firewall**: una regola

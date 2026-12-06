@@ -5,10 +5,11 @@
 // the pipe and to its side, colour and size. It replaces the three fields of
 // the single label (UI rule 2: one section per datum). The place also changes
 // with the cyan handle on the canvas.
-import type { CSSProperties } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import type { PipeLabel, SynopticObject } from "@/types";
 import { TagInput } from "@/components/TagInput";
+import { useAppStore } from "@/store";
 import { CampoNumero } from "@/components/CampoNumero";
 import { SelettoreColore } from "@/editor/CampoColore";
 import { estraiHex } from "@/coloriPredefiniti";
@@ -44,14 +45,30 @@ export function PipeLabelsEditor({ obj, onChange }: {
 }) {
   const { t } = useTranslation();
   const labels = obj.pipe_labels ?? [];
+  // The label in hand (its cyan handle pressed on the canvas, or a field of
+  // its card): the card has a yellow edge and comes into view. Asked by the
+  // maintainer on 04-12-2026: with four labels, the panel did not say which
+  // card belongs to the handle.
+  const scelta = useAppStore((s) => (s.selectedPipeLabel?.objectId === obj.id ? s.selectedPipeLabel.index : null));
+  const scegli = useAppStore((s) => s.setSelectedPipeLabel);
+  const lista = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (scelta === null) return;
+    const card = lista.current?.querySelector(`[data-testid="pipe-label-${scelta}"]`);
+    if (card && !card.contains(document.activeElement)) card.scrollIntoView?.({ block: "nearest" });
+  }, [scelta]);
   const set = (i: number, patch: Partial<PipeLabel>) =>
     onChange({ pipe_labels: labels.map((l, j) => (j === i ? { ...l, ...patch } : l)) });
   return (
-    <div data-field="pipe_labels">
+    <div data-field="pipe_labels" ref={lista}>
       <p style={{ ...SMALL, margin: "0 0 4px" }}>{t("props.pipeLabelsHint")}</p>
       {labels.map((l, i) => (
-        <div key={i} data-testid={`pipe-label-${i}`}
-          style={{ border: "1px solid var(--brand-surface-2, #334155)", borderRadius: 4, padding: 4, marginBottom: 4 }}>
+        <div key={i} data-testid={`pipe-label-${i}`} data-selected={scelta === i || undefined}
+          onFocusCapture={() => { if (scelta !== i) scegli({ objectId: obj.id, index: i }); }}
+          style={{
+            border: scelta === i ? "2px solid var(--sws-selection-mark, #facc15)" : "1px solid var(--brand-surface-2, #334155)",
+            borderRadius: 4, padding: scelta === i ? 3 : 4, marginBottom: 4,
+          }}>
           <div style={{ display: "flex", gap: 4, marginBottom: 4 }}>
             <input style={{ ...INPUT, flex: 1 }} placeholder={t("props.text")} value={l.text ?? ""}
               onChange={(e) => set(i, { text: e.target.value || undefined })} />

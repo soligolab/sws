@@ -94,6 +94,10 @@ Il riquadro **Storia** (`GitStoria.tsx`) elenca i commit (con **Commit più vecc
 **modifiche non committate**. Per ogni commit si vedono i file cambiati e il diff; **Confronta** mette a confronto
 due commit qualsiasi.
 
+Le modifiche non committate sono la prima riga, arancione: i file come sono adesso, confrontati con l'ultimo commit,
+con il loro numero. Se ci sono, la storia si apre già su quella riga, con l'albero dei file e il diff del primo file,
+come per un commit. Un clic su un file di «Registra una versione» apre il suo diff (dal 05-12-2026, 2.28.0-dev.28).
+
 ### Prova la versione
 
 Su un commit vecchio, **🧪 Prova la versione** riporta il progetto com'era a quel commit e ricarica l'IDE:

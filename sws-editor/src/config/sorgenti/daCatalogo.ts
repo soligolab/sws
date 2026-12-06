@@ -335,3 +335,90 @@ export function urlImmagine(voce: { id: string; immagine?: string }): string | n
   if (!voce.immagine) return null;
   return api.urlFileCatalogo(voce.id.split("/")[0], voce.immagine);
 }
+
+// ── The import that waits for the Save (05-12-2026) ─────────────────────────
+//
+// Plan docs/plans/2026-12-05-valori-live-dei-dispositivi.md, phase 3. The
+// maintainer: «se importo un dispositivo da catalogo mi presenta tutte le
+// variabili dei gruppi scelti, a quel punto posso eliminarle con la X a
+// destra, quelle che rimangono le salvi quando faccio salva». So a catalogue
+// import puts the device in the draft of its bus, and types and variable wait
+// here: the Save creates them with the rows that are left.
+//
+// Why types, variable and device go together at the Save, and not as two
+// saves: on 04-10-2026 a device in the draft and a variable already saved, with
+// a rename in between, made 127 orphan variables.
+
+/** What a catalogue import still has to create at the Save. */
+export interface CatalogImport {
+  /** The types the import would add (sub-types of the groups and the type of
+   *  the variable). */
+  tipiNuovi: TypeDef[];
+  /** The variable: an instance of the type. */
+  tag: TagDef;
+  riusaVariabile?: boolean;
+  sostituisciVariabile?: boolean;
+}
+
+/** The import of a confirmed catalogue choice. */
+export function catalogImportOf(r: DaCatalogo): CatalogImport {
+  return {
+    tipiNuovi: r.riusaTipo ? [] : r.tipiNuovi,
+    tag: r.tag,
+    ...(r.riusaVariabile ? { riusaVariabile: true } : {}),
+    ...(r.sostituisciVariabile ? { sostituisciVariabile: true } : {}),
+  };
+}
+
+/** The paths, relative to the variable, that the rows of `sources` read:
+ *  `gruppo.membro` for `<root>.gruppo.membro`. */
+export function pathsUnder(root: string, sources: readonly unknown[]): Set<string> {
+  const out = new Set<string>();
+  for (const s of sources as { kind?: string }[]) {
+    if (s.kind !== "modbus_tcp" && s.kind !== "modbus_rtu") continue;
+    for (const d of dispositiviDi(s as BusModbus)) {
+      for (const r of d.registers) {
+        if (r.tag.startsWith(`${root}.`)) out.add(r.tag.slice(root.length + 1));
+      }
+    }
+  }
+  return out;
+}
+
+/** Keeps a member when a path reads it, or a part of it. */
+const reads = (paths: Set<string>, prefix: string) =>
+  [...paths].some((p) => p === prefix || p.startsWith(`${prefix}.`) || p.startsWith(`${prefix}[`));
+
+/** What the Save creates for `imp`, cut to the rows still in `sources`.
+ *  - A new import: the types keep only the members the rows read; a group with
+ *    no row leaves the type of the variable, and its sub-type is not created.
+ *  - A re-association (a variable that exists): as before, nothing is cut, the
+ *    paths of before stay.
+ *  `null` = no row of the import is left: nothing to create. */
+export function importToSave(imp: CatalogImport, sources: readonly unknown[]): { types: TypeDef[]; tag: TagDef | null } | null {
+  const root = imp.tag.id;
+  const paths = pathsUnder(root, sources);
+  if (paths.size === 0) return null;
+  if (imp.riusaVariabile || imp.sostituisciVariabile) {
+    return { types: imp.tipiNuovi, tag: imp.riusaVariabile ? null : imp.tag };
+  }
+  const nuovi = new Map(imp.tipiNuovi.map((t) => [t.id, t]));
+  const top = imp.tag.type_ref ? nuovi.get(imp.tag.type_ref) : undefined;
+  // A type that exists already is shared with other instances: not cut.
+  if (!top) return { types: imp.tipiNuovi, tag: imp.tag };
+  const keep: TypeDef[] = [];
+  const members: Membro[] = [];
+  for (const m of top.members) {
+    const sub = m.type_ref ? nuovi.get(m.type_ref) : undefined;
+    if (sub) {
+      const own = sub.members.filter((x) => reads(paths, `${m.name}.${x.name}`));
+      if (own.length === 0) continue;
+      keep.push({ ...sub, members: own });
+      members.push(m);
+    } else if (reads(paths, m.name)) {
+      members.push(m);
+    }
+  }
+  keep.push({ ...top, members });
+  return { types: keep, tag: imp.tag };
+}

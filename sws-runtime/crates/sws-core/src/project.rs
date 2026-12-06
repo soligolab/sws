@@ -48,6 +48,14 @@ pub struct TagDef {
     /// default datastore when unset). Default false.
     #[serde(default)]
     pub history: bool,
+    /// The last value survives a restart of the runtime (05-12-2026, plan
+    /// `docs/plans/2026-12-05-tag-persistenti.md`): the runtime saves it in
+    /// `persistent_values.json` of the project and puts it back, with its
+    /// quality and timestamp, when the project opens. For values a script
+    /// writes (the last cycle of a dryer, the energy at midnight). Written only
+    /// when true.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub persistent: bool,
     /// Which datastore (by `DatastoreConfig::id`) receives this tag's samples.
     /// When None and `history` is true, uses the first configured datastore (or
     /// the built-in SQLite fallback).
@@ -370,6 +378,7 @@ impl TagDef {
             description: String::new(),
             data_type: data_type.into(),
             history: false,
+            persistent: false,
             datastore_id: None,
             history_deadband: None,
             history_min_interval_ms: None,
@@ -2854,6 +2863,11 @@ pub struct Project {
     /// email. Piano `docs/archive/2026-10-26-report-programmati.md`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub reports: Vec<ReportDef>,
+    /// The energy of the plant (05-12-2026, plan
+    /// `docs/plans/2026-11-01-gestione-energia.md`): grid, production, storage
+    /// and the tree of the consumers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub energy: Option<EnergyConfig>,
     /// Le sorgenti di questo progetto non le ha ancora guardate nessuno.
     ///
     /// Lo mette a `true` la creazione **da template**, e lo toglie l'utente
@@ -3179,6 +3193,11 @@ pub struct PageLayoutConfig {
     /// esistenti che non hanno il campo.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hide_viewer_chrome: Option<bool>,
+    /// The «Test functions» button (🧪) of the viewer, bottom left: a tool to
+    /// run a project function by hand. Off when absent (05-12-2026): before,
+    /// every page of a project with a function showed it to every operator.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub show_function_tester: Option<bool>,
     /// Id della pagina di boot «abilitata» (T-72): quella che il deploy installa
     /// come immagine di avvio del pannello. Una sola, per costruzione — gemello
     /// di `home_page_id`. `None` = nessuna: il deploy non tocca l'immagine.
@@ -4325,5 +4344,102 @@ mod portrait_tests {
             Some(600.0),
             Some(1024.0)
         ));
+    }
+}
+
+// ── Energy (05-12-2026, plan docs/plans/2026-11-01-gestione-energia.md) ──────
+
+/// The energy section of a project: who brings energy (grid, production,
+/// storage) and who uses it (the consumers, in a tree). The runtime turns the
+/// tags into kWh per minute; the consumption of the house comes from the roles,
+/// or from `house_power_tag`.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct EnergyConfig {
+    /// The connection to the grid: power + = import, − = export.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grid: Option<EnergyMeter>,
+    /// Who produces (photovoltaic): power + = produced.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub production: Vec<EnergyMeter>,
+    /// Who stores (a battery): power + = charge, − = discharge.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub storage: Vec<EnergyMeter>,
+    /// A tag with the power the house uses, when a device measures it (the load
+    /// of an inverter). Absent: import − export + production − charge + discharge.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub house_power_tag: Option<String>,
+    /// The consumers, as a tree: a node with no tag is a group of its children.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub consumers: Vec<EnergyNode>,
+    /// How many days the minutes are kept; then they become hours, kept for
+    /// ever (the sums do not change). Absent: 365.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub minute_days: Option<u32>,
+    /// Past this time with no value, a power is no longer integrated: the hole
+    /// is counted as not covered, not invented. Absent: 900 s.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_gap_s: Option<u32>,
+}
+
+/// A meter of the grid, of a production or of a storage. The counters are
+/// cumulative energies (kWh or Wh) and win over the power when present.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct EnergyMeter {
+    pub id: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub name: String,
+    /// The power (W or kW): its sign gives the direction.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub power_tag: Option<String>,
+    /// The energy in: import from the grid, production, charge of a storage.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub counter_in: Option<String>,
+    /// The energy out: export to the grid, discharge of a storage.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub counter_out: Option<String>,
+}
+
+/// A consumer, or a group of consumers. With a tag, the node measures itself;
+/// with children too, «not attributed» is the node minus its children.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct EnergyNode {
+    pub id: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub power_tag: Option<String>,
+    /// A cumulative energy (kWh or Wh): wins over the power when present.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub counter_tag: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub children: Vec<EnergyNode>,
+}
+
+impl EnergyConfig {
+    /// The days the minutes are kept.
+    pub fn minute_days(&self) -> u32 {
+        self.minute_days.unwrap_or(365).max(1)
+    }
+    /// The longest gap of a power that is still integrated, in seconds.
+    pub fn max_gap_s(&self) -> u32 {
+        self.max_gap_s.unwrap_or(900).max(10)
+    }
+    /// Every consumer node, depth first, with its parent id.
+    pub fn consumer_nodes(&self) -> Vec<(&EnergyNode, Option<&str>)> {
+        fn walk<'a>(
+            n: &'a EnergyNode,
+            parent: Option<&'a str>,
+            out: &mut Vec<(&'a EnergyNode, Option<&'a str>)>,
+        ) {
+            out.push((n, parent));
+            for c in &n.children {
+                walk(c, Some(&n.id), out);
+            }
+        }
+        let mut out = Vec::new();
+        for n in &self.consumers {
+            walk(n, None, &mut out);
+        }
+        out
     }
 }

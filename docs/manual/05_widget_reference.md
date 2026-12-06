@@ -61,7 +61,12 @@ I percorsi sul canvas (polilinea, pipe e percorso di movimento) hanno anche ques
 
 - il «+» al centro di un segmento aggiunge un punto in quel posto;
 - un segmento si trascina: i suoi due punti si spostano insieme;
-- il clic destro su un punto apre «Togli il punto».
+- il clic destro su un punto apre «Togli il punto». Su un tubo con più di due punti vale anche per
+  un'estremità: il punto prima diventa l'estremità, e se il tubo era su una bocca si stacca. Su un tubo instradato,
+  se il router rimetterebbe lo stesso angolo, se ne va anche l'angolo vicino: il tubo si raccorda davvero;
+- Canc su un punto scelto lo toglie come «Togli il punto»; Canc su un segmento scelto unisce i suoi due punti in
+  uno, a metà strada (su un tubo le estremità restano dove sono). Con un punto o un segmento scelto, Canc non
+  cancella l'oggetto.
 
 | Proprietà | Descrizione |
 |-----------|-------------|
@@ -665,6 +670,53 @@ height: 110.0
 label: Pressione
 tag: demo.sim.pressure
 unit: bar
+```
+
+---
+### Energia (`energy_view`)
+
+Dal 06-12-2026 (piano `docs/plans/2026-11-01-gestione-energia.md`, fase 2). L'energia della casa, o di un gruppo di
+utilizzatori, in un giorno, un mese o un anno. Legge la sezione **Energia** del progetto (Configurazione → Report →
+Energia) e i dati che il runtime del dispositivo salva in `energy.db`. Senza la sezione, l'oggetto scrive «Nessun dato
+di energia». **Solo web** per ora: il pannello LVGL non lo disegna (manca la «L» nella palette).
+
+Le parti, dall'alto:
+
+1. **La testata**: il nodo (la casa, o il percorso «Casa › Rack» quando si scende), i pulsanti **Giorno**, **Mese**,
+   **Anno**, le frecce ◀ ▶ con la data del periodo, e **Oggi**, che torna al periodo corrente.
+2. **Le tessere dei totali** del periodo: alla casa Consumo, Prelievo, Immissione, Produzione, Autoconsumo e
+   Autosufficienza (solo i ruoli che il progetto ha); sotto un gruppo, il Consumo del gruppo.
+3. **Le barre**: le ore del giorno, i giorni del mese, i mesi dell'anno. Ogni barra è impilata per figlio del nodo,
+   con il grigio del «non attribuito» in cima. Il contorno tratteggiato è lo stesso periodo prima (la stessa ora di
+   ieri, lo stesso giorno del mese prima). Un clic su una barra scende di un periodo: dall'anno al mese, dal mese al
+   giorno.
+4. **Il flusso**, alla casa: rete, produzione e accumulo verso la casa, con la potenza viva dei tag `energy.*.power`.
+   La freccia segue il segno: la rete verso la casa quando preleva, verso la rete quando immette; la batteria verso la
+   batteria quando carica.
+5. **La ripartizione**: i figli del nodo nel periodo, dal più grande, con la percentuale e il «non attribuito». Un
+   clic su un figlio che ha figli scende nell'albero.
+
+Nel viewer l'oggetto rilegge i dati ogni 60 s mentre il periodo è quello corrente. Nell'editor li legge una volta
+(regola WYSIWYG): dal runtime, o dal pannello collegato per l'IDE nel cloud.
+
+| Proprietà | Descrizione |
+|-----------|-------------|
+| `energy_node` | Il nodo di partenza: un utilizzatore o un gruppo. Assente = la casa |
+| `energy_period` | Il periodo all'apertura: `day`, `month` o `year`. Assente = `day` |
+| `energy_show_totals` | Le tessere dei totali. Assente = visibili; `false` le toglie |
+| `energy_show_flow` | Il flusso con la potenza viva (solo alla casa). Assente = visibile |
+| `energy_show_breakdown` | La ripartizione per utilizzatore. Assente = visibile |
+| `font_size` | Il corpo del testo (12); le tessere e le etichette ne sono multipli |
+
+Sotto i 560 px di larghezza le barre vanno sopra il flusso e la ripartizione.
+
+```yaml
+id: o_energy
+type: energy_view
+x: 30.0
+y: 96.0
+width: 900.0
+height: 600.0
 ```
 
 ---

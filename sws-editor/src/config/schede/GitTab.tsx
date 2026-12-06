@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { api, type CommitSummary, type FileCambiato } from "@/api/client";
 import { TRANS_COMP } from "@/config/comuni";
-import { GitStoria } from "./GitStoria";
+import { GitStoria, type OpenUncommitted } from "./GitStoria";
 import { CHIAVE_PROGETTO, ChiaveProgetto } from "./ChiaveProgetto";
 import { conferma } from "@/finestraAvviso/finestraAvviso";
 import { Icona } from "@/components/Icona";
@@ -24,6 +24,8 @@ export function GitTab() {
   const [amendMsg, setAmendMsg] = useState<string | null>(null);
   // The files changed and not recorded yet.
   const [modifiche, setModifiche] = useState<FileCambiato[] | null>(null);
+  // A click on a changed file opens its diff in the history below.
+  const [openUncommitted, setOpenUncommitted] = useState<OpenUncommitted | null>(null);
 
   // Progetto non ancora agganciato a un repository: prima non c'era alcun
   // percorso per iniziare da qui (il pannello restava vuoto). `checkedRepo`
@@ -394,7 +396,10 @@ export function GitTab() {
         {!gitStatus.clean && modifiche && modifiche.length > 0 && (
           <div data-testid="git-modifiche" style={{ display: "flex", flexWrap: "wrap", gap: 4, maxHeight: 96, overflow: "auto" }}>
             {modifiche.map((f) => (
-              <code key={f.path} title={f.status} style={{ fontSize: 11, padding: "1px 6px", borderRadius: 3, background: "var(--brand-surface, #1e293b)", color: "var(--brand-text-2, #cbd5e1)" }}>
+              <code key={f.path} role="button" tabIndex={0} data-testid="git-modifica" title={t("gitFlusso.vediDiff")}
+                onClick={() => setOpenUncommitted((o) => ({ path: f.path, n: (o?.n ?? 0) + 1 }))}
+                onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpenUncommitted((o) => ({ path: f.path, n: (o?.n ?? 0) + 1 })); } }}
+                style={{ fontSize: 11, padding: "1px 6px", borderRadius: 3, background: "var(--brand-surface, #1e293b)", color: "var(--brand-text-2, #cbd5e1)", cursor: "pointer" }}>
                 <span style={{ color: f.status === "D" ? "var(--brand-danger-soft, #fca5a5)" : f.status === "M" ? "var(--sws-warning-text, #fbbf24)" : "var(--sws-success-text, #34d399)", fontWeight: 700 }}>
                   {f.status === "?" ? "A" : f.status}
                 </span>{" "}{f.path}
@@ -515,7 +520,8 @@ export function GitTab() {
       )}
 
       {/* 5. Storia e tag */}
-      <GitStoria versione={`${gitStatus.sha}|${gitStatus.clean}`} pulito={gitStatus.clean} inProva={inProva} />
+      <GitStoria versione={`${gitStatus.sha}|${gitStatus.clean}`} pulito={gitStatus.clean} inProva={inProva}
+        changed={modifiche?.length} open={openUncommitted} />
 
       <div style={card}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>

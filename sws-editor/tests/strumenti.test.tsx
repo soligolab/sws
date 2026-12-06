@@ -29,11 +29,12 @@ const tipi = (gs: { items: { type: string }[] }[]) => gs.flatMap((g) => g.items.
 beforeAll(() => { act(() => impostaLibreriaPerTest(manifesto)); });
 
 describe("gerarchia", () => {
-  it("38 tipi, nessuno perso né doppio, ognuno con la sua icona", () => {
+  it("39 tipi, nessuno perso né doppio, ognuno con la sua icona", () => {
     const tutti = tipi(PALETTE_GROUPS);
     // 38 dal 29-10-2026: il faceplate si trascina dal suo ramo, non è più uno
-    // strumento. La sua icona resta, per le righe di quel ramo.
-    expect(tutti).toHaveLength(38);
+    // strumento. La sua icona resta, per le righe di quel ramo. 39 dal
+    // 06-12-2026, con `energy_view`.
+    expect(tutti).toHaveLength(39);
     expect(new Set(tutti).size).toBe(tutti.length);
     expect(Object.keys(ICONE_STRUMENTI).sort()).toEqual([...tutti, "faceplate"].sort());
   });
@@ -82,7 +83,7 @@ describe("filtro", () => {
   it("segue la lingua dell'interfaccia", async () => {
     await act(async () => { await i18n.changeLanguage("en"); });
     expect(filtraStrumenti("pump", PALETTE_GROUPS, manifesto.symbols, t).length).toBeGreaterThan(0);
-    expect(filtraStrumenti("charts", PALETTE_GROUPS, [], t).length).toBe(5);
+    expect(filtraStrumenti("charts", PALETTE_GROUPS, [], t).length).toBe(6);
   });
 
   it("rispetta il contesto: senza il tipo simbolo, niente simboli", () => {

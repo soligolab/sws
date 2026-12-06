@@ -3,10 +3,13 @@
 import { render, fireEvent, cleanup } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "../src/i18n/index";
-import { FinestraDomandeDeploy } from "../src/store/DomandeDeploy";
+import { FinestraDomandeDeploy, PannelloDelDeploy } from "../src/store/DomandeDeploy";
+import { api } from "../src/api/client";
+import { useAppStore } from "../src/store";
+import { waitFor } from "@testing-library/react";
 import type { Dati428 } from "../src/store/conferme428";
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.restoreAllMocks(); useAppStore.setState({ remoteUrl: null }); });
 
 const domande: Dati428[] = [
   { conferma: "sostituisce-progetti", progetto: "Casa (verticale)", progetti: [{ nome: "Casa" }],
@@ -46,5 +49,40 @@ describe("FinestraDomandeDeploy", () => {
     const { getByTestId } = render(<FinestraDomandeDeploy domande={domande} fine={fine} />);
     fireEvent.click(getByTestId("domande-annulla"));
     expect(fine).toHaveBeenCalledWith(null);
+  });
+});
+
+// 04-12-2026: the window says which panel receives the deploy.
+describe("PannelloDelDeploy", () => {
+  const url = "https://sws.soligo.net/dev/wp630-ufficio";
+
+  it("shows the name and the address at once, then what the panel says", async () => {
+    useAppStore.setState({ remoteUrl: url });
+    vi.spyOn(api, "listDevices").mockResolvedValue([]);
+    vi.spyOn(api, "remoteGetSystemStatus").mockResolvedValue(
+      { hostname: "wp630-a-p3-07a077", runtime_version: "2.28.0-dev.24", active_project: "sws-validator" } as never);
+    const { getByTestId } = render(<PannelloDelDeploy />);
+    expect(getByTestId("deploy-pannello-nome").textContent).toContain("wp630-ufficio");
+    expect(getByTestId("deploy-pannello-url").textContent).toBe(url);
+    await waitFor(() => expect(getByTestId("deploy-pannello-hostname").textContent).toContain("wp630-a-p3-07a077"));
+    expect(getByTestId("deploy-pannello-versione").textContent).toContain("2.28.0-dev.24");
+    expect(getByTestId("deploy-pannello-progetto").textContent).toContain("sws-validator");
+  });
+
+  it("uses the saved label; a failed read leaves the name and the address", async () => {
+    useAppStore.setState({ remoteUrl: url });
+    vi.spyOn(api, "listDevices").mockResolvedValue([{ label: "Pannello ufficio", url, user: "" }] as never);
+    vi.spyOn(api, "remoteGetSystemStatus").mockRejectedValue(new Error("offline"));
+    const { getByTestId, queryByTestId } = render(<PannelloDelDeploy />);
+    await waitFor(() => expect(getByTestId("deploy-pannello-nome").textContent).toContain("Pannello ufficio"));
+    expect(queryByTestId("deploy-pannello-hostname")).toBeNull();
+  });
+
+  it("is in the window of the questions", () => {
+    useAppStore.setState({ remoteUrl: url });
+    vi.spyOn(api, "listDevices").mockResolvedValue([]);
+    vi.spyOn(api, "remoteGetSystemStatus").mockRejectedValue(new Error("offline"));
+    const { getByTestId } = render(<FinestraDomandeDeploy domande={domande} fine={vi.fn()} />);
+    expect(getByTestId("deploy-pannello")).toBeTruthy();
   });
 });

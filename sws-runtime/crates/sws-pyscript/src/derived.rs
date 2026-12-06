@@ -825,9 +825,19 @@ mod tests {
         assert!(active().await, "a Good 0.0 fires it as always");
     }
 
+    /// The derived tags of `sws-validator` that read a missing tag on purpose
+    /// (page v_p10, 04-12-2026): the validator shows the Bad of a missing
+    /// input. For these two the test below checks the opposite: they are Bad.
+    const WANTED_BAD: [&str; 2] = ["p10.missing_get", "p10.missing_index"];
+
+    fn is_wanted_bad(file: &std::path::Path, id: &str) -> bool {
+        let template = file.parent().and_then(|d| d.file_name());
+        template.is_some_and(|n| n == "sws-validator") && WANTED_BAD.contains(&id)
+    }
+
     /// Every derived tag of the templates is Good when all its inputs are,
     /// and names only tags: a comment or a name that is not a tag would show
-    /// here.
+    /// here. Exception: [`WANTED_BAD`] of the validator.
     #[tokio::test]
     async fn every_template_derived_is_good_when_its_inputs_are_good() {
         let root =
@@ -878,6 +888,14 @@ mod tests {
                     missing.push(n.to_string())
                 });
                 let where_ = format!("{}: {}: {expr}", file.display(), t.id);
+                if is_wanted_bad(&file, &t.id) {
+                    assert_eq!(q, DerivedOutcome::Write(Bad), "{where_}: must stay Bad");
+                    assert!(
+                        !missing.is_empty(),
+                        "{where_}: must read a name that is not a tag"
+                    );
+                    continue;
+                }
                 assert_eq!(q, DerivedOutcome::Write(Good), "{where_}");
                 assert!(missing.is_empty(), "{where_}: not tags {missing:?}");
             }

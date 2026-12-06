@@ -86,6 +86,8 @@
     "model_silent": "The model closed the turn without writing anything, twice. Write «continue» to make it go on, or try a bigger model."
   },
   "header": {
+    "assistant": "AI assistant",
+    "assistantTitle": "Opens the assistant's chat in a separate window; if it is already open, brings it to the front.",
     "start": "Start",
     "stop": "Stop",
     "reboot": "Reboot",
@@ -183,8 +185,6 @@
     "copyStyleTitle": "Copy the selected object's appearance (colours, border, font, corners, gradient). Tag and geometry are not copied.",
     "applyStyle": "Apply style",
     "applyStyleTitle": "Apply the copied style to every selected object.",
-    "assistant": "AI assistant",
-    "assistantTitle": "Opens the assistant's chat in a separate window; if it is already open, brings it to the front.",
     "originale": "(original)"
   },
   "unsaved": {
@@ -270,6 +270,7 @@
       "stile": "Style",
       "certificati": "Certificates",
       "reports": "Reports",
+      "energy": "Energy",
       "telefono": "Phone (SMS and voice)",
       "prestazioni": "Performance",
       "ia_assistente": "Assistant",
@@ -277,8 +278,7 @@
       "ia_scopi": "A model per purpose",
       "ia_spending": "Spending",
       "ia_regole": "Project rules",
-      "impostazioni": "Settings",
-      "screen": "Screen and access"
+      "impostazioni": "Project settings"
     },
     "sottorami": {
       "device": "Device",
@@ -354,6 +354,7 @@
         "button": "Button",
         "checkbox": "Checkbox",
         "data_log": "Value history",
+        "energy_view": "Energy",
         "ellipse": "Ellipse",
         "faceplate": "Faceplate",
         "gauge": "Gauge",
@@ -827,6 +828,17 @@
     "pinNoCurrent": "You just signed in with the PIN from your mail: the current password isn't needed."
   },
   "props": {
+    "energyNoSection": "The project has no energy section: set it in Configuration → Energy.",
+    "energyNode": "Start node",
+    "energyHouse": "House (all)",
+    "energyPeriod": "Period at the start",
+    "energyDay": "Day (the hours)",
+    "energyMonth": "Month (the days)",
+    "energyYear": "Year (the months)",
+    "energyShowTotals": "Tiles of the totals",
+    "energyShowFlow": "Flow with the live power",
+    "energyShowBreakdown": "Breakdown by consumer",
+    "energyHint": "In the viewer: a click on a bar goes down one period; a click on a consumer with children goes down the tree.",
     "diag45": "45° diagonal",
     "ortho90": "90° orthogonal",
     "snapObjects": "Object snapping",
@@ -1696,6 +1708,9 @@
     "computedExpr": "Computed expression (Python)",
     "tagMeta": "Unit, scaling, range and limits",
     "tagUnit": "Unit",
+    "tagPersistent": "Persistent",
+    "tagPersistentShort": "the last value stays after a restart",
+    "tagPersistentHint": "The runtime saves the last value in the project folder on the device (at most every 10 s) and puts it back when the project opens, with its quality and time. For values that a script or an operator writes; not for computed tags.",
     "tagDecimals": "Decimals",
     "tagTipiProgetto": "Project types",
     "tagArray": "Array",
@@ -2025,6 +2040,10 @@
     "deployImpiantoTitolo": "A project with another name on the panel",
     "deployDomandeTitolo": "Before the deploy",
     "deployDomandeIntro": "This deploy changes these things on the panel. Check them, then «Proceed».",
+    "deployPannelloTitolo": "You are sending to",
+    "deployPannelloHostname": "Host name",
+    "deployPannelloVersione": "Runtime version",
+    "deployPannelloProgetto": "Project on the panel now",
     "deployDomandaImpianto": "The panel has a project with another name ({{elenco}}). «{{progetto}}» takes its place: choose what happens.",
     "deployDomandaUtentiTitolo": "The panel users",
     "deployDomandaRotazioneTitolo": "The screen turns and the device restarts",
@@ -2072,6 +2091,12 @@
       "spento": "Not active (source stopped, never connected or not saved yet)"
     },
     "modbusMappature": "MAPPINGS",
+    "catalogImportWaiting": "From the catalogue, not saved yet: the variable «{{tag}}» and its type are born at the Save, with the rows that are left only. Remove with the ✕ the rows you do not need: the live values help to recognise them.",
+    "modbusLiveValue": "Value",
+    "modbusLiveStop": "⏸ Stop reading",
+    "modbusLiveStart": "▶ Read live",
+    "modbusLiveHint": "The value read now from the device, every 2 s, before the tags exist: it helps to find the right variables. The runtime that sees the field reads it (from the cloud, the linked panel).",
+    "modbusLiveNotRead": "Not read: {{reason}}",
     "modbusArea": "Area",
     "modbusRegistri": "Registers",
     "modbusAree": {
@@ -2504,6 +2529,8 @@
     "homePage": "Home page",
     "firstPageInTheList": "— First page in the list —",
     "fullScreenViewerHideThe": "Full-screen viewer: hide the top bar and the alarm strip",
+    "showFunctionTester": "«🧪 Test functions» button on the panel",
+    "showFunctionTesterHelp": "Shows, at the bottom left of every page, the button to run a project function by hand. It is for trying the functions: everyone in front of the panel sees it. Off by default.",
     "delete": "Delete",
     "showQualityIndicator": "Show quality indicator",
     "addEntry": "+ Add entry",
@@ -3261,7 +3288,10 @@
     "modelloLibero": "Free text on purpose: providers add models more often than we release. Empty = {{predefinito}}.",
     "temaChiaroScuro": "Light/dark theme",
     "linguaInterfaccia": "Interface language",
-    "notaPreferenze": "Note: theme, language and icon size live in this browser; the assistant lives in the local runtime, so it applies to anyone opening this IDE.",
+    "notaPreferenze": "Note: without an account of the installation, the preferences live in this browser only.",
+    "notaPreferenzeAccount": "Note: the preferences are saved in your account, and a copy stays in this browser.",
+    "preferenzeNellAccount": "Saved in your account: the same on every project and every PC.",
+    "preferenzeNelBrowser": "Saved in this browser only: this installation has no account for you.",
     "etichetta": "Label",
     "licenza": "License",
     "autoreFonte": "Author / source",
@@ -3382,6 +3412,8 @@
     "sourceLevels": "Levels: top pages, then sub-pages",
     "lines": "Rows",
     "linesVertical": "Columns",
+    "linesReversed": "First row at the bottom",
+    "linesReversedVertical": "First column on the right",
     "node": "Page",
     "breadcrumb": "Path",
     "breadcrumbHint": "show the path before the entries",
@@ -3468,6 +3500,7 @@
     "annulla": "(only before Publish) Removes the last commit and keeps its changes in the project, to record again."
   },
   "gitFlusso": {
+    "vediDiff": "Shows the differences of this file with the last commit, in the history below.",
     "pulito": "✓ no changes",
     "fileCambiati": "● changed files: {{n}}",
     "daPubblicare": "↑ to publish: {{n}}",
@@ -3518,6 +3551,8 @@
   "gitStoria": {
     "titolo": "HISTORY",
     "nonCommittate": "Uncommitted changes",
+    "nonCommittateHint": "The files as they are now, compared with the last commit. A click shows the files and the differences.",
+    "controUltimo": "compared with the last commit",
     "nFile": "{{n}} files",
     "nessunCommit": "No commits yet.",
     "altri": "Older commits…",
@@ -5134,7 +5169,8 @@
     "rispostaAnnullata": "cancelled"
   },
   "impostazioniTab": {
-    "testo": "What applies to every page of the project. It is changed in the «Project settings» window, which also opens from a page's panel."
+    "testo": "What applies to the whole project: engine, page format, frame, display, and how the screen of the device behaves. Every change is saved at once and reaches the device with the deploy.",
+    "schermoTitolo": "Screen and access"
   },
   "logica": {
     "funzioni": "Functions ({{n}})",
@@ -6510,5 +6546,48 @@
     "paired_cloud_no_users": "{{url}} is paired to the cloud and has no users yet: the first deployed project brings them.",
     "paired_admin": "{{url}} is paired: «{{username}}» is its administrator.",
     "no_users_connected": "{{url}} has no users: connected without authentication (user and password were ignored)."
+  },
+  "energyTab": {
+    "title": "ENERGY OF THE PLANT",
+    "intro": "Who brings energy (grid, production, storage), the house, and who uses it: the consumers in a tree, with the sub-meters. The runtime of the device computes the kWh per minute: from the cumulative counter when there is one, else from the power in time. The totals become the tags energy.<id>.today, .yesterday, .month, .last_month, .year and .power.",
+    "grid": "Grid",
+    "gridName": "Grid",
+    "addGrid": "+ Grid",
+    "production": "Production (photovoltaic)",
+    "add_production": "+ Production",
+    "storage": "Storage (battery)",
+    "add_storage": "+ Storage",
+    "house": "House",
+    "housePower": "Power of the house (optional)",
+    "houseHelp": "If a device measures the load of the house (the inverter), give it here. If not, the house is computed: import − export + production − charge + discharge.",
+    "consumers": "Consumers",
+    "consumersHelp": "A node with a tag measures itself; a node with no tag is a group of its children. With a tag and children (a sub-meter), the part the children do not explain is «not attributed».",
+    "addConsumer": "+ Consumer",
+    "addChild": "Add a child",
+    "up": "Up",
+    "down": "Down",
+    "outdent": "Out of the group",
+    "indent": "Into the node above",
+    "remove": "Remove",
+    "name": "Name",
+    "group": "group",
+    "power_grid": "Power (+ import, − export)",
+    "in_grid": "Import counter (kWh)",
+    "out_grid": "Export counter (kWh)",
+    "power_production": "Power produced",
+    "in_production": "Production counter (kWh)",
+    "power_storage": "Power (+ charge, − discharge)",
+    "in_storage": "Charge counter (kWh)",
+    "out_storage": "Discharge counter (kWh)",
+    "power_consumer": "Power (W)",
+    "counter_consumer": "Counter (kWh)",
+    "useCounter": "Use {{tag}}",
+    "counterHint": "The cumulative counter of the same device is more precise than the power, and loses no energy at a restart.",
+    "today": "today {{kwh}} kWh",
+    "coverage": "coverage 7 d: {{pct}} %",
+    "retention": "Retention",
+    "minuteDays": "Days per minute (then hours)",
+    "maxGap": "Longest gap of a power (s)",
+    "retentionHelp": "The minutes are kept for these days, then they become hours, for ever: the totals do not change. Past the longest gap with no value, a power is not integrated: the hole stays a hole and the coverage says it."
   }
 }

@@ -4,7 +4,7 @@ import { render, screen, fireEvent, act, cleanup } from "@testing-library/react"
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import "../src/i18n";
 import { useAppStore } from "../src/store";
-import { apriImpostazioniProgetto } from "../src/editor/EditorShell";
+import { ImpostazioniProgettoTab } from "../src/config/schede/ImpostazioniProgettoTab";
 import { FinestraAvviso } from "../src/finestraAvviso/FinestraAvviso";
 import { svuotaCoda } from "../src/finestraAvviso/finestraAvviso";
 import { patchSovrascrittura, type GenerePagina } from "../src/formatoProgetto";
@@ -61,8 +61,7 @@ describe("l'elenco nella finestra delle impostazioni", () => {
   afterEach(async () => { await act(async () => { svuotaCoda(); }); cleanup(); });
 
   it("già compilato: la pagina sì, la finestra e il faceplate no; applica e torna il conto", async () => {
-    render(<FinestraAvviso />);
-    await act(async () => { void apriImpostazioniProgetto("Impostazioni progetto"); });
+    render(<><ImpostazioniProgettoTab scheda="impostazioni" /><FinestraAvviso /></>);
     await act(async () => { fireEvent.click(screen.getByTestId("applica-a-tutte")); });
     expect((screen.getByTestId("applica-pagina-home") as HTMLInputElement).checked).toBe(true);
     expect((screen.getByTestId("applica-pagina-pompa") as HTMLInputElement).checked).toBe(false);
@@ -71,8 +70,7 @@ describe("l'elenco nella finestra delle impostazioni", () => {
     const pagine = useAppStore.getState().pages;
     expect(pagine.find((p) => p.id === "home")).toMatchObject({ width: 2560, height: 1080, background: "#4aeb1e" });
     expect(pagine.find((p) => p.id === "pompa")).toMatchObject({ width: 600, height: 400 });
-    // Si torna alla finestra delle impostazioni, col conto accanto ai bottoni.
-    expect(screen.getByTestId("impostazioni-progetto")).toBeTruthy();
-    expect(screen.getByTestId("impostazioni-progetto").textContent).toMatch(/\b1 pages updated/);
+    // Si torna alla pagina delle impostazioni, col conto accanto ai bottoni.
+    expect(screen.getByTestId("scheda-impostazioni-progetto").textContent).toMatch(/\b1 pages updated/);
   });
 });

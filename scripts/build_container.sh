@@ -64,6 +64,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$SCRIPT_DIR/.." && pwd)"
 # shellcheck source=lib_build.sh
 . "$SCRIPT_DIR/lib_build.sh"
+# The memory limit of the build containers (lib_build.sh, podman_memoria).
+mapfile -t MEMORIA < <(podman_memoria)
 # The system image this build starts from, read now: a missing digest stops
 # the build before the compilation, not after it.
 BASE="$(base_ref arm64)" || exit 1
@@ -220,7 +222,7 @@ if [ "$BUILD_RUST" -eq 1 ]; then
     # rootless a volte non risolve, e una build che muore su un download non
     # dice niente di utile. `:Z` per gli host con SELinux, innocuo altrove.
     echo "==> [1d/4] cargo build --profile $PROFILO --target $TARGET_TRIPLE -p sws-runtime (nel builder)"
-    podman run --rm --network host \
+    podman run --rm ${MEMORIA[@]+"${MEMORIA[@]}"} --network host \
         -v "$REPO":/src:Z \
         -w /src/sws-runtime \
         -e CARGO_HOME=/src/.cargo-container-aarch64-cross \
@@ -233,7 +235,7 @@ if [ "$BUILD_RUST" -eq 1 ]; then
         # il suo .cargo/config.toml imposta DEP_LV_CONFIG_PATH relativo alla cwd,
         # e cargo lo cerca risalendo da lì (stessa cosa in yocto/build.sh).
         echo "==> [1e/4] cargo build --profile $PROFILO --target $TARGET_TRIPLE (sws-lvgl-viewer, nel builder)"
-        podman run --rm --network host \
+        podman run --rm ${MEMORIA[@]+"${MEMORIA[@]}"} --network host \
             -v "$REPO":/src:Z \
             -w /src/sws-runtime/crates/sws-lvgl-viewer \
             -e CARGO_HOME=/src/.cargo-container-aarch64-cross \

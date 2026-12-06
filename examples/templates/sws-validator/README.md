@@ -22,18 +22,26 @@ On 02-12-2026 the maintainer made it the validator of SWS.
 
 ## What is in it
 
-- **Three groups of pages** at the root of `page_tree`. Each group has a group page and its sub-pages (see «Groups and
+- **Five groups of pages** at the root of `page_tree`. Each group has a group page and its sub-pages (see «Groups and
   navigators»):
-  - «Pipes» (`v_pipes`, the home page): `v_p1`, `v_p2`, `v_p3` and `v_p4`.
-  - «Structured tags» (`v_tags`): `v_p5`.
+  - «Pipes» (`v_pipes`, the home page): `v_p1`, `v_p2`, `v_p3`, `v_p4` and `v_p7`.
+  - «Tags» (`v_tags`): `v_p5` and `v_p10`.
+  - «Energy» (`v_energy`): `v_p11`.
+  - «Navigation and time» (`v_nav`): `v_p8` and `v_p9`.
   - «Pending checks» (`v_pending`): `v_p6`.
-- **Nine pages** in total: 3 group pages and 6 sub-pages. Each sub-page has captions that say what to look at and
-  what is correct.
+- **Sixteen pages** in total: 5 group pages and 11 sub-pages. Each sub-page has captions that say what to look at
+  and what is correct.
 - **Languages**: `en` (the default) and `it`. The home page has a language selector (`v_pipes_lang`), and `v_p3` has
   one more (`o_p3_lang`).
 - **Five faceplates**: `p1_strokes`, `p3_line`, `p4_line`, `p5_pump` and `p6_value`.
 - **Four project symbols** (`prj:p6-*`, in `simboli:` of `project.yaml`) and **four images** in `images/`, all for
   `v_p6`.
+- **Library symbols with nozzles** on `v_p2` and `v_p7`: tanks, valves, pumps, a filter, a tee. On `v_p7` each symbol
+  keeps the size of its viewBox, so each nozzle is d 10.
+- **Three global scripts**: `p5_pumps_sim` (`v_p5`), `p6_sim` (`v_p6`) and `p9_time_sim` (`v_p9`).
+- **One function**: `v_fn_bump` (`v_p6`, block G), for the 🧪 «Test functions» button.
+- **Two wanted warnings** of the validator of the project: `p10.missing_get` and `p10.missing_index` read a tag that
+  does not exist (`v_p10`).
 - **Two types** with their instances: `p3_meter` (`p3_meter1`) and `p5_pump` (`p5_pump1`, `p5_pump2`, `p5_pump3`),
   with the nested type `p5_motor`.
 - **Three commands above Viewer**, all on `v_p5` (rule R7 of `check_templates.sh`, maximum 3): `p5_pump1.setpoint`
@@ -47,8 +55,10 @@ default language of the project.
 
 ## Before you start
 
-1. Use an IDE and a runtime built from the branch `feat/pipe-branch-faceplate`, or from a later `main`. That branch
-   has all the phases B1-C3.
+1. Use an IDE and a runtime of `2.28.0-dev.23` or later. The pages `v_p7` to `v_p10` and the footer by levels need
+   the functions of that dev: `nav_lines` and `nav_source: levels`, the time of the panel, the Bad of a computed tag
+   with a missing input, the end piece of a branch on the side of the host pipe. The page `v_p11` (the object
+   «Energy») needs `2.28.0-dev.31` or later.
 2. In the IDE, create a project from the template «sws-validator».
 3. Open Configurazione → Sicurezza → Utenti / Configuration → Security → Users, and add an Admin user. Save.
    Without users you see no lock: a project without users lets all users write.
@@ -59,8 +69,8 @@ default language of the project.
    At the first access, accept the self-signed certificate.
 7. For the anonymous web user, open the viewer in a private window, or log out. An anonymous user is Viewer.
 8. Create a second project from the same template. Do there the checks that change the pages or write to the server
-   (`v_p4`, checks 13, 15, 17, 18 and 19; `v_p5`, check 16; the IDE checks of `v_p6`). The first project stays
-   the same as the project on the panel.
+   (`v_p4`, checks 13, 15, 17, 18 and 19; `v_p5`, check 16; the IDE checks of `v_p6`; `v_p7`, check 10; `v_p8`,
+   check 7; `v_p10`, check 5). The first project stays the same as the project on the panel.
 9. For `v_p5`, use this order: first the trends and the locks, then the IDE, and last the import of the CSV.
    Do not change a tag before the checks on the viewer.
 10. The lines of the trends of `v_p5` need approximately 2 minutes of history and a reload of the page.
@@ -68,38 +78,44 @@ default language of the project.
 
 ## Groups and navigators
 
-The root of `page_tree` has 3 group pages. Each group page has a short text and a navigator of its sub-pages
-(`nav_source: children_of_current`). The frame `cornice` adds two navigators to each page:
-
-- the footer `navigatore` (`nav_source: roots`) has one button for each group;
-- the header `group_pages` (`nav_source: children_of_current`) has the pages of the current group.
+The root of `page_tree` has 5 group pages. Each group page has a short text and a navigator of its sub-pages
+(`nav_source: children_of_current`). The frame `cornice` adds one navigator to each page, in the footer:
+`navigatore`, with `nav_source: levels`, `nav_lines: 2` and `nav_lines_reversed: true` (since 04-12-2026). Line 1
+has one button for each group, and line 2 has the pages of the group that is lit. `nav_lines_reversed` draws line 1
+at the bottom: the groups are the bottom row, and the pages of the group are the row above them. Before, the frame had two navigators: `roots` in the footer and
+`children_of_current` in the header. The header keeps the title and the clock.
 
 The navigators are a check too. A new sub-page goes into `page_tree` as a child of its group. Then the group page and
-the header show it, with no other change.
+the top row of the footer show it, with no other change.
 
 | Group | Group page | Navigator of the group page | Sub-pages |
 |---|---|---|---|
-| «Pipes» | `v_pipes` (home page) | `v_pipes_pages` | `v_p1`, `v_p2`, `v_p3`, `v_p4` |
-| «Structured tags» | `v_tags` | `v_tags_pages` | `v_p5` |
+| «Pipes» | `v_pipes` (home page) | `v_pipes_pages` | `v_p1`, `v_p2`, `v_p3`, `v_p4`, `v_p7` |
+| «Tags» | `v_tags` | `v_tags_pages` | `v_p5`, `v_p10` |
+| «Energy» | `v_energy` | `v_energy_pages` | `v_p11` |
+| «Navigation and time» | `v_nav` | `v_nav_pages` | `v_p8`, `v_p9` |
 | «Pending checks» | `v_pending` | `v_pending_pages` | `v_p6` |
 
-1. **web and LVGL** — `navigatore` (footer of the frame)
-   Look at the footer. Push each button.
-   Correct if: there are 3 buttons, «Pipes», «Structured tags» and «Pending checks», in this order. Each button
-   opens its group page. On a group page and on each of its sub-pages, the button of that group is blue (`#2563eb`).
-   The group stays lit on its sub-pages (decision of the maintainer, 02-12-2026).
-2. **web and LVGL** — `v_pipes_pages`, `v_tags_pages`, `v_pending_pages`
+1. **web and LVGL** — `navigatore` (footer of the frame), the bottom row
+   Look at the footer. Push each button of the bottom row.
+   Correct if: the bottom row has 5 buttons, «Pipes», «Tags», «Energy», «Navigation and time» and «Pending checks», in this order. Each
+   button opens its group page. On a group page and on each of its sub-pages, the button of that group is blue
+   (`#2563eb`). The group stays lit on its sub-pages (decision of the maintainer, 02-12-2026).
+2. **web and LVGL** — `navigatore`, the top row
+   Open each group page, then each of its sub-pages.
+   Correct if: the top row has the sub-pages of the group that is lit, and only those. On a sub-page, the button of that
+   sub-page is blue. Each row divides the width among its own buttons: 5 groups in the bottom row, 5 pages in the top
+   row for «Pipes». The buttons of the groups do not move when the page changes.
+3. **web and LVGL** — `v_pipes_pages`, `v_tags_pages`, `v_energy_pages`, `v_nav_pages`, `v_pending_pages`
    Open each group page. Read its text and its navigator.
-   Correct if: each group page shows a text (`v_pipes_text1`, `v_pipes_text2`, `v_tags_text1`, `v_pending_text1`)
-   and a button for each sub-page of its group. «Pipes» lists «Stroke width», «Points and segments», «Values on the
-   pipe» and «Branches». «Structured tags» lists «Leaves of an instance». «Pending checks» lists «Symbols and quality».
-3. **web and LVGL** — `group_pages` (header of the frame)
-   Open a group page, then each of its sub-pages.
-   Correct if: on a group page and on its sub-pages, the header shows the sub-pages of that group. On a sub-page, the
-   button of that sub-page is blue. The title on the left (`titolo`) is the name of the current page.
+   Correct if: each group page shows a text (`v_pipes_text1`, `v_pipes_text2`, `v_tags_text1`, `v_energy_text1`, `v_nav_text1`,
+   `v_pending_text1`) and a button for each sub-page of its group. «Pipes» lists «Stroke width», «Points and
+   segments», «Values on the pipe», «Branches» and «Connections and fittings». «Tags» lists «Leaves of an instance»
+   and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators» and «Panel time». «Pending checks»
+   lists «Symbols and quality». The title on the left of the header (`titolo`) is the name of the current page.
 4. **web and LVGL** — `v_pipes_lang`, all the texts of the frame and of the group pages
    On the home page, switch the language en ↔ it.
-   Correct if: the names of the groups and of the pages, in the footer and in the header, change language. The texts
+   Correct if: the names of the groups and of the pages, in the two rows of the footer, change language. The texts
    of the group pages change language too. On LVGL each text has 4 lines or less.
 
 ## Pipes ▸ Stroke width (v_p1, phase B1)
@@ -189,14 +205,16 @@ You change the paths only in the IDE. At run time the page must be the same on t
 5. **IDE** (canvas) — `o_ortho`
    Right-click the elbow at the top left (480,175) → «Togli il punto» / «Remove the point». Push Ctrl+Z. Then
    right-click the point at the bottom (480,290) → «Togli il punto» / «Remove the point».
-   Correct if: with the elbow at the top, the pipe stays the same, because the router puts the corner back. With the
-   point at the bottom, the pipe draws again and does not go back on itself: it becomes a straight line at y 175.
+   Correct if: each of the two removals makes the pipe a straight line at y 175, with no turn back. Before
+   2.28.0-dev.28 the elbow at the top did not change the drawing (the router put the corner back): now, when the
+   router would put the same corner back, the corner next to it goes too.
 6. **IDE** (canvas) — `o_diag`
    Select the diagonal pipe (3 written points). Drag the horizontal segment at the top in any direction. Click the
    «+» at the middle of a segment. Right-click the written point (820,180) → «Togli il punto» / «Remove the point».
    Correct if: there are 5 handles, also on the elbows at 45°. The segment moves in all directions, and the router
    puts it back at 0°, 45° or 90°. The «+» gives a new handle. A removed written point makes the flat segment
-   shorter. A removed router elbow does not change the drawing.
+   shorter. A removed router elbow changes the drawing too (from 2.28.0-dev.28): the elbow at (780,180) gives
+   670,290 → 710,250 → 925,250.
 7. **IDE** (canvas) — `o_bezier`
    Select the bezier with 4 points. Drag a segment on the straight line between two handles, where the «+» is.
    Click the «+». Right-click an internal point → «Togli il punto» / «Remove the point».
@@ -230,8 +248,8 @@ You change the paths only in the IDE. At run time the page must be the same on t
     Push Ctrl+Z. Right-click the elbow at the top (200,670) → «Togli il punto» / «Remove the point».
     Correct if: the vertical segment moves only to the right and to the left, and stays vertical. The ends stay on
     the port `n-right` of the tank and on the port `n-left` of the valve. «Togli il punto» / «Remove the point» on
-    the elbow at the top moves the step near the valve, with no teeth. On the elbow at the bottom, the router puts the
-    corner back: no visible change.
+    the elbow at the top moves the step near the valve, with no teeth. The elbow at the bottom gives the same drawing
+    (from 2.28.0-dev.28; before, the router put the corner back and nothing changed).
 13. **IDE** (canvas and list of the waypoints) — `o_valve_pump`, `o_valve`, `o_pump`
     The pipe valve→pump has no `points` in the file. Select it and count the handles. Click the vertical segment near
     the pump. Drag it to the left, then to the right. Look at the list of the waypoints.
@@ -261,6 +279,22 @@ You change the paths only in the IDE. At run time the page must be the same on t
     diagonal paths, elbows, the straight oblique pipe, the closed triangle, the moving dot and the level of the tank
     are the same. The only expected difference: `o_bezier` does not draw. It is a known limit, and the caption says
     it. In the IDE, the badge △ has the warning «il progetto è per LVGL e il tubo `o_bezier` è `bezier`».
+
+Note (04-12-2026): `o_tank` is 72 × 144, 0.9 of its viewBox, so its nozzle `n-right` is d 9. With `auto`, the
+10 px pipe `o_tank_valve` gets a flange on the tank and on the valve. Up to that day the tank was 64 × 128 (nozzle
+d 8), and `auto` put a reducer on the tank: the size of the nozzle and of the pipe differed by more than 15 %.
+18. **IDE** (canvas) — `o_ortho`, then `o_tank_valve` (from 2.28.0-dev.28)
+    Right-click the end at the right of `o_ortho` (610,175) → «Togli il punto» / «Remove the point». Push Ctrl+Z.
+    Right-click the end on the tank of `o_tank_valve` → «Togli il punto» / «Remove the point».
+    Correct if: the ends of a pipe with more than 2 points have the menu. On `o_ortho` the pipe ends at (610,290), the
+    point before. On `o_tank_valve` the pipe starts at (200,707) and is no longer on the port of the tank.
+19. **IDE** (canvas) — `o_ortho`, then `o_poly` (from 2.28.0-dev.28)
+    Click the vertical segment at (480, 230) of `o_ortho`: it becomes blue. Push Delete. Push Ctrl+Z. Click a yellow
+    handle in the middle of the pipe: it becomes yellow. Push Delete. On `o_poly` click a side, then push Delete.
+    Correct if: Delete on a segment joins its two points into one, halfway, and the pipe stays one pipe; the ends stay
+    where they are. Delete on a chosen handle removes it, as «Togli il punto» / «Remove the point». On the polyline the
+    two points of the side become one at the middle of the side. Delete never removes the whole object while a point or
+    a segment is chosen.
 
 ## Pipes ▸ Values on the pipe (v_p3, phase B3)
 
@@ -353,8 +387,9 @@ Zone C has the pipes that move and the chain of the depth. Zone D has the facepl
    `p4_br_a90`
    Look at zone A. From the left: flat, metal, pvc, cable, metal with `start_marker: none`, signal, metal.
    Correct if: each branch starts on the pipe at its percentage and goes out at 90°. At the joint there is a flange
-   on a25 and a90, and a union on a40 (pvc). There is nothing on a10 (flat), a50 (cable), a60 (`start_marker:
-   none`) and a75 (signal). Web and LVGL are the same.
+   on a25 and a90, and a union on a40 (pvc). The piece is on the branch, immediately out of the main pipe, not on its
+   axis (fix of 03-12-2026, found on the WP630 with 2.28.0-dev.22). There is nothing on a10 (flat), a50 (cable),
+   a60 (`start_marker: none`) and a75 (signal). Web and LVGL are the same.
 2. **web and LVGL** — `p4_br_a90`, `p4_br_a10`, `p4_main_a`
    Compare `p4_br_a90` (metal, without `stroke_width`) and `p4_br_a10` (flat, without `stroke_width`) with
    `p4_main_a` (16 px).
@@ -370,7 +405,8 @@ Zone C has the pipes that move and the chain of the depth. Zone D has the facepl
    b75.
 5. **web and LVGL** — `p4_br_b90`
    Look at the pipe that goes down on the right and ends on `p4_main_b` at 90 %.
-   Correct if: it comes perpendicular from above and touches the main pipe, with a flange.
+   Correct if: it comes perpendicular from above and touches the main pipe, with a flange out of the body of the
+   main pipe.
 6. **web and LVGL** — `p4_mover`, `p4_main_c`, `p4_br_c1`, `p4_br_c2`, `p4_br_c3` (tag `p4.lift`)
    Look at zone C on the left for 20 s. The block moves 70 px (binding on y).
    Correct if: `p4_main_c` follows the block. c1 stays on the pipe, c2 on c1 and c3 on c2, on the two engines.
@@ -429,7 +465,60 @@ Zone C has the pipes that move and the chain of the depth. Zone D has the facepl
     Switch the language en ↔ it.
     Correct if: each text changes language and stays in its box. On LVGL each text has 4 lines or less.
 
-## Structured tags ▸ Leaves of an instance (v_p5, phases C1, C2 and C3)
+## Pipes ▸ Connections and fittings (v_p7, 04-12-2026)
+
+Every pipe of this page has its ends on the nozzles of library symbols, on a different pipe (a branch), or on a free
+end with an explicit end piece. The symbols keep the size of their viewBox, so each nozzle is d 10. With
+`auto` (no `start_marker` or `end_marker`), a pipe gets on a nozzle the end piece of its style. It gets a reducer when
+the body (the diameter × the width of the style) and the nozzle differ by more than 15 %. On a free end, `auto` puts
+nothing.
+
+1. **web and LVGL** — zone A, `p7_row_metal` … `p7_row_signal`, `p7_cv_*`
+   Look at the 8 rows of zone A, between two check valves.
+   Correct if: at the two ends of each row, metallo has a flange, inox a weld, coibentato a flange, pvc a union,
+   flessibile a quick coupling, canale a collar, cavo a cable gland, segnale nothing. Each piece touches the valve and
+   is out of its body. Web and LVGL are the same.
+2. **web and LVGL** — `p7_row_insul` (7.5 px), `p7_row_cable` (18 px)
+   Look at the bodies of coibentato and cavo.
+   Correct if: the two bodies are 10 px (7.5 × 1.35, 18 × 0.55), the size of the nozzle, so there is no reducer.
+   This is why the two rows set a `stroke_width`: without it, the body would be 13.5 px and 5.5 px, and `auto` would
+   put a reducer.
+3. **web and LVGL** — `p7_row_reducer`
+   Look at the last row: metallo of 16 px on nozzles of 10 px.
+   Correct if: a reducer at each end, from 16 px to the valve.
+4. **web and LVGL** — `p7_b1`, `p7_b2`, `p7_tank1`, `p7_valve1`, `p7_pump1`
+   Look at the line tank → valve → pump.
+   Correct if: `p7_b1` has a flange on the tank and on the valve. `p7_b2` has a union on the valve
+   (`start_marker: union`) and a weld on the pump (`end_marker: welded`): a different piece on each side.
+5. **web and LVGL** — `p7_b3`
+   Look at the 16 px pipe from the top of the pump to the filter.
+   Correct if: a reducer on the pump and a reducer on the filter.
+6. **web and LVGL** — `p7_b4`, `p7_b5`, `p7_valve2`
+   Look at the inox pipe from the filter down to the second tank, and at the pvc branch on its vertical segment
+   (`at:0.6`).
+   Correct if: `p7_b4` has a weld at the two ends. The branch starts on the vertical segment and goes out to the left,
+   to the valve. Its union at the joint is on the branch, immediately out of the body of `p7_b4`, not on its axis. A
+   second union is on the valve.
+7. **web and LVGL** — `p7_b6`, `p7_b10`
+   Look at the two free ends: under the valve on the right, and under the tee.
+   Correct if: each free end has a flange (`end_marker: flange`). The other end of `p7_b6` has a flange on the valve.
+8. **web and LVGL** — `p7_b7`, `p7_b8`, `p7_b9`, `p7_tee`, `p7_valve3`, `p7_b11`
+   Look at the return line: tank → hose → gear pump → tee → valve → back to the top of the first tank.
+   Correct if: the hose has a quick coupling at the two ends. The tee has a flange on each of its three nozzles. The
+   coibentato pipe (7.5 px) has a flange on the valve and on the top of the tank.
+9. **IDE** (canvas) — any pipe of the page
+   Select the pipe. Look at the section «Estremità e raccordi» / «Ends and fittings» of the properties panel.
+   Correct if: «Inizio (raccordo o marker)» / «Start (fitting or marker)» and «Fine (raccordo o marker)» / «End
+   (fitting or marker)» show a picture of the end piece. On `p7_b2` they show the union and the weld. The list of each
+   field shows a picture of each piece.
+10. **IDE** (canvas, on the second project) — `p7_valve1`
+    Drag `p7_valve1` up by 40 px.
+    Correct if: `p7_b1` and `p7_b2` follow the nozzles of the valve, and keep their end pieces.
+11. **web and LVGL** — titles and captions
+    Switch the language en ↔ it.
+    Correct if: each text changes language and stays in its box. On LVGL each text has 4 lines or less.
+
+## Tags ▸ Leaves of an instance (v_p5, phases C1, C2 and C3)
 
 Three instances of the type `p5_pump`, with the nested type `p5_motor`:
 
@@ -520,6 +609,191 @@ Do the checks in their order. Do checks 1 to 7 before each change in the IDE. Do
 
 Note: the 3 boxes with the IDE checks (400 × 102, font 12) have 276 to 312 characters. On the LVGL panel, make sure
 that the text is not cut.
+
+## Tags ▸ Computed with a missing input (v_p10, 04-12-2026)
+
+Three computed tags in `project.yaml`. `p10.ok` reads `p10.base` with `tags.get`. `p10.missing_get` reads
+`p10.no_such_tag` with `tags.get`, and `p10.missing_index` reads `p10.no_such_tag_2` with `tags['…']`: these two
+inputs do not exist, on purpose. Plan
+[`docs/plans/2026-11-29-calcolati-con-ingressi-inesistenti.md`](../../../docs/plans/2026-11-29-calcolati-con-ingressi-inesistenti.md).
+
+1. **web and LVGL** — `r_p10_base`, `r_p10_ok`, `o_p10_table`
+   Look at `p10.base` (0..10 in 20 s) and `p10.ok`.
+   Correct if: `p10.ok` is two times `p10.base`, it moves with it, and its quality is Good (green dot).
+2. **web and LVGL** — `r_p10_get`, `r_p10_index`, `o_p10_table`
+   Look at the two tags with a missing input.
+   Correct if: the two are Bad: the mark «?» on the texts, a red dot in the column «Q» of the table. Before
+   2.28.0-dev.23 they were Good.
+3. **IDE** (validation of the project)
+   Open the project, and look at the result of the validation.
+   Correct if: there is a warning for each of the two tags: «il tag calcolato legge 1 tag che non esistono:
+   `p10.no_such_tag`» (and `p10.no_such_tag_2`). There is no warning for `p10.ok`.
+4. **IDE** (Configurazione → Tags / Configuration → Tags)
+   Find `p10.missing_get` and `p10.missing_index` in the list. Click the ⚠ mark.
+   Correct if: the two rows have the ⚠ mark, and `p10.ok` does not. The click opens the expression.
+5. **IDE** (on the second project) — `p10.base`
+   Rename `p10.base` with ✎ «Rinomina ovunque» / «Rename everywhere», for example to `p10.base2`.
+   Correct if: the expression of `p10.ok` becomes `round(tags.get('p10.base2', 0) * 2, 2)`. `p10.ok` stays Good.
+   The search of the uses of `p10.base` also finds `p10.ok`.
+6. **web and LVGL** — the texts of the page
+   Switch the language en ↔ it.
+   Correct if: each text changes language and stays in its box.
+
+## Tags ▸ A persistent tag (v_p10, block B, 05-12-2026)
+
+A tag with `persistent: true` keeps its last value over a restart of the runtime. Plan
+[`docs/plans/2026-12-05-tag-persistenti.md`](../../../docs/plans/2026-12-05-tag-persistenti.md). The script
+`p10_persistent_count` raises `p10.persistent_count` by 1 every 5 s.
+
+1. **web and LVGL** — `r_p10_persistent`
+   Read the count. Wait 15 s. Restart the runtime (`systemctl --user restart sws-runtime` on the panel, or Stop and
+   start of the local stack).
+   Correct if: after the restart the count goes on from the value before (±3), it does not start again from 0. On the
+   panel the file `persistent_values.json` is in the folder of the project.
+2. **IDE** — Tags tab, `p10.persistent_count`, ⚙
+   Correct if: the box «Persistente» / «Persistent» is on. Turn it off and save: after a restart the count starts
+   again from 0. Turn it on again.
+3. **IDE** — validation of the project
+   Turn on «Persistent» on `p10.ok` (a computed tag) and validate.
+   Correct if: a warning says that a computed tag does not keep its value. Turn it off again.
+
+## Tags ▸ Energy (v_p10, block C, 05-12-2026)
+
+The energy section of the project. Plan [`docs/plans/2026-11-01-gestione-energia.md`](../../../docs/plans/2026-11-01-gestione-energia.md),
+phase 1. Three tags move by themselves: `p10.heater_w` (a power, 0..2000 W), `p10.lamp_kwh` (a cumulative counter that
+starts again every 5 min) and `p10.house_w` (the house, 2500..3000 W). The group `v_room` holds `v_heater` and `v_lamp`.
+
+1. **web and LVGL** — `r_p10_house`, `r_p10_room`, `r_p10_heater`, `r_p10_unattributed`
+   Wait 3 minutes after the opening of the project.
+   Correct if: the three totals grow every minute; «Heater now» follows the triangle 0..2000 W; «Not attributed» is
+   House − Room (±0.002 kWh).
+2. **web** — the same, after 6 minutes
+   Correct if: the lamp counter started again (at 5 minutes) and Room did not go back: a counter that starts again
+   adds, it does not subtract.
+3. **IDE** — Configuration → Report → Energy / Energia
+   Correct if: the house, the group Room and its two children are there; next to them the power and «today» live (on
+   the panel, or from the cloud with the panel linked).
+4. **runtime** — restart the runtime, then look again after 2 minutes
+   Correct if: the totals go on from where they were (the database `energy.db` in the project folder keeps them).
+
+## Energy ▸ The object «Energy» (v_p11, 06-12-2026)
+
+The object `energy_view` on the energy section of the project. Plan
+[`docs/plans/2026-11-01-gestione-energia.md`](../../../docs/plans/2026-11-01-gestione-energia.md), phase 2. It needs
+`2.28.0-dev.31` or later. The house and the group `v_room` are the same as in «Tags ▸ Energy» (`v_p10`, block C).
+Three more tags move by themselves: `p11.grid_w` (-1500..3000 W, + import), `p11.pv_w` (0..2500 W) and
+`p11.battery_w` (-1000..1000 W, + charge). The object is web only: on LVGL the page shows only the captions.
+
+1. **web** — `o_p11_house`, the header
+   Open `v_p11`.
+   Correct if: the header shows «House», the buttons «Day», «Month» and «Year» with «Day» lit, and the date of
+   today between ◀ and ▶. ▶ and «Today» are grey: the period is the current one.
+2. **web** — `o_p11_house`, the tiles
+   Wait 5 minutes after the opening of the project.
+   Correct if: there are 6 tiles: «Consumption», «Import», «Export», «Production», «Self-consumption» and
+   «Self-sufficiency». «Consumption» is the same as «House today» of `v_p10` (`r_p10_house`, ±0.01 kWh).
+   «Self-sufficiency» is between 0 % and 100 %.
+3. **web** — `o_p11_house`, the bars
+   Look at the bar of the current hour for 2 minutes.
+   Correct if: the bar grows each minute. It has a blue part (Room) and a grey part (Not attributed). A point on a
+   bar shows the hour and the kWh. After one day of data, a dashed outline shows the same hour of yesterday.
+4. **web** — `o_p11_house`, the flow
+   Correct if: «Grid», «Production», «Battery» and «House» show a live power. The arrow of the grid points to the
+   house when `p11.grid_w` is more than 0, and to the grid when it is less than 0. The arrow of the battery points to
+   the battery when `p11.battery_w` is more than 0.
+5. **web** — `o_p11_house`, the breakdown
+   Push «Room ›».
+   Correct if: the header shows «House › Room». The bars and the breakdown show «Heater» and «Lamp». The tiles show
+   only «Consumption». Push «House» in the header: the object goes back to the house.
+6. **web** — `o_p11_house`, the periods
+   Push «Month», then push the bar of today. Then push ◀, ▶ and «Today».
+   Correct if: «Month» shows one bar for each day of the month. The push on a bar opens «Day» on that date. ◀ and ▶
+   move by one period. «Today» goes back to the current period.
+7. **web** — `o_p11_room`
+   Correct if: it starts from «Room» and «Month», without the flow. It is narrow, so the bars are above the
+   breakdown.
+8. **IDE** — the editor on `v_p11`, with the panel linked (or on the runtime of the panel)
+   Select `o_p11_house`. In the panel of the properties, change «Nodo di partenza» / «Start node» to «Room», then
+   back to «Casa (tutto)» / «House (all)».
+   Correct if: the two objects show in the editor the same data as in the viewer (WYSIWYG), with no polling. The
+   object changes to «Room» and back. The palette shows «Energia» / «Energy» in «Grafici» / «Charts», without the
+   «L» badge.
+9. **LVGL** — `v_p11`
+   Correct if: the page shows the two captions and nothing below them. This is correct: `energy_view` is web only.
+
+## Navigation and time ▸ Navigators (v_p8, 04-12-2026)
+
+The shapes of `page_navigator` that came with 2.28.0-dev.23: `nav_lines` (1 to 4 rows, or columns when vertical) and
+`nav_source: levels`. Plan
+[`docs/plans/2026-11-24-navigatore-su-piu-righe.md`](../../../docs/plans/2026-11-24-navigatore-su-piu-righe.md).
+
+1. **web and LVGL** — `o_p8_levels3`
+   Look at A: `levels` on 3 rows.
+   Correct if: row 1 has the 4 groups, with «Navigation and time» blue. Row 2 has «Navigators» (blue) and «Panel
+   time». Row 3 is empty: this page has no sub-pages, and the space stays (decision 6).
+2. **web and LVGL** — `o_p8_levels2c`
+   Look at B: `levels` on 2 rows, `nav_fill: false`, buttons of 200 px, `nav_align: center`.
+   Correct if: each row centres its own buttons: 4 buttons of 200 px in row 1, 2 in row 2 (decision 7).
+3. **web and LVGL** — `o_p8_all3`
+   Look at C: `all` on 3 rows, `nav_align: end`.
+   Correct if: 14 buttons, 5 + 5 + 4, in reading order. The buttons stay in columns, and the short row is on the
+   right.
+4. **web and LVGL** — `o_p8_node2`
+   Look at D: `children_of` `v_pipes` on 2 rows, buttons of 150 px, centred.
+   Correct if: 3 buttons in row 1 and 2 in row 2. The second row is in the centre, under the first.
+5. **web and LVGL** — `o_p8_vertical`
+   Look at E: `all`, vertical, `nav_lines: 2`.
+   Correct if: two columns of 7 buttons. The first column has the first 7 pages, from «Pipes» to «Tags».
+6. **web and LVGL** — all the navigators of the page
+   Push «Panel time» in a navigator, then come back.
+   Correct if: on `v_p9` the footer lights «Panel time». Back on this page, no button of any navigator moved.
+8. **IDE** (properties panel, on the second project) — `navigatore` of the frame, `o_p8_levels3`
+   Open the frame. Select `navigatore` and clear «Prima riga in basso» / «First row at the bottom». Then set it on
+   `o_p8_levels3`.
+   Correct if: without the check box the groups go to the top row of the footer. With it, `o_p8_levels3` shows the
+   groups in the bottom row, the pages in the middle and the empty row at the top. With one row the check box is not
+   there.
+7. **IDE** (properties panel, on the second project) — `o_p8_levels3`
+   Select `o_p8_levels3`. Set «Righe» / «Rows» to 1, then set the source to a different value and back to
+   «Livelli» / «Levels».
+   Correct if: the field «Righe» / «Rows» is a list from 1 to 4. When you choose «Livelli» / «Levels» with one row,
+   the panel sets 2 rows: one row would show only the groups. With the vertical orientation the field is «Colonne» /
+   «Columns».
+
+## Navigation and time ▸ Panel time (v_p9, 04-12-2026)
+
+The times of the pages use the time of the panel, on the web and on LVGL. Plan
+[`docs/plans/2026-12-01-datetime-in-ora-locale-nei-widget.md`](../../../docs/plans/2026-12-01-datetime-in-ora-locale-nei-widget.md).
+The script `p9_time_sim` writes two fixed instants every second: `p9.winter` = 2026-01-15 12:00:00 UTC and
+`p9.summer` = 2026-07-15 12:00:00 UTC, in ms.
+
+Before the checks, read the time zone of the panel: `timedatectl` on the panel, or Configurazione → Istanza → Device
+→ Stato / Configuration → Instance → Device → Status. The expected times below are for Europe/Rome.
+
+1. **web and LVGL** — `r_p9_w_dt`, `r_p9_w_utc`, `r_p9_s_dt`, `r_p9_s_utc`
+   Read the four rows of zone A.
+   Correct if: «Winter: 2026-01-15 13:00:00», «Winter, UTC: 2026-01-15 12:00:00», «Summer: 2026-07-15 14:00:00»,
+   «Summer, UTC: 2026-07-15 12:00:00». The panel time knows the daylight saving time: +1 h in winter, +2 h in summer.
+2. **web and LVGL** — `r_p9_s_date`, `r_p9_s_time`, `r_p9_s_time_utc`
+   Read the three rows below.
+   Correct if: «2026-07-15», «14:00:00», «12:00:00».
+3. **web** (a browser in a different time zone) — zone A
+   On the PC, set a different time zone (for example America/New_York), or open the browser with `TZ=America/New_York`.
+   Reload the page.
+   Correct if: the times stay the same as in check 1. The web uses the time zone of the panel, not that of the
+   browser.
+4. **web and LVGL** — `o_p9_clock`, `o_p9_table`, `o_p9_trend`
+   Compare the clock of the page, the column «Time» of the table and the right end of the axis of the trend with the
+   clock of the operating system of the panel (`date` on the panel).
+   Correct if: the four times are the same, ±1 minute. Before 2.28.0-dev.23 the LVGL viewer was in UTC: on a panel in
+   Europe/Rome its times were 1 h behind (2 h in summer).
+5. **web and LVGL** — `o_p9_table`, row «Summer (p9.summer)»
+   Read the value of the row.
+   Correct if: «14:00:00»: the format `{value:time}` of a table row uses the time of the panel too.
+6. **LVGL** (panel updated from 2.28.0-dev.22) — `o_p9_clock`
+   Before the update, write down the time of the clock of a page. After the update, compare again.
+   Correct if: after the update the LVGL clock and the time of the operating system are the same (quadlet 9 of the
+   viewer, `Timezone=local`).
 
 ## Pending checks ▸ Symbols and quality (v_p6)
 
@@ -790,6 +1064,58 @@ The checks:
 - The items of other subjects: AI assistant, updates and certificates, git and cloud, protocol sources, hardware and
   measurements through SSH, CasaDomotica. They are not checks to do on a page.
 
+## Pending checks ▸ The «Test functions» button (v_p6, block G, 05-12-2026)
+
+The 🧪 «Test functions» button of the viewer runs a project function by hand. Before 2.28.0-dev.27 it was on every
+page of a project with a function, for every operator. Now it is off by default. A box in Configuration → Project → Project settings, section «Screen and access», turns
+it on (`page_layout.show_function_tester`). The project has one function, `v_fn_bump`, that writes `fn.runs`.
+
+1. **web** — every page, bottom left
+   Open the viewer with the box off (as the template comes).
+   Correct if: no 🧪 button on any page, also in the preview of the IDE.
+2. **IDE** — Project settings, «Screen and access»
+   Turn the box on. Deploy.
+   Correct if: the 🧪 button is at the bottom left of every page of the viewer.
+3. **web** — `c_p6_g`, `r_p6_fn_runs`
+   Push 🧪, choose `v_fn_bump`, push «Run» two times.
+   Correct if: «Runs» goes up by 1 at each run.
+4. **IDE** — Project settings, «Screen and access»
+   Turn the box off. Deploy.
+   Correct if: the 🧪 button goes away; in `project.yaml` the key `show_function_tester` is not there.
+
+## Communication ▸ Live values of a Modbus device (IDE, 05-12-2026)
+
+The mappings of a Modbus device show a column «Valore» / «Value»: the value of each row, read every 2 s, before the
+tags exist. Plan [`docs/plans/2026-12-05-valori-live-dei-dispositivi.md`](../../../docs/plans/2026-12-05-valori-live-dei-dispositivi.md).
+The template has no Modbus source (rows with tags that do not exist make the validator of the project red): the checks
+use a bus made by hand on a **copy** of the project, and a Modbus TCP simulator on the PC that runs the runtime (for
+example `pymodbus`, port 5020, holding registers 0-9 with known values).
+
+1. **IDE** — Communication → Protocols, a new Modbus TCP bus to 127.0.0.1:5020, a device with unit id 1, four rows:
+   holding 0 `u16`, holding 1 `u16` scale 0.01, holding 2 bit 3, holding 500 `u16`. Do not save.
+   Correct if: before the Save, the column «Value» shows the values of the simulator for the first three rows (the
+   second with two decimals, the third `true` or `false`), and a red ✕ for the row at 500, with the reason in the
+   tooltip. The values change within 2 s when they change in the simulator.
+2. **IDE** — the same device
+   Push «⏸ Stop reading». Change a value in the simulator.
+   Correct if: the column stops (dashes), and the log of the simulator shows no more requests. «▶ Read live» starts
+   again.
+3. **IDE** — the same device, a long name
+   Write a tag name of 40 characters in a row.
+   Correct if: the column «Variable (tag ID)» grows and the whole name shows; the other columns get narrower.
+4. **IDE in the cloud** — a project linked to a panel with a Modbus RTU bus that runs (for example CasaDomotica with
+   tc620-garage, MCM260X-5AD)
+   Open the device.
+   Correct if: the column «Value» shows the values read by the panel; the bus of the panel keeps its round (no
+   «port busy» in the log of the panel). Without a linked panel: «Not read: …» says to link one.
+
+5. **IDE** — a copy of the project, a Modbus TCP or RTU bus, «+ From catalogue…» / «+ Dal catalogo…», a model with
+   two groups or more (for example Pixsys MCM260X-5AD)
+   Add it. Look at the tree of the Tags tab. Remove three rows with the ✕, and all the rows of one group. Save.
+   Correct if: before the Save the card says «From the catalogue, not saved yet», and the Tags tab has no new variable
+   and no new type. After the Save the variable exists, and its type has neither the three members removed nor the
+   group with no rows. Remove the device before the Save instead: no type and no variable are left.
+
 ## Known defects found while preparing the template
 
 These are defects of the product, not of the template. The pages show them, and the checks above tell what you see
@@ -880,7 +1206,7 @@ today.
     **Fixed** on 02-12-2026 (branch `fix/pipes-collaudo-defects`): `ancoreInMoto` follows the chain of the pipes, each
     object once, as LVGL does. The branch draws again at each frame while the ball moves.
 
-**Structured tags ▸ Leaves of an instance (v_p5, C1-C3)**
+**Tags ▸ Leaves of an instance (v_p5, C1-C3)**
 
 16. **IDE** — The badge △ of the warnings does not update after an import of the CSV. `RilieviProgetto` updates only
     when `nomeProgetto` changes or after `saveAll`.

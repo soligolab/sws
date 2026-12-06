@@ -86,6 +86,8 @@
     "model_silent": "Il modello ha chiuso il turno senza scrivere niente, due volte. Scrivi «continua» per farlo proseguire, oppure prova un modello più grande."
   },
   "header": {
+    "assistant": "Assistente IA",
+    "assistantTitle": "Apre la chat dell'assistente in una finestra a parte; se è già aperta, la porta davanti.",
     "start": "Start",
     "stop": "Stop",
     "reboot": "Reboot",
@@ -183,8 +185,6 @@
     "copyStyleTitle": "Copia i campi di aspetto dell'oggetto selezionato (colori, bordo, font, angoli, sfumatura). Non copia il tag né la geometria.",
     "applyStyle": "Applica stile",
     "applyStyleTitle": "Applica lo stile copiato a tutti gli oggetti selezionati.",
-    "assistant": "Assistente IA",
-    "assistantTitle": "Apre la chat dell'assistente in una finestra a parte; se è già aperta, la porta davanti.",
     "originale": "(originale)"
   },
   "unsaved": {
@@ -270,6 +270,7 @@
       "stile": "Stile",
       "certificati": "Certificati",
       "reports": "Report",
+      "energy": "Energia",
       "telefono": "Telefono (SMS e voce)",
       "prestazioni": "Prestazioni",
       "ia_assistente": "Assistente",
@@ -277,8 +278,7 @@
       "ia_scopi": "Un modello per scopo",
       "ia_spending": "Spesa",
       "ia_regole": "Regole del progetto",
-      "impostazioni": "Impostazioni",
-      "screen": "Schermo e accesso"
+      "impostazioni": "Impostazioni progetto"
     },
     "sottorami": {
       "device": "Device",
@@ -354,6 +354,7 @@
         "button": "Bottone",
         "checkbox": "Checkbox",
         "data_log": "Storico valori",
+        "energy_view": "Energia",
         "ellipse": "Ellisse",
         "faceplate": "Faceplate",
         "gauge": "Gauge",
@@ -827,6 +828,17 @@
     "pinNoCurrent": "Sei appena entrato col PIN ricevuto per posta: la password attuale non serve."
   },
   "props": {
+    "energyNoSection": "Il progetto non ha la sezione Energia: configurala in Configurazione → Energia.",
+    "energyNode": "Nodo di partenza",
+    "energyHouse": "Casa (tutto)",
+    "energyPeriod": "Periodo all'apertura",
+    "energyDay": "Giorno (le ore)",
+    "energyMonth": "Mese (i giorni)",
+    "energyYear": "Anno (i mesi)",
+    "energyShowTotals": "Tessere dei totali",
+    "energyShowFlow": "Flusso con la potenza viva",
+    "energyShowBreakdown": "Ripartizione per utilizzatore",
+    "energyHint": "Nel viewer: un clic su una barra scende di un periodo, un clic su un utilizzatore con figli scende nell'albero.",
     "diag45": "45° diagonale",
     "ortho90": "90° ortogonale",
     "snapObjects": "Aggancio oggetti",
@@ -1696,6 +1708,9 @@
     "computedExpr": "Espressione calcolata (Python)",
     "tagMeta": "Unità, scaling, range e limiti",
     "tagUnit": "Unità",
+    "tagPersistent": "Persistente",
+    "tagPersistentShort": "l'ultimo valore resta dopo un riavvio",
+    "tagPersistentHint": "Il runtime salva l'ultimo valore nella cartella del progetto sul dispositivo (al più ogni 10 s) e lo rimette quando il progetto si apre, con la sua qualità e la sua ora. Per i valori che scrive uno script o un operatore; non per i tag calcolati.",
     "tagDecimals": "Decimali",
     "tagTipiProgetto": "Tipi del progetto",
     "tagArray": "Array",
@@ -2025,6 +2040,10 @@
     "deployImpiantoTitolo": "Un progetto con un altro nome sul pannello",
     "deployDomandeTitolo": "Prima del deploy",
     "deployDomandeIntro": "Questo deploy cambia queste cose sul pannello. Controllale, poi «Procedi».",
+    "deployPannelloTitolo": "Stai inviando a",
+    "deployPannelloHostname": "Nome host",
+    "deployPannelloVersione": "Versione del runtime",
+    "deployPannelloProgetto": "Progetto ora sul pannello",
     "deployDomandaImpianto": "Sul pannello c'è un progetto con un altro nome ({{elenco}}). «{{progetto}}» prende il suo posto: scegli cosa succede.",
     "deployDomandaUtentiTitolo": "Gli utenti del pannello",
     "deployDomandaRotazioneTitolo": "Lo schermo gira e il dispositivo riparte",
@@ -2072,6 +2091,12 @@
       "spento": "Non attivo (sorgente ferma, mai collegata o non ancora salvata)"
     },
     "modbusMappature": "MAPPATURE",
+    "catalogImportWaiting": "Dal catalogo, non ancora salvato: la variabile «{{tag}}» e il suo tipo nascono al Save, con le sole righe rimaste. Togli con la ✕ le righe che non servono: i valori dal vivo aiutano a riconoscerle.",
+    "modbusLiveValue": "Valore",
+    "modbusLiveStop": "⏸ Ferma lettura",
+    "modbusLiveStart": "▶ Leggi dal vivo",
+    "modbusLiveHint": "Il valore letto adesso dal dispositivo, ogni 2 s, prima di creare i tag: serve a riconoscere le variabili giuste. Lo legge il runtime che vede il campo (dal cloud, il pannello collegato).",
+    "modbusLiveNotRead": "Non letto: {{reason}}",
     "modbusArea": "Area",
     "modbusRegistri": "Registri",
     "modbusAree": {
@@ -2504,6 +2529,8 @@
     "homePage": "Pagina iniziale (home)",
     "firstPageInTheList": "— Prima pagina della lista —",
     "fullScreenViewerHideThe": "Viewer a schermo pieno: nascondi barra superiore e fascia allarmi",
+    "showFunctionTester": "Pulsante «🧪 Test funzioni» sul pannello",
+    "showFunctionTesterHelp": "Mostra in basso a sinistra di ogni pagina il pulsante per eseguire a mano una funzione del progetto. Serve a provare le funzioni: lo vede chiunque sia davanti al pannello. Spento di default.",
     "delete": "Elimina",
     "showQualityIndicator": "Mostra indicatore qualità",
     "addEntry": "+ Aggiungi voce",
@@ -3261,7 +3288,10 @@
     "modelloLibero": "Campo libero di proposito: i fornitori aggiungono modelli più spesso di quanto rilasciamo noi. Vuoto = {{predefinito}}.",
     "temaChiaroScuro": "Tema chiaro/scuro",
     "linguaInterfaccia": "Lingua interfaccia",
-    "notaPreferenze": "Nota: tema, lingua e dimensione delle icone vivono in questo browser; l'assistente vive nel runtime locale, quindi vale per chiunque apra questo IDE.",
+    "notaPreferenze": "Nota: senza un account dell'installazione, le preferenze vivono solo in questo browser.",
+    "notaPreferenzeAccount": "Nota: le preferenze si salvano nel tuo account, e una copia resta in questo browser.",
+    "preferenzeNellAccount": "Salvate nel tuo account: uguali su ogni progetto e su ogni PC.",
+    "preferenzeNelBrowser": "Salvate solo in questo browser: questa installazione non ha un account per te.",
     "etichetta": "Etichetta",
     "licenza": "Licenza",
     "autoreFonte": "Autore / fonte",
@@ -3382,6 +3412,8 @@
     "sourceLevels": "Livelli: principali, poi sottopagine",
     "lines": "Righe",
     "linesVertical": "Colonne",
+    "linesReversed": "Prima riga in basso",
+    "linesReversedVertical": "Prima colonna a destra",
     "node": "Pagina",
     "breadcrumb": "Percorso",
     "breadcrumbHint": "mostra il percorso prima delle voci",
@@ -3468,6 +3500,7 @@
     "annulla": "(solo prima di Pubblica) Toglie l'ultimo commit e lascia le sue modifiche nel progetto, da registrare di nuovo."
   },
   "gitFlusso": {
+    "vediDiff": "Mostra le differenze di questo file con l'ultimo commit, nella storia qui sotto.",
     "pulito": "✓ nessuna modifica",
     "fileCambiati": "● file cambiati: {{n}}",
     "daPubblicare": "↑ da pubblicare: {{n}}",
@@ -3518,6 +3551,8 @@
   "gitStoria": {
     "titolo": "STORIA",
     "nonCommittate": "Modifiche non committate",
+    "nonCommittateHint": "I file come sono adesso, confrontati con l'ultimo commit. Un clic mostra i file e le differenze.",
+    "controUltimo": "confrontate con l'ultimo commit",
     "nFile": "{{n}} file",
     "nessunCommit": "Nessun commit ancora.",
     "altri": "Commit più vecchi…",
@@ -5134,7 +5169,8 @@
     "rispostaAnnullata": "annullato"
   },
   "impostazioniTab": {
-    "testo": "Quello che vale per tutte le pagine del progetto. Si cambia nella finestra «Impostazioni progetto», che si apre anche dal pannello di una pagina."
+    "testo": "Quello che vale per tutto il progetto: motore, formato delle pagine, cornice, visualizzazione, e come si comporta lo schermo del dispositivo. Ogni modifica si salva subito e arriva al dispositivo con il deploy.",
+    "schermoTitolo": "Schermo e accesso"
   },
   "logica": {
     "funzioni": "Funzioni ({{n}})",
@@ -6510,5 +6546,48 @@
     "paired_cloud_no_users": "{{url}} è abbinato al cloud e non ha ancora utenti: li porterà il primo progetto distribuito.",
     "paired_admin": "{{url}} abbinato: «{{username}}» è il suo amministratore.",
     "no_users_connected": "{{url}} non ha utenti definiti: connesso senza autenticazione (utente e password sono stati ignorati)."
+  },
+  "energyTab": {
+    "title": "ENERGIA DELL'IMPIANTO",
+    "intro": "Chi porta energia (rete, produzione, accumulo), la casa, e chi la usa: gli utilizzatori in un albero, coi sottocontatori. Il runtime del dispositivo calcola i kWh al minuto: dal contatore cumulativo quando c'è, se no dalla potenza nel tempo. I totali diventano tag energy.<id>.today, .yesterday, .month, .last_month, .year e .power.",
+    "grid": "Rete",
+    "gridName": "Rete",
+    "addGrid": "+ Rete",
+    "production": "Produzione (fotovoltaico)",
+    "add_production": "+ Produzione",
+    "storage": "Accumulo (batteria)",
+    "add_storage": "+ Accumulo",
+    "house": "Casa",
+    "housePower": "Potenza della casa (facoltativa)",
+    "houseHelp": "Se un dispositivo misura il carico della casa (l'inverter), indicalo qui. Se no la casa si calcola: prelievo − immissione + produzione − carica + scarica.",
+    "consumers": "Utilizzatori",
+    "consumersHelp": "Un nodo con un tag misura sé stesso; un nodo senza tag è un gruppo dei suoi figli. Con tag e figli insieme (un sottocontatore), la parte non spiegata dai figli è «non attribuita».",
+    "addConsumer": "+ Utilizzatore",
+    "addChild": "Aggiungi un figlio",
+    "up": "Su",
+    "down": "Giù",
+    "outdent": "Fuori dal gruppo",
+    "indent": "Dentro il nodo sopra",
+    "remove": "Togli",
+    "name": "Nome",
+    "group": "gruppo",
+    "power_grid": "Potenza (+ prelievo, − immissione)",
+    "in_grid": "Contatore prelievo (kWh)",
+    "out_grid": "Contatore immissione (kWh)",
+    "power_production": "Potenza prodotta",
+    "in_production": "Contatore produzione (kWh)",
+    "power_storage": "Potenza (+ carica, − scarica)",
+    "in_storage": "Contatore carica (kWh)",
+    "out_storage": "Contatore scarica (kWh)",
+    "power_consumer": "Potenza (W)",
+    "counter_consumer": "Contatore (kWh)",
+    "useCounter": "Usa {{tag}}",
+    "counterHint": "Il contatore cumulativo dello stesso dispositivo è più preciso della potenza, e non perde energia ai riavvii.",
+    "today": "oggi {{kwh}} kWh",
+    "coverage": "copertura 7 g: {{pct}} %",
+    "retention": "Conservazione",
+    "minuteDays": "Giorni al minuto (poi ore)",
+    "maxGap": "Vuoto massimo di una potenza (s)",
+    "retentionHelp": "I minuti si tengono per questi giorni, poi diventano ore, per sempre: i totali non cambiano. Oltre il vuoto massimo senza un valore, una potenza non si integra: il buco resta un buco e la copertura lo dice."
   }
 }

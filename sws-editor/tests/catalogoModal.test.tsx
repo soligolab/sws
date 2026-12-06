@@ -1,6 +1,7 @@
 /** «Dal catalogo…» a schermo (04-10-2026): si cerca, si sceglie un modello,
- *  si aggiunge. Tipo e variabile si salvano subito (prima il tipo), il
- *  dispositivo va nella bozza del bus e la sua card si apre. */
+ *  si aggiunge. Dal 05-12-2026 (piano 2026-12-05-valori-live-dei-dispositivi,
+ *  fase 3) il dispositivo va nella bozza con le sue righe; tipo e variabile
+ *  nascono al Save, con le righe rimaste, prima del bus. */
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, expect, it, beforeEach, vi } from "vitest";
 import "../src/i18n";
@@ -57,7 +58,14 @@ describe("Dal catalogo", () => {
     });
   });
 
-  it("cerca, sceglie, aggiunge: tipo, variabile e dispositivo salvati subito, in quest'ordine", async () => {
+  /** The Save of the Protocols tab, as the header's Save calls it. */
+  const save = async () => {
+    const flush = useAppStore.getState().pendingSections.sources;
+    expect(flush).toBeTruthy();
+    await flush!();
+  };
+
+  it("cerca, sceglie, aggiunge: niente si salva prima del Save; al Save tipo, variabile e bus, in quest'ordine", async () => {
     render(<ProtocolsTab />);
     fireEvent.click(screen.getByTestId("modbus-dev-catalog-linea"));
     await waitFor(() => expect(screen.getByTestId("catalog-item-pixsys/atr244")).toBeTruthy());
@@ -75,15 +83,33 @@ describe("Dal catalogo", () => {
 
     fireEvent.click(screen.getByTestId("catalogo-aggiungi"));
     await waitFor(() => expect(useAppStore.getState().configFocus).toBe("linea/2"));
+    // In the draft: nothing on disk yet, the card says so.
+    expect(chiamate).toEqual([]);
+    expect(useAppStore.getState().elenchiConfig.protocols![0].modificato).toBe(true);
+    expect(await screen.findByTestId("catalog-import-waiting")).toBeTruthy();
+    expect(useAppStore.getState().catalogImports.map((i) => i.tag.id)).toEqual(["atr244_2"]);
+
+    await save();
     expect(chiamate).toEqual(["types", "tags", "sources"]);
     expect(updateTags.mock.calls[0][0]).toEqual([expect.objectContaining({ id: "atr244_2", type_ref: "pixsys_atr244_processo" })]);
     expect(updateTypes.mock.calls[0][0][0].members.map((m: { name: string }) => m.name)).toEqual(["pv1"]);
-    const voci = useAppStore.getState().elenchiConfig.protocols!;
-    expect(voci[0].figli?.map((f) => f.id)).toEqual(["linea/1", "linea/2"]);
-    // Salvato subito: niente bozza che resti indietro (le 127 variabili orfane del collaudo).
-    expect(voci[0].modificato).toBe(false);
     expect(updateSources.mock.calls[0][0][0].devices.map((d: { unit_id: number }) => d.unit_id)).toEqual([1, 2]);
-    expect(screen.getByTestId("modbus-dev-card-linea-2")).toBeTruthy();
+    expect(useAppStore.getState().catalogImports).toEqual([]);
+  });
+
+  it("a device removed from the draft before the Save creates nothing", async () => {
+    render(<ProtocolsTab />);
+    fireEvent.click(screen.getByTestId("modbus-dev-catalog-linea"));
+    await waitFor(() => screen.getByTestId("catalog-item-pixsys/atr244"));
+    fireEvent.click(screen.getByTestId("catalog-item-pixsys/atr244"));
+    await waitFor(() => screen.getByTestId("catalogo-nome"));
+    fireEvent.click(screen.getByTestId("catalogo-aggiungi"));
+    await screen.findByTestId("catalog-import-waiting");
+    // The ✕ of its only row: no row reads the variable any more.
+    fireEvent.click(screen.getAllByText("✕").at(-1)!);
+    await save();
+    expect(chiamate).toEqual(["sources"]);
+    expect(useAppStore.getState().catalogImports).toEqual([]);
   });
 
   it("un unit id già usato o un nome che c'è non si aggiungono", async () => {
@@ -111,7 +137,9 @@ describe("Dal catalogo", () => {
     expect(screen.queryByTestId("catalogo-nome")).toBeNull();
     expect(screen.getByTestId("catalogo-anteprima").textContent).toContain("atr_forno");
     fireEvent.click(screen.getByTestId("catalogo-aggiungi"));
-    await waitFor(() => expect(chiamate).toEqual(["sources"])); // né tipo né variabile nuovi
+    await screen.findByTestId("catalog-import-waiting");
+    await save();
+    expect(chiamate).toEqual(["sources"]); // né tipo né variabile nuovi
     const regs = updateSources.mock.calls.at(-1)![0][0].devices[1].registers;
     expect(regs.map((r: { tag: string }) => r.tag)).toEqual(["atr_forno.pv1"]); // solo i membri che il tipo ha
   });

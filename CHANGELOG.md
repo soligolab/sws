@@ -24,6 +24,276 @@ Visti sul progetto CasaDomotica durante l'allineamento alla rete Zigbee di dicem
   in `CAMPI_FUNZIONE`, e il validatore diceva «il campo `min_role` non esiste qui». Il test che tiene allineata la
   costante costruiva la funzione con `min_role: None`, che non si serializza: adesso imposta ogni campo facoltativo.
 
+### Corretto — i tag dei report che sono foglie di un'istanza non sono più «non dichiarati» (06-12-2026, ramo `fix/report-tags`)
+
+- Il validatore controllava i tag dei report solo su `project.tags`. Una foglia di un'istanza (`inverter.main.pv_power`,
+  `host.cpu.cpu0`) e un totale `energy.*` risultavano «non dichiarati», con un errore per riga. Su CasaDomotica erano
+  18 errori nel report settimanale. Adesso il controllo usa lo stesso indice delle pagine e dell'energia.
+
+### Cambiato — le build delle immagini, una gamba alla volta e con un limite di memoria (06-12-2026, ramo `fix/build-ram`)
+
+- `build_dev.sh` e `build_rc.sh` costruiscono le gambe (amd64, arm64, Tiny TY) una alla volta. In parallelo, il 30-11
+  e il 06-12, hanno esaurito la RAM di `ufficio`; il 06-12 l'OOM killer ha ucciso VS Code. `--parallelo` (o
+  `SWS_BUILD_PARALLELO=1`) le lancia insieme.
+- Ogni `podman run` del builder ha un limite di memoria di 10 GB, swap compreso. Se il limite non basta, cade la build
+  e il riepilogo lo dice. `SWS_BUILD_MEMORIA=14g` lo alza, `SWS_BUILD_MEMORIA=0` lo toglie.
+- Piano: `docs/plans/2026-12-06-build-una-gamba-alla-volta.md`, nato dal seme del 30-11-2026.
+
+### Aggiunto — il modulo Energia, fase 2: l'oggetto «Energia» per il web (06-12-2026, ramo `feat/energy-view`)
+
+- Il tipo di oggetto `energy_view` (gruppo Grafici, solo web): la testata con il nodo, Giorno / Mese / Anno, ◀ ▶ e
+  Oggi; le tessere dei totali (consumo, prelievo, immissione, produzione, autoconsumo, autosufficienza); le barre
+  impilate per figlio con il «non attribuito» e il contorno tratteggiato del periodo prima; il flusso rete /
+  produzione / accumulo / casa con la potenza viva; la ripartizione. Un clic su una barra scende di un periodo, un
+  clic su un utilizzatore con figli scende nell'albero. Proprietà `energy_node`, `energy_period`,
+  `energy_show_totals`, `energy_show_flow`, `energy_show_breakdown`. WYSIWYG nell'editor (una lettura al mount); nel
+  viewer una lettura ogni 60 s sul periodo corrente. La parte pura è in `canvas/energyViewModel.ts`, con i test.
+- `GET /api/energy/summary?from&to` e la gemella `/api/remote/energy/summary`: i totali di un periodo per ruolo.
+  L'autoconsumo e l'autosufficienza hanno una funzione sola (`energy::self_use`), comune ai tag `*_today`.
+- 16 testi di sistema `energy_*` in cinque lingue (fixture, `testiSistema.ts`, `testi_sistema.rs`).
+- I gemelli `demo-items-web`/`-lvgl` hanno una pagina «Energia» (`demo_p5`) con una sezione energia finta: sul web
+  l'oggetto, sui due motori tre `kpi_tile` sui tag `energy.*`. `check_demo_templates.sh`: `WEB_ONLY = {"energy_view"}`
+  e i tag `energy.*` come in `check_templates.sh`. Il modello LVGL legge i 5 campi nuovi senza usarli (parità).
+- Il validatore: il gruppo «Energy» con `v_p11` (la casa dal giorno; il gruppo Room dal mese, stretto e senza
+  flusso), rete, fotovoltaico e batteria finti, e la sezione «Energy ▸ The object «Energy»» nel README.
+
+### Aggiunto — il modulo Energia, fase 1: il motore, la configurazione, i tag (05-12-2026, ramo `feat/energy-engine`)
+
+Piano `docs/plans/2026-11-01-gestione-energia.md` (il seme del 01-11-2026, portato in piano il 05-12-2026). Il maintainer:
+«un componente globale in cui inserisco tutti i generatori, utilizzatori e moduli bidirezionali […] una visibilità sui
+consumi di casa divisi per utilizzatori».
+
+- `Project.energy` (`EnergyConfig`): rete, produzione, accumulo (`EnergyMeter`: potenza col segno, contatori in/out),
+  `house_power_tag`, gli utilizzatori in un albero (`EnergyNode`), `minute_days` (365), `max_gap_s` (900).
+- Il motore `sws-web/src/energy/`: un accumulatore per elemento (il contatore con la differenza e gli azzeramenti, se
+  no la potenza integrata col valore tenuto, ferma oltre il vuoto massimo o con qualità Bad, i secondi coperti); i
+  minuti in `energy.db` (SQLite, nella cartella del progetto, fuori dalla ritenzione), la casa dai ruoli; l'ultimo
+  valore dei contatori salvato (il riavvio recupera); la compattazione giornaliera minuti → ore; i periodi nel fuso
+  del pannello con l'ora legale (`energy/calendar.rs`). Parte all'apertura del progetto, si ferma alla chiusura, al
+  cambio di progetto e allo stop (un passo di 1 s); non sulle istanze IDE.
+- I tag `energy.<id>.power/.today/.yesterday/.month/.last_month/.year`, `energy.house.unattributed_today`, rete
+  (`import_*`, `export_*`), accumulo (`charge_today`, `discharge_today`), `energy.self_consumption_today` e
+  `energy.self_sufficiency_today`; il validatore del progetto li conosce.
+- API: `GET /api/energy/series|breakdown|status` e le gemelle `/api/remote/energy/...`; `PUT /api/project/energy`
+  (il motore riparte con la sezione nuova).
+- Validatore: id doppi o `house`, tag che non esistono, nodi vuoti, tag di progetto in `energy.`.
+- IDE: Configurazione → Report → **Energia** (`EnergyTab.tsx`, `config/energia/energyModel.ts`): rete, produzione,
+  accumulo, casa, l'albero degli utilizzatori (aggiungi, sposta, dentro e fuori), «Usa <contatore>» dello stesso
+  dispositivo, la potenza e «oggi» dal vivo, la copertura di 7 giorni, la conservazione.
+- Test Rust (integrale, contatore, casa, unità, gruppi, calendario, compattazione, il motore dal vivo, il validatore)
+  e vitest; manuale cap. 04; validatore (v_p10, blocco C).
+
+### Aggiunto — i tag persistenti: l'ultimo valore resta dopo un riavvio (05-12-2026, ramo `feat/persistent-tags`)
+
+Piano `docs/plans/2026-12-05-tag-persistenti.md`, richiesta del maintainer arrivata dalla sessione `sws-ce` (l'asciugatrice
+di CasaDomotica: ultima accensione, ultimo spegnimento, energia del ciclo, scritti da uno script).
+
+- `TagDef.persistent` (scritto solo se acceso). Il runtime (`sws-web/src/persistent_values.rs`) salva l'ultimo valore
+  in `persistent_values.json` nella cartella del progetto, in modo atomico, solo se un valore persistente è cambiato e
+  al più ogni 10 s; e alla chiusura del progetto, al cambio di progetto e allo stop del runtime (un passo di 1 s).
+  All'apertura lo rimette, con qualità e ora, prima che partano sorgenti e script. Un valore seminato («mai
+  ricevuto») non si salva sopra uno buono.
+- «Rinomina ovunque» sposta il valore (anche sul pannello, con le rinomine del progetto); un tipo cambiato che non si
+  converte riparte dal valore iniziale con un avviso. Il deploy conserva il file (`preserve_state`); il file è in
+  `.gitignore` del progetto (`RIGHE_GITIGNORE_DATI`). Non sulle istanze IDE.
+- `TagDb::restore` (valore, qualità e ora). Validatore: un avviso per un tag calcolato o generato persistente. Import
+  CSV (runtime) e colonna CSV (IDE). La casella «Persistente» nei dettagli ⚙ della scheda Tags.
+- Test Rust (il ciclo chiudi-riapri, la rinomina, il tipo, il file rotto) e vitest; manuale cap. 04; validatore
+  (v_p10, blocco B, con lo script `p10_persistent_count`).
+
+### Cambiato — il catalogo dei dispositivi va in bozza fino al Save (05-12-2026, ramo `feat/catalog-import-draft`)
+
+Piano `docs/plans/2026-12-05-valori-live-dei-dispositivi.md`, fase 3. Il maintainer: «se importo un dispositivo da
+catalogo mi presenta tutte le variabili dei gruppi scelti, a quel punto posso eliminarle con la X a destra, quelle che
+rimangono le salvi quando faccio salva».
+
+- «Dal catalogo» mette il dispositivo nella bozza del bus; tipo e variabile aspettano nello store
+  (`catalogImports`). Al Save della scheda Protocolli (e nel salvataggio immediato del bus) `saveCatalogImports` crea
+  i tipi sfoltiti ai membri che le righe rimaste leggono (`importToSave`, un gruppo senza righe non entra), poi la
+  variabile, poi le sorgenti. Un tipo che c'era già non si sfoltisce; la riassociazione a una variabile esistente non
+  cambia.
+- Il difetto del 04-10-2026 (127 variabili orfane con una rinomina fra variabile salvata e dispositivo in bozza) non
+  torna: prima del Save nessuno dei tre esiste.
+- La scheda del dispositivo dice «Dal catalogo, non ancora salvato»; il campo del tag conosce la radice in attesa.
+- Test `catalogImport.test.ts`, `catalogoModal.test.tsx` riscritto; manuale cap. 06; validatore (prova 5 dei valori
+  dal vivo).
+
+### Corretto — una chiave IA cambiata a chat aperta si usa dal messaggio successivo (05-12-2026, ramo `fix/ai-key-refresh`)
+
+Il maintainer, 05-12-2026: la chiave di OpenAI era scaduta, ne ha salvata una nuova nel progetto, e l'editor dei simboli
+continuava a ricevere «Your API key has expired». La chat legge chiavi e strumenti una volta, quando si apre
+(`ai/mod.rs`): ogni ripresa mandava la chiave vecchia.
+
+- A ogni messaggio la chat rilegge le chiavi del progetto e dell'account: la chiave delle immagini, quella del modello
+  dei simboli e quella dell'assistente, se fornitore e modello non cambiano. L'elenco degli strumenti resta lo stesso
+  (la cache regge). `Contesto::refresh_keys` in `ai/strumenti_scopi.rs`; test
+  `a_key_replaced_while_the_chat_is_open_is_used_at_the_next_turn`.
+
+### Aggiunto — la colonna «Valore» nelle mappature Modbus, dal vivo prima dei tag (05-12-2026, ramo `feat/device-live-values`)
+
+Piano `docs/plans/2026-12-05-valori-live-dei-dispositivi.md`, fase 2. Il maintainer: «vorrei vedere subito live i dati
+delle variabili lette […] così posso identificare subito chi sono le variabili».
+
+- `TabellaRegistriModbus`: la colonna «Valore» dopo «Variabile» (verde letto, ✕ rosso con il motivo), «Non letto: …»
+  sopra la tabella, «⏸ Ferma lettura» / «▶ Leggi dal vivo».
+- `useTestRead` (`config/sorgenti/useTestRead.ts`): una lettura ogni 2 s mentre la scheda è aperta e la pagina è
+  visibile, una richiesta alla volta; il formato delle righe «dal tipo» risolto nell'IDE (`testRow`). Passa da
+  `suImpianto`: dal cloud la fa il pannello collegato.
+- `api.modbusTestRead`; test `modbusLiveValues.test.tsx`; manuale cap. 06; validatore, sezione «Live values of a Modbus
+  device».
+
+### Aggiunto — la lettura di prova di un dispositivo Modbus (05-12-2026, ramo `feat/modbus-test-read`)
+
+Piano `docs/plans/2026-12-05-valori-live-dei-dispositivi.md`, fase 1: il runtime legge una volta le righe di un
+dispositivo e dà il valore di ognuna, senza tag. La colonna «Valore» dell'IDE arriva con la fase 2.
+
+- `POST /api/sources/modbus/read` (sul pannello) e `POST /api/remote/sources/modbus/read` (dal cloud, attraverso il
+  tunnel). Corpo: il bus della bozza (`source`), `unit_id`, `ordine`, `timeout_ms`, `rows` (area, indirizzo, formato,
+  bit, scala, testi). Risposta: `{rows: [{value?, error?}]}`, o `{error}` se il bus non si legge.
+- Se un bus gira sulla stessa linea (la stessa seriale, o lo stesso host e porta), la lettura entra nella sua sessione
+  fra un giro e l'altro: la seriale e la chiavetta Solarman non si aprono due volte. Altrimenti una connessione
+  temporanea. `sws-plugin-modbus/src/test_read.rs`; le righe vicine in una lettura sola (al più 120 registri).
+- La decodifica di uno slot è una funzione sola (`decode_slot`) per il giro e per la prova.
+
+### Cambiato — la colonna «Variabile» delle mappature Modbus non tronca più i nomi (05-12-2026, ramo `feat/tag-column-width`)
+
+Piano `docs/plans/2026-12-05-valori-live-dei-dispositivi.md`, fase 0. Il maintainer: «la colonna "Variable (tag ID)"
+tronca il nome dei tag contenuti, sarebbe bene fosse a larghezza dinamica».
+
+- La colonna prende la larghezza del nome più lungo (da 180 a 560 px, `tagColumnWidth`), e il campo la riempie: prima
+  restava largo circa 170 px qualunque fosse la colonna. Le colonne numeriche hanno una misura fissa. Il nome intero
+  anche al passaggio del mouse. `TabellaRegistriModbus.tsx`; test `tabellaRegistriModbus.test.tsx`.
+
+### Cambiato — «Togli il punto» anche sulle estremità del tubo, e Canc su punti e segmenti (05-12-2026, ramo `feat/header-assistant`, dev.28)
+
+Collaudo della dev.27 del maintainer: «devo poter eliminare il punto anche se è l'ultimo e il pipe si deve raccordare
+di conseguenza», e «l'ideale sarebbe anche supportare il CANC su un segmento selezionato».
+
+- **«Togli il punto» su un'estremità** di un tubo con più di due punti: il punto prima diventa l'estremità; se il
+  tubo era agganciato lì, si stacca (`from_obj_id`/`from_port` o `to_obj_id`/`to_port` tolti).
+- **Un angolo che il router rimetterebbe uguale** (per esempio l'ultimo prima di un'estremità libera): se ne va anche
+  l'angolo vicino, e il tubo si raccorda. Prima il disegno non cambiava. `removePipePoint` in `canvas/pathEditing.ts`.
+- **Canc su un punto giallo scelto** del tubo: come «Togli il punto». Il punto preso resta giallo pieno.
+- **Canc su un segmento scelto** (tubo, polilinea, percorso di movimento): i suoi due punti diventano uno, a metà
+  strada; su un tubo le estremità restano dove sono. `mergeSegment`, `mergePipeSegment`, `deleteChosenSegment`.
+- Validatore: v_p2, le prove 5, 6 e 12 aggiornate, le prove 18 e 19 nuove. Test `pipePointDelete.test.ts`.
+
+### Cambiato — la scheda Git mostra subito le modifiche non committate (05-12-2026, ramo `feat/header-assistant`, dev.28)
+
+- **Con file non committati la storia si apre su di loro**: la riga «Modifiche non committate» è scelta da sola, con
+  l'albero dei file e il diff del primo file, come per un commit. Il maintainer non aveva visto la riga: «non si capisce
+  proprio… almeno rendila selezionata di default in modo da vedere subito il viewer aperto».
+- La riga dice «confrontate con l'ultimo commit» e il numero dei file, con un aiuto al passaggio del mouse.
+- **Un clic su un file di «Registra una versione»** apre il suo diff nella storia, che scorre fino al visualizzatore.
+  `GitStoria.tsx` (`open`, `changed`), `GitTab.tsx`; test in `gitTab.test.tsx`.
+
+### Cambiato — il pulsante 🧪 «Test funzioni» del viewer si accende dal progetto (05-12-2026, ramo `feat/header-assistant`)
+
+- **Il pulsante 🧪 «Test funzioni» del viewer è spento di default.** Prima compariva in basso a sinistra su ogni
+  pagina, appena il progetto aveva una funzione, e lo vedeva chiunque fosse davanti al pannello (dal commit
+  `8d9449e7` del 19-05-2026). Il maintainer lo ha visto sul TC620 con CasaDomotica. Campo nuovo
+  `page_layout.show_function_tester` (assente = spento), accanto a `hide_viewer_chrome`: `sws-core` `project.rs`,
+  `PageLayoutBody` in `router.rs`, `types/index.ts`. La casella sta in Impostazioni progetto › «Schermo e accesso»
+  (`DeviceScreenSettings.tsx`). Vale anche per l'anteprima dell'IDE. Test `functionTester.test.tsx` e
+  `page_layout_takes_the_function_tester_switch`.
+- **Validatore**: la funzione `v_fn_bump`, il tag `fn.runs` e il blocco G di `v_p6`, con la sua sezione nel README.
+- **Compatibilità**: nei progetti che usano il pulsante va accesa la casella. In CasaDomotica il pulsante sparisce:
+  è quello che vuole il maintainer, e il progetto non cambia.
+
+### Cambiato — il pulsante «Assistente IA» nella testata (05-12-2026, ramo `feat/header-assistant`)
+
+- **Il pulsante «Assistente IA» passa dalla barra dell'editor dei sinottici alla testata dell'IDE**, prima del menu
+  utente: si vede da ogni finestra (Configurazione, simboli, tag, editor). Richiesta del maintainer del 05-12-2026.
+  Fa le stesse cose: apre la chat in una finestra a parte, o la porta davanti; solo per l'Admin.
+  `components/AssistantButton.tsx`; le chiavi i18n `toolbar.assistant*` diventano `header.assistant*`; il test
+  `toolbarAssistant.test.tsx` diventa `headerAssistant.test.tsx` (`data-testid="header-assistant"`).
+
+### Cambiato — impostazioni del progetto, preferenze nell'account, il pannello nel deploy (04-12-2026, ramo `feat/project-settings-page`)
+
+Piano `docs/plans/2026-12-04-impostazioni-progetto-preferenze-account.md`, tre richieste del maintainer del 04-12-2026.
+
+- **Una pagina sola per le impostazioni del progetto**: Configurazione → Progetto → «Impostazioni progetto». Dentro:
+  motore, formato predefinito, cornice, visualizzazione e pagina iniziale, e la sezione «Schermo e accesso» (viewer a
+  schermo intero, fps, luce, cicalino, pannello di controllo). **Tolte** la finestra «Impostazioni progetto…» e la
+  scheda Device › «Schermo e accesso»; `#config/screen` porta alla pagina nuova. I bottoni «Impostazioni progetto…» e
+  il progetto nuovo vuoto aprono la pagina; il primo avvio ha lì il suo riquadro con «Fatto». Chi non è Admin vede i
+  campi spenti. Le sezioni sono uscite da `EditorShell.tsx` (`editor/ProjectSettingsSections.tsx`).
+- **Le preferenze dell'IDE nell'account**: tema, lingua, stile e colori sobri, disposizione, misura delle icone e
+  scorciatoie si salvano in `identita.db` (tabella `ide_preferences`, rotte `GET`/`PUT /api/identity/ide-preferences`,
+  un oggetto JSON opaco di 32 KB al più). Al login l'account vince sul browser; un account vuoto prende le preferenze
+  del browser; ogni cambio parte dopo 1 s. Senza account (IDE locale senza utenti) restano nel browser. La scheda
+  «Preferenze IDE» dice dove sono salvate. `auth/accountPreferences.ts`.
+- **La finestra «Prima del deploy» dice a quale pannello si invia**: nome e indirizzo subito; nome host, versione del
+  runtime e progetto attivo appena il pannello risponde (`PannelloDelDeploy` in `store/DomandeDeploy.tsx`).
+- Test: `tests/accountPreferences.test.ts` (5), `tests/domandeDeploy.test.tsx` (+3), `tests/pannelloPagina.test.tsx`
+  (la pagina al posto della finestra), `sws-identita` `ide_prefs` (2).
+
+### Cambiato — il validatore sulla dev.23 (04-12-2026, ramo `feat/validator-dev23`)
+
+Template `sws-validator`, richiesta del maintainer del 04-12-2026: il menu nuovo delle pagine, tubi e raccordi usati
+bene, le novità della notte.
+
+- **Cornice**: un solo navigatore nel piede, `nav_source: levels` con `nav_lines: 2` (riga 1 i gruppi, riga 2 le
+  pagine del gruppo acceso). Prima due navigatori: `roots` nel piede e `children_of_current` nella testata.
+- **Quattro gruppi**: «Pipes», «Tags» (prima «Structured tags»), «Navigation and time» (nuovo, `v_nav`), «Pending
+  checks». Quattordici pagine.
+- **v_p7 «Connections and fittings»**: l'estremità «Automatica» di ogni stile 2.5D su una bocca, la riduzione, un
+  piccolo impianto con ogni tubo sulle bocche dei simboli (anche un tee), estremità diverse per lato, un ramo col
+  raccordo sul fianco, due capi liberi con la flangia.
+- **v_p8 «Navigators»**: `levels` su 3 righe (la riga vuota), `levels` centrato, `all` su 3 righe, `children_of` su 2
+  righe, verticale su 2 colonne.
+- **v_p9 «Panel time»**: due istanti fissi con `{value:datetime}` e `_utc` (script `p9_time_sim`), orologio, tabella
+  e trend contro l'orologio del pannello.
+- **v_p10 «Computed with a missing input»**: due calcolati Bad voluti (`tags.get` e `tags['…']`) e uno Good. Il test
+  `every_template_derived_is_good_when_its_inputs_are_good` li conosce (`WANTED_BAD`) e controlla che restino Bad.
+- **v_p2**: il serbatoio passa a 72 × 144: la sua bocca (d 9) ora prende la flangia, non la riduzione.
+- README: sezioni nuove, e le voci di v_p4 dicono che il raccordo del ramo sta fuori dal tubo principale.
+  `docs/COLLAUDI_IN_SOSPESO.md`: sezione «Collaudo 2.28.0-dev.23», con il rimando alle pagine.
+- Lo schema dell'assistente rigenerato: il navigatore del validatore porta `nav_align` e `nav_btn_size`.
+
+### Corretto — i nomi tradotti delle pagine in tre elenchi dell'IDE (04-12-2026, ramo `feat/validator-dev23`)
+
+- La finestra «Risoluzione» (scalare il progetto), le «pagine orfane» del rapporto dei collegamenti e l'albero degli
+  oggetti mostravano il nome di una pagina della tabella lingue come chiave (`{{t0002}}`). Ora usano `useNomePagina`,
+  come le linguette e l'albero delle pagine. Trovato dal maintainer scalando il validatore a 1920×1080 per il WP630.
+  Test: `tests/nomePagina.test.tsx`. La finestra «Risoluzione» è confermata dal maintainer il 04-12-2026, sulla dev.25
+  nel cloud.
+
+### Corretto — il primo tratto di una diramazione si sposta: l'innesto scivola lungo il tubo (04-12-2026, ramo `feat/project-settings-page`)
+
+- Il tratto che parte da un innesto `at:<t>` (o quello che ci arriva, con `to_port`) non si spostava: trascinato,
+  restava fermo, e il «+» lo tagliava in pezzi che restavano fermi anche loro. Ora trascinandolo l'innesto scivola
+  lungo il tubo che lo ospita (`from_port`/`to_port` cambiano), e il tratto va con lui. `slideBranchSegment` in
+  `canvas/pathEditing.ts`. Trovato dal maintainer al collaudo della dev.25. Test: `tests/slideBranchSegment.test.ts`.
+
+### Aggiunto — l'ordine delle righe del navigatore: `nav_lines_reversed` (04-12-2026, ramo `feat/project-settings-page`)
+
+- `nav_lines_reversed: true` disegna la prima riga per ultima: in basso con un navigatore orizzontale, a destra con uno
+  verticale. Serve a un piede per livelli col menù principale sotto e il secondo livello sopra (richiesta del
+  maintainer al collaudo della dev.25). Stessa geometria su web e LVGL (`disponiLinee` / `disponi_linee`, due casi
+  nuovi in `geometria-navigatore.json`); casella «Prima riga in basso» nel pannello proprietà, solo con più righe;
+  schema dell'assistente rigenerato.
+- Validatore: il piede della cornice lo usa (gruppi in basso, pagine del gruppo sopra); README, voce 8 di v_p8.
+- CasaDomotica: campo nuovo e facoltativo, niente da adeguare.
+
+### Aggiunto — l'etichetta del tubo in mano si vede nel pannello (04-12-2026, ramo `feat/project-settings-page`)
+
+- Premendo la maniglia azzurra di un'etichetta sul canvas, la sua scheda in «Etichette sul tubo» prende il bordo
+  giallo e viene in vista; un clic in un campo della scheda segna la maniglia sul canvas (più grande, bordo giallo).
+  Richiesta del maintainer al collaudo della dev.25 (voce B3): con quattro etichette non si capiva quale scheda
+  toccare. `selectedPipeLabel` nello store. Test: `tests/pipeLabelInHand.test.tsx`.
+
+### Corretto — il «+» di un tratto non toglie la selezione al tubo (04-12-2026, ramo `feat/project-settings-page`)
+
+- Dopo il «+» che aggiunge un punto a un tubo, a una polilinea o a un percorso, l'oggetto restava senza selezione e
+  andava riselezionato: il «+» si ridisegna, e il `click` della stessa pressione arrivava allo sfondo. Trovato dal
+  maintainer al collaudo della dev.25 (voce B2). Test: `tests/pathInsertKeepsSelection.test.tsx`.
+
+### Corretto — clippy (04-12-2026, ramo `feat/validator-dev23`)
+
+- `scostamento_locale_s` (viewer LVGL): il cast di `tm_gmtoff` serve solo su armv7; un `allow` col perché. Il job
+  «Rust lint» della CI era rosso da `79f6bb6f`.
+
 ### Corretto — deploy, utenti e connessione (04-12-2026, ramo `feat/deploy-users-connection`)
 
 Piano unico `docs/plans/2026-12-04-deploy-utenti-e-connessione.md` (sei semi dei collaudi), quattro decisioni del

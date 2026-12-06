@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { ReportsTab } from "@/config/schede/ReportsTab";
+import { EnergyTab } from "@/config/schede/EnergyTab";
 import { CertificatiTab } from "@/config/schede/CertificatiTab";
 import { PrestazioniTab } from "@/config/schede/PrestazioniTab";
 import { FirewallTab } from "@/config/schede/FirewallTab";
@@ -15,7 +16,6 @@ import { AlarmsTab } from "@/config/schede/AlarmsTab";
 import { IdePreferencesTab } from "@/config/schede/IdePreferencesTab";
 import { IaAssistenteTab, IaFornitoriTab, IaRegoleTab, IaScopiTab, IaSpendingTab } from "@/config/schede/IaTab";
 import { SystemTab } from "@/config/schede/SystemTab";
-import { DeviceScreenTab } from "@/config/schede/DeviceScreenTab";
 import { UsersTab } from "@/config/schede/UsersTab";
 import { ResourcesTab } from "@/config/schede/ResourcesTab";
 import { DatastoresTab } from "@/config/schede/DatastoresTab";
@@ -45,6 +45,7 @@ type IdConComponente = Exclude<IdScheda, IdOspitato>;
 const COMPONENTI: Record<IdConComponente, React.ComponentType<{ scheda: IdScheda }>> = {
   impostazioni: ImpostazioniProgettoTab,
   reports: ReportsTab,
+  energy: EnergyTab,
   certificati: CertificatiTab,
   prestazioni: PrestazioniTab,
   tags: TagsTab,
@@ -60,7 +61,6 @@ const COMPONENTI: Record<IdConComponente, React.ComponentType<{ scheda: IdScheda
   users: UsersTab,
   resources: ResourcesTab,
   system: SystemTab,
-  screen: DeviceScreenTab,
   backups: BackupsTab,
   runtime: RuntimeConnectionTab,
   update: UpdateTab,

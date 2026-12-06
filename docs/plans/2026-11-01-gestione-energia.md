@@ -1,4 +1,128 @@
-# Gestione dell'energia: contatori, gruppi, periodi — seme
+# Il modulo Energia — piano (dal seme del 01-11-2026)
+
+> **Stato: piano, pronto** (05-12-2026). Nato come seme il 01-11-2026 (il testo del seme è in fondo, «Il seme»); la
+> sessione di plan del 05-12-2026 ha preso le decisioni qui sotto. Il maintainer: «l'ideale sarebbe avere un componente
+> globale in cui inserisco tutti i generatori, utilizzatori e moduli bidirezionali […] il risultato deve essere qualcosa
+> che mi dia una visibilità sui consumi di casa divisi per utilizzatori».
+
+## Contesto
+
+**La concorrenza** (05-12-2026): Home Assistant Energy configura dei **ruoli** (rete con prelievo e immissione, fotovoltaico,
+batteria con carica e scarica, dispositivi singoli); i dispositivi sono la ripartizione del consumo della casa, e il
+resto è «untracked». Lavora su contatori cumulativi e su statistiche orarie. Sense ed Emporia mettono in evidenza il
+consumo di fondo («always on», quasi un quarto dei consumi secondo Sense). Ignition non ha un modulo: si costruisce a
+mano. OpenEMS è un EMS vero (comanda la batteria): va oltre la visibilità.
+
+**CasaDomotica** (inventario del 05-12-2026): 9 elettrodomestici con potenza (W) e contatore (kWh) propri (prese Zigbee,
+Tuya, Tasmota: `plug.*`, `sandokan`, `heat_pump`, `printer_plug`), 2 sottocontatori di rack (`upstairs_meter`,
+`garage_meter` bidirezionale), l'inverter ZCS (`inverter.main.grid_power` + prelievo / − immissione, `load_power`,
+`pv_power`, `battery_power`, i contatori `energy_*_today` e `_total`). Nessun contatore generale a parte l'inverter. Lo
+storico tiene 30 giorni. Gli script `zigbee_plugs` e `zigbee_plugs_midnight` fanno a mano «oggi» per tre prese.
+
+**Il codice** (05-12-2026): la media dello storico è pesata nel tempo (dal 28-11) e `tratti()` dà già i segmenti per un
+integrale, ma non c'è somma né integrale; i bucket sono allineati all'epoch, non al giorno locale; report a finestra
+mobile; `bar_chart` e `pie_chart` solo valori vivi. Il fuso è quello del processo (`chrono::Local`, quadlet
+`Timezone=local`); i tag persistenti (05-12-2026) ci sono.
+
+## Le decisioni del maintainer (05-12-2026)
+
+1. **Ruoli e albero.** Rete (bidirezionale), Produzione (fotovoltaico), Accumulo (batteria, bidirezionale) e gli
+   Utilizzatori in un **albero** con i sottocontatori. Il consumo della casa si calcola dai ruoli (o da un tag di carico
+   casa, se c'è); **«non attribuito»** = nodo − somma dei figli, a ogni livello.
+2. **Il dato**: il contatore cumulativo (kWh) se c'è, con la differenza e gli azzeramenti; se no l'integrale della
+   potenza nel tempo (valore tenuto, vuoto massimo). L'IDE propone il contatore dello stesso dispositivo.
+3. **La vista**: un **oggetto di pagina «Energia» pronto**: totali, barre per periodo con ◀ ▶ e il periodo prima,
+   ripartizione per utilizzatore con «non attribuito», flusso. Prima il web, poi LVGL.
+4. **La grana**: **il minuto**, con una **politica di compattazione**: i minuti per N giorni (default 365), poi le ore,
+   per sempre. Somme esatte: compattare toglie il dettaglio dentro l'ora, non cambia i totali.
+
+## Fase 1 — Il motore, la configurazione, i tag (una dev)
+
+1. **Modello** (`sws-core/src/project.rs`, `Project.energy: Option<EnergyConfig>`):
+   - `grid`: `power_tag` (segno: + prelievo), `import_counter`, `export_counter` (tutti facoltativi, almeno uno);
+   - `production[]` e `storage[]`: `id`, `name`, `power_tag`, i contatori (per l'accumulo carica e scarica);
+   - `house_power_tag` facoltativo (per esempio `inverter.main.load_power`): se manca, casa = prelievo − immissione +
+     produzione − carica + scarica;
+   - `consumers[]`: un albero di nodi `{ id, name, power_tag?, counter_tag?, children[] }`; un nodo senza tag è un gruppo;
+   - `retention.minute_days` (default 365), `max_gap_s` (default 900).
+2. **Il motore** (`sws-web/src/energy/`, compito per progetto come lo storico; non sulle istanze IDE):
+   - per elemento un accumulatore: contatore → differenza con gli azzeramenti (un valore più piccolo = ripartenza);
+     potenza → `E += P_tenuta × Δt` a ogni aggiornamento e a un battito di 10 s, fermo oltre `max_gap_s` o con
+     qualità Bad; i secondi coperti per la **copertura**;
+   - **un database suo** `energy.db` nella cartella del progetto (SQLite, fuori dalla ritenzione dello storico, il
+     deploy lo conserva, in `.gitignore`): `minute(element, start_ms, kwh_in, kwh_out, covered_s)` e
+     `hour(element, start_ms, …)`; il minuto corrente si chiude al cambio di minuto;
+   - la **compattazione** una volta al giorno: i minuti più vecchi di `minute_days` diventano ore (somme) e si tolgono;
+   - i totali per periodo **nel fuso del pannello** con l'ora legale (un giorno di 23, 24 o 25 ore): un aiuto comune
+     per «inizio del giorno / del mese» al posto dei tre privati di oggi (`ritenzione.rs`, `report/mod.rs`,
+     `aggiornamento_finestra.rs`).
+3. **I tag esposti**, di sola lettura, come i tag di diagnostica delle sorgenti: per ogni elemento e nodo
+   `energy.<id>.power`, `.today`, `.yesterday`, `.month`, `.last_month`, `.year`; per la casa anche
+   `energy.house.unattributed_today`, e `energy.self_consumption_today` / `energy.self_sufficiency_today` (%). Così
+   kpi_tile, testi, gauge, allarmi, script e LVGL funzionano subito.
+4. **API**: `GET /api/energy/series?node&from&to&grain=minute|hour|day|month|year`, `GET /api/energy/breakdown?node&from&to`
+   (i figli e «non attribuito»), `GET /api/energy/status` (elementi, copertura degli ultimi 7 giorni); le gemelle
+   `/api/remote/…` per l'IDE del cloud (pannello collegato).
+5. **IDE**: Configurazione → Progetto → **Energia** (sul modello della scheda Report): le sezioni Rete, Produzione,
+   Accumulo, Casa, e l'albero degli Utilizzatori (aggiungi, sposta, raggruppa); i tag dall'albero dei tag; per una
+   potenza, la proposta del contatore dello stesso dispositivo (`plug.tv.power` → `plug.tv.energy`); accanto a ogni
+   riga la potenza viva e «oggi»; la politica di compattazione.
+6. **Validatore del progetto**: un tag che non esiste, un nodo che compare due volte, unità non W/kW/Wh/kWh (avviso).
+7. **Test**: l'integrale (valore tenuto, vuoto massimo, Bad), il contatore (azzeramento), il giorno con l'ora legale,
+   la compattazione (le somme restano), «non attribuito».
+
+## Fase 2 — L'oggetto «Energia» (web)
+
+- Un tipo di oggetto `energy_view` con le schede **Oggi / Giorno / Mese / Anno** e ◀ ▶: le barre (minuti raggruppati
+  per un giorno, giorni per un mese, mesi per un anno), impilate per utilizzatore, con la barra fantasma del periodo
+  prima; la ripartizione (elenco o torta) con «non attribuito»; le tessere dei totali (consumo, prelievo, immissione,
+  produzione, autoconsumo, autosufficienza); il flusso rete-fotovoltaico-batteria-casa con le potenze vive.
+- Il nodo di partenza è una proprietà (la casa, o un gruppo); un clic su una barra o su un utilizzatore scende.
+- WYSIWYG nell'editor con i dati veri (regola UI 1). Il validatore: una pagina «Energy» con contatori finti
+  (`generator`). I gemelli `demo-items-web`/`-lvgl` (guardia `check_demo_templates.sh`).
+
+### Fase 2 — fatta il 06-12-2026 (ramo `feat/energy-view`)
+
+Quello che c'è, e dove la realizzazione si scosta dal testo sopra:
+
+- `energy_view` (`components/EnergyView.tsx`, la parte pura in `canvas/energyViewModel.ts` con 13 test): i pulsanti
+  **Giorno / Mese / Anno** e un pulsante **Oggi** che torna al periodo corrente, al posto di una scheda «Oggi»; il
+  giorno mostra le ore, il mese i giorni, l'anno i mesi. Il periodo prima è un contorno tratteggiato sopra la barra.
+- La ripartizione è un **elenco** con la barretta della percentuale, non una torta: si legge anche stretta e porta il
+  clic per scendere nell'albero. La torta, se serve, è un punto della fase 3.
+- Le tessere sono della casa (i ruoli); sotto un gruppo resta il Consumo del gruppo. Rotta nuova
+  `GET /api/energy/summary` (e la remota), con la regola di autoconsumo e autosufficienza comune ai tag
+  (`energy::self_use`).
+- Il flusso dice la direzione a parole (Rete · Prelievo / Immissione, Batteria · Carica / Scarica) oltre alla freccia.
+- Solo web: `WEB_ONLY = {"energy_view"}` in `check_demo_templates.sh`; il modello LVGL legge i 5 campi senza usarli,
+  per la guardia di parità. I gemelli hanno la pagina «Energia» (`demo_p5`) con una sezione energia finta; il
+  validatore il gruppo «Energy» con `v_p11`.
+- Una lingua dei contenuti vuota (l'editor la dà così) faceva cadere `Intl` e la pagina: `locale()` ripiega su `en`.
+
+## Fase 3 e oltre (dev separate, piano breve ciascuna)
+
+LVGL per `energy_view`; il report con periodi di calendario e una sezione energia; le tariffe (F1/F2/F3, costi);
+«ricalcola dallo storico»; il consumo di fondo (minimo notturno), i cicli degli elettrodomestici e la notifica «finito»;
+il limite di potenza del contratto. Le domande del seme che restano (tariffe, fase 4) si fanno al loro piano.
+
+## CasaDomotica
+
+Niente cambia da solo: la sezione `energy` è nuova. A fine fase 1 la sessione propone al maintainer la configurazione
+della casa (rete e accumulo dall'inverter, le 9 prese, i due rack con le loro prese sotto) e, col suo sì, la mette con
+la copia di sicurezza. Gli script `zigbee_plugs_midnight` e i `*.energy_today` a mano diventano superflui: si tolgono
+solo col sì.
+
+## Verifica
+
+Definition of done completa per ogni fase. Fase 1: su un progetto di prova con generatori di potenza e un contatore,
+`energy.<id>.today` cresce come l'integrale atteso; un riavvio non perde il contatore; la compattazione di un giorno
+finto lascia uguali i totali. Fase 2: l'oggetto sul web, nell'editor e nel viewer, con i dati di CasaDomotica (una
+copia) sul pannello.
+
+---
+
+## Il seme (01-11-2026), materiale di partenza
+
 
 > **Stato: seme — decisione.** Nato il 01-11-2026 dalla domotica di CasaDomotica; il maintainer ha chiesto di
 > salvarlo come seme da riprendere più avanti. Contiene già un'analisi ampia (l'esistente misurato, una specifica

@@ -68,17 +68,14 @@ canvas.
 | **⚠ Aggiorna progetto** | Compare se il progetto è stato salvato da una versione di SWS più vecchia — vedi [sotto](#-aggiorna-progetto) |
 | **Impianto in servizio** | Compare quando l'istanza ha un viewer operatori: si sta modificando il progetto che l'impianto usa |
 | **Deploy** | Collegamento al runtime remoto: **Invia ora**, **al salvataggio** (invia a ogni salvataggio riuscito), **Utenti e segreti** (invia anche quelli, con conferma). Se sul pannello c'è un progetto con un **altro nome**, prima chiede conferma: il deploy lo cancella, storico compreso, e la domanda dice quale e quanto pesa |
+| **Assistente IA** | Solo per l'Admin, in ogni finestra dell'IDE. Apre la chat dell'assistente in una finestra a parte; se è già aperta, la porta davanti. La testata della chat dice il modello e chi lo ha scelto. Il pulsante **⤓** della chat scarica la conversazione come file JSON (`sws-chat-…json`), senza le immagini e senza le chiavi: si manda a chi sviluppa SWS quando una risposta sembra sbagliata |
 | **Utente** | Il menu dell'utente: tema, lingua dell'interfaccia, preferenze, Esci |
-| **☰ Menu** | Salva tutto, Salva come…, Rinomina, Chiudi progetto, copia sul PC, log, assistente IA, Reboot, Esci. Il pulsante fa anche da esito dell'ultimo salvataggio (⟳ / ✓ / ⚠) |
+| **☰ Menu** | Salva tutto, Salva come…, Rinomina, Chiudi progetto, copia sul PC, log, Reboot, Esci. Il pulsante fa anche da esito dell'ultimo salvataggio (⟳ / ✓ / ⚠) |
 
 **Barra dell'editor** (`editor/EditorToolbar.tsx`): annulla e ripristina con la **cronologia** a tendina, zoom
 (100 % con `Ctrl+0`, **Adatta pagina** con `Ctrl+Shift+0`, adatta agli oggetti), **Griglia** (dimensione, colore,
 snap), **Copia stile** / **Applica stile**, **Effetti** (l'anteprima di lampeggi, rotazioni, flusso delle pipe e
-bordi d'allarme, spenta di default) e la lingua in cui il canvas mostra i testi tradotti. In fondo a destra,
-**Assistente IA** (solo per l'Admin) apre la chat dell'assistente in una finestra a parte; se è già aperta, la porta
-davanti. La testata della chat dice il modello e chi lo ha scelto. Il pulsante **⤓** scarica la chat come
-file JSON (`sws-chat-…json`), senza le immagini e senza le chiavi: si manda a chi sviluppa SWS quando una risposta
-sembra sbagliata.
+bordi d'allarme, spenta di default) e la lingua in cui il canvas mostra i testi tradotti. L'**Assistente IA** è nella testata.
 
 ### RUN e STOP: fermare l'acquisizione
 
@@ -126,6 +123,30 @@ anche qui (vedi sotto). In cima all'area un'intestazione dice dove si è: *Proge
 plc1*. La scheda **Variabili** mostra anche il *valore live* di ogni tag in tempo reale. L'interruttore accanto al titolo della colonna
 sceglie fra «grezzo» (il valore come arriva) e «formattato» (con i decimali e l'unità del tag, o del membro per una
 foglia). L'IDE ricorda la scelta in questo browser.
+
+**Energia** (dal 05-12-2026, Configurazione → Report → **Energia**). Il componente globale dell'energia: chi la porta
+(**Rete**, con il segno + prelievo / − immissione; **Produzione**, il fotovoltaico; **Accumulo**, la batteria, + carica /
+− scarica), la **Casa** (un tag del carico, se un dispositivo lo misura; se no si calcola: prelievo − immissione +
+produzione − carica + scarica), e gli **Utilizzatori** in un albero. Un nodo con un tag misura sé stesso; senza tag è un
+gruppo dei figli; con tag e figli (un sottocontatore) la parte che i figli non spiegano è «non attribuita», come la casa
+rispetto ai suoi utilizzatori. Per ogni elemento si dà la potenza (W o kW) e, se c'è, il **contatore cumulativo** (kWh o
+Wh): il contatore vince, è più preciso e non perde energia ai riavvii; il pulsante «Usa …» propone quello dello stesso
+dispositivo (`plug.tv.power` → `plug.tv.energy`). Il runtime del dispositivo calcola i kWh **al minuto** (la potenza
+integrata col valore tenuto, ferma oltre il «vuoto massimo»; il contatore con la differenza, anche quando riparte da
+zero) e li salva in `energy.db` nella cartella del progetto: i minuti per 365 giorni (si cambia), poi le ore, per
+sempre. Scrive i tag `energy.<id>.power`, `.today`, `.yesterday`, `.month`, `.last_month`, `.year`, più
+`energy.house.unattributed_today`, i prelievi e le immissioni della rete, la carica e la scarica dell'accumulo,
+l'autoconsumo e l'autosufficienza: si mettono in pagina come ogni tag. Accanto a ogni riga, la potenza e il «oggi» dal
+vivo. Per vederla in pagina c'è l'oggetto **Energia** (`energy_view`, gruppo Grafici, dal 06-12-2026): totali, barre
+per periodo, flusso e ripartizione — vedi il riferimento degli oggetti.
+
+**Persistente** (dal 05-12-2026, nei dettagli ⚙ di una variabile, semplice o strutturata): l'ultimo valore resta dopo
+un riavvio del runtime. Il runtime lo salva nella cartella del progetto sul dispositivo (`persistent_values.json`, al
+più ogni 10 secondi e alla chiusura) e lo rimette quando il progetto si apre, con la sua qualità e la sua ora. Serve ai
+valori che scrive uno script o un operatore (l'ultimo ciclo di un'asciugatrice, l'energia a mezzanotte); un tag
+calcolato o generato non lo tiene, e la validazione lo dice. Il deploy non cancella i valori salvati, e il file non va
+in git. «Rinomina ovunque» sposta il valore; se il tipo cambia e il valore non si converte, si riparte dal valore
+iniziale (il log lo dice). Nel CSV è la colonna `persistent`.
 
 Una variabile strutturata aperta mostra le sue foglie. La casella **Storico** di una foglia vale solo per quella
 variabile. Senza una scelta, la foglia segue la radice e il membro del tipo. Con una scelta (bordo blu), la scelta
@@ -181,7 +202,7 @@ La **L** in fondo alla riga indica gli oggetti che il motore LVGL sa disegnare.
 #### I gruppi
 
 Dal 14-10-2026 gli strumenti sono in **dieci gruppi** (`PALETTE_GROUPS`, `editor/LeftPanel.tsx`); prima erano
-cinque, e «Display» ne teneva diciotto. I tipi sono gli stessi, 39:
+cinque, e «Display» ne teneva diciotto. I tipi sono 40 (dal 06-12-2026 anche «Energia»):
 
 | Gruppo | Strumenti |
 |---|---|
@@ -189,7 +210,7 @@ cinque, e «Display» ne teneva diciotto. I tipi sono gli stessi, 39:
 | **Testo e immagini** | Testo, Immagine |
 | **Comandi** | Bottone, Checkbox, Radio, Slider, Setpoint |
 | **Indicatori** | LED, Lampada multi-stato, Gauge, Progress, Valore in evidenza, Data e ora |
-| **Grafici** | Trend, Sparkline, Grafico XY, Bar Chart, Pie Chart |
+| **Grafici** | Trend, Sparkline, Grafico XY, Bar Chart, Pie Chart, Energia (solo web) |
 | **Tabelle e registri** | Tabella, Storico valori, Lista testi, Ricette |
 | **Allarmi** | Allarmi, Barra allarmi, Campanella allarmi, Storico allarmi |
 | **Navigazione e lingua** | Nav pagina, Navigatore pagine, Lingua ▾, Lingua btn |
@@ -263,7 +284,7 @@ Tutte le schede di configurazione, divise in rami (`sws-editor/src/config/schede
 
 | Ramo | Schede |
 |---|---|
-| **Progetto** | Variabili, Tipi, Protocolli, Allarmi, Python, Ricette, **Notifiche** (SMTP, Telegram, Cosa e dove), Stile, Lingue, Git |
+| **Progetto** | **Impostazioni progetto** (motore, formato, cornice, visualizzazione, schermo e accesso del dispositivo), Variabili, Tipi, Protocolli, Allarmi, Python, Ricette, **Notifiche** (SMTP, Telegram, Cosa e dove), Stile, Lingue, Git |
 | **Dati** | Datastore |
 | **Sicurezza** | Utenti |
 | **Istanza** | Risorse, Backup, **Device** (Stato, Dispositivi, Connessione, Installazione, Container), **Sviluppatore** (Pacchetto runtime, solo da un checkout) |
@@ -582,8 +603,8 @@ comandi di una valvola, una conferma.
 ## Cambiare risoluzione del progetto
 
 Per portare un progetto su uno schermo diverso (per esempio da Full HD a un pannello 1280×800) senza
-riposizionare tutto a mano: pannello proprietà, con nessun oggetto selezionato → **Impostazioni progetto** →
-**«Cambia risoluzione del progetto…»**.
+riposizionare tutto a mano: Configurazione → Progetto → **Impostazioni progetto** (il bottone «Impostazioni progetto…» del
+pannello proprietà, con nessun oggetto selezionato, porta lì) → **«Cambia risoluzione del progetto…»**.
 
 - **Da / A.** «Da» propone la misura più frequente fra le pagine; «A» si sceglie da un preset o scrivendo
   larghezza e altezza.

@@ -281,6 +281,10 @@ pub struct SynopticObject {
     /// columns when vertical; with `nav_source: levels`, one level per line.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub nav_lines: Option<f64>,
+    /// The lines in the opposite order (04-12-2026): line 1 at the bottom, or
+    /// on the right when vertical.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub nav_lines_reversed: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub nav_items: Option<Value>,
     /// Extra buttons of the page navigator, `[{page_id, label?, order?}]`: they
@@ -873,6 +877,25 @@ pub struct SynopticObject {
     // Language selector (type === "lang_selector") — same pre-existing gap.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub target_lang: Option<String>,
+    // Energy (type === "energy_view", 06-12-2026, plan 2026-11-01-gestione-energia).
+    /// The node the object starts from: a consumer or a group of the energy
+    /// section. Absent = the house.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub energy_node: Option<String>,
+    /// The period it opens on: `day` (the hours), `month` (the days) or `year`
+    /// (the months). Absent = `day`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub energy_period: Option<String>,
+    /// The tiles of the totals. Absent = shown.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub energy_show_totals: Option<bool>,
+    /// The flow grid / production / storage / house with the live power.
+    /// Absent = shown.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub energy_show_flow: Option<bool>,
+    /// The breakdown by consumer, with «not attributed». Absent = shown.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub energy_show_breakdown: Option<bool>,
 }
 
 // Note: `symbol_kind` and `symbol_path` are NOT stored on the object —

@@ -50,6 +50,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$SCRIPT_DIR/.." && pwd)"
 # shellcheck source=lib_build.sh
 . "$SCRIPT_DIR/lib_build.sh"
+# The memory limit of the build containers (lib_build.sh, podman_memoria).
+mapfile -t MEMORIA < <(podman_memoria)
 # The system image this build starts from, read now: a missing digest stops
 # the build before the compilation, not after it.
 BASE="$(base_ref amd64)" || exit 1
@@ -181,7 +183,7 @@ if [ "$BUILD_RUST" -eq 1 ]; then
     # con un'altra libpython e un altro glibc, e mescolarli darebbe link
     # incoerenti difficili da diagnosticare. CARGO_HOME dentro il repo così i
     # crate scaricati sopravvivono fra un'esecuzione e l'altra.
-    podman run --rm \
+    podman run --rm ${MEMORIA[@]+"${MEMORIA[@]}"} \
         --platform linux/amd64 \
         --network host \
         -v "$REPO":/src:Z \
@@ -210,7 +212,7 @@ if [ "$BUILD_RUST" -eq 1 ]; then
         # una libreria che `--istantanea` non inizializza mai. Vedi il Cargo.toml
         # del viewer.
         echo "==> [1c/4] cargo build --profile $PROFILO -p sws-lvgl-viewer --features sdl-statico (dentro il builder)"
-        podman run --rm \
+        podman run --rm ${MEMORIA[@]+"${MEMORIA[@]}"} \
             --platform linux/amd64 \
             --network host \
             -v "$REPO":/src:Z \

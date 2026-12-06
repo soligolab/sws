@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { avviaProfiloUtente } from "@/auth/profiloUtente";
+import { avviaPreferenzeAccount } from "@/auth/accountPreferences";
 import { avviaPonteSimboliIde } from "@/symbols/editor/ponteSimboli";
 import { useTranslation } from "react-i18next";
 import { azioneDi } from "@/scorciatoie/registro";
@@ -18,6 +19,7 @@ import { DispositivoCollegato } from "@/components/DispositivoCollegato";
 import { SpiaLog } from "@/components/SpiaLog";
 import { VersioneRuntime } from "@/components/VersioneRuntime";
 import { MainMenu } from "@/components/MainMenu";
+import { AssistantButton } from "@/components/AssistantButton";
 import { RuntimeCtrl } from "@/components/RuntimeCtrl";
 import { ViewerLink } from "@/components/ViewerLink";
 import { UserMenu } from "@/components/UserMenu";
@@ -146,6 +148,7 @@ export function App() {
   useEffect(() => avviaSincroniaSimboli(), []);
   // Who is signed in, for the `{{user.*}}` of the pages (22-11-2026).
   useEffect(() => avviaProfiloUtente(), []);
+  useEffect(() => avviaPreferenzeAccount(), []);
   // The symbol editor's own windows talk to this IDE (22-11-2026).
   useEffect(() => avviaPonteSimboliIde(), []);
   // Each project remembers its panel; opening one asks to reconnect (20-11-2026).
@@ -513,7 +516,10 @@ export function App() {
     if (hash.startsWith("config/")) {
       // `#config/<scheda>` o `#config/<scheda>/<elemento>` (24-09-2026: le
       // foglie di secondo livello dell'albero ⚙).
-      const [tab, elemento] = hash.slice("config/".length).split("/");
+      const [scritta, elemento] = hash.slice("config/".length).split("/");
+      // «Screen and access» is part of «Project settings» since 04-12-2026:
+      // an old link `#config/screen` opens that page.
+      const tab = scritta === "screen" ? "impostazioni" : scritta;
       // Tutte le schede del registro, non un elenco a parte: quello di prima ne
       // aveva sette su sedici, e `#config/faceplates` apriva la scheda precedente.
       if (eSchedaValida(tab)) navigateToConfig(tab, elemento ? decodeURIComponent(elemento) : null);
@@ -1142,6 +1148,7 @@ export function App() {
             </label>
           </>
         )}
+        <AssistantButton />
         <UserMenu onLogout={handleLogout} />
         <MainMenu
           onLogout={handleLogout}

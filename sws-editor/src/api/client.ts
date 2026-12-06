@@ -16,6 +16,7 @@ import type {
   FaceplateDef,
   FileReport,
   ReportDef,
+  EnergyConfig,
   ReportElenco,
   Cornice,
   CorniceInElenco,
@@ -27,6 +28,8 @@ import type {
   LogEvent,
   LogFileEntry,
   MqttBrowseRequest,
+  ModbusTestReadRequest,
+  ModbusTestReadResponse,
   MqttBrowseResponse,
   NotificationConfig,
   SmtpConfig,
@@ -125,6 +128,28 @@ import { pannelloCollegato } from "./pannello";
  *  collegato `/api/X` diventa `/api/remote/X`; nel cloud senza pannello si dice
  *  cosa fare invece di cercare dal VPS, che l'impianto non lo vede; in locale
  *  senza pannello resta com'era, sulla macchina dell'IDE. */
+/** One bucket of energy: `start_ms` is the start in the local time of the panel. */
+export interface EnergyBucket { start_ms: number; kwh_in: number; kwh_out?: number; covered_s?: number }
+export interface EnergySeries {
+  node: string; grain: string; buckets: EnergyBucket[];
+  children?: { id: string; name: string; buckets: EnergyBucket[] }[];
+  unattributed?: EnergyBucket[];
+}
+export interface EnergyBreakdown {
+  node: string; kwh_in: number; kwh_out: number; covered_s: number;
+  children: { id: string; name: string; kwh: number }[]; unattributed: number | null;
+}
+/** The totals of a period by role; a role the project does not have is `null`. */
+export interface EnergySummary {
+  house: number; grid_import: number | null; grid_export: number | null; production: number | null;
+  storage_charge: number | null; storage_discharge: number | null;
+  self_consumption: number | null; self_sufficiency_pct: number | null;
+}
+function energyQuery(q: Record<string, string | number | boolean | undefined>): string {
+  return new URLSearchParams(Object.entries(q).filter(([, v]) => v !== undefined)
+    .map(([k, v]) => [k, String(v)])).toString();
+}
+
 export function suImpianto<T>(path: string, init?: RequestInit): Promise<T> {
   if (pannelloCollegato()) return request<T>(path.replace(/^\/api\//, "/api/remote/"), init);
   if (prefissoGateway()) return Promise.reject(new Error(i18n.t("impianto.nessunPannello")));
@@ -926,7 +951,7 @@ const PATH_VERSIONATI = [
   "/api/project/ldap",
   "/api/project/tags", "/api/project/types", "/api/project/languages", "/api/project/sources",
   "/api/project/alarms", "/api/project/functions", "/api/project/custom-symbols",
-  "/api/project/datastores", "/api/project/global-scripts", "/api/project/reports",
+  "/api/project/datastores", "/api/project/global-scripts", "/api/project/reports", "/api/project/energy",
   "/api/project/notifications", "/api/project/page-layout", "/api/project/target", "/api/project/symbol-style",
   "/api/project/backup-config", "/api/project/retention-time", "/api/project/tags/import-csv",
   "/api/project/simboli", "/api/project/ai", "/api/project/impostazione-iniziale", "/api/project/pannello",
@@ -1023,6 +1048,8 @@ export const sulGateway = (path: string) =>
   || path === "/api/identity/ai-keys" || path.startsWith("/api/identity/ai-keys/")
   // And the providers they prefer (17-11-2026), for the same reason.
   || path === "/api/identity/ai-preferences"
+  // The IDE preferences of the account (04-12-2026): the same reason.
+  || path === "/api/identity/ide-preferences"
   // The company's symbol library (21-11-2026): the company is the gateway's.
   || path.startsWith("/api/library/")
   // Two-factor authentication (22-11-2026): the accounts are the gateway's.
@@ -2632,6 +2659,16 @@ export const api = {
   remoteStatoSorgenti: () =>
     request<Record<string, StatoSorgente>>("/api/remote/sources/stato"),
 
+  /** The test read of a Modbus device (05-12-2026, plan
+   *  docs/plans/2026-12-05-valori-live-dei-dispositivi.md): the runtime that
+   *  sees the field reads the rows once, with no tag. */
+  modbusTestRead: (req: ModbusTestReadRequest): Promise<ModbusTestReadResponse> =>
+    suImpianto<ModbusTestReadResponse>("/api/sources/modbus/read", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(req),
+    }),
+
   // MQTT broker browse: connect ephemerally, subscribe #, return discovered topics.
   browseMqttTopics: (req: MqttBrowseRequest): Promise<MqttBrowseResponse> =>
     suImpianto<MqttBrowseResponse>("/api/sources/mqtt/browse", {
@@ -2816,6 +2853,15 @@ export const api = {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(p),
+    }),
+  /** The IDE preferences of the account (theme, language, layout…): `null`
+   *  when none was saved. 404 on an installation without accounts. */
+  getIdePreferences: () => request<{ prefs: Record<string, unknown> | null }>("/api/identity/ide-preferences"),
+  putIdePreferences: (prefs: object) =>
+    request<void>("/api/identity/ide-preferences", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prefs }),
     }),
   /** The AI price list of the platform: the prices in effect, and the manual
    *  rows as they were written. */
@@ -3127,6 +3173,27 @@ export const api = {
       body: JSON.stringify(scripts),
     }),
 
+  /** The energy section (05-12-2026): `null` takes it away. */
+  saveEnergy: (energy: EnergyConfig | null) =>
+    request<void>("/api/project/energy", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", ...seVersionato("/api/project/energy") },
+      body: JSON.stringify(energy),
+    }),
+  /** The engine of the energy, of this instance or of the linked panel. */
+  energyStatus: (remoto: boolean) =>
+    request<{ elements: { id: string; coverage_7d_pct: number }[]; minute_days: number }>(
+      remoto ? "/api/remote/energy/status" : "/api/energy/status"),
+  /** The energy of a node per bucket; with `children`, each child and the part
+   *  not attributed (06-12-2026, the object «Energy»). */
+  energySeries: (remoto: boolean, q: { node: string; from: number; to: number; grain: string; children?: boolean }) =>
+    request<EnergySeries>((remoto ? "/api/remote/energy/series" : "/api/energy/series") + "?" + energyQuery(q)),
+  /** The node, its children and the part not attributed, over a period. */
+  energyBreakdown: (remoto: boolean, q: { node: string; from: number; to: number }) =>
+    request<EnergyBreakdown>((remoto ? "/api/remote/energy/breakdown" : "/api/energy/breakdown") + "?" + energyQuery(q)),
+  /** The totals of a period by role, for the tiles. */
+  energySummary: (remoto: boolean, q: { from: number; to: number }) =>
+    request<EnergySummary>((remoto ? "/api/remote/energy/summary" : "/api/energy/summary") + "?" + energyQuery(q)),
   saveReports: (reports: ReportDef[]) =>
     request<void>("/api/project/reports", {
       method: "PUT",

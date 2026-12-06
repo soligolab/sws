@@ -5,9 +5,12 @@
 // its answer, and one «Proceed». Before, each question was a window of its
 // own, in different styles, with the restart last (collaudo of the
 // 2.27.0-dev.3 on the PLX800, 25-11-2026).
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import i18n from "i18next";
 import { modulo } from "@/finestraAvviso/finestraAvviso";
+import { api } from "@/api/client";
+import { useAppStore } from "@/store";
+import { etichettaDispositivo } from "@/ws/remoteLogStream";
 import {
   type ConfermeDeploy, type Dati428, type Esito428, type ModoSostituzione,
   testoSimboliMancanti, testoSostituzione, testoSostituzioneUtenti,
@@ -22,6 +25,52 @@ const blocco: React.CSSProperties = {
 const pericoloso: React.CSSProperties = { ...blocco, borderColor: "var(--brand-danger, #ef4444)" };
 const titolo: React.CSSProperties = { fontWeight: 600, fontSize: 13 };
 const testo: React.CSSProperties = { fontSize: 12, whiteSpace: "pre-wrap", color: "var(--brand-text-2, #cbd5e1)" };
+
+/** The panel that receives the deploy (04-12-2026, asked by the maintainer
+ *  as one more safety: the window must say clearly which product it is
+ *  connected to). The name and the address are in the store. The host name, the
+ *  runtime version and the active project come from the panel; if that read
+ *  fails, the name and the address stay. The host name of a Pixsys panel
+ *  starts with its model (`wp630-…`): no API gives the model as a field. */
+export function PannelloDelDeploy() {
+  const url = useAppStore((s) => s.remoteUrl);
+  const [registrati, setRegistrati] = useState<{ label?: string; url: string }[]>([]);
+  const [sistema, setSistema] = useState<{ hostname?: string; versione?: string; progetto?: string } | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    api.listDevices().then((l) => { if (vivo) setRegistrati(l); }).catch(() => { /* the name from the address */ });
+    api.remoteGetSystemStatus()
+      .then((s) => {
+        if (vivo) setSistema({ hostname: s.hostname, versione: s.runtime_version, progetto: s.active_project ?? undefined });
+      })
+      .catch(() => { /* the name and the address stay */ });
+    return () => { vivo = false; };
+  }, []);
+  if (!url) return null;
+  const riga = (chiave: string, valore: string | undefined, testid: string) => {
+    if (!valore) return null;
+    return (
+      <div style={{ fontSize: 12 }} data-testid={testid}>
+        <span style={{ color: "var(--brand-text-subtle, #94a3b8)" }}>{i18n.t(chiave)}: </span>{valore}
+      </div>
+    );
+  };
+  return (
+    <div data-testid="deploy-pannello" style={{
+      border: "2px solid var(--brand-primary, #3b82f6)", borderRadius: 6, padding: "10px 12px",
+      display: "flex", flexDirection: "column", gap: 3,
+    }}>
+      <div style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: 0.5, color: "var(--brand-text-subtle, #94a3b8)" }}>
+        {i18n.t("cfg.deployPannelloTitolo")}
+      </div>
+      <div style={{ fontSize: 16, fontWeight: 700 }} data-testid="deploy-pannello-nome">🖳 {etichettaDispositivo(url, registrati)}</div>
+      <div style={{ fontSize: 12, wordBreak: "break-all" }} data-testid="deploy-pannello-url">{url}</div>
+      {riga("cfg.deployPannelloHostname", sistema?.hostname, "deploy-pannello-hostname")}
+      {riga("cfg.deployPannelloVersione", sistema?.versione, "deploy-pannello-versione")}
+      {riga("cfg.deployPannelloProgetto", sistema?.progetto, "deploy-pannello-progetto")}
+    </div>
+  );
+}
 
 /** The window. `domande` are the items of `conferme`; the answer is the set of
  *  confirmations to send again, or null for «Cancel». */
@@ -51,6 +100,7 @@ export function FinestraDomandeDeploy({ domande, fine }: { domande: Dati428[]; f
 
   return (
     <div data-testid="domande-deploy" style={{ display: "flex", flexDirection: "column", gap: 10, maxWidth: 560 }}>
+      <PannelloDelDeploy />
       <div style={{ fontSize: 13 }}>{i18n.t("cfg.deployDomandeIntro")}</div>
       {domande.filter(mostra).map((d, i) => {
         if (d.conferma === "sostituisce-progetti" && scelte.length > 0) {

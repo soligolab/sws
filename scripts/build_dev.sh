@@ -27,6 +27,9 @@
 #   ./scripts/build_dev.sh --solo arm64       only that leg
 #   ./scripts/build_dev.sh --push             publish the images (dev-<arch>)
 #   ./scripts/build_dev.sh --save             also the image archives in dist/ (off by default)
+#   ./scripts/build_dev.sh --arm64 --parallelo  the legs side by side (default: one at a time)
+# Environment: SWS_BUILD_MEMORIA=14g changes the memory limit of a build
+# container (default 10g, 0 = none); SWS_BUILD_PARALLELO=1 is --parallelo.
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$SCRIPT_DIR/.." && pwd)"
@@ -37,12 +40,13 @@ PUSH=(); SAVE=(--no-save); GAMBE_SCELTE=(amd64); SOLO=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --push)    PUSH=(--push); shift ;;
+        --parallelo) export SWS_BUILD_PARALLELO=1; shift ;;
         --save)    SAVE=(); shift ;;
         --arm64)   GAMBE_SCELTE+=(arm64); shift ;;
         --tiny-ty) GAMBE_SCELTE+=(tiny-ty); shift ;;
         --tutte)   GAMBE_SCELTE=(amd64 arm64 tiny-ty); shift ;;
         --solo)    [ "$SOLO" -eq 1 ] || GAMBE_SCELTE=(); SOLO=1; GAMBE_SCELTE+=("$2"); shift 2 ;;
-        -h|--help) sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "argomento sconosciuto: $1 (--help)" >&2; exit 2 ;;
     esac
 done

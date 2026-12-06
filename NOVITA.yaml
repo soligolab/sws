@@ -53,6 +53,9 @@ versioni:
       # I calcolati con ingressi inesistenti (piano 2026-11-29-calcolati-con-ingressi-inesistenti).
       - it: "Un tag calcolato che legge un tag che non esiste ora è Bad, non più buono: controlla gli avvisi del validatore e il ⚠ nella scheda Tags."
         en: "A derived tag that reads a tag that does not exist is now Bad, no longer good: check the validator warnings and the ⚠ in the Tags tab."
+      # Il pulsante «Test funzioni» del viewer (05-12-2026).
+      - it: "Il pulsante 🧪 «Test funzioni» non compare più sul pannello. Per riaverlo, accendi la sua casella in Impostazioni progetto › Schermo e accesso."
+        en: "The 🧪 «Test functions» button no longer shows on the panel. To get it back, turn on its box in Project settings › Screen and access."
       # I valori sul tubo (piano docs/archive/2026-12-01-assistente-pipe-e-foglie.md, fase B3): chiavi nuove, senza alias.
       - it: "Tubi: l'etichetta di un tubo ora sta nella lista «Etichette» (pipe_labels). Un tubo con la vecchia etichetta (pipe_label) la perde: riscrivila lì."
         en: "Pipes: the label of a pipe is now in the «Labels» list (pipe_labels). A pipe with the old label (pipe_label) loses it: write it again there."
@@ -60,6 +63,36 @@ versioni:
       # Validatore (ramo fix/validator-report-and-function-fields).
       - it: "Validatore: i tag di un'istanza nei report (es. presa.energia) e il ruolo minimo di una funzione non sono più errori."
         en: "Validator: the tags of an instance in a report (e.g. plug.energy) and the minimum role of a function are no longer errors."
+      # Il modulo Energia, fase 2 (06-12-2026).
+      - it: "Nuovo oggetto Energia (web): totali, barre per giorno, mese e anno col periodo prima, flusso con la potenza viva e consumi per utilizzatore."
+        en: "New Energy object (web): totals, bars per day, month and year with the period before, flow with the live power and use per consumer."
+      # Il modulo Energia, fase 1 (05-12-2026).
+      - it: "Nuova scheda Energia: rete, fotovoltaico, batteria e utilizzatori in un albero. Il pannello calcola i kWh di ognuno e li dà come tag: oggi, ieri, mese, anno."
+        en: "New Energy tab: grid, photovoltaic, battery and consumers in a tree. The panel computes the kWh of each one and gives them as tags: today, yesterday, month, year."
+      # I tag persistenti (05-12-2026).
+      - it: "Un tag può essere «Persistente»: il suo ultimo valore resta dopo un riavvio del pannello, invece di ripartire dal valore iniziale."
+        en: "A tag can be «Persistent»: its last value stays after a restart of the panel, instead of starting again from the initial value."
+      # Il catalogo in bozza (05-12-2026).
+      - it: "Un dispositivo dal catalogo resta in bozza fino al Save: togli le righe che non servono, e il Save crea variabile e tipo solo con quelle rimaste."
+        en: "A device from the catalogue stays in the draft until the Save: remove the rows you do not need, and the Save creates variable and type with the rest only."
+      # La chiave IA rinnovata a chat aperta (05-12-2026).
+      - it: "Una chiave IA rinnovata mentre la chat dell'assistente è aperta vale dal messaggio successivo: non serve più chiudere la chat."
+        en: "An AI key renewed while the assistant chat is open works from the next message: you no longer need to close the chat."
+      # I valori dal vivo di un dispositivo Modbus (05-12-2026).
+      - it: "Nelle mappature di un dispositivo Modbus la colonna «Valore» mostra dal vivo cosa c'è in ogni registro, prima di creare i tag."
+        en: "In the mappings of a Modbus device the «Value» column shows live what is in each register, before the tags exist."
+      # La colonna delle variabili Modbus (05-12-2026).
+      - it: "Nelle mappature di un dispositivo Modbus la colonna «Variabile» è larga quanto il nome più lungo: i nomi non si tagliano più."
+        en: "In the mappings of a Modbus device the «Variable» column is as wide as the longest name: the names are no longer cut."
+      # I punti del tubo (05-12-2026).
+      - it: "«Togli il punto» funziona anche sulle estremità e sugli angoli del tubo, che si raccorda. Canc toglie il punto scelto, o unisce i due punti del segmento scelto."
+        en: "«Remove the point» works also on the ends and the corners of a pipe, which joins again. Delete removes the chosen point, or joins the two points of the chosen segment."
+      # La scheda Git apre le modifiche non committate (05-12-2026).
+      - it: "Nella scheda Git le modifiche non ancora committate si vedono subito, file per file, come un commit. Un clic su un file cambiato apre le sue differenze."
+        en: "In the Git tab the changes not yet committed show at once, file by file, as a commit. A click on a changed file opens its differences."
+      # Il pulsante dell'assistente nella testata (05-12-2026).
+      - it: "Il pulsante «Assistente IA» ora sta nella testata dell'IDE: si vede da ogni finestra, non solo dall'editor delle pagine."
+        en: "The «AI assistant» button is now in the header of the IDE: you see it from every window, not only from the page editor."
       # Deploy, utenti e connessione (piano 2026-12-04-deploy-utenti-e-connessione).
       - it: "Le domande di un deploy arrivano in una finestra sola, con un solo «Procedi», e la rotazione dello schermo si vede subito."
         en: "The questions of a deploy come in one window, with one «Proceed», and the screen rotation shows at once."
@@ -268,6 +301,17 @@ versioni:
       # LogicLab a memoria diretta, fase 1 (ramo feat/logiclab-read, 30-11-2026).
       - it: "Nuova sorgente LogicLab: SWS legge le variabili del PLC LogicLab dello stesso dispositivo, senza protocolli, con un plugin dentro LLExec."
         en: "New LogicLab source: SWS reads the variables of the LogicLab PLC on the same device, without a protocol, through a plugin inside LLExec."
+      # Impostazioni del progetto, preferenze nell'account, il pannello nel deploy (ramo feat/project-settings-page, 04-12-2026).
+      - it: "IDE: le impostazioni del progetto stanno in una pagina sola, Progetto › Impostazioni progetto, con anche «Schermo e accesso»."
+        en: "IDE: the project settings are on one page, Project › Project settings, with «Screen and access» too."
+      - it: "IDE: tema, lingua, disposizione e scorciatoie si salvano nel tuo account: uguali su ogni progetto e su ogni PC."
+        en: "IDE: theme, language, layout and shortcuts are saved in your account: the same on every project and every PC."
+      - it: "Deploy: la finestra delle domande mostra il pannello a cui stai inviando, con nome, indirizzo e versione."
+        en: "Deploy: the questions window shows the panel you are sending to, with name, address and version."
+      - it: "Navigatore di pagine su più righe: la casella «Prima riga in basso» mette il menù principale sotto e il secondo livello sopra."
+        en: "Page navigator on more rows: the «First row at the bottom» check box puts the main menu below and the second level above."
+      - it: "Tubi: l'etichetta toccata sul disegno ha il bordo giallo nel pannello; dopo il «+» il tubo resta selezionato."
+        en: "Pipes: the label touched on the drawing has a yellow edge in the panel; after the «+» the pipe stays selected."
       # Collaudo della dev.22 (ramo fix/tunnel-dead-detection, 03-12-2026).
       - it: "Se la rete cambia (per esempio un nuovo indirizzo), il pannello torna raggiungibile dal cloud in circa 2 minuti, non più dopo un quarto d'ora."
         en: "If the network changes (for example a new address), the panel is reachable from the cloud again in about 2 minutes, not after a quarter of an hour."

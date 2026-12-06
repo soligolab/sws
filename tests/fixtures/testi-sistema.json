@@ -608,6 +608,132 @@
       "fr": "moy.",
       "es": "media",
       "en": "avg"
+    },
+    "energy_day": {
+      "it": "Giorno",
+      "de": "Tag",
+      "fr": "Jour",
+      "es": "Día",
+      "en": "Day"
+    },
+    "energy_month": {
+      "it": "Mese",
+      "de": "Monat",
+      "fr": "Mois",
+      "es": "Mes",
+      "en": "Month"
+    },
+    "energy_year": {
+      "it": "Anno",
+      "de": "Jahr",
+      "fr": "Année",
+      "es": "Año",
+      "en": "Year"
+    },
+    "energy_today": {
+      "it": "Oggi",
+      "de": "Heute",
+      "fr": "Aujourd'hui",
+      "es": "Hoy",
+      "en": "Today"
+    },
+    "energy_consumption": {
+      "it": "Consumo",
+      "de": "Verbrauch",
+      "fr": "Consommation",
+      "es": "Consumo",
+      "en": "Consumption"
+    },
+    "energy_import": {
+      "it": "Prelievo",
+      "de": "Bezug",
+      "fr": "Soutirage",
+      "es": "Importación",
+      "en": "Import"
+    },
+    "energy_export": {
+      "it": "Immissione",
+      "de": "Einspeisung",
+      "fr": "Injection",
+      "es": "Exportación",
+      "en": "Export"
+    },
+    "energy_production": {
+      "it": "Produzione",
+      "de": "Erzeugung",
+      "fr": "Production",
+      "es": "Producción",
+      "en": "Production"
+    },
+    "energy_self_consumption": {
+      "it": "Autoconsumo",
+      "de": "Eigenverbrauch",
+      "fr": "Autoconsommation",
+      "es": "Autoconsumo",
+      "en": "Self-consumption"
+    },
+    "energy_self_sufficiency": {
+      "it": "Autosufficienza",
+      "de": "Autarkie",
+      "fr": "Autonomie",
+      "es": "Autosuficiencia",
+      "en": "Self-sufficiency"
+    },
+    "energy_unattributed": {
+      "it": "Non attribuito",
+      "de": "Nicht zugeordnet",
+      "fr": "Non attribué",
+      "es": "No asignado",
+      "en": "Not attributed"
+    },
+    "energy_grid": {
+      "it": "Rete",
+      "de": "Netz",
+      "fr": "Réseau",
+      "es": "Red",
+      "en": "Grid"
+    },
+    "energy_storage": {
+      "it": "Batteria",
+      "de": "Speicher",
+      "fr": "Batterie",
+      "es": "Batería",
+      "en": "Battery"
+    },
+    "energy_house": {
+      "it": "Casa",
+      "de": "Haus",
+      "fr": "Maison",
+      "es": "Casa",
+      "en": "House"
+    },
+    "energy_previous": {
+      "it": "Periodo prima",
+      "de": "Vorperiode",
+      "fr": "Période précédente",
+      "es": "Periodo anterior",
+      "en": "Previous period"
+    },
+    "energy_none": {
+      "it": "Nessun dato di energia",
+      "de": "Keine Energiedaten",
+      "fr": "Aucune donnée d'énergie",
+      "es": "Sin datos de energía",
+      "en": "No energy data"
+    },
+    "energy_charge": {
+      "it": "Carica",
+      "de": "Laden",
+      "fr": "Charge",
+      "es": "Carga",
+      "en": "Charge"
+    },
+    "energy_discharge": {
+      "it": "Scarica",
+      "de": "Entladen",
+      "fr": "Décharge",
+      "es": "Descarga",
+      "en": "Discharge"
     }
   }
 }
