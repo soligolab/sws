@@ -13,6 +13,12 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Corretto — Tags: la riga di una variabile composta non è più un trattino grigio (06-12-2026, ramo `fix/tag-radice-composta`)
+
+Il server manda solo le foglie di una variabile composta, mai la radice. La colonna «Valore» della radice non trovava
+niente e mostrava «—» grigio. Ora `TagsTab.tsx` scrive «N/M Good» (foglie Good sul totale) col colore della foglia
+peggiore; il trattino resta solo se nessuna foglia ha un valore. Voce nuova di lingua: `cfg.tagFoglieStato`.
+
 ### Corretto — MQTT: un messaggio senza la chiave del tag non lo azzera più (06-12-2026, ramo `fix/mqtt-chiave-assente`)
 
 Sul progetto di casa i tag `ambient.garage.battery` e `ambient.study.battery` andavano a 0 e partiva l'allarme «sotto il

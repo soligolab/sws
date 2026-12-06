@@ -2211,6 +2211,7 @@
     "tagArrayStartHint": "Il primo indice di ogni dimensione, se non è 0: «5» per un ARRAY[5..9] del PLC, «1,0» per due dimensioni. Le foglie si chiamano con questi indici.",
     "tagValueLabels": "Etichette dei valori",
     "tagValueLabelsHint": "Il testo al posto di un numero intero, nei testi, nelle tabelle e sui tubi: «0=ROSSO, 1=VERDE». Il valore del tag resta il numero.",
+    "tagFoglieStato": "{{good}}/{{n}} Good",
     "tagFoglieAltre": "… altre {{n}} foglie: usa il filtro per nome per trovarne una."
   },
   "langtab": {

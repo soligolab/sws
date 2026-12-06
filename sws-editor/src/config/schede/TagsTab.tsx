@@ -705,7 +705,24 @@ export function TagsTab({ scheda }: { scheda: IdScheda }) {
                   )}
                 </td>
                 <td style={{ ...tdRow, textAlign: "center" }}>
-                  {tv != null ? (
+                  {tv == null && tutte.length > 0 ? (() => {
+                    // A structured variable has no value of its own on the wire:
+                    // only its leaves arrive. Show how many leaves are Good, in the
+                    // colour of the worst one (06-12-2026), not a grey dash.
+                    const q = tutte.map((f) => tagValues[f.percorso]?.quality);
+                    const peggiore = q.includes("Bad") ? "Bad" : q.some((x) => x === undefined || x !== "Good") ? "Uncertain" : "Good";
+                    const vive = q.some((x) => x !== undefined);
+                    return (
+                      <span style={{
+                        fontSize: 12,
+                        color: !vive ? "var(--brand-surface-2, #334155)"
+                          : peggiore === "Good" ? "var(--brand-success, #22c55e)"
+                          : peggiore === "Bad" ? "var(--brand-danger, #ef4444)" : "var(--brand-warning, #eab308)",
+                      }}>
+                        {vive ? t("cfg.tagFoglieStato", { good: q.filter((x) => x === "Good").length, n: tutte.length }) : "—"}
+                      </span>
+                    );
+                  })() : tv != null ? (
                     <span style={{
                       fontSize: 12,
                       color: tv.quality === "Good" ? "var(--brand-success, #22c55e)" : tv.quality === "Bad" ? "var(--brand-danger, #ef4444)" : "var(--brand-warning, #eab308)",

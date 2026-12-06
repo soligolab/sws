@@ -2211,6 +2211,7 @@
     "tagArrayStartHint": "The first index of each dimension, when it is not 0: «5» for a PLC ARRAY[5..9], «1,0» for two dimensions. The leaves have these indices.",
     "tagValueLabels": "Value labels",
     "tagValueLabelsHint": "The text in place of an integer, in texts, tables and pipes: «0=RED, 1=GREEN». The value of the tag stays the number.",
+    "tagFoglieStato": "{{good}}/{{n}} Good",
     "tagFoglieAltre": "… {{n}} more leaves: use the filter by name to find one."
   },
   "langtab": {

@@ -60,6 +60,9 @@ versioni:
       - it: "Tubi: l'etichetta di un tubo ora sta nella lista «Etichette» (pipe_labels). Un tubo con la vecchia etichetta (pipe_label) la perde: riscrivila lì."
         en: "Pipes: the label of a pipe is now in the «Labels» list (pipe_labels). A pipe with the old label (pipe_label) loses it: write it again there."
     voci:
+      # Tags: la riga di una variabile composta (06-12-2026).
+      - it: "Tags: la riga di una variabile composta mostra «2/5 Good», le foglie buone sul totale, col colore della peggiore. Prima c'era un trattino grigio."
+        en: "Tags: the row of a structured variable shows «2/5 Good», the good leaves out of the total, in the colour of the worst. Before, it was a grey dash."
       # MQTT: un messaggio senza la chiave (06-12-2026).
       - it: "MQTT: un messaggio JSON senza la chiave del tag (zigbee2mqtt ne manda di parziali) non cambia più il tag. Prima la batteria dei sensori andava a 0 e faceva partire l'allarme."
         en: "MQTT: a JSON message without the tag's key (zigbee2mqtt sends partial ones) no longer changes the tag. Before, a sensor battery went to 0 and raised its alarm."
