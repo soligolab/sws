@@ -1,5 +1,5 @@
 // The IDE preferences go with the account (04-12-2026, plan
-// docs/plans/2026-12-04-impostazioni-progetto-preferenze-account.md).
+// docs/archive/2026-12-04-impostazioni-progetto-preferenze-account.md).
 //
 // Theme, language, style, layout, icon size and keyboard shortcuts were only
 // in the browser's localStorage: a different set on each PC and, in the

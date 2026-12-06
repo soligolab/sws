@@ -278,7 +278,7 @@ simboli a ogni generazione nuova e torna Good in circa 3 s (50 Good, i 6 blocchi
    **Sessione 2 fatta il 01-12-2026** (`a27f7355`, `abe11935`): `array_start` e `value_labels` nel modello, nell'IDE
    (schede Tags e Tipi) e nei viewer (testi, righe delle tabelle, etichette dei tubi). Confermata dal maintainer sul
    PLX800 nel web: «colore: BLUE», `tstSt.color` = GREEN, `tstOff[5]`…`[9]` = 500…900. Il `datetime` nei widget resta
-   UTC (11:34:56): seme [datetime in ora locale](2026-12-01-datetime-in-ora-locale-nei-widget.md).
+   UTC (11:34:56): seme [datetime in ora locale](../archive/2026-12-01-datetime-in-ora-locale-nei-widget.md).
 4. **Collaudo e chiusura**: sul PLX800 con `sws_test2`, un esempio nel template `plx800-io`, il manuale, una dev.
 
    **Sessione 3 fatta il 01-12-2026** (`1f6d49aa`, `23406e2a`, `277a137c`, `d7fd763b`), confermata dal maintainer

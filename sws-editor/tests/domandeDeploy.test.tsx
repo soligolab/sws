@@ -1,5 +1,5 @@
 // The questions of a deploy in one window (plan
-// docs/plans/2026-12-04-deploy-utenti-e-connessione.md, phase B).
+// docs/archive/2026-12-04-deploy-utenti-e-connessione.md, phase B).
 import { render, fireEvent, cleanup } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "../src/i18n/index";

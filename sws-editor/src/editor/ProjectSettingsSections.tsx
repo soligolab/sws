@@ -1,6 +1,6 @@
 // The sections of «Project settings» (04-12-2026): moved here from
 // EditorShell.tsx when the window became the page Configuration → Project →
-// Project settings (plan docs/plans/2026-12-04-impostazioni-progetto-preferenze-account.md).
+// Project settings (plan docs/archive/2026-12-04-impostazioni-progetto-preferenze-account.md).
 // Every field saves at once.
 import { useState } from "react";
 import { useTranslation } from "react-i18next";

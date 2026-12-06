@@ -1,5 +1,5 @@
 // The inputs of a derived tag that are not tags (04-12-2026, plan
-// docs/plans/2026-11-29-calcolati-con-ingressi-inesistenti.md, decision 3):
+// docs/archive/2026-11-29-calcolati-con-ingressi-inesistenti.md, decision 3):
 // the Tags tab marks such a derived tag, which is Bad on the panel and a
 // warning of the validator.
 //

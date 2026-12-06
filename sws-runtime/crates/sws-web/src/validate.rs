@@ -1318,7 +1318,7 @@ pub fn semantic(project: &Project, pages: &[SynopticPage]) -> Vec<Finding> {
     }
 
     // A derived tag that reads by name a tag that does not exist (04-12-2026,
-    // plan docs/plans/2026-11-29-calcolati-con-ingressi-inesistenti.md): on
+    // plan docs/archive/2026-11-29-calcolati-con-ingressi-inesistenti.md): on
     // the panel it is Bad, and here a warning, not an error, so a plant with
     // an old expression still deploys (decision 2). The names are the ones the
     // runtime follows (`expression_reads`); an expression it cannot follow
@@ -1356,7 +1356,7 @@ pub fn semantic(project: &Project, pages: &[SynopticPage]) -> Vec<Finding> {
     }
 
     // A persistent tag that the runtime writes by itself (05-12-2026, plan
-    // docs/plans/2026-12-05-tag-persistenti.md): a computed or generated tag
+    // docs/archive/2026-12-05-tag-persistenti.md): a computed or generated tag
     // gets its value again at once, the saved one is overwritten. A warning:
     // nothing breaks, the field does nothing.
     for t in project

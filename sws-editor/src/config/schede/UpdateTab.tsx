@@ -1,5 +1,5 @@
 // The update of the connected panel's runtime, in a menu entry of its own
-// (plan docs/plans/2026-12-04-deploy-utenti-e-connessione.md, phase E,
+// (plan docs/archive/2026-12-04-deploy-utenti-e-connessione.md, phase E,
 // decision 3): until 04-12-2026 it stood at the bottom of «Connection», under
 // deploy, users and log, and «Fix a version…» was hard to find.
 import { useTranslation } from "react-i18next";

@@ -1,5 +1,5 @@
 // The panel's time on the web pages (plan
-// docs/plans/2026-12-01-datetime-in-ora-locale-nei-widget.md).
+// docs/archive/2026-12-01-datetime-in-ora-locale-nei-widget.md).
 import { afterEach, describe, expect, it } from "vitest";
 import {
   panelFieldToMs, panelParts, panelTimeString, panelTimeZone, panelWallToMs, setPanelTimeZone,

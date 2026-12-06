@@ -1,5 +1,5 @@
 // The questions of a deploy in one window (plan
-// docs/plans/2026-12-04-deploy-utenti-e-connessione.md, phase B, decision 1):
+// docs/archive/2026-12-04-deploy-utenti-e-connessione.md, phase B, decision 1):
 // what will happen — the panel project with another name, the users, the
 // missing symbols, the screen that turns and restarts the device — each with
 // its answer, and one «Proceed». Before, each question was a window of its

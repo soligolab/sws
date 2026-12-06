@@ -1,5 +1,5 @@
 // The control panel from the remote screen of the cloud (plan
-// docs/plans/2026-12-04-deploy-utenti-e-connessione.md, phase F): its calls take
+// docs/archive/2026-12-04-deploy-utenti-e-connessione.md, phase F): its calls take
 // the `/schermo/<panel>` prefix, as the rest of the page.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getStatus } from "@/control-panel/api";

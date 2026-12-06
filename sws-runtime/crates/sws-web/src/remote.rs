@@ -37,7 +37,7 @@ pub struct RemoteTarget {
     pub autenticato: bool,
     /// The panel refused `credenziali` once, or the users this IDE just
     /// deployed do not take them (plan
-    /// docs/plans/2026-12-04-deploy-utenti-e-connessione.md, phase A): they are
+    /// docs/archive/2026-12-04-deploy-utenti-e-connessione.md, phase A): they are
     /// not tried again until a new «Connetti». Before, the tag channel tried
     /// them at every 401, every failure counted toward the panel's lockout,
     /// and after a deploy that replaced the users the IDE reached the 429.
@@ -3895,7 +3895,7 @@ pub async fn remote_deploy(
         .and_then(|p| p.meta.plant_id.clone());
     let sul_pannello = leggi_progetti_dispositivo(&client, &base, &auth_hdr).await;
     // The questions of this deploy, asked together in one window (plan
-    // docs/plans/2026-12-04-deploy-utenti-e-connessione.md, phase B, decision
+    // docs/archive/2026-12-04-deploy-utenti-e-connessione.md, phase B, decision
     // 1). Before, each one answered a 428 of its own: three windows in a row,
     // with the restart last. The blocks that are not confirmations (an old
     // panel, a missing Admin, a project session) still answer alone.

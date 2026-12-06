@@ -1,5 +1,5 @@
 // The inputs of a derived tag that are not tags (plan
-// docs/plans/2026-11-29-calcolati-con-ingressi-inesistenti.md).
+// docs/archive/2026-11-29-calcolati-con-ingressi-inesistenti.md).
 import { describe, expect, it } from "vitest";
 import { espressioneLegge, ingressiMancanti } from "@/tag/ingressiMancanti";
 import type { TagDef, TypeDef } from "@/types";

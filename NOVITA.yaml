@@ -60,6 +60,9 @@ versioni:
       - it: "Tubi: l'etichetta di un tubo ora sta nella lista «Etichette» (pipe_labels). Un tubo con la vecchia etichetta (pipe_label) la perde: riscrivila lì."
         en: "Pipes: the label of a pipe is now in the «Labels» list (pipe_labels). A pipe with the old label (pipe_label) loses it: write it again there."
     voci:
+      # Energia: un contatore che legge zero per un attimo (06-12-2026).
+      - it: "Energia: un contatore che legge zero per un attimo e poi torna al valore vero non conta più tutto il contatore come consumo di un minuto."
+        en: "Energy: a counter that reads zero for a moment and then returns to its true value no longer counts the whole counter as one minute of use."
       # La console e il menù utente (07-12-2026).
       - it: "La console ha le voci in gruppi (Organizzazione, Infrastruttura, Servizi), si adatta agli schermi piccoli e la pagina scelta resta dopo un ricarico. Il menù utente dice chi sei."
         en: "The console has its sections in groups (Organisation, Infrastructure, Services), fits small screens and keeps the chosen page after a reload. The user menu says who you are."

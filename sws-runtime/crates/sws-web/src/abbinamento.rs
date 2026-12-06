@@ -498,7 +498,7 @@ pub async fn rivendica(
         );
     }
     // Paired to the cloud and without users (plan
-    // docs/plans/2026-12-04-deploy-utenti-e-connessione.md, phase C, decision
+    // docs/archive/2026-12-04-deploy-utenti-e-connessione.md, phase C, decision
     // 4): the code is not shown anywhere, and it does not open a local
     // pairing either — closed on the local network, one enters from the IDE of
     // the cloud. Before, the code kept working from the LAN.

@@ -43,7 +43,7 @@ fn never_received(s: &TagState) -> bool {
 ///   roots the expression sees: `tags['sala.temperatura']` the leaf's,
 ///   `tags['sala']['temperatura']` the whole root's.
 /// - A name not in `states` is not a tag: the derived tag is **Bad** (04-12-2026,
-///   plan docs/plans/2026-11-29-calcolati-con-ingressi-inesistenti.md), and
+///   plan docs/archive/2026-11-29-calcolati-con-ingressi-inesistenti.md), and
 ///   `undeclared` hears about it. Before, it did not count: with
 ///   `tags.get('old')` the expression ran on `None` and a wrong value was Good
 ///   (CasaDomotica, four counts of open windows that never moved). With

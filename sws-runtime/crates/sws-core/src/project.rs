@@ -49,7 +49,7 @@ pub struct TagDef {
     #[serde(default)]
     pub history: bool,
     /// The last value survives a restart of the runtime (05-12-2026, plan
-    /// `docs/plans/2026-12-05-tag-persistenti.md`): the runtime saves it in
+    /// `docs/archive/2026-12-05-tag-persistenti.md`): the runtime saves it in
     /// `persistent_values.json` of the project and puts it back, with its
     /// quality and timestamp, when the project opens. For values a script
     /// writes (the last cycle of a dryer, the energy at midnight). Written only

@@ -13,6 +13,16 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Corretto — Energia: un contatore che scende e risale non conta più tutto il valore (06-12-2026, ramo `fix/energy-contatore-calo`)
+
+Sull'impianto di casa la TV segnava 1055 kWh in un giorno con un consumo totale di 8,83 kWh; asciugatrice e
+laboratorio erano sbagliati allo stesso modo. Causa: `counter_delta` (`sws-web/src/energy/mod.rs`) leggeva ogni
+valore più basso come un contatore ripartito da zero. Se la sorgente leggeva zero per un attimo (qualità Good) e poi
+tornava al valore vero, il ritorno contava l'intero contatore in un minuto. Ora, dopo un calo, il contatore resta
+sospetto per 15 minuti: la crescita sotto il vecchio massimo non conta, e al ritorno sopra il massimo conta solo la
+parte sopra. Un vero azzeramento conta come prima. Due test nuovi. I minuti già scritti in `energy.db` restano da
+correggere a mano sull'impianto.
+
 ### Cambiato — la console di piattaforma e il menù utente (07-12-2026, ramo `feat/admin-menus`)
 
 - Le otto voci della console sono in tre gruppi: Organizzazione (Aziende, Persone, Marchi), Infrastruttura (Pannelli,
@@ -121,7 +131,7 @@ consumi di casa divisi per utilizzatori».
 
 ### Aggiunto — i tag persistenti: l'ultimo valore resta dopo un riavvio (05-12-2026, ramo `feat/persistent-tags`)
 
-Piano `docs/plans/2026-12-05-tag-persistenti.md`, richiesta del maintainer arrivata dalla sessione `sws-ce` (l'asciugatrice
+Piano `docs/archive/2026-12-05-tag-persistenti.md`, richiesta del maintainer arrivata dalla sessione `sws-ce` (l'asciugatrice
 di CasaDomotica: ultima accensione, ultimo spegnimento, energia del ciclo, scritti da uno script).
 
 - `TagDef.persistent` (scritto solo se acceso). Il runtime (`sws-web/src/persistent_values.rs`) salva l'ultimo valore
@@ -246,7 +256,7 @@ di conseguenza», e «l'ideale sarebbe anche supportare il CANC su un segmento s
 
 ### Cambiato — impostazioni del progetto, preferenze nell'account, il pannello nel deploy (04-12-2026, ramo `feat/project-settings-page`)
 
-Piano `docs/plans/2026-12-04-impostazioni-progetto-preferenze-account.md`, tre richieste del maintainer del 04-12-2026.
+Piano `docs/archive/2026-12-04-impostazioni-progetto-preferenze-account.md`, tre richieste del maintainer del 04-12-2026.
 
 - **Una pagina sola per le impostazioni del progetto**: Configurazione → Progetto → «Impostazioni progetto». Dentro:
   motore, formato predefinito, cornice, visualizzazione e pagina iniziale, e la sezione «Schermo e accesso» (viewer a
@@ -332,7 +342,7 @@ bene, le novità della notte.
 
 ### Corretto — deploy, utenti e connessione (04-12-2026, ramo `feat/deploy-users-connection`)
 
-Piano unico `docs/plans/2026-12-04-deploy-utenti-e-connessione.md` (sei semi dei collaudi), quattro decisioni del
+Piano unico `docs/archive/2026-12-04-deploy-utenti-e-connessione.md` (sei semi dei collaudi), quattro decisioni del
 maintainer del 04-12-2026.
 
 - **A — niente 429 dopo un deploy**: l'IDE non riprova più una password che il pannello ha rifiutato
@@ -357,7 +367,7 @@ maintainer del 04-12-2026.
 
 ### Corretto — un calcolato che legge un tag inesistente non è più Good (04-12-2026, ramo `fix/derived-missing-inputs`)
 
-Piano `docs/plans/2026-11-29-calcolati-con-ingressi-inesistenti.md`, tre decisioni del maintainer del 04-12-2026.
+Piano `docs/archive/2026-11-29-calcolati-con-ingressi-inesistenti.md`, tre decisioni del maintainer del 04-12-2026.
 
 - **Bad**: un tag calcolato che legge per nome un tag che non esiste (`tags.get('vecchio')`) è Bad
   (`derived_quality`, `sws-pyscript`); prima quel nome non contava, e il conto sbagliato era Good (CasaDomotica: i
@@ -370,7 +380,7 @@ Piano `docs/plans/2026-11-29-calcolati-con-ingressi-inesistenti.md`, tre decisio
 
 ### Aggiunto — il navigatore su più righe e per livelli (03-12-2026, ramo `feat/nav-lines`)
 
-Piano `docs/plans/2026-11-24-navigatore-su-piu-righe.md`, sette decisioni del maintainer del 03-12-2026.
+Piano `docs/archive/2026-11-24-navigatore-su-piu-righe.md`, sette decisioni del maintainer del 03-12-2026.
 
 - **`nav_lines`** (1–4, «Righe» nel pannello proprietà, «Colonne» col navigatore verticale): le voci riempiono una riga
   e poi la successiva, coi bottoni in colonna; un'ultima riga più corta segue `nav_align`. Con una riga sola i pixel
@@ -386,7 +396,7 @@ Piano `docs/plans/2026-11-24-navigatore-su-piu-righe.md`, sette decisioni del ma
 
 ### Cambiato — le ore delle pagine in ora del pannello (03-12-2026, ramo `feat/panel-local-time`)
 
-Piano `docs/plans/2026-12-01-datetime-in-ora-locale-nei-widget.md`, le quattro decisioni del maintainer del 03-12-2026.
+Piano `docs/archive/2026-12-01-datetime-in-ora-locale-nei-widget.md`, le quattro decisioni del maintainer del 03-12-2026.
 
 - **`{value:datetime}`, `{value:date}` e `{value:time}` scrivono l'ora del pannello**, sul web e su LVGL; nascono
   `{value:datetime_utc}`, `{value:date_utc}` e `{value:time_utc}` per UTC (com'erano tutti fino alla dev.22). Nessun

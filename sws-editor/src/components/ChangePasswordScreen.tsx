@@ -60,7 +60,7 @@ export function ChangePasswordScreen({ onAnnulla, rimandabile }: {
     return () => { alive = false; };
   }, []);
 
-  // «Più tardi» on its way (plan docs/plans/2026-12-04-deploy-utenti-e-connessione.md,
+  // «Più tardi» on its way (plan docs/archive/2026-12-04-deploy-utenti-e-connessione.md,
   // phase D): an Enter of the on-screen keyboard, or the focus leaving a field
   // on a touch panel, sent the form too. The panel showed «the old password is
   // wrong» while «Later» had already let the user in.

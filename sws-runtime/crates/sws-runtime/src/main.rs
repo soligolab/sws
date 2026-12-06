@@ -1538,7 +1538,7 @@ async fn main() -> anyhow::Result<()> {
             // «waiting for pairing» with that code on a paired panel (collaudo
             // of 2.27.0-dev.3, 25-11-2026). The status page does not show it
             // either, and since 04-12-2026 it does not open a local pairing
-            // (`abbinamento::rivendica`, plan docs/plans/2026-12-04-deploy-utenti-e-connessione.md).
+            // (`abbinamento::rivendica`, plan docs/archive/2026-12-04-deploy-utenti-e-connessione.md).
             warn!(
                 "paired to the cloud and without users: closed on the local network, \
                  open to the cloud gateway until a project brings its users"

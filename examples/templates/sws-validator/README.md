@@ -615,7 +615,7 @@ that the text is not cut.
 Three computed tags in `project.yaml`. `p10.ok` reads `p10.base` with `tags.get`. `p10.missing_get` reads
 `p10.no_such_tag` with `tags.get`, and `p10.missing_index` reads `p10.no_such_tag_2` with `tags['…']`: these two
 inputs do not exist, on purpose. Plan
-[`docs/plans/2026-11-29-calcolati-con-ingressi-inesistenti.md`](../../../docs/plans/2026-11-29-calcolati-con-ingressi-inesistenti.md).
+[`docs/archive/2026-11-29-calcolati-con-ingressi-inesistenti.md`](../../../docs/archive/2026-11-29-calcolati-con-ingressi-inesistenti.md).
 
 1. **web and LVGL** — `r_p10_base`, `r_p10_ok`, `o_p10_table`
    Look at `p10.base` (0..10 in 20 s) and `p10.ok`.
@@ -642,7 +642,7 @@ inputs do not exist, on purpose. Plan
 ## Tags ▸ A persistent tag (v_p10, block B, 05-12-2026)
 
 A tag with `persistent: true` keeps its last value over a restart of the runtime. Plan
-[`docs/plans/2026-12-05-tag-persistenti.md`](../../../docs/plans/2026-12-05-tag-persistenti.md). The script
+[`docs/archive/2026-12-05-tag-persistenti.md`](../../../docs/archive/2026-12-05-tag-persistenti.md). The script
 `p10_persistent_count` raises `p10.persistent_count` by 1 every 5 s.
 
 1. **web and LVGL** — `r_p10_persistent`
@@ -725,7 +725,7 @@ Three more tags move by themselves: `p11.grid_w` (-1500..3000 W, + import), `p11
 
 The shapes of `page_navigator` that came with 2.28.0-dev.23: `nav_lines` (1 to 4 rows, or columns when vertical) and
 `nav_source: levels`. Plan
-[`docs/plans/2026-11-24-navigatore-su-piu-righe.md`](../../../docs/plans/2026-11-24-navigatore-su-piu-righe.md).
+[`docs/archive/2026-11-24-navigatore-su-piu-righe.md`](../../../docs/archive/2026-11-24-navigatore-su-piu-righe.md).
 
 1. **web and LVGL** — `o_p8_levels3`
    Look at A: `levels` on 3 rows.
@@ -763,7 +763,7 @@ The shapes of `page_navigator` that came with 2.28.0-dev.23: `nav_lines` (1 to 4
 ## Navigation and time ▸ Panel time (v_p9, 04-12-2026)
 
 The times of the pages use the time of the panel, on the web and on LVGL. Plan
-[`docs/plans/2026-12-01-datetime-in-ora-locale-nei-widget.md`](../../../docs/plans/2026-12-01-datetime-in-ora-locale-nei-widget.md).
+[`docs/archive/2026-12-01-datetime-in-ora-locale-nei-widget.md`](../../../docs/archive/2026-12-01-datetime-in-ora-locale-nei-widget.md).
 The script `p9_time_sim` writes two fixed instants every second: `p9.winter` = 2026-01-15 12:00:00 UTC and
 `p9.summer` = 2026-07-15 12:00:00 UTC, in ms.
 

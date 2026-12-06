@@ -2504,7 +2504,7 @@ fn formatta_durata(secondi: f64, spec: &str) -> String {
 /// An instant in **milliseconds since the epoch** (the `datetime` type) as a
 /// date, a time or both. `date`, `time` and `datetime` write it in the panel's
 /// time; `date_utc`, `time_utc` and `datetime_utc` in UTC, as all six did up to
-/// 2.28.0-dev.22 (plan docs/plans/2026-12-01-datetime-in-ora-locale-nei-widget.md,
+/// 2.28.0-dev.22 (plan docs/archive/2026-12-01-datetime-in-ora-locale-nei-widget.md,
 /// decision 3). The panel's time comes from the libc (`localtime_r`), which
 /// knows daylight saving; the viewer's quadlet gives the container the panel's
 /// zone (`Timezone=local`, quadlet 9). Twin of `formattaIstante` on the web.

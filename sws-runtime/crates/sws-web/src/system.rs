@@ -56,7 +56,7 @@ pub struct Avviso {
 pub struct SystemStatus {
     pub runtime_version: String,
     /// The panel's time zone as an IANA name (`Europe/Rome`), when the system
-    /// says it (plan docs/plans/2026-12-01-datetime-in-ora-locale-nei-widget.md):
+    /// says it (plan docs/archive/2026-12-01-datetime-in-ora-locale-nei-widget.md):
     /// the web pages show their times in the panel's time, as the LVGL screen.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub panel_time_zone: Option<String>,

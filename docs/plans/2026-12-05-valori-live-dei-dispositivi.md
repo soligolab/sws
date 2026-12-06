@@ -130,8 +130,11 @@ solo in modalità "preview" fino al salvataggio».
 
 ## Fasi successive (dev separate, ognuna col suo piano breve)
 
+> **Fatte le fasi 0-3 (06-12-2026).** Resta la fase 4. Gli altri protocolli sono passati al seme
+> [valori live, altri protocolli](semi/2026-12-06-valori-live-altri-protocolli.md).
+
 OPC-UA (lettura dei `node_id` della tabella), MQTT (l'ultimo payload per topic, dal browse), S7 ed EtherNet/IP, poi
-host / LogicLab / PLX800 / Home Assistant. Vanno in un seme in `docs/plans/semi/` alla fine della fase 3.
+host / LogicLab / PLX800 / Home Assistant. Sono in un seme in `docs/plans/semi/` (06-12-2026).
 
 ## Documenti
 

@@ -1,5 +1,5 @@
 // The panel's time on the web pages (plan
-// docs/plans/2026-12-01-datetime-in-ora-locale-nei-widget.md, decisions of
+// docs/archive/2026-12-01-datetime-in-ora-locale-nei-widget.md, decisions of
 // 03-12-2026). Every time a page of the viewer shows (the `{value:datetime}`
 // format, the clock, the trend axes, the table and alarm times) is in the
 // panel's time zone, also for a browser in another zone: it is the plant's

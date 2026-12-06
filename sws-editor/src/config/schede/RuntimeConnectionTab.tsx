@@ -862,7 +862,7 @@ export function RuntimeConnectionTab() {
       </section>
 
       {/* The address book of panels, under the address (04-12-2026, phase E of
-          docs/plans/2026-12-04-deploy-utenti-e-connessione.md): it was the
+          docs/archive/2026-12-04-deploy-utenti-e-connessione.md): it was the
           menu entry «Devices», easy to confuse with this one. Not in the
           cloud, where panels enter by pairing and the book stays empty. */}
       {!prefissoGateway() && (
@@ -1048,7 +1048,7 @@ export function RuntimeConnectionTab() {
 
       {/* T-72 F5 — com'è andata l'installazione dell'immagine di boot. */}
       {/* The runtime update and the confirmation after it moved to the entry
-          «Update» (04-12-2026, phase E of docs/plans/2026-12-04-deploy-utenti-e-connessione.md). */}
+          «Update» (04-12-2026, phase E of docs/archive/2026-12-04-deploy-utenti-e-connessione.md). */}
       {connected && (
         <div data-testid="update-moved" style={{ fontSize: 12, color: "var(--brand-text-subtle, #64748b)" }}>
           {t("cfgUi.updateMoved")}

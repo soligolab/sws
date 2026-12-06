@@ -8,7 +8,7 @@ import type { Zone } from "./timezones";
 // From the remote screen of the cloud (`/schermo/<panel>/`) the calls go
 // through the same prefix as the rest of the page, or they would reach the
 // gateway, which has no control panel (plan
-// docs/plans/2026-12-04-deploy-utenti-e-connessione.md, phase F).
+// docs/archive/2026-12-04-deploy-utenti-e-connessione.md, phase F).
 import { prefissoSchermo } from "@/api/prefisso";
 import type { FirewallView, Op as FirewallOp } from "@/firewall/core";
 

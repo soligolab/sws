@@ -1,5 +1,5 @@
 // Configuration → Project → Project settings (04-12-2026, plan
-// docs/plans/2026-12-04-impostazioni-progetto-preferenze-account.md): the one
+// docs/archive/2026-12-04-impostazioni-progetto-preferenze-account.md): the one
 // place for what applies to the whole project. Before, the same settings were
 // in three places: a window («Project settings…»), the Device leaf «Screen and
 // access», and this tab, which was a read-only summary. The maintainer: «il

@@ -1,5 +1,5 @@
 /** The «Persistent» box of a tag (05-12-2026, plan
- *  docs/plans/2026-12-05-tag-persistenti.md): in the ⚙ details, for a simple
+ *  docs/archive/2026-12-05-tag-persistenti.md): in the ⚙ details, for a simple
  *  tag and for an instance; it lights the ⚙ when on. */
 import { render, screen, fireEvent } from "@testing-library/react";
 import { describe, expect, it, beforeEach } from "vitest";

@@ -194,6 +194,9 @@ struct Acc {
     integrated_to: Option<i64>,
     last_in: Option<f64>,
     last_out: Option<f64>,
+    /// A fall of a counter in the last minutes: the old maximum and when.
+    dip_in: Dip,
+    dip_out: Dip,
     /// When a counter last gave a value.
     counter_seen: Option<i64>,
 }
@@ -207,13 +210,37 @@ fn number(v: &TagValue) -> Option<f64> {
     }
 }
 
-/// A counter: the difference from the last value; a smaller value is a counter
-/// that started again from zero.
-fn counter_delta(last: Option<f64>, now: f64) -> f64 {
-    match last {
-        Some(l) if now >= l => now - l,
-        Some(_) => now,
-        None => 0.0,
+/// How long a counter that went down is held suspect (ms).
+const DIP_WINDOW_MS: i64 = 15 * 60_000;
+
+/// A counter that went down, with the highest value it had before.
+type Dip = Option<(f64, i64)>;
+
+/// A counter: the difference from the last value.
+///
+/// A smaller value is a counter that started again from zero, and its value is
+/// counted. But a source that reads zero for a moment and then gives the true
+/// value again looks the same, and the return would count the whole counter as
+/// energy of one minute. So after a fall the counter is held suspect for
+/// [`DIP_WINDOW_MS`]: growth below the old maximum counts nothing, and a return
+/// above it counts only what is above it.
+fn counter_delta(last: Option<f64>, dip: &mut Dip, now: f64, at: i64) -> f64 {
+    let Some(l) = last else { return 0.0 };
+    if let Some((high, since)) = *dip {
+        if at - since <= DIP_WINDOW_MS {
+            if now >= high {
+                *dip = None;
+                return now - high;
+            }
+            return 0.0;
+        }
+        *dip = None;
+    }
+    if now >= l {
+        now - l
+    } else {
+        *dip = Some((l, at));
+        now
     }
 }
 
@@ -291,10 +318,10 @@ impl Engine {
                     let kwh = v * self.elements[i].counter_to_kwh;
                     let a = &mut self.accs[i];
                     if u == Use::CounterIn {
-                        a.row.kwh_in += counter_delta(a.last_in, kwh);
+                        a.row.kwh_in += counter_delta(a.last_in, &mut a.dip_in, kwh, now);
                         a.last_in = Some(kwh);
                     } else {
-                        a.row.kwh_out += counter_delta(a.last_out, kwh);
+                        a.row.kwh_out += counter_delta(a.last_out, &mut a.dip_out, kwh, now);
                         a.last_out = Some(kwh);
                     }
                     a.counter_seen = Some(now);
@@ -847,6 +874,40 @@ mod tests {
         let rows = e.close_minute(60_000);
         assert!((rows[0].1.kwh_in - 0.7).abs() < 1e-9, "{:?}", rows);
         assert_eq!(rows[0].1.covered_s, 60.0);
+    }
+
+    #[test]
+    fn a_counter_that_dips_and_returns_counts_only_what_is_above_the_old_maximum() {
+        let mut e = Engine::new(vec![el("tv", Role::Consumer, false, true)], 900, 0);
+        e.value("tv.energy", &good(1000.0, 1), 0);
+        e.value("tv.energy", &good(0.0, 2), 10_000); // a read of zero
+        e.value("tv.energy", &good(500.0, 3), 20_000); // on the way back
+        e.value("tv.energy", &good(1000.4, 4), 30_000); // the true value, 0.4 more
+        let rows = e.close_minute(60_000);
+        assert!((rows[0].1.kwh_in - 0.4).abs() < 1e-9, "{:?}", rows);
+    }
+
+    #[test]
+    fn a_restart_with_a_first_read_of_zero_does_not_count_the_counter() {
+        // After a restart the last value comes from the database (the counter
+        // was 263.79), the first read is zero, then the true value arrives.
+        let mut e = Engine::new(vec![el("tv", Role::Consumer, false, true)], 900, 0);
+        e.accs[0].last_in = Some(263.79);
+        e.value("tv.energy", &good(0.0, 1), 1_000);
+        e.value("tv.energy", &good(263.79, 2), 3_000);
+        let rows = e.close_minute(60_000);
+        assert!(rows[0].1.kwh_in.abs() < 1e-9, "{:?}", rows);
+    }
+
+    #[test]
+    fn a_reset_counts_again_after_the_window() {
+        let mut e = Engine::new(vec![el("tv", Role::Consumer, false, true)], 900, 0);
+        e.value("tv.energy", &good(1000.0, 1), 0);
+        e.value("tv.energy", &good(0.0, 2), 10_000);
+        e.value("tv.energy", &good(0.5, 3), DIP_WINDOW_MS + 20_000); // window over
+        e.value("tv.energy", &good(0.9, 4), DIP_WINDOW_MS + 30_000);
+        let rows = e.close_minute(DIP_WINDOW_MS + 60_000);
+        assert!((rows[0].1.kwh_in - 0.9).abs() < 1e-9, "{:?}", rows);
     }
 
     #[test]

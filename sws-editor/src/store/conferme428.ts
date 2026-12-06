@@ -61,7 +61,7 @@ export interface Dati428 {
    *  project (27-11-2026). */
   sostituisci_utenti?: boolean;
   /** All the questions of this deploy, asked together (04-12-2026, phase B
-   *  of docs/plans/2026-12-04-deploy-utenti-e-connessione.md). */
+   *  of docs/archive/2026-12-04-deploy-utenti-e-connessione.md). */
   conferme?: Dati428[];
 }
 

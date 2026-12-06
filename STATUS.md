@@ -36,7 +36,7 @@
 - **Gateway sulla dev.30**; amd64 e arm64 pubblicate. Per i tag persistenti e l'energia serve tc620-garage aggiornato
   (l'«Aggiorna ora» lo fa il maintainer).
 - **Fatto oggi dopo la dev.29**: la chiave IA rinnovata a chat aperta (`0faac9a3`), il catalogo in bozza fino al Save
-  (`cc22c774`), i tag persistenti (`0505d2e1`, piano `docs/plans/2026-12-05-tag-persistenti.md`), il modulo Energia
+  (`cc22c774`), i tag persistenti (`0505d2e1`, piano `docs/archive/2026-12-05-tag-persistenti.md`), il modulo Energia
   fase 1 (`95a29751`, piano `docs/plans/2026-11-01-gestione-energia.md`). «Togli il punto» e Canc confermati.
 - **Prossimo**: la fase 2 dell'Energia (l'oggetto «Energia» web: barre per periodo, ripartizione per utilizzatore); la
   configurazione energia di CasaDomotica (proposta nella chat del 05-12: rete, fotovoltaico e batteria dall'inverter coi
@@ -51,11 +51,13 @@
   `f6187226`, voci del collaudo `13fd5b00`).
 - **Gateway di sws.soligo.net sulla dev.29**; immagini amd64 e arm64. La dev.28 (`4222848f`) è stata costruita (amd64)
   ma non è andata sul gateway: il suo lavoro è nella dev.29.
-- **Piano vivo** [valori live dei dispositivi](docs/plans/2026-12-05-valori-live-dei-dispositivi.md): fatte le fasi 0-2
-  (colonna «Variabile» dinamica, lettura di prova Modbus nel runtime, colonna «Valore» ogni 2 s). Restano la fase 3
-  (il catalogo in bozza fino al Save: tipo e tag solo con le righe rimaste) e la fase 4 (le proprietà del tag nella
-  scheda del dispositivo, con i pulsanti della vista Tags, in anteprima), ognuna dopo un piano breve; poi gli altri
-  protocolli (OPC-UA, MQTT, S7/EtherNet-IP, host/LogicLab/PLX800/HA).
+- **Piano vivo** [valori live dei dispositivi](docs/plans/2026-12-05-valori-live-dei-dispositivi.md): fatte le fasi 0-3
+  per Modbus (colonna «Variabile» dinamica, lettura di prova nel runtime, colonna «Valore» ogni 2 s, catalogo in bozza
+  fino al Save). Resta la fase 4 (le proprietà del tag nella scheda del dispositivo, con i pulsanti della vista Tags,
+  in anteprima), dopo un piano breve. Gli altri protocolli sono nel seme
+  [valori live, altri protocolli](docs/plans/semi/2026-12-06-valori-live-altri-protocolli.md); il setup dei moduli
+  (leggere il valore vero, «Applica ora») nel seme
+  [configuratore moduli](docs/plans/semi/2026-12-06-configuratore-moduli-legge-e-applica.md).
 - **Collaudo**: «Collaudo 2.28.0-dev.29» e «Collaudo 2.28.0-dev.27» in `docs/COLLAUDI_IN_SOSPESO.md` (sul ramo). Per la
   colonna «Value» su CasaDomotica serve tc620-garage aggiornato alla dev.29 (l'«Aggiorna ora» lo fa il maintainer).
 - **Regola nuova** (memoria): in sviluppo si aggiornano solo gateway e IDE (amd64); arm64 e pannelli solo quando il
@@ -91,7 +93,7 @@
      v_p8 «Navigators», v_p9 «Panel time», v_p10 «Computed with a missing input»; serbatoio di v_p2 a 72 × 144; la
      correzione di clippy (`ee732d3e`); i nomi tradotti nella finestra «Risoluzione» (`3ec0a668`, confermata).
   2. `feat/project-settings-page`, figlio del primo: piano
-     [impostazioni progetto, preferenze, deploy](docs/plans/2026-12-04-impostazioni-progetto-preferenze-account.md)
+     [impostazioni progetto, preferenze, deploy](docs/archive/2026-12-04-impostazioni-progetto-preferenze-account.md)
      (pagina unica Progetto › Impostazioni progetto; preferenze dell'IDE nell'account, `identita.db`; il pannello
      nella finestra «Before the deploy»), più le correzioni del collaudo: il «+» tiene la selezione (`0f6e5786`),
      l'etichetta in mano col bordo giallo (`4f14a00d`), `nav_lines_reversed` (`22d18440`), l'innesto di una
@@ -122,12 +124,12 @@
   lavori mai collaudati:
   1. le correzioni della dev.22 (`86e858d9`): l'eco del battito del tunnel, il raccordo delle diramazioni, la tendina
      delle estremità;
-  2. [le ore delle pagine in ora del pannello](docs/plans/2026-12-01-datetime-in-ora-locale-nei-widget.md)
+  2. [le ore delle pagine in ora del pannello](docs/archive/2026-12-01-datetime-in-ora-locale-nei-widget.md)
      (`79f6bb6f`), con `Timezone=local` nel quadlet del viewer (quadlet 9);
-  3. [il navigatore su più righe e per livelli](docs/plans/2026-11-24-navigatore-su-piu-righe.md) (`c5d6d701`);
-  4. [i calcolati con ingressi inesistenti](docs/plans/2026-11-29-calcolati-con-ingressi-inesistenti.md) (`658dbc13`):
+  3. [il navigatore su più righe e per livelli](docs/archive/2026-11-24-navigatore-su-piu-righe.md) (`c5d6d701`);
+  4. [i calcolati con ingressi inesistenti](docs/archive/2026-11-29-calcolati-con-ingressi-inesistenti.md) (`658dbc13`):
      Bad, avviso, ⚠ in Tags, rinomina di `tags.get`;
-  5. [deploy, utenti e connessione](docs/plans/2026-12-04-deploy-utenti-e-connessione.md) (`4f4c2317`): una finestra
+  5. [deploy, utenti e connessione](docs/archive/2026-12-04-deploy-utenti-e-connessione.md) (`4f4c2317`): una finestra
      per le domande del deploy, niente 429, menu Device con «Aggiornamento», pannello di controllo dallo schermo remoto.
 - **Collaudo**: ogni piano ha la sua sezione «Com'è andata» con le voci da provare; restano anche le voci 2–12 della
   dev.22 sul WP630. I pannelli (TC620, WP630) vanno portati alla dev.23 («Aggiorna ora» dal canale di sviluppo).
@@ -142,7 +144,7 @@
 
 ## ▶ Riprendere da qui — le ore delle pagine in ora del pannello, in `main` senza dev (2026-12-03 sera, `ufficio`)
 
-- **Piano [le ore delle pagine in ora del pannello](docs/plans/2026-12-01-datetime-in-ora-locale-nei-widget.md)
+- **Piano [le ore delle pagine in ora del pannello](docs/archive/2026-12-01-datetime-in-ora-locale-nei-widget.md)
   fatto** (ramo `feat/panel-local-time`, squashato in `main`), **senza build**: scelta del maintainer («non fare build
   poi che andiamo avanti con i piani-semi»). Dentro: `{value:datetime}`/`date`/`time` in ora del pannello e i
   `_utc`; tutte le ore delle pagine del viewer web col fuso del pannello (`canvas/panelTime.ts`, `/api/system` con
@@ -150,14 +152,14 @@
 - **Nella prossima dev** (la 23) entrano anche le correzioni della dev.22 (`86e858d9`). Collaudo: sezione «Com'è
   andata» del piano, più le voci 2–12 della dev.22.
 - **Sessione di plan sul navigatore su più righe**: il seme è diventato il piano
-  [navigatore su più righe](docs/plans/2026-11-24-navigatore-su-piu-righe.md), **pronto**, quattro decisioni sulla
+  [navigatore su più righe](docs/archive/2026-11-24-navigatore-su-piu-righe.md), **pronto**, quattro decisioni sulla
   proposta (`nav_lines` 1–4, riga per riga in colonna, l'attiva resta dov'è, colonne col verticale).
 - **Navigatore su più righe e per livelli fatto** (ramo `feat/nav-lines`, squashato in `main`), **senza build**:
   `nav_lines` 1–4 e `nav_source: levels` (prima riga le principali, sotto le sottopagine della pagina accesa), una
   geometria sola per web e LVGL, i gemelli `demo-items` su due righe. CasaDomotica (copia verticale): la proposta dopo
   la dev, col sì del maintainer.
 - **Sessione di plan sui calcolati con ingressi inesistenti** (04-12-2026): piano
-  [calcolati con ingressi inesistenti](docs/plans/2026-11-29-calcolati-con-ingressi-inesistenti.md), **pronto**: Bad,
+  [calcolati con ingressi inesistenti](docs/archive/2026-11-29-calcolati-con-ingressi-inesistenti.md), **pronto**: Bad,
   avviso del validatore, icona nella scheda Tags; «Rinomina ovunque» e la ricerca degli usi non vedono `tags.get`.
   CasaDomotica: 4 calcolati con 39 ingressi inesistenti in tutte e due le copie del cloud.
 - **Piano dei calcolati fatto** (ramo `fix/derived-missing-inputs`, squashato in `main`), **senza build**: Bad, avviso
@@ -165,7 +167,7 @@
   nomi), dopo la dev e col sì del maintainer.
 - **La skill `finalizza-giornata` riscritta** (04-12-2026): tutte le domande in un passo 0, poi nessuna; scelte sicure
   scritte; se origin è andato avanti, i commit su `finalizza/<host>-<data>`.
-- **Piano unico [deploy, utenti e connessione](docs/plans/2026-12-04-deploy-utenti-e-connessione.md), pronto**: sei
+- **Piano unico [deploy, utenti e connessione](docs/archive/2026-12-04-deploy-utenti-e-connessione.md), pronto**: sei
   semi dei collaudi accorpati (archiviati), sette fasi, quattro decisioni sulla proposta. Il 429 dopo un deploy viene
   da `rinnova_sessione`, che a ogni 401 del canale dei tag riprova la password di prima.
 - **Piano unico deploy, utenti e connessione fatto** (ramo `feat/deploy-users-connection`, squashato in `main`),
@@ -183,7 +185,7 @@
 - **Il collaudo della dev.22 resta fermo al test 2/12** (blocco qui sotto): il maintainer non può collaudare adesso.
   Le tre correzioni si collaudano sulla dev.23.
 - **Sessione di plan fatta**: il seme del datetime è diventato il piano
-  [le ore delle pagine in ora del pannello](docs/plans/2026-12-01-datetime-in-ora-locale-nei-widget.md), **pronto**,
+  [le ore delle pagine in ora del pannello](docs/archive/2026-12-01-datetime-in-ora-locale-nei-widget.md), **pronto**,
   quattro decisioni del maintainer sulla proposta. Misura nuova: il quadlet del viewer LVGL non ha `Timezone=local`,
   quindi le ore «del pannello» sul vetro sono probabilmente UTC (da verificare sul TC620, col sì per ssh).
 - **Prossimo**: il ramo del piano, quando il maintainer lo vuole; oppure la dev.23 con le correzioni della dev.22.
@@ -406,7 +408,7 @@
   per parti (limiti 64 KB del nostro protocollo e 4096 foglie dell'IDE, scritti nel piano).
 - **Plugin**: il canale resta aperto al cambio di progetto (LLExec manda SHUTDOWN e non richiama INIT_L0); log in
   `/run/sws-llx/plugin.log`. Installato sul PLX800 (`pixsys@192.168.1.70`, chiave `~/.ssh/id_ed25519`).
-- **Semi nuovi**: [datetime in ora locale nei widget](docs/plans/2026-12-01-datetime-in-ora-locale-nei-widget.md),
+- **Semi nuovi**: [datetime in ora locale nei widget](docs/archive/2026-12-01-datetime-in-ora-locale-nei-widget.md),
   [OpenPLC a memoria diretta](docs/plans/semi/2026-12-01-openplc-memoria-diretta.md). Nel piano dell'assistente dei
   simboli: prima del ramo una sessione di plan con tre semi (nomi con «_», chat in JSON, modello IA visibile).
 - **Dev.19 sul PLX800 e nel cloud, 01-12-2026 pomeriggio**: la tabella «Fase 2a» (tag `plc2a.*`, tipi `sws_inner`,
@@ -599,7 +601,7 @@ due rami, squashati in `main` uno dopo l'altro. **Niente push, niente build, nie
   Restano 19 piani vivi.
 - **CasaDomotica, da proporre al maintainer**: i quattro `openings.*` leggono 39 tag che non esistono più (i nomi di
   prima dell'inglese): i conteggi di finestre e tapparelle sono costanti e si presentano Good. Seme
-  [calcolati con ingressi inesistenti](docs/plans/2026-11-29-calcolati-con-ingressi-inesistenti.md). Due test
+  [calcolati con ingressi inesistenti](docs/archive/2026-11-29-calcolati-con-ingressi-inesistenti.md). Due test
   (`symbolEditorModel.test.ts`, `trendQuality.test.tsx`) rimandano al piano della rc.30 in `docs/plans/`: nel prossimo
   ramo di codice. Il pannello resta sulla dev.11 fissata, con la domanda di conferma ancora aperta.
 - Nel cloud i progetti di prova `collaudo-2911-opcua3` (per la A2, ex `collaudo-2911-rinominato`) e `collaudo-2911-demo2`.

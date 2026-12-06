@@ -1,5 +1,5 @@
 // The IDE preferences go with the account (plan
-// docs/plans/2026-12-04-impostazioni-progetto-preferenze-account.md, part 2).
+// docs/archive/2026-12-04-impostazioni-progetto-preferenze-account.md, part 2).
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "../src/i18n";
 import { api } from "../src/api/client";

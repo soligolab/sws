@@ -60,7 +60,7 @@ export function AggiornamentoRuntime() {
   const [avviato, setAvviato] = useState(false);
   // The version asked for, kept when the update starts: once the panel is on
   // it, `disponibile` is empty, and the line said «Update to ? started»
-  // (plan docs/plans/2026-12-04-deploy-utenti-e-connessione.md, phase G).
+  // (plan docs/archive/2026-12-04-deploy-utenti-e-connessione.md, phase G).
   const [versioneAvviata, setVersioneAvviata] = useState<string | null>(null);
   const [inCorso, setInCorso] = useState(false);
   const [esitoChiusoOra, setEsitoChiusoOra] = useState(false);

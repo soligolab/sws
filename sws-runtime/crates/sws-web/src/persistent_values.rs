@@ -1,4 +1,4 @@
-//! The persistent tags (05-12-2026, plan `docs/plans/2026-12-05-tag-persistenti.md`).
+//! The persistent tags (05-12-2026, plan `docs/archive/2026-12-05-tag-persistenti.md`).
 //!
 //! A tag with `persistent: true` keeps its last value over a restart of the
 //! runtime: the value a script wrote (the last cycle of a dryer, the energy at

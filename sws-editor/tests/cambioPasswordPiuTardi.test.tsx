@@ -1,5 +1,5 @@
 // «Più tardi» of the mandatory password change (plan
-// docs/plans/2026-12-04-deploy-utenti-e-connessione.md, phase D): the form must
+// docs/archive/2026-12-04-deploy-utenti-e-connessione.md, phase D): the form must
 // not be sent with it, nor with an Enter while the old password is empty.
 import { render, fireEvent, cleanup, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";

@@ -31,6 +31,31 @@
 Le sezioni chiuse e le voci superate, non riproducibili o doppie stanno in
 [`history/COLLAUDI-chiusi-2026-12.md`](history/COLLAUDI-chiusi-2026-12.md) (02-12-2026), parola per parola e con il motivo.
 
+## Collaudo della prossima dev (da fare, IDE nel cloud e tc620-garage) — impostazioni del progetto, deploy e connessione, navigatore a più righe
+
+Sei piani chiusi e archiviati il 06-12-2026: erano fatti, restava il collaudo. Sono in `main` senza una dev. Quelli già
+elencati sotto (tag persistenti, ore in ora del pannello, calcolato con un ingresso inesistente) non si ripetono qui.
+
+- [ ] **La pagina «Project settings»** ([piano](archive/2026-12-04-impostazioni-progetto-preferenze-account.md)): il
+  bottone «Impostazioni progetto…» del pannello della pagina apre la scheda e lì si spunta lo schermo intero; un
+  progetto nuovo vuoto apre la scheda col riquadro del primo avvio e «Fatto» porta all'editor; `#config/screen` porta
+  alla pagina; un utente non Admin vede i campi spenti.
+- [ ] **Le preferenze dell'IDE nell'account**: tema e disposizione cambiati in un progetto si ritrovano in un altro
+  progetto e in un altro browser.
+- [ ] **Il pannello nella finestra «Before the deploy»**: il deploy di un progetto con un altro nome verso il pannello
+  mostra nome, indirizzo, nome host, versione e progetto attivo.
+- [ ] **Deploy, utenti e connessione** ([piano](archive/2026-12-04-deploy-utenti-e-connessione.md)): un deploy con nome
+  diverso, utenti e rotazione fa una sola finestra; un deploy che sostituisce gli utenti, con la password del
+  «Connetti» che non vale più, non dà il 429 e mostra «riconnettiti»; un pannello abbinato al cloud senza utenti rifiuta
+  il codice dalla rete locale; «Più tardi» sul pannello; il menu Device; il pannello di controllo dallo schermo remoto;
+  un aggiornamento con la pagina aperta fino alla fine.
+- [ ] **Il navigatore su più righe** ([piano](archive/2026-11-24-navigatore-su-piu-righe.md)): `nav_lines` da 1 a 4, sul
+  web e su LVGL, anche in verticale (colonne); l'attiva resta dov'è; la sorgente «Livelli». Il campo «Righe» e l'ordine
+  sono già nella voce della dev.27 (N3, V1-V4, S1, S2, O1-O3).
+- [ ] **Le ore del pannello, la misura sul TC620** ([piano](archive/2026-12-01-datetime-in-ora-locale-nei-widget.md)):
+  prima e dopo l'aggiornamento, l'ora di «Data e ora», di un trend e di una tabella contro l'orologio di PixsysOS (la
+  misura «il viewer è in UTC?» non si è fatta); un `{value:datetime}` e un `{value:datetime_utc}` sulla stessa pagina.
+
 ## Collaudo 2.28.0-dev.31 (da fare, IDE nel cloud e tc620-garage) — l'oggetto «Energia»
 
 La dev.31 (06-12-2026, `5c5212fd`, dal ramo `feat/energy-view`, annidato su `feat/energy-engine`). Dentro c'è anche la

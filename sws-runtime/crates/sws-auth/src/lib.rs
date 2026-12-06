@@ -258,7 +258,7 @@ pub fn hash_password(password: &str) -> anyhow::Result<String> {
 /// Does `password` open the account `username` of this `users.yaml` text?
 /// `None` when the text does not parse. The IDE asks it before entering a
 /// panel again after a deploy that sent these users (plan
-/// docs/plans/2026-12-04-deploy-utenti-e-connessione.md, phase A): a password
+/// docs/archive/2026-12-04-deploy-utenti-e-connessione.md, phase A): a password
 /// that does not open it is not tried, so it does not count toward the lockout.
 pub fn password_apre_account(users_yaml: &str, username: &str, password: &str) -> Option<bool> {
     let file: UserFile = if users_yaml.trim().is_empty() {
