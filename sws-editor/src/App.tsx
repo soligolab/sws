@@ -739,7 +739,9 @@ export function App() {
   const tornaAllaRadiceSeNelCloud = () => {
     if (!prefissoGateway()) return false;
     useAppStore.getState().leavePage();
-    window.location.assign("/");
+    // `/accedi`, not `/`: the root of the cloud is the presentation page since
+    // 07-12-2026, and the list of projects is in the IDE.
+    window.location.assign("/accedi");
     return true;
   };
 
@@ -781,7 +783,7 @@ export function App() {
     // non si chiude, o il container resta acceso e vuoto.
     if (!nelCloud) { try { await api.closeProject(); } catch { /* ignore */ } }
     clearAuth();
-    if (nelCloud) { window.location.assign("/"); return; }
+    if (nelCloud) { window.location.assign("/accedi"); return; }
     setNoActiveProject(true);
   };
 

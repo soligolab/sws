@@ -63,6 +63,32 @@ pub fn guscio_di(resto: &str) -> Option<&'static str> {
     }
 }
 
+/// The presentation page of the product (07-12-2026): what the gateway shows
+/// at `/`, in front of the login. The IDE and its login moved to `/accedi`.
+pub const PRESENTAZIONE: &str = "presentazione.html";
+
+/// The IDE document, also served at `/accedi` (the address to keep as a
+/// bookmark).
+pub const IDE: &str = "index-admin.html";
+
+/// What `/` serves: the presentation page when the build has it, otherwise
+/// the IDE — a build without the page must not leave the cloud with no entry.
+pub fn documento_della_radice(presentazione_presente: bool) -> &'static str {
+    if presentazione_presente { PRESENTAZIONE } else { IDE }
+}
+
+/// `GET /` of the gateway.
+pub async fn presentazione(State(s): State<AppState>) -> Response {
+    let c_e = s.www_dir.as_ref().is_some_and(|d| d.join(PRESENTAZIONE).is_file());
+    guscio(&s, documento_della_radice(c_e)).await
+}
+
+/// `GET /accedi` of the gateway: the IDE, which opens on the login or on the
+/// list of projects. Same document that `/` served before 07-12-2026.
+pub async fn accedi(State(s): State<AppState>) -> Response {
+    guscio(&s, IDE).await
+}
+
 /// Un documento HTML della SPA, preso dalla cartella `--www` del gateway.
 async fn guscio(s: &AppState, nome: &str) -> Response {
     let Some(dir) = s.www_dir.as_ref() else {
@@ -269,7 +295,13 @@ pub async fn inoltra_al_progetto(
 
 #[cfg(test)]
 mod tests {
-    use super::guscio_di;
+    use super::{documento_della_radice, guscio_di, IDE, PRESENTAZIONE};
+
+    #[test]
+    fn la_radice_mostra_la_presentazione_se_c_e_altrimenti_l_ide() {
+        assert_eq!(documento_della_radice(true), PRESENTAZIONE);
+        assert_eq!(documento_della_radice(false), IDE);
+    }
 
     #[test]
     fn il_guscio_e_la_radice_e_le_due_finestre() {

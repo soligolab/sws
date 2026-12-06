@@ -60,6 +60,9 @@ versioni:
       - it: "Tubi: l'etichetta di un tubo ora sta nella lista «Etichette» (pipe_labels). Un tubo con la vecchia etichetta (pipe_label) la perde: riscrivila lì."
         en: "Pipes: the label of a pipe is now in the «Labels» list (pipe_labels). A pipe with the old label (pipe_label) loses it: write it again there."
     voci:
+      # La pagina di presentazione del cloud (07-12-2026).
+      - it: "Nel cloud la radice del sito è una pagina di presentazione. L'accesso e i progetti stanno su /accedi: salva quell'indirizzo tra i segnalibri."
+        en: "In the cloud the root of the site is a presentation page. The login and the projects are at /accedi: keep that address as a bookmark."
       # La pagina dei progetti (06-12-2026).
       - it: "La pagina dei progetti ha ricerca, filtro Web/LVGL, ordine e la riga «Ultimi aperti». I pulsanti in basso restano sempre in vista. Si adatta agli schermi piccoli."
         en: "The projects page has search, a Web/LVGL filter, sorting and a «Recently opened» row. The buttons at the bottom always stay in view. It fits small screens."

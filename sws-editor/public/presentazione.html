@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SWS — Soligo Web SCADA</title>
+  <meta name="description" content="SWS is an open-source SCADA and HMI that runs in the browser: design the pages, connect the PLCs, run the same project on a web viewer or on an embedded panel." />
+  <link rel="icon" type="image/svg+xml" href="/icon-192.svg" />
+  <style>
+    /* No external file, no web font: the page works offline and sends nothing
+       to a third party. The colours follow the same tokens as the IDE. */
+    :root {
+      --bg: #0f172a; --surface: #1e293b; --surface-2: #334155; --text: #e2e8f0;
+      --muted: #a3b2c9; --primary: #e05d1f; --on-primary: #fff; --link: #fb923c;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f8fafc; --surface: #ffffff; --surface-2: #e2e8f0; --text: #0f172a;
+        --muted: #475569; --primary: #c2410c; --on-primary: #fff; --link: #c2410c;
+      }
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text); line-height: 1.55;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    a { color: var(--link); }
+    .contenitore { width: 100%; max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+    header.alto {
+      position: sticky; top: 0; z-index: 5; background: var(--surface);
+      border-bottom: 1px solid var(--surface-2);
+    }
+    header.alto .contenitore { display: flex; align-items: center; gap: 12px; height: 56px; }
+    .marchio { font-weight: 700; letter-spacing: .06em; display: flex; align-items: center; gap: 8px; }
+    .marchio i {
+      display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 6px;
+      background: var(--primary); color: var(--on-primary); font-style: normal; font-size: 14px;
+    }
+    .spazio { flex: 1; }
+    .btn {
+      display: inline-block; padding: 9px 18px; border-radius: 6px; font-weight: 600; font-size: 15px;
+      text-decoration: none; border: 1px solid var(--primary); background: var(--primary); color: var(--on-primary);
+    }
+    .btn.secondario { background: transparent; color: var(--text); border-color: var(--surface-2); }
+    .lingua {
+      background: transparent; color: var(--muted); border: 1px solid var(--surface-2);
+      border-radius: 6px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+    }
+    .eroe { padding: 72px 0 56px; text-align: center; }
+    .eroe h1 { font-size: clamp(30px, 5vw, 48px); line-height: 1.15; margin: 0 0 16px; }
+    .eroe p { max-width: 680px; margin: 0 auto 28px; color: var(--muted); font-size: 18px; }
+    .eroe .azioni { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    section { padding: 40px 0; }
+    section h2 { font-size: 26px; margin: 0 0 8px; }
+    section > .contenitore > p.intro { color: var(--muted); margin: 0 0 24px; max-width: 720px; }
+    .griglia { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+    .scheda { background: var(--surface); border: 1px solid var(--surface-2); border-radius: 8px; padding: 18px; }
+    .scheda h3 { margin: 0 0 6px; font-size: 17px; }
+    .scheda p { margin: 0; color: var(--muted); font-size: 15px; }
+    .protocolli { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .protocolli span {
+      border: 1px solid var(--surface-2); border-radius: 999px; padding: 4px 12px; font-size: 14px; background: var(--surface);
+    }
+    .licenza { background: var(--surface); border-top: 1px solid var(--surface-2); border-bottom: 1px solid var(--surface-2); }
+    footer { padding: 28px 0 40px; color: var(--muted); font-size: 14px; }
+    @media (max-width: 520px) {
+      .eroe { padding: 44px 0 32px; }
+      .eroe p { font-size: 16px; }
+      header.alto .contenitore { height: auto; padding-top: 8px; padding-bottom: 8px; flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+  <header class="alto">
+    <div class="contenitore">
+      <div class="marchio"><i>S</i> SWS</div>
+      <div class="spazio"></div>
+      <button class="lingua" id="lingua" type="button" aria-label="Language">IT / EN</button>
+      <a class="btn" id="accedi" href="/accedi" data-it="Accedi">Log in</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="eroe">
+      <div class="contenitore">
+        <h1 data-it="Lo SCADA nel browser, dall'editor al pannello.">SCADA in the browser, from the editor to the panel.</h1>
+        <p data-it="SWS è uno SCADA e HMI open source. Disegni le pagine, colleghi i PLC e lo stesso progetto gira sul viewer web e sullo schermo di un pannello industriale.">SWS is an open-source SCADA and HMI. You design the pages, connect the PLCs, and the same project runs on a web viewer and on the screen of an industrial panel.</p>
+        <div class="azioni">
+          <a class="btn" id="accedi2" href="/accedi" data-it="Accedi o registrati">Log in or sign up</a>
+          <a class="btn secondario" href="#funzioni" data-it="Cosa fa">What it does</a>
+        </div>
+      </div>
+    </div>
+
+    <section id="funzioni">
+      <div class="contenitore">
+        <h2 data-it="Cosa fa">What it does</h2>
+        <p class="intro" data-it="Un solo strumento per progettare, collegare e far girare un impianto. Non c'è un software di sviluppo separato da installare.">One tool to design, connect and run a plant. There is no separate engineering software to install.</p>
+        <div class="griglia">
+          <div class="scheda">
+            <h3 data-it="Editor visuale">Visual editor</h3>
+            <p data-it="Trascini gli oggetti sulla pagina e li colleghi ai tag. Simboli industriali, tubazioni animate, faceplate riusabili. Quello che vedi nell'editor è quello che gira.">You drag objects onto the page and bind them to tags. Industrial symbols, animated pipes, reusable faceplates. What you see in the editor is what runs.</p>
+          </div>
+          <div class="scheda">
+            <h3 data-it="Web e pannello">Web and panel</h3>
+            <p data-it="Le stesse pagine girano nel browser e sullo schermo LVGL di un pannello ARM, anche senza browser.">The same pages run in the browser and on the LVGL screen of an ARM panel, with no browser at all.</p>
+          </div>
+          <div class="scheda">
+            <h3 data-it="Allarmi e storico">Alarms and history</h3>
+            <p data-it="Allarmi secondo ISA-18.2, notifiche per email e Telegram, trend, storico su disco o su PostgreSQL e report programmati.">Alarms following ISA-18.2, email and Telegram notifications, trends, history on disk or PostgreSQL, and scheduled reports.</p>
+          </div>
+          <div class="scheda">
+            <h3 data-it="Logica e ricette">Logic and recipes</h3>
+            <p data-it="Script Python, tag calcolati, ricette, funzioni lanciate dalle pagine e un assistente IA che aiuta a scrivere il progetto.">Python scripts, derived tags, recipes, functions run from the pages, and an AI assistant that helps to write the project.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="contenitore">
+        <h2 data-it="Si collega a quello che hai">It connects to what you have</h2>
+        <p class="intro" data-it="Protocolli nativi, senza gateway aggiuntivi.">Native protocols, with no extra gateways.</p>
+        <div class="protocolli">
+          <span>Modbus TCP</span><span>Modbus RTU</span><span>OPC-UA</span><span>MQTT / Sparkplug B</span>
+          <span>Siemens S7</span><span>EtherNet/IP</span><span>Home Assistant</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="licenza">
+      <div class="contenitore">
+        <h2 data-it="Licenza">Licence</h2>
+        <p class="intro" style="margin-bottom:0" data-it="Open source con licenza AGPL-3.0. Per chi non vuole pubblicare le proprie modifiche c'è una licenza commerciale, con un contratto su richiesta.">Open source under the AGPL-3.0 licence. For those who do not want to publish their changes, a commercial licence is available, as a contract on request.</p>
+      </div>
+    </section>
+
+    <section>
+      <div class="contenitore" style="text-align:center">
+        <h2 data-it="Pronto a provarlo?">Ready to try it?</h2>
+        <p class="intro" style="margin-left:auto;margin-right:auto" data-it="Entra con il tuo account, o registrati se non ne hai uno.">Log in with your account, or sign up if you do not have one.</p>
+        <a class="btn" id="accedi3" href="/accedi" data-it="Accedi o registrati">Log in or sign up</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="contenitore">
+      <span data-it="SWS — Soligo Web SCADA. Il tuo indirizzo di accesso diretto è:">SWS — Soligo Web SCADA. Your direct login address is:</span>
+      <a href="/accedi" id="indirizzo">/accedi</a>
+    </div>
+  </footer>
+
+  <script src="/presentazione.js"></script>
+</body>
+</html>

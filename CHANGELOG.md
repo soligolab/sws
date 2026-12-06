@@ -13,6 +13,18 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Aggiunto — la pagina di presentazione del cloud e il login su `/accedi` (07-12-2026, ramo `feat/landing-page`)
+
+- Nel gateway la radice `/` serve `presentazione.html`: cosa fa SWS, i protocolli, la licenza (AGPL-3.0 o commerciale),
+  i bottoni «Accedi». L'IDE e il suo login stanno su `/accedi`, l'indirizzo da salvare tra i segnalibri. Se il file non
+  c'è, `/` serve l'IDE come prima. Solo nel cloud: sull'IDE locale e sul pannello la radice resta l'IDE.
+- La pagina è un file statico (`public/presentazione.html` e `.js`), senza risorse esterne e senza script in linea
+  (la CSP ammette solo script dello stesso dominio). Italiano e inglese, tema chiaro e scuro dal sistema.
+- Un vecchio link `/#pair=…` (il QR di un pannello) passa a `/accedi#pair=…`.
+- «Chiudi progetto» e «Esci» nel cloud portano a `/accedi`, non più a `/`.
+- Niente profili né prezzi: il modello di business non è deciso (seme `2026-11-22-modello-di-business`).
+- Piano: fase 1 di [aspetto grafico unificato](docs/plans/2026-12-06-aspetto-grafico-unificato.md).
+
 ### Cambiato — la pagina dei progetti (06-12-2026, ramo `feat/projects-page`)
 
 - La lista scorre da sola e la barra in basso («Nuovo progetto», «Apri da ZIP», «Installa il runtime») resta in vista.

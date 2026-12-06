@@ -1790,6 +1790,11 @@ pub fn build(
         let al_progetto = crate::gateway::rotte::inoltra_al_progetto;
         (
             Router::new()
+                // The presentation page at `/`, the IDE and its login at
+                // `/accedi` (07-12-2026): public, like the shell below.
+                .route("/", axum::routing::get(crate::gateway::rotte::presentazione))
+                .route("/accedi", axum::routing::get(crate::gateway::rotte::accedi))
+                .route("/accedi/", axum::routing::get(crate::gateway::rotte::accedi))
                 .route("/p/:azienda/:progetto", any(al_progetto))
                 .route("/p/:azienda/:progetto/", any(al_progetto))
                 .route("/p/:azienda/:progetto/index-chat.html", any(al_progetto))

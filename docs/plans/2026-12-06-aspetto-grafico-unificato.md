@@ -81,7 +81,7 @@ Fuori dal piano di proposito: i tre semi 3D/trend/ricette (sono funzioni), `sfon
 Nel pacchetto va scritto un vincolo tecnico: niente CSS, gli stili sono inline TypeScript sui token `--brand-*`.
 Claude Design deve quindi consegnare **token e specifiche**, non fogli di stile; l'integrazione passa da `ui/base.ts`.
 
-**Fase 1 — Pagina iniziale di sws.soligo.net e accesso.** Oggi la radice mostra il login dell'IDE. Si aggiunge una
+**Fase 1 — FATTA il 07-12-2026 (ramo `feat/landing-page`), da collaudare nel cloud.** La radice `/` del gateway serve `public/presentazione.html`, il login sta su `/accedi`; solo fatti del prodotto, niente profili. Decisioni del maintainer: radice = sito, `/accedi` = login. Non provata su un gateway vero (serve podman): va vista alla prima dev nel cloud. Fase 1 — Pagina iniziale di sws.soligo.net e accesso.** Oggi la radice mostra il login dell'IDE. Si aggiunge una
 pagina di presentazione davanti al login. Cosa fa SWS, i profili a confronto, la licenza in due
 righe, registrazione, accesso, «avvisami». Prima la decisione su dove vive (gateway o sito statico, seme hmify) e
 sul nome: da prendere con AskUserQuestion nella sessione di plan approfondita.
