@@ -31,11 +31,11 @@
 Le sezioni chiuse e le voci superate, non riproducibili o doppie stanno in
 [`history/COLLAUDI-chiusi-2026-12.md`](history/COLLAUDI-chiusi-2026-12.md) (02-12-2026), parola per parola e con il motivo.
 
-## Collaudo della prossima dev (da fare, IDE nel cloud e tc620-garage) — l'oggetto «Energia»
+## Collaudo 2.28.0-dev.31 (da fare, IDE nel cloud e tc620-garage) — l'oggetto «Energia»
 
-Il ramo `feat/energy-view` (06-12-2026), annidato su `feat/energy-engine`; non ancora in una dev. Anche la correzione
-`768cc3e7` (niente contatore proposto fra dispositivi diversi) entra qui. **L'oggetto legge `energy.db` del runtime del
-pannello: serve tc620-garage aggiornato alla stessa dev.**
+La dev.31 (06-12-2026, `5c5212fd`, dal ramo `feat/energy-view`, annidato su `feat/energy-engine`). Dentro c'è anche la
+correzione `768cc3e7` (niente contatore proposto fra dispositivi diversi). Immagini amd64 e arm64. **L'oggetto legge
+`energy.db` del runtime del pannello: serve tc620-garage aggiornato alla dev.31.**
 
 - [ ] **L'oggetto «Energia» nel viewer web**: testata, tessere, barre per giorno / mese / anno con il periodo prima,
   flusso con la direzione, ripartizione, discesa nell'albero e nei periodi. → `sws-validator`, «Energy ▸ The object
