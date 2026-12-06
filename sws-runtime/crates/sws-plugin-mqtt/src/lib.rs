@@ -689,7 +689,11 @@ async fn run_session(
                             // Sottoscritta ma senza tag: si è ricevuto davvero
                             // (matched sopra), solo non c'è dove mettere.
                             if !mappata(&topic.tag) { continue; }
-                            let value = decode_payload(&p.payload, topic.json_path.as_deref());
+                            // A message without this key (z2m sends partial
+                            // updates) does not change the tag.
+                            let Some(value) = decode_payload(&p.payload, topic.json_path.as_deref()) else {
+                                continue;
+                            };
                             debug!(
                                 source = %cfg.id,
                                 tag = %topic.tag,
@@ -791,24 +795,32 @@ fn stringify(v: &TagValue) -> String {
 /// Decode an MQTT payload into a TagValue.
 /// With `json_path`: parse JSON, navigate dot-separated path, convert leaf.
 /// Without: try bool → number → fallback to string.
-fn decode_payload(bytes: &[u8], json_path: Option<&str>) -> TagValue {
+///
+/// `None` when the JSON has no value at the path (a missing key or a `null`):
+/// the message says nothing about this tag. Before 06-12-2026 this became the
+/// string "null", written as a Good value, and a numeric tag read it as 0
+/// (a zigbee battery went to 0 % and raised its alarm).
+fn decode_payload(bytes: &[u8], json_path: Option<&str>) -> Option<TagValue> {
     if let Some(path) = json_path {
         if let Ok(root) = serde_json::from_slice::<serde_json::Value>(bytes) {
             let leaf = navigate(&root, path);
-            return tagvalue_from_json(leaf);
+            if leaf.is_null() {
+                return None;
+            }
+            return Some(tagvalue_from_json(leaf));
         }
     }
     let text = std::str::from_utf8(bytes).unwrap_or("").trim();
     if let Ok(b) = text.parse::<bool>() {
-        return TagValue::Bool(b);
+        return Some(TagValue::Bool(b));
     }
     if let Ok(i) = text.parse::<i64>() {
-        return TagValue::Int(i);
+        return Some(TagValue::Int(i));
     }
     if let Ok(f) = text.parse::<f64>() {
-        return TagValue::Float(f);
+        return Some(TagValue::Float(f));
     }
-    TagValue::Str(text.to_string())
+    Some(TagValue::Str(text.to_string()))
 }
 
 fn navigate<'a>(root: &'a serde_json::Value, path: &str) -> &'a serde_json::Value {
@@ -997,6 +1009,15 @@ pub async fn browse(params: BrowseParams) -> Vec<BrowsedTopic> {
 
 #[cfg(test)]
 mod tests_righe {
+    #[test]
+    fn a_message_without_the_key_changes_nothing() {
+        // z2m sends partial updates: no `battery` in this one.
+        assert_eq!(decode_payload(br#"{"linkquality": 80}"#, Some("battery")), None);
+        assert_eq!(decode_payload(br#"{"battery": null}"#, Some("battery")), None);
+        assert_eq!(decode_payload(br#"{"battery": 100}"#, Some("battery")), Some(TagValue::Int(100)));
+        assert_eq!(decode_payload(br#"{"a": {"b": 2.5}}"#, Some("a.b")), Some(TagValue::Float(2.5)));
+        assert_eq!(decode_payload(b"42", None), Some(TagValue::Int(42)));
+    }
     use super::*;
     use sws_core::{RichiestaStato, TopicMapping};
 

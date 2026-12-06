@@ -60,6 +60,9 @@ versioni:
       - it: "Tubi: l'etichetta di un tubo ora sta nella lista «Etichette» (pipe_labels). Un tubo con la vecchia etichetta (pipe_label) la perde: riscrivila lì."
         en: "Pipes: the label of a pipe is now in the «Labels» list (pipe_labels). A pipe with the old label (pipe_label) loses it: write it again there."
     voci:
+      # MQTT: un messaggio senza la chiave (06-12-2026).
+      - it: "MQTT: un messaggio JSON senza la chiave del tag (zigbee2mqtt ne manda di parziali) non cambia più il tag. Prima la batteria dei sensori andava a 0 e faceva partire l'allarme."
+        en: "MQTT: a JSON message without the tag's key (zigbee2mqtt sends partial ones) no longer changes the tag. Before, a sensor battery went to 0 and raised its alarm."
       # Energia: un contatore che legge zero per un attimo (06-12-2026).
       - it: "Energia: un contatore che legge zero per un attimo e poi torna al valore vero non conta più tutto il contatore come consumo di un minuto."
         en: "Energy: a counter that reads zero for a moment and then returns to its true value no longer counts the whole counter as one minute of use."

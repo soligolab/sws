@@ -13,6 +13,14 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Corretto — MQTT: un messaggio senza la chiave del tag non lo azzera più (06-12-2026, ramo `fix/mqtt-chiave-assente`)
+
+Sul progetto di casa i tag `ambient.garage.battery` e `ambient.study.battery` andavano a 0 e partiva l'allarme «sotto il
+15 %», con le pile cariche (100 %). Causa: zigbee2mqtt manda anche messaggi parziali (per esempio solo `linkquality`).
+`decode_payload` (`sws-plugin-mqtt`) seguiva il `json_path` fino a un `Null`, lo trasformava nella stringa «null» e lo
+scriveva come valore Good; un tag numerico la leggeva come 0. Ora un valore assente o `null` non cambia il tag. Test
+nuovo. Vale per ogni tag MQTT con `json_path`, non solo per le batterie.
+
 ### Corretto — Energia: un contatore che scende e risale non conta più tutto il valore (06-12-2026, ramo `fix/energy-contatore-calo`)
 
 Sull'impianto di casa la TV segnava 1055 kWh in un giorno con un consumo totale di 8,83 kWh; asciugatrice e
