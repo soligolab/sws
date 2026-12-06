@@ -97,7 +97,26 @@ export type VoceSistema =
   // The role of who is signed in, for `{{user.role}}` (22-11-2026).
   | "role_viewer" | "role_operator" | "role_supervisor" | "role_admin"
   // The time-weighted mean under the value of a `kpi_tile` (29-11-2026).
-  | "kpi_mean";
+  | "kpi_mean"
+  // The object «Energy» (`energy_view`, 06-12-2026).
+  | "energy_day"
+  | "energy_month"
+  | "energy_year"
+  | "energy_today"
+  | "energy_consumption"
+  | "energy_import"
+  | "energy_export"
+  | "energy_production"
+  | "energy_self_consumption"
+  | "energy_self_sufficiency"
+  | "energy_unattributed"
+  | "energy_grid"
+  | "energy_storage"
+  | "energy_house"
+  | "energy_previous"
+  | "energy_none"
+  | "energy_charge"
+  | "energy_discharge";
 
 export const LINGUE_SISTEMA = ["it", "de", "fr", "es", "en"] as const;
 export type LinguaSistema = (typeof LINGUE_SISTEMA)[number];
@@ -361,6 +380,24 @@ export const TESTI_SISTEMA: Record<VoceSistema, Record<LinguaSistema, string>> =
   role_supervisor: { it: "Supervisore", de: "Supervisor", fr: "Superviseur", es: "Supervisor", en: "Supervisor" },
   role_admin: { it: "Amministratore", de: "Administrator", fr: "Administrateur", es: "Administrador", en: "Administrator" },
   kpi_mean: { it: "media", de: "Mittel", fr: "moy.", es: "media", en: "avg" },
+  energy_day: { it: "Giorno", de: "Tag", fr: "Jour", es: "Día", en: "Day" },
+  energy_month: { it: "Mese", de: "Monat", fr: "Mois", es: "Mes", en: "Month" },
+  energy_year: { it: "Anno", de: "Jahr", fr: "Année", es: "Año", en: "Year" },
+  energy_today: { it: "Oggi", de: "Heute", fr: "Aujourd'hui", es: "Hoy", en: "Today" },
+  energy_consumption: { it: "Consumo", de: "Verbrauch", fr: "Consommation", es: "Consumo", en: "Consumption" },
+  energy_import: { it: "Prelievo", de: "Bezug", fr: "Soutirage", es: "Importación", en: "Import" },
+  energy_export: { it: "Immissione", de: "Einspeisung", fr: "Injection", es: "Exportación", en: "Export" },
+  energy_production: { it: "Produzione", de: "Erzeugung", fr: "Production", es: "Producción", en: "Production" },
+  energy_self_consumption: { it: "Autoconsumo", de: "Eigenverbrauch", fr: "Autoconsommation", es: "Autoconsumo", en: "Self-consumption" },
+  energy_self_sufficiency: { it: "Autosufficienza", de: "Autarkie", fr: "Autonomie", es: "Autosuficiencia", en: "Self-sufficiency" },
+  energy_unattributed: { it: "Non attribuito", de: "Nicht zugeordnet", fr: "Non attribué", es: "No asignado", en: "Not attributed" },
+  energy_grid: { it: "Rete", de: "Netz", fr: "Réseau", es: "Red", en: "Grid" },
+  energy_storage: { it: "Batteria", de: "Speicher", fr: "Batterie", es: "Batería", en: "Battery" },
+  energy_house: { it: "Casa", de: "Haus", fr: "Maison", es: "Casa", en: "House" },
+  energy_previous: { it: "Periodo prima", de: "Vorperiode", fr: "Période précédente", es: "Periodo anterior", en: "Previous period" },
+  energy_none: { it: "Nessun dato di energia", de: "Keine Energiedaten", fr: "Aucune donnée d'énergie", es: "Sin datos de energía", en: "No energy data" },
+  energy_charge: { it: "Carica", de: "Laden", fr: "Charge", es: "Carga", en: "Charge" },
+  energy_discharge: { it: "Scarica", de: "Entladen", fr: "Décharge", es: "Descarga", en: "Discharge" },
   allarme_attivo: {
     it: "🔴 ALLARME ATTIVO", de: "🔴 ALARM AKTIV", fr: "🔴 ALARME ACTIVE", es: "🔴 ALARMA ACTIVA", en: "🔴 ALARM ACTIVE",
   },

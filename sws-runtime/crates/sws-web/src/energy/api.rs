@@ -9,7 +9,10 @@
 //! - `GET /api/energy/breakdown?node&from&to`: the node, its children, and the
 //!   part not attributed;
 //! - `GET /api/energy/status`: the elements, how each is measured, and the
-//!   coverage of the last 7 days.
+//!   coverage of the last 7 days;
+//! - `GET /api/energy/summary?from&to`: the totals of a period by role (house,
+//!   grid in and out, production, storage), with self-consumption and
+//!   self-sufficiency (06-12-2026, the tiles of the object «Energy»).
 
 use axum::{
     extract::Query,
@@ -23,7 +26,7 @@ use serde_json::{json, Value};
 
 use super::calendar::{self, Grain};
 use super::store::{self, Row};
-use super::{current, node_children, node_elements, Current, HOUSE};
+use super::{current, node_children, node_elements, self_use, Current, HOUSE};
 
 /// The most buckets in one answer.
 const MAX_BUCKETS: usize = 2000;
@@ -206,5 +209,115 @@ pub async fn status() -> Response {
         Ok(Ok(v)) => Json(v).into_response(),
         Ok(Err(e)) => (StatusCode::SERVICE_UNAVAILABLE, e).into_response(),
         Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+    }
+}
+
+#[derive(Deserialize)]
+pub struct SummaryQuery {
+    pub from: i64,
+    pub to: i64,
+}
+
+/// The totals of a period by role. A role the project does not have is `null`.
+pub fn summary_of(c: &Connection, cur: &Current, from: i64, to: i64) -> Value {
+    let one = |id: &str| store::sum(c, id, from, to);
+    let house = sum_ids(c, &ids_of(cur, HOUSE), from, to).kwh_in;
+    let grid = cur.cfg.grid.as_ref().map(|g| one(&g.id));
+    let production = (!cur.cfg.production.is_empty()).then(|| {
+        cur.cfg
+            .production
+            .iter()
+            .map(|p| one(&p.id).kwh_in)
+            .sum::<f64>()
+    });
+    let storage = (!cur.cfg.storage.is_empty()).then(|| {
+        let mut r = Row::default();
+        for s in &cur.cfg.storage {
+            r.add(one(&s.id));
+        }
+        r
+    });
+    let (own, pct) = match production {
+        Some(p) => {
+            let g = grid.unwrap_or_default();
+            let (o, s) = self_use(p, g.kwh_out, house, g.kwh_in);
+            (Some(o), Some(s))
+        }
+        None => (None, None),
+    };
+    json!({
+        "house": house,
+        "grid_import": grid.map(|g| g.kwh_in),
+        "grid_export": grid.map(|g| g.kwh_out),
+        "production": production,
+        "storage_charge": storage.map(|s| s.kwh_in),
+        "storage_discharge": storage.map(|s| s.kwh_out),
+        "self_consumption": own,
+        "self_sufficiency_pct": pct,
+    })
+}
+
+pub async fn summary(Query(q): Query<SummaryQuery>) -> Response {
+    let Some(cur) = current() else {
+        return no_energy();
+    };
+    if q.to <= q.from {
+        return (StatusCode::BAD_REQUEST, "to must be after from").into_response();
+    }
+    let out = tokio::task::spawn_blocking(move || -> Result<Value, String> {
+        let c = read_only(&cur)?;
+        Ok(summary_of(&c, &cur, q.from, q.to))
+    })
+    .await;
+    match out {
+        Ok(Ok(v)) => Json(v).into_response(),
+        Ok(Err(e)) => (StatusCode::SERVICE_UNAVAILABLE, e).into_response(),
+        Err(e) => (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::Arc;
+
+    /// The tiles of a period: 10 kWh of house, 4 from the grid, 2 exported,
+    /// 8 produced → 6 self-consumed, 60 % self-sufficient.
+    #[test]
+    fn the_summary_gives_the_totals_by_role() {
+        let d = tempfile::tempdir().unwrap();
+        let mut c = store::open(d.path()).unwrap();
+        let row = |i: f64, o: f64| Row {
+            kwh_in: i,
+            kwh_out: o,
+            covered_s: 60.0,
+        };
+        store::write_minute(
+            &mut c,
+            60_000,
+            &[
+                ("house".into(), row(10.0, 0.0)),
+                ("grid".into(), row(4.0, 2.0)),
+                ("pv".into(), row(8.0, 0.0)),
+            ],
+        )
+        .unwrap();
+        let cfg: sws_core::EnergyConfig = serde_yaml::from_str(
+            "grid: { id: grid, power_tag: g.w }\nproduction: [{ id: pv, power_tag: pv.w }]",
+        )
+        .unwrap();
+        let cur = Current {
+            dir: d.path().to_path_buf(),
+            cfg: Arc::new(cfg),
+            measured: Arc::new(vec!["grid".into(), "pv".into(), "house".into()]),
+        };
+        let v = summary_of(&c, &cur, 0, 120_000);
+        assert_eq!(v["house"], 10.0);
+        assert_eq!(v["grid_import"], 4.0);
+        assert_eq!(v["grid_export"], 2.0);
+        assert_eq!(v["production"], 8.0);
+        assert_eq!(v["self_consumption"], 6.0);
+        assert_eq!(v["self_sufficiency_pct"], 60.0);
+        assert!(v["storage_charge"].is_null());
     }
 }

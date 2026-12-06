@@ -22,13 +22,14 @@ On 02-12-2026 the maintainer made it the validator of SWS.
 
 ## What is in it
 
-- **Four groups of pages** at the root of `page_tree`. Each group has a group page and its sub-pages (see «Groups and
+- **Five groups of pages** at the root of `page_tree`. Each group has a group page and its sub-pages (see «Groups and
   navigators»):
   - «Pipes» (`v_pipes`, the home page): `v_p1`, `v_p2`, `v_p3`, `v_p4` and `v_p7`.
   - «Tags» (`v_tags`): `v_p5` and `v_p10`.
+  - «Energy» (`v_energy`): `v_p11`.
   - «Navigation and time» (`v_nav`): `v_p8` and `v_p9`.
   - «Pending checks» (`v_pending`): `v_p6`.
-- **Fourteen pages** in total: 4 group pages and 10 sub-pages. Each sub-page has captions that say what to look at
+- **Sixteen pages** in total: 5 group pages and 11 sub-pages. Each sub-page has captions that say what to look at
   and what is correct.
 - **Languages**: `en` (the default) and `it`. The home page has a language selector (`v_pipes_lang`), and `v_p3` has
   one more (`o_p3_lang`).
@@ -56,7 +57,8 @@ default language of the project.
 
 1. Use an IDE and a runtime of `2.28.0-dev.23` or later. The pages `v_p7` to `v_p10` and the footer by levels need
    the functions of that dev: `nav_lines` and `nav_source: levels`, the time of the panel, the Bad of a computed tag
-   with a missing input, the end piece of a branch on the side of the host pipe.
+   with a missing input, the end piece of a branch on the side of the host pipe. The page `v_p11` (the object
+   «Energy») needs `2.28.0-dev.31` or later.
 2. In the IDE, create a project from the template «sws-validator».
 3. Open Configurazione → Sicurezza → Utenti / Configuration → Security → Users, and add an Admin user. Save.
    Without users you see no lock: a project without users lets all users write.
@@ -76,7 +78,7 @@ default language of the project.
 
 ## Groups and navigators
 
-The root of `page_tree` has 4 group pages. Each group page has a short text and a navigator of its sub-pages
+The root of `page_tree` has 5 group pages. Each group page has a short text and a navigator of its sub-pages
 (`nav_source: children_of_current`). The frame `cornice` adds one navigator to each page, in the footer:
 `navigatore`, with `nav_source: levels`, `nav_lines: 2` and `nav_lines_reversed: true` (since 04-12-2026). Line 1
 has one button for each group, and line 2 has the pages of the group that is lit. `nav_lines_reversed` draws line 1
@@ -90,25 +92,26 @@ the top row of the footer show it, with no other change.
 |---|---|---|---|
 | «Pipes» | `v_pipes` (home page) | `v_pipes_pages` | `v_p1`, `v_p2`, `v_p3`, `v_p4`, `v_p7` |
 | «Tags» | `v_tags` | `v_tags_pages` | `v_p5`, `v_p10` |
+| «Energy» | `v_energy` | `v_energy_pages` | `v_p11` |
 | «Navigation and time» | `v_nav` | `v_nav_pages` | `v_p8`, `v_p9` |
 | «Pending checks» | `v_pending` | `v_pending_pages` | `v_p6` |
 
 1. **web and LVGL** — `navigatore` (footer of the frame), the bottom row
    Look at the footer. Push each button of the bottom row.
-   Correct if: the bottom row has 4 buttons, «Pipes», «Tags», «Navigation and time» and «Pending checks», in this order. Each
+   Correct if: the bottom row has 5 buttons, «Pipes», «Tags», «Energy», «Navigation and time» and «Pending checks», in this order. Each
    button opens its group page. On a group page and on each of its sub-pages, the button of that group is blue
    (`#2563eb`). The group stays lit on its sub-pages (decision of the maintainer, 02-12-2026).
 2. **web and LVGL** — `navigatore`, the top row
    Open each group page, then each of its sub-pages.
    Correct if: the top row has the sub-pages of the group that is lit, and only those. On a sub-page, the button of that
-   sub-page is blue. Each row divides the width among its own buttons: 4 groups in the bottom row, 5 pages in the top
+   sub-page is blue. Each row divides the width among its own buttons: 5 groups in the bottom row, 5 pages in the top
    row for «Pipes». The buttons of the groups do not move when the page changes.
-3. **web and LVGL** — `v_pipes_pages`, `v_tags_pages`, `v_nav_pages`, `v_pending_pages`
+3. **web and LVGL** — `v_pipes_pages`, `v_tags_pages`, `v_energy_pages`, `v_nav_pages`, `v_pending_pages`
    Open each group page. Read its text and its navigator.
-   Correct if: each group page shows a text (`v_pipes_text1`, `v_pipes_text2`, `v_tags_text1`, `v_nav_text1`,
+   Correct if: each group page shows a text (`v_pipes_text1`, `v_pipes_text2`, `v_tags_text1`, `v_energy_text1`, `v_nav_text1`,
    `v_pending_text1`) and a button for each sub-page of its group. «Pipes» lists «Stroke width», «Points and
    segments», «Values on the pipe», «Branches» and «Connections and fittings». «Tags» lists «Leaves of an instance»
-   and «Computed with a missing input». «Navigation and time» lists «Navigators» and «Panel time». «Pending checks»
+   and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators» and «Panel time». «Pending checks»
    lists «Symbols and quality». The title on the left of the header (`titolo`) is the name of the current page.
 4. **web and LVGL** — `v_pipes_lang`, all the texts of the frame and of the group pages
    On the home page, switch the language en ↔ it.
@@ -672,6 +675,51 @@ starts again every 5 min) and `p10.house_w` (the house, 2500..3000 W). The group
    the panel, or from the cloud with the panel linked).
 4. **runtime** — restart the runtime, then look again after 2 minutes
    Correct if: the totals go on from where they were (the database `energy.db` in the project folder keeps them).
+
+## Energy ▸ The object «Energy» (v_p11, 06-12-2026)
+
+The object `energy_view` on the energy section of the project. Plan
+[`docs/plans/2026-11-01-gestione-energia.md`](../../../docs/plans/2026-11-01-gestione-energia.md), phase 2. It needs
+`2.28.0-dev.31` or later. The house and the group `v_room` are the same as in «Tags ▸ Energy» (`v_p10`, block C).
+Three more tags move by themselves: `p11.grid_w` (-1500..3000 W, + import), `p11.pv_w` (0..2500 W) and
+`p11.battery_w` (-1000..1000 W, + charge). The object is web only: on LVGL the page shows only the captions.
+
+1. **web** — `o_p11_house`, the header
+   Open `v_p11`.
+   Correct if: the header shows «House», the buttons «Day», «Month» and «Year» with «Day» lit, and the date of
+   today between ◀ and ▶. ▶ and «Today» are grey: the period is the current one.
+2. **web** — `o_p11_house`, the tiles
+   Wait 5 minutes after the opening of the project.
+   Correct if: there are 6 tiles: «Consumption», «Import», «Export», «Production», «Self-consumption» and
+   «Self-sufficiency». «Consumption» is the same as «House today» of `v_p10` (`r_p10_house`, ±0.01 kWh).
+   «Self-sufficiency» is between 0 % and 100 %.
+3. **web** — `o_p11_house`, the bars
+   Look at the bar of the current hour for 2 minutes.
+   Correct if: the bar grows each minute. It has a blue part (Room) and a grey part (Not attributed). A point on a
+   bar shows the hour and the kWh. After one day of data, a dashed outline shows the same hour of yesterday.
+4. **web** — `o_p11_house`, the flow
+   Correct if: «Grid», «Production», «Battery» and «House» show a live power. The arrow of the grid points to the
+   house when `p11.grid_w` is more than 0, and to the grid when it is less than 0. The arrow of the battery points to
+   the battery when `p11.battery_w` is more than 0.
+5. **web** — `o_p11_house`, the breakdown
+   Push «Room ›».
+   Correct if: the header shows «House › Room». The bars and the breakdown show «Heater» and «Lamp». The tiles show
+   only «Consumption». Push «House» in the header: the object goes back to the house.
+6. **web** — `o_p11_house`, the periods
+   Push «Month», then push the bar of today. Then push ◀, ▶ and «Today».
+   Correct if: «Month» shows one bar for each day of the month. The push on a bar opens «Day» on that date. ◀ and ▶
+   move by one period. «Today» goes back to the current period.
+7. **web** — `o_p11_room`
+   Correct if: it starts from «Room» and «Month», without the flow. It is narrow, so the bars are above the
+   breakdown.
+8. **IDE** — the editor on `v_p11`, with the panel linked (or on the runtime of the panel)
+   Select `o_p11_house`. In the panel of the properties, change «Nodo di partenza» / «Start node» to «Room», then
+   back to «Casa (tutto)» / «House (all)».
+   Correct if: the two objects show in the editor the same data as in the viewer (WYSIWYG), with no polling. The
+   object changes to «Room» and back. The palette shows «Energia» / «Energy» in «Grafici» / «Charts», without the
+   «L» badge.
+9. **LVGL** — `v_p11`
+   Correct if: the page shows the two captions and nothing below them. This is correct: `energy_view` is web only.
 
 ## Navigation and time ▸ Navigators (v_p8, 04-12-2026)
 

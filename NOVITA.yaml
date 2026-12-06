@@ -60,6 +60,9 @@ versioni:
       - it: "Tubi: l'etichetta di un tubo ora sta nella lista «Etichette» (pipe_labels). Un tubo con la vecchia etichetta (pipe_label) la perde: riscrivila lì."
         en: "Pipes: the label of a pipe is now in the «Labels» list (pipe_labels). A pipe with the old label (pipe_label) loses it: write it again there."
     voci:
+      # Il modulo Energia, fase 2 (06-12-2026).
+      - it: "Nuovo oggetto Energia (web): totali, barre per giorno, mese e anno col periodo prima, flusso con la potenza viva e consumi per utilizzatore."
+        en: "New Energy object (web): totals, bars per day, month and year with the period before, flow with the live power and use per consumer."
       # Il modulo Energia, fase 1 (05-12-2026).
       - it: "Nuova scheda Energia: rete, fotovoltaico, batteria e utilizzatori in un albero. Il pannello calcola i kWh di ognuno e li dà come tag: oggi, ieri, mese, anno."
         en: "New Energy tab: grid, photovoltaic, battery and consumers in a tree. The panel computes the kWh of each one and gives them as tags: today, yesterday, month, year."

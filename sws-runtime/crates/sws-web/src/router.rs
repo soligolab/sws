@@ -1065,6 +1065,10 @@ pub fn build(
             get(crate::remote::remote_energy_status),
         )
         .route(
+            "/api/remote/energy/summary",
+            get(crate::remote::remote_energy_summary),
+        )
+        .route(
             "/api/remote/sources/opcua/browse",
             post(crate::remote::remote_opcua_browse),
         )
@@ -1280,6 +1284,7 @@ pub fn build(
         .route("/api/energy/series", get(crate::energy::api::series))
         .route("/api/energy/breakdown", get(crate::energy::api::breakdown))
         .route("/api/energy/status", get(crate::energy::api::status))
+        .route("/api/energy/summary", get(crate::energy::api::summary))
         // (Datastore routes are in a dedicated router below — see datastore_routes)
         // Synoptic REST (reads)
         .route("/api/synoptics", get(list_synoptics))
@@ -2167,6 +2172,7 @@ fn deploy_only_app(state: AppState) -> Router<AppState> {
         .route("/api/energy/series", get(crate::energy::api::series))
         .route("/api/energy/breakdown", get(crate::energy::api::breakdown))
         .route("/api/energy/status", get(crate::energy::api::status))
+        .route("/api/energy/summary", get(crate::energy::api::summary))
         .route("/api/sources/opcua/browse", post(opcua_browse_handler))
         .route(
             "/api/sources/opcua/detect-euromap",
@@ -2411,6 +2417,7 @@ fn build_runtime_inner(state: AppState, www_dir: Option<PathBuf>) -> Router {
         .route("/api/energy/series", get(crate::energy::api::series))
         .route("/api/energy/breakdown", get(crate::energy::api::breakdown))
         .route("/api/energy/status", get(crate::energy::api::status))
+        .route("/api/energy/summary", get(crate::energy::api::summary))
         .route("/api/synoptics", get(list_synoptics))
         .route("/api/pages/nav", get(pages_nav))
         .route("/api/synoptics/:name", get(get_synoptic))

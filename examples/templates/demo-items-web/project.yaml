@@ -140,6 +140,40 @@ tags:
     data_type: bool
     write_min_role: Viewer
 
+  # ── energia (06-12-2026): le potenze finte della pagina «Energia» ──
+  # Le muovono i generatori dei tag, non lo script. Il motore dell'energia le
+  # integra nel tempo e scrive i tag `energy.*`.
+  - id: demo.energy.grid_w
+    description: "Potenza della rete, -1000..3000 W in 3 min: + prelievo, - immissione."
+    data_type: float
+    unit: W
+    decimals: 0
+    generator: { shape: triangle, period_ms: 180000, min: -1000.0, max: 3000.0 }
+  - id: demo.energy.pv_w
+    description: "Potenza del fotovoltaico, 0..3000 W in 4 min."
+    data_type: float
+    unit: W
+    decimals: 0
+    generator: { shape: triangle, period_ms: 240000, min: 0.0, max: 3000.0 }
+  - id: demo.energy.house_w
+    description: "Potenza di tutta la casa, 2500..4000 W in 2 min."
+    data_type: float
+    unit: W
+    decimals: 0
+    generator: { shape: triangle, period_ms: 120000, min: 2500.0, max: 4000.0 }
+  - id: demo.energy.heat_pump_w
+    description: "Potenza della pompa di calore, 0..1500 W in 5 min."
+    data_type: float
+    unit: W
+    decimals: 0
+    generator: { shape: triangle, period_ms: 300000, min: 0.0, max: 1500.0 }
+  - id: demo.energy.oven_w
+    description: "Potenza del forno, 0..1000 W in 1 min, sotto il gruppo «Cucina»."
+    data_type: float
+    unit: W
+    decimals: 0
+    generator: { shape: triangle, period_ms: 60000, min: 0.0, max: 1000.0 }
+
 sources: []
 
 alarms:
@@ -834,6 +868,58 @@ languages:
         it: "ramo dal tubo di un faceplate"
         en: "branch from a faceplate pipe"
         es: "rama del tubo de un faceplate"
+    - key: t0113
+      values:
+        it: "Energia"
+        en: "Energy"
+        es: "Energía"
+    - key: t0114
+      values:
+        it: "energy_view: totali, barre per periodo, flusso, ripartizione"
+        en: "energy_view: totals, bars per period, flow, breakdown"
+        es: "energy_view: totales, barras por periodo, flujo, reparto"
+    - key: t0115
+      values:
+        it: "kpi_tile sui tag energy.*"
+        en: "kpi_tile on the energy.* tags"
+        es: "kpi_tile sobre las variables energy.*"
+    - key: t0116
+      values:
+        it: "Casa, oggi"
+        en: "House, today"
+        es: "Casa, hoy"
+    - key: t0117
+      values:
+        it: "Potenza della casa"
+        en: "Power of the house"
+        es: "Potencia de la casa"
+    - key: t0118
+      values:
+        it: "Autosufficienza, oggi"
+        en: "Self-sufficiency, today"
+        es: "Autosuficiencia, hoy"
+
+# ── Energia (06-12-2026) ─────────────────────────────────────────────────────
+#
+# La rete, il fotovoltaico, la casa e due utilizzatori, uno dentro un gruppo:
+# basta per l'oggetto `energy_view` della pagina «Energia» (sul web) e per le
+# tessere sui tag `energy.*` (sui due motori). Il gruppo «Cucina» fa vedere la
+# discesa nell'albero e il «non attribuito».
+energy:
+  grid: { id: grid, name: Rete, power_tag: demo.energy.grid_w }
+  production:
+  - { id: pv, name: Fotovoltaico, power_tag: demo.energy.pv_w }
+  house_power_tag: demo.energy.house_w
+  consumers:
+  - id: heat_pump
+    name: Pompa di calore
+    power_tag: demo.energy.heat_pump_w
+  - id: kitchen
+    name: Cucina
+    children:
+    - id: oven
+      name: Forno
+      power_tag: demo.energy.oven_w
 
 # ── Pagina iniziale ──────────────────────────────────────────────────────────
 #
@@ -854,6 +940,7 @@ page_layout:
   - id: demo_p2
   - id: demo_p3
   - id: demo_p4
+  - id: demo_p5
   - id: demo_fin
   # La cornice di tutte le pagine (regola R6): in testata il nome della pagina
   # e la data con l'ora, nel piede un bottone per pagina. Il contenuto sta fra

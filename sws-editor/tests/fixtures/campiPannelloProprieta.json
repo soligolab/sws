@@ -1064,6 +1064,44 @@
       "z-index"
     ]
   },
+  "energy_view": {
+    "sezioni": [
+      "Access",
+      "Blink",
+      "Events",
+      "Layer & Visibility",
+      "Links",
+      "MOTION PATH",
+      "Opacity and background",
+      "Parameters",
+      "Style"
+    ],
+    "campi": [
+      "+ ← Blink",
+      "+ ← Position on path",
+      "+ ← Visibility",
+      "Ask for confirmation",
+      "Background color",
+      "Background image (URL)",
+      "Blink",
+      "Brightness (−100…+100 %)",
+      "Critical command (password)",
+      "Font size",
+      "H",
+      "Minimum role to operate",
+      "Name",
+      "On press",
+      "On release",
+      "Opacity (0–1)",
+      "Period at the start",
+      "Start node",
+      "Visibility tag (override)",
+      "W",
+      "X",
+      "Y",
+      "z-index"
+    ]
+  },
   "table": {
     "sezioni": [
       "Access",

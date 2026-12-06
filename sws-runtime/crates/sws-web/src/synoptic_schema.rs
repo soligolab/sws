@@ -318,6 +318,11 @@ pub const OBJECT_FIELDS: &[Field] = &[
     Field { name: "pie_center_format", ty: "string", required: false, group: "Pie / donut chart (type === \"pie_chart\") — same pre-existing gap.", doc: "" },
     Field { name: "pie_show_legend", ty: "bool", required: false, group: "Pie / donut chart (type === \"pie_chart\") — same pre-existing gap.", doc: "" },
     Field { name: "target_lang", ty: "string", required: false, group: "Language selector (type === \"lang_selector\") — same pre-existing gap.", doc: "" },
+    Field { name: "energy_node", ty: "string", required: false, group: "Energy (type === \"energy_view\", 06-12-2026, plan 2026-11-01-gestione-energia).", doc: "The node the object starts from: a consumer or a group of the energy section. Absent = the house." },
+    Field { name: "energy_period", ty: "string", required: false, group: "Energy (type === \"energy_view\", 06-12-2026, plan 2026-11-01-gestione-energia).", doc: "The period it opens on: `day` (the hours), `month` (the days) or `year` (the months). Absent = `day`." },
+    Field { name: "energy_show_totals", ty: "bool", required: false, group: "Energy (type === \"energy_view\", 06-12-2026, plan 2026-11-01-gestione-energia).", doc: "The tiles of the totals. Absent = shown." },
+    Field { name: "energy_show_flow", ty: "bool", required: false, group: "Energy (type === \"energy_view\", 06-12-2026, plan 2026-11-01-gestione-energia).", doc: "The flow grid / production / storage / house with the live power. Absent = shown." },
+    Field { name: "energy_show_breakdown", ty: "bool", required: false, group: "Energy (type === \"energy_view\", 06-12-2026, plan 2026-11-01-gestione-energia).", doc: "The breakdown by consumer, with «not attributed». Absent = shown." },
 ];
 
 /// I campi di una pagina sinottica.
@@ -407,6 +412,7 @@ pub const OBJECT_TYPES: &[&str] = &[
     "alarm_bell",
     "alarm_banner",
     "alarm_history",
+    "energy_view",
     "recipe_panel",
     "symbol",
     "pipe",
@@ -449,6 +455,7 @@ pub const FIELD_ENUMS: &[(&str, &[&str])] = &[
             "gland", "collar",
         ],
     ),
+    ("energy_period", &["day", "month", "year"]),
     ("fill_direction", &["start-to-end", "end-to-start"]),
     ("fill_gradient", &["vertical", "horizontal", "radial"]),
     ("fill_level_scale", &["0-1", "0-100"]),
@@ -1780,6 +1787,20 @@ pub const TYPE_USAGE: &[(&str, &[&str])] = &[
         ],
     ),
     (
+        "energy_view",
+        &[
+            "energy_node",
+            "energy_period",
+            "energy_show_flow",
+            "height",
+            "id",
+            "type",
+            "width",
+            "x",
+            "y",
+        ],
+    ),
+    (
         "faceplate",
         &[
             "faceplate_id",
@@ -2359,6 +2380,7 @@ pub const TYPE_EXAMPLES: &[(&str, &str)] = &[
     ("clock", "id: o_clock\ntype: clock\nx: 650.0\ny: 600.0\nwidth: 290.0\nheight: 40.0\nclock_formato: data_ora\nclock_secondi: true\nfont_size: 18.0\ncolor: '#e2e8f0'\nbg_color: '#1e293b'\ntext_anchor: middle"),
     ("data_log", "id: o_datalog\ntype: data_log\nx: 30.0\ny: 442.0\nwidth: 600.0\nheight: 290.0\ntag: demo.sim.pressure\ndatalog_page_size: 12.0"),
     ("ellipse", "id: o_motion\ntype: ellipse\nx: 250.0\ny: 550.0\nwidth: 20.0\nheight: 20.0\nfill: '#f59e0b'\nstroke: '#fbbf24'\nstroke_width: 2.0\nmotion_tag: demo.sim.ramp\nmotion_min: 0.0\nmotion_max: 100.0\nmotion_path:\n- x: 260.0\n  y: 560.0\n- x: 430.0\n  y: 505.0\n- x: 600.0\n  y: 560.0"),
+    ("energy_view", "id: o_energy\ntype: energy_view\nx: 30.0\ny: 96.0\nwidth: 900.0\nheight: 600.0"),
     ("faceplate", "id: o_fp_portata\ntype: faceplate\nx: 450.0\ny: 612.0\nwidth: 180.0\nheight: 80.0\nfaceplate_id: riquadro_valore\nfaceplate_scale: fit\nfaceplate_params:\n  etichetta: '{{t0063}}'\n  tag: demo.sim.flow\n  formato: '{value:.1f} l/m'"),
     ("gauge", "id: pro3_rete_v_g\ntype: gauge\nx: 664\ny: 130\nwidth: 190\nheight: 190\ntag: rete.tensione_v\nmin: 195\nmax: 265\ndecimals: 1\nunit: V\nwarn_low: 210\nwarn_high: 250\nalarm_high: 260\nfill: '#94a3b8'"),
     ("grid", "id: o_grid\ntype: grid\nx: 960.0\ny: 388.0\nwidth: 290.0\nheight: 220.0\ngrid_rows: 2\ngrid_cols: 2\ngrid_show_borders: true\ngrid_border_color: '#334155'\ngrid_cells:\n- row: 0\n  col: 0\n  child:\n    id: g_led\n    type: led\n    x: 20.0\n    y: 20.0\n    width: 40.0\n    height: 40.0\n    tag: demo.sim.running\n    on_color: '#22c55e'\n    off_color: '#334155'\n    on_value: 'true'\n- row: 0\n  col: 1\n  child:\n    id: g_text\n    type: text\n    x: 10.0\n    y: 30.0\n    width: 120.0\n    height: 24.0\n    tag: demo.sim.counter\n    format: '{value:.0f}'\n    font_size: 18.0\n    color: '#e2e8f0'\n- row: 1\n  col: 0\n  child:\n    id: g_rect\n    type: rect\n    x: 15.0\n    y: 20.0\n    width: 110.0\n    height: 45.0\n    fill: '#0ea5e9'\n- row: 1\n  col: 1\n  child:\n    id: g_lamp\n    type: state_lamp\n    x: 15.0\n    y: 22.0\n    width: 100.0\n    height: 40.0\n    tag: demo.sim.mode\n    text_list_entries:\n    - value: Auto\n      label: A\n      color: '#22c55e'\n    - value: Manuale\n      label: '{{t0067}}'\n      color: '#f59e0b'\n    - value: Fermo\n      label: '{{t0068}}'\n      color: '#64748b'"),

@@ -930,7 +930,7 @@ export const PALETTE_GROUPS: PaletteGroup[] = [
   { category: "indicatori",
     items: [{ type: "led" }, { type: "state_lamp" }, { type: "gauge" }, { type: "progress_bar" }, { type: "kpi_tile" }, { type: "clock" }] },
   { category: "grafici",
-    items: [{ type: "trend" }, { type: "sparkline" }, { type: "xy_plot" }, { type: "bar_chart" }, { type: "pie_chart" }] },
+    items: [{ type: "trend" }, { type: "sparkline" }, { type: "xy_plot" }, { type: "bar_chart" }, { type: "pie_chart" }, { type: "energy_view" }] },
   { category: "tabelle",
     items: [{ type: "table" }, { type: "data_log" }, { type: "text_list" }, { type: "recipe_panel" }] },
   { category: "allarmi",

@@ -1,0 +1,46 @@
+# La pagina «Energia» (06-12-2026, piano 2026-11-01-gestione-energia, fase 2).
+# Sul web l'oggetto `energy_view`; sui due motori tre `kpi_tile` sui tag che il
+# motore dell'energia scrive. `energy_view` è solo web finché non arriva la fase
+# LVGL: la variante LVGL ha le stesse tessere alle stesse coordinate.
+id: demo_p5
+name: '{{t0113}}'
+width: 1280.0
+height: 800.0
+background: '#0f172a'
+objects:
+- id: c_energy_kpi
+  type: text
+  x: 950.0
+  y: 74.0
+  width: 300.0
+  height: 18.0
+  text: '{{t0115}}'
+  font_size: 12.0
+  color: '#94a3b8'
+- id: o_energy_today
+  type: kpi_tile
+  x: 950.0
+  y: 96.0
+  width: 300.0
+  height: 110.0
+  label: '{{t0116}}'
+  tag: energy.house.today
+  unit: kWh
+- id: o_energy_power
+  type: kpi_tile
+  x: 950.0
+  y: 222.0
+  width: 300.0
+  height: 110.0
+  label: '{{t0117}}'
+  tag: energy.house.power
+  unit: W
+- id: o_energy_self
+  type: kpi_tile
+  x: 950.0
+  y: 348.0
+  width: 300.0
+  height: 110.0
+  label: '{{t0118}}'
+  tag: energy.self_sufficiency_today
+  unit: '%'

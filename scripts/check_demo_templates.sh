@@ -27,10 +27,11 @@ import sys, os, re, glob, yaml
 root = sys.argv[1]
 WEB = f"{root}/examples/templates/demo-items-web"
 LVGL = f"{root}/examples/templates/demo-items-lvgl"
-# Vuoto dal 2026-08-27: il motore LVGL copre tutti e 35 i tipi della palette.
-# Non è una svista — se un tipo torna a essere solo-web va rimesso qui, e il
-# controllo sotto fallirà finché i due elenchi non tornano d'accordo.
-WEB_ONLY = set()
+# Vuoto dal 2026-08-27 al 2026-12-06: il motore LVGL copriva tutti i tipi della
+# palette. Dal 06-12-2026 `energy_view` è solo web, finché non arriva la sua fase
+# LVGL (piano 2026-11-01-gestione-energia). Se un tipo diventa solo-web va messo
+# qui, e il controllo sotto fallisce finché i due elenchi non tornano d'accordo.
+WEB_ONLY = {"energy_view"}
 
 fail = []
 def check(ok, msg):
@@ -200,7 +201,10 @@ for label, base, pages in (("Web", WEB, web), ("LVGL", LVGL, lvgl)):
                     used.add(spec)
                 elif isinstance(spec, dict) and spec.get("tag"):
                     used.add(spec["tag"])
-    missing = sorted(used - declared)
+    # The energy section (06-12-2026): its engine writes the tags `energy.*`,
+    # the same exception as in check_templates.sh.
+    from_energy = {u for u in used if proj.get("energy") and u.startswith("energy.")}
+    missing = sorted(used - declared - from_energy)
     check(not missing, f"{label}: ogni tag usato dalle pagine è dichiarato nel progetto")
     if missing:
         print("      non dichiarati:", missing)

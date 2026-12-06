@@ -1,4 +1,5 @@
 import { avviso, chiedi, conferma } from "@/finestraAvviso/finestraAvviso";
+import { flatten as flattenEnergy } from "../config/energia/energyModel";
 import { SymbolEditorHost } from "@/symbols/editor/SymbolEditor";
 import { openSymbolEditorFor } from "@/symbols/editor/open";
 import { createContext, Fragment, lazy, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -213,6 +214,7 @@ const CORPI_DEL_TIPO: Record<string, [keyof SynopticObject, string][]> = {
   alarm_banner: [["font_size", "props.fontSize"]],
   alarm_bell: [["font_size", "props.fontSize"]],
   alarm_history: [["font_size", "props.fontSize"]],
+  energy_view: [["font_size", "props.fontSize"]],
   recipe_panel: [["font_size", "props.fontSize"]],
 };
 
@@ -3329,6 +3331,7 @@ export function ObjectProps({
   const progettoHaUtenti = useAppStore((st) => st.progettoHaUtenti);
   const tagsDelProgetto = useAppStore((st) => st.project?.tags);
   const tipiDelProgetto = useAppStore((st) => st.project?.types);
+  const energiaDelProgetto = useAppStore((st) => st.project?.energy);
   // La preconfigurazione dal tag (02-11-2026): unità, decimali, intervallo e
   // limiti del tag — o del membro, per una foglia come `inverter.grid_power` —
   // sono i predefiniti dell'oggetto (`applyTagDefaults`). Il campo vuoto li
@@ -3631,7 +3634,7 @@ export function ObjectProps({
     // 2026-08-23: W/H per tutti i box-like (prima si ridimensionavano solo con le maniglie)
     "image", "xy_plot", "kpi_tile", "data_log", "alarm_viewer", "alarm_bell", "alarm_banner",
     "recipe_panel", "faceplate", "setpoint", "text_list", "state_lamp", "lang_button", "alarm_history",
-    "lang_selector", "bar_chart", "pie_chart", "sparkline", "clock"];
+    "lang_selector", "bar_chart", "pie_chart", "sparkline", "clock", "energy_view"];
   // F7.4: il testo entra fra i box-like solo col wrap attivo — senza wrap la
   // larghezza è stimata dal contenuto e i campi W/H non farebbero niente.
   const isShape = BOX_TYPES.includes(obj.type) || (obj.type === "text" && !!obj.text_wrap);
@@ -3645,6 +3648,7 @@ export function ObjectProps({
     "progress_bar", "slider", "setpoint", "checkbox", "radio", "table",
     "xy_plot", "text_list", "bar_chart", "pie_chart", "sparkline", "kpi_tile", "data_log",
     "alarm_bell", "alarm_banner", "recipe_panel", "grid", "image", "faceplate", "alarm_history", "clock",
+    "energy_view",
   ];
 
   /** Cosa fa il clic: assegnazioni, oppure modalità e valori. Del bottone e,
@@ -5268,6 +5272,44 @@ export function ObjectProps({
           <div><div style={LABEL}>Warn high</div><BindableInput obj={obj} propName="warn_high" onChange={onChange}>{numInput("warn_high", 0)}</BindableInput></div>
           <div><div style={LABEL}>Alarm high</div><BindableInput obj={obj} propName="alarm_high" onChange={onChange}>{numInput("alarm_high", 0)}</BindableInput></div>
         </div>
+      </>);
+    }
+
+    /* Energy (06-12-2026): the node, the period, the parts shown. */
+    if (obj.type === "energy_view") {
+      const check = (k: "energy_show_totals" | "energy_show_flow" | "energy_show_breakdown", label: string) => (
+        <label key={k} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--brand-text-2, #cbd5e1)", cursor: "pointer" }}>
+          <input type="checkbox" data-testid={`prop-${k}`} checked={obj[k] !== false}
+            onChange={(e) => onChange({ [k]: e.target.checked ? undefined : false })}
+            style={{ accentColor: "var(--brand-primary, #3b82f6)" }} />
+          {label}
+        </label>
+      );
+      metti("parametri", <>
+        {!energiaDelProgetto && (
+          <p style={{ fontSize: 11, color: "var(--brand-warning, #f59e0b)", margin: "0 0 4px" }}>{t("props.energyNoSection")}</p>
+        )}
+        {field(t("props.energyNode"), (
+          <select data-testid="prop-energy-node" style={{ ...INPUT, cursor: "pointer" }} value={obj.energy_node ?? ""}
+            onChange={(e) => onChange({ energy_node: e.target.value || undefined })}>
+            <option value="">{t("props.energyHouse")}</option>
+            {flattenEnergy(energiaDelProgetto?.consumers).map(({ node, path }) => (
+              <option key={node.id} value={node.id}>{"\u00a0\u00a0".repeat(path.length - 1)}{node.name || node.id}</option>
+            ))}
+          </select>
+        ))}
+        {field(t("props.energyPeriod"), (
+          <select data-testid="prop-energy-period" style={{ ...INPUT, cursor: "pointer" }} value={obj.energy_period ?? "day"}
+            onChange={(e) => onChange({ energy_period: e.target.value === "day" ? undefined : e.target.value as "month" | "year" })}>
+            <option value="day">{t("props.energyDay")}</option>
+            <option value="month">{t("props.energyMonth")}</option>
+            <option value="year">{t("props.energyYear")}</option>
+          </select>
+        ))}
+        {check("energy_show_totals", t("props.energyShowTotals"))}
+        {check("energy_show_flow", t("props.energyShowFlow"))}
+        {check("energy_show_breakdown", t("props.energyShowBreakdown"))}
+        <p style={{ fontSize: 10, color: "var(--brand-text-subtle, #94a3b8)", margin: "4px 0 0" }}>{t("props.energyHint")}</p>
       </>);
     }
 

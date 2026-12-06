@@ -57,6 +57,7 @@ EXCLUDED = {
     "config/schede/stiliRuntime.ts":   "the runtime styles offered to the project (project data)",
     "components/AlarmBellPanel.tsx":   "runtime alarm panel, drawn inside the synoptic",
     "components/AlarmHistory.tsx":     "runtime alarm history, drawn inside the synoptic",
+    "components/EnergyView.tsx":       "the object «Energy», drawn inside the synoptic",
     "components/DataTable.tsx":        "runtime data table widget, drawn inside the synoptic",
     "components/RecipePanel.tsx":      "runtime recipe widget, drawn inside the synoptic",
     "components/QrCode.tsx":           "a QR code must stay black on white to be read",

@@ -44,6 +44,8 @@ export type SynopticObjectType =
   | "alarm_banner"
   // Storico allarmi (F7.5): la stessa tabella della modale, piazzabile
   | "alarm_history"
+  // Energy (06-12-2026): totals, bars per period, breakdown, flow
+  | "energy_view"
   // Recipe list + apply, promoted from the fixed RecipeModal (RuntimeView.tsx)
   | "recipe_panel"
   // SCADA symbols (pump/valve/motor/tank/fan from the built-in library)
@@ -906,6 +908,17 @@ export interface SynopticObject {
   clock_secondi?: boolean;
   /** Modello del formato personalizzato: %d %m %Y %y %H %M %S %A %a %B %b %%. */
   clock_modello?: string;
+  // ── Energy (type === "energy_view", 06-12-2026) ─────────────────────────
+  /** The node the object starts from (a consumer or a group). Absent = the house. */
+  energy_node?: string;
+  /** The period it opens on: the hours of a day, the days of a month, the months of a year. Default day. */
+  energy_period?: "day" | "month" | "year";
+  /** The tiles of the totals. Absent = shown. */
+  energy_show_totals?: boolean;
+  /** The flow grid / production / storage / house with the live power. Absent = shown. */
+  energy_show_flow?: boolean;
+  /** The breakdown by consumer, with «not attributed». Absent = shown. */
+  energy_show_breakdown?: boolean;
 }
 
 // ── Faceplate definitions ─────────────────────────────────────────────────────

@@ -19,6 +19,18 @@ functions:
 custom_symbols: []
 datastores: []
 energy:
+  grid:
+    id: v_grid
+    name: Grid
+    power_tag: p11.grid_w
+  production:
+  - id: v_pv
+    name: PV
+    power_tag: p11.pv_w
+  storage:
+  - id: v_battery
+    name: Battery
+    power_tag: p11.battery_w
   house_power_tag: p10.house_w
   consumers:
   - id: v_room
@@ -47,6 +59,9 @@ page_layout:
     children:
     - id: v_p5
     - id: v_p10
+  - id: v_energy
+    children:
+    - id: v_p11
   - id: v_nav
     children:
     - id: v_p8
@@ -778,6 +793,10 @@ languages:
     values:
       en: 'Computed with a missing input'
       it: 'Calcolato con un ingresso mancante'
+  - key: t0011
+    values:
+      en: 'The object «Energy»'
+      it: 'L''oggetto «Energia»'
   - key: t0700
     values:
       en: 'Each pipe has its ends on the nozzles of the symbols, on a different pipe, or on a free end with an end piece. Correct if: each end piece is at the end of its pipe, out of the body of the symbol or of the host pipe. Web and LVGL are the same.'
@@ -866,6 +885,14 @@ languages:
     values:
       en: 'Navigation and time: the navigators on more rows and by levels, and the times of the pages in the time of the panel.'
       it: 'Navigazione e ore: i navigatori su più righe e per livelli, e le ore delle pagine nell''ora del pannello.'
+  - key: t0940
+    values:
+      en: 'Energy'
+      it: 'Energia'
+  - key: t0941
+    values:
+      en: 'Energy: the object «Energy» with the totals, the bars per period, the flow and the breakdown by consumer.'
+      it: 'Energia: l''oggetto «Energia» con i totali, le barre per periodo, il flusso e la ripartizione per utilizzatore.'
   - key: t0950
     values:
       en: 'The times of the pages use the time of the panel, on the web and on LVGL. A browser in a different time zone shows the same times. Compare them with the clock of the operating system of the panel.'
@@ -1006,6 +1033,14 @@ languages:
     values:
       en: 'In the IDE: 1. The validation of the project gives a warning for p10.missing_get and for p10.missing_index. 2. In the Tags tab these two tags have the ⚠ mark; a click on it opens the expression. 3. On a second project, «Rinomina ovunque» / «Rename everywhere» on p10.base changes also the expression of p10.ok, which reads it with tags.get.'
       it: 'Nell''IDE: 1. La validazione del progetto dà un avviso per p10.missing_get e per p10.missing_index. 2. Nella scheda Tags questi due tag hanno il segno ⚠; un clic apre l''espressione. 3. Su un secondo progetto, «Rinomina ovunque» su p10.base cambia anche l''espressione di p10.ok, che lo legge con tags.get.'
+  - key: t1100
+    values:
+      en: 'The object «Energy» (energy_view) on the energy section of the project: the house, the group Room (Heater, Lamp), the grid, the PV and the battery move by themselves. Left: the house, from the day. Right: the group Room, from the month, without the flow. Correct if: the checks in the README of the template («Energy ▸ The object Energy») are true.'
+      it: 'L''oggetto «Energia» (energy_view) sulla sezione energia del progetto: la casa, il gruppo Room (Heater, Lamp), la rete, il fotovoltaico e la batteria si muovono da soli. A sinistra: la casa, dal giorno. A destra: il gruppo Room, dal mese, senza il flusso. Corretto se: i controlli nel README del template («Energy ▸ The object Energy») sono veri.'
+  - key: t1101
+    values:
+      en: 'energy_node: v_room, energy_period: month, energy_show_flow: false. Narrow: the parts go in a column.'
+      it: 'energy_node: v_room, energy_period: month, energy_show_flow: false. Stretto: le parti vanno in colonna.'
 tags:
 - id: p1.flow
   description: 'Moves by itself: -1 / +1 every 4 s (direction of the flow)'
@@ -1331,6 +1366,36 @@ tags:
     min: 2500.0
     max: 3000.0
     enabled: true
+- id: p11.grid_w
+  description: 'Energy, v_p11: the power of the grid, -1500..3000 W in 3 min (+ import, - export).'
+  data_type: float
+  unit: W
+  decimals: 0
+  generator:
+    shape: triangle
+    period_ms: 180000
+    min: -1500.0
+    max: 3000.0
+- id: p11.pv_w
+  description: 'Energy, v_p11: the power of the PV, 0..2500 W in 4 min.'
+  data_type: float
+  unit: W
+  decimals: 0
+  generator:
+    shape: triangle
+    period_ms: 240000
+    min: 0.0
+    max: 2500.0
+- id: p11.battery_w
+  description: 'Energy, v_p11: the power of the battery, -1000..1000 W in 150 s (+ charge, - discharge).'
+  data_type: float
+  unit: W
+  decimals: 0
+  generator:
+    shape: triangle
+    period_ms: 150000
+    min: -1000.0
+    max: 1000.0
 - id: p10.ok
   description: 'Computed: two times p10.base, read with tags.get. Good.'
   data_type: float

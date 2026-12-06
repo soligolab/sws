@@ -128,6 +128,28 @@ import { pannelloCollegato } from "./pannello";
  *  collegato `/api/X` diventa `/api/remote/X`; nel cloud senza pannello si dice
  *  cosa fare invece di cercare dal VPS, che l'impianto non lo vede; in locale
  *  senza pannello resta com'era, sulla macchina dell'IDE. */
+/** One bucket of energy: `start_ms` is the start in the local time of the panel. */
+export interface EnergyBucket { start_ms: number; kwh_in: number; kwh_out?: number; covered_s?: number }
+export interface EnergySeries {
+  node: string; grain: string; buckets: EnergyBucket[];
+  children?: { id: string; name: string; buckets: EnergyBucket[] }[];
+  unattributed?: EnergyBucket[];
+}
+export interface EnergyBreakdown {
+  node: string; kwh_in: number; kwh_out: number; covered_s: number;
+  children: { id: string; name: string; kwh: number }[]; unattributed: number | null;
+}
+/** The totals of a period by role; a role the project does not have is `null`. */
+export interface EnergySummary {
+  house: number; grid_import: number | null; grid_export: number | null; production: number | null;
+  storage_charge: number | null; storage_discharge: number | null;
+  self_consumption: number | null; self_sufficiency_pct: number | null;
+}
+function energyQuery(q: Record<string, string | number | boolean | undefined>): string {
+  return new URLSearchParams(Object.entries(q).filter(([, v]) => v !== undefined)
+    .map(([k, v]) => [k, String(v)])).toString();
+}
+
 export function suImpianto<T>(path: string, init?: RequestInit): Promise<T> {
   if (pannelloCollegato()) return request<T>(path.replace(/^\/api\//, "/api/remote/"), init);
   if (prefissoGateway()) return Promise.reject(new Error(i18n.t("impianto.nessunPannello")));
@@ -3162,6 +3184,16 @@ export const api = {
   energyStatus: (remoto: boolean) =>
     request<{ elements: { id: string; coverage_7d_pct: number }[]; minute_days: number }>(
       remoto ? "/api/remote/energy/status" : "/api/energy/status"),
+  /** The energy of a node per bucket; with `children`, each child and the part
+   *  not attributed (06-12-2026, the object «Energy»). */
+  energySeries: (remoto: boolean, q: { node: string; from: number; to: number; grain: string; children?: boolean }) =>
+    request<EnergySeries>((remoto ? "/api/remote/energy/series" : "/api/energy/series") + "?" + energyQuery(q)),
+  /** The node, its children and the part not attributed, over a period. */
+  energyBreakdown: (remoto: boolean, q: { node: string; from: number; to: number }) =>
+    request<EnergyBreakdown>((remoto ? "/api/remote/energy/breakdown" : "/api/energy/breakdown") + "?" + energyQuery(q)),
+  /** The totals of a period by role, for the tiles. */
+  energySummary: (remoto: boolean, q: { from: number; to: number }) =>
+    request<EnergySummary>((remoto ? "/api/remote/energy/summary" : "/api/energy/summary") + "?" + energyQuery(q)),
   saveReports: (reports: ReportDef[]) =>
     request<void>("/api/project/reports", {
       method: "PUT",

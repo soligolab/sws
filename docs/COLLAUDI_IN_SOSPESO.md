@@ -31,6 +31,22 @@
 Le sezioni chiuse e le voci superate, non riproducibili o doppie stanno in
 [`history/COLLAUDI-chiusi-2026-12.md`](history/COLLAUDI-chiusi-2026-12.md) (02-12-2026), parola per parola e con il motivo.
 
+## Collaudo della prossima dev (da fare, IDE nel cloud e tc620-garage) — l'oggetto «Energia»
+
+Il ramo `feat/energy-view` (06-12-2026), annidato su `feat/energy-engine`; non ancora in una dev. Anche la correzione
+`768cc3e7` (niente contatore proposto fra dispositivi diversi) entra qui. **L'oggetto legge `energy.db` del runtime del
+pannello: serve tc620-garage aggiornato alla stessa dev.**
+
+- [ ] **L'oggetto «Energia» nel viewer web**: testata, tessere, barre per giorno / mese / anno con il periodo prima,
+  flusso con la direzione, ripartizione, discesa nell'albero e nei periodi. → `sws-validator`, «Energy ▸ The object
+  «Energy»» (v_p11), prove 1-7.
+- [ ] **L'oggetto nell'editor**: gli stessi dati del viewer, una sola lettura; la sezione Energia del pannello
+  proprietà (nodo di partenza, periodo, tre caselle); niente «L» nella palette. → `sws-validator`, v_p11, prove 8-9.
+- [ ] **I gemelli**: la pagina «Energia» di `demo-items-web` (oggetto e tre tessere) e di `demo-items-lvgl` (le tessere
+  alle stesse coordinate), su un progetto nuovo da template.
+- [ ] **«Usa <contatore>»** nella scheda Energia: compare solo per una potenza di un dispositivo con il contatore dello
+  stesso dispositivo (`plug.tv.power` → `plug.tv.energy`), non fra dispositivi diversi.
+
 ## Collaudo 2.28.0-dev.30 (da fare, IDE nel cloud e tc620-garage) — chiave IA, catalogo in bozza, tag persistenti, Energia
 
 La dev.30 (05-12-2026, `abbe037e`, dal ramo `feat/energy-engine`, in cima alla catena annidata). Gateway di sws.soligo.net

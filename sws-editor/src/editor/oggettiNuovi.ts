@@ -133,6 +133,8 @@ function forma(type: SynopticObject["type"], x: number, y: number): OggettoNuovo
         return { type, x, y, width: 600, height: 32 };
       case "alarm_history":
         return { type, x, y, width: 420, height: 220 };
+      case "energy_view":
+        return { type, x, y, width: 760, height: 420 };
       case "recipe_panel":
         return { type, x, y, width: 260, height: 160 };
       case "image":

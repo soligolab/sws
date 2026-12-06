@@ -137,7 +137,8 @@ zero) e li salva in `energy.db` nella cartella del progetto: i minuti per 365 gi
 sempre. Scrive i tag `energy.<id>.power`, `.today`, `.yesterday`, `.month`, `.last_month`, `.year`, più
 `energy.house.unattributed_today`, i prelievi e le immissioni della rete, la carica e la scarica dell'accumulo,
 l'autoconsumo e l'autosufficienza: si mettono in pagina come ogni tag. Accanto a ogni riga, la potenza e il «oggi» dal
-vivo. L'oggetto di pagina «Energia» con le barre per periodo arriva con la fase 2.
+vivo. Per vederla in pagina c'è l'oggetto **Energia** (`energy_view`, gruppo Grafici, dal 06-12-2026): totali, barre
+per periodo, flusso e ripartizione — vedi il riferimento degli oggetti.
 
 **Persistente** (dal 05-12-2026, nei dettagli ⚙ di una variabile, semplice o strutturata): l'ultimo valore resta dopo
 un riavvio del runtime. Il runtime lo salva nella cartella del progetto sul dispositivo (`persistent_values.json`, al
@@ -201,7 +202,7 @@ La **L** in fondo alla riga indica gli oggetti che il motore LVGL sa disegnare.
 #### I gruppi
 
 Dal 14-10-2026 gli strumenti sono in **dieci gruppi** (`PALETTE_GROUPS`, `editor/LeftPanel.tsx`); prima erano
-cinque, e «Display» ne teneva diciotto. I tipi sono gli stessi, 39:
+cinque, e «Display» ne teneva diciotto. I tipi sono 40 (dal 06-12-2026 anche «Energia»):
 
 | Gruppo | Strumenti |
 |---|---|
@@ -209,7 +210,7 @@ cinque, e «Display» ne teneva diciotto. I tipi sono gli stessi, 39:
 | **Testo e immagini** | Testo, Immagine |
 | **Comandi** | Bottone, Checkbox, Radio, Slider, Setpoint |
 | **Indicatori** | LED, Lampada multi-stato, Gauge, Progress, Valore in evidenza, Data e ora |
-| **Grafici** | Trend, Sparkline, Grafico XY, Bar Chart, Pie Chart |
+| **Grafici** | Trend, Sparkline, Grafico XY, Bar Chart, Pie Chart, Energia (solo web) |
 | **Tabelle e registri** | Tabella, Storico valori, Lista testi, Ricette |
 | **Allarmi** | Allarmi, Barra allarmi, Campanella allarmi, Storico allarmi |
 | **Navigazione e lingua** | Nav pagina, Navigatore pagine, Lingua ▾, Lingua btn |

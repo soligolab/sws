@@ -81,6 +81,24 @@ mobile; `bar_chart` e `pie_chart` solo valori vivi. Il fuso è quello del proces
 - WYSIWYG nell'editor con i dati veri (regola UI 1). Il validatore: una pagina «Energy» con contatori finti
   (`generator`). I gemelli `demo-items-web`/`-lvgl` (guardia `check_demo_templates.sh`).
 
+### Fase 2 — fatta il 06-12-2026 (ramo `feat/energy-view`)
+
+Quello che c'è, e dove la realizzazione si scosta dal testo sopra:
+
+- `energy_view` (`components/EnergyView.tsx`, la parte pura in `canvas/energyViewModel.ts` con 13 test): i pulsanti
+  **Giorno / Mese / Anno** e un pulsante **Oggi** che torna al periodo corrente, al posto di una scheda «Oggi»; il
+  giorno mostra le ore, il mese i giorni, l'anno i mesi. Il periodo prima è un contorno tratteggiato sopra la barra.
+- La ripartizione è un **elenco** con la barretta della percentuale, non una torta: si legge anche stretta e porta il
+  clic per scendere nell'albero. La torta, se serve, è un punto della fase 3.
+- Le tessere sono della casa (i ruoli); sotto un gruppo resta il Consumo del gruppo. Rotta nuova
+  `GET /api/energy/summary` (e la remota), con la regola di autoconsumo e autosufficienza comune ai tag
+  (`energy::self_use`).
+- Il flusso dice la direzione a parole (Rete · Prelievo / Immissione, Batteria · Carica / Scarica) oltre alla freccia.
+- Solo web: `WEB_ONLY = {"energy_view"}` in `check_demo_templates.sh`; il modello LVGL legge i 5 campi senza usarli,
+  per la guardia di parità. I gemelli hanno la pagina «Energia» (`demo_p5`) con una sezione energia finta; il
+  validatore il gruppo «Energy» con `v_p11`.
+- Una lingua dei contenuti vuota (l'editor la dà così) faceva cadere `Intl` e la pagina: `locale()` ripiega su `en`.
+
 ## Fase 3 e oltre (dev separate, piano breve ciascuna)
 
 LVGL per `energy_view`; il report con periodi di calendario e una sezione energia; le tariffe (F1/F2/F3, costi);

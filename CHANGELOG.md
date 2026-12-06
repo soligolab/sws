@@ -13,6 +13,24 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Aggiunto — il modulo Energia, fase 2: l'oggetto «Energia» per il web (06-12-2026, ramo `feat/energy-view`)
+
+- Il tipo di oggetto `energy_view` (gruppo Grafici, solo web): la testata con il nodo, Giorno / Mese / Anno, ◀ ▶ e
+  Oggi; le tessere dei totali (consumo, prelievo, immissione, produzione, autoconsumo, autosufficienza); le barre
+  impilate per figlio con il «non attribuito» e il contorno tratteggiato del periodo prima; il flusso rete /
+  produzione / accumulo / casa con la potenza viva; la ripartizione. Un clic su una barra scende di un periodo, un
+  clic su un utilizzatore con figli scende nell'albero. Proprietà `energy_node`, `energy_period`,
+  `energy_show_totals`, `energy_show_flow`, `energy_show_breakdown`. WYSIWYG nell'editor (una lettura al mount); nel
+  viewer una lettura ogni 60 s sul periodo corrente. La parte pura è in `canvas/energyViewModel.ts`, con i test.
+- `GET /api/energy/summary?from&to` e la gemella `/api/remote/energy/summary`: i totali di un periodo per ruolo.
+  L'autoconsumo e l'autosufficienza hanno una funzione sola (`energy::self_use`), comune ai tag `*_today`.
+- 16 testi di sistema `energy_*` in cinque lingue (fixture, `testiSistema.ts`, `testi_sistema.rs`).
+- I gemelli `demo-items-web`/`-lvgl` hanno una pagina «Energia» (`demo_p5`) con una sezione energia finta: sul web
+  l'oggetto, sui due motori tre `kpi_tile` sui tag `energy.*`. `check_demo_templates.sh`: `WEB_ONLY = {"energy_view"}`
+  e i tag `energy.*` come in `check_templates.sh`. Il modello LVGL legge i 5 campi nuovi senza usarli (parità).
+- Il validatore: il gruppo «Energy» con `v_p11` (la casa dal giorno; il gruppo Room dal mese, stretto e senza
+  flusso), rete, fotovoltaico e batteria finti, e la sezione «Energy ▸ The object «Energy»» nel README.
+
 ### Aggiunto — il modulo Energia, fase 1: il motore, la configurazione, i tag (05-12-2026, ramo `feat/energy-engine`)
 
 Piano `docs/plans/2026-11-01-gestione-energia.md` (il seme del 01-11-2026, portato in piano il 05-12-2026). Il maintainer:

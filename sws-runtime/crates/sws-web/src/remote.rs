@@ -1152,6 +1152,18 @@ pub async fn remote_energy_status(State(s): State<AppState>) -> Response {
     proxy_get_json(&s, "/api/energy/status").await
 }
 
+/// `GET /api/remote/energy/summary` → `"{base}/api/energy/summary"`.
+pub async fn remote_energy_summary(
+    State(s): State<AppState>,
+    axum::extract::RawQuery(q): axum::extract::RawQuery,
+) -> Response {
+    proxy_get_json(
+        &s,
+        &format!("/api/energy/summary?{}", q.unwrap_or_default()),
+    )
+    .await
+}
+
 /// `POST /api/remote/sources/opcua/browse` → `"{base}/api/sources/opcua/browse"`.
 pub async fn remote_opcua_browse(
     State(s): State<AppState>,

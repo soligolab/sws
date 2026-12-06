@@ -550,18 +550,24 @@ fn totals(
         set(format!("energy.{}.discharge_today", s.id), r.kwh_out);
     }
     if !cfg.production.is_empty() {
-        set(
-            "energy.self_consumption_today".into(),
-            (produced - export).max(0.0),
-        );
-        let pct = if house_today > 0.0 {
-            ((house_today - import).max(0.0) / house_today * 100.0).min(100.0)
-        } else {
-            0.0
-        };
+        let (own, pct) = self_use(produced, export, house_today, import);
+        set("energy.self_consumption_today".into(), own);
         set("energy.self_sufficiency_today".into(), pct);
     }
     out
+}
+
+/// Self-consumption (kWh: the production the house used, not exported) and
+/// self-sufficiency (%: the part of the house not taken from the grid). One
+/// rule for the tags `*_today` and for the object «Energy».
+pub fn self_use(produced: f64, export: f64, house: f64, import: f64) -> (f64, f64) {
+    let own = (produced - export).max(0.0);
+    let pct = if house > 0.0 {
+        ((house - import).max(0.0) / house * 100.0).min(100.0)
+    } else {
+        0.0
+    };
+    (own, pct)
 }
 
 async fn publish_totals(db: &TagDb, values: Vec<(String, f64)>) {
