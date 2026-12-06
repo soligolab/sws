@@ -13,6 +13,16 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Cambiato — la pagina dei progetti (06-12-2026, ramo `feat/projects-page`)
+
+- La lista scorre da sola e la barra in basso («Nuovo progetto», «Apri da ZIP», «Installa il runtime») resta in vista.
+- Ricerca per nome o azienda, filtro Web/LVGL, ordine per nome, modifica o apertura. La riga «Ultimi aperti» mostra
+  fino a 6 progetti, su una riga.
+- Le schede sono più grandi (240 px) e riportano motore e risoluzione. Il raggruppamento per tecnologia e
+  risoluzione resta, come casella spenta per impostazione predefinita.
+- Layout stretto sotto i 640 px e intestazione compatta sotto i 700 px di altezza.
+- Il primo passo del piano [aspetto grafico unificato](docs/plans/2026-12-06-aspetto-grafico-unificato.md).
+
 ### Corretto — due falsi errori del validatore (04-12-2026, ramo `fix/validator-report-and-function-fields`)
 
 Visti sul progetto CasaDomotica durante l'allineamento alla rete Zigbee di dicembre: 19 errori, nessuno vero.

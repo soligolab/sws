@@ -115,8 +115,78 @@ export function raggruppa(progetti: ProjectListEntry[]): Gruppo[] {
   });
 }
 
+/** The flat list: no technology groups, only the split of other companies'
+ *  projects (that split is never merged, see `raggruppa`). */
+export function senzaRaggruppare(progetti: ProjectListEntry[]): Gruppo[] {
+  const mie = progetti.filter((p) => p.altra_azienda !== true);
+  const altrui = progetti.filter((p) => p.altra_azienda === true);
+  const out: Gruppo[] = [];
+  if (mie.length) out.push({ altra: false, elenco: mie });
+  if (altrui.length) out.push({ altra: true, elenco: altrui });
+  return out;
+}
+
+export type OrdineProgetti = "nome" | "modifica" | "apertura";
+
+/** Search by name or company, filter by engine, then sort. */
+export function filtraEOrdina(
+  progetti: ProjectListEntry[],
+  query: string,
+  motore: "tutti" | "web" | "lvgl",
+  ordine: OrdineProgetti,
+): ProjectListEntry[] {
+  const q = query.trim().toLowerCase();
+  const fuori = progetti.filter((p) =>
+    (motore === "tutti" || p.motore === motore) &&
+    (!q || p.name.toLowerCase().includes(q) || (p.azienda ?? "").toLowerCase().includes(q)));
+  const chiave = (p: ProjectListEntry) =>
+    ordine === "apertura" ? (p.last_opened_ms ?? 0) : (p.last_modified_ms ?? 0);
+  return [...fuori].sort((a, b) =>
+    ordine === "nome" ? a.name.localeCompare(b.name) : chiave(b) - chiave(a));
+}
+
+/** The projects opened most recently, newest first. */
+export function ultimiAperti(progetti: ProjectListEntry[], n = 6): ProjectListEntry[] {
+  return progetti
+    .filter((p) => p.last_opened_ms && !p.archiviato && !p.cestino)
+    .sort((a, b) => (b.last_opened_ms ?? 0) - (a.last_opened_ms ?? 0))
+    .slice(0, n);
+}
+
+/** The window width, to pick the layout (inline styles have no media query). */
+function useMisuraFinestra(): { larghezza: number; altezza: number } {
+  const leggi = () => (typeof window === "undefined"
+    ? { larghezza: 1280, altezza: 800 }
+    : { larghezza: window.innerWidth, altezza: window.innerHeight });
+  const [m, setM] = useState(leggi);
+  useEffect(() => {
+    const on = () => setM(leggi());
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, []);
+  return m;
+}
+
+const RAGGRUPPA_SALVATO = "sws.welcome.raggruppa";
+const ORDINE_SALVATO = "sws.welcome.ordine";
+
 export function WelcomeScreen({ onProjectOpened }: WelcomeScreenProps) {
   const { t } = useTranslation();
+  const { larghezza, altezza } = useMisuraFinestra();
+  const stretto = larghezza < 640;
+  // A short window (a 800×480 panel): the title block gives its room to the list.
+  const basso = altezza < 700;
+  const [query, setQuery] = useState("");
+  const [filtroMotore, setFiltroMotore] = useState<"tutti" | "web" | "lvgl">("tutti");
+  const [ordine, setOrdine] = useState<OrdineProgetti>(() => {
+    try {
+      const v = localStorage.getItem(ORDINE_SALVATO);
+      return v === "modifica" || v === "apertura" ? v : "nome";
+    } catch { return "nome"; }
+  });
+  const [raggruppaTech, setRaggruppaTech] = useState<boolean>(() => {
+    try { return localStorage.getItem(RAGGRUPPA_SALVATO) === "1"; } catch { return false; }
+  });
   const [projects, setProjects]   = useState<ProjectListEntry[]>([]);
   const [loading, setLoading]     = useState(true);
   const [openingName, setOpening] = useState<string | null>(null);
@@ -254,6 +324,10 @@ export function WelcomeScreen({ onProjectOpened }: WelcomeScreenProps) {
   };
   const [cestinoAperto, setCestinoAperto] = useState(false);
   const nelCestino = projects.filter((p) => p.cestino);
+  // The live list: not archived, not in the trash, then search + filter + sort.
+  const vivi = projects.filter((p) => !p.archiviato && !p.cestino);
+  const visibili = filtraEOrdina(vivi, query, filtroMotore, ordine);
+  const recenti = ultimiAperti(vivi);
 
   const handleDelete = async (p: ProjectListEntry) => {
     const confirmMsg = p.external
@@ -334,7 +408,7 @@ export function WelcomeScreen({ onProjectOpened }: WelcomeScreenProps) {
 
   return (
     <div style={{
-      display: "flex", flexDirection: "column", alignItems: "center",
+      display: "flex", flexDirection: "column", alignItems: "stretch",
       // `minHeight` e non `height`, `overflowY` e il centraggio affidato al
       // `margin: auto` del figlio invece che a `justify-content: center`.
       //
@@ -351,7 +425,10 @@ export function WelcomeScreen({ onProjectOpened }: WelcomeScreenProps) {
       // IDE gestiscono lo scorrimento nei propri contenitori». Con `minHeight`
       // questo div cresceva oltre la finestra e il corpo lo tagliava: nessuna
       // barra, contenuto perduto. Primo tentativo del 06-10-2026, sbagliato.
-      height: "100vh", overflowY: "auto", padding: `${MARGINE_PAGINA_BENVENUTO}px 0`, boxSizing: "border-box",
+      // 06-12-2026: the page no longer scrolls as a whole. The middle part
+      // (the list) scrolls, and the bottom bar (new project, ZIP, runtime)
+      // stays in view whatever the number of projects.
+      height: "100vh", overflow: "hidden", padding: 0, boxSizing: "border-box",
       background: "var(--brand-bg, #0f172a)", color: "var(--brand-text, #e2e8f0)",
       fontFamily: "system-ui, sans-serif, 'SWS Emoji'",
     }}>
@@ -366,10 +443,15 @@ export function WelcomeScreen({ onProjectOpened }: WelcomeScreenProps) {
 
       {pairing !== null && <PairPanel initialCode={pairing} onClose={() => setPairing(null)} />}
 
-      <BarraIdentita
-        onCambiaPassword={() => setCambioPassword(true)}
-        onPairPanel={gateway ? () => setPairing("") : undefined}
-      />
+      {/* `flex: none`: in a column of fixed height the bar would shrink. The
+          padding gives back the room that the bar's negative margin cancels
+          (see `BarraIdentita`, same constant). */}
+      <div style={{ flex: "none", paddingTop: MARGINE_PAGINA_BENVENUTO }}>
+        <BarraIdentita
+          onCambiaPassword={() => setCambioPassword(true)}
+          onPairPanel={gateway ? () => setPairing("") : undefined}
+        />
+      </div>
 
       {/* Solo chi e vicino o oltre: un avviso che c'e sempre non e un
           avviso. */}
@@ -400,7 +482,11 @@ export function WelcomeScreen({ onProjectOpened }: WelcomeScreenProps) {
           colonna restava larga anche quando la finestra no, e il `92vw`
           serviva a tamponarlo. Con `maxWidth` la colonna si stringe da sola e
           la griglia qui sotto rifluisce. */}
-      <div style={{ width: "100%", maxWidth: vista === "griglia" ? 1080 : 480, margin: "auto", padding: "0 16px", boxSizing: "border-box" }}>
+      <div style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
+      <div style={{
+        width: "100%", maxWidth: vista === "griglia" ? 1600 : 960, margin: "0 auto",
+        padding: `${stretto || basso ? 12 : MARGINE_PAGINA_BENVENUTO}px ${stretto ? 12 : 24}px`, boxSizing: "border-box",
+      }}>
         {/* Il marchio, non la stringa «SWS» cablata (28-10-2026). Prima
             dell'accesso vale `active.json`; dopo, `useMarchioDellAzienda()` ha
             già rimesso quello dell'azienda — cioè il marchio per azienda
@@ -408,22 +494,96 @@ export function WelcomeScreen({ onProjectOpened }: WelcomeScreenProps) {
             Sotto, la versione del runtime: questo è il primo posto in cui si
             arriva dopo il login, ed è qui che «quale versione sto usando»
             viene in mente. */}
-        <div style={{ textAlign: "center", marginBottom: 32 }}>
-          <div style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: 40 }}>
+        <div style={{ textAlign: "center", marginBottom: stretto || basso ? 12 : 22 }}>
+          <div style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: basso ? 28 : 40 }}>
             <BrandLogo />
           </div>
-          <div style={{ color: "var(--brand-text-subtle, #64748b)", fontSize: 14, marginTop: 4 }}>
-            {t("welcome.selectOrCreate")}
-          </div>
-          <div style={{ marginTop: 6 }}>
+          {!basso && (
+            <div style={{ color: "var(--brand-text-subtle, #64748b)", fontSize: 14, marginTop: 4 }}>
+              {t("welcome.selectOrCreate")}
+            </div>
+          )}
+          <div style={{ marginTop: basso ? 2 : 6 }}>
             <VersioneRuntime />
           </div>
         </div>
 
-        {/* Griglia o lista. Due icone e basta: e una comodita, non
-            un'impostazione, e non merita ne una pagina ne un menu. */}
+        {/* The recent projects: large tiles, one click to open. */}
+        {!loading && !query && filtroMotore === "tutti" && recenti.length > 0 && (
+          <section data-testid="ultimi-aperti" style={{ marginBottom: 22 }}>
+            <div style={{
+              fontSize: 11, textTransform: "uppercase", letterSpacing: 0.6,
+              color: "var(--brand-text-subtle, #64748b)", marginBottom: 8,
+            }}>{t("welcome.ultimiAperti")}</div>
+            {/* One row only: more projects scroll sideways, so the strip never
+                pushes the whole list out of a short window. */}
+            <div style={{
+              display: "grid", gap: 12, gridAutoFlow: "column",
+              gridAutoColumns: `minmax(${stretto ? 150 : 240}px, 1fr)`,
+              overflowX: "auto", paddingBottom: 4,
+            }}>
+              {recenti.map((p) => (
+                <div key={p.riferimento} role="button" title={p.name} data-testid="ultimo-aperto"
+                  onClick={() => { if (!openingName && !actionBusy) handleOpen(p.riferimento, p.name); }}
+                  style={{
+                    ...CARD, flexDirection: "column", alignItems: "stretch", gap: 8, padding: 10, minWidth: 0,
+                    opacity: openingName && openingName !== p.riferimento ? 0.45 : 1,
+                  }}>
+                  <AnteprimaProgetto riferimento={p.riferimento} ms={p.anteprima_ms} />
+                  <div style={{ fontWeight: 600, fontSize: 14, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.name}</div>
+                  <div style={{ fontSize: 11, color: "var(--brand-text-subtle, #64748b)" }}>
+                    {openingName === p.riferimento ? t("welcome.opening") : t("welcome.lastOpened", { date: formatDate(p.last_opened_ms) })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Toolbar: search, engine filter, sort, grouping, grid or list. */}
         {!loading && projects.length > 0 && (
-          <div style={{ display: "flex", justifyContent: "flex-end", gap: 4, marginBottom: 10 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginBottom: 12 }}>
+            <input
+              type="search" data-testid="cerca-progetti" value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t("welcome.cerca")} aria-label={t("welcome.cerca")}
+              style={{ ...INPUT, flex: stretto ? "1 1 100%" : "1 1 240px", maxWidth: stretto ? "none" : 360, padding: "6px 10px", fontSize: 14 }}
+            />
+            <div style={{ display: "flex", gap: 4 }}>
+              {(["tutti", "web", "lvgl"] as const).map((m) => (
+                <button key={m} type="button" aria-pressed={filtroMotore === m} onClick={() => setFiltroMotore(m)}
+                  style={{
+                    background: filtroMotore === m ? "var(--brand-surface-2, #334155)" : "transparent",
+                    color: filtroMotore === m ? "var(--brand-text, #e2e8f0)" : "var(--brand-text-subtle, #64748b)",
+                    border: "1px solid var(--brand-surface-2, #334155)", borderRadius: 4,
+                    padding: "4px 10px", cursor: "pointer", fontSize: 12,
+                  }}>{m === "tutti" ? t("welcome.tutti") : m.toUpperCase()}</button>
+              ))}
+            </div>
+            <select
+              value={ordine} aria-label={t("welcome.ordine")} title={t("welcome.ordine")}
+              onChange={(e) => {
+                const v = e.target.value as OrdineProgetti;
+                setOrdine(v);
+                try { localStorage.setItem(ORDINE_SALVATO, v); } catch { /* private window */ }
+              }}
+              style={{ ...INPUT, width: "auto", padding: "5px 8px", fontSize: 12 }}
+            >
+              <option value="nome">{t("welcome.ordineNome")}</option>
+              <option value="modifica">{t("welcome.ordineModifica")}</option>
+              <option value="apertura">{t("welcome.ordineApertura")}</option>
+            </select>
+            <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--brand-text-subtle, #64748b)", cursor: "pointer" }}>
+              <input type="checkbox" checked={raggruppaTech} onChange={(e) => {
+                setRaggruppaTech(e.target.checked);
+                try { localStorage.setItem(RAGGRUPPA_SALVATO, e.target.checked ? "1" : "0"); } catch { /* private window */ }
+              }} />
+              {t("welcome.raggruppa")}
+            </label>
+            <span style={{ flex: 1 }} />
+            <span style={{ fontSize: 12, color: "var(--brand-text-subtle, #64748b)" }}>
+              {t("welcome.conteggio", { n: visibili.length })}
+            </span>
             {(["griglia", "lista"] as const).map((quale) => (
               <button
                 key={quale}
@@ -462,7 +622,12 @@ export function WelcomeScreen({ onProjectOpened }: WelcomeScreenProps) {
               SENZA titolo: chi ha un'installazione sola non deve incontrare un
               concetto che per lui non esiste. Il titolo compare solo dove c'e
               davvero un'azienda da nominare. */}
-          {!loading && raggruppa(projects.filter((p) => !p.archiviato && !p.cestino)).map((g, i, tutti) => (
+          {!loading && projects.length > 0 && visibili.length === 0 && (
+            <div style={{ textAlign: "center", color: "var(--brand-text-subtle, #64748b)", padding: 24 }}>
+              {t("welcome.nessunRisultato")}
+            </div>
+          )}
+          {!loading && (raggruppaTech ? raggruppa(visibili) : senzaRaggruppare(visibili)).map((g, i, tutti) => (
             <div key={`${g.altra ? "1" : "0"}-${g.titolo ?? ""}`}>
               {/* Lo stacco prima della PRIMA azienda altrui: tutto quello che
                   sta sotto non e tuo, e va detto una volta sola invece che
@@ -479,13 +644,15 @@ export function WelcomeScreen({ onProjectOpened }: WelcomeScreenProps) {
                   <span>{t("welcome.altreAziende")}</span>
                 </div>
               )}
-              <div style={{
-                fontSize: 11, textTransform: "uppercase", letterSpacing: 0.6,
-                color: "var(--brand-text-subtle, #64748b)",
-                margin: "18px 0 6px", paddingLeft: 2,
-              }}>
-                {g.titolo ?? t("welcome.senzaFormato")}
-              </div>
+              {raggruppaTech && (
+                <div style={{
+                  fontSize: 11, textTransform: "uppercase", letterSpacing: 0.6,
+                  color: "var(--brand-text-subtle, #64748b)",
+                  margin: "18px 0 6px", paddingLeft: 2,
+                }}>
+                  {g.titolo ?? t("welcome.senzaFormato")}
+                </div>
+              )}
               {/* Griglia vera invece di `flex-wrap` (28-10-2026). Con il
                   wrap le piastrelle avevano una larghezza fissa di 158 px, e
                   da quella nascevano **due** difetti insieme: i nomi lunghi
@@ -496,7 +663,7 @@ export function WelcomeScreen({ onProjectOpened }: WelcomeScreenProps) {
               <div style={vista === "griglia"
                 ? {
                     display: "grid",
-                    gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))",
+                    gridTemplateColumns: `repeat(auto-fill, minmax(${stretto ? 150 : 240}px, 1fr))`,
                     gap: 12,
                     marginTop: 4,
                   }
@@ -695,8 +862,14 @@ export function WelcomeScreen({ onProjectOpened }: WelcomeScreenProps) {
                     {isOpening ? t("welcome.opening") : isBusy ? "…" : quando}
                   </div>
 
-                  {(distintivoEsterno || distintivoAzienda) && (
-                    <div style={{ marginTop: 5, display: "flex", gap: 4, flexWrap: "wrap" }}>
+                  {(distintivoEsterno || distintivoAzienda || (!raggruppaTech && titoloGruppo(p))) && (
+                    <div style={{ marginTop: 5, display: "flex", gap: 4, flexWrap: "wrap", justifyContent: "center" }}>
+                      {!raggruppaTech && titoloGruppo(p) && (
+                        <span style={{
+                          fontSize: 10, fontWeight: 500, color: "var(--brand-text-subtle, #64748b)",
+                          border: "1px solid var(--brand-surface-2, #334155)", borderRadius: 4, padding: "1px 5px",
+                        }}>{titoloGruppo(p)}</span>
+                      )}
                       {distintivoAzienda}{distintivoEsterno}
                     </div>
                   )}
@@ -839,48 +1012,44 @@ export function WelcomeScreen({ onProjectOpened }: WelcomeScreenProps) {
           )}
         </div>
 
+
+      </div>
+      </div>
+
+      {/* The bottom bar (06-12-2026): always in view, outside the scroll area.
+          New project + open a ZIP copy (non-destructive: POST
+          /api/projects/upload creates a new project) + the only way to the
+          runtime install window. Setting a runtime link lives in
+          Configurazione → Runtime. */}
+      <div data-testid="barra-in-basso" style={{
+        flex: "none", display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8,
+        padding: stretto ? "8px 12px" : "10px 24px",
+        borderTop: "1px solid var(--brand-surface-2, #334155)",
+        background: "var(--brand-surface, #1e293b)",
+      }}>
+        <button
+          style={{ ...BTN_PRIMARY, flex: stretto ? "1 1 100%" : "0 1 auto", padding: "10px 22px", fontSize: 15 }}
+          onClick={() => { setNewTab("empty"); setShowNew(true); }}
+          disabled={!!openingName}
+        >
+          {t("welcome.newProjectBtn")}
+        </button>
+        <button
+          style={{ ...BTN_GHOST, padding: "10px 16px", fontSize: 14 }}
+          onClick={() => { setNewTab("zip"); setShowNew(true); }}
+          disabled={!!openingName}
+          title={t("welcome.openFromZipTitle")}
+        >
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+            <IconaUI nome="archivio" px={15} />
+            {t("welcome.openFromZip")}
+          </span>
+        </button>
         {error && (
-          <div style={{ color: "var(--brand-danger-soft, #fca5a5)", fontSize: 13, marginBottom: 14, textAlign: "center" }}>
-            {error}
-          </div>
+          <span role="alert" style={{ color: "var(--brand-danger-soft, #fca5a5)", fontSize: 13, flex: "1 1 200px" }}>{error}</span>
         )}
-
-        {/* new project + open a copy that lives on the user's PC. The ZIP
-            path is non-destructive (POST /api/projects/upload creates a new
-            project) — unlike ☰ → "Sostituisci da copia sul PC". */}
-        <div style={{ display: "flex", gap: 8 }}>
-          <button
-            style={{ ...BTN_PRIMARY, flex: 1, padding: "12px 0", fontSize: 15 }}
-            onClick={() => { setNewTab("empty"); setShowNew(true); }}
-            disabled={!!openingName}
-          >
-            {t("welcome.newProjectBtn")}
-          </button>
-          <button
-            style={{ ...BTN_GHOST, padding: "12px 16px", fontSize: 14 }}
-            onClick={() => { setNewTab("zip"); setShowNew(true); }}
-            disabled={!!openingName}
-            title={t("welcome.openFromZipTitle")}
-          >
-            <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
-              <IconaUI nome="archivio" px={15} />
-              {t("welcome.openFromZip")}
-            </span>
-          </button>
-        </div>
-
-        {/* Riga in fondo: l'unica via al modale di installazione.
-            Prima diceva a quale runtime puntava la SPA («runtime locale» /
-            «connesso a X»), ma quel dato non poteva cambiare — vedi il commento
-            di `InstallaRuntimeModal`. Ora dice l'unica cosa che qui si può
-            davvero fare. Collegare un runtime remoto vive in Configurazione →
-            Runtime, dove funziona. */}
-        <div style={{
-          marginTop: 20, paddingTop: 14,
-          borderTop: "1px solid var(--brand-surface, #1e293b)",
-          display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
-          fontSize: 12, color: "var(--brand-text-subtle, #64748b)",
-        }}>
+        <span style={{ flex: 1 }} />
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 12, color: "var(--brand-text-subtle, #64748b)" }}>
           <IconaUI nome="archivio" px={15} />
           <button
             style={{ background: "transparent", border: "none", color: "var(--brand-primary-testo, #3b82f6)", cursor: "pointer", fontSize: 12, textDecoration: "underline dotted" }}
@@ -888,7 +1057,7 @@ export function WelcomeScreen({ onProjectOpened }: WelcomeScreenProps) {
           >
             {t("welcome.installRuntime")}
           </button>
-        </div>
+        </span>
       </div>
     </div>
   );
