@@ -1,6 +1,6 @@
 ---
 name: cra-vulnerabilita
-description: Controlla le vulnerabilità note delle librerie di un tag di SWS già rilasciato (crate Rust, librerie JS del bundle, immagine container amd64/arm64, librerie C incluse come SQLite e LVGL), valuta per ogni falla se tocca davvero SWS, scrive il report del tag in docs/sicurezza/vulnerabilita/ e, se una falla ci tocca o è da capire, il piano di correzione in docs/plans/. Incrocia le CVE con l'elenco CISA KEV delle falle sfruttate: un caso lì fa partire la procedura dell'art. 14. Usala quando il maintainer chiede «ci sono falle note nella 2.28.0», «controlla le vulnerabilità del tag», «report CRA del rilascio», «audit delle dipendenze», «scansione vulnerabilità», o la invoca con /cra-vulnerabilita.
+description: Controlla le vulnerabilità note delle librerie di un tag di SWS già rilasciato (crate Rust, librerie JS del bundle, immagine container amd64/arm64, librerie C incluse come SQLite e LVGL), valuta per ogni falla se tocca davvero SWS, scrive il report del tag in docs/sicurezza/vulnerabilita/ e, se una falla ci tocca o è da capire, il piano di correzione in docs/plans/. Incrocia le CVE con l'elenco CISA KEV delle falle sfruttate: un caso lì fa partire la procedura dell'art. 14. Obbligatoria prima di una release stabile (sull'ultima rc), e da lanciare a ogni rc. Usala anche quando il maintainer chiede «ci sono falle note nella 2.28.0», «controlla le vulnerabilità del tag», «report CRA del rilascio», «audit delle dipendenze», «scansione vulnerabilità», o la invoca con /cra-vulnerabilita.
 argument-hint: "[tag | ultimo | tutti-dal <tag>]"
 ---
 
@@ -15,6 +15,14 @@ quel tag contiene, quali toccano davvero SWS, e cosa si fa. È il primo pezzo op
 
 **Non corregge niente.** Legge il tag, scrive un report e, se serve, un piano. Le correzioni passano dal ciclo normale
 di `CLAUDE.md` (un branch, la definition of done, una dev o una rc).
+
+## Quando
+
+- **Obbligatoria prima di una release stabile** (regola del maintainer, 06-12-2026, in `CLAUDE.md`): sull'ultima rc,
+  prima di `versione.sh --imposta X.Y.Z`. Le falle che ci toccano si correggono in una rc nuova, e la release aspetta.
+  Una falla che ci tocca e resta aperta vuole una decisione scritta del maintainer nel report.
+- **A ogni rc**, e quando una sessione chiude una serie di dev: sull'ultimo tag costruito.
+- **Di nuovo su un tag già controllato**, quando passa tempo: i database crescono.
 
 ## Regole, per tutta la skill
 

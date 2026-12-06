@@ -305,6 +305,14 @@ stato eliminato dopo aver verificato che tutte le sue correzioni erano in `main`
 il suo blocco di `NOVITA.yaml` sono passati alla 2.27.0. Oggi non c'è nessun ramo di release: si lavora solo in
 `main`, come dev, fino alla prossima stabilizzazione.
 
+**Prima di una release stabile, la skill `/cra-vulnerabilita` è obbligatoria** (regola del maintainer, 06-12-2026).
+Si lancia sull'ultima rc, prima di scrivere la versione vera: le falle note che ci toccano si correggono prima del
+rilascio ufficiale, non dopo. Una falla che ci tocca e non si corregge in tempo vuole una decisione scritta del
+maintainer nel report. Parole del maintainer: «usare questa skill di tanto in tanto e obbligatorio prima di una
+release stabile così da correggere falle note prima del rilascio ufficiale». **Di tanto in tanto** vuol dire: a ogni
+rc, e quando una sessione chiude una serie di dev, sull'ultimo tag costruito. I database crescono: un tag già
+controllato può avere falle nuove.
+
 ## Un'anomalia che rovina l'uso passa davanti (regola del maintainer, 2026-11-09)
 
 **Quando salta fuori un'anomalia che pesa davvero sull'esperienza di chi usa il prodotto, non si

@@ -1529,6 +1529,10 @@ fa. `check_release_coerente.sh` lo sa, e per una `-rc` o una `-dev` non chiede l
 
 ### Alla release
 
+**Prima di tutto, la scansione delle vulnerabilità note** (regola del 06-12-2026, in `CLAUDE.md`): lancia
+`/cra-vulnerabilita <ultima rc>`. Se una falla ci tocca, la correzione esce in un'altra rc, e la release aspetta. Il
+report va in `docs/sicurezza/vulnerabilita/`. Poi:
+
 Si scrive la versione vera con `scripts/versione.sh --imposta 2.26.0` su `release/2.26`, la sezione «in stabilizzazione» prende la data,
 e si tagga come sempre (§5). Il `--push` di una release sposta **`latest-arm64`** (canale stabile) **e `rc-arm64`**,
 così il canale di prova non resta indietro. I tag `-rc` e `-dev` restano: dicono quale commit era dentro ogni immagine
