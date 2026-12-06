@@ -4024,6 +4024,11 @@
     "no": "no",
     "nonPermesso": "This console is not for you",
     "nonPermessoSpiegazione": "You need to be a platform administrator, or an administrator of at least one company. Ask whoever administers this installation.",
+    "gruppi": {
+      "organizzazione": "Organisation",
+      "infrastruttura": "Infrastructure",
+      "servizi": "Services"
+    },
     "scheda": {
       "aziende": "Companies",
       "persone": "People",

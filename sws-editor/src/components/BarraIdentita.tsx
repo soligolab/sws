@@ -148,6 +148,8 @@ export function BarraIdentita({
             maxWidth: "60vw", overflow: "hidden",
           }}
           title={t("welcome.barraMenu")}
+          aria-haspopup="menu"
+          aria-expanded={aperto}
         >
           <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {authUser ?? "—"}
@@ -160,6 +162,7 @@ export function BarraIdentita({
 
         {aperto && (
           <div
+            role="menu"
             style={{
               position: "absolute", right: 0, top: "100%", marginTop: 4, minWidth: 220,
               background: "var(--brand-surface, #1e293b)",
@@ -168,6 +171,17 @@ export function BarraIdentita({
               boxShadow: "0 8px 24px #0008" /* fixed-colour */,
             }}
           >
+            {/* Who is in (07-12-2026): the name is cut in the bar when it is long,
+                and here it can be read whole. */}
+            <div style={{ padding: "8px 14px 6px", fontSize: 12, lineHeight: 1.4 }}>
+              <div style={{ color: "var(--brand-text, #e2e8f0)", fontWeight: 600, overflowWrap: "anywhere" }}>
+                {authUser ?? "—"}
+              </div>
+              {etichettaAzienda && (
+                <div style={{ color: "var(--brand-text-subtle, #64748b)" }}>{etichettaAzienda}</div>
+              )}
+            </div>
+            <div style={{ height: 1, background: "var(--brand-surface-2, #334155)", margin: "2px 0 4px" }} />
             {/* Solo a chi la console serve davvero: a un utente normale
                 l'indirizzo risponderebbe 403, e un comando che non può
                 riuscire non si offre.
@@ -177,6 +191,7 @@ export function BarraIdentita({
                 come amministratore di una sola azienda. */}
             {dove === "ide" && (amministratore || amministraUnAzienda) && (
               <button
+                role="menuitem"
                 style={voce}
                 onClick={() => { window.location.href = "/index-console.html"; }}
               >
@@ -187,6 +202,7 @@ export function BarraIdentita({
                 e l'unico modo di uscirne era riscrivere l'indirizzo. */}
             {dove === "console" && (
               <button
+                role="menuitem"
                 style={voce}
                 onClick={() => { window.location.href = "/index-admin.html"; }}
               >
@@ -194,20 +210,27 @@ export function BarraIdentita({
               </button>
             )}
             {onPairPanel && (
-              <button style={voce} onClick={() => { setAperto(false); onPairPanel(); }}>
+              <button role="menuitem" style={voce} onClick={() => { setAperto(false); onPairPanel(); }}>
                 {t("abbinamento.pairMenu")}
               </button>
             )}
-            <button style={voce} onClick={() => { setAperto(false); onCambiaPassword(); }}>
+            {(onPairPanel || dove === "console" || (dove === "ide" && (amministratore || amministraUnAzienda))) && (
+              <div style={{ height: 1, background: "var(--brand-surface-2, #334155)", margin: "4px 0" }} />
+            )}
+            <button role="menuitem" style={voce} onClick={() => { setAperto(false); onCambiaPassword(); }}>
               {t("welcome.barraCambiaPassword")}
             </button>
             {chiudibile && (
-              <button style={voce} onClick={() => { setAperto(false); setChiusura(true); }}>
+              <button
+                role="menuitem"
+                style={{ ...voce, color: "var(--brand-danger-soft, #fca5a5)" }}
+                onClick={() => { setAperto(false); setChiusura(true); }}
+              >
                 {t("accesso.chiudiAccount")}
               </button>
             )}
             <div style={{ height: 1, background: "var(--brand-surface-2, #334155)", margin: "4px 0" }} />
-            <button style={{ ...voce, color: "var(--brand-danger-soft, #fca5a5)" }} onClick={esci}>
+            <button role="menuitem" style={{ ...voce, color: "var(--brand-danger-soft, #fca5a5)" }} onClick={esci}>
               {t("welcome.barraEsci")}
             </button>
             <div style={{ height: 1, background: "var(--brand-surface-2, #334155)", margin: "4px 0" }} />

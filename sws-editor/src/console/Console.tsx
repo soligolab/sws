@@ -15,6 +15,9 @@ import { Installazione } from "./Installazione";
 import { Risorse } from "./Risorse";
 import { Pannelli } from "./Pannelli";
 import { AiPrices } from "./AiPrices";
+import {
+  GRUPPI, gruppiVisibili, schedaDaHash, schedeVisibiliConsole, type SchedaConsole,
+} from "./schedeConsole";
 
 /**
  * La console di amministrazione della piattaforma.
@@ -29,13 +32,21 @@ import { AiPrices } from "./AiPrices";
  * stesso `localStorage["sws.auth"]`, quindi chi è già entrato nell'IDE si
  * ritrova dentro senza riautenticarsi.
  */
-type Scheda = "risorse" | "aziende" | "marchi" | "persone" | "posta" | "pannelli" | "prezzi-ia" | "installazione";
+type Scheda = SchedaConsole;
 
-/** Le sezioni che non sono di nessuna azienda, e restano alla piattaforma.
- *
- *  Per gli altri **non compaiono**, invece di comparire e dare 403: un
- *  comando che non puo riuscire non si offre. */
-const SOLO_PIATTAFORMA: Scheda[] = ["posta", "pannelli", "prezzi-ia", "installazione"];
+/** The window is narrow (a phone, a small panel): the list of sections goes
+ *  above the page instead of on its left. */
+const LARGHEZZA_STRETTA = 720;
+
+function useStretto(): boolean {
+  const [stretto, setStretto] = useState(() => typeof window !== "undefined" && window.innerWidth < LARGHEZZA_STRETTA);
+  useEffect(() => {
+    const on = () => setStretto(window.innerWidth < LARGHEZZA_STRETTA);
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, []);
+  return stretto;
+}
 
 export function Console() {
   const { t } = useTranslation();
@@ -43,7 +54,16 @@ export function Console() {
   // La prima pagina e il sinottico delle risorse (scelta del maintainer,
   // 08-10-2026): aprendo la console la prima cosa e lo stato delle risorse e
   // quante sono al limite.
-  const [scheda, setScheda] = useState<Scheda>("risorse");
+  //
+  // The section is in the address (`#persone`), 07-12-2026: a reload or a link
+  // to a colleague opens the same page, not «Resources».
+  const [scheda, setSchedaStato] = useState<Scheda>(
+    () => schedaDaHash(window.location.hash, GRUPPI.flatMap((g) => g.schede)) ?? "risorse");
+  const setScheda = (s: Scheda) => {
+    setSchedaStato(s);
+    try { window.history.replaceState(null, "", `#${s}`); } catch { /* no history */ }
+  };
+  const stretto = useStretto();
   const [piattaforma, setPiattaforma] = useState(false);
   const [cambioPassword, setCambioPassword] = useState(false);
   useMarchioDellAzienda(authToken);
@@ -88,6 +108,13 @@ export function Console() {
     api.identitaStato().then((st) => setGateway(!!st.gateway)).catch(() => setGateway(false));
   }, []);
 
+  const visibili = schedeVisibiliConsole(piattaforma, gateway);
+  // A section this person cannot see (a stale link, a role that changed) goes
+  // back to «Resources» once we know what they can see.
+  useEffect(() => {
+    if (permesso && !visibili.includes(scheda)) setSchedaStato("risorse");
+  }, [permesso, piattaforma, gateway]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (!authToken) return <LoginScreen />;
 
   if (permesso === null) {
@@ -119,45 +146,65 @@ export function Console() {
     // l'08-10-2026.
     <div style={{ height: "100%", display: "flex", flexDirection: "column", color: "var(--brand-text, #e2e8f0)" }}>
       <BarraIdentita dove="console" onCambiaPassword={() => setCambioPassword(true)} />
-      <div style={{ flex: 1, display: "flex", minHeight: 0 }}>
+      <div style={{ flex: 1, display: "flex", flexDirection: stretto ? "column" : "row", minHeight: 0 }}>
       {/* Colonna a sinistra invece di una barra in alto (scelta del maintainer,
           06-10-2026): regge la crescita — posta, quote, pannelli, registro —
           ed è la stessa forma della Configurazione dell'IDE, che è già un
           albero a sinistra. */}
       <aside
         style={{
-          width: 210, flexShrink: 0, display: "flex", flexDirection: "column",
-          borderRight: "1px solid var(--brand-surface-2, #334155)",
+          width: stretto ? "auto" : 210, flexShrink: 0, display: "flex", flexDirection: "column",
+          [stretto ? "borderBottom" : "borderRight"]: "1px solid var(--brand-surface-2, #334155)",
           background: "var(--brand-surface, #1e293b)",
         }}
       >
-        <div style={{ padding: "14px 16px", borderBottom: "1px solid var(--brand-surface-2, #334155)" }}>
+        {!stretto && <div style={{ padding: "14px 16px", borderBottom: "1px solid var(--brand-surface-2, #334155)" }}>
           {/* Il nome breve del marchio, non «SWS» cablato (28-10-2026). */}
           <strong style={{ fontSize: 16, letterSpacing: 1 }}>{getBrand().shortName}</strong>
           <div style={{ color: "var(--brand-text-subtle, #64748b)", fontSize: 12, marginTop: 2 }}>
             {t("console.titolo")}
           </div>
-        </div>
-        <nav style={{ padding: 8, display: "flex", flexDirection: "column", gap: 2 }}>
-          {(["risorse", "aziende", "marchi", "persone", "posta", "pannelli", "prezzi-ia", "installazione"] as Scheda[])
-            .filter((s) => piattaforma || !SOLO_PIATTAFORMA.includes(s))
-            // The AI price list is edited only in the cloud (17-11-2026): a
-            // panel or a local IDE keeps its own up to date by itself.
-            .filter((s) => (s !== "pannelli" && s !== "prezzi-ia") || gateway)
-            .map((s) => (
-            <button
-              key={s}
-              onClick={() => setScheda(s)}
-              style={{
-                textAlign: "left",
-                background: scheda === s ? "var(--brand-primary, #3b82f6)" : "transparent",
-                color: scheda === s ? "var(--brand-on-primary, #fff)" : "var(--brand-text-muted, #94a3b8)",
-                border: "none", borderRadius: 4, padding: "8px 12px",
-                cursor: "pointer", fontSize: 13, fontWeight: scheda === s ? 600 : 400,
-              }}
+        </div>}
+        <nav
+          aria-label={t("console.titolo")}
+          style={{
+            padding: 8, display: "flex", gap: 2,
+            flexDirection: stretto ? "row" : "column",
+            overflowX: stretto ? "auto" : "visible", flexWrap: "nowrap",
+          }}
+        >
+          {gruppiVisibili(visibili).map((g) => (
+            <div
+              key={g.gruppo ?? "inizio"}
+              style={{ display: "flex", flexDirection: stretto ? "row" : "column", gap: 2, flexShrink: 0 }}
             >
-              {t(`console.scheda.${s}`)}
-            </button>
+              {/* The title of a group: a quiet label, not a button. Hidden
+                  when the list is a strip above the page. */}
+              {g.gruppo && !stretto && (
+                <div style={{
+                  margin: "12px 0 2px", padding: "0 12px", fontSize: 11, textTransform: "uppercase",
+                  letterSpacing: 0.6, color: "var(--brand-text-subtle, #64748b)",
+                }}>
+                  {t(`console.gruppi.${g.gruppo}`)}
+                </div>
+              )}
+              {g.schede.map((sc) => (
+                <button
+                  key={sc}
+                  onClick={() => setScheda(sc)}
+                  aria-current={scheda === sc ? "page" : undefined}
+                  style={{
+                    textAlign: "left", whiteSpace: "nowrap",
+                    background: scheda === sc ? "var(--brand-primary, #3b82f6)" : "transparent",
+                    color: scheda === sc ? "var(--brand-on-primary, #fff)" : "var(--brand-text-muted, #94a3b8)",
+                    border: "none", borderRadius: 4, padding: "8px 12px",
+                    cursor: "pointer", fontSize: 13, fontWeight: scheda === sc ? 600 : 400,
+                  }}
+                >
+                  {t(`console.scheda.${sc}`)}
+                </button>
+              ))}
+            </div>
           ))}
         </nav>
       </aside>

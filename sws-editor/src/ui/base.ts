@@ -89,10 +89,12 @@ export const errore: CSSProperties = {
   lineHeight: 1.4,
 };
 
-/** Elenco a sinistra, dettaglio a destra. */
+/** Elenco a sinistra, dettaglio a destra. Con poco spazio (07-12-2026) il
+ *  dettaglio va sotto l'elenco invece di uscire dallo schermo: `auto-fit` con
+ *  `min(100%, …)` non ha bisogno di una media query. */
 export const elencoEDettaglio: CSSProperties = {
   display: "grid",
-  gridTemplateColumns: "minmax(320px, 1.4fr) minmax(280px, 1fr)",
+  gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))",
   gap: 16,
   alignItems: "start",
 };

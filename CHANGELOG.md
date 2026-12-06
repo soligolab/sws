@@ -13,6 +13,20 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Cambiato — la console di piattaforma e il menù utente (07-12-2026, ramo `feat/admin-menus`)
+
+- Le otto voci della console sono in tre gruppi: Organizzazione (Aziende, Persone, Marchi), Infrastruttura (Pannelli,
+  Questa installazione) e Servizi (Posta, Prezzi IA); Risorse resta in cima. Un gruppo senza voci visibili non si
+  disegna. La logica è in `console/schedeConsole.ts`, con i test.
+- Sotto i 720 px l'elenco delle voci diventa una barra di schede sopra la pagina. L'elenco con dettaglio di Persone,
+  Aziende e Marchi (`elencoEDettaglio`) mette il dettaglio sotto l'elenco quando manca lo spazio.
+- La pagina scelta sta nell'indirizzo (`/index-console.html#persone`): un ricarico o un link aprono la stessa pagina.
+  Una voce che non vedi (un link vecchio) torna a Risorse.
+- Il menù utente della barra ha in cima chi sei (nome e azienda, per intero) e tre gruppi separati: navigazione,
+  account, uscita. «Chiudi account» è in rosso. Il menù ha `role="menu"` e `aria-expanded`.
+- L'albero di Configurazione non è cambiato: non c'era un difetto da correggere.
+- Fase 3 di [aspetto grafico unificato](docs/plans/2026-12-06-aspetto-grafico-unificato.md).
+
 ### Aggiunto — la pagina di presentazione del cloud e il login su `/accedi` (07-12-2026, ramo `feat/landing-page`)
 
 - Nel gateway la radice `/` serve `presentazione.html`: cosa fa SWS, i protocolli, la licenza (AGPL-3.0 o commerciale),

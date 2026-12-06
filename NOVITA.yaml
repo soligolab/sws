@@ -60,6 +60,9 @@ versioni:
       - it: "Tubi: l'etichetta di un tubo ora sta nella lista «Etichette» (pipe_labels). Un tubo con la vecchia etichetta (pipe_label) la perde: riscrivila lì."
         en: "Pipes: the label of a pipe is now in the «Labels» list (pipe_labels). A pipe with the old label (pipe_label) loses it: write it again there."
     voci:
+      # La console e il menù utente (07-12-2026).
+      - it: "La console ha le voci in gruppi (Organizzazione, Infrastruttura, Servizi), si adatta agli schermi piccoli e la pagina scelta resta dopo un ricarico. Il menù utente dice chi sei."
+        en: "The console has its sections in groups (Organisation, Infrastructure, Services), fits small screens and keeps the chosen page after a reload. The user menu says who you are."
       # La pagina di presentazione del cloud (07-12-2026).
       - it: "Nel cloud la radice del sito è una pagina di presentazione. L'accesso e i progetti stanno su /accedi: salva quell'indirizzo tra i segnalibri."
         en: "In the cloud the root of the site is a presentation page. The login and the projects are at /accedi: keep that address as a bookmark."

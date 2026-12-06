@@ -4024,6 +4024,11 @@
     "no": "no",
     "nonPermesso": "Questa console non è per te",
     "nonPermessoSpiegazione": "Serve essere amministratore di piattaforma, oppure di almeno un'azienda. Chiedi a chi amministra questa installazione.",
+    "gruppi": {
+      "organizzazione": "Organizzazione",
+      "infrastruttura": "Infrastruttura",
+      "servizi": "Servizi"
+    },
     "scheda": {
       "aziende": "Aziende",
       "persone": "Persone",

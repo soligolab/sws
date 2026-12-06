@@ -29,6 +29,7 @@
 <!-- RIGHE-NUOVI-SEMI -->
 | Seme | Origine | Cosa resta |
 |---|---|---|
+| [2026-12-06-installazione-su-proxmox.md](2026-12-06-installazione-su-proxmox.md) | idea del maintainer, 06-12-2026 | **seme — decisione** — un modo di installare SWS in un container LXC di Proxmox con uno script nello stile di community-scripts (un comando dalla shell dell'host). Misurato: oggi SWS gira come immagine OCI con podman e `deploy/generic-linux/` è vuoto. Da decidere: podman dentro l'LXC o binario con systemd, quale componente, come si distribuisce lo script, aggiornamenti. Serve una sessione di plan dedicata |
 | [2026-12-02-dissolvenza-fra-le-foto-del-simbolo.md](2026-12-02-dissolvenza-fra-le-foto-del-simbolo.md) | il maintainer, 23-11-2026, piano dell'assistente dei simboli; scritto alla sua chiusura, 02-12-2026 | **seme — decisione**: fra due foto a gradini di un simbolo, un passaggio continuo; i due motori o solo il web |
 | [2026-12-01-openplc-memoria-diretta.md](2026-12-01-openplc-memoria-diretta.md) | il maintainer, 01-12-2026, durante la fase 2a di LogicLab | **seme — decisione**: le variabili di OpenPLC lette senza OPC-UA né Modbus, con la discovery; dopo LogicLab |
 | [2026-11-23-codesys-memoria-diretta.md](2026-11-23-codesys-memoria-diretta.md) | sessione di plan del driver LogicLab, 23-11-2026: il maintainer, «Dopo, solo LogicLab ora» | **seme — decisione** — lo stesso accesso diretto alle variabili per CODESYS: meccanismo ufficiale, formato dei simboli, licenza; quanto del lato SWS del driver LogicLab si riusa |
