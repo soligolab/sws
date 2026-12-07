@@ -30,7 +30,7 @@ use argon2::password_hash::rand_core::RngCore;
 /// La versione delle condizioni d'uso che chi si registra accetta oggi
 /// (`docs/legale/condizioni-d-uso.md`). Si salva nell'account insieme alla
 /// data: quando il testo cambia, cambia questa e si sa chi ha accettato cosa.
-pub const VERSIONE_CONDIZIONI: &str = "2026-10-29";
+pub const VERSIONE_CONDIZIONI: &str = "2026-12-07";
 
 /// Quanto vive un codice.
 const VITA_CODICE: Duration = Duration::from_secs(600);

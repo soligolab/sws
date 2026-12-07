@@ -1,6 +1,6 @@
 # Condizioni d'uso di SWS in cloud — fase di sviluppo e test
 
-Versione del [DATA]
+Versione del 7 dicembre 2026
 
 ## 1. In breve
 

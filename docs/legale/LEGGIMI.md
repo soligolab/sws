@@ -141,8 +141,8 @@ Chiave `accesso.approvoClausole` (la seconda casella; poi l'equivalente in `en.j
 | Datacenter OVH «Francia (UE)» | informativa §4 | **confermato il 07-12-2026**: Strasburgo (SBG), dalla console OVH |
 | Limite del journal a 12 mesi | informativa §6 | `deploy/vps/sistema/90-sws-journal.conf` **va applicato** sul VPS: oggi non lo è. I log di Traefik finiscono nello stesso journal |
 | Copie giornaliere per 30 giorni | informativa §6 | **attive dal 10-11-2026** (`deploy/vps/backup-dati.sh`, timer alle 03:15 UTC, `deploy/vps/STATO.md`). Restano da decidere le copie manuali `backup-prima-di-*` sul VPS, che non hanno scadenza: toglierle o farle rientrare nei 30 giorni |
-| [DATA] in testa ai due testi | tutti e due | la data di pubblicazione |
-| `VERSIONE_CONDIZIONI` | `sws-identita/src/registrazione.rs` | oggi `"2026-10-29"`: va messa uguale alla [DATA], così l'account dice quale testo ha accettato |
+| Data in testa ai due testi | tutti e due | **7 dicembre 2026**, apertura per gli utenti di prova |
+| `VERSIONE_CONDIZIONI` | `sws-identita/src/registrazione.rs` | **`2026-12-07`**, uguale alla data dei testi |
 | Testo della seconda casella | `it.json`, `en.json` | **fatto il 10-11-2026** |
 | Licenza | condizioni §10 | **scritto il 10-11-2026** (doppia licenza, punto 15). Da far vedere a chi rivede insieme a `CLA.md`, che è una bozza |
 | Revisione legale | tutti e due | da fare |

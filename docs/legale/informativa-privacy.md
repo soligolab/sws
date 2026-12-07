@@ -1,6 +1,6 @@
 # Informativa sul trattamento dei dati personali — servizio SWS in cloud
 
-Versione del [DATA]
+Versione del 7 dicembre 2026
 
 Questa informativa spiega come trattiamo i dati personali di chi si registra e usa il servizio SWS all'indirizzo
 **sws.soligo.net**, ai sensi dell'art. 13 del Regolamento (UE) 2016/679 («**GDPR**»). Il servizio è in fase di sviluppo
