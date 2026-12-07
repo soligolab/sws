@@ -1190,12 +1190,27 @@ mod percorsi_tests {
     async fn una_istantanea_vecchia_non_da_una_foglia_buona_con_lo_zero() {
         let db = db_con_radice().await;
         let mut rx = db.subscribe();
-        db.set("motore1.marcia".into(), TagValue::Bool(true), TagQuality::Good).await;
-        db.set("motore1.velocita".into(), TagValue::Float(1500.0), TagQuality::Good).await;
+        db.set(
+            "motore1.marcia".into(),
+            TagValue::Bool(true),
+            TagQuality::Good,
+        )
+        .await;
+        db.set(
+            "motore1.velocita".into(),
+            TagValue::Float(1500.0),
+            TagQuality::Good,
+        )
+        .await;
         // Il primo aggiornamento si espande solo ora, a velocità già arrivata.
         let primo = rx.recv().await.unwrap();
         let foglie = db.espandi_foglie(&primo).await;
-        let v = foglie.iter().find(|(i, _)| i == "motore1.velocita").unwrap().1.clone();
+        let v = foglie
+            .iter()
+            .find(|(i, _)| i == "motore1.velocita")
+            .unwrap()
+            .1
+            .clone();
         assert!(
             !(v.value == TagValue::Float(0.0) && v.quality == TagQuality::Good),
             "una foglia Good con lo zero di partenza: {v:?}"

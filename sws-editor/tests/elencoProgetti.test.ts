@@ -2,7 +2,7 @@
  *  and the «recently opened» strip. */
 import { describe, expect, it } from "vitest";
 import type { ProjectListEntry } from "../src/types";
-import { filtraEOrdina, senzaRaggruppare, ultimiAperti } from "../src/components/WelcomeScreen";
+import { filtraEOrdina, perAzienda, senzaRaggruppare } from "../src/components/WelcomeScreen";
 
 function voce(name: string, extra: Partial<ProjectListEntry> = {}): ProjectListEntry {
   return {
@@ -40,20 +40,6 @@ describe("filtraEOrdina", () => {
   });
 });
 
-describe("ultimiAperti", () => {
-  it("returns the opened ones, newest first, at most n", () => {
-    const e = [voce("a", { last_opened_ms: 10 }), voce("b"), voce("c", { last_opened_ms: 30 }), voce("d", { last_opened_ms: 20 })];
-    expect(ultimiAperti(e, 2).map((p) => p.name)).toEqual(["c", "d"]);
-  });
-  it("skips archived and trashed projects", () => {
-    const e = [
-      voce("a", { last_opened_ms: 10, archiviato: { quando_ms: 1, da: "x" } }),
-      voce("b", { last_opened_ms: 20, cestino: { quando_ms: 1, da: "x", scade_ms: 9 } }),
-      voce("c", { last_opened_ms: 5 }),
-    ];
-    expect(ultimiAperti(e).map((p) => p.name)).toEqual(["c"]);
-  });
-});
 
 describe("senzaRaggruppare", () => {
   it("keeps other companies' projects apart, with no technology title", () => {
@@ -65,5 +51,15 @@ describe("senzaRaggruppare", () => {
   });
   it("returns no group for an empty list", () => {
     expect(senzaRaggruppare([])).toEqual([]);
+  });
+});
+
+describe("perAzienda", () => {
+  it("una testata per azienda, nell'ordine in cui compaiono; senza azienda niente testata", () => {
+    const p = (name: string, azienda?: string) => ({ name, azienda }) as never;
+    const g = perAzienda([p("a"), p("b", "Rossi"), p("c"), p("d", "Rossi")]);
+    expect(g.map((x) => [x.azienda, x.elenco.map((e) => e.name)])).toEqual([
+      [undefined, ["a", "c"]], ["Rossi", ["b", "d"]],
+    ]);
   });
 });

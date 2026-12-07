@@ -18,7 +18,7 @@ Chi non è d'accordo con queste condizioni non deve usare il servizio.
 
 ## 2. Chi lo offre
 
-Il servizio è offerto da **Mauro Soligo**, [RECAPITO POSTALE], che pubblica SWS con il nome «**Soligonet**»
+Il servizio è offerto da **Mauro Soligo**, Via Molino Nuovo 31A, 35012 Camposampiero (PD), Italia, che pubblica SWS con il nome «**Soligonet**»
 («Soligonet», «noi»). Per scriverci, anche per la privacy: **privacy@soligo.net**.
 
 ## 3. Chi può usarlo
@@ -58,7 +58,8 @@ L'utente usa il servizio per provarlo, nel rispetto della legge e di queste cond
 5. inserire nei progetti categorie particolari di dati personali (art. 9 GDPR) o dati giudiziari;
 6. collegarlo a impianti o dispositivi su cui non ha titolo ad agire.
 
-Ogni account ha un numero massimo di progetti (**3**). Potremo introdurre altri limiti, per esempio sullo spazio su
+Ogni account ha un numero massimo di progetti (**3**). Il collegamento di un pannello richiede la nostra
+approvazione dello spazio di lavoro. Potremo introdurre altri limiti, per esempio sullo spazio su
 disco, e lo diremo nel servizio.
 
 ## 6. Le segnalazioni

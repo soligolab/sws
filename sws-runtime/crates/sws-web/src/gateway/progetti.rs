@@ -215,6 +215,10 @@ pub struct Regia {
     /// lo si decide — condizioni d'uso riviste, posta che non finisce nello
     /// spam (`docs/archive/2026-10-26-aprire-sws-soligo-net.md`, ramo C).
     registrazione_aperta: bool,
+    /// Who gets the mail when a new account waits for approval (07-12-2026).
+    approval_email: Option<String>,
+    /// The public address of this gateway, for the console link in that mail.
+    public_url: Option<String>,
     /// The key of the project containers (D10): see `container_key()`.
     container_key: Arc<String>,
     /// Il segreto che il figlio pretende a ogni richiesta (`--auth-delegata`).
@@ -259,6 +263,8 @@ impl Regia {
             fermo_dopo: FERMO_PREDEFINITO,
             massimo_container: None,
             registrazione_aperta: false,
+            approval_email: None,
+            public_url: None,
             segreto: Arc::new(segreto.into()),
             aperti: RwLock::new(HashMap::new()),
             apertura: tokio::sync::Mutex::new(()),
@@ -287,6 +293,27 @@ impl Regia {
     pub fn con_registrazione(mut self, aperta: bool) -> Self {
         self.registrazione_aperta = aperta;
         self
+    }
+
+    /// Where to announce a new account. The link in the mail comes from
+    /// `public_url`, never from a request header.
+    pub fn with_approval_notice(
+        mut self,
+        email: Option<String>,
+        public_url: Option<String>,
+    ) -> Self {
+        let clean = |v: Option<String>| v.map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
+        self.approval_email = clean(email);
+        self.public_url = clean(public_url);
+        self
+    }
+
+    pub fn approval_email(&self) -> Option<&str> {
+        self.approval_email.as_deref()
+    }
+
+    pub fn public_url(&self) -> Option<&str> {
+        self.public_url.as_deref()
     }
 
     pub fn registrazione_aperta(&self) -> bool {

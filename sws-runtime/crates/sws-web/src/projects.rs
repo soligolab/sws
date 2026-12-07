@@ -235,6 +235,19 @@ pub struct ProjectListEntry {
     /// plant. Absent on a project made before, and from an older runtime.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub plant_id: Option<String>,
+    /// `meta.version` of the project (07-12-2026): the version the author gave
+    /// it, shown in the project list. Absent when the file does not say.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub version: Option<String>,
+    /// Number of tags declared in `project.yaml` (a structured variable is one).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tag_count: Option<usize>,
+    /// Number of sources (drivers) declared in `project.yaml`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_count: Option<usize>,
+    /// Size of the project folder in bytes, history included.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub size_bytes: Option<u64>,
 }
 
 /// I pochi campi di `project.yaml` che servono all'elenco.
@@ -268,6 +281,66 @@ struct LayoutSoloMisure {
     default_width: Option<f64>,
     #[serde(default)]
     default_height: Option<f64>,
+}
+
+#[derive(Deserialize, Default)]
+struct SummaryYaml {
+    #[serde(default)]
+    meta: Option<SummaryMeta>,
+    #[serde(default)]
+    tags: Option<Vec<serde::de::IgnoredAny>>,
+    #[serde(default)]
+    sources: Option<Vec<serde::de::IgnoredAny>>,
+}
+
+#[derive(Deserialize, Default)]
+struct SummaryMeta {
+    #[serde(default)]
+    version: Option<String>,
+}
+
+#[derive(Default)]
+struct ProjectSummary {
+    version: Option<String>,
+    tag_count: Option<usize>,
+    source_count: Option<usize>,
+}
+
+/// Version, number of tags and number of sources, read from `project.yaml`.
+/// Every field is `None` when the file is missing or does not parse: the row
+/// loses its numbers, it does not disappear.
+fn project_summary(dir: &StdPath) -> ProjectSummary {
+    let Ok(text) = std::fs::read_to_string(dir.join("project.yaml")) else {
+        return ProjectSummary::default();
+    };
+    let Ok(y) = serde_yaml::from_str::<SummaryYaml>(&text) else {
+        return ProjectSummary::default();
+    };
+    ProjectSummary {
+        version: y
+            .meta
+            .and_then(|m| m.version)
+            .filter(|v| !v.trim().is_empty()),
+        tag_count: Some(y.tags.map_or(0, |t| t.len())),
+        source_count: Some(y.sources.map_or(0, |t| t.len())),
+    }
+}
+
+/// Bytes of all the files under the project folder. Symbolic links are not
+/// followed, so a link cannot make the walk loop or leave the folder.
+fn folder_size(dir: &StdPath) -> Option<u64> {
+    let mut total = 0;
+    for entry in std::fs::read_dir(dir).ok()?.flatten() {
+        let Ok(kind) = entry.file_type() else {
+            continue;
+        };
+        if kind.is_dir() {
+            total += folder_size(&entry.path()).unwrap_or(0);
+        } else if kind.is_file() {
+            total += entry.metadata().map_or(0, |m| m.len());
+        }
+    }
+    Some(total)
 }
 
 /// Motore e misura di un progetto, lette dal suo `project.yaml`.
@@ -505,6 +578,10 @@ pub async fn list_projects(
                         archiviato: None,
                         cestino: None,
                         plant_id: None,
+                        version: None,
+                        tag_count: None,
+                        source_count: None,
+                        size_bytes: None,
                     },
                 );
             }
@@ -572,6 +649,10 @@ pub async fn list_projects(
                         archiviato: None,
                         cestino: None,
                         plant_id: None,
+                        version: None,
+                        tag_count: None,
+                        source_count: None,
+                        size_bytes: None,
                     },
                 );
             }
@@ -627,6 +708,10 @@ pub async fn list_projects(
                 archiviato: None,
                 cestino: None,
                 plant_id: None,
+                version: None,
+                tag_count: None,
+                source_count: None,
+                size_bytes: None,
             },
         );
     }
@@ -646,6 +731,11 @@ pub async fn list_projects(
         e.risoluzione = risoluzione;
         e.anteprima_ms = crate::anteprima::scritta_ms(dir);
         e.plant_id = read_plant_id(dir);
+        let summary = project_summary(dir);
+        e.version = summary.version;
+        e.tag_count = summary.tag_count;
+        e.source_count = summary.source_count;
+        e.size_bytes = folder_size(dir);
     }
     // Most recently opened first; untouched legacy entries (no registry
     // timestamp) sort after every timestamped one, alphabetically among
@@ -661,7 +751,23 @@ pub async fn list_projects(
 
 #[cfg(test)]
 mod scheda_tests {
-    use super::scheda_tecnica;
+    use super::{folder_size, project_summary, scheda_tecnica};
+
+    #[test]
+    fn the_list_reads_version_tags_sources_and_size() {
+        let d = tempfile::tempdir().unwrap();
+        let yaml =
+            "meta:\n  name: x\n  version: 1.2.0\ntags:\n- id: a\n- id: b\nsources:\n- id: s\n";
+        std::fs::write(d.path().join("project.yaml"), yaml).unwrap();
+        std::fs::create_dir(d.path().join("history")).unwrap();
+        std::fs::write(d.path().join("history/h.db"), [0u8; 100]).unwrap();
+        let s = project_summary(d.path());
+        assert_eq!(s.version.as_deref(), Some("1.2.0"));
+        assert_eq!((s.tag_count, s.source_count), (Some(2), Some(1)));
+        assert_eq!(folder_size(d.path()), Some(yaml.len() as u64 + 100));
+        std::fs::write(d.path().join("project.yaml"), "not: [valid").unwrap();
+        assert_eq!(project_summary(d.path()).tag_count, None);
+    }
 
     fn con(yaml: &str) -> (Option<String>, Option<String>) {
         let d = tempfile::tempdir().unwrap();

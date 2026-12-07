@@ -84,7 +84,7 @@ export function PairPanel({ initialCode, onClose }: { initialCode?: string; onCl
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : String(e);
       if (asksForCredentials(msg)) setAskCredentials(true);
-      setError(dettaglio(msg));
+      setError(msg.includes("company_not_approved") ? t("abbinamento.pairNotApproved") : dettaglio(msg));
     } finally {
       setBusy(false);
     }

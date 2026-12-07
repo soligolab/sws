@@ -603,6 +603,8 @@ pub async fn abbina(State(s): State<crate::router::AppState>, req: Request<Body>
         Ok(r) => r,
         Err(e) => return errore(StatusCode::BAD_REQUEST, &format!("json: {e}")),
     };
+    let chi_is_admin =
+        figlio.is_none() && chi.as_ref().is_some_and(|u| u.amministratore_piattaforma);
     let azienda = match (figlio, chi) {
         (Some(f), _) => f.azienda,
         (None, Some(u)) if u.amministratore_piattaforma => r
@@ -622,6 +624,18 @@ pub async fn abbina(State(s): State<crate::router::AppState>, req: Request<Body>
             )
         }
     };
+    // A self-registered workspace pairs panels only after the approval
+    // (maintainer, 07-12-2026). A platform administrator is the approver.
+    if !chi_is_admin && waits_for_approval(&s, &azienda).await {
+        return (
+            StatusCode::FORBIDDEN,
+            axum::Json(serde_json::json!({
+                "error": "company_not_approved",
+                "detail": "This workspace is waiting for approval. You can pair a panel after the approval.",
+            })),
+        )
+            .into_response();
+    }
     let Some(codice) = crate::abbinamento::normalizza(&r.codice) else {
         return errore(
             StatusCode::BAD_REQUEST,
@@ -742,6 +756,23 @@ pub async fn abbina(State(s): State<crate::router::AppState>, req: Request<Body>
 /// The company a member pairs a panel to: the one asked for, if it is theirs;
 /// with none asked, their only one. The implicit company (the root) counts as
 /// `-`, like everywhere on the gateway.
+/// Only the workspaces born from a sign-up are gated: the companies created in
+/// the console were trusted by whoever created them.
+fn is_gated(company: &sws_identita::Azienda) -> bool {
+    company.personale && company.stato != sws_identita::StatoAzienda::Approvata
+}
+
+async fn waits_for_approval(s: &crate::router::AppState, folder: &str) -> bool {
+    let Some(id) = s.identita.as_ref() else {
+        return false;
+    };
+    match id.elenca_aziende().await {
+        Ok(all) => all.iter().any(|c| c.cartella == folder && is_gated(c)),
+        // An unreadable store must not open the gate.
+        Err(_) => true,
+    }
+}
+
 async fn company_for_member(
     s: &crate::router::AppState,
     chi: &crate::router::AuthUser,
@@ -1632,5 +1663,44 @@ mod tests {
         let a = Ammessi::da_file(std::path::Path::new("/non/esiste/pannelli.yaml"));
         assert!(a.0.is_empty());
         assert_eq!(a.riconosci(&intestazioni("tc620", "qualunque")), None);
+    }
+}
+
+#[cfg(test)]
+mod approval_tests {
+    use super::is_gated;
+    use sws_identita::StatoAzienda;
+
+    fn company(personal: bool, state: StatoAzienda) -> sws_identita::Azienda {
+        sws_identita::Azienda {
+            id: 7,
+            nome: "anna@example.test".into(),
+            stato: state,
+            marchio: None,
+            versione_predefinita: None,
+            implicita: false,
+            cartella: "u7".into(),
+            max_progetti_aperti: None,
+            max_progetti_totali: Some(3),
+            max_pannelli: None,
+            max_byte: None,
+            personale: personal,
+            creata_ms: 0,
+            smtp_host: None,
+            smtp_porta: None,
+            smtp_da: None,
+            smtp_utente: None,
+            smtp_password: None,
+            smtp_password_impostata: false,
+            smtp_starttls: None,
+        }
+    }
+
+    #[test]
+    fn only_an_unapproved_sign_up_is_gated() {
+        assert!(is_gated(&company(true, StatoAzienda::InProva)));
+        assert!(is_gated(&company(true, StatoAzienda::Sospesa)));
+        assert!(!is_gated(&company(true, StatoAzienda::Approvata)));
+        assert!(!is_gated(&company(false, StatoAzienda::InProva)));
     }
 }

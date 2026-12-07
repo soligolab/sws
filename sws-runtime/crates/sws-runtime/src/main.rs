@@ -238,6 +238,12 @@ struct Args {
     #[arg(long, env = "SWS_GATEWAY_REGISTRAZIONE")]
     gateway_registrazione: bool,
 
+    /// Who gets a mail when someone signs up and waits for approval. Empty =
+    /// the platform administrators. The console link in the mail comes from
+    /// `--cloud-url`.
+    #[arg(long, env = "SWS_GATEWAY_APPROVAL_EMAIL")]
+    gateway_approval_email: Option<String>,
+
     /// **L'indirizzo del gateway a cui questo pannello si collega.**
     ///
     /// Un pannello sta nella rete di un cliente, dietro NAT: nessuno da fuori
@@ -1405,6 +1411,7 @@ async fn main() -> anyhow::Result<()> {
         ))
         .con_massimo_container(args.gateway_max_container)
         .con_registrazione(args.gateway_registrazione)
+        .with_approval_notice(args.gateway_approval_email.clone(), args.cloud_url.clone())
         .with_price_list(sws_web::ai::price_list::path(&config_dir));
         let r = Arc::new(r);
         match r.riadotta().await {

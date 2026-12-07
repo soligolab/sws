@@ -52,8 +52,7 @@ cache del service worker con la pagina dell'app.
 **10-11-2026**
 
 7. **Il titolare è una persona fisica**: **Mauro Soligo**, che pubblica SWS con il nome «Soligonet». Per ora SWS è il
-   progetto di un privato in cerca di sponsor, non di una società. Quindi niente ragione sociale né partita IVA; resta
-   da compilare solo **[RECAPITO POSTALE]**. Il GDPR si applica lo stesso: chi offre un servizio al pubblico è titolare
+   progetto di un privato in cerca di sponsor, non di una società. Quindi niente ragione sociale né partita IVA; il recapito postale è nei due testi (compilato il 07-12-2026). Il GDPR si applica lo stesso: chi offre un servizio al pubblico è titolare
    del trattamento anche se è un privato.
 8. **Un solo contatto**: `privacy@soligo.net`, anche per i contatti generali. Per le vulnerabilità vale
    `security@soligo.net`, che il codice pubblica già in `/.well-known/security.txt` e in `SECURITY.md`.
@@ -136,10 +135,10 @@ Chiave `accesso.approvoClausole` (la seconda casella; poi l'equivalente in `en.j
 
 | Cosa | Dove | Stato |
 |---|---|---|
-| [RECAPITO POSTALE] del titolare | condizioni §2, informativa §1 | da compilare |
+| Recapito postale del titolare | condizioni §2, informativa §1 | **compilato il 07-12-2026** |
 | Casella `privacy@soligo.net` | ovunque | **da creare** |
 | Casella `security@soligo.net` | condizioni §5 | da verificare che esista (il codice la pubblica già) |
-| Datacenter OVH «Francia (UE)» | informativa §4 | **da confermare dalla console OVH**: nel repo non è scritto |
+| Datacenter OVH «Francia (UE)» | informativa §4 | **confermato il 07-12-2026**: Strasburgo (SBG), dalla console OVH |
 | Limite del journal a 12 mesi | informativa §6 | `deploy/vps/sistema/90-sws-journal.conf` **va applicato** sul VPS: oggi non lo è. I log di Traefik finiscono nello stesso journal |
 | Copie giornaliere per 30 giorni | informativa §6 | **attive dal 10-11-2026** (`deploy/vps/backup-dati.sh`, timer alle 03:15 UTC, `deploy/vps/STATO.md`). Restano da decidere le copie manuali `backup-prima-di-*` sul VPS, che non hanno scadenza: toglierle o farle rientrare nei 30 giorni |
 | [DATA] in testa ai due testi | tutti e due | la data di pubblicazione |
@@ -149,6 +148,7 @@ Chiave `accesso.approvoClausole` (la seconda casella; poi l'equivalente in `en.j
 | Revisione legale | tutti e due | da fare |
 | Traduzione inglese | tutti e due | **dopo** la revisione |
 | Accendere `--gateway-registrazione` | quadlet del gateway | solo dopo tutto il resto: senza il flag la registrazione è chiusa e `/condizioni`, `/privacy` rispondono 404 |
+| `SWS_GATEWAY_APPROVAL_EMAIL` | quadlet del gateway | l'indirizzo che riceve «nuovo account da approvare»; senza, gli amministratori di piattaforma |
 
 ## Quello che il codice fa già (verificato il 10-11-2026)
 

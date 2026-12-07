@@ -38,6 +38,13 @@
    - **«come un prodotto commerciale»** vuol dire anche lavorare già alle regole che varranno allora: il CRA (il piano
      parcheggiato), le condizioni d'uso e la privacy, la documentazione, i tempi di risposta che il supporto prometterà.
 
+## Presi il 07-12-2026, per la pagina iniziale
+
+La pagina iniziale presenta i quattro profili con valori indicativi e il segno «prossimamente» al posto dei prezzi. Il
+supporto a livelli **non** si presenta ancora. «Avvisami» e «Contattaci» sono `mailto:` a `mauro@soligo.net`: **la
+raccolta dei contatti sul server è rimandata** (nessun modulo, nessuna tabella). Restano da decidere i numeri veri, il
+supporto, i pagamenti e la società.
+
 ## Cosa c'è già (misurato il 22-11-2026)
 
 - **I tetti per azienda** nel database delle identità (`sws-identita`, tabella `aziende`): `max_progetti_aperti`

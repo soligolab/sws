@@ -81,13 +81,13 @@ Fuori dal piano di proposito: i tre semi 3D/trend/ricette (sono funzioni), `sfon
 Nel pacchetto va scritto un vincolo tecnico: niente CSS, gli stili sono inline TypeScript sui token `--brand-*`.
 Claude Design deve quindi consegnare **token e specifiche**, non fogli di stile; l'integrazione passa da `ui/base.ts`.
 
-**Fase 1 — FATTA il 07-12-2026 (ramo `feat/landing-page`), da collaudare nel cloud.** La radice `/` del gateway serve `public/presentazione.html`, il login sta su `/accedi`; solo fatti del prodotto, niente profili. Decisioni del maintainer: radice = sito, `/accedi` = login. Non provata su un gateway vero (serve podman): va vista alla prima dev nel cloud. Fase 1 — Pagina iniziale di sws.soligo.net e accesso.** Oggi la radice mostra il login dell'IDE. Si aggiunge una
+**Fase 1 — FATTA il 07-12-2026 (ramo `feat/landing-page`), da collaudare nel cloud.** La radice `/` del gateway serve `public/presentazione.html`, il login sta su `/accedi`; solo fatti del prodotto. **Profili aggiunti il 07-12-2026**: quattro, valori indicativi, «prossimamente», «Avvisami» e «Contattaci» come `mailto:` (nessun dato salvato), supporto non presentato. Decisioni del maintainer: radice = sito, `/accedi` = login. Non provata su un gateway vero (serve podman): va vista alla prima dev nel cloud. Fase 1 — Pagina iniziale di sws.soligo.net e accesso.** Oggi la radice mostra il login dell'IDE. Si aggiunge una
 pagina di presentazione davanti al login. Cosa fa SWS, i profili a confronto, la licenza in due
 righe, registrazione, accesso, «avvisami». Prima la decisione su dove vive (gateway o sito statico, seme hmify) e
 sul nome: da prendere con AskUserQuestion nella sessione di plan approfondita.
 
-**Fase 2 — Pagina dei progetti.** Rifare `WelcomeScreen.tsx` col risultato di Claude Design: schede o tabella con
-anteprima, ricerca e filtri, stato (versione, pannello abbinato, ultimo salvataggio), azioni (apri, duplica ⧉,
+**Fase 2 — Pagina dei progetti. FATTA il 07-12-2026, da collaudare** (direzione A «Banco», scelta sul canvas https://claude.ai/artifact/8UstcZc64iBcGYiMXow9Y7; il canvas ha anche i token, la pagina iniziale e il viewer sul telefono, non ancora nel codice). Rifare `WelcomeScreen.tsx` col risultato di Claude Design: schede o tabella con
+anteprima, ricerca e filtri, stato (versione, ultimo salvataggio; il pannello abbinato è escluso per decisione del 07-12-2026: quel legame non è registrato), azioni (apri, duplica ⧉,
 nuovo, elimina), vuoto utile per il primo accesso. Si riusano le API di oggi; niente rotte nuove salvo necessità.
 
 **Fase 3 — FATTA in parte il 07-12-2026 (ramo `feat/admin-menus`, annidato su `feat/landing-page`): console a gruppi e adattabile, pagina nell'indirizzo, menù utente con intestazione. L'albero di Configurazione non è stato toccato (nessun difetto noto). Restano la barra di stato e le altre disposizioni dell'IDE (seme `ide-stile-vscode-residui`) e il disegno di Claude Design.** Fase 3 — Menù e console amministrativi.** Raggruppare e ripulire `MainMenu`, `UserMenu`, `BarraIdentita`, la

@@ -2716,6 +2716,12 @@ export interface ProjectListEntry {
   /** Quando è stata scritta la miniatura della pagina iniziale (29-10-2026):
    *  assente = nessuna miniatura, l'elenco mostra l'icona. */
   anteprima_ms?: number;
+  /** `meta.version`, number of tags and of sources, size of the folder
+   *  (07-12-2026). All absent from an older runtime. */
+  version?: string;
+  tag_count?: number;
+  source_count?: number;
+  size_bytes?: number;
 }
 
 export interface BrowseDirEntry {

@@ -13,6 +13,51 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Aggiunto — Chi si registra aspetta l'approvazione per i pannelli (07-12-2026, ramo `feat/pagina-progetti`)
+
+Decisione del maintainer. La registrazione esisteva (`--gateway-registrazione`), spenta sul VPS. Ora, alla conferma
+dell'indirizzo, parte un'e-mail a `--gateway-approval-email` (`SWS_GATEWAY_APPROVAL_EMAIL`; senza, agli
+amministratori di piattaforma) col link alla console da `--cloud-url`. Lo spazio personale non approvato usa l'editor
+ma non abbina pannelli: `POST /api/pannelli/abbina` risponde 403 `company_not_approved`. Le aziende create dalla
+console non cambiano; chi amministra la piattaforma passa. La pagina iniziale dice 3 progetti, e «Registrati gratis»
+apre il modulo (`/accedi?registrati`). Nei testi legali: il recapito postale e la frase sull'approvazione.
+
+### Aggiunto — Tabella dei progetti: ordinamento, filtri, dimensioni e anteprima grande (07-12-2026, ramo `feat/pagina-progetti`)
+
+Richiesta del maintainer sulla direzione A. Miniatura di riga 128×80; al passaggio del mouse (o al tocco) un riquadro
+520×325 (`AnteprimaProgetto.tsx`). Ogni colonna si ordina e si filtra dalla testata (`benvenuto/projectTable.ts`; nei
+numeri «10» vuol dire almeno 10, «<10» meno di 10, il peso è in MB). Colonne nuove **Tag**, **Driver** (le sorgenti) e
+**Peso** (tutta la cartella, storico compreso). `GET /api/projects` porta `tag_count`, `source_count`, `size_bytes`, e
+il campo `versione` non ancora rilasciato diventa `version`. Nella vista stretta restano la ricerca, i filtri e
+l'ordine della barra; «ultimi aperti» si ordina solo lì.
+
+### Cambiato — La pagina dei progetti, direzione A «Banco» (07-12-2026, ramo `feat/pagina-progetti`)
+
+Scelta del maintainer fra tre direzioni disegnate sul canvas. `WelcomeScreen.tsx`: colonna delle viste (Tutti,
+Archiviati, Cestino, abbina pannello, installa il runtime), barra degli strumenti fissa, tabella (miniatura, nome,
+salvato, versione, motore, schermo, «Apri», menù «⋯» con rinomina, duplica, archivia, cestino). Le aziende sono testate
+della tabella (`perAzienda`). **Tolti:** la vista a griglia, la fascia «Ultimi aperti», il blocco centrale col marchio e
+la barra in basso. Sotto i 1000 px la tabella perde le colonne; sotto i 760 px le viste diventano una riga. Questa voce
+supera le due sotto, per le parti sulla fascia e sulle azioni sempre visibili.
+
+### Aggiunto — La pagina iniziale presenta i profili d'uso (07-12-2026, ramo `feat/pagina-progetti`)
+
+Decisioni del maintainer (sessione di piano del 07-12-2026): quattro profili (Gratuito, Professionale, Business,
+Enterprise) con valori **indicativi**; i profili a pagamento «prossimamente», senza prezzi; il supporto commerciale non
+si presenta ancora; «Avvisami» e «Contattaci» sono collegamenti `mailto:` a `mauro@soligo.net`, **senza salvare niente
+sul server** (niente modulo, niente tabella di contatti, niente voce nuova nell'informativa). Il file è
+`public/presentazione.html`; il test `presentazione.test.ts` controlla che non ci siano prezzi, moduli o altri
+indirizzi. Il seme `modello-di-business` resta per la parte che manca: i numeri veri, il supporto, i pagamenti.
+
+### Cambiato — La pagina dei progetti, fase 2 del piano «aspetto grafico unificato» (07-12-2026, ramo `feat/pagina-progetti`)
+
+- **Stato per progetto.** `GET /api/projects` ora porta `versione` (`meta.version`, letta da `versione_del_progetto` in
+  `projects.rs`); la scheda scrive «Salvato il … · vX». Il pannello abbinato **non** c'è: i pannelli si abbinano
+  all'azienda, non al progetto (`tunnel/abbinati.rs`).
+- **«Ultimi aperti»** compare solo se i progetti sono più delle piastrelle (`mostraUltimiAperti`).
+- **Azioni** (rinomina, duplica, elimina) sempre visibili, sbiadite; prima solo al passaggio del mouse.
+- **Primo accesso:** tre pulsanti (vuoto, da modello, da ZIP) che aprono la finestra sulla scheda giusta.
+
 ### Corretto — Tags: la riga di una variabile composta non è più un trattino grigio (06-12-2026, ramo `fix/tag-radice-composta`)
 
 Il server manda solo le foglie di una variabile composta, mai la radice. La colonna «Valore» della radice non trovava

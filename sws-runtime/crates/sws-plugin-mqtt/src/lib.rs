@@ -1012,10 +1012,22 @@ mod tests_righe {
     #[test]
     fn a_message_without_the_key_changes_nothing() {
         // z2m sends partial updates: no `battery` in this one.
-        assert_eq!(decode_payload(br#"{"linkquality": 80}"#, Some("battery")), None);
-        assert_eq!(decode_payload(br#"{"battery": null}"#, Some("battery")), None);
-        assert_eq!(decode_payload(br#"{"battery": 100}"#, Some("battery")), Some(TagValue::Int(100)));
-        assert_eq!(decode_payload(br#"{"a": {"b": 2.5}}"#, Some("a.b")), Some(TagValue::Float(2.5)));
+        assert_eq!(
+            decode_payload(br#"{"linkquality": 80}"#, Some("battery")),
+            None
+        );
+        assert_eq!(
+            decode_payload(br#"{"battery": null}"#, Some("battery")),
+            None
+        );
+        assert_eq!(
+            decode_payload(br#"{"battery": 100}"#, Some("battery")),
+            Some(TagValue::Int(100))
+        );
+        assert_eq!(
+            decode_payload(br#"{"a": {"b": 2.5}}"#, Some("a.b")),
+            Some(TagValue::Float(2.5))
+        );
         assert_eq!(decode_payload(b"42", None), Some(TagValue::Int(42)));
     }
     use super::*;

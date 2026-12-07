@@ -8,7 +8,7 @@ ed è offerto gratis a scopo di test (vedi le condizioni d'uso): questo non camb
 
 ## 1. Titolare del trattamento
 
-**Mauro Soligo**, [RECAPITO POSTALE], che pubblica SWS con il nome «**Soligonet**» («Soligonet», «noi»).
+**Mauro Soligo**, Via Molino Nuovo 31A, 35012 Camposampiero (PD), Italia, che pubblica SWS con il nome «**Soligonet**» («Soligonet», «noi»).
 Contatto per la privacy e per esercitare i diritti: **privacy@soligo.net**.
 
 Non abbiamo nominato un Responsabile della protezione dei dati (RPD/DPO), perché la nostra attività non rientra nei

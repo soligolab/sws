@@ -183,11 +183,55 @@ pub async fn conferma(State(s): State<AppState>, Json(r): Json<Conferma>) -> Res
                 Some(accesso.utente.email.clone()),
                 serde_json::json!({"azienda": azienda.cartella}),
             );
+            announce_new_account(&s, &accesso.utente.email);
             crate::router::entra(&s, accesso, "registrazione", false).await
         }
         Err(Rifiuto::Bloccato { riprova_fra }) => bloccato(riprova_fra),
         Err(_) => StatusCode::UNAUTHORIZED.into_response(),
     }
+}
+
+/// The mail to whoever approves: a new account is in. It can already use the
+/// editor; panels wait for the approval (maintainer, 07-12-2026).
+fn approval_notice(email: &str, public_url: Option<&str>) -> (String, String) {
+    let console = public_url
+        .map(|u| format!("{}/index-console.html", u.trim_end_matches('/')))
+        .unwrap_or_else(|| "(admin console, page Companies / Aziende)".to_string());
+    (
+        format!("SWS — new account to approve: {email}"),
+        format!(
+            "Nuova registrazione: {email}\n\
+             L'utente può già usare l'editor. I pannelli si abbinano solo dopo la tua \
+             approvazione.\n\n\
+             New sign-up: {email}\n\
+             The user can already use the editor. Panels can be paired only after your \
+             approval.\n\n\
+             {console}"
+        ),
+    )
+}
+
+fn announce_new_account(s: &AppState, email: &str) {
+    let (s, email) = (s.clone(), email.to_string());
+    tokio::spawn(async move {
+        let Some(regia) = s.regia.as_ref() else {
+            return;
+        };
+        let to = match regia.approval_email() {
+            Some(a) => vec![a.to_string()],
+            None => match s.identita.as_ref() {
+                Some(id) => id.platform_admin_emails().await.unwrap_or_default(),
+                None => Vec::new(),
+            },
+        };
+        if to.is_empty() {
+            warn!(email = %email, "new account, and nobody to tell about it");
+        }
+        let (subject, body) = approval_notice(&email, regia.public_url());
+        for a in to {
+            spedisci(&s, a, subject.clone(), body.clone());
+        }
+    });
 }
 
 #[derive(Deserialize)]
@@ -333,6 +377,16 @@ mod test {
             .unwrap();
         }
         (s, dir)
+    }
+
+    #[test]
+    fn the_approval_notice_names_the_account_and_links_the_console() {
+        let (subject, body) =
+            super::approval_notice("anna@example.test", Some("https://sws.example.test/"));
+        assert!(subject.contains("anna@example.test"));
+        assert!(body.contains("https://sws.example.test/index-console.html"));
+        let (_, without) = super::approval_notice("anna@example.test", None);
+        assert!(!without.contains("http"));
     }
 
     #[tokio::test]

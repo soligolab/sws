@@ -52,10 +52,11 @@ describe("project trash", () => {
     expect(giorniAllaCancellazione(10 * GIORNO, 11 * GIORNO)).toBe(0);
   });
 
-  it("the X moves a project to the trash", async () => {
+  it("the ⋯ menu moves a project to the trash", async () => {
     fns.listProjects.mockResolvedValue([voce("impianto")]);
     render(<WelcomeScreen onProjectOpened={() => {}} />);
-    fireEvent.click(await screen.findByTestId("trash--/impianto"));
+    fireEvent.click(await screen.findByTestId("azioni--/impianto"));
+    fireEvent.click(screen.getByTestId("trash--/impianto"));
     await waitFor(() => expect(fns.trashProject).toHaveBeenCalledWith("-/impianto"));
     expect(fns.deleteProject).not.toHaveBeenCalled();
   });
@@ -68,8 +69,8 @@ describe("project trash", () => {
     ]);
     render(<WelcomeScreen onProjectOpened={() => {}} />);
     const toggle = await screen.findByTestId("cestino-toggle");
-    expect(toggle.textContent).toMatch(/30 (giorni di ritenzione|days retention)/);
     fireEvent.click(toggle);
+    expect(screen.getByTestId("cestino-titolo").textContent).toMatch(/30 (giorni di ritenzione|days retention)/);
     expect(screen.getByTestId("cestino-giorni--/vecchio").textContent).toMatch(/^28/);
     fireEvent.click(screen.getByTestId("untrash--/vecchio"));
     await waitFor(() => expect(fns.untrashProject).toHaveBeenCalledWith("-/vecchio"));

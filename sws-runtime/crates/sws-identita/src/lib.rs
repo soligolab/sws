@@ -1825,6 +1825,22 @@ impl Identita {
         .await?
     }
 
+    /// The addresses of the active platform administrators.
+    pub async fn platform_admin_emails(&self) -> anyhow::Result<Vec<String>> {
+        let conn = self.conn.clone();
+        task::spawn_blocking(move || -> anyhow::Result<Vec<String>> {
+            let c = conn.lock().unwrap();
+            let mut q = c.prepare(
+                "SELECT email FROM utenti
+                 WHERE amministratore_piattaforma = 1 AND attivo = 1 AND email LIKE '%@%'
+                 ORDER BY id",
+            )?;
+            let rows = q.query_map([], |r| r.get::<_, String>(0))?;
+            Ok(rows.collect::<Result<_, _>>()?)
+        })
+        .await?
+    }
+
     pub async fn elenca_aziende(&self) -> anyhow::Result<Vec<Azienda>> {
         let conn = self.conn.clone();
         task::spawn_blocking(move || -> anyhow::Result<Vec<Azienda>> {

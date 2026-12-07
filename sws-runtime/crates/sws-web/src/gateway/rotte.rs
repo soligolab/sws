@@ -74,12 +74,19 @@ pub const IDE: &str = "index-admin.html";
 /// What `/` serves: the presentation page when the build has it, otherwise
 /// the IDE — a build without the page must not leave the cloud with no entry.
 pub fn documento_della_radice(presentazione_presente: bool) -> &'static str {
-    if presentazione_presente { PRESENTAZIONE } else { IDE }
+    if presentazione_presente {
+        PRESENTAZIONE
+    } else {
+        IDE
+    }
 }
 
 /// `GET /` of the gateway.
 pub async fn presentazione(State(s): State<AppState>) -> Response {
-    let c_e = s.www_dir.as_ref().is_some_and(|d| d.join(PRESENTAZIONE).is_file());
+    let c_e = s
+        .www_dir
+        .as_ref()
+        .is_some_and(|d| d.join(PRESENTAZIONE).is_file());
     guscio(&s, documento_della_radice(c_e)).await
 }
 

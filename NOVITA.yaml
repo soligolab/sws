@@ -60,6 +60,14 @@ versioni:
       - it: "Tubi: l'etichetta di un tubo ora sta nella lista «Etichette» (pipe_labels). Un tubo con la vecchia etichetta (pipe_label) la perde: riscrivila lì."
         en: "Pipes: the label of a pipe is now in the «Labels» list (pipe_labels). A pipe with the old label (pipe_label) loses it: write it again there."
     voci:
+      # Registrazione con approvazione (07-12-2026).
+      - it: "Cloud: chi si registra da sé usa subito l'editor; abbina un pannello solo dopo l'approvazione, e chi gestisce il servizio riceve un'e-mail."
+        en: "Cloud: a self-registered user can use the editor at once; pairing a panel needs approval, and who runs the service gets an e-mail."
+      # Pagina dei progetti (07-12-2026).
+      - it: "Pagina dei progetti nuova: viste a sinistra (tutti, archiviati, cestino) e una tabella con salvataggio, versione, motore e schermo. Le altre azioni stanno nel menù «⋯»."
+        en: "New projects page: views on the left (all, archived, trash) and a table with last save, version, engine and screen. The other actions are in the «⋯» menu."
+      - it: "Progetti: ogni colonna si ordina e si filtra; ci sono tag, driver e peso. La miniatura è più grande, e col mouse sopra si vede l'anteprima grande."
+        en: "Projects: you can sort and filter each column; tags, drivers and size are shown. The thumbnail is larger, and a large preview opens under the mouse."
       # Tags: la riga di una variabile composta (06-12-2026).
       - it: "Tags: la riga di una variabile composta mostra «2/5 Good», le foglie buone sul totale, col colore della peggiore. Prima c'era un trattino grigio."
         en: "Tags: the row of a structured variable shows «2/5 Good», the good leaves out of the total, in the colour of the worst. Before, it was a grey dash."

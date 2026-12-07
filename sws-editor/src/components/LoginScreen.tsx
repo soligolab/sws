@@ -74,6 +74,10 @@ export function LoginScreen({
         if (!vivo) return;
         setPerInstallazione(!!st.gestita);
         setOffre({ pin: !!st.pin, registrazione: !!st.registrazione });
+        // «Sign up for free» on the landing page opens the form at once.
+        if (st.registrazione && new URLSearchParams(window.location.search).has("registrati")) {
+          setVista("registrazione");
+        }
         if (!st.gestita) setUsername("admin");
       })
       .catch(() => { if (vivo) { setPerInstallazione(false); setUsername("admin"); } });

@@ -38,7 +38,15 @@ describe("presentazione.html", () => {
     expect(js).toContain('"/accedi"');
   });
 
-  it("does not name any price or profile (the business model is not decided)", () => {
-    expect(html.toLowerCase()).not.toMatch(/€|\$\d|per month|al mese|enterprise/);
+  it("names no price: the paid profiles are «coming soon» (decision of 07-12-2026)", () => {
+    expect(html).not.toMatch(/€|\$\s?\d|per month|al mese/);
+    expect(html).toContain("Coming soon");
+  });
+
+  it("collects no data: «Notify me» and «Contact us» are links that write an email to the maintainer", () => {
+    const mail = [...html.matchAll(/href="mailto:([^"?]+)/g)].map((m) => m[1]);
+    expect(mail.length).toBeGreaterThanOrEqual(4);
+    expect(new Set(mail)).toEqual(new Set(["mauro@soligo.net"]));
+    expect(html).not.toMatch(/<form|<input/);
   });
 });
