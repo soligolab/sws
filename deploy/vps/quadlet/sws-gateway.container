@@ -38,7 +38,7 @@ After=network-online.target
 # si costruisce un'immagine sola, quindi i due dicono la stessa cosa — ma il
 # numero di versione e' quello che il pannello e la console confrontano, e
 # ritrovarlo qui evita di dover tradurre un sha per sapere cosa sta girando.
-Image=ghcr.io/soligolab/sws-runtime:5c5212fd-amd64
+Image=ghcr.io/soligolab/sws-runtime:752b4897-amd64
 
 # ── Le etichette delle Novità non entrano nel container (22-10-2026) ─────────
 #
@@ -75,6 +75,8 @@ Volume=%h/sws-vps/gateway-config:/var/sws/config
 Volume=%h/sws-vps/progetti:%h/sws-vps/progetti
 Volume=%t/podman/podman.sock:/run/sws/podman/podman.sock
 Environment=XDG_RUNTIME_DIR=/run/sws
+# Chi riceve «nuovo account da approvare» (07-12-2026).
+Environment=SWS_GATEWAY_APPROVAL_EMAIL=mauro@soligo.net
 
 # Niente --viewer-port: il gateway non fa girare nessun impianto, smista. E
 # niente --no-admin: l'IDE e' proprio quello che serve.
@@ -85,8 +87,10 @@ Exec=--config /var/sws/config \
      --www /var/sws/www \
      --admin-port 8444 \
      --gateway \
-     --gateway-immagine ghcr.io/soligolab/sws-runtime:5c5212fd-amd64 \
-     --gateway-rete sws-rete
+     --gateway-immagine ghcr.io/soligolab/sws-runtime:752b4897-amd64 \
+     --gateway-rete sws-rete \
+     --gateway-max-container 10 \
+     --gateway-registrazione
 
 [Service]
 Restart=always

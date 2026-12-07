@@ -147,7 +147,7 @@ Chiave `accesso.approvoClausole` (la seconda casella; poi l'equivalente in `en.j
 | Licenza | condizioni §10 | **scritto il 10-11-2026** (doppia licenza, punto 15). Da far vedere a chi rivede insieme a `CLA.md`, che è una bozza |
 | Revisione legale | tutti e due | da fare |
 | Traduzione inglese | tutti e due | **dopo** la revisione |
-| Accendere `--gateway-registrazione` | quadlet del gateway | solo dopo tutto il resto: senza il flag la registrazione è chiusa e `/condizioni`, `/privacy` rispondono 404 |
+| Accendere `--gateway-registrazione` | quadlet del gateway | **acceso il 07-12-2026** per utenti di prova, su richiesta del maintainer, con alcune voci di questa tabella ancora aperte |
 | `SWS_GATEWAY_APPROVAL_EMAIL` | quadlet del gateway | l'indirizzo che riceve «nuovo account da approvare»; senza, gli amministratori di piattaforma |
 
 ## Quello che il codice fa già (verificato il 10-11-2026)

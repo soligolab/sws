@@ -173,7 +173,15 @@ resta 404: così un bundle che manca non torna come HTML con stato 200.
 (`10.89.0.x`): il limite di 20 richieste/s vale per tutti insieme finché non c'è l'indirizzo vero (seme «indirizzo vero
 dietro Traefik»). Si aggiorna con `scripts/manuale/pubblica.sh`.
 
-**Versione in esecuzione: `5c5212fd-amd64` (2.28.0-dev.31)** dal 06-12-2026, su richiesta del maintainer («procedi con
+**Versione in esecuzione: `752b4897-amd64` (2.28.0-dev.35)** dal 07-12-2026, su richiesta del maintainer: la pagina
+dei progetti nuova, i profili d'uso, la registrazione con approvazione. Solo amd64. Dalla dev.31: porta anche il lavoro
+delle dev.32-34. **La registrazione è APERTA** («apri la registrazione intanto, mi serve per qualche utente di prova»):
+`--gateway-registrazione`, `SWS_GATEWAY_APPROVAL_EMAIL=mauro@soligo.net`, `--gateway-max-container 10`. Per
+richiuderla si toglie `--gateway-registrazione`, `daemon-reload`, `restart`: gli account restano. Verificato: gateway
+`healthy`, `/api/identita/stato` con `registrazione: true`, `/condizioni` e `/privacy` 200, il modulo si apre da
+«Registrati gratis». Ripiego la dev.31 (`~/sws-vps/sws-gateway.container.prima-2.28dev35`).
+
+Prima: **Versione in esecuzione: `5c5212fd-amd64` (2.28.0-dev.31)** dal 06-12-2026, su richiesta del maintainer («procedi con
 la dev»): l'oggetto «Energia» per il web (fase 2 del modulo Energia) e la correzione del contatore proposto. **Dal ramo
 `feat/energy-view`** (in cima alla catena annidata, `SWS_BUILD_FUORI_RAMO=1`): amd64 (8 min 27 s) e arm64 (8 min 27 s),
 **una gamba alla volta**. Il primo tentativo con le due gambe in parallelo ha esaurito la RAM di `ufficio` e l'OOM

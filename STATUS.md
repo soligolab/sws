@@ -12,16 +12,17 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
-## ▶ Riprendere da qui — pagina dei progetti e registrazione in `main`, non ancora costruite (2026-12-07, `ufficio`)
+## ▶ Riprendere da qui — dev.35 sul gateway e registrazione APERTA (2026-12-07, `ufficio`)
 
-- **`fb2d34c6` in `main`**, senza push e senza build: la pagina dei progetti nuova, i profili d'uso nella pagina
-  iniziale, la registrazione con approvazione. Il ramo `feat/pagina-progetti` è eliminato.
-- **Confermati dal maintainer**: ordinamento, filtri e anteprima grande. **Da provare nel cloud**: la pagina iniziale
-  alla radice e il giro di registrazione (e-mail a chi approva, 403 sull'abbinamento, approvazione dalla console).
-- **Ordine deciso**: dev.35 → backup esterno su kDrive → apertura della registrazione sul VPS
-  (`--gateway-registrazione`, `SWS_GATEWAY_APPROVAL_EMAIL`).
-- **Prima di aprire**: confermare le caselle `privacy@` e `security@soligo.net`; le altre voci in
-  `docs/legale/LEGGIMI.md`, «Da fare prima di pubblicare».
+- **dev.35 (`752b4897`) su gateway e IDE**, solo amd64, senza push git. Dentro: pagina dei progetti nuova, profili
+  d'uso, registrazione con approvazione, testi legali datati 7 dicembre 2026.
+- **La registrazione è aperta** per utenti di prova. Consigliato richiuderla dopo le iscrizioni (`deploy/vps/STATO.md`).
+- **Da provare**: un'iscrizione vera (codice per posta, e-mail di approvazione, 403 sull'abbinamento, approvazione
+  dalla console).
+- **Mancano ancora**: il backup esterno (kDrive, seme), le caselle `privacy@` e `security@`, il limite del journal a
+  12 mesi dichiarato nell'informativa, la revisione legale.
+- **Difetto visto**: nella scheda di accesso col tema chiaro la scritta «SWS» del logo quasi non si legge.
+- **Poi**: marchi ClearHMI e hmify (`docs/plans/2026-12-07-clearhmi.md`).
 
 ## ▶ Riprendere da qui — dev.31 sul gateway: l'oggetto «Energia» per il web (2026-12-06, `ufficio`)
 
