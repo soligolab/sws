@@ -12,6 +12,17 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
+## ▶ Riprendere da qui — pagina dei progetti e registrazione in `main`, non ancora costruite (2026-12-07, `ufficio`)
+
+- **`fb2d34c6` in `main`**, senza push e senza build: la pagina dei progetti nuova, i profili d'uso nella pagina
+  iniziale, la registrazione con approvazione. Il ramo `feat/pagina-progetti` è eliminato.
+- **Confermati dal maintainer**: ordinamento, filtri e anteprima grande. **Da provare nel cloud**: la pagina iniziale
+  alla radice e il giro di registrazione (e-mail a chi approva, 403 sull'abbinamento, approvazione dalla console).
+- **Ordine deciso**: dev.35 → backup esterno su kDrive → apertura della registrazione sul VPS
+  (`--gateway-registrazione`, `SWS_GATEWAY_APPROVAL_EMAIL`).
+- **Prima di aprire**: confermare le caselle `privacy@` e `security@soligo.net`; le altre voci in
+  `docs/legale/LEGGIMI.md`, «Da fare prima di pubblicare».
+
 ## ▶ Riprendere da qui — dev.31 sul gateway: l'oggetto «Energia» per il web (2026-12-06, `ufficio`)
 
 - **La catena dei rami annidati** cresce di uno: `… → feat/energy-engine → feat/energy-view` (dev.31 `5c5212fd`, più

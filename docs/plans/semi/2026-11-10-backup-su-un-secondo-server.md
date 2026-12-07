@@ -26,3 +26,11 @@ Una seconda copia, cifrata, su un server remoto diverso da OVH. Le domande per l
 - **Costi** e la banda in uscita del VPS.
 - Si collega al seme [backup per azienda](2026-11-10-backup-per-azienda.md): quello è la copia che l'utente scarica, questa è
   quella di chi gestisce il servizio.
+
+## Scelta del 07-12-2026
+
+Il maintainer usa **kDrive** (Infomaniak) «per ora», e questo lavoro va fatto **prima di aprire la registrazione**.
+Proposta: `restic` (cifratura sul VPS) sopra `rclone` WebDAV. Il WebDAV di kDrive c'è solo in alcuni piani a
+pagamento: **il piano del maintainer è da leggere nel Manager**; senza WebDAV resta l'API REST. La password di
+`restic` e `chiave_segreti` stanno fuori dal VPS e fuori da kDrive. L'informativa (§4 e §6) va allineata. Il
+datacenter del VPS è Strasburgo (SBG).
