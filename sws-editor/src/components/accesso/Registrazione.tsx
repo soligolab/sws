@@ -11,7 +11,7 @@
 import { CampoPassword } from "@/components/CampoPassword";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { api, RateLimitedError, RuntimeUnavailableError, type LoginOk } from "@/api/client";
+import { api, AccountHeldError, RateLimitedError, RuntimeUnavailableError, type LoginOk } from "@/api/client";
 import {
   avvisoAccesso,
   campoAccesso,
@@ -45,6 +45,7 @@ export function Registrazione({
   const [clausole, setClausole] = useState(false);
   const [codice, setCodice] = useState("");
   const [occupato, setOccupato] = useState(false);
+  const [waiting, setWaiting] = useState(false);
   const [errore, setErrore] = useState<string | null>(null);
 
   const problema =
@@ -76,13 +77,25 @@ export function Registrazione({
     try {
       onEntrato(await api.confermaRegistrazione(email.trim(), codice));
     } catch (err) {
-      if (err instanceof RateLimitedError) setErrore(t("login.troppiTentativi", { s: err.retryAfterSecs }));
+      if (err instanceof AccountHeldError && !err.suspended) setWaiting(true);
+      else if (err instanceof AccountHeldError) setErrore(t("accesso.accountSospeso"));
+      else if (err instanceof RateLimitedError) setErrore(t("login.troppiTentativi", { s: err.retryAfterSecs }));
       else if (err instanceof RuntimeUnavailableError) setErrore(t("auth.runtimeUnreachable"));
       else setErrore(t("accesso.codiceSbagliato"));
     } finally {
       setOccupato(false);
     }
   };
+
+  if (waiting) {
+    return (
+      <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        <div style={{ fontSize: 15, fontWeight: 600 }}>{t("accesso.registrazioneFatta")}</div>
+        <div data-testid="waiting-approval" style={avvisoAccesso}>{t("accesso.inAttesa")}</div>
+        <button type="button" onClick={onIndietro} style={collegamentoAccesso}>{t("accesso.tornaAccesso")}</button>
+      </div>
+    );
+  }
 
   if (passo === "codice") {
     const completo = codice.replace(/[\s-]/g, "").length === 8;

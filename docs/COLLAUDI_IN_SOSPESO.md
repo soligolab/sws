@@ -31,6 +31,22 @@
 Le sezioni chiuse e le voci superate, non riproducibili o doppie stanno in
 [`history/COLLAUDI-chiusi-2026-12.md`](history/COLLAUDI-chiusi-2026-12.md) (02-12-2026), parola per parola e con il motivo.
 
+## Anomalie del giro di Claude (08-12-2026, IDE nel cloud, dev.35, progetto `collaudo-claude-1208` dal validatore)
+
+- [x] **A1 (la più seria), corretta in locale l'08-12, da riprovare dopo la build**: al Salva l'IDE crea come variabili i totali `energy.*` che il modulo Energia scrive da sé;
+  poi il validatore segnala «sta nei nomi `energy.`». Causa: `tag/riconciliaTag.ts` (`pianoCreazione`) non li esclude.
+- [x] **A2**: la colonna «Variable (tag ID)» di Modbus taglia i nomi (voce della dev.29, sopra). Corretta e vista
+  nell'IDE locale l'08-12; da rivedere nel cloud dopo la build.
+- [x] **A3**: un progetto appena creato dal validatore si apriva già «non salvato: Pagine». Corretto nei template: 468
+  oggetti in 18 template non avevano i valori che l'editor scrive al caricamento. Visto nell'IDE locale l'08-12, il
+  progetto nuovo si apre pulito. Lo tiene `tests/templatesNormalised.test.ts`.
+- [ ] **A4**: il Salva crea anche `p10.no_such_tag` e `p10.no_such_tag_2`, che nel validatore devono mancare: la prova
+  dei calcolati si perde al primo Salva (è la regola del Salva: va cambiato il validatore).
+- [ ] **A5 (testi)**: in interfaccia inglese restano testi italiani (titolo «SORGENTI DATI / PROTOCOLLI», le segnalazioni
+  del validatore, «Quadrato» nei formati); un percorso di segnalazione mostra `pages[{{t0002}}]`; nomi automatici in
+  italiano (`.disponibile`, tipo `…_identificazione_ingressi_uscite`).
+- [x] **A6**: la barra verde «Salvato» resta visibile dopo il cambio di scheda. Corretta (test), da vedere nel cloud.
+
 ## Collaudo della prossima dev (da fare, IDE nel cloud e tc620-garage) — impostazioni del progetto, deploy e connessione, navigatore a più righe
 
 Sei piani chiusi e archiviati il 06-12-2026: erano fatti, restava il collaudo. Sono in `main` senza una dev. Quelli già
@@ -40,6 +56,7 @@ elencati sotto (tag persistenti, ore in ora del pannello, calcolato con un ingre
   bottone «Impostazioni progetto…» del pannello della pagina apre la scheda e lì si spunta lo schermo intero; un
   progetto nuovo vuoto apre la scheda col riquadro del primo avvio e «Fatto» porta all'editor; `#config/screen` porta
   alla pagina; un utente non Admin vede i campi spenti.
+  **Claude, 08-12-2026 (IDE nel cloud, dev.35):** **in parte**: il bottone apre la scheda, c'è la casella dello schermo intero, `#config/screen` ci arriva. Restano il progetto vuoto al primo avvio e l'utente non Admin.
 - [ ] **Le preferenze dell'IDE nell'account**: tema e disposizione cambiati in un progetto si ritrovano in un altro
   progetto e in un altro browser.
 - [ ] **Il pannello nella finestra «Before the deploy»**: il deploy di un progetto con un altro nome verso il pannello
@@ -83,20 +100,23 @@ aggiornato alla dev.30.**
 - [ ] **Catalogo in bozza**: «Dal catalogo» mette il dispositivo nella bozza con la scritta «non ancora salvato»; nessun
   tipo e nessuna variabile nuovi prima del Save; togliere tre righe e un gruppo; al Save il tipo non ha quei membri.
   Togliere il dispositivo prima del Save non lascia niente. → `sws-validator`, «Live values of a Modbus device», prova 5.
+  **Claude, 08-12-2026 (IDE nel cloud, dev.35):** **in parte**: prima del Save la scheda lo dice e non nascono tipi né variabili; tolte tre righe, il tipo nasce senza quei membri. Restano il gruppo intero e il dispositivo tolto prima del Save.
 - [ ] **Tag persistenti**: la casella «Persistente» nei dettagli ⚙; un tag scritto da uno script riparte dal suo valore
   dopo un riavvio del runtime. → `sws-validator`, v_p10 blocco B. Poi, col sì del maintainer, i 4 tag `dryer.*` di
   CasaDomotica.
 - [ ] **Energia, fase 1**: Configurazione → Report → Energia; rete, produzione, accumulo, casa, albero degli
   utilizzatori; «Usa <contatore>»; i tag `energy.*` crescono ogni minuto sul pannello. → `sws-validator`, v_p10 blocco C.
+  **Claude, 08-12-2026 (IDE nel cloud, dev.35):** **in parte**: la pagina Energia mostra rete, produzione, accumulo, casa e albero. Vedi l'anomalia A1. Restano «Usa <contatore>» e i totali sul pannello.
 
 ## Collaudo 2.28.0-dev.29 (da fare, IDE nel cloud e tc620-garage) — scheda Git, punti del tubo, valori Modbus dal vivo
 
 La dev.29 (05-12-2026, `f6187226`, dal ramo `feat/device-live-values`, annidato su `feat/header-assistant`) porta anche il
 lavoro della dev.28, che non è mai andata sul gateway. Gateway di sws.soligo.net sulla dev.29; immagini amd64 e arm64.
 
-- [ ] **Scheda Git, modifiche non committate**: con file cambiati la storia si apre già su «Uncommitted changes», con
+- [x] **Scheda Git, modifiche non committate**: con file cambiati la storia si apre già su «Uncommitted changes», con
   l'albero dei file e il diff del primo file; la riga dice «compared with the last commit» e il numero dei file. Un clic
   su un file di «Record a version» apre il suo diff.
+  **Claude, 08-12-2026 (IDE nel cloud, dev.35):** passa, in un repository locale appena creato (31 file).
 - [x] **«Togli il punto» su estremità e angoli**: sull'estremità di un tubo con più di 2 punti il punto prima diventa
   l'estremità (staccata dalla bocca); l'ultimo angolo di un tubo ortogonale se ne va davvero e il tubo si raccorda. →
   `sws-validator`, v_p2 prove 5, 6, 12, 18.
@@ -105,11 +125,15 @@ lavoro della dev.28, che non è mai andata sul gateway. Gateway di sws.soligo.ne
   **«Togli il punto» e Canc confermati dal maintainer il 05-12-2026** (dev.29, IDE nel cloud): «mi sembra funzioni bene
   ora la cancellazione di un punto anche col tasto canc».
 - [ ] **Colonna «Variable (tag ID)»**: nelle mappature Modbus è larga quanto il nome più lungo; nessun nome tagliato.
-- [ ] **Colonna «Value» dal vivo**: in CasaDomotica, `mcm260x_5ad_1` mostra i valori letti dalla seriale di
+  **Claude, 08-12-2026 (IDE nel cloud, dev.35):** **NON passa**: col modello MCM280X dal catalogo 40 nomi su 40 sono tagliati (campo di 88 px, finestra di 1422 px). `TabellaRegistriModbus.tsx` dà la larghezza al `th`, e la tabella la stringe.
+- [x] **Colonna «Value» dal vivo**: in CasaDomotica, `mcm260x_5ad_1` mostra i valori letti dalla seriale di
   tc620-garage ogni 2 s, anche per righe non ancora salvate; ✕ rosso col motivo dove il modulo risponde con un errore;
   «⏸ Stop reading» ferma le richieste. **Serve tc620-garage aggiornato alla dev.29** (arm64): prima la colonna dice «Not
   read: …» col pannello troppo vecchio. Il bus del pannello continua il suo giro (nessun «porta occupata» nel log). →
   `sws-validator`, sezione «Live values of a Modbus device» (con un simulatore, su una copia).
+  **Claude, 08-12-2026 (dev.35, CasaDomotica collegata a tc620-garage, senza salvare):** passa. Valori dal modulo ogni
+  2 s circa; riga nuova non salvata col registro 9999: ✕ con «Modbus function 3: Illegal data address»; «Stop reading»
+  ferma le richieste (0 in 8 s). Il log del bus del pannello non è stato controllato a fondo.
 
 ## Collaudo 2.28.0-dev.27 (da fare, IDE nel cloud e pannello) — l'assistente in testata, il pulsante «Test funzioni», l'innesto che scivola
 
@@ -119,9 +143,11 @@ sws.soligo.net sulla dev.27; immagini amd64 e arm64.
 - [ ] **Assistente IA nella testata**: da Admin, il pulsante «Assistente IA» sta nella testata, prima del menu utente, in
   ogni finestra (Configurazione, simboli, tag, editor). Apre la chat in una finestra a parte; con la finestra già aperta
   la porta davanti. Nella barra dell'editor dei sinottici non c'è più. Da Operator non c'è.
+  **Claude, 08-12-2026 (IDE nel cloud, dev.35):** **in parte**: da Admin è nella testata in editor e Configurazione, non nella barra dell'editor. Restano l'apertura della finestra e l'Operator.
 - [ ] **Pulsante 🧪 «Test funzioni» spento di default**: in CasaDomotica (una funzione, `tapparelle_tutte`) il pulsante
   non c'è più, nel viewer e nell'anteprima dell'IDE. Impostazioni progetto › «Schermo e accesso»: la casella lo
   riaccende, e spenta toglie `show_function_tester` dal `project.yaml`. → `sws-validator`, v_p6 blocco G (4 prove).
+  **Claude, 08-12-2026 (IDE nel cloud, dev.35):** **in parte**: in un progetto dal validatore la casella è spenta; accesa scrive `show_function_tester: true`, spenta lo toglie. Restano viewer, anteprima e CasaDomotica.
 - [ ] **L'innesto di una diramazione scivola lungo il tubo** (`bfab2aba`): trascinando il primo tratto di un ramo,
   l'innesto si sposta sul tubo principale e il tratto va con lui. → `sws-validator`, v_p4.
 - [ ] **Da riprovare dalla dev.26**: T2 (il «+» tiene la selezione), T4 (bordo giallo dell'etichetta in mano), N1

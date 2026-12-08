@@ -200,6 +200,8 @@ objects:
   height: 32.0
   label: '{{t0029}}'
   tag: io.out0
+  fill: '#3b82f6'
+  font_size: 13
 - id: out1
   type: checkbox
   x: 178.0
@@ -208,6 +210,8 @@ objects:
   height: 32.0
   label: '{{t0030}}'
   tag: io.out1
+  fill: '#3b82f6'
+  font_size: 13
 - id: out2
   type: checkbox
   x: 332.0
@@ -216,6 +220,8 @@ objects:
   height: 32.0
   label: '{{t0031}}'
   tag: io.out2
+  fill: '#3b82f6'
+  font_size: 13
 - id: out3
   type: checkbox
   x: 486.0
@@ -224,6 +230,8 @@ objects:
   height: 32.0
   label: '{{t0032}}'
   tag: io.out3
+  fill: '#3b82f6'
+  font_size: 13
 - id: out4
   type: checkbox
   x: 640.0
@@ -232,6 +240,8 @@ objects:
   height: 32.0
   label: '{{t0033}}'
   tag: io.out4
+  fill: '#3b82f6'
+  font_size: 13
 - id: out5
   type: checkbox
   x: 794.0
@@ -240,6 +250,8 @@ objects:
   height: 32.0
   label: '{{t0034}}'
   tag: io.out5
+  fill: '#3b82f6'
+  font_size: 13
 - id: out6
   type: checkbox
   x: 948.0
@@ -248,6 +260,8 @@ objects:
   height: 32.0
   label: '{{t0035}}'
   tag: io.out6
+  fill: '#3b82f6'
+  font_size: 13
 - id: out7
   type: checkbox
   x: 1102.0
@@ -256,6 +270,8 @@ objects:
   height: 32.0
   label: '{{t0036}}'
   tag: io.out7
+  fill: '#3b82f6'
+  font_size: 13
 - id: a1
   type: checkbox
   x: 24.0
@@ -264,6 +280,8 @@ objects:
   height: 32.0
   label: '{{t0012}}'
   tag: io.led_a1_green
+  fill: '#3b82f6'
+  font_size: 13
 - id: tit_board
   type: text
   x: 24.0
@@ -289,6 +307,14 @@ objects:
   unit: °C
   warn_high: 60.0
   alarm_high: 70.0
+  stroke: '#e2e8f0'
+  fill: '#22c55e'
+  gauge_sp_color: '#f59e0b'
+  font_size: 20
+  label_font_size: 11
+  unit_font_size: 11
+  gauge_start_angle: -135
+  gauge_end_angle: 135
 - id: v0
   type: faceplate
   faceplate_id: valore

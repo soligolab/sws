@@ -41,3 +41,4 @@ objects:
     tag: plc.dow
   - label: '{{t0054}}'
     tag: plc.sys_timer
+  bg_color: '#1e293b'

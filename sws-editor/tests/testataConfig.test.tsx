@@ -34,6 +34,19 @@ describe("the header of the Configuration", () => {
     useAppStore.setState({ pendingSections: {} });
   });
 
+  it("closes the green bar even when the status goes back to idle first", () => {
+    // The store drops "ok" after 2 s (`markSaveOk`), before the bar's 3 s: the
+    // timer was cancelled with it and the bar stayed on every tab (08-12-2026).
+    vi.useFakeTimers();
+    useAppStore.setState({ saveStatus: "idle" });
+    render(<BarraEsito />);
+    act(() => { useAppStore.setState({ saveStatus: "ok" }); });
+    act(() => { vi.advanceTimersByTime(2000); });
+    act(() => { useAppStore.setState({ saveStatus: "idle" }); });
+    act(() => { vi.advanceTimersByTime(BARRA_VERDE_MS); });
+    expect(screen.queryByTestId("barra-salvato")).toBeNull();
+    vi.useRealTimers();
+  });
   it("shows the green bar for about 3 s after a save, and keeps a failure until closed", () => {
     vi.useFakeTimers();
     useAppStore.setState({ saveStatus: "saving", saveError: null, ultimiTagCreati: [] });

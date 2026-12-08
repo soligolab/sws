@@ -18,6 +18,14 @@ objects:
   unit: '%'
   warn_high: 70.0
   alarm_high: 90.0
+  stroke: '#e2e8f0'
+  fill: '#22c55e'
+  gauge_sp_color: '#f59e0b'
+  font_size: 20
+  label_font_size: 11
+  unit_font_size: 11
+  gauge_start_angle: -135
+  gauge_end_angle: 135
 - id: g_swap
   type: gauge
   x: 335.0
@@ -31,6 +39,14 @@ objects:
   unit: '%'
   warn_high: 50.0
   alarm_high: 80.0
+  stroke: '#e2e8f0'
+  fill: '#22c55e'
+  gauge_sp_color: '#f59e0b'
+  font_size: 20
+  label_font_size: 11
+  unit_font_size: 11
+  gauge_start_angle: -135
+  gauge_end_angle: 135
 - id: mem_0
   type: faceplate
   faceplate_id: valore
@@ -81,6 +97,10 @@ objects:
   tag: tc620.ram_usata_pct
   min: 0.0
   max: 100.0
+  fill: '#3b82f6'
+  bg_color: '#1e293b'
+  font_size: 11
+  label_font_size: 11
 - id: tr_t
   type: text
   x: 20.0
@@ -106,3 +126,7 @@ objects:
   - tag: tc620.swap_usata_pct
     label: '{{t0032}}'
     color: '#f59e0b'
+  axis_color: '#64748b'
+  grid_color: '#1e293b'
+  bg_color: '#0f172a'
+  font_size: 10

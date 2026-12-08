@@ -26,6 +26,11 @@ objects:
   label: '{{t0116}}'
   tag: energy.house.today
   unit: kWh
+  bg_color: '#1e293b'
+  font_size: 26
+  label_font_size: 11
+  unit_font_size: 12
+  spark_window_s: 3600
 - id: o_energy_power
   type: kpi_tile
   x: 950.0
@@ -35,6 +40,11 @@ objects:
   label: '{{t0117}}'
   tag: energy.house.power
   unit: W
+  bg_color: '#1e293b'
+  font_size: 26
+  label_font_size: 11
+  unit_font_size: 12
+  spark_window_s: 3600
 - id: o_energy_self
   type: kpi_tile
   x: 950.0
@@ -44,3 +54,8 @@ objects:
   label: '{{t0118}}'
   tag: energy.self_sufficiency_today
   unit: '%'
+  bg_color: '#1e293b'
+  font_size: 26
+  label_font_size: 11
+  unit_font_size: 12
+  spark_window_s: 3600

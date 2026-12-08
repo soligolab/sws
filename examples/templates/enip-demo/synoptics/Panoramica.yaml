@@ -111,6 +111,11 @@ objects:
   min: 0.0
   max: 3000.0
   step: 50.0
+  fill: '#3b82f6'
+  confirm_fill: '#dd5d21'
+  font_size: 12
+  label_font_size: 11
+  button_font_size: 12
 - id: cmd_valve
   type: checkbox
   x: 360.0
@@ -119,3 +124,5 @@ objects:
   height: 32.0
   label: '{{t0012}}'
   tag: valve.open
+  fill: '#3b82f6'
+  font_size: 13

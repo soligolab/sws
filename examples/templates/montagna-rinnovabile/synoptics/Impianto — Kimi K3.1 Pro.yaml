@@ -68,6 +68,7 @@ objects:
   routing: diagonal
   pipe_style: metallo
   fill_color: '#38bdf8'
+  state_alarm_color: '#ef4444'
 - id: linea_fv_dc
   type: pipe
   x: 400.0
@@ -87,6 +88,8 @@ objects:
   routing: orthogonal
   pipe_style: cavo
   fill_color: '#fbbf24'
+  state_alarm_color: '#ef4444'
+  font_size: 12
 - id: linea_inverter_ac
   type: pipe
   x: 516.0
@@ -110,6 +113,8 @@ objects:
   routing: orthogonal
   pipe_style: cavo
   fill_color: '#fbbf24'
+  state_alarm_color: '#ef4444'
+  font_size: 12
 - id: linea_idro_ac
   type: pipe
   x: 690.0
@@ -129,6 +134,8 @@ objects:
   routing: orthogonal
   pipe_style: cavo
   fill_color: '#fbbf24'
+  state_alarm_color: '#ef4444'
+  font_size: 12
 - id: pannello_bilancio
   type: rect
   x: 580.0
@@ -277,6 +284,8 @@ objects:
       tag: inverter.potenza
   symbol_id: lib:electrical/pv-inverter
   state_tag: inverter.potenza
+  label_font_size: 11
+  symbol_spin_s: 2
 - id: pannello_inverter
   type: rect
   x: 380.0
@@ -438,6 +447,7 @@ objects:
   require_confirm: true
   confirm_message: '{{t0127}}'
   font_size: 13.0
+  color: '#ffffff'
 - id: stato_turbina
   type: state_lamp
   x: 728.0
@@ -452,6 +462,8 @@ objects:
   - color: '#64748b'
     label: '{{t0124}}'
     value: false
+  text_list_default_color: '#94a3b8'
+  font_size: 13
 - id: turbina_stato
   type: symbol
   x: 640.0
@@ -462,6 +474,7 @@ objects:
   symbol_spin_s: 1.1
   symbol_id: prj:turbina-pelton
   state_tag: idro.marcia
+  label_font_size: 11
 - id: pannello_villaggio
   type: rect
   x: 970.0
@@ -512,6 +525,7 @@ objects:
   write_value: true
   button_mode: toggle
   font_size: 12.0
+  color: '#ffffff'
 - id: stato_illuminazione
   type: state_lamp
   x: 982.0
@@ -526,6 +540,8 @@ objects:
   - color: '#64748b'
     label: '{{t0126}}'
     value: false
+  text_list_default_color: '#94a3b8'
+  font_size: 13
 - id: luce_villaggio_1
   type: led
   x: 954.0
@@ -537,6 +553,7 @@ objects:
   on_color: '#fde047'
   off_color: '#475569'
   led_shape: circle
+  font_size: 11
 - id: luce_villaggio_2
   type: led
   x: 1010.0
@@ -548,6 +565,7 @@ objects:
   on_color: '#fde047'
   off_color: '#475569'
   led_shape: circle
+  font_size: 11
 - id: luce_villaggio_3
   type: led
   x: 1068.0
@@ -559,6 +577,7 @@ objects:
   on_color: '#fde047'
   off_color: '#475569'
   led_shape: circle
+  font_size: 11
 - id: luce_villaggio_4
   type: led
   x: 1130.0
@@ -570,6 +589,7 @@ objects:
   on_color: '#fde047'
   off_color: '#475569'
   led_shape: circle
+  font_size: 11
 - id: luce_villaggio_5
   type: led
   x: 1192.0
@@ -581,6 +601,7 @@ objects:
   on_color: '#fde047'
   off_color: '#475569'
   led_shape: circle
+  font_size: 11
 - id: luce_villaggio_6
   type: led
   x: 1232.0
@@ -592,6 +613,7 @@ objects:
   on_color: '#fde047'
   off_color: '#475569'
   led_shape: circle
+  font_size: 11
 background: '#0b1526'
 width: 1280.0
 height: 800.0

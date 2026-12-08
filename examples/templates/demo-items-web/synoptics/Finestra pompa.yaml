@@ -35,6 +35,7 @@ objects:
   on_color: '#22c55e'
   off_color: '#334155'
   on_value: 'true'
+  font_size: 11
 - id: fp_stato_txt
   type: text
   x: 58.0
@@ -52,6 +53,12 @@ objects:
   tag: demo.cmd.setpoint
   unit: bar
   decimals: 1
+  fill: '#3b82f6'
+  confirm_fill: '#dd5d21'
+  font_size: 12
+  label_font_size: 11
+  button_font_size: 12
+  step: 1
 - id: fp_chiudi
   type: button
   x: 270.0
@@ -61,3 +68,6 @@ objects:
   label: "{{t0104}}"
   button_action:
     type: close_popup
+  fill: '#3b82f6'
+  color: '#ffffff'
+  font_size: 14

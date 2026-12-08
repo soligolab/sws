@@ -179,6 +179,8 @@ export function pianoCreazione({ project, pages, faceplates = [], tagInAttesa }:
   const nuovi: TagDef[] = [];
   for (const id of [...riferimentiDelProgetto(project, pages, faceplates)].sort()) {
     if (dichiarati.has(id)) continue;
+    // The energy module writes `energy.<id>.*` itself (same rule as validate.rs).
+    if (project.energy && id.startsWith("energy.")) continue;
     if (ePercorsoDiUnaRadice(id, radici)) continue;
     const attesa = inAttesa.get(id);
     nuovi.push(attesa

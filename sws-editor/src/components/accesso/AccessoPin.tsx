@@ -6,7 +6,7 @@
  *  iscritto, ti è arrivato un PIN» — mai «ti abbiamo mandato un PIN». */
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { api, RateLimitedError, RuntimeUnavailableError, type LoginOk } from "@/api/client";
+import { api, AccountHeldError, RateLimitedError, RuntimeUnavailableError, type LoginOk } from "@/api/client";
 import {
   avvisoAccesso,
   campoAccesso,
@@ -58,7 +58,8 @@ export function AccessoPin({
     try {
       onEntrato(await api.accediConPin(email.trim(), pin, ricordami, riautentica));
     } catch (err) {
-      if (err instanceof RateLimitedError) setErrore(t("login.troppiTentativi", { s: err.retryAfterSecs }));
+      if (err instanceof AccountHeldError) setErrore(t(err.suspended ? "accesso.accountSospeso" : "accesso.inAttesa"));
+      else if (err instanceof RateLimitedError) setErrore(t("login.troppiTentativi", { s: err.retryAfterSecs }));
       else if (err instanceof RuntimeUnavailableError) setErrore(t("auth.runtimeUnreachable"));
       else setErrore(t("accesso.pinSbagliato"));
     } finally {

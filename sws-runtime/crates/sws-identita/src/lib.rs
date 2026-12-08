@@ -166,6 +166,14 @@ pub struct Azienda {
     pub smtp_starttls: Option<bool>,
 }
 
+/// What [`Identita::reject_sign_up`] removed. The caller removes the folder.
+#[derive(Debug, Clone, PartialEq)]
+pub struct RejectedSignUp {
+    pub name: String,
+    pub folder: String,
+    pub emails: Vec<String>,
+}
+
 /// Distingue «campo assente» da «campo a `null`».
 ///
 /// Serve perche serde, per un `Option<Option<T>>`, legge `null` come `None` —
@@ -539,6 +547,12 @@ CREATE TABLE IF NOT EXISTS ai_keys (
     last4       TEXT    NOT NULL,
     created_ms  INTEGER NOT NULL,
     PRIMARY KEY (user_id, provider)
+);
+
+-- The sign-ups the administrator was already reminded of (07-12-2026).
+CREATE TABLE IF NOT EXISTS approval_reminders (
+    company_id INTEGER PRIMARY KEY REFERENCES aziende(id) ON DELETE CASCADE,
+    sent_ms    INTEGER NOT NULL
 );
 
 -- The model a user prefers for each AI provider (16-11-2026). Apart from the
@@ -1776,9 +1790,14 @@ impl Identita {
             tx.execute(
                 "INSERT INTO aziende
                    (nome, stato, implicita, personale, cartella, max_progetti_totali,
-                    creata_ms, aggiornata_ms)
-                 VALUES (?1, 'in_prova', 0, 1, '', ?2, ?3, ?3)",
-                params![nome, max_progetti_totali, adesso as i64],
+                    max_pannelli, creata_ms, aggiornata_ms)
+                 VALUES (?1, 'in_prova', 0, 1, '', ?2, ?4, ?3, ?3)",
+                params![
+                    nome,
+                    max_progetti_totali,
+                    adesso as i64,
+                    registrazione::PERSONAL_PANELS
+                ],
             )
             .map_err(|e| match e {
                 rusqlite::Error::SqliteFailure(f, _)
@@ -1809,7 +1828,7 @@ impl Identita {
                 implicita: false,
                 max_progetti_aperti: None,
                 max_progetti_totali,
-                max_pannelli: None,
+                max_pannelli: Some(registrazione::PERSONAL_PANELS),
                 max_byte: None,
                 personale: true,
                 creata_ms: adesso,
@@ -1821,6 +1840,139 @@ impl Identita {
                 smtp_password_impostata: false,
                 smtp_starttls: None,
             })
+        })
+        .await?
+    }
+
+    /// Why a user may not come in yet: `Some` when **every** company of theirs
+    /// is a sign-up workspace that is not approved. A platform administrator,
+    /// a member of any other company and a user with no company are free.
+    pub async fn approval_hold(&self, user_id: i64) -> anyhow::Result<Option<StatoAzienda>> {
+        let conn = self.conn.clone();
+        task::spawn_blocking(move || -> anyhow::Result<Option<StatoAzienda>> {
+            let c = conn.lock().unwrap();
+            let admin: i64 = c.query_row(
+                "SELECT amministratore_piattaforma FROM utenti WHERE id = ?1",
+                params![user_id],
+                |r| r.get(0),
+            )?;
+            if admin != 0 {
+                return Ok(None);
+            }
+            let mut q = c.prepare(
+                "SELECT a.personale, a.stato FROM membri m
+                 JOIN aziende a ON a.id = m.azienda_id WHERE m.utente_id = ?1",
+            )?;
+            let all = q
+                .query_map(params![user_id], |r| {
+                    Ok((r.get::<_, i64>(0)? != 0, r.get::<_, String>(1)?))
+                })?
+                .collect::<Result<Vec<_>, _>>()?;
+            let mut held = None;
+            for (personal, state) in all {
+                let state = StatoAzienda::da_testo(&state);
+                if !personal || state == StatoAzienda::Approvata {
+                    return Ok(None);
+                }
+                held = Some(state);
+            }
+            Ok(held)
+        })
+        .await?
+    }
+
+    /// The addresses of the active members of a company.
+    pub async fn member_emails(&self, company_id: i64) -> anyhow::Result<Vec<String>> {
+        let conn = self.conn.clone();
+        task::spawn_blocking(move || -> anyhow::Result<Vec<String>> {
+            let c = conn.lock().unwrap();
+            let mut q = c.prepare(
+                "SELECT u.email FROM membri m JOIN utenti u ON u.id = m.utente_id
+                 WHERE m.azienda_id = ?1 AND u.attivo = 1 AND u.email LIKE '%@%'",
+            )?;
+            let rows = q.query_map(params![company_id], |r| r.get::<_, String>(0))?;
+            Ok(rows.collect::<Result<_, _>>()?)
+        })
+        .await?
+    }
+
+    /// Sign-up workspaces that wait for the approval since before `older_than_ms`
+    /// and were not in a reminder yet: `(company id, company name)`.
+    pub async fn sign_ups_to_remind(
+        &self,
+        older_than_ms: u64,
+    ) -> anyhow::Result<Vec<(i64, String)>> {
+        let conn = self.conn.clone();
+        task::spawn_blocking(move || -> anyhow::Result<Vec<(i64, String)>> {
+            let c = conn.lock().unwrap();
+            let mut q = c.prepare(
+                "SELECT id, nome FROM aziende
+                 WHERE personale = 1 AND stato = 'in_prova' AND creata_ms <= ?1
+                   AND id NOT IN (SELECT company_id FROM approval_reminders)
+                 ORDER BY id",
+            )?;
+            let rows = q.query_map(params![older_than_ms as i64], |r| {
+                Ok((r.get(0)?, r.get(1)?))
+            })?;
+            Ok(rows.collect::<Result<_, _>>()?)
+        })
+        .await?
+    }
+
+    pub async fn mark_reminded(&self, companies: Vec<i64>, now_ms: u64) -> anyhow::Result<()> {
+        let conn = self.conn.clone();
+        task::spawn_blocking(move || -> anyhow::Result<()> {
+            let c = conn.lock().unwrap();
+            for id in companies {
+                c.execute(
+                    "INSERT OR REPLACE INTO approval_reminders (company_id, sent_ms) VALUES (?1, ?2)",
+                    params![id, now_ms as i64],
+                )?;
+            }
+            Ok(())
+        })
+        .await?
+    }
+
+    /// Refuses a sign-up that still waits: the workspace goes, and with it the
+    /// accounts that signed up by themselves and belong to nothing else. `None`
+    /// for any other company — an approved or suspended one holds work, and a
+    /// company made in the console was never a request.
+    pub async fn reject_sign_up(&self, company_id: i64) -> anyhow::Result<Option<RejectedSignUp>> {
+        let conn = self.conn.clone();
+        task::spawn_blocking(move || -> anyhow::Result<Option<RejectedSignUp>> {
+            let mut c = conn.lock().unwrap();
+            let tx = c.transaction()?;
+            let found: Option<(String, String)> = tx
+                .query_row(
+                    "SELECT nome, cartella FROM aziende
+                     WHERE id = ?1 AND personale = 1 AND implicita = 0 AND stato = 'in_prova'",
+                    params![company_id],
+                    |r| Ok((r.get(0)?, r.get(1)?)),
+                )
+                .optional()?;
+            let Some((name, folder)) = found else {
+                return Ok(None);
+            };
+            let leaving: Vec<(i64, String)> = {
+                let mut q = tx.prepare(
+                    "SELECT u.id, u.email FROM utenti u JOIN membri m ON m.utente_id = u.id
+                     WHERE m.azienda_id = ?1 AND u.da_se = 1 AND u.amministratore_piattaforma = 0
+                       AND (SELECT COUNT(*) FROM membri n WHERE n.utente_id = u.id) = 1",
+                )?;
+                let rows = q.query_map(params![company_id], |r| Ok((r.get(0)?, r.get(1)?)))?;
+                rows.collect::<Result<_, _>>()?
+            };
+            tx.execute("DELETE FROM aziende WHERE id = ?1", params![company_id])?;
+            for (id, _) in &leaving {
+                tx.execute("DELETE FROM utenti WHERE id = ?1", params![id])?;
+            }
+            tx.commit()?;
+            Ok(Some(RejectedSignUp {
+                name,
+                folder,
+                emails: leaving.into_iter().map(|(_, e)| e).collect(),
+            }))
         })
         .await?
     }
@@ -3206,6 +3358,87 @@ mod test {
             id.crea_azienda("acme").await.is_err(),
             "nome duplicato accettato"
         );
+    }
+
+    #[tokio::test]
+    async fn a_waiting_sign_up_is_reminded_once_and_can_be_refused() {
+        let dir =
+            std::env::temp_dir().join(format!("sws-reject-{}-{}", std::process::id(), ora_ms()));
+        let id = Identita::apri(dir.join("identita.db")).await.unwrap();
+        let Registrato::Codice(code) = id.registra("x@y.it", "password-lunga").await.unwrap()
+        else {
+            panic!("refused")
+        };
+        let (access, company) = id.conferma_registrazione("x@y.it", &code).await.unwrap();
+
+        assert!(
+            id.sign_ups_to_remind(0).await.unwrap().is_empty(),
+            "too young"
+        );
+        let due = id.sign_ups_to_remind(ora_ms()).await.unwrap();
+        assert_eq!(due.len(), 1);
+        id.mark_reminded(vec![due[0].0], ora_ms()).await.unwrap();
+        assert!(id.sign_ups_to_remind(ora_ms()).await.unwrap().is_empty());
+
+        let gone = id.reject_sign_up(company.id).await.unwrap().unwrap();
+        assert_eq!(gone.emails, vec!["x@y.it".to_string()]);
+        assert_eq!(gone.folder, company.cartella);
+        assert!(
+            id.valida(&access.token).await.is_none(),
+            "the session goes too"
+        );
+        assert!(matches!(
+            id.registra("x@y.it", "password-lunga").await.unwrap(),
+            Registrato::Codice(_) | Registrato::TroppoPresto
+        ));
+        assert!(id.reject_sign_up(company.id).await.unwrap().is_none());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[tokio::test]
+    async fn a_sign_up_is_held_until_the_approval() {
+        let (id, _d) = archivio().await;
+        let u = id
+            .crea_utente(
+                "anna@tizio.it",
+                "Anna",
+                "unapassword",
+                Ruolo::Sviluppatore,
+                false,
+            )
+            .await
+            .unwrap();
+        // The first user of an archive is the platform administrator.
+        let v = id
+            .crea_utente(
+                "luca@tizio.it",
+                "Luca",
+                "unapassword",
+                Ruolo::Sviluppatore,
+                false,
+            )
+            .await
+            .unwrap();
+        let a = id
+            .crea_azienda_personale("luca@tizio.it", v.id, Some(3))
+            .await
+            .unwrap();
+        assert_eq!(id.approval_hold(u.id).await.unwrap(), None);
+        assert_eq!(
+            id.approval_hold(v.id).await.unwrap(),
+            Some(StatoAzienda::InProva)
+        );
+        assert_eq!(id.member_emails(a.id).await.unwrap(), vec!["luca@tizio.it"]);
+        id.aggiorna_azienda(
+            a.id,
+            ModificaAzienda {
+                stato: Some(StatoAzienda::Approvata),
+                ..Default::default()
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!(id.approval_hold(v.id).await.unwrap(), None);
     }
 
     #[tokio::test]

@@ -81,6 +81,10 @@ export function BarraEsito() {
   const tagCreati = useAppStore((s) => s.ultimiTagCreati);
   const [esito, setEsito] = useState<"ok" | "error" | null>(null);
   const prima = useRef(saveStatus);
+  // The timer lives outside the effect: the store goes back to "idle" before the
+  // bar's time is over, and an effect cleanup would cancel it (08-12-2026).
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
   useEffect(() => {
     const before = prima.current;
     prima.current = saveStatus;
@@ -88,8 +92,8 @@ export function BarraEsito() {
     if (saveStatus === "error") { setEsito("error"); return; }
     if (saveStatus === "ok" && before !== "ok") {
       setEsito("ok");
-      const timer = window.setTimeout(() => setEsito((e) => (e === "ok" ? null : e)), BARRA_VERDE_MS);
-      return () => window.clearTimeout(timer);
+      window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(() => setEsito((e) => (e === "ok" ? null : e)), BARRA_VERDE_MS);
     }
   }, [saveStatus]);
   if (esito === null) return null;

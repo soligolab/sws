@@ -56,7 +56,7 @@ modo esplicito, perché la parola «VPN» in questo repo ha una storia.
    (`install-container.sh`), o lo installa il cliente?
 3. **Cosa si chiede all'utente**: per ZeroTier l'id della rete (poi l'autorizzazione si dà dal controller di ZeroTier);
    per OpenVPN un file `.ovpn` più eventuali credenziali o certificati. Dove si caricano e dove si conservano: sono
-   segreti, e i pannelli sono nel perimetro del CRA ([credenziali e CRA](2026-11-07-credenziali-cra.md)).
+   segreti, e i pannelli sono nel perimetro del CRA ([credenziali e CRA](../../archive/2026-11-07-credenziali-cra.md)).
 4. **Dal pannello, dall'IDE o da tutti e due**: il pannello di controllo è sul dispositivo; l'IDE del cloud oggi non
    tocca la rete del pannello (l'API dal cloud è nel seme [Tiny TY: funzioni rimaste](2026-11-15-tiny-ty-funzioni-rimaste.md)).
    Configurare una VPN da remoto ha il rischio solito: se la configurazione sbagliata taglia la rete, il rollback di 60 s

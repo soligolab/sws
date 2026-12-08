@@ -19,6 +19,7 @@ objects:
   y: 96.0
   width: 1220.0
   height: 48.0
+  font_size: 13
 - id: c_viewer
   type: text
   x: 30.0
@@ -36,6 +37,8 @@ objects:
   height: 250.0
   alarm_viewer_max_rows: 6.0
   alarm_viewer_show_ack: true
+  alarm_viewer_bg_color: '#0f172a'
+  font_size: 11
 - id: c_history
   type: text
   x: 650.0
@@ -52,6 +55,8 @@ objects:
   width: 600.0
   height: 250.0
   alarm_viewer_max_rows: 6.0
+  bg_color: '#1e293b'
+  font_size: 11
 - id: c_faceplate
   type: text
   x: 30.0
@@ -86,6 +91,8 @@ objects:
   y: 474.0
   width: 600.0
   height: 250.0
+  bg_color: '#1e293b'
+  font_size: 11
 - id: c_wrap
   type: text
   x: 30.0
@@ -133,6 +140,9 @@ objects:
   stroke: '#334155'
   stroke_width: 2.0
   routing: straight
+  fill_color: '#3b82f6'
+  state_alarm_color: '#ef4444'
+  font_size: 12
 - id: o_motion
   type: ellipse
   x: 250.0
@@ -222,3 +232,6 @@ objects:
     y: 708.0
   stroke: '#475569'
   stroke_width: 10.0
+  fill_color: '#3b82f6'
+  state_alarm_color: '#ef4444'
+  font_size: 12

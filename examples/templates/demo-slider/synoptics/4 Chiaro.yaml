@@ -26,6 +26,9 @@ objects:
   step: 1.0
   unit: '%'
   label: '{{t0003}}'
+  fill: '#3b82f6'
+  font_size: 12
+  label_font_size: 11
 - id: c_pi
   type: slider
   x: 40.0
@@ -39,6 +42,9 @@ objects:
   unit: '%'
   label: '{{t0005}}'
   slider_style: pillola
+  fill: '#3b82f6'
+  font_size: 12
+  label_font_size: 11
 - id: c_isa
   type: slider
   x: 40.0
@@ -53,6 +59,9 @@ objects:
   label: '{{t0007}}'
   slider_style: isa
   slider_tick_major: 25.0
+  fill: '#3b82f6'
+  font_size: 12
+  label_font_size: 11
 - id: c_tc
   type: slider
   x: 40.0
@@ -70,6 +79,9 @@ objects:
   slider_bands: sempre
   warn_high: 80.0
   alarm_high: 90.0
+  fill: '#3b82f6'
+  font_size: 12
+  label_font_size: 11
 - id: c_luce
   type: slider
   x: 440.0
@@ -85,6 +97,8 @@ objects:
   slider_style: piastra
   slider_icon: sole
   fill: '#f59e0b'
+  font_size: 12
+  label_font_size: 11
 - id: c_goc
   type: slider
   x: 440.0
@@ -100,6 +114,8 @@ objects:
   slider_style: piastra
   slider_icon: goccia
   fill: '#0ea5e9'
+  font_size: 12
+  label_font_size: 11
 - id: c_pre
   type: slider
   x: 440.0
@@ -115,6 +131,8 @@ objects:
   slider_style: piastra
   slider_icon: presa
   fill: '#22c55e'
+  font_size: 12
+  label_font_size: 11
 - id: c_tm
   type: slider
   x: 440.0
@@ -130,6 +148,9 @@ objects:
   label: '{{t0046}}'
   slider_pv_tag: s.temperatura
   slider_tick_major: 5.0
+  fill: '#3b82f6'
+  font_size: 12
+  label_font_size: 11
 - id: c_tap
   type: slider
   x: 860.0
@@ -146,6 +167,8 @@ objects:
   slider_icon: tapparella
   fill: '#22c55e'
   orientation: vertical
+  font_size: 12
+  label_font_size: 11
 - id: c_jog
   type: slider
   x: 990.0
@@ -160,3 +183,6 @@ objects:
   slider_origin: 0.0
   slider_rest_value: 0.0
   label: '{{t0050}}'
+  fill: '#3b82f6'
+  font_size: 12
+  label_font_size: 11

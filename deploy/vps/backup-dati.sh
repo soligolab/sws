@@ -19,7 +19,7 @@
 # - via le cartelle piu' vecchie di 30 giorni, per nome (la data e' nel nome).
 #
 # La seconda copia su un server remoto e' un seme:
-# docs/plans/semi/2026-11-10-backup-su-un-secondo-server.md.
+# docs/plans/2026-11-10-backup-su-un-secondo-server.md.
 set -euo pipefail
 BASE=~/sws-vps
 DEST=$BASE/backup-dati

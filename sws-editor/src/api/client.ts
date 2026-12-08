@@ -395,6 +395,15 @@ export class DaConfermareError extends Error {
   }
 }
 
+/** The credentials are right, but the account is not usable: it waits for the
+ *  approval, or it is suspended (07-12-2026). */
+export class AccountHeldError extends Error {
+  constructor(public suspended: boolean) {
+    super("account not approved");
+    this.name = "AccountHeldError";
+  }
+}
+
 export class RateLimitedError extends Error {
   retryAfterSecs: number;
   constructor(secs: number) {
@@ -1176,6 +1185,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     if (bodyText.includes("password_change_required")) {
       throw new PasswordChangeRequiredError();
     }
+    if (bodyText.includes("account_pending_approval")) throw new AccountHeldError(false);
+    if (bodyText.includes("account_suspended")) throw new AccountHeldError(true);
     if (bodyText.includes("da_confermare")) {
       throw new DaConfermareError();
     }
@@ -1624,6 +1635,10 @@ export const api = {
   /// = tieni quella di prima, `null` = toglila; anche il segnaposto
   /// `********` vuol dire «tieni quella di prima», come per la posta
   /// dell'installazione.
+  /** Refuses a sign-up that waits: account, workspace and projects go. */
+  rejectSignUp: (id: number) =>
+    request<void>(`/api/amministrazione/aziende/${id}/sign-up`, { method: "DELETE" }),
+
   amministrazioneModificaAzienda: (id: number, m: Record<string, unknown>) =>
     request<void>(`/api/amministrazione/aziende/${id}`, {
       method: "PATCH",

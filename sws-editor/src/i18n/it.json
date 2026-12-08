@@ -211,8 +211,8 @@
     "imported": "Importato {{file}} ({{count}} tag)",
     "exportWillBeRefused": "Salvato {{file}}, ma un import o un deploy lo rifiuterebbe: {{reason}}",
     "logPanel": "Pannello log",
-    "saveCopyToPc": "💾 Salva copia sul PC…",
-    "openFromPc": "📂 Sostituisci da copia sul PC…",
+    "saveCopyToPc": "Salva copia sul PC…",
+    "openFromPc": "Sostituisci da copia sul PC…",
     "chatDetachedHint": "La chat è in una finestra separata. Chiudi quella finestra per riportarla qui.",
     "salvaCome": "Salva come…",
     "salvaComeTitle": "Crea una copia di questo progetto con un nome nuovo e continua a lavorare sulla copia",
@@ -2802,7 +2802,11 @@
     "mandaneUnAltro": "Mandane un altro",
     "ricordami": "Ricordami su questo browser per 30 giorni",
     "creaAccount": "Crea un account",
-    "registrazioneSpiegazione": "SWS è in fase di sviluppo: l'account è gratuito e serve a provarlo. Avrai uno spazio tuo, con un massimo di tre progetti.",
+    "registrazioneFatta": "Registrazione completata",
+    "inAttesa": "Il tuo account verrà approvato a breve. Ti scriviamo un'e-mail quando puoi accedere.",
+    "accountSospeso": "Questo account è sospeso. Scrivi a privacy@soligo.net.",
+    "tornaAccesso": "Torna all'accesso",
+    "registrazioneSpiegazione": "SWS è in fase di sviluppo: l'account è gratuito e serve a provarlo. Avrai uno spazio tuo, con un massimo di tre progetti. L'account si attiva dopo la nostra approvazione.",
     "ripetiPassword": "Ripeti la password",
     "passwordCorta": "La password deve avere almeno {{n}} caratteri.",
     "passwordDiverse": "Le due password non coincidono.",
@@ -4024,7 +4028,8 @@
     "abbinaAltro": "Abbina un altro pannello",
     "attesaTitolo": "Abbinato al cloud come «{{nome}}»",
     "attesaSpiegazione": "In attesa del primo progetto: gli utenti li porterà lui. Fino ad allora il pannello si gestisce solo dall'IDE nel cloud.",
-    "cloudAdminDispositivo": "L'Admin del dispositivo: entra dal pannello e fa il deploy dalla rete locale. Resta sul pannello anche quando cambi progetto. Password di almeno 8 caratteri."
+    "cloudAdminDispositivo": "L'Admin del dispositivo: entra dal pannello e fa il deploy dalla rete locale. Resta sul pannello anche quando cambi progetto. Password di almeno 8 caratteri.",
+    "pairLimit": "Hai raggiunto il numero di pannelli del tuo spazio di lavoro. Chiedi all'amministratore di alzarlo."
   },
   "primoAccesso": {
     "titolo": "primo accesso",
@@ -4104,7 +4109,8 @@
       "posta": "Posta dell'azienda",
       "postaNota": "I progetti di quest'azienda nel cloud che non hanno una posta propria usano questa; se è vuota, quella dell'installazione. Codice di registrazione e PIN usano sempre la posta dell'installazione.",
       "postaNessuna": "L'azienda non ha una posta sua: si usa quella dell'installazione.",
-      "postaProvaNota": "La prova usa la posta salvata: salva prima di provare."
+      "postaProvaNota": "La prova usa la posta salvata: salva prima di provare.",
+      "panels": "Pannelli abbinabili"
     },
     "persone": {
       "email": "Email",
@@ -4199,7 +4205,6 @@
       "personale": "personale",
       "pannelli": "Pannelli",
       "pannelliAccesi": "{{n}} accesi adesso",
-      "tettoPannelliNonApplicato": "Il tetto dei pannelli è concordato ma non applicato: nessun abbinamento viene rifiutato. Prima di farlo valere va deciso quando una licenza si libera.",
       "macchina": "Questa macchina",
       "disco": "Disco",
       "ram": "Memoria",
@@ -4276,6 +4281,13 @@
       "save": "Salva le righe a mano",
       "saved": "Salvate: i prezzi in vigore sono quelli qui sopra.",
       "badJson": "Il testo non è JSON valido: {{error}}"
+    },
+    "waiting": {
+      "title_one": "{{count}} iscrizione in attesa",
+      "title_other": "{{count}} iscrizioni in attesa",
+      "approve": "Approva",
+      "reject": "Rifiuta",
+      "rejectConfirm": "Rifiutare {{name}}? L'account e i suoi dati vengono cancellati, e parte un'e-mail. Non si può annullare."
     }
   },
   "symbols": {

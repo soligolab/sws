@@ -34,6 +34,9 @@ objects:
   step: 1.0
   unit: '%'
   label: '{{t0003}}'
+  fill: '#3b82f6'
+  font_size: 12
+  label_font_size: 11
 - id: l_cl
   type: text
   x: 40.0
@@ -65,6 +68,9 @@ objects:
   unit: '%'
   label: '{{t0005}}'
   slider_style: pillola
+  fill: '#3b82f6'
+  font_size: 12
+  label_font_size: 11
 - id: t_isa
   type: text
   x: 40.0
@@ -87,6 +93,8 @@ objects:
   label: '{{t0007}}'
   slider_style: isa
   fill: '#ef4444'
+  font_size: 12
+  label_font_size: 11
 - id: t_col
   type: text
   x: 40.0
@@ -110,6 +118,8 @@ objects:
   fill: '#22c55e'
   slider_track_color: '#334155'
   slider_track_thickness: 24.0
+  font_size: 12
+  label_font_size: 11
 - id: t_op
   type: text
   x: 40.0
@@ -132,6 +142,8 @@ objects:
   label: '{{t0011}}'
   bg_color: '#7c2d12'
   slider_track_opacity: 30.0
+  font_size: 12
+  label_font_size: 11
 - id: t_pz
   type: text
   x: 440.0
@@ -155,6 +167,8 @@ objects:
   slider_style: piastra
   slider_icon: lampadina
   fill: '#f59e0b'
+  font_size: 12
+  label_font_size: 11
 - id: l_luce
   type: text
   x: 440.0
@@ -180,6 +194,8 @@ objects:
   slider_style: piastra
   slider_icon: ventola
   fill: '#06b6d4'
+  font_size: 12
+  label_font_size: 11
 - id: s_vol
   type: slider
   x: 440.0
@@ -195,6 +211,8 @@ objects:
   slider_style: piastra
   slider_icon: volume
   fill: '#a855f7'
+  font_size: 12
+  label_font_size: 11
 - id: s_senza
   type: slider
   x: 440.0
@@ -208,6 +226,9 @@ objects:
   unit: '%'
   label: '{{t0016}}'
   slider_style: piastra
+  fill: '#3b82f6'
+  font_size: 12
+  label_font_size: 11
 - id: t_v
   type: text
   x: 840.0
@@ -232,6 +253,8 @@ objects:
   slider_icon: tapparella
   fill: '#22c55e'
   orientation: vertical
+  font_size: 12
+  label_font_size: 11
 - id: s_vcl
   type: slider
   x: 945.0
@@ -245,6 +268,9 @@ objects:
   unit: '%'
   label: '{{t0003}}'
   orientation: vertical
+  fill: '#3b82f6'
+  font_size: 12
+  label_font_size: 11
 - id: s_vpi
   type: slider
   x: 1020.0
@@ -259,6 +285,9 @@ objects:
   label: '{{t0005}}'
   orientation: vertical
   slider_style: pillola
+  fill: '#3b82f6'
+  font_size: 12
+  label_font_size: 11
 - id: s_visa
   type: slider
   x: 1095.0
@@ -275,6 +304,9 @@ objects:
   slider_style: isa
   slider_tick_major: 20.0
   slider_tick_minor: 5.0
+  fill: '#3b82f6'
+  font_size: 12
+  label_font_size: 11
 - id: l_tap
   type: text
   x: 840.0

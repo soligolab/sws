@@ -321,8 +321,20 @@ async fn modifica_azienda(
     // Lo stato di un'azienda è la cosa che decide se può avere pannelli e VPN
     // (decisione 17): va nel registro, non solo nel log.
     let stato = m.stato.map(|v| v.come_testo());
+    // A sign-up that turns «approved» now gets a mail, once.
+    let just_approved = m.stato == Some(sws_identita::StatoAzienda::Approvata)
+        && id.elenca_aziende().await.is_ok_and(|all| {
+            all.iter().any(|c| {
+                c.id == azienda_id
+                    && c.personale
+                    && c.stato != sws_identita::StatoAzienda::Approvata
+            })
+        });
     match id.aggiorna_azienda(azienda_id, m).await {
         Ok(()) => {
+            if just_approved {
+                crate::registrazione::announce_approval(&s, azienda_id).await;
+            }
             // Della posta va nel registro CHE è cambiata, mai cosa: dentro
             // c'è una password (stessa regola di `scrivi_posta`).
             s.audit.log(
@@ -345,6 +357,52 @@ async fn modifica_azienda(
         }
         Err(e) => errore(e),
     }
+}
+
+/// `DELETE /api/amministrazione/aziende/:id/sign-up` — refuses a sign-up that
+/// waits: account, workspace and projects go (maintainer, 07-12-2026).
+async fn reject_sign_up(
+    State(s): State<AppState>,
+    Extension(chi): Extension<AuthUser>,
+    Path(company_id): Path<i64>,
+) -> Response {
+    let id = match identita(&s) {
+        Ok(i) => i,
+        Err(r) => return r,
+    };
+    let gone = match id.reject_sign_up(company_id).await {
+        Ok(Some(g)) => g,
+        Ok(None) => {
+            return (
+                StatusCode::CONFLICT,
+                Json(serde_json::json!({
+                    "error": "not_a_waiting_sign_up",
+                    "detail": "only a sign-up that waits for the approval can be refused"
+                })),
+            )
+                .into_response()
+        }
+        Err(e) => return errore(e),
+    };
+    // A held account has no open project; an administrator may have opened one.
+    if let Some(regia) = s.regia.as_ref() {
+        for open in regia.elenco().await {
+            if open.azienda == gone.name || open.azienda == gone.folder {
+                if let Err(e) = regia.chiudi(&open.riferimento).await {
+                    tracing::warn!(project = %open.riferimento, "not closed before the refusal: {e:#}");
+                }
+            }
+        }
+    }
+    crate::ciclo_account::togli_cartella(&s.projects_root, &gone.folder).await;
+    // The log keeps the id, not the address: the account is gone.
+    s.audit.log(
+        "amministrazione.sign_up_rejected",
+        Some(chi.username.clone()),
+        serde_json::json!({ "id": company_id }),
+    );
+    crate::registrazione::announce_rejection(&s, gone.emails);
+    StatusCode::NO_CONTENT.into_response()
 }
 
 /// Le regole della posta dell'azienda prima di scriverla (10-11-2026).
@@ -974,6 +1032,10 @@ pub fn rotte_di_piattaforma() -> Router<AppState> {
         .route(
             "/api/amministrazione/aziende",
             axum::routing::post(crea_azienda),
+        )
+        .route(
+            "/api/amministrazione/aziende/:id/sign-up",
+            axum::routing::delete(reject_sign_up),
         )
         .route(
             "/api/amministrazione/smtp",

@@ -51,3 +51,7 @@ objects:
   - tag: tc620.disco_progetti.usato_pct
     label: '{{t0042}}'
     color: '#22c55e'
+  axis_color: '#64748b'
+  grid_color: '#1e293b'
+  bg_color: '#0f172a'
+  font_size: 10

@@ -98,6 +98,12 @@ export function Risorse() {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      {/* Cards side by side (07-12-2026): one per row left most of a wide
+          screen empty, and ten companies needed ten screens of scrolling. */}
+      <div style={{
+        display: "grid", gap: 14, alignItems: "start",
+        gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 280px), 1fr))",
+      }}>
       {dati.aziende.map((a) => {
         const usato = a.progetti_byte + a.storico_byte;
         const quota = a.max_byte ?? null;
@@ -105,8 +111,8 @@ export function Risorse() {
         const vicino = quota !== null && frazione >= SOGLIA_AVVISO;
         return (
           <div key={a.id} style={scheda}>
-            <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 10 }}>
-              <strong style={{ fontSize: 15 }}>
+            <div style={{ display: "flex", alignItems: "baseline", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
+              <strong style={{ fontSize: 15, overflowWrap: "anywhere" }}>
                 {a.implicita ? t("console.persone.questaInstallazione") : a.nome}
               </strong>
               {/* Venti curiosi non sono venti clienti: con la registrazione
@@ -208,14 +214,12 @@ export function Risorse() {
                     {t("console.risorse.pannelliAccesi", { n: a.pannelli_collegati ?? 0 })}
                   </span>
                 </div>
-                {a.max_pannelli != null && (
-                  <div style={{ ...avviso, marginTop: 6 }}>{t("console.risorse.tettoPannelliNonApplicato")}</div>
-                )}
               </div>
             )}
           </div>
         );
       })}
+      </div>
 
       {dati.macchina && (
         <div style={scheda}>

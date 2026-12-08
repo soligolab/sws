@@ -191,8 +191,7 @@ pub async fn conferma(State(s): State<AppState>, Json(r): Json<Conferma>) -> Res
     }
 }
 
-/// The mail to whoever approves: a new account is in. It can already use the
-/// editor; panels wait for the approval (maintainer, 07-12-2026).
+/// The mail to whoever approves: a new account waits (maintainer, 07-12-2026).
 fn approval_notice(email: &str, public_url: Option<&str>) -> (String, String) {
     let console = public_url
         .map(|u| format!("{}/index-console.html", u.trim_end_matches('/')))
@@ -201,14 +200,23 @@ fn approval_notice(email: &str, public_url: Option<&str>) -> (String, String) {
         format!("SWS — new account to approve: {email}"),
         format!(
             "Nuova registrazione: {email}\n\
-             L'utente può già usare l'editor. I pannelli si abbinano solo dopo la tua \
-             approvazione.\n\n\
+             L'utente non entra finché non lo approvi.\n\n\
              New sign-up: {email}\n\
-             The user can already use the editor. Panels can be paired only after your \
-             approval.\n\n\
+             The user cannot sign in before your approval.\n\n\
              {console}"
         ),
     )
+}
+
+/// Whoever approves: the configured address, else the platform administrators.
+async fn approvers(s: &AppState) -> Vec<String> {
+    match s.regia.as_ref().and_then(|r| r.approval_email()) {
+        Some(a) => vec![a.to_string()],
+        None => match s.identita.as_ref() {
+            Some(id) => id.platform_admin_emails().await.unwrap_or_default(),
+            None => Vec::new(),
+        },
+    }
 }
 
 fn announce_new_account(s: &AppState, email: &str) {
@@ -217,13 +225,7 @@ fn announce_new_account(s: &AppState, email: &str) {
         let Some(regia) = s.regia.as_ref() else {
             return;
         };
-        let to = match regia.approval_email() {
-            Some(a) => vec![a.to_string()],
-            None => match s.identita.as_ref() {
-                Some(id) => id.platform_admin_emails().await.unwrap_or_default(),
-                None => Vec::new(),
-            },
-        };
+        let to = approvers(&s).await;
         if to.is_empty() {
             warn!(email = %email, "new account, and nobody to tell about it");
         }
@@ -232,6 +234,107 @@ fn announce_new_account(s: &AppState, email: &str) {
             spedisci(&s, a, subject.clone(), body.clone());
         }
     });
+}
+
+/// The mail to the user whose workspace has just been approved.
+fn approved_notice(public_url: Option<&str>) -> (String, String) {
+    let link = public_url
+        .map(|u| format!("{}/accedi", u.trim_end_matches('/')))
+        .unwrap_or_default();
+    (
+        "SWS — your account is active".to_string(),
+        format!(
+            "Il tuo account SWS è stato approvato: ora puoi accedere.\n\n\
+             Your SWS account is approved: you can sign in now.\n\n\
+             {link}"
+        ),
+    )
+}
+
+pub(crate) async fn announce_approval(s: &AppState, company_id: i64) {
+    let Some(id) = s.identita.as_ref() else {
+        return;
+    };
+    let (subject, body) = approved_notice(s.regia.as_ref().and_then(|r| r.public_url()));
+    match id.member_emails(company_id).await {
+        Ok(to) => {
+            for a in to {
+                spedisci(s, a, subject.clone(), body.clone());
+            }
+        }
+        Err(e) => warn!("approval mail not sent: {e:#}"),
+    }
+}
+
+/// A sign-up that waits this long gets one reminder (maintainer, 07-12-2026).
+pub(crate) const REMIND_AFTER_MS: u64 = 3 * 24 * 3600 * 1000;
+
+fn reminder_notice(names: &[String], public_url: Option<&str>) -> (String, String) {
+    let console = public_url
+        .map(|u| format!("{}/index-console.html", u.trim_end_matches('/')))
+        .unwrap_or_default();
+    let list = names.join("\n");
+    (
+        format!("SWS — sign-ups waiting for approval: {}", names.len()),
+        format!(
+            "Queste iscrizioni aspettano da più di 3 giorni.\n\
+             These sign-ups have waited for more than 3 days.\n\n\
+             {list}\n\n{console}"
+        ),
+    )
+}
+
+/// Part of the daily round of the gateway. A sign-up is marked only after the
+/// mail left, so a broken SMTP does not eat the reminder.
+pub(crate) async fn remind_waiting_sign_ups(s: &AppState, now_ms: u64) {
+    let (Some(id), Some(regia)) = (s.identita.as_ref(), s.regia.as_ref()) else {
+        return;
+    };
+    let due = match id
+        .sign_ups_to_remind(now_ms.saturating_sub(REMIND_AFTER_MS))
+        .await
+    {
+        Ok(d) if !d.is_empty() => d,
+        Ok(_) => return,
+        Err(e) => return warn!("waiting sign-ups not read: {e:#}"),
+    };
+    let to = approvers(s).await;
+    let Some(cfg) = crate::amministrazione::leggi_smtp(s).await else {
+        return;
+    };
+    if to.is_empty() {
+        return;
+    }
+    let names: Vec<String> = due.iter().map(|(_, n)| n.clone()).collect();
+    let (subject, body) = reminder_notice(&names, regia.public_url());
+    let sent = tokio::task::spawn_blocking(move || {
+        crate::notifications::invia_una_prova(&cfg, &to, &subject, &body)
+    })
+    .await;
+    match sent {
+        Ok(Ok(())) => {
+            let ids = due.into_iter().map(|(i, _)| i).collect();
+            if let Err(e) = id.mark_reminded(ids, now_ms).await {
+                warn!("reminder sent but not recorded: {e:#}");
+            }
+        }
+        Ok(Err(e)) => warn!("sign-up reminder not sent: {e:#}"),
+        Err(e) => warn!("sign-up reminder not sent: {e}"),
+    }
+}
+
+/// The mail to a user whose sign-up was refused.
+pub(crate) fn announce_rejection(s: &AppState, emails: Vec<String>) {
+    for a in emails {
+        spedisci(
+            s,
+            a,
+            "SWS — your sign-up was not accepted".to_string(),
+            "La tua iscrizione a SWS non è stata accettata. L'account e i suoi dati sono stati cancellati.\n\n\
+             Your SWS sign-up was not accepted. The account and its data are deleted."
+                .to_string(),
+        );
+    }
 }
 
 #[derive(Deserialize)]

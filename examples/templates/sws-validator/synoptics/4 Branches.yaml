@@ -112,6 +112,9 @@ objects:
     y: 240.0
   stroke: '#475569'
   stroke_width: 16.0
+  fill_color: '#3b82f6'
+  state_alarm_color: '#ef4444'
+  font_size: 12
 # flat WITHOUT stroke_width: the legacy drawing keeps 8 px, it does not take
 # the diameter of the main pipe (that rule is for the 2.5D styles).
 - id: p4_br_a10
@@ -130,6 +133,9 @@ objects:
   - x: 113.0
     y: 305.0
   stroke: '#38bdf8'
+  fill_color: '#3b82f6'
+  state_alarm_color: '#ef4444'
+  font_size: 12
 # metallo, orthogonal, up: a flange at the joint.
 - id: p4_br_a25
   type: pipe
@@ -148,6 +154,9 @@ objects:
     y: 170.0
   stroke: '#475569'
   stroke_width: 10.0
+  fill_color: '#3b82f6'
+  state_alarm_color: '#ef4444'
+  font_size: 12
 # pvc, straight, up: the union of pvc at the joint.
 - id: p4_br_a40
   type: pipe
@@ -166,6 +175,9 @@ objects:
     y: 172.0
   stroke: '#475569'
   stroke_width: 10.0
+  fill_color: '#3b82f6'
+  state_alarm_color: '#ef4444'
+  font_size: 12
 # cavo, straight, down: no end piece at the joint.
 - id: p4_br_a50
   type: pipe
@@ -184,6 +196,9 @@ objects:
     y: 305.0
   stroke: '#475569'
   stroke_width: 10.0
+  fill_color: '#3b82f6'
+  state_alarm_color: '#ef4444'
+  font_size: 12
 # metallo with start_marker: none: an explicit marker wins over `auto`, so
 # no flange at the joint.
 - id: p4_br_a60
@@ -204,6 +219,9 @@ objects:
     y: 172.0
   stroke: '#475569'
   stroke_width: 10.0
+  fill_color: '#3b82f6'
+  state_alarm_color: '#ef4444'
+  font_size: 12
 # segnale, orthogonal, up then right: no end piece at the joint.
 - id: p4_br_a75
   type: pipe
@@ -222,6 +240,9 @@ objects:
     y: 172.0
   stroke: '#94a3b8'
   stroke_width: 8.0
+  fill_color: '#3b82f6'
+  state_alarm_color: '#ef4444'
+  font_size: 12
 # metallo WITHOUT stroke_width: it takes the 16 px of p4_main_a.
 - id: p4_br_a90
   type: pipe
@@ -239,6 +260,9 @@ objects:
   - x: 537.0
     y: 305.0
   stroke: '#475569'
+  fill_color: '#3b82f6'
+  state_alarm_color: '#ef4444'
+  font_size: 12
 
 # ── B: orthogonal main pipe with flow ───────────────────────────────────────
 # Path: (680,180) → (940,180) → (940,300) → (1230,300), 670 px.
@@ -288,6 +312,8 @@ objects:
     y: 300.0
   stroke: '#475569'
   stroke_width: 14.0
+  state_alarm_color: '#ef4444'
+  font_size: 12
 # No pipe_flow: the flow of p4_main_b does not pass here.
 - id: p4_br_b25
   type: pipe
@@ -306,6 +332,9 @@ objects:
     y: 150.0
   stroke: '#475569'
   stroke_width: 10.0
+  fill_color: '#3b82f6'
+  state_alarm_color: '#ef4444'
+  font_size: 12
 # Its own flow. It leaves the vertical segment to the left.
 - id: p4_br_b50
   type: pipe
@@ -326,6 +355,8 @@ objects:
     y: 300.0
   stroke: '#475569'
   stroke_width: 10.0
+  state_alarm_color: '#ef4444'
+  font_size: 12
 - id: p4_br_b75
   type: pipe
   x: 1062.5
@@ -343,6 +374,9 @@ objects:
     y: 200.0
   stroke: '#475569'
   stroke_width: 8.0
+  fill_color: '#3b82f6'
+  state_alarm_color: '#ef4444'
+  font_size: 12
 # The other end: this pipe ENDS on p4_main_b (to_obj_id), and arrives
 # perpendicular from above, with the flange of metallo.
 - id: p4_br_b90
@@ -362,6 +396,9 @@ objects:
     y: 300.0
   stroke: '#475569'
   stroke_width: 8.0
+  fill_color: '#3b82f6'
+  state_alarm_color: '#ef4444'
+  font_size: 12
 
 # ── C: moving main pipes, and the depth limit ───────────────────────────────
 # Left: p4_mover goes from y 425 to 495 with p4.lift (binding on y). p4_main_c
@@ -442,6 +479,9 @@ objects:
     y: 495.0
   stroke: '#475569'
   stroke_width: 12.0
+  fill_color: '#3b82f6'
+  state_alarm_color: '#ef4444'
+  font_size: 12
 - id: p4_br_c1
   type: pipe
   x: 126.0
@@ -459,6 +499,9 @@ objects:
     y: 610.0
   stroke: '#475569'
   stroke_width: 8.0
+  fill_color: '#3b82f6'
+  state_alarm_color: '#ef4444'
+  font_size: 12
 - id: p4_br_c2
   type: pipe
   x: 126.0
@@ -476,6 +519,9 @@ objects:
     y: 560.0
   stroke: '#475569'
   stroke_width: 6.0
+  fill_color: '#3b82f6'
+  state_alarm_color: '#ef4444'
+  font_size: 12
 - id: p4_br_c3
   type: pipe
   x: 218.0
@@ -493,6 +539,9 @@ objects:
     y: 645.0
   stroke: '#94a3b8'
   stroke_width: 4.0
+  fill_color: '#3b82f6'
+  state_alarm_color: '#ef4444'
+  font_size: 12
 - id: p4_ball
   type: ellipse
   x: 350.0
@@ -539,6 +588,9 @@ objects:
     y: 485.0
   stroke: '#475569'
   stroke_width: 12.0
+  fill_color: '#3b82f6'
+  state_alarm_color: '#ef4444'
+  font_size: 12
 - id: p4_br_m1
   type: pipe
   x: 406.0
@@ -556,6 +608,9 @@ objects:
     y: 560.0
   stroke: '#475569'
   stroke_width: 8.0
+  fill_color: '#3b82f6'
+  state_alarm_color: '#ef4444'
+  font_size: 12
 # The depth limit. p4_br_s1 is on p4_star_base at 15 %; each next branch is on
 # the START of the one before (at:0), so in theory all nine start at (389,590).
 # A branch drawn alone computes its chain again, and past PROFONDITA_MASSIMA
@@ -578,6 +633,9 @@ objects:
     y: 590.0
   stroke: '#64748b'
   stroke_width: 6.0
+  fill_color: '#3b82f6'
+  state_alarm_color: '#ef4444'
+  font_size: 12
 - id: p4_br_s1
   type: pipe
   x: 350.0
@@ -595,6 +653,9 @@ objects:
     y: 650.0
   stroke: '#38bdf8'
   stroke_width: 3.0
+  fill_color: '#3b82f6'
+  state_alarm_color: '#ef4444'
+  font_size: 12
 - id: p4_br_s2
   type: pipe
   x: 372.0
@@ -612,6 +673,9 @@ objects:
     y: 650.0
   stroke: '#38bdf8'
   stroke_width: 3.0
+  fill_color: '#3b82f6'
+  state_alarm_color: '#ef4444'
+  font_size: 12
 - id: p4_br_s3
   type: pipe
   x: 389.0
@@ -629,6 +693,9 @@ objects:
     y: 650.0
   stroke: '#38bdf8'
   stroke_width: 3.0
+  fill_color: '#3b82f6'
+  state_alarm_color: '#ef4444'
+  font_size: 12
 - id: p4_br_s4
   type: pipe
   x: 389.0
@@ -646,6 +713,9 @@ objects:
     y: 650.0
   stroke: '#38bdf8'
   stroke_width: 3.0
+  fill_color: '#3b82f6'
+  state_alarm_color: '#ef4444'
+  font_size: 12
 - id: p4_br_s5
   type: pipe
   x: 389.0
@@ -663,6 +733,9 @@ objects:
     y: 650.0
   stroke: '#38bdf8'
   stroke_width: 3.0
+  fill_color: '#3b82f6'
+  state_alarm_color: '#ef4444'
+  font_size: 12
 - id: p4_br_s6
   type: pipe
   x: 389.0
@@ -680,6 +753,9 @@ objects:
     y: 650.0
   stroke: '#38bdf8'
   stroke_width: 3.0
+  fill_color: '#3b82f6'
+  state_alarm_color: '#ef4444'
+  font_size: 12
 - id: p4_br_s7
   type: pipe
   x: 389.0
@@ -697,6 +773,9 @@ objects:
     y: 650.0
   stroke: '#38bdf8'
   stroke_width: 3.0
+  fill_color: '#3b82f6'
+  state_alarm_color: '#ef4444'
+  font_size: 12
 - id: p4_br_s8
   type: pipe
   x: 389.0
@@ -714,6 +793,9 @@ objects:
     y: 650.0
   stroke: '#38bdf8'
   stroke_width: 3.0
+  fill_color: '#3b82f6'
+  state_alarm_color: '#ef4444'
+  font_size: 12
 - id: p4_br_s9
   type: pipe
   x: 389.0
@@ -731,6 +813,9 @@ objects:
     y: 650.0
   stroke: '#f59e0b'
   stroke_width: 3.0
+  fill_color: '#3b82f6'
+  state_alarm_color: '#ef4444'
+  font_size: 12
 
 # ── D: branches on the pipe inside a faceplate ──────────────────────────────
 # `p4_line` is 240 × 70 with a pipe (0,14) → (140,14) → (140,44) → (240,44);
@@ -796,6 +881,9 @@ objects:
     y: 495.0
   stroke: '#475569'
   stroke_width: 8.0
+  fill_color: '#3b82f6'
+  state_alarm_color: '#ef4444'
+  font_size: 12
 - id: p4_fp_stretch
   type: faceplate
   x: 670.0
@@ -823,6 +911,9 @@ objects:
     y: 518.5
   stroke: '#475569'
   stroke_width: 8.0
+  fill_color: '#3b82f6'
+  state_alarm_color: '#ef4444'
+  font_size: 12
 - id: p4_fp_zoom
   type: faceplate
   x: 670.0
@@ -849,6 +940,9 @@ objects:
   - x: 990.0
     y: 590.0
   stroke: '#475569'
+  fill_color: '#3b82f6'
+  state_alarm_color: '#ef4444'
+  font_size: 12
 - id: p4_fp_plain
   type: faceplate
   x: 1005.0
@@ -875,6 +969,9 @@ objects:
     y: 600.0
   stroke: '#475569'
   stroke_width: 8.0
+  fill_color: '#3b82f6'
+  state_alarm_color: '#ef4444'
+  font_size: 12
 
 # ── IDE checks ──────────────────────────────────────────────────────────────
 - id: p4_ide_1

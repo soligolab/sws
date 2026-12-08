@@ -225,6 +225,13 @@ objects:
   warn_high: 28
   alarm_high: 32
   fill: '#38bdf8'
+  stroke: '#e2e8f0'
+  gauge_sp_color: '#f59e0b'
+  font_size: 20
+  label_font_size: 11
+  unit_font_size: 11
+  gauge_start_angle: -135
+  gauge_end_angle: 135
 - id: pro4_ci_lbl
   type: text
   x: 848
@@ -261,6 +268,8 @@ objects:
   show_value: false
   fill: '#a3e635'
   bg_color: '#1a2e05'
+  font_size: 11
+  label_font_size: 11
 - id: pro4_ci_note
   type: text
   x: 848
@@ -329,3 +338,7 @@ objects:
   - tag: lavanderia.temperatura
     label: '{{t0103}}'
     color: '#93c5fd'
+  axis_color: '#64748b'
+  grid_color: '#1e293b'
+  bg_color: '#0f172a'
+  font_size: 10

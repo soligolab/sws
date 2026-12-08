@@ -1,10 +1,16 @@
-# La copia dei dati del cloud anche su un secondo server (seme)
+# La copia dei dati del cloud anche su un secondo server
 
-> **Stato: seme — decisione.** Nato il 10-11-2026 dalla richiesta del maintainer, quando si è deciso di dichiarare
-> nell'informativa privacy le copie giornaliere conservate 30 giorni: «implementiamo un meccanismo di backup automatico
-> […] poi crea il seme per implementare il backup con possibilità di una seconda copia su un server remoto aggiuntivo».
-> **Quando questo lavoro comincerà, il primo passo è una sessione di plan approfondita e dedicata, per sviscerarne tutti
-> i dettagli.**
+> **Stato: pronto.** Nato come seme il 10-11-2026; deciso il 07-12-2026. Il lavoro a casa lo fa un altro assistente,
+> con il [prompt](allegati/2026-12-07-prompt-backup-di-casa.md).
+
+## Deciso il 07-12-2026
+
+- **A casa**, su Proxmox e NAS, «momentaneamente». kDrive è scartato: il piano non ha il WebDAV.
+- Casa tira dal VPS con una chiave SSH a sola lettura (`rrsync -ro` su `backup-dati`). Nessuna porta aperta.
+- Repository `restic` cifrato sul NAS, 30 giorni. E-mail se fallisce o se l'ultima copia buona ha più di 36 ore.
+- `chiave_segreti`: una copia sul container di casa (scelta del maintainer; chi ruba quel server ha dati e chiave).
+- La chiave pubblica la installa **questa sessione** sul VPS, quando il maintainer la porta.
+- L'informativa (§4 e §6) dice della seconda copia **solo dopo** la prima copia e un ripristino provato.
 
 ## Cosa c'è (10-11-2026)
 
@@ -24,13 +30,5 @@ Una seconda copia, cifrata, su un server remoto diverso da OVH. Le domande per l
 - **Quanto**: stessa ritenzione (30 giorni) o più lunga per la copia remota; l'informativa va allineata.
 - **Prova di ripristino**: un ripristino vero, periodico, su una macchina vuota, scritto in `deploy/vps/STATO.md`.
 - **Costi** e la banda in uscita del VPS.
-- Si collega al seme [backup per azienda](2026-11-10-backup-per-azienda.md): quello è la copia che l'utente scarica, questa è
+- Si collega al seme [backup per azienda](semi/2026-11-10-backup-per-azienda.md): quello è la copia che l'utente scarica, questa è
   quella di chi gestisce il servizio.
-
-## Scelta del 07-12-2026
-
-Il maintainer usa **kDrive** (Infomaniak) «per ora», e questo lavoro va fatto **prima di aprire la registrazione**.
-Proposta: `restic` (cifratura sul VPS) sopra `rclone` WebDAV. Il WebDAV di kDrive c'è solo in alcuni piani a
-pagamento: **il piano del maintainer è da leggere nel Manager**; senza WebDAV resta l'API REST. La password di
-`restic` e `chiave_segreti` stanno fuori dal VPS e fuori da kDrive. L'informativa (§4 e §6) va allineata. Il
-datacenter del VPS è Strasburgo (SBG).

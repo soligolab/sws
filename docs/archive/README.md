@@ -17,6 +17,7 @@ venga riletto come vero.
 
 | Piano | Stato | Evidenza |
 |---|---|---|
+| [2026-11-07-credenziali-cra.md](2026-11-07-credenziali-cra.md) | seme chiuso | **08-12-2026**: i due difetti erano già corretti (18-11 e 27-11); il maintainer: resta «Più tardi», niente «per sempre» |
 | [2026-12-05-tag-persistenti.md](2026-12-05-tag-persistenti.md) | fatto | **chiuso il 06-12-2026**: i tag con memoria (`persistent`): fatto il 05-12-2026, collaudo in «dev.30». Resta solo il collaudo, riportato in [`COLLAUDI_IN_SOSPESO.md`](../COLLAUDI_IN_SOSPESO.md) |
 | [2026-12-04-impostazioni-progetto-preferenze-account.md](2026-12-04-impostazioni-progetto-preferenze-account.md) | fatto | **chiuso il 06-12-2026**: la pagina «Project settings», le preferenze dell'IDE nell'account, il pannello nella finestra del deploy: fatto il 04-12-2026. Resta solo il collaudo, riportato in [`COLLAUDI_IN_SOSPESO.md`](../COLLAUDI_IN_SOSPESO.md) |
 | [2026-12-01-datetime-in-ora-locale-nei-widget.md](2026-12-01-datetime-in-ora-locale-nei-widget.md) | fatto | **chiuso il 06-12-2026**: le ore delle pagine in ora del pannello: fatto il 03-12-2026. Resta solo il collaudo, riportato in [`COLLAUDI_IN_SOSPESO.md`](../COLLAUDI_IN_SOSPESO.md) |

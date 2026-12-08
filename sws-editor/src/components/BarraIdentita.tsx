@@ -136,6 +136,12 @@ export function BarraIdentita({
             quarto punto con la stringa scritta a mano: il piano ne contava
             tre, e questo l'ha trovato chi è passato di qui per altro. */}
         <span style={{ fontWeight: 700, letterSpacing: 1.5, fontSize: 14 }}>{getBrand().shortName}</span>
+        {/* Says where you are (07-12-2026): the two apps share this bar. */}
+        {dove === "console" && (
+          <span style={{ fontSize: 13, color: "var(--brand-text-muted, #94a3b8)", borderLeft: "1px solid var(--brand-surface-2, #334155)", paddingLeft: 10 }}>
+            {t("console.titolo")}
+          </span>
+        )}
       </div>
 
       <div ref={box} style={{ position: "relative" }}>

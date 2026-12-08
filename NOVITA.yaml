@@ -60,9 +60,16 @@ versioni:
       - it: "Tubi: l'etichetta di un tubo ora sta nella lista «Etichette» (pipe_labels). Un tubo con la vecchia etichetta (pipe_label) la perde: riscrivila lì."
         en: "Pipes: the label of a pipe is now in the «Labels» list (pipe_labels). A pipe with the old label (pipe_label) loses it: write it again there."
     voci:
+      # Collaudo del 08-12-2026 nell'IDE del cloud.
+      - it: "Un progetto nuovo da template si apre già salvato."
+        en: "A new project from a template now opens as saved."
+      - it: "Corretti: il Salva non crea più i tag energy.*; i nomi nelle mappature Modbus non sono più tagliati; la barra «Salvato» si chiude."
+        en: "Fixed: Save no longer creates the energy.* tags; tag names in Modbus mappings are no longer cut; the «Saved» bar closes."
       # Registrazione con approvazione (07-12-2026).
-      - it: "Cloud: chi si registra da sé usa subito l'editor; abbina un pannello solo dopo l'approvazione, e chi gestisce il servizio riceve un'e-mail."
-        en: "Cloud: a self-registered user can use the editor at once; pairing a panel needs approval, and who runs the service gets an e-mail."
+      - it: "Cloud: la console mostra in testa le iscrizioni in attesa, con Approva e Rifiuta. Chi si registra da sé abbina 1 pannello."
+        en: "Cloud: the console shows the waiting sign-ups on top, with Approve and Refuse. A self-registered user can pair 1 panel."
+      - it: "Cloud: chi si registra da sé entra dopo l'approvazione di chi gestisce il servizio, che riceve un'e-mail. All'approvazione l'utente è avvisato per posta."
+        en: "Cloud: a self-registered user can sign in after the approval of who runs the service, who gets an e-mail. The user is told by e-mail when approved."
       # Pagina dei progetti (07-12-2026).
       - it: "Pagina dei progetti nuova: viste a sinistra (tutti, archiviati, cestino) e una tabella con salvataggio, versione, motore e schermo. Le altre azioni stanno nel menù «⋯»."
         en: "New projects page: views on the left (all, archived, trash) and a table with last save, version, engine and screen. The other actions are in the «⋯» menu."

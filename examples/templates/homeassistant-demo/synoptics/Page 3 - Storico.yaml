@@ -256,6 +256,8 @@ objects:
   max: 5
   fill: "#f59e0b"
   bg_color: "#2d1f00"
+  font_size: 11
+  label_font_size: 11
 
 - id: ha3_en_hint
   type: text

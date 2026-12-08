@@ -11,6 +11,8 @@ export const HDR_BTN: React.CSSProperties = {
   borderRadius: 4,
   cursor: "pointer",
   fontSize: 12,
+  // The same height with or without an emoji in the label (07-12-2026).
+  lineHeight: "18px",
   whiteSpace: "nowrap",
 };
 

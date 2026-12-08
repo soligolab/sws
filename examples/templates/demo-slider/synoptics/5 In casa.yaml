@@ -37,6 +37,8 @@ objects:
   slider_icon: lampadina
   fill: '#f59e0b'
   unit: '%'
+  font_size: 12
+  label_font_size: 11
 - id: s_sole
   type: slider
   x: 330.0
@@ -52,6 +54,8 @@ objects:
   slider_icon: sole
   fill: '#eab308'
   unit: '%'
+  font_size: 12
+  label_font_size: 11
 - id: s_tapparella
   type: slider
   x: 40.0
@@ -67,6 +71,8 @@ objects:
   slider_icon: tapparella
   fill: '#22c55e'
   unit: '%'
+  font_size: 12
+  label_font_size: 11
 - id: s_termometro
   type: slider
   x: 330.0
@@ -84,6 +90,8 @@ objects:
   decimals: 1
   unit: °C
   slider_pv_tag: s.temperatura
+  font_size: 12
+  label_font_size: 11
 - id: s_ventola
   type: slider
   x: 40.0
@@ -99,6 +107,8 @@ objects:
   slider_icon: ventola
   fill: '#06b6d4'
   unit: '%'
+  font_size: 12
+  label_font_size: 11
 - id: s_presa
   type: slider
   x: 330.0
@@ -114,6 +124,8 @@ objects:
   slider_icon: presa
   fill: '#22c55e'
   unit: '%'
+  font_size: 12
+  label_font_size: 11
 - id: s_volume
   type: slider
   x: 40.0
@@ -129,6 +141,8 @@ objects:
   slider_icon: volume
   fill: '#a855f7'
   unit: '%'
+  font_size: 12
+  label_font_size: 11
 - id: s_goccia
   type: slider
   x: 330.0
@@ -144,6 +158,8 @@ objects:
   slider_icon: goccia
   fill: '#0ea5e9'
   unit: '%'
+  font_size: 12
+  label_font_size: 11
 - id: t_img
   type: text
   x: 660.0
@@ -170,6 +186,8 @@ objects:
   slider_track_opacity: 35.0
   bg_image: /api/project/images/soggiorno.svg
   bg_image_opacity: 45.0
+  font_size: 12
+  label_font_size: 11
 - id: s_img2
   type: slider
   x: 660.0
@@ -185,6 +203,8 @@ objects:
   bg_image: /api/project/images/soggiorno.svg
   bg_image_opacity: 25.0
   fill: '#22c55e'
+  font_size: 12
+  label_font_size: 11
 - id: t_tag
   type: text
   x: 660.0
@@ -204,6 +224,11 @@ objects:
   label: '{{t0068}}'
   slider_tick_major: 1.0
   slider_tick_minor: 0.5
+  fill: '#3b82f6'
+  font_size: 12
+  label_font_size: 11
+  min: 0
+  max: 100
 - id: t_nn
   type: text
   x: 660.0
@@ -227,6 +252,8 @@ objects:
   slider_tick_minor: 5.0
   slider_tick_labels: false
   fill: '#64748b'
+  font_size: 12
+  label_font_size: 11
 - id: t_cr
   type: text
   x: 660.0

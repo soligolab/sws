@@ -38,6 +38,8 @@ const VITA_CODICE: Duration = Duration::from_secs(600);
 const INTERVALLO_INVII: Duration = Duration::from_secs(60);
 /// Il tetto ai progetti di un'azienda personale.
 pub const PROGETTI_PERSONALI: i64 = 3;
+/// Panels a sign-up workspace can pair (the Free profile of the landing page).
+pub const PERSONAL_PANELS: i64 = 1;
 
 const ALFABETO: &[u8; 32] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 const SIMBOLI: usize = 8;
@@ -451,6 +453,9 @@ mod test {
         assert!(accesso.utente.attivo);
         assert!(azienda.personale);
         assert_eq!(azienda.max_progetti_totali, Some(PROGETTI_PERSONALI));
+        let stored = id.elenca_aziende().await.unwrap();
+        let stored = stored.iter().find(|a| a.id == azienda.id).unwrap();
+        assert_eq!(stored.max_pannelli, Some(PERSONAL_PANELS));
         assert_eq!(azienda.cartella, format!("u{}", azienda.id));
         assert_eq!(
             id.valida(&accesso.token).await.unwrap().email,

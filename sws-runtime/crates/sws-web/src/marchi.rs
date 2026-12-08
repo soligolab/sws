@@ -176,6 +176,37 @@ fn radici(s: &AppState) -> (PathBuf, Option<PathBuf>) {
     (utente, prodotto)
 }
 
+/// An installation's copy of a product brand, saved before `logo_chiaro`
+/// existed, names only the dark-background logo. While it draws the product's
+/// logo (it uploaded none of its own), it also gets the product's light one:
+/// without this the name is unreadable on the light theme (07-12-2026).
+async fn inherit_light_logo(
+    own: &std::path::Path,
+    product: &std::path::Path,
+    brand: &mut serde_json::Value,
+) {
+    if brand.get("logo_chiaro").is_some() {
+        return;
+    }
+    let Some(logo) = brand.get("logo").and_then(|l| l.as_str()) else {
+        return;
+    };
+    if !nome_sicuro(logo) || own.join(logo).is_file() {
+        return;
+    }
+    let Ok(text) = tokio::fs::read_to_string(product.join("brand.json")).await else {
+        return;
+    };
+    let Ok(theirs) = serde_json::from_str::<serde_json::Value>(&text) else {
+        return;
+    };
+    if theirs.get("logo") == brand.get("logo") {
+        if let (Some(light), Some(map)) = (theirs.get("logo_chiaro"), brand.as_object_mut()) {
+            map.insert("logo_chiaro".into(), light.clone());
+        }
+    }
+}
+
 // ── Servire i file (pre-auth) ────────────────────────────────────────────────
 
 /// `GET /branding/:marchio/:file` — il logo, la favicon, il `brand.json`.
@@ -196,7 +227,7 @@ pub async fn file_marchio(
     let (utente, prodotto) = radici(&s);
     let mut percorso = utente.join(&marchio).join(&file);
     if !percorso.is_file() {
-        match prodotto {
+        match prodotto.as_ref() {
             Some(p) if p.join(&marchio).join(&file).is_file() => {
                 percorso = p.join(&marchio).join(&file)
             }
@@ -215,7 +246,11 @@ pub async fn file_marchio(
         let Ok(v) = serde_json::from_slice::<serde_json::Value>(&dati) else {
             return StatusCode::NOT_FOUND.into_response();
         };
-        dati = serde_json::to_vec(&solo_pubblici(&v)).unwrap_or_default();
+        let mut public = solo_pubblici(&v);
+        if let Some(product) = prodotto.as_ref() {
+            inherit_light_logo(&utente.join(&marchio), &product.join(&marchio), &mut public).await;
+        }
+        dati = serde_json::to_vec(&public).unwrap_or_default();
     }
     (
         [
@@ -447,6 +482,30 @@ mod test {
 
 #[cfg(test)]
 mod tests {
+    #[tokio::test]
+    async fn a_copy_without_its_own_logo_inherits_the_light_one() {
+        let dir = std::env::temp_dir().join(format!("sws-light-logo-{}", std::process::id()));
+        let (own, product) = (dir.join("own"), dir.join("product"));
+        std::fs::create_dir_all(&own).unwrap();
+        std::fs::create_dir_all(&product).unwrap();
+        std::fs::write(
+            product.join("brand.json"),
+            r#"{"logo":"logo.svg","logo_chiaro":"logo-chiaro.svg"}"#,
+        )
+        .unwrap();
+        let copy = serde_json::json!({"logo": "logo.svg"});
+
+        let mut v = copy.clone();
+        super::inherit_light_logo(&own, &product, &mut v).await;
+        assert_eq!(v["logo_chiaro"], "logo-chiaro.svg");
+
+        std::fs::write(own.join("logo.svg"), "<svg/>").unwrap();
+        let mut v = copy.clone();
+        super::inherit_light_logo(&own, &product, &mut v).await;
+        assert!(v.get("logo_chiaro").is_none(), "its own logo stays alone");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
     /// La lista bianca (25-10-2026): pre-auth solo quel che disegna la
     /// schermata d'accesso; i preset dei pannelli, il percorso Yocto e
     /// qualunque cosa la casella «avanzato» abbia salvato restano privati.

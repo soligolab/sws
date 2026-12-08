@@ -104,6 +104,7 @@ objects:
                         on_value: true
                         on_color: "#22c55e"
                         off_color: "#475569"
+                        font_size: 11
         b:
           bg_color: "#1e293b"
           child:                  # slot 110×163
@@ -115,10 +116,9 @@ objects:
             height: 100
             symbol_id: pump
             state_tag: pump.running
-            state_off_color: "#64748b"
-            state_on_color: "#22c55e"
-            state_alarm_color: "#ef4444"
             transition_duration_ms: 300
+            label_font_size: 11
+            symbol_spin_s: 2
 
     # (0,1) — Gauge figlio di cella, grande quanto la cella
     - row: 0
@@ -138,6 +138,14 @@ objects:
         warn_high: 70
         alarm_high: 85
         transition_duration_ms: 200
+        stroke: '#e2e8f0'
+        fill: '#22c55e'
+        gauge_sp_color: '#f59e0b'
+        font_size: 20
+        label_font_size: 11
+        unit_font_size: 11
+        gauge_start_angle: -135
+        gauge_end_angle: 135
 
     # (0,2) — testo bindato al counter
     - row: 0
@@ -175,6 +183,7 @@ objects:
         on_value: true
         on_color: "#22c55e"
         off_color: "#475569"
+        font_size: 11
 
     # (1,0) — Button: incrementa counter (modo `increment`, entro 0–100).
     # border_color (F7): un contorno per questa sola cella, indipendente da
@@ -196,6 +205,8 @@ objects:
         step: 1
         min: 0
         max: 100
+        color: '#ffffff'
+        font_size: 14
 
     # (1,1) → merged 1×2 (colspan=2) per ospitare un trend ampio
     - row: 1
@@ -212,6 +223,10 @@ objects:
         tag: counter
         window_s: 60
         line_color: "#fbbf24"
+        axis_color: '#64748b'
+        grid_color: '#1e293b'
+        bg_color: '#0f172a'
+        font_size: 10
 
     # (1,3) → rect col colore pilotato dalla pagina Controlli
     - row: 1
@@ -246,6 +261,8 @@ objects:
         step: 1
         min: 0
         max: 100
+        color: '#ffffff'
+        font_size: 14
 
     # (2,1) — Toggle pump.running (modo `toggle`)
     - row: 2
@@ -261,6 +278,8 @@ objects:
         label: "{{t0008}}"
         tag: pump.running
         button_mode: toggle
+        color: '#ffffff'
+        font_size: 14
 
     # (2,2) — slider su demo.value
     - row: 2
@@ -278,6 +297,9 @@ objects:
         max: 100
         step: 1
         orientation: horizontal
+        fill: '#3b82f6'
+        font_size: 12
+        label_font_size: 11
 
     # (2,3) — progress_bar bindato a demo.value
     - row: 2
@@ -295,6 +317,9 @@ objects:
         max: 100
         unit: "%"
         fill: "#22c55e"
+        bg_color: '#1e293b'
+        font_size: 11
+        label_font_size: 11
 
     # ─────────────────────────────────────────────────────────────
     # Riga 3 — 4 celle con split shallow (1 livello)
@@ -435,6 +460,9 @@ objects:
         max: 1
         step: 0.05
         orientation: horizontal
+        fill: '#3b82f6'
+        font_size: 12
+        label_font_size: 11
 
 # ══════════════════════════════════════════════════════════════════
 # COLONNA DESTRA (locked + grouped): cosa mostra la griglia, e un
@@ -497,12 +525,15 @@ objects:
   height: 40
   alarm_bell_show_history: true
   alarm_bell_show_shelve: true
+  fill: '#1e293b'
+  font_size: 12
 - id: gp1_alarm_banner
   type: alarm_banner
   x: 928
   y: 612
   width: 328
   height: 112
+  font_size: 13
 
 groups:
 - id: g_info

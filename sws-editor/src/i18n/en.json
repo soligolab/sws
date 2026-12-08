@@ -211,8 +211,8 @@
     "imported": "Imported {{file}} ({{count}} tags)",
     "exportWillBeRefused": "Saved {{file}}, but an import or a deploy would refuse it: {{reason}}",
     "logPanel": "Log panel",
-    "saveCopyToPc": "💾 Save a copy to my PC…",
-    "openFromPc": "📂 Replace from a copy on my PC…",
+    "saveCopyToPc": "Save a copy to my PC…",
+    "openFromPc": "Replace from a copy on my PC…",
     "chatDetachedHint": "The chat is in a separate window. Close that window to bring it back here.",
     "salvaCome": "Save as…",
     "salvaComeTitle": "Make a copy of this project under a new name and keep working on the copy",
@@ -2802,7 +2802,11 @@
     "mandaneUnAltro": "Send another one",
     "ricordami": "Remember me on this browser for 30 days",
     "creaAccount": "Create an account",
-    "registrazioneSpiegazione": "SWS is under development: the account is free and is meant for trying it out. You get a space of your own, with up to three projects.",
+    "registrazioneFatta": "Sign-up complete",
+    "inAttesa": "Your account will be approved shortly. We send you an e-mail when you can sign in.",
+    "accountSospeso": "This account is suspended. Write to privacy@soligo.net.",
+    "tornaAccesso": "Back to sign in",
+    "registrazioneSpiegazione": "SWS is under development: the account is free and is meant for trying it out. You get a space of your own, with up to three projects. The account becomes active after our approval.",
     "ripetiPassword": "Repeat the password",
     "passwordCorta": "The password must be at least {{n}} characters long.",
     "passwordDiverse": "The two passwords do not match.",
@@ -4024,7 +4028,8 @@
     "abbinaAltro": "Pair another panel",
     "attesaTitolo": "Paired with the cloud as «{{nome}}»",
     "attesaSpiegazione": "Waiting for the first project: it will bring the users. Until then the panel is managed only from the cloud IDE.",
-    "cloudAdminDispositivo": "The device Admin: it gets in on the panel and deploys from the local network. It stays on the panel when the project changes. Password of at least 8 characters."
+    "cloudAdminDispositivo": "The device Admin: it gets in on the panel and deploys from the local network. It stays on the panel when the project changes. Password of at least 8 characters.",
+    "pairLimit": "Your workspace has reached its number of panels. Ask the administrator to raise it."
   },
   "primoAccesso": {
     "titolo": "first access",
@@ -4104,7 +4109,8 @@
       "posta": "Company e-mail",
       "postaNota": "This company's cloud projects that have no e-mail of their own use this one; if it is empty, the installation's. Registration codes and PINs always use the installation's e-mail.",
       "postaNessuna": "The company has no e-mail of its own: the installation's is used.",
-      "postaProvaNota": "The test uses the saved e-mail: save before testing."
+      "postaProvaNota": "The test uses the saved e-mail: save before testing.",
+      "panels": "Panels that can be paired"
     },
     "persone": {
       "email": "Email",
@@ -4199,7 +4205,6 @@
       "personale": "personal",
       "pannelli": "Panels",
       "pannelliAccesi": "{{n}} online now",
-      "tettoPannelliNonApplicato": "The panel cap is agreed but not enforced: no pairing is refused. Before enforcing it, we have to decide when a licence is freed.",
       "macchina": "This machine",
       "disco": "Disk",
       "ram": "Memory",
@@ -4276,6 +4281,13 @@
       "save": "Save the manual rows",
       "saved": "Saved: the prices in effect are the ones above.",
       "badJson": "The text is not valid JSON: {{error}}"
+    },
+    "waiting": {
+      "title_one": "{{count}} sign-up waiting",
+      "title_other": "{{count}} sign-ups waiting",
+      "approve": "Approve",
+      "reject": "Refuse",
+      "rejectConfirm": "Refuse {{name}}? The account and its data are deleted, and an e-mail is sent. You cannot undo this."
     }
   },
   "symbols": {

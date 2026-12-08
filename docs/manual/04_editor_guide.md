@@ -670,8 +670,8 @@ progetto vecchio o aver aggiornato il runtime di un dispositivo.
 
 ### Export / Import
 
-- **☰ Menu → 💾 Salva copia sul PC…** → scarica un `.zip` con tutti i YAML
-- **☰ Menu → 📂 Sostituisci da copia sul PC…** → carica un `.zip` e **sostituisce** il progetto corrente: le pagine
+- **☰ Menu → Salva copia sul PC…** → scarica un `.zip` con tutti i YAML
+- **☰ Menu → Sostituisci da copia sul PC…** → carica un `.zip` e **sostituisce** il progetto corrente: le pagine
   che lo `.zip` non porta vengono eliminate
 - **Includi le credenziali (password, token)**: con la spunta lo `.zip` porta anche `secrets.yaml`, e all'import
   sostituisce quello del progetto

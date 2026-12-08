@@ -19,6 +19,14 @@ objects:
   unit: '%'
   warn_high: 70.0
   alarm_high: 90.0
+  stroke: '#e2e8f0'
+  fill: '#22c55e'
+  gauge_sp_color: '#f59e0b'
+  font_size: 20
+  label_font_size: 11
+  unit_font_size: 11
+  gauge_start_angle: -135
+  gauge_end_angle: 135
 - id: bar_t
   type: text
   x: 330.0
@@ -70,6 +78,12 @@ objects:
   warn_high: 70.0
   alarm_high: 90.0
   bar_show_thresholds: true
+  axis_color: '#64748b'
+  grid_color: '#1e293b'
+  bg_color: '#0f172a'
+  font_size: 10
+  bar_gap: 0.2
+  decimals: 1
 - id: load_0
   type: faceplate
   faceplate_id: carico
@@ -143,3 +157,7 @@ objects:
   - tag: tc620.cpu_pct
     label: '{{t0031}}'
     color: '#e2e8f0'
+  axis_color: '#64748b'
+  grid_color: '#1e293b'
+  bg_color: '#0f172a'
+  font_size: 10

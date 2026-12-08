@@ -105,6 +105,8 @@ objects:
   - label: '{{t1009}}'
     tag: p10.missing_index
     format: '{value:.1f}'
+  bg_color: '#1e293b'
+  font_size: 11
 - id: c_p10_ide
   type: text
   x: 20.0

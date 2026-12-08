@@ -58,8 +58,8 @@ L'utente usa il servizio per provarlo, nel rispetto della legge e di queste cond
 5. inserire nei progetti categorie particolari di dati personali (art. 9 GDPR) o dati giudiziari;
 6. collegarlo a impianti o dispositivi su cui non ha titolo ad agire.
 
-Ogni account ha un numero massimo di progetti (**3**). Il collegamento di un pannello richiede la nostra
-approvazione dello spazio di lavoro. Potremo introdurre altri limiti, per esempio sullo spazio su
+Ogni account ha un numero massimo di progetti (**3**). L'accesso al servizio richiede la nostra
+approvazione dell'account. Potremo introdurre altri limiti, per esempio sullo spazio su
 disco, e lo diremo nel servizio.
 
 ## 6. Le segnalazioni

@@ -75,6 +75,9 @@ objects:
   stroke_width: 6
   pipe_flow: true
   pipe_flow_tag: sandokan.running
+  fill_color: '#3b82f6'
+  state_alarm_color: '#ef4444'
+  font_size: 12
 
 - id: s_pump
   name: Pompa
@@ -86,10 +89,9 @@ objects:
   symbol_id: lib:process/centrifugal-pump
   state_tag: sandokan.running
   symbol_spin: on_state
-  state_off_color: "#64748b"
-  state_on_color: "#22c55e"
-  state_alarm_color: "#ef4444"
   transition_duration_ms: 300
+  label_font_size: 11
+  symbol_spin_s: 2
 
 # Due oggetti, non un format con testo attorno a {value}: sandokan.state è
 # una stringa, e nessuna specifica .Nf la può formattare (revisione template
@@ -137,6 +139,7 @@ objects:
   tag: sandokan.state
   button_mode: toggle
   fill: "#16a34a"
+  color: '#ffffff'
 
 # ── Le letture della presa, dallo stesso topic MQTT con json_path diversi ──
 - id: s_box_letture
@@ -241,6 +244,14 @@ objects:
   min: 0
   max: 50
   transition_duration_ms: 200
+  stroke: '#e2e8f0'
+  fill: '#22c55e'
+  gauge_sp_color: '#f59e0b'
+  font_size: 20
+  label_font_size: 11
+  unit_font_size: 11
+  gauge_start_angle: -135
+  gauge_end_angle: 135
 
 # ── Tre trend affiancati (revisione template 15-09-2026), ognuno col suo
 #    titolo nel faceplate `trend_ora` (R8, 04-11-2026). ──
@@ -290,6 +301,8 @@ objects:
   height: 44
   alarm_bell_show_history: true
   alarm_bell_show_shelve: true
+  fill: '#1e293b'
+  font_size: 12
 
 - id: sand1_alarm_banner
   type: alarm_banner
@@ -297,3 +310,4 @@ objects:
   y: 728
   width: 1074
   height: 52
+  font_size: 13

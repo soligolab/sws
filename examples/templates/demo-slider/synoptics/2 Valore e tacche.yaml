@@ -26,6 +26,9 @@ objects:
   step: 1.0
   unit: '%'
   label: '{{t0021}}'
+  fill: '#3b82f6'
+  font_size: 12
+  label_font_size: 11
 - id: s_sopra
   type: slider
   x: 40.0
@@ -39,6 +42,9 @@ objects:
   unit: '%'
   label: '{{t0022}}'
   slider_value_position: sopra
+  fill: '#3b82f6'
+  font_size: 12
+  label_font_size: 11
 - id: s_dentro
   type: slider
   x: 40.0
@@ -53,6 +59,8 @@ objects:
   slider_value_position: dentro
   slider_track_thickness: 28.0
   fill: '#f59e0b'
+  font_size: 12
+  label_font_size: 11
 - id: s_curs
   type: slider
   x: 40.0
@@ -66,6 +74,9 @@ objects:
   unit: '%'
   label: '{{t0023}}'
   slider_value_position: cursore
+  fill: '#3b82f6'
+  font_size: 12
+  label_font_size: 11
 - id: s_nv
   type: slider
   x: 40.0
@@ -77,6 +88,9 @@ objects:
   max: 100.0
   step: 1.0
   show_value: false
+  fill: '#3b82f6'
+  font_size: 12
+  label_font_size: 11
 - id: t_nv
   type: text
   x: 40.0
@@ -107,6 +121,9 @@ objects:
   label: '{{t0026}}'
   slider_tick_major: 10.0
   slider_tick_minor: 2.0
+  fill: '#3b82f6'
+  font_size: 12
+  label_font_size: 11
 - id: t_ag
   type: text
   x: 440.0
@@ -130,6 +147,9 @@ objects:
   slider_tick_major: 25.0
   slider_tick_minor: 5.0
   slider_snap_ticks: true
+  fill: '#3b82f6'
+  font_size: 12
+  label_font_size: 11
 - id: t_bs
   type: text
   x: 440.0
@@ -156,6 +176,9 @@ objects:
   warn_high: 80.0
   alarm_high: 90.0
   slider_tick_major: 50.0
+  fill: '#3b82f6'
+  font_size: 12
+  label_font_size: 11
 - id: t_ba
   type: text
   x: 440.0
@@ -181,6 +204,9 @@ objects:
   warn_high: 70.0
   alarm_high: 90.0
   slider_tick_major: 10.0
+  fill: '#3b82f6'
+  font_size: 12
+  label_font_size: 11
 - id: t_fr
   type: text
   x: 900.0
@@ -200,6 +226,9 @@ objects:
   max: 1.0
   step: 0.05
   label: '{{t0034}}'
+  fill: '#3b82f6'
+  font_size: 12
+  label_font_size: 11
 - id: l_fr
   type: text
   x: 900.0
@@ -231,6 +260,9 @@ objects:
   unit: '%'
   label: '{{t0036}}'
   read_only: true
+  fill: '#3b82f6'
+  font_size: 12
+  label_font_size: 11
 - id: t_ct
   type: text
   x: 900.0
@@ -253,6 +285,9 @@ objects:
   label: '{{t0038}}'
   write_on_release: false
   write_deadband: 5.0
+  fill: '#3b82f6'
+  font_size: 12
+  label_font_size: 11
 - id: l_ct
   type: text
   x: 900.0
@@ -285,6 +320,9 @@ objects:
   label: '{{t0040}}'
   require_confirm: true
   confirm_message: '{{t0041}}'
+  fill: '#3b82f6'
+  font_size: 12
+  label_font_size: 11
 - id: l_cf
   type: text
   x: 900.0

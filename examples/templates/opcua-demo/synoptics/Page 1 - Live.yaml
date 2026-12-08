@@ -37,6 +37,14 @@ objects:
   warn_high: 50
   alarm_high: 60
   transition_duration_ms: 250
+  stroke: '#e2e8f0'
+  fill: '#22c55e'
+  gauge_sp_color: '#f59e0b'
+  font_size: 20
+  label_font_size: 11
+  unit_font_size: 11
+  gauge_start_angle: -135
+  gauge_end_angle: 135
 
 - id: o1_gauge_pressure
   type: gauge
@@ -51,6 +59,14 @@ objects:
   warn_high: 6.0
   alarm_high: 8.0
   transition_duration_ms: 250
+  stroke: '#e2e8f0'
+  fill: '#22c55e'
+  gauge_sp_color: '#f59e0b'
+  font_size: 20
+  label_font_size: 11
+  unit_font_size: 11
+  gauge_start_angle: -135
+  gauge_end_angle: 135
 
 # Stato macchina (testuale) + LED ready. Testi in un riquadro: senza, `y` è la
 # linea di base sul web e la cima sul pannello, e i due motori li mettono a
@@ -104,6 +120,7 @@ objects:
   on_value: true
   on_color: "#22c55e"
   off_color: "#475569"
+  font_size: 11
 
 - id: o1_cycle_lbl
   type: text
@@ -140,10 +157,9 @@ objects:
   height: 121
   symbol_id: pump
   state_tag: sim.machine_ready
-  state_off_color: "#64748b"
-  state_on_color: "#22c55e"
-  state_alarm_color: "#ef4444"
   transition_duration_ms: 300
+  label_font_size: 11
+  symbol_spin_s: 2
 
 # ══════════════════════════════════════════════════════════════════
 # RIGA 2 — Trend live multi-tag
@@ -166,11 +182,12 @@ objects:
   y: 382
   width: 1018
   height: 228
-  tag: sim.temperature
-  extra_tags:
-    - sim.pressure
   window_s: 120
-  line_color: "#38bdf8"
+  trend_tags: [{tag: sim.temperature, color: '#38bdf8'}, {tag: sim.pressure}]
+  axis_color: '#64748b'
+  grid_color: '#1e293b'
+  bg_color: '#0f172a'
+  font_size: 10
 
 # ══════════════════════════════════════════════════════════════════
 # RIGA 3 — Allarmi e nota sull'endpoint, sopra il piede della cornice
@@ -183,12 +200,15 @@ objects:
   height: 44
   alarm_bell_show_history: true
   alarm_bell_show_shelve: true
+  fill: '#1e293b'
+  font_size: 12
 - id: o1_alarm_banner
   type: alarm_banner
   x: 305
   y: 622
   width: 844
   height: 70
+  font_size: 13
 - id: o1_footer
   type: text
   x: 131

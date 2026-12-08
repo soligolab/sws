@@ -63,6 +63,8 @@ objects:
   show_value: false
   fill: '#22c55e'
   bg_color: '#14532d'
+  font_size: 11
+  label_font_size: 11
 - id: pro2_oggi_lbl
   type: text
   x: 870
@@ -169,6 +171,10 @@ objects:
   - tag: pv2.corrente_a
     label: '{{t0062}}'
     color: '#86efac'
+  axis_color: '#64748b'
+  grid_color: '#1e293b'
+  bg_color: '#0f172a'
+  font_size: 10
 
 # ══════════════════════════════════════════════════════════════════════════════
 # INVERTER TEMPERATURE + ORE GENERAZIONE

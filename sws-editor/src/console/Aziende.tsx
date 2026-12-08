@@ -40,12 +40,17 @@ type Bozza = {
   spazio_gb: string;
   progetti_aperti: string;
   progetti_totali: string;
+  panels: string;
   /** La posta dell'azienda (10-11-2026). La password parte dal segnaposto
    *  del server se ce n'e una: lasciarlo vuol dire «tieni quella di prima». */
   smtp: ValoreSmtp;
 };
 
 const GB = 1_073_741_824;
+
+/** The same widths for the header and every row: each row is a grid of its
+ *  own, and `auto` columns did not line up. */
+const COLUMNS = "minmax(0, 1fr) 84px 84px 72px";
 
 function bozzaDa(a: Azienda): Bozza {
   return {
@@ -56,6 +61,7 @@ function bozzaDa(a: Azienda): Bozza {
     spazio_gb: a.max_byte !== null ? String(a.max_byte / GB) : "",
     progetti_aperti: a.max_progetti_aperti !== null ? String(a.max_progetti_aperti) : "",
     progetti_totali: a.max_progetti_totali !== null ? String(a.max_progetti_totali) : "",
+    panels: a.max_pannelli != null ? String(a.max_pannelli) : "",
     smtp: {
       host: a.smtp_host ?? "",
       port: a.smtp_porta != null ? String(a.smtp_porta) : "",
@@ -184,6 +190,7 @@ export function Aziende({ piattaforma = true }: { piattaforma?: boolean }) {
       const gb = bozza.spazio_gb.trim();
       const pa = bozza.progetti_aperti.trim();
       const pt = bozza.progetti_totali.trim();
+      const panels = bozza.panels.trim();
       // Chi amministra un'azienda manda solo cio che puo cambiare: mandare
       // anche il resto, pur senza averlo toccato, prenderebbe un 403 — il
       // server guarda i campi presenti, non quelli cambiati.
@@ -197,6 +204,7 @@ export function Aziende({ piattaforma = true }: { piattaforma?: boolean }) {
               max_byte: gb === "" ? null : Math.round(Number(gb) * GB),
               max_progetti_aperti: pa === "" ? null : Math.round(Number(pa)),
               max_progetti_totali: pt === "" ? null : Math.round(Number(pt)),
+              max_pannelli: panels === "" ? null : Math.round(Number(panels)),
             }
           : {}),
         // La posta e dell'azienda, non della piattaforma (decisione del
@@ -242,6 +250,7 @@ export function Aziende({ piattaforma = true }: { piattaforma?: boolean }) {
           <div
             style={{
               ...rigaElenco(false),
+              gridTemplateColumns: COLUMNS,
               cursor: "default",
               color: "var(--brand-text-muted, #94a3b8)",
               fontSize: 11,
@@ -256,8 +265,8 @@ export function Aziende({ piattaforma = true }: { piattaforma?: boolean }) {
             <span>{t("console.aziende.colonnaVersione")}</span>
           </div>
           {aziende.map((a) => (
-            <div key={a.id} style={rigaElenco(a.id === sceltaId)} onClick={() => scegli(a.id)}>
-              <span>
+            <div key={a.id} style={{ ...rigaElenco(a.id === sceltaId), gridTemplateColumns: COLUMNS }} onClick={() => scegli(a.id)}>
+              <span style={{ overflowWrap: "anywhere" }}>
                 {a.nome}
                 {a.implicita && (
                   <span style={{ color: "var(--brand-text-subtle, #64748b)", fontSize: 11, marginLeft: 6 }}>
@@ -407,6 +416,20 @@ export function Aziende({ piattaforma = true }: { piattaforma?: boolean }) {
               />
             </div>
             <div style={avviso}>{t("console.aziende.progettiTotaliAvviso")}</div>
+
+            <div style={{ ...riga, marginTop: 12 }}>
+              <label style={titoletto}>{t("console.aziende.panels")}</label>
+              <CampoNumero
+                min={0}
+                step={1}
+                data-testid="quota-panels"
+                value={bozza.panels}
+                disabled={!piattaforma}
+                onTesto={(e) => setBozza({ ...bozza, panels: e })}
+                placeholder={t("console.aziende.senzaLimite")}
+                style={{ ...campo, opacity: piattaforma ? 1 : 0.6 }}
+              />
+            </div>
 
             {/* La posta dell'azienda (10-11-2026). Al contrario di stato,
                 marchio e quote la cambia anche chi amministra l'azienda: e

@@ -4,7 +4,7 @@ import { prendiAvvisoAccesso } from "@/auth/avvisoAccesso";
 import { useTranslation } from "react-i18next";
 import { BrandLogo } from "@/components/BrandLogo";
 import { getBrand } from "@/branding";
-import { api, DaConfermareError, RateLimitedError, RuntimeUnavailableError, type LoginOk } from "@/api/client";
+import { api, AccountHeldError, DaConfermareError, RateLimitedError, RuntimeUnavailableError, type LoginOk } from "@/api/client";
 import { useAppStore } from "@/store";
 import {
   campoAccesso,
@@ -144,6 +144,8 @@ export function LoginScreen({
     } catch (e: unknown) {
       if (ctrl.signal.aborted) {
         setError(t("login.nessunaRisposta"));
+      } else if (e instanceof AccountHeldError) {
+        setError(t(e.suspended ? "accesso.accountSospeso" : "accesso.inAttesa"));
       } else if (e instanceof DaConfermareError) {
         setVista("conferma");
       } else if (e instanceof RateLimitedError) {

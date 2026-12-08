@@ -13,6 +13,39 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Corretto — Tre difetti del collaudo nell'IDE del cloud (08-12-2026)
+
+- Al Salva l'IDE non crea più come variabili i totali `energy.*` di un progetto con il modulo Energia
+  (`tag/riconciliaTag.ts`). Le variabili già create restano: si tolgono dalla scheda Variabili.
+- La tabella delle mappature Modbus non taglia più i nomi dei tag né schiaccia le altre colonne: se non sta, scorre, e
+  il ✕ resta visibile a destra.
+- La barra verde «Salvato» della Configurazione si chiude dopo 3 secondi: prima restava su tutte le schede.
+- Un progetto nuovo da template non si apre più «non salvato»: 468 oggetti di 18 template ora hanno nei file i valori
+  che l'editor aggiungeva al caricamento, comprese le migrazioni dei formati vecchi di trend, XY e colori dei simboli.
+  Un test lo controlla.
+
+### Aggiunto — I punti aperti della registrazione (07-12-2026, ramo `feat/approval-before-access`)
+
+- **Limite dei pannelli.** Uno spazio nato da una registrazione abbina 1 pannello (`max_pannelli`, ora applicato:
+  403 `panel_limit_reached`). La console ha il campo per alzarlo; vuoto = nessun limite. Chi amministra la
+  piattaforma passa.
+- **Rifiuta.** `DELETE /api/amministrazione/aziende/:id/sign-up`, solo per un'iscrizione in attesa: cancella account,
+  spazio e progetti e manda un'e-mail.
+- **Riquadro «In attesa»** in testa alla console, con Approva e Rifiuta.
+- **Promemoria**: un'iscrizione in attesa da 3 giorni genera una sola e-mail a chi approva.
+- **Aspetto di console e menù** (fase 3 del piano grafico): schede delle risorse affiancate, titolo di sezione e
+  larghezza di lettura, voce scelta con un segno discreto, colonne delle aziende allineate, «Amministrazione» nella
+  barra in alto, menù principale senza voci spezzate. Tolto l'avviso «il tetto dei pannelli non è applicato».
+- **Corretto**: sul tema chiaro del cloud la scritta del logo non si leggeva. La copia di un marchio nella
+  configurazione, senza un logo suo, eredita ora `logo_chiaro` da quello del prodotto.
+
+### Cambiato — Chi si registra entra solo dopo l'approvazione (07-12-2026, ramo `feat/approval-before-access`)
+
+Il maintainer, dopo la prima iscrizione di prova. Supera la voce sotto sull'editor subito aperto. Il blocco sta in
+`entra_with` (password, PIN, codice, 2FA) e nella verifica della sessione: 403 `account_pending_approval` o
+`account_suspended`. Vale per chi ha **solo** spazi personali non approvati. All'approvazione dalla console l'utente
+riceve un'e-mail.
+
 ### Aggiunto — Chi si registra aspetta l'approvazione per i pannelli (07-12-2026, ramo `feat/pagina-progetti`)
 
 Decisione del maintainer. La registrazione esisteva (`--gateway-registrazione`), spenta sul VPS. Ora, alla conferma
@@ -3137,7 +3170,7 @@ riportano qui con `cherry-pick`; la data arriva con la release.
   - **il cambio password obbligatorio si può rimandare** (`POST /api/auth/rimanda-cambio-password`): «Più tardi» vale per
     la sessione (`Session.rimandato` in `sws-auth`), «Non chiedere più» toglie il segno ed è solo dell'Admin; tutti e
     due nell'audit. Sul viewer del pannello, non nell'IDE dell'installazione. Seme sul CRA:
-    `docs/plans/semi/2026-11-07-credenziali-cra.md`;
+    `docs/archive/2026-11-07-credenziali-cra.md`;
   - **il deploy avvisa se porta utenti col cambio password obbligatorio** (428 `utenti-da-cambiare`), nominando chi
     sostituiscono sul pannello;
   - **il momentaneo sul touch**: il bottone e il simbolo che comanda usano gli eventi pointer a runtime (più

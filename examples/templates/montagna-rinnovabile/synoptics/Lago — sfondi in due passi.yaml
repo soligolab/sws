@@ -80,3 +80,5 @@ objects:
   write_on_release: false
   write_deadband: 2.0
   fill: '#f59e0b'
+  font_size: 12
+  label_font_size: 11

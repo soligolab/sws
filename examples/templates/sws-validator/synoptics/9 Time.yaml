@@ -217,6 +217,8 @@ objects:
   - label: '{{t0964}}'
     tag: p9.summer
     format: '{value:time}'
+  bg_color: '#1e293b'
+  font_size: 11
 - id: o_p9_trend
   type: trend
   x: 670.0
@@ -228,3 +230,7 @@ objects:
   - tag: p9.wave
     label: '{{t0963}}'
     color: '#0ea5e9'
+  axis_color: '#64748b'
+  grid_color: '#1e293b'
+  bg_color: '#0f172a'
+  font_size: 10

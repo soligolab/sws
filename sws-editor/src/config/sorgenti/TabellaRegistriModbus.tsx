@@ -35,6 +35,20 @@ export function tagColumnWidth(tags: string[]): number {
   return Math.min(560, Math.max(180, Math.round(longest * 7.2) + 76));
 }
 
+/** The columns after the name, in px: value, area, address, format, bit, scale,
+ *  read-only, registers, delete. Without a minimum the browser shrinks them
+ *  until their menus show one letter (08-12-2026). */
+const COLUMNS = { live: 80, area: 120, address: 80, format: 90, bit: 56, scale: 76, readOnly: 32, registers: 110, remove: 40 };
+
+export function mappingTableMinWidth(tagWidth: number, live: boolean): number {
+  const { live: value, ...rest } = COLUMNS;
+  return tagWidth + (live ? value : 0) + Object.values(rest).reduce((a, b) => a + b, 0);
+}
+
+/** The ✕ stays in view when the table scrolls: removing rows is the first thing
+ *  to do after «From the catalogue». */
+const STICKY_RIGHT = { position: "sticky", right: 0, background: "var(--brand-surface, #1e293b)" } as const;
+
 /** La tabella delle mappature, la stessa per Modbus TCP e RTU (prima erano due
  *  copie). Le colonne nuove della Fase 3: l'area e i registri **calcolati** dal
  *  tipo del tag — non si scrivono a mano. */
@@ -67,19 +81,21 @@ export function TabellaRegistriModbus({ registri, setRegister, removeRegister, o
           </span>
         )}
       </div>
-      <table style={{ ...S.table, marginBottom: 8 }}>
+      {/* The names keep their width: a narrow window scrolls the table. */}
+      <div style={{ overflowX: "auto" }}>
+      <table style={{ ...S.table, marginBottom: 8, minWidth: mappingTableMinWidth(tagWidth, !!live) }}>
         <thead>
           <tr>
             <th data-testid="modbus-col-tag" style={{ ...S.th, width: tagWidth }}>{t("cfg.variableTagId")}</th>
-            {live && <th style={{ ...S.th, width: 110 }} title={t("cfg.modbusLiveHint")}>{t("cfg.modbusLiveValue")}</th>}
-            <th style={{ ...S.th, width: 150 }}>{t("cfg.modbusArea")}</th>
-            <th style={{ ...S.th, width: 90 }}>{t("cfg.registerAddr")}</th>
-            <th style={{ ...S.th, width: 100 }} title={t("cfg.modbusFormatoHint")}>{t("cfg.modbusFormato")}</th>
-            <th style={{ ...S.th, width: 64 }} title={t("cfg.modbusBitHint")}>{t("cfg.modbusBitCol")}</th>
-            <th style={{ ...S.th, width: 90 }}>{t("cfg.scale")}</th>
-            <th style={{ ...S.th, width: 32 }} title={t("cfg.modbusSolaLetturaHint")}>{t("cfg.modbusSolaLettura")}</th>
-            <th style={{ ...S.th, minWidth: 110 }}>{t("cfg.modbusRegistri")}</th>
-            <th style={{ ...S.th, width: 40 }} />
+            {live && <th style={{ ...S.th, width: COLUMNS.live }} title={t("cfg.modbusLiveHint")}>{t("cfg.modbusLiveValue")}</th>}
+            <th style={{ ...S.th, width: COLUMNS.area }}>{t("cfg.modbusArea")}</th>
+            <th style={{ ...S.th, width: COLUMNS.address }}>{t("cfg.registerAddr")}</th>
+            <th style={{ ...S.th, width: COLUMNS.format }} title={t("cfg.modbusFormatoHint")}>{t("cfg.modbusFormato")}</th>
+            <th style={{ ...S.th, width: COLUMNS.bit }} title={t("cfg.modbusBitHint")}>{t("cfg.modbusBitCol")}</th>
+            <th style={{ ...S.th, width: COLUMNS.scale }}>{t("cfg.scale")}</th>
+            <th style={{ ...S.th, width: COLUMNS.readOnly }} title={t("cfg.modbusSolaLetturaHint")}>{t("cfg.modbusSolaLettura")}</th>
+            <th style={{ ...S.th, minWidth: COLUMNS.registers }}>{t("cfg.modbusRegistri")}</th>
+            <th style={{ ...S.th, width: COLUMNS.remove, ...STICKY_RIGHT }} />
           </tr>
         </thead>
         <tbody>
@@ -97,7 +113,9 @@ export function TabellaRegistriModbus({ registri, setRegister, removeRegister, o
             return (
               <tr key={i} style={{ background: i % 2 === 0 ? "transparent" : "var(--brand-bg, #0f172a)33" }}>
                 <td style={S.td}>
-                  <div style={{ display: "flex", gap: 4 }}>
+                  {/* A `width` on the header is only a wish: the table shrank
+                      the column and cut every name (08-12-2026). */}
+                  <div style={{ display: "flex", gap: 4, minWidth: tagWidth }}>
                     {/* `flex: 1`: without it the field kept its own width
                         (about 170 px) and cut the names (05-12-2026). */}
                     <div style={{ flex: 1, minWidth: 0 }} title={r.tag}>
@@ -142,7 +160,7 @@ export function TabellaRegistriModbus({ registri, setRegister, removeRegister, o
                   {t(aBit ? "cfg.modbusBit" : "cfg.modbusRegistriN", { n: reg.n, tipo: reg.dettaglio })}
                   {reg.storico && " " + t("cfg.modbusComePrima")}
                 </td>
-                <td style={{ ...S.td, textAlign: "right" }}>
+                <td style={{ ...S.td, textAlign: "right", ...STICKY_RIGHT }}>
                   <button style={S.btn("danger")} onClick={() => removeRegister(i)}>✕</button>
                 </td>
               </tr>
@@ -150,6 +168,7 @@ export function TabellaRegistriModbus({ registri, setRegister, removeRegister, o
           })}
         </tbody>
       </table>
+      </div>
     </>
   );
 }

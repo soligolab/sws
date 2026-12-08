@@ -54,6 +54,9 @@ objects:
   to_port: n-left
   stroke: '#475569'
   stroke_width: 10.0
+  fill_color: '#3b82f6'
+  state_alarm_color: '#ef4444'
+  font_size: 12
 - id: o_p6_display
   type: symbol
   x: 120.0
@@ -66,6 +69,8 @@ objects:
       tag: p6.pressure
     running:
       tag: p6.running
+  label_font_size: 11
+  symbol_spin_s: 2
 - id: c_p6_a2
   type: text
   x: 20.0
@@ -92,6 +97,9 @@ objects:
   to_port: n-left
   pipe_style: metallo
   stroke_width: 10.0
+  fill_color: '#3b82f6'
+  state_alarm_color: '#ef4444'
+  font_size: 12
 - id: o_p6_pump_move
   type: symbol
   x: 165.0
@@ -107,6 +115,8 @@ objects:
   motion_tag: p6.wave
   motion_min: 0.0
   motion_max: 100.0
+  label_font_size: 11
+  symbol_spin_s: 2
 # ── B · photos in a symbol ─────────────────────────────────────────────────
 - id: c_p6_b
   type: text
@@ -131,6 +141,8 @@ objects:
       tag: p6.screen
     reading:
       tag: p6.pressure
+  label_font_size: 11
+  symbol_spin_s: 2
 - id: o_p6_screen_cb
   type: checkbox
   x: 680.0
@@ -139,6 +151,8 @@ objects:
   height: 32.0
   tag: p6.screen
   label: '{{t0603}}'
+  fill: '#3b82f6'
+  font_size: 13
 - id: o_p6_image
   type: image
   x: 680.0
@@ -182,6 +196,8 @@ objects:
       tag: p6.fx_fire
     pump:
       tag: p6.fx_pump
+  label_font_size: 11
+  symbol_spin_s: 2
 - id: o_p6_anim
   type: symbol
   x: 1080.0
@@ -206,6 +222,8 @@ objects:
       tag: p6.running
     beacon:
       tag: p6.step
+  label_font_size: 11
+  symbol_spin_s: 2
 - id: r_p6_step
   type: text
   x: 1080.0
@@ -232,6 +250,8 @@ objects:
     faceplate_id: p6_value
     params:
       tag: p6.fast
+  color: '#ffffff'
+  font_size: 14
 - id: c_p6_c2
   type: text
   x: 860.0
@@ -267,6 +287,8 @@ objects:
   button_mode: toggle
   require_confirm: true
   confirm_message: '{{t0612}}'
+  color: '#ffffff'
+  font_size: 14
 - id: o_p6_bad_fp
   type: faceplate
   x: 220.0
@@ -284,6 +306,8 @@ objects:
   height: 70.0
   symbol_id: lib:process/centrifugal-pump
   tag: p6.calc
+  label_font_size: 11
+  symbol_spin_s: 2
 - id: o_p6_bad_led
   type: led
   x: 104.0
@@ -293,6 +317,7 @@ objects:
   tag: p6.calc
   on_color: '#22c55e'
   off_color: '#334155'
+  font_size: 11
 - id: o_p6_bad_kpi
   type: kpi_tile
   x: 230.0
@@ -303,6 +328,11 @@ objects:
   label: '{{t0616}}'
   unit: l/min
   decimals: 2
+  bg_color: '#1e293b'
+  font_size: 26
+  label_font_size: 11
+  unit_font_size: 12
+  spark_window_s: 3600
 - id: r_p6_bad_start
   type: text
   x: 30.0
@@ -350,6 +380,8 @@ objects:
   - label: '{{t0619}}'
     tag: p6.fast
     format: '{value:.2f}'
+  bg_color: '#1e293b'
+  font_size: 11
 # ── E · history ────────────────────────────────────────────────────────────
 - id: c_p6_e
   type: text
@@ -376,6 +408,10 @@ objects:
   - tag: p6.fast
     label: '{{t0632}}'
     color: '#0ea5e9'
+  axis_color: '#64748b'
+  grid_color: '#1e293b'
+  bg_color: '#0f172a'
+  font_size: 10
 # The time-weighted «1 h mean» on p6.slow: after one still hour and a few
 # quick clicks it stays near the old value (a plain mean of the samples jumps).
 - id: o_p6_kpi_mean
@@ -389,6 +425,11 @@ objects:
   unit: l/min
   decimals: 1
   show_mean: true
+  bg_color: '#1e293b'
+  font_size: 26
+  label_font_size: 11
+  unit_font_size: 12
+  spark_window_s: 3600
 - id: o_p6_kpi_still
   type: kpi_tile
   x: 576.0
@@ -398,6 +439,11 @@ objects:
   tag: p6.still
   label: '{{t0634}}'
   decimals: 1
+  bg_color: '#1e293b'
+  font_size: 26
+  label_font_size: 11
+  unit_font_size: 12
+  spark_window_s: 3600
 - id: o_p6_spark_peak
   type: sparkline
   x: 712.0
@@ -407,6 +453,7 @@ objects:
   tag: p6.peak
   spark_window_s: 300.0
   spark_color: '#f472b6'
+  font_size: 9
 - id: o_p6_spark_still
   type: sparkline
   x: 712.0
@@ -416,6 +463,7 @@ objects:
   tag: p6.still
   spark_window_s: 300.0
   spark_color: '#22c55e'
+  font_size: 9
 # ── F · setpoints, commands, still data ────────────────────────────────────
 # A setpoint with a label is at least 61 px tall on both engines (the minimum
 # height of `altezza_minima_setpoint`), so each row is 62 px and the buttons
@@ -446,6 +494,11 @@ objects:
   require_confirm: true
   confirm_message: '{{t0648}}'
   confirm_fill: '#16a34a'
+  fill: '#3b82f6'
+  font_size: 12
+  label_font_size: 11
+  button_font_size: 12
+  step: 1
 # p6.sp_never is declared and nothing writes it: the runtime seeds it with 0.0,
 # Uncertain, ts 0 («never received»). The row must show «—» and an empty field.
 - id: o_p6_sp_never
@@ -458,6 +511,12 @@ objects:
   label: '{{t0642}}'
   unit: bar
   decimals: 1
+  fill: '#3b82f6'
+  confirm_fill: '#dd5d21'
+  font_size: 12
+  label_font_size: 11
+  button_font_size: 12
+  step: 1
 - id: o_p6_sp_crit
   type: setpoint
   x: 860.0
@@ -471,6 +530,12 @@ objects:
   min: 3.0
   max: 10.0
   critical: true
+  fill: '#3b82f6'
+  confirm_fill: '#dd5d21'
+  font_size: 12
+  label_font_size: 11
+  button_font_size: 12
+  step: 1
 - id: o_p6_crit_btn
   type: button
   x: 1138.0
@@ -486,6 +551,7 @@ objects:
   release_value: false
   critical: true
   require_reason: true
+  color: '#ffffff'
 - id: o_p6_inc_btn
   type: button
   x: 1138.0
@@ -500,6 +566,7 @@ objects:
   step: 10.0
   min: 0.0
   max: 100.0
+  color: '#ffffff'
 # Writes 0 to p6.slow, so the stale and mean tests can start again without a
 # new deploy (the increment stops at 100).
 - id: o_p6_reset_btn
@@ -514,6 +581,7 @@ objects:
   tag: p6.slow
   button_mode: reset
   release_value: 0.0
+  color: '#ffffff'
 - id: o_p6_stale_pump
   type: symbol
   x: 860.0
@@ -523,6 +591,8 @@ objects:
   symbol_id: lib:process/centrifugal-pump
   tag: p6.slow
   stale_after_s: 10.0
+  label_font_size: 11
+  symbol_spin_s: 2
 # Blinks always: when the data is still, the pump is grey and breathes in grey
 # (item 903).
 - id: o_p6_stale_blink
@@ -536,6 +606,8 @@ objects:
   stale_after_s: 10.0
   blink_mode: always
   blink_style: fade
+  label_font_size: 11
+  symbol_spin_s: 2
 - id: c_p6_f2
   type: text
   x: 1014.0

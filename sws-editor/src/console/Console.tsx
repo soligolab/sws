@@ -1,4 +1,3 @@
-import { getBrand } from "@/branding";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api/client";
@@ -15,6 +14,7 @@ import { Installazione } from "./Installazione";
 import { Risorse } from "./Risorse";
 import { Pannelli } from "./Pannelli";
 import { AiPrices } from "./AiPrices";
+import { WaitingSignUps } from "./WaitingSignUps";
 import {
   GRUPPI, gruppiVisibili, schedaDaHash, schedeVisibiliConsole, type SchedaConsole,
 } from "./schedeConsole";
@@ -66,6 +66,8 @@ export function Console() {
   const stretto = useStretto();
   const [piattaforma, setPiattaforma] = useState(false);
   const [cambioPassword, setCambioPassword] = useState(false);
+  // Bumped after an approval or a refusal: the section below reads again.
+  const [revision, setRevision] = useState(0);
   useMarchioDellAzienda(authToken);
   const [permesso, setPermesso] = useState<boolean | null>(null);
   const [errore, setErrore] = useState<string | null>(null);
@@ -158,13 +160,6 @@ export function Console() {
           background: "var(--brand-surface, #1e293b)",
         }}
       >
-        {!stretto && <div style={{ padding: "14px 16px", borderBottom: "1px solid var(--brand-surface-2, #334155)" }}>
-          {/* Il nome breve del marchio, non «SWS» cablato (28-10-2026). */}
-          <strong style={{ fontSize: 16, letterSpacing: 1 }}>{getBrand().shortName}</strong>
-          <div style={{ color: "var(--brand-text-subtle, #64748b)", fontSize: 12, marginTop: 2 }}>
-            {t("console.titolo")}
-          </div>
-        </div>}
         <nav
           aria-label={t("console.titolo")}
           style={{
@@ -195,9 +190,12 @@ export function Console() {
                   aria-current={scheda === sc ? "page" : undefined}
                   style={{
                     textAlign: "left", whiteSpace: "nowrap",
-                    background: scheda === sc ? "var(--brand-primary, #3b82f6)" : "transparent",
-                    color: scheda === sc ? "var(--brand-on-primary, #fff)" : "var(--brand-text-muted, #94a3b8)",
-                    border: "none", borderRadius: 4, padding: "8px 12px",
+                    // A quiet mark (07-12-2026): a full block of the brand
+                    // colour competed with the buttons of the page.
+                    background: scheda === sc ? "var(--brand-surface-2, #334155)" : "transparent",
+                    color: scheda === sc ? "var(--brand-text, #e2e8f0)" : "var(--brand-text-muted, #94a3b8)",
+                    border: "none", borderRadius: 6, padding: "8px 12px",
+                    boxShadow: scheda === sc ? "inset 3px 0 0 var(--brand-primary, #3b82f6)" : "none",
                     cursor: "pointer", fontSize: 13, fontWeight: scheda === sc ? 600 : 400,
                   }}
                 >
@@ -209,7 +207,12 @@ export function Console() {
         </nav>
       </aside>
 
-      <main style={{ flex: 1, overflowY: "auto", padding: 18, minWidth: 0 }}>
+      <main style={{ flex: 1, overflowY: "auto", padding: "20px 24px", minWidth: 0 }}>
+        {/* A readable width: on a wide screen a form field ran for 900 px. */}
+        <div style={{ maxWidth: 1200, margin: "0 auto" }}>
+        <h1 style={{ fontSize: 20, fontWeight: 600, margin: "0 0 16px" }}>{t(`console.scheda.${scheda}`)}</h1>
+        {piattaforma && gateway && <WaitingSignUps onChanged={() => setRevision((n) => n + 1)} />}
+        <div key={revision}>
         {scheda === "risorse" && <Risorse />}
         {scheda === "aziende" && <Aziende piattaforma={piattaforma} />}
         {scheda === "marchi" && <Marchi piattaforma={piattaforma} />}
@@ -218,6 +221,8 @@ export function Console() {
         {scheda === "pannelli" && <Pannelli />}
         {scheda === "prezzi-ia" && <AiPrices />}
         {scheda === "installazione" && <Installazione />}
+        </div>
+        </div>
       </main>
       </div>
     </div>

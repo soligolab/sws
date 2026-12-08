@@ -65,6 +65,8 @@ pub async fn giro(s: &AppState, adesso_ms: u64) {
         return;
     };
 
+    crate::registrazione::remind_waiting_sign_ups(s, adesso_ms).await;
+
     if let Some(cfg) = crate::amministrazione::leggi_smtp(s).await {
         match identita.da_avvisare(adesso_ms).await {
             Ok(elenco) => {
@@ -186,7 +188,7 @@ pub async fn chiudi_account(
 /// sotto la radice dei progetti. Il nome viene dall'archivio, ma un `..` o un
 /// percorso assoluto finito lì per qualunque motivo non deve poter cancellare
 /// altro.
-async fn togli_cartella(radice: &Path, cartella: &str) {
+pub(crate) async fn togli_cartella(radice: &Path, cartella: &str) {
     let semplice = !cartella.is_empty()
         && !cartella.contains(['/', '\\'])
         && cartella != "."

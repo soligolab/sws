@@ -754,7 +754,37 @@ nell'informativa privacy. Prima c'era solo `salva-stato.sh` (certificati e Porta
 - **Verifica**: `journalctl --user -u backup-dati.service -o cat | tail -1` dice giorni tenuti e spazio;
   `systemctl --user list-timers | grep backup`.
 - La copia sta **sulla stessa macchina**: protegge da errori e cancellazioni, non dalla perdita del VPS. La seconda copia
-  remota è il seme `docs/plans/semi/2026-11-10-backup-su-un-secondo-server.md`.
+  remota è il piano `docs/plans/2026-11-10-backup-su-un-secondo-server.md`.
+
+### Correzione e copia esterna (08-12-2026)
+
+- Sul VPS girava ancora lo script del 10-11: l'esclusione di `chiave_segreti`, scritta in git il 15-11, non era mai stata
+  copiata sulla macchina. **Una modifica a `backup-dati.sh` vale solo dopo la copia sul VPS**: si verifica con
+  `ssh <vps> cat sws-vps/backup-dati.sh | cmp - deploy/vps/backup-dati.sh`. Script aggiornato; quello di prima è in
+  `~/sws-vps/backup-dati.sh.prima-2026-12-08`.
+- Le cartelle dal 21-11 all'08-12 contengono ancora `chiave_segreti` (18 nomi dello stesso file, uguale all'originale).
+  La cancellazione aspetta la conferma del maintainer.
+- In `authorized_keys` c'è una chiave in più, per la copia esterna: **sola lettura di `backup-dati`**
+  (`rrsync -ro` e `restrict`). Il file di prima è in `~/.ssh/authorized_keys.prima-2026-12-08`.
+
+### La copia esterna dipende da questo: non cambiarlo senza avvisare il maintainer (08-12-2026)
+
+Una copia esterna legge `backup-dati` ogni giorno alle 06:00 italiane. Prima di cambiare una di queste cose, avvisa il
+maintainer:
+
+1. il percorso `~/sws-vps/backup-dati` e i nomi delle cartelle, `AAAA-MM-GG`;
+2. una cartella prende quel nome solo quando è completa (oggi: `.parziale`, poi `mv`);
+3. l'orario, 03:15 UTC: d'estate la copia esterna parte alle 04:00 UTC, quindi restano 45 minuti (oggi la copia dura
+   circa 6 secondi);
+4. l'utente `debian` legge tutti i file delle cartelle;
+5. in ogni cartella c'è almeno un file `*.db`: senza, la copia esterna fallisce;
+6. il nome `chiave_segreti`: l'esclusione va per nome. **Un nuovo file segreto nelle cartelle si dichiara**;
+7. la riga della chiave di sola lettura in `authorized_keys`, la chiave host SSH, l'indirizzo e la porta del VPS.
+
+Se il **valore** di `chiave_segreti` cambia, avvisa: le copie della chiave fuori dal VPS vanno rifatte.
+
+Finché il maintainer non conferma una copia e un ripristino riusciti, **non fare operazioni irreversibili sui dati del
+VPS contando sulla copia esterna**.
 
 ## La posta in uscita (26-10-2026)
 

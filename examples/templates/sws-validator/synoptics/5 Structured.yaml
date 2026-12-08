@@ -103,6 +103,10 @@ objects:
   - tag: p5_pump3.motor.temp
     label: '{{t0526}}'
     color: '#e879f9'
+  axis_color: '#64748b'
+  grid_color: '#1e293b'
+  bg_color: '#0f172a'
+  font_size: 10
 - id: p5_cap_trend_press
   type: text
   x: 650.0
@@ -139,6 +143,10 @@ objects:
   - tag: p5_pump3.motor.current
     label: '{{t0532}}'
     color: '#a3e635'
+  axis_color: '#64748b'
+  grid_color: '#1e293b'
+  bg_color: '#0f172a'
+  font_size: 10
 # ── What to try in the IDE (phases C1, C2, C3) ──────────────────────────────
 - id: p5_ide_box
   type: rect

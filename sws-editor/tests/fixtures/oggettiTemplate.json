@@ -256,7 +256,8 @@
        "x": 30.0,
        "y": 96.0,
        "width": 1220.0,
-       "height": 48.0
+       "height": 48.0,
+       "font_size": 13
       },
       {
        "id": "c_viewer",
@@ -277,7 +278,9 @@
        "width": 600.0,
        "height": 250.0,
        "alarm_viewer_max_rows": 6.0,
-       "alarm_viewer_show_ack": true
+       "alarm_viewer_show_ack": true,
+       "alarm_viewer_bg_color": "#0f172a",
+       "font_size": 11
       },
       {
        "id": "c_history",
@@ -297,7 +300,9 @@
        "y": 182.0,
        "width": 600.0,
        "height": 250.0,
-       "alarm_viewer_max_rows": 6.0
+       "alarm_viewer_max_rows": 6.0,
+       "bg_color": "#1e293b",
+       "font_size": 11
       },
       {
        "id": "c_faceplate",
@@ -340,7 +345,9 @@
        "x": 650.0,
        "y": 474.0,
        "width": 600.0,
-       "height": 250.0
+       "height": 250.0,
+       "bg_color": "#1e293b",
+       "font_size": 11
       },
       {
        "id": "c_wrap",
@@ -402,7 +409,10 @@
        ],
        "stroke": "#334155",
        "stroke_width": 2.0,
-       "routing": "straight"
+       "routing": "straight",
+       "fill_color": "#3b82f6",
+       "state_alarm_color": "#ef4444",
+       "font_size": 12
       },
       {
        "id": "o_motion",
@@ -515,7 +525,10 @@
         }
        ],
        "stroke": "#475569",
-       "stroke_width": 10.0
+       "stroke_width": 10.0,
+       "fill_color": "#3b82f6",
+       "state_alarm_color": "#ef4444",
+       "font_size": 12
       }
      ]
     },
@@ -558,7 +571,10 @@
        "to_obj_id": "o_ellipse",
        "to_port": "left",
        "pipe_style": "metallo",
-       "stroke_width": 14.0
+       "stroke_width": 14.0,
+       "fill_color": "#3b82f6",
+       "state_alarm_color": "#ef4444",
+       "font_size": 12
       },
       {
        "id": "c_ellipse",
@@ -669,7 +685,9 @@
        "tag": "demo.cmd.button",
        "write_value": true,
        "require_confirm": true,
-       "confirm_message": "{{t0029}}"
+       "confirm_message": "{{t0029}}",
+       "color": "#ffffff",
+       "font_size": 14
       },
       {
        "id": "c_checkbox",
@@ -690,7 +708,9 @@
        "width": 250.0,
        "height": 32.0,
        "label": "{{t0031}}",
-       "tag": "demo.cmd.enable"
+       "tag": "demo.cmd.enable",
+       "fill": "#3b82f6",
+       "font_size": 13
       },
       {
        "id": "c_radio",
@@ -724,7 +744,10 @@
          "label": "{{t0035}}",
          "value": "fuori_servizio"
         }
-       ]
+       ],
+       "fill": "#3b82f6",
+       "font_size": 13,
+       "label_font_size": 11
       },
       {
        "id": "c_setpoint",
@@ -748,7 +771,12 @@
        "tag": "demo.cmd.setpoint",
        "min": 0.0,
        "max": 200.0,
-       "step": 5.0
+       "step": 5.0,
+       "fill": "#3b82f6",
+       "confirm_fill": "#dd5d21",
+       "font_size": 12,
+       "label_font_size": 11,
+       "button_font_size": 12
       },
       {
        "id": "c_slider",
@@ -777,7 +805,10 @@
        "slider_tick_major": 25.0,
        "slider_tick_minor": 5.0,
        "slider_tick_labels": false,
-       "slider_pv_tag": "demo.cmd.setpoint"
+       "slider_pv_tag": "demo.cmd.setpoint",
+       "fill": "#3b82f6",
+       "font_size": 12,
+       "label_font_size": 11
       },
       {
        "id": "o_slider_frazione",
@@ -794,7 +825,10 @@
        "slider_track_thickness": 20.0,
        "slider_value_position": "cursore",
        "slider_origin": 0.5,
-       "slider_rest_value": 0.5
+       "slider_rest_value": 0.5,
+       "fill": "#3b82f6",
+       "font_size": 12,
+       "label_font_size": 11
       },
       {
        "id": "o_slider_lettura",
@@ -809,7 +843,13 @@
        "unit": "%",
        "slider_style": "isa",
        "slider_bands": "sempre",
-       "warn_high": 80.0
+       "warn_high": 80.0,
+       "fill": "#3b82f6",
+       "font_size": 12,
+       "label_font_size": 11,
+       "min": 0,
+       "max": 100,
+       "step": 1
       },
       {
        "id": "c_symbol",
@@ -831,12 +871,10 @@
        "height": 90.0,
        "symbol_id": "pump",
        "state_tag": "demo.sim.running",
-       "state_on_color": "#22c55e",
-       "state_off_color": "#64748b",
-       "state_alarm_color": "#ef4444",
        "symbol_spin": "tag",
        "symbol_spin_tag": "demo.sim.running",
-       "symbol_spin_s": 1.5
+       "symbol_spin_s": 1.5,
+       "label_font_size": 11
       },
       {
        "id": "o_symbol2",
@@ -847,9 +885,6 @@
        "height": 90.0,
        "symbol_id": "valve",
        "state_tag": "demo.sim.mode",
-       "state_on_color": "#22c55e",
-       "state_off_color": "#64748b",
-       "state_alarm_color": "#ef4444",
        "symbol_states": [
         {
          "value": "Auto",
@@ -866,7 +901,9 @@
          "label": "{{t0042}}",
          "color": "#64748b"
         }
-       ]
+       ],
+       "label_font_size": 11,
+       "symbol_spin_s": 2
       },
       {
        "id": "c_image",
@@ -911,7 +948,12 @@
        "label": "{{t0045}}",
        "tag": "demo.sim.pressure",
        "unit": "bar",
-       "show_mean": true
+       "show_mean": true,
+       "bg_color": "#1e293b",
+       "font_size": 26,
+       "label_font_size": 11,
+       "unit_font_size": 12,
+       "spark_window_s": 3600
       },
       {
        "id": "o_symbol3",
@@ -920,7 +962,9 @@
        "y": 398.0,
        "width": 90.0,
        "height": 90.0,
-       "symbol_id": "heat_exchanger"
+       "symbol_id": "heat_exchanger",
+       "label_font_size": 11,
+       "symbol_spin_s": 2
       },
       {
        "id": "o_symbol_value",
@@ -937,7 +981,9 @@
         "running": {
          "tag": "demo.sim.running"
         }
-       }
+       },
+       "label_font_size": 11,
+       "symbol_spin_s": 2
       },
       {
        "id": "c_layers",
@@ -1066,7 +1112,8 @@
         }
        ],
        "stroke": "#22c55e",
-       "stroke_width": 3.0
+       "stroke_width": 3.0,
+       "fill": "#4a90d9"
       },
       {
        "id": "o_apri_finestra",
@@ -1082,7 +1129,10 @@
         "params": {
          "nome": "P-101"
         }
-       }
+       },
+       "fill": "#3b82f6",
+       "color": "#ffffff",
+       "font_size": 14
       }
      ]
     },
@@ -1129,7 +1179,12 @@
        "height": 110.0,
        "label": "{{t0116}}",
        "tag": "energy.house.today",
-       "unit": "kWh"
+       "unit": "kWh",
+       "bg_color": "#1e293b",
+       "font_size": 26,
+       "label_font_size": 11,
+       "unit_font_size": 12,
+       "spark_window_s": 3600
       },
       {
        "id": "o_energy_power",
@@ -1140,7 +1195,12 @@
        "height": 110.0,
        "label": "{{t0117}}",
        "tag": "energy.house.power",
-       "unit": "W"
+       "unit": "W",
+       "bg_color": "#1e293b",
+       "font_size": 26,
+       "label_font_size": 11,
+       "unit_font_size": 12,
+       "spark_window_s": 3600
       },
       {
        "id": "o_energy_self",
@@ -1151,7 +1211,12 @@
        "height": 110.0,
        "label": "{{t0118}}",
        "tag": "energy.self_sufficiency_today",
-       "unit": "%"
+       "unit": "%",
+       "bg_color": "#1e293b",
+       "font_size": 26,
+       "label_font_size": 11,
+       "unit_font_size": 12,
+       "spark_window_s": 3600
       }
      ]
     },
@@ -1178,7 +1243,8 @@
        "tag": "demo.sim.running",
        "on_color": "#22c55e",
        "off_color": "#334155",
-       "on_value": "true"
+       "on_value": "true",
+       "font_size": 11
       },
       {
        "id": "fp_stato_txt",
@@ -1199,7 +1265,13 @@
        "label": "{{t0103}}",
        "tag": "demo.cmd.setpoint",
        "unit": "bar",
-       "decimals": 1
+       "decimals": 1,
+       "fill": "#3b82f6",
+       "confirm_fill": "#dd5d21",
+       "font_size": 12,
+       "label_font_size": 11,
+       "button_font_size": 12,
+       "step": 1
       },
       {
        "id": "fp_chiudi",
@@ -1211,7 +1283,10 @@
        "label": "{{t0104}}",
        "button_action": {
         "type": "close_popup"
-       }
+       },
+       "fill": "#3b82f6",
+       "color": "#ffffff",
+       "font_size": 14
       }
      ]
     },
@@ -1249,7 +1324,11 @@
          "label": "{{t0050}}",
          "color": "#f59e0b"
         }
-       ]
+       ],
+       "axis_color": "#64748b",
+       "grid_color": "#1e293b",
+       "bg_color": "#0f172a",
+       "font_size": 10
       },
       {
        "id": "c_spark",
@@ -1271,7 +1350,8 @@
        "height": 90.0,
        "tag": "demo.sim.wave",
        "spark_color": "#22c55e",
-       "spark_window_s": 120.0
+       "spark_window_s": 120.0,
+       "font_size": 9
       },
       {
        "id": "c_xy",
@@ -1291,13 +1371,20 @@
        "y": 96.0,
        "width": 290.0,
        "height": 250.0,
-       "tag": "demo.sim.pressure",
-       "y_tag": "demo.sim.flow",
        "xy_x_min": 0.0,
        "xy_x_max": 120.0,
        "xy_y_min": 0.0,
        "xy_y_max": 100.0,
-       "xy_trail_s": 60.0
+       "xy_trail_s": 60.0,
+       "xy_series": [
+        {
+         "tag": "demo.sim.pressure",
+         "y_tag": "demo.sim.flow"
+        }
+       ],
+       "bg_color": "#0f172a",
+       "font_size": 10,
+       "xy_sample_ms": 200
       },
       {
        "id": "c_bar",
@@ -1342,7 +1429,13 @@
        ],
        "warn_high": 70.0,
        "alarm_high": 90.0,
-       "bar_show_thresholds": true
+       "bar_show_thresholds": true,
+       "axis_color": "#64748b",
+       "grid_color": "#1e293b",
+       "bg_color": "#0f172a",
+       "font_size": 10,
+       "bar_gap": 0.2,
+       "decimals": 1
       },
       {
        "id": "c_pie",
@@ -1389,7 +1482,9 @@
        "pie_group_below_pct": 8.0,
        "pie_group_label": "{{t0060}}",
        "pie_group_color": "#475569",
-       "decimals": 0
+       "decimals": 0,
+       "bg_color": "#0f172a",
+       "font_size": 10
       },
       {
        "id": "c_table",
@@ -1430,7 +1525,9 @@
          "label": "{{t0065}}",
          "tag": "demo.sim.mode"
         }
-       ]
+       ],
+       "bg_color": "#1e293b",
+       "font_size": 11
       },
       {
        "id": "c_grid",
@@ -1468,7 +1565,8 @@
           "tag": "demo.sim.running",
           "on_color": "#22c55e",
           "off_color": "#334155",
-          "on_value": "true"
+          "on_value": "true",
+          "font_size": 11
          }
         },
         {
@@ -1527,7 +1625,9 @@
             "label": "{{t0068}}",
             "color": "#64748b"
            }
-          ]
+          ],
+          "text_list_default_color": "#94a3b8",
+          "font_size": 13
          }
         }
        ]
@@ -1552,7 +1652,9 @@
        "height": 40.0,
        "label": "{{t0021}}",
        "target_page": "demo_p1",
-       "fill": "#334155"
+       "fill": "#334155",
+       "stroke": "#3b82f6",
+       "font_size": 13
       },
       {
        "id": "c_page_navigator",
@@ -1610,7 +1712,8 @@
        "tag": "demo.sim.running",
        "on_color": "#22c55e",
        "off_color": "#334155",
-       "on_value": "true"
+       "on_value": "true",
+       "font_size": 11
       },
       {
        "id": "o_led2",
@@ -1622,7 +1725,8 @@
        "tag": "demo.sim.fault",
        "on_color": "#ef4444",
        "off_color": "#334155",
-       "on_value": "true"
+       "on_value": "true",
+       "font_size": 11
       },
       {
        "id": "c_lamp",
@@ -1659,7 +1763,9 @@
          "label": "{{t0074}}",
          "color": "#64748b"
         }
-       ]
+       ],
+       "text_list_default_color": "#94a3b8",
+       "font_size": 13
       },
       {
        "id": "c_textlist",
@@ -1698,7 +1804,8 @@
          "label": "{{t0074}}",
          "color": "#94a3b8"
         }
-       ]
+       ],
+       "font_size": 16
       },
       {
        "id": "c_bell",
@@ -1718,7 +1825,9 @@
        "y": 96.0,
        "width": 64.0,
        "height": 64.0,
-       "alarm_bell_show_history": true
+       "alarm_bell_show_history": true,
+       "fill": "#1e293b",
+       "font_size": 12
       },
       {
        "id": "c_gauge",
@@ -1744,7 +1853,15 @@
        "label": "{{t0064}}",
        "unit": "%",
        "warn_high": 70.0,
-       "alarm_high": 90.0
+       "alarm_high": 90.0,
+       "stroke": "#e2e8f0",
+       "fill": "#22c55e",
+       "gauge_sp_color": "#f59e0b",
+       "font_size": 20,
+       "label_font_size": 11,
+       "unit_font_size": 11,
+       "gauge_start_angle": -135,
+       "gauge_end_angle": 135
       },
       {
        "id": "c_progress",
@@ -1767,7 +1884,10 @@
        "tag": "demo.sim.ramp",
        "min": 0.0,
        "max": 100.0,
-       "fill": "#0ea5e9"
+       "fill": "#0ea5e9",
+       "bg_color": "#1e293b",
+       "font_size": 11,
+       "label_font_size": 11
       },
       {
        "id": "o_progress2",
@@ -1779,7 +1899,10 @@
        "tag": "demo.sim.level",
        "min": 0.0,
        "max": 100.0,
-       "fill": "#22c55e"
+       "fill": "#22c55e",
+       "bg_color": "#1e293b",
+       "font_size": 11,
+       "label_font_size": 11
       },
       {
        "id": "c_pipe",
@@ -1836,7 +1959,9 @@
          "offset": -24.0,
          "color": "#fbbf24"
         }
-       ]
+       ],
+       "state_alarm_color": "#ef4444",
+       "font_size": 12
       },
       {
        "id": "o_pipe_branch",
@@ -1859,7 +1984,10 @@
         }
        ],
        "stroke": "#475569",
-       "stroke_width": 10.0
+       "stroke_width": 10.0,
+       "fill_color": "#3b82f6",
+       "state_alarm_color": "#ef4444",
+       "font_size": 12
       },
       {
        "id": "c_lang",
@@ -1880,7 +2008,9 @@
        "width": 90.0,
        "height": 36.0,
        "label": "{{t0084}}",
-       "target_lang": "it"
+       "target_lang": "it",
+       "bg_color": "#334155",
+       "font_size": 13
       },
       {
        "id": "o_langbtn_en",
@@ -1890,7 +2020,9 @@
        "width": 90.0,
        "height": 36.0,
        "label": "{{t0085}}",
-       "target_lang": "en"
+       "target_lang": "en",
+       "bg_color": "#334155",
+       "font_size": 13
       },
       {
        "id": "o_langsel",
@@ -1898,7 +2030,8 @@
        "x": 960.0,
        "y": 250.0,
        "width": 190.0,
-       "height": 36.0
+       "height": 36.0,
+       "font_size": 13
       },
       {
        "id": "c_datalog",
@@ -1919,7 +2052,12 @@
        "width": 600.0,
        "height": 290.0,
        "tag": "demo.sim.pressure",
-       "datalog_page_size": 12.0
+       "datalog_page_size": 12.0,
+       "bg_color": "#0f172a",
+       "font_size": 11,
+       "label_font_size": 11,
+       "window_s": 3600,
+       "decimals": 1
       },
       {
        "id": "c_anchor",
@@ -2134,7 +2272,10 @@
        "to_obj_id": "o_progress",
        "to_port": "left",
        "stroke": "#38bdf8",
-       "stroke_width": 6.0
+       "stroke_width": 6.0,
+       "fill_color": "#3b82f6",
+       "state_alarm_color": "#ef4444",
+       "font_size": 12
       },
       {
        "id": "c_clock",
@@ -2368,7 +2509,8 @@
        "x": 30.0,
        "y": 96.0,
        "width": 1220.0,
-       "height": 48.0
+       "height": 48.0,
+       "font_size": 13
       },
       {
        "id": "c_viewer",
@@ -2389,7 +2531,9 @@
        "width": 600.0,
        "height": 250.0,
        "alarm_viewer_max_rows": 6.0,
-       "alarm_viewer_show_ack": true
+       "alarm_viewer_show_ack": true,
+       "alarm_viewer_bg_color": "#0f172a",
+       "font_size": 11
       },
       {
        "id": "c_faceplate",
@@ -2432,7 +2576,9 @@
        "x": 650.0,
        "y": 474.0,
        "width": 600.0,
-       "height": 250.0
+       "height": 250.0,
+       "bg_color": "#1e293b",
+       "font_size": 11
       },
       {
        "id": "c_history",
@@ -2452,7 +2598,9 @@
        "y": 182.0,
        "width": 600.0,
        "height": 250.0,
-       "alarm_viewer_max_rows": 6.0
+       "alarm_viewer_max_rows": 6.0,
+       "bg_color": "#1e293b",
+       "font_size": 11
       },
       {
        "id": "c_wrap",
@@ -2514,7 +2662,10 @@
        ],
        "stroke": "#334155",
        "stroke_width": 2.0,
-       "routing": "straight"
+       "routing": "straight",
+       "fill_color": "#3b82f6",
+       "state_alarm_color": "#ef4444",
+       "font_size": 12
       },
       {
        "id": "o_motion",
@@ -2627,7 +2778,10 @@
         }
        ],
        "stroke": "#475569",
-       "stroke_width": 10.0
+       "stroke_width": 10.0,
+       "fill_color": "#3b82f6",
+       "state_alarm_color": "#ef4444",
+       "font_size": 12
       }
      ]
     },
@@ -2670,7 +2824,10 @@
        "to_obj_id": "o_ellipse",
        "to_port": "left",
        "pipe_style": "metallo",
-       "stroke_width": 14.0
+       "stroke_width": 14.0,
+       "fill_color": "#3b82f6",
+       "state_alarm_color": "#ef4444",
+       "font_size": 12
       },
       {
        "id": "c_ellipse",
@@ -2781,7 +2938,9 @@
        "tag": "demo.cmd.button",
        "write_value": true,
        "require_confirm": true,
-       "confirm_message": "{{t0029}}"
+       "confirm_message": "{{t0029}}",
+       "color": "#ffffff",
+       "font_size": 14
       },
       {
        "id": "c_checkbox",
@@ -2802,7 +2961,9 @@
        "width": 250.0,
        "height": 32.0,
        "label": "{{t0031}}",
-       "tag": "demo.cmd.enable"
+       "tag": "demo.cmd.enable",
+       "fill": "#3b82f6",
+       "font_size": 13
       },
       {
        "id": "c_radio",
@@ -2836,7 +2997,10 @@
          "label": "{{t0035}}",
          "value": "fuori_servizio"
         }
-       ]
+       ],
+       "fill": "#3b82f6",
+       "font_size": 13,
+       "label_font_size": 11
       },
       {
        "id": "c_setpoint",
@@ -2860,7 +3024,12 @@
        "tag": "demo.cmd.setpoint",
        "min": 0.0,
        "max": 200.0,
-       "step": 5.0
+       "step": 5.0,
+       "fill": "#3b82f6",
+       "confirm_fill": "#dd5d21",
+       "font_size": 12,
+       "label_font_size": 11,
+       "button_font_size": 12
       },
       {
        "id": "c_slider",
@@ -2889,7 +3058,10 @@
        "slider_tick_major": 25.0,
        "slider_tick_minor": 5.0,
        "slider_tick_labels": false,
-       "slider_pv_tag": "demo.cmd.setpoint"
+       "slider_pv_tag": "demo.cmd.setpoint",
+       "fill": "#3b82f6",
+       "font_size": 12,
+       "label_font_size": 11
       },
       {
        "id": "o_slider_frazione",
@@ -2906,7 +3078,10 @@
        "slider_track_thickness": 20.0,
        "slider_value_position": "cursore",
        "slider_origin": 0.5,
-       "slider_rest_value": 0.5
+       "slider_rest_value": 0.5,
+       "fill": "#3b82f6",
+       "font_size": 12,
+       "label_font_size": 11
       },
       {
        "id": "o_slider_lettura",
@@ -2921,7 +3096,13 @@
        "unit": "%",
        "slider_style": "isa",
        "slider_bands": "sempre",
-       "warn_high": 80.0
+       "warn_high": 80.0,
+       "fill": "#3b82f6",
+       "font_size": 12,
+       "label_font_size": 11,
+       "min": 0,
+       "max": 100,
+       "step": 1
       },
       {
        "id": "c_symbol",
@@ -2943,12 +3124,10 @@
        "height": 90.0,
        "symbol_id": "pump",
        "state_tag": "demo.sim.running",
-       "state_on_color": "#22c55e",
-       "state_off_color": "#64748b",
-       "state_alarm_color": "#ef4444",
        "symbol_spin": "tag",
        "symbol_spin_tag": "demo.sim.running",
-       "symbol_spin_s": 1.5
+       "symbol_spin_s": 1.5,
+       "label_font_size": 11
       },
       {
        "id": "o_symbol2",
@@ -2959,9 +3138,6 @@
        "height": 90.0,
        "symbol_id": "valve",
        "state_tag": "demo.sim.mode",
-       "state_on_color": "#22c55e",
-       "state_off_color": "#64748b",
-       "state_alarm_color": "#ef4444",
        "symbol_states": [
         {
          "value": "Auto",
@@ -2978,7 +3154,9 @@
          "label": "{{t0042}}",
          "color": "#64748b"
         }
-       ]
+       ],
+       "label_font_size": 11,
+       "symbol_spin_s": 2
       },
       {
        "id": "c_image",
@@ -3009,7 +3187,9 @@
        "y": 398.0,
        "width": 90.0,
        "height": 90.0,
-       "symbol_id": "heat_exchanger"
+       "symbol_id": "heat_exchanger",
+       "label_font_size": 11,
+       "symbol_spin_s": 2
       },
       {
        "id": "c_kpi",
@@ -3032,7 +3212,12 @@
        "label": "{{t0045}}",
        "tag": "demo.sim.pressure",
        "unit": "bar",
-       "show_mean": true
+       "show_mean": true,
+       "bg_color": "#1e293b",
+       "font_size": 26,
+       "label_font_size": 11,
+       "unit_font_size": 12,
+       "spark_window_s": 3600
       },
       {
        "id": "o_symbol_value",
@@ -3049,7 +3234,9 @@
         "running": {
          "tag": "demo.sim.running"
         }
-       }
+       },
+       "label_font_size": 11,
+       "symbol_spin_s": 2
       },
       {
        "id": "c_layers",
@@ -3178,7 +3365,8 @@
         }
        ],
        "stroke": "#22c55e",
-       "stroke_width": 3.0
+       "stroke_width": 3.0,
+       "fill": "#4a90d9"
       },
       {
        "id": "o_apri_finestra",
@@ -3194,7 +3382,10 @@
         "params": {
          "nome": "P-101"
         }
-       }
+       },
+       "fill": "#3b82f6",
+       "color": "#ffffff",
+       "font_size": 14
       }
      ]
     },
@@ -3222,7 +3413,12 @@
        "height": 110.0,
        "label": "{{t0116}}",
        "tag": "energy.house.today",
-       "unit": "kWh"
+       "unit": "kWh",
+       "bg_color": "#1e293b",
+       "font_size": 26,
+       "label_font_size": 11,
+       "unit_font_size": 12,
+       "spark_window_s": 3600
       },
       {
        "id": "o_energy_power",
@@ -3233,7 +3429,12 @@
        "height": 110.0,
        "label": "{{t0117}}",
        "tag": "energy.house.power",
-       "unit": "W"
+       "unit": "W",
+       "bg_color": "#1e293b",
+       "font_size": 26,
+       "label_font_size": 11,
+       "unit_font_size": 12,
+       "spark_window_s": 3600
       },
       {
        "id": "o_energy_self",
@@ -3244,7 +3445,12 @@
        "height": 110.0,
        "label": "{{t0118}}",
        "tag": "energy.self_sufficiency_today",
-       "unit": "%"
+       "unit": "%",
+       "bg_color": "#1e293b",
+       "font_size": 26,
+       "label_font_size": 11,
+       "unit_font_size": 12,
+       "spark_window_s": 3600
       }
      ]
     },
@@ -3271,7 +3477,8 @@
        "tag": "demo.sim.running",
        "on_color": "#22c55e",
        "off_color": "#334155",
-       "on_value": "true"
+       "on_value": "true",
+       "font_size": 11
       },
       {
        "id": "fp_stato_txt",
@@ -3292,7 +3499,13 @@
        "label": "{{t0103}}",
        "tag": "demo.cmd.setpoint",
        "unit": "bar",
-       "decimals": 1
+       "decimals": 1,
+       "fill": "#3b82f6",
+       "confirm_fill": "#dd5d21",
+       "font_size": 12,
+       "label_font_size": 11,
+       "button_font_size": 12,
+       "step": 1
       },
       {
        "id": "fp_chiudi",
@@ -3304,7 +3517,10 @@
        "label": "{{t0104}}",
        "button_action": {
         "type": "close_popup"
-       }
+       },
+       "fill": "#3b82f6",
+       "color": "#ffffff",
+       "font_size": 14
       }
      ]
     },
@@ -3342,7 +3558,11 @@
          "label": "{{t0050}}",
          "color": "#f59e0b"
         }
-       ]
+       ],
+       "axis_color": "#64748b",
+       "grid_color": "#1e293b",
+       "bg_color": "#0f172a",
+       "font_size": 10
       },
       {
        "id": "c_spark",
@@ -3364,7 +3584,8 @@
        "height": 90.0,
        "tag": "demo.sim.wave",
        "spark_color": "#22c55e",
-       "spark_window_s": 120.0
+       "spark_window_s": 120.0,
+       "font_size": 9
       },
       {
        "id": "c_xy",
@@ -3384,13 +3605,20 @@
        "y": 96.0,
        "width": 290.0,
        "height": 250.0,
-       "tag": "demo.sim.pressure",
-       "y_tag": "demo.sim.flow",
        "xy_x_min": 0.0,
        "xy_x_max": 120.0,
        "xy_y_min": 0.0,
        "xy_y_max": 100.0,
-       "xy_trail_s": 60.0
+       "xy_trail_s": 60.0,
+       "xy_series": [
+        {
+         "tag": "demo.sim.pressure",
+         "y_tag": "demo.sim.flow"
+        }
+       ],
+       "bg_color": "#0f172a",
+       "font_size": 10,
+       "xy_sample_ms": 200
       },
       {
        "id": "c_bar",
@@ -3435,7 +3663,13 @@
        ],
        "warn_high": 70.0,
        "alarm_high": 90.0,
-       "bar_show_thresholds": true
+       "bar_show_thresholds": true,
+       "axis_color": "#64748b",
+       "grid_color": "#1e293b",
+       "bg_color": "#0f172a",
+       "font_size": 10,
+       "bar_gap": 0.2,
+       "decimals": 1
       },
       {
        "id": "c_pie",
@@ -3482,7 +3716,9 @@
        "pie_group_below_pct": 8.0,
        "pie_group_label": "{{t0060}}",
        "pie_group_color": "#475569",
-       "decimals": 0
+       "decimals": 0,
+       "bg_color": "#0f172a",
+       "font_size": 10
       },
       {
        "id": "c_table",
@@ -3523,7 +3759,9 @@
          "label": "{{t0065}}",
          "tag": "demo.sim.mode"
         }
-       ]
+       ],
+       "bg_color": "#1e293b",
+       "font_size": 11
       },
       {
        "id": "c_grid",
@@ -3561,7 +3799,8 @@
           "tag": "demo.sim.running",
           "on_color": "#22c55e",
           "off_color": "#334155",
-          "on_value": "true"
+          "on_value": "true",
+          "font_size": 11
          }
         },
         {
@@ -3620,7 +3859,9 @@
             "label": "{{t0068}}",
             "color": "#64748b"
            }
-          ]
+          ],
+          "text_list_default_color": "#94a3b8",
+          "font_size": 13
          }
         }
        ]
@@ -3645,7 +3886,9 @@
        "height": 40.0,
        "label": "{{t0021}}",
        "target_page": "demo_p1",
-       "fill": "#334155"
+       "fill": "#334155",
+       "stroke": "#3b82f6",
+       "font_size": 13
       },
       {
        "id": "c_page_navigator",
@@ -3703,7 +3946,8 @@
        "tag": "demo.sim.running",
        "on_color": "#22c55e",
        "off_color": "#334155",
-       "on_value": "true"
+       "on_value": "true",
+       "font_size": 11
       },
       {
        "id": "o_led2",
@@ -3715,7 +3959,8 @@
        "tag": "demo.sim.fault",
        "on_color": "#ef4444",
        "off_color": "#334155",
-       "on_value": "true"
+       "on_value": "true",
+       "font_size": 11
       },
       {
        "id": "c_lamp",
@@ -3752,7 +3997,9 @@
          "label": "{{t0074}}",
          "color": "#64748b"
         }
-       ]
+       ],
+       "text_list_default_color": "#94a3b8",
+       "font_size": 13
       },
       {
        "id": "c_textlist",
@@ -3791,7 +4038,8 @@
          "label": "{{t0074}}",
          "color": "#94a3b8"
         }
-       ]
+       ],
+       "font_size": 16
       },
       {
        "id": "c_bell",
@@ -3811,7 +4059,9 @@
        "y": 96.0,
        "width": 64.0,
        "height": 64.0,
-       "alarm_bell_show_history": true
+       "alarm_bell_show_history": true,
+       "fill": "#1e293b",
+       "font_size": 12
       },
       {
        "id": "c_gauge",
@@ -3837,7 +4087,15 @@
        "label": "{{t0064}}",
        "unit": "%",
        "warn_high": 70.0,
-       "alarm_high": 90.0
+       "alarm_high": 90.0,
+       "stroke": "#e2e8f0",
+       "fill": "#22c55e",
+       "gauge_sp_color": "#f59e0b",
+       "font_size": 20,
+       "label_font_size": 11,
+       "unit_font_size": 11,
+       "gauge_start_angle": -135,
+       "gauge_end_angle": 135
       },
       {
        "id": "c_progress",
@@ -3860,7 +4118,10 @@
        "tag": "demo.sim.ramp",
        "min": 0.0,
        "max": 100.0,
-       "fill": "#0ea5e9"
+       "fill": "#0ea5e9",
+       "bg_color": "#1e293b",
+       "font_size": 11,
+       "label_font_size": 11
       },
       {
        "id": "o_progress2",
@@ -3872,7 +4133,10 @@
        "tag": "demo.sim.level",
        "min": 0.0,
        "max": 100.0,
-       "fill": "#22c55e"
+       "fill": "#22c55e",
+       "bg_color": "#1e293b",
+       "font_size": 11,
+       "label_font_size": 11
       },
       {
        "id": "c_pipe",
@@ -3929,7 +4193,9 @@
          "offset": -24.0,
          "color": "#fbbf24"
         }
-       ]
+       ],
+       "state_alarm_color": "#ef4444",
+       "font_size": 12
       },
       {
        "id": "o_pipe_branch",
@@ -3952,7 +4218,10 @@
         }
        ],
        "stroke": "#475569",
-       "stroke_width": 10.0
+       "stroke_width": 10.0,
+       "fill_color": "#3b82f6",
+       "state_alarm_color": "#ef4444",
+       "font_size": 12
       },
       {
        "id": "c_lang",
@@ -3973,7 +4242,9 @@
        "width": 90.0,
        "height": 36.0,
        "label": "{{t0084}}",
-       "target_lang": "it"
+       "target_lang": "it",
+       "bg_color": "#334155",
+       "font_size": 13
       },
       {
        "id": "o_langbtn_en",
@@ -3983,7 +4254,9 @@
        "width": 90.0,
        "height": 36.0,
        "label": "{{t0085}}",
-       "target_lang": "en"
+       "target_lang": "en",
+       "bg_color": "#334155",
+       "font_size": 13
       },
       {
        "id": "o_langsel",
@@ -3991,7 +4264,8 @@
        "x": 960.0,
        "y": 250.0,
        "width": 190.0,
-       "height": 36.0
+       "height": 36.0,
+       "font_size": 13
       },
       {
        "id": "c_datalog",
@@ -4012,7 +4286,12 @@
        "width": 600.0,
        "height": 290.0,
        "tag": "demo.sim.pressure",
-       "datalog_page_size": 12.0
+       "datalog_page_size": 12.0,
+       "bg_color": "#0f172a",
+       "font_size": 11,
+       "label_font_size": 11,
+       "window_s": 3600,
+       "decimals": 1
       },
       {
        "id": "c_anchor",
@@ -4227,7 +4506,10 @@
        "to_obj_id": "o_progress",
        "to_port": "left",
        "stroke": "#38bdf8",
-       "stroke_width": 6.0
+       "stroke_width": 6.0,
+       "fill_color": "#3b82f6",
+       "state_alarm_color": "#ef4444",
+       "font_size": 12
       },
       {
        "id": "c_clock",
@@ -4531,7 +4813,8 @@
                   "tag": "pump.running",
                   "on_value": true,
                   "on_color": "#22c55e",
-                  "off_color": "#475569"
+                  "off_color": "#475569",
+                  "font_size": 11
                  }
                 }
                }
@@ -4551,10 +4834,9 @@
             "height": 100,
             "symbol_id": "pump",
             "state_tag": "pump.running",
-            "state_off_color": "#64748b",
-            "state_on_color": "#22c55e",
-            "state_alarm_color": "#ef4444",
-            "transition_duration_ms": 300
+            "transition_duration_ms": 300,
+            "label_font_size": 11,
+            "symbol_spin_s": 2
            }
           }
          }
@@ -4576,7 +4858,15 @@
           "max": 100,
           "warn_high": 70,
           "alarm_high": 85,
-          "transition_duration_ms": 200
+          "transition_duration_ms": 200,
+          "stroke": "#e2e8f0",
+          "fill": "#22c55e",
+          "gauge_sp_color": "#f59e0b",
+          "font_size": 20,
+          "label_font_size": 11,
+          "unit_font_size": 11,
+          "gauge_start_angle": -135,
+          "gauge_end_angle": 135
          }
         },
         {
@@ -4615,7 +4905,8 @@
           "tag": "pump.running",
           "on_value": true,
           "on_color": "#22c55e",
-          "off_color": "#475569"
+          "off_color": "#475569",
+          "font_size": 11
          }
         },
         {
@@ -4635,7 +4926,9 @@
           "button_mode": "increment",
           "step": 1,
           "min": 0,
-          "max": 100
+          "max": 100,
+          "color": "#ffffff",
+          "font_size": 14
          }
         },
         {
@@ -4652,7 +4945,11 @@
           "height": 163,
           "tag": "counter",
           "window_s": 60,
-          "line_color": "#fbbf24"
+          "line_color": "#fbbf24",
+          "axis_color": "#64748b",
+          "grid_color": "#1e293b",
+          "bg_color": "#0f172a",
+          "font_size": 10
          }
         },
         {
@@ -4689,7 +4986,9 @@
           "button_mode": "decrement",
           "step": 1,
           "min": 0,
-          "max": 100
+          "max": 100,
+          "color": "#ffffff",
+          "font_size": 14
          }
         },
         {
@@ -4705,7 +5004,9 @@
           "fill": "#0d9488",
           "label": "{{t0008}}",
           "tag": "pump.running",
-          "button_mode": "toggle"
+          "button_mode": "toggle",
+          "color": "#ffffff",
+          "font_size": 14
          }
         },
         {
@@ -4723,7 +5024,10 @@
           "min": 0,
           "max": 100,
           "step": 1,
-          "orientation": "horizontal"
+          "orientation": "horizontal",
+          "fill": "#3b82f6",
+          "font_size": 12,
+          "label_font_size": 11
          }
         },
         {
@@ -4741,7 +5045,10 @@
           "min": 0,
           "max": 100,
           "unit": "%",
-          "fill": "#22c55e"
+          "fill": "#22c55e",
+          "bg_color": "#1e293b",
+          "font_size": 11,
+          "label_font_size": 11
          }
         },
         {
@@ -4897,7 +5204,10 @@
           "min": 0,
           "max": 1,
           "step": 0.05,
-          "orientation": "horizontal"
+          "orientation": "horizontal",
+          "fill": "#3b82f6",
+          "font_size": 12,
+          "label_font_size": 11
          }
         }
        ]
@@ -4959,7 +5269,9 @@
        "width": 160,
        "height": 40,
        "alarm_bell_show_history": true,
-       "alarm_bell_show_shelve": true
+       "alarm_bell_show_shelve": true,
+       "fill": "#1e293b",
+       "font_size": 12
       },
       {
        "id": "gp1_alarm_banner",
@@ -4967,7 +5279,8 @@
        "x": 928,
        "y": 612,
        "width": 328,
-       "height": 112
+       "height": 112,
+       "font_size": 13
       }
      ]
     },
@@ -4999,7 +5312,9 @@
        "fill": "#dc2626",
        "tag": "demo.fill_color",
        "write_value": "#dc2626",
-       "group_id": "g_colori"
+       "group_id": "g_colori",
+       "color": "#ffffff",
+       "font_size": 14
       },
       {
        "id": "gp2_btn_green",
@@ -5012,7 +5327,9 @@
        "fill": "#16a34a",
        "tag": "demo.fill_color",
        "write_value": "#16a34a",
-       "group_id": "g_colori"
+       "group_id": "g_colori",
+       "color": "#ffffff",
+       "font_size": 14
       },
       {
        "id": "gp2_btn_blue",
@@ -5025,7 +5342,9 @@
        "fill": "#2563eb",
        "tag": "demo.fill_color",
        "write_value": "#2563eb",
-       "group_id": "g_colori"
+       "group_id": "g_colori",
+       "color": "#ffffff",
+       "font_size": 14
       },
       {
        "id": "gp2_btn_orange",
@@ -5038,7 +5357,9 @@
        "fill": "#ea580c",
        "tag": "demo.fill_color",
        "write_value": "#ea580c",
-       "group_id": "g_colori"
+       "group_id": "g_colori",
+       "color": "#ffffff",
+       "font_size": 14
       },
       {
        "id": "gp2_btn_purple",
@@ -5051,7 +5372,9 @@
        "fill": "#9333ea",
        "tag": "demo.fill_color",
        "write_value": "#9333ea",
-       "group_id": "g_colori"
+       "group_id": "g_colori",
+       "color": "#ffffff",
+       "font_size": 14
       },
       {
        "id": "gp2_preview_lbl",
@@ -5116,7 +5439,9 @@
        "fill": "#16a34a",
        "label": "{{t0024}}",
        "tag": "counter",
-       "write_value": 50
+       "write_value": 50,
+       "color": "#ffffff",
+       "font_size": 14
       },
       {
        "id": "gp2_btn_set_warn",
@@ -5128,7 +5453,9 @@
        "fill": "#dc2626",
        "label": "{{t0025}}",
        "tag": "counter",
-       "write_value": 95
+       "write_value": 95,
+       "color": "#ffffff",
+       "font_size": 14
       },
       {
        "id": "gp2_counter_view",
@@ -5328,7 +5655,8 @@
        ],
        "routing": "diagonal",
        "pipe_style": "metallo",
-       "fill_color": "#38bdf8"
+       "fill_color": "#38bdf8",
+       "state_alarm_color": "#ef4444"
       },
       {
        "id": "linea_fv_dc",
@@ -5358,7 +5686,9 @@
        ],
        "routing": "orthogonal",
        "pipe_style": "cavo",
-       "fill_color": "#fbbf24"
+       "fill_color": "#fbbf24",
+       "state_alarm_color": "#ef4444",
+       "font_size": 12
       },
       {
        "id": "linea_inverter_ac",
@@ -5396,7 +5726,9 @@
        ],
        "routing": "orthogonal",
        "pipe_style": "cavo",
-       "fill_color": "#fbbf24"
+       "fill_color": "#fbbf24",
+       "state_alarm_color": "#ef4444",
+       "font_size": 12
       },
       {
        "id": "linea_idro_ac",
@@ -5426,7 +5758,9 @@
        ],
        "routing": "orthogonal",
        "pipe_style": "cavo",
-       "fill_color": "#fbbf24"
+       "fill_color": "#fbbf24",
+       "state_alarm_color": "#ef4444",
+       "font_size": 12
       },
       {
        "id": "pannello_bilancio",
@@ -5606,7 +5940,9 @@
         }
        },
        "symbol_id": "lib:electrical/pv-inverter",
-       "state_tag": "inverter.potenza"
+       "state_tag": "inverter.potenza",
+       "label_font_size": 11,
+       "symbol_spin_s": 2
       },
       {
        "id": "pannello_inverter",
@@ -5801,7 +6137,8 @@
        "button_mode": "toggle",
        "require_confirm": true,
        "confirm_message": "{{t0127}}",
-       "font_size": 13.0
+       "font_size": 13.0,
+       "color": "#ffffff"
       },
       {
        "id": "stato_turbina",
@@ -5822,7 +6159,9 @@
          "label": "{{t0124}}",
          "value": false
         }
-       ]
+       ],
+       "text_list_default_color": "#94a3b8",
+       "font_size": 13
       },
       {
        "id": "turbina_stato",
@@ -5834,7 +6173,8 @@
        "symbol_spin": "on_state",
        "symbol_spin_s": 1.1,
        "symbol_id": "prj:turbina-pelton",
-       "state_tag": "idro.marcia"
+       "state_tag": "idro.marcia",
+       "label_font_size": 11
       },
       {
        "id": "pannello_villaggio",
@@ -5894,7 +6234,8 @@
        "label": "{{t0122}}",
        "write_value": true,
        "button_mode": "toggle",
-       "font_size": 12.0
+       "font_size": 12.0,
+       "color": "#ffffff"
       },
       {
        "id": "stato_illuminazione",
@@ -5915,7 +6256,9 @@
          "label": "{{t0126}}",
          "value": false
         }
-       ]
+       ],
+       "text_list_default_color": "#94a3b8",
+       "font_size": 13
       },
       {
        "id": "luce_villaggio_1",
@@ -5928,7 +6271,8 @@
        "on_value": true,
        "on_color": "#fde047",
        "off_color": "#475569",
-       "led_shape": "circle"
+       "led_shape": "circle",
+       "font_size": 11
       },
       {
        "id": "luce_villaggio_2",
@@ -5941,7 +6285,8 @@
        "on_value": true,
        "on_color": "#fde047",
        "off_color": "#475569",
-       "led_shape": "circle"
+       "led_shape": "circle",
+       "font_size": 11
       },
       {
        "id": "luce_villaggio_3",
@@ -5954,7 +6299,8 @@
        "on_value": true,
        "on_color": "#fde047",
        "off_color": "#475569",
-       "led_shape": "circle"
+       "led_shape": "circle",
+       "font_size": 11
       },
       {
        "id": "luce_villaggio_4",
@@ -5967,7 +6313,8 @@
        "on_value": true,
        "on_color": "#fde047",
        "off_color": "#475569",
-       "led_shape": "circle"
+       "led_shape": "circle",
+       "font_size": 11
       },
       {
        "id": "luce_villaggio_5",
@@ -5980,7 +6327,8 @@
        "on_value": true,
        "on_color": "#fde047",
        "off_color": "#475569",
-       "led_shape": "circle"
+       "led_shape": "circle",
+       "font_size": 11
       },
       {
        "id": "luce_villaggio_6",
@@ -5993,7 +6341,8 @@
        "on_value": true,
        "on_color": "#fde047",
        "off_color": "#475569",
-       "led_shape": "circle"
+       "led_shape": "circle",
+       "font_size": 11
       }
      ]
     },
@@ -6105,7 +6454,8 @@
        "font_size": 22.0,
        "label_font_size": 11.0,
        "unit_font_size": 12.0,
-       "color": "#f1f5f9"
+       "color": "#f1f5f9",
+       "spark_window_s": 3600
       },
       {
        "id": "bil_energia",
@@ -6122,7 +6472,8 @@
        "font_size": 22.0,
        "label_font_size": 11.0,
        "unit_font_size": 12.0,
-       "color": "#f1f5f9"
+       "color": "#f1f5f9",
+       "spark_window_s": 3600
       },
       {
        "id": "bil_rete",
@@ -6139,7 +6490,8 @@
        "font_size": 22.0,
        "label_font_size": 11.0,
        "unit_font_size": 12.0,
-       "color": "#f1f5f9"
+       "color": "#f1f5f9",
+       "spark_window_s": 3600
       },
       {
        "id": "fv_pannello",
@@ -6178,7 +6530,8 @@
        "font_size": 20.0,
        "label_font_size": 11.0,
        "unit_font_size": 11.0,
-       "color": "#f1f5f9"
+       "color": "#f1f5f9",
+       "spark_window_s": 3600
       },
       {
        "id": "fv_potenza",
@@ -6195,7 +6548,8 @@
        "font_size": 20.0,
        "label_font_size": 11.0,
        "unit_font_size": 11.0,
-       "color": "#f1f5f9"
+       "color": "#f1f5f9",
+       "spark_window_s": 3600
       },
       {
        "id": "fv_notte",
@@ -6213,7 +6567,8 @@
         }
        ],
        "text_list_default": "{{t0012}}",
-       "text_list_default_color": "#facc15"
+       "text_list_default_color": "#facc15",
+       "font_size": 16
       },
       {
        "id": "inverter",
@@ -6228,7 +6583,9 @@
          "tag": "inverter.potenza"
         }
        },
-       "symbol_id": "lib:electrical/pv-inverter"
+       "symbol_id": "lib:electrical/pv-inverter",
+       "label_font_size": 11,
+       "symbol_spin_s": 2
       },
       {
        "id": "linea_dc",
@@ -6255,7 +6612,9 @@
        "pipe_style": "cavo",
        "fill_color": "#facc15",
        "to_obj_id": "inverter",
-       "to_port": "right"
+       "to_port": "right",
+       "state_alarm_color": "#ef4444",
+       "font_size": 12
       },
       {
        "id": "inv_pannello",
@@ -6294,7 +6653,8 @@
        "font_size": 17.0,
        "label_font_size": 10.0,
        "unit_font_size": 10.0,
-       "color": "#f1f5f9"
+       "color": "#f1f5f9",
+       "spark_window_s": 3600
       },
       {
        "id": "inv_temperatura",
@@ -6311,7 +6671,8 @@
        "font_size": 17.0,
        "label_font_size": 10.0,
        "unit_font_size": 10.0,
-       "color": "#f1f5f9"
+       "color": "#f1f5f9",
+       "spark_window_s": 3600
       },
       {
        "id": "linea_ac_fv",
@@ -6354,7 +6715,9 @@
        "pipe_style": "cavo",
        "fill_color": "#facc15",
        "from_obj_id": "inverter",
-       "from_port": "bottom"
+       "from_port": "bottom",
+       "state_alarm_color": "#ef4444",
+       "font_size": 12
       },
       {
        "id": "condotta",
@@ -6375,7 +6738,9 @@
        ],
        "routing": "straight",
        "pipe_style": "metallo",
-       "fill_color": "#2b8fd6"
+       "fill_color": "#2b8fd6",
+       "state_alarm_color": "#ef4444",
+       "font_size": 12
       },
       {
        "id": "idro_pannello",
@@ -6411,7 +6776,8 @@
        "symbol_spin_tag": "idro.marcia",
        "symbol_spin_s": 1.0,
        "symbol_id": "prj:turbina-idro",
-       "state_tag": "idro.marcia"
+       "state_tag": "idro.marcia",
+       "label_font_size": 11
       },
       {
        "id": "btn_turbina",
@@ -6445,7 +6811,8 @@
        "font_size": 17.0,
        "label_font_size": 10.0,
        "unit_font_size": 10.0,
-       "color": "#f1f5f9"
+       "color": "#f1f5f9",
+       "spark_window_s": 3600
       },
       {
        "id": "idro_pressione",
@@ -6462,7 +6829,8 @@
        "font_size": 17.0,
        "label_font_size": 10.0,
        "unit_font_size": 10.0,
-       "color": "#f1f5f9"
+       "color": "#f1f5f9",
+       "spark_window_s": 3600
       },
       {
        "id": "idro_giri",
@@ -6479,7 +6847,8 @@
        "font_size": 17.0,
        "label_font_size": 10.0,
        "unit_font_size": 10.0,
-       "color": "#f1f5f9"
+       "color": "#f1f5f9",
+       "spark_window_s": 3600
       },
       {
        "id": "idro_potenza",
@@ -6496,7 +6865,8 @@
        "font_size": 17.0,
        "label_font_size": 10.0,
        "unit_font_size": 10.0,
-       "color": "#f1f5f9"
+       "color": "#f1f5f9",
+       "spark_window_s": 3600
       },
       {
        "id": "linea_idro",
@@ -6517,7 +6887,9 @@
        ],
        "routing": "straight",
        "pipe_style": "cavo",
-       "fill_color": "#38bdf8"
+       "fill_color": "#38bdf8",
+       "state_alarm_color": "#ef4444",
+       "font_size": 12
       },
       {
        "id": "lampione_1",
@@ -6531,7 +6903,9 @@
          "tag": "villaggio.illuminazione"
         }
        },
-       "symbol_id": "prj:lampione-stradale"
+       "symbol_id": "prj:lampione-stradale",
+       "label_font_size": 11,
+       "symbol_spin_s": 2
       },
       {
        "id": "lampione_2",
@@ -6545,7 +6919,9 @@
          "tag": "villaggio.illuminazione"
         }
        },
-       "symbol_id": "prj:lampione-stradale"
+       "symbol_id": "prj:lampione-stradale",
+       "label_font_size": 11,
+       "symbol_spin_s": 2
       },
       {
        "id": "lampione_3",
@@ -6559,7 +6935,9 @@
          "tag": "villaggio.illuminazione"
         }
        },
-       "symbol_id": "prj:lampione-stradale"
+       "symbol_id": "prj:lampione-stradale",
+       "label_font_size": 11,
+       "symbol_spin_s": 2
       },
       {
        "id": "lampione_4",
@@ -6573,7 +6951,9 @@
          "tag": "villaggio.illuminazione"
         }
        },
-       "symbol_id": "prj:lampione-stradale"
+       "symbol_id": "prj:lampione-stradale",
+       "label_font_size": 11,
+       "symbol_spin_s": 2
       },
       {
        "id": "vil_pannello",
@@ -6612,7 +6992,8 @@
        "font_size": 20.0,
        "label_font_size": 11.0,
        "unit_font_size": 11.0,
-       "color": "#f1f5f9"
+       "color": "#f1f5f9",
+       "spark_window_s": 3600
       },
       {
        "id": "btn_luci",
@@ -6718,7 +7099,9 @@
        "label": "{{t0204}}",
        "write_on_release": false,
        "write_deadband": 2.0,
-       "fill": "#f59e0b"
+       "fill": "#f59e0b",
+       "font_size": 12,
+       "label_font_size": 11
       }
      ]
     }

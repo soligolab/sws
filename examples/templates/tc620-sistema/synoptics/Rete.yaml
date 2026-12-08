@@ -61,3 +61,7 @@ objects:
   - tag: tc620.ethernet1.tx_bps
     label: '{{t0056}}'
     color: '#f472b6'
+  axis_color: '#64748b'
+  grid_color: '#1e293b'
+  bg_color: '#0f172a'
+  font_size: 10

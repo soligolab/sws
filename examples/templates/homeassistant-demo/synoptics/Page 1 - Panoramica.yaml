@@ -148,6 +148,14 @@ objects:
   unit: "kW"
   warn_high: 3.5
   alarm_high: 4.5
+  stroke: '#e2e8f0'
+  fill: '#22c55e'
+  gauge_sp_color: '#f59e0b'
+  font_size: 20
+  label_font_size: 11
+  unit_font_size: 11
+  gauge_start_angle: -135
+  gauge_end_angle: 135
 
 # ── SICUREZZA: le due porte col faceplate «contatto» (aperta = rosso, chiusa
 # = verde), movimento e modalità notturna con «indicatore» ──────────────────
@@ -378,6 +386,8 @@ objects:
   max: 30
   fill: "#dc2626"
   bg_color: "#374151"
+  font_size: 11
+  label_font_size: 11
 
 # ── SOLE ─────────────────────────────────────────────────────────────────────
 - id: ha1_sole_box
@@ -443,6 +453,8 @@ objects:
   max: 70
   fill: "#f59e0b"
   bg_color: "#1c1917"
+  font_size: 11
+  label_font_size: 11
 
 # ── ALLARMI ──────────────────────────────────────────────────────────────────
 # La fascia mostra l'allarme attivo più recente; la campanella apre l'elenco,
@@ -481,6 +493,8 @@ objects:
   height: 44
   alarm_bell_show_history: true
   alarm_bell_show_shelve: true
+  fill: '#1e293b'
+  font_size: 12
 
 - id: ha1_alarm_banner
   type: alarm_banner
@@ -488,3 +502,4 @@ objects:
   y: 638
   width: 972
   height: 72
+  font_size: 13

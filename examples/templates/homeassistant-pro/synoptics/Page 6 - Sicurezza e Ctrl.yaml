@@ -272,6 +272,8 @@ objects:
   - value: false
     label: '{{t0178}}'
     color: '#64748b'
+  text_list_default_color: '#94a3b8'
+  font_size: 13
 - id: pro6_sole
   type: text
   x: 40

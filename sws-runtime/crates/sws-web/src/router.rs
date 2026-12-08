@@ -3063,6 +3063,14 @@ pub(crate) fn token_della_richiesta(req: &Request) -> Option<String> {
         })
 }
 
+/// The user behind an installation token — nobody while the account waits for
+/// approval, so an open session ends when the approval is taken back.
+async fn installation_user(id: &sws_identita::Identita, token: &str) -> Option<AuthUser> {
+    let user = id.valida(token).await?;
+    // A store that cannot answer must not open the door.
+    matches!(id.approval_hold(user.id).await, Ok(None)).then(|| auth_user_da_identita(user))
+}
+
 /// Chi è il padrone di un gettone, con la fonte di autenticazione data. Solo
 /// le due fonti che hanno gettoni: le altre si decidono prima di cercarne uno.
 /// La usa anche lo schermo remoto (29-10-2026), che lega il suo cookie alla
@@ -3075,7 +3083,7 @@ pub(crate) async fn utente_del_gettone(
     match fonte {
         FonteAutenticazione::Progetto => valida_utente_dispositivo(s, token).await,
         FonteAutenticazione::Installazione => match s.identita.as_ref() {
-            Some(id) => id.valida(token).await.map(auth_user_da_identita),
+            Some(id) => installation_user(id, token).await,
             None => None,
         },
         FonteAutenticazione::Nessuna
@@ -3486,7 +3494,7 @@ async fn optional_auth(State(s): State<AppState>, mut req: Request, next: Next) 
             }
             FonteAutenticazione::Progetto => valida_utente_dispositivo(&s, &tok).await,
             FonteAutenticazione::Installazione => match s.identita.as_ref() {
-                Some(id) => id.valida(&tok).await.map(auth_user_da_identita),
+                Some(id) => installation_user(id, &tok).await,
                 None => None,
             },
         };
@@ -3591,6 +3599,23 @@ pub(crate) async fn entra_with(
     riautentica: bool,
     extra: Option<serde_json::Value>,
 ) -> Response {
+    // A sign-up comes in only after the approval (maintainer, 07-12-2026).
+    // Checked here because every way of logging in ends here.
+    if let Some(id) = s.identita.as_ref() {
+        let held = match id.approval_hold(a.utente.id).await {
+            Ok(None) => None,
+            Ok(Some(sws_identita::StatoAzienda::Sospesa)) => Some("account_suspended"),
+            Ok(Some(_)) | Err(_) => Some("account_pending_approval"),
+        };
+        if let Some(code) = held {
+            let _ = id.esci(&a.token).await;
+            return (
+                StatusCode::FORBIDDEN,
+                Json(serde_json::json!({ "error": code })),
+            )
+                .into_response();
+        }
+    }
     // **Entrare chiude il progetto aperto.**
     //
     // Il progetto attivo e uno stato globale dell'istanza, non di
@@ -4251,7 +4276,7 @@ struct RimandaCambio {
 /// cambiare la password, ed è solo dell'Admin. Nato dal collaudo sul TC620: un
 /// deploy aveva portato un `admin` col cambio obbligatorio, e per aggiornare il
 /// pannello bisognava prima inventarsi una password nuova. Tutti e due finiscono
-/// nell'audit. Il seme `docs/plans/semi/2026-11-07-credenziali-cra.md` tiene la
+/// nell'audit. Il seme `docs/archive/2026-11-07-credenziali-cra.md` tiene la
 /// domanda sul CRA.
 async fn rimanda_cambio_password(State(s): State<AppState>, req: Request) -> Response {
     let user = match req.extensions().get::<AuthUser>().cloned() {

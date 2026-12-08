@@ -1,5 +1,9 @@
 # Le credenziali e il CRA — quando il cambio password può aspettare (seme)
 
+> **Chiuso il 08-12-2026.** Ricontrollato nel codice: i due fatti del 10-11 sono corretti (il viewer blocca le scritture
+> con la password da cambiare, `require_password_changed_to_write`, 18-11; il deploy con un nome nuovo chiede cosa fare
+> degli utenti, 27-11). Decisione del maintainer: resta «Più tardi», che torna a ogni accesso, **nessun «per sempre»**.
+
 > **Seme — decisione.** Quando questo lavoro comincia, il primo passo è una sessione di plan
 > approfondita dedicata, per sviscerarne tutti i dettagli. Quello che segue è l'idea e le misure
 > del 07-11-2026, non un progetto.

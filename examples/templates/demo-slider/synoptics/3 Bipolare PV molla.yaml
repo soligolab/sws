@@ -36,6 +36,9 @@ objects:
   slider_origin: 0.0
   slider_tick_major: 25.0
   slider_tick_minor: 5.0
+  fill: '#3b82f6'
+  font_size: 12
+  label_font_size: 11
 - id: l_bp
   type: text
   x: 40.0
@@ -71,6 +74,9 @@ objects:
   slider_pv_color: '#f59e0b'
   slider_tick_major: 5.0
   slider_tick_minor: 1.0
+  fill: '#3b82f6'
+  font_size: 12
+  label_font_size: 11
 - id: t_tp
   type: text
   x: 40.0
@@ -96,6 +102,8 @@ objects:
   slider_icon: termometro
   fill: '#ef4444'
   slider_pv_tag: s.temperatura
+  font_size: 12
+  label_font_size: 11
 - id: t_jog
   type: text
   x: 520.0
@@ -119,6 +127,8 @@ objects:
   slider_rest_value: 0.0
   slider_tick_major: 50.0
   fill: '#a855f7'
+  font_size: 12
+  label_font_size: 11
 - id: l_jog
   type: text
   x: 520.0
@@ -150,6 +160,9 @@ objects:
   orientation: vertical
   slider_rest_value: 0.0
   slider_style: pillola
+  fill: '#3b82f6'
+  font_size: 12
+  label_font_size: 11
 - id: t_pv
   type: text
   x: 640.0
@@ -171,3 +184,6 @@ objects:
   orientation: vertical
   slider_origin: 0.0
   slider_pv_tag: s.rampa
+  fill: '#3b82f6'
+  font_size: 12
+  label_font_size: 11

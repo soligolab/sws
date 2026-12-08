@@ -203,3 +203,19 @@ describe("tagSorgenteSenzaVariabile", () => {
     expect(tagSorgenteSenzaVariabile(daSorgenti, tags)).toEqual(["t2", "tc620bis.x"]);
   });
 });
+
+describe("the totals of the energy module", () => {
+  it("are not created as variables when the project has an energy section", () => {
+    // The engine writes `energy.<id>.*` by itself. A declared variable with the
+    // same name made the validator complain after the first Save (08-12-2026).
+    const pages = [pagina([
+      { id: "o1", type: "text", x: 0, y: 0, tag: "energy.house.today" },
+      { id: "o2", type: "text", x: 0, y: 0, tag: "plant.level" },
+    ])];
+    const withEnergy = progetto({ energy: { consumers: [] } as never });
+    expect(pianoCreazione({ project: withEnergy, pages, tagInAttesa: [] }).map((t) => t.id)).toEqual(["plant.level"]);
+    // Without the section the name is free: it is a variable like any other.
+    expect(pianoCreazione({ project: progetto(), pages, tagInAttesa: [] }).map((t) => t.id))
+      .toEqual(["energy.house.today", "plant.level"]);
+  });
+});

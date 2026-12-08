@@ -265,7 +265,8 @@ export function MainMenu({
         onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) handleImport(f); }}
       />
       {open && (
-        <div style={DROP_PANEL}>
+        /* As wide as its longest entry: no label on two lines (07-12-2026). */
+        <div style={{ ...DROP_PANEL, whiteSpace: "nowrap" }}>
           {/* Available in both modes: saveAll() flushes the ConfigView tab
               drafts too, so it is no longer editor-only. */}
           <button
@@ -277,7 +278,7 @@ export function MainMenu({
             <span style={{ float: "right", opacity: 0.55, fontSize: 11 }}>Ctrl+S</span>
           </button>
           {saveStatus === "error" && saveError && (
-            <div style={{ padding: "2px 14px 6px", fontSize: 11, color: "var(--brand-danger-soft, #fca5a5)", wordBreak: "break-word" }}>
+            <div style={{ padding: "2px 14px 6px", fontSize: 11, color: "var(--brand-danger-soft, #fca5a5)", wordBreak: "break-word", whiteSpace: "normal", maxWidth: 280 }}>
               {saveError}
             </div>
           )}

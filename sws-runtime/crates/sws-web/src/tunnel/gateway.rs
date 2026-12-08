@@ -636,6 +636,11 @@ pub async fn abbina(State(s): State<crate::router::AppState>, req: Request<Body>
         )
             .into_response();
     }
+    let limit = if chi_is_admin {
+        None
+    } else {
+        panel_limit(&s, &azienda).await
+    };
     let Some(codice) = crate::abbinamento::normalizza(&r.codice) else {
         return errore(
             StatusCode::BAD_REQUEST,
@@ -648,6 +653,16 @@ pub async fn abbina(State(s): State<crate::router::AppState>, req: Request<Body>
             "nessun pannello in attesa con questo codice: è acceso, collegato a internet, e il codice è quello che mostra adesso?",
         );
     };
+    if limit.is_some_and(|max| !has_room(&abbinati.elenco(), &azienda, &in_attesa.hw, max)) {
+        return (
+            StatusCode::FORBIDDEN,
+            axum::Json(serde_json::json!({
+                "error": "panel_limit_reached",
+                "detail": "This workspace has reached its number of panels. Ask the administrator to raise it.",
+            })),
+        )
+            .into_response();
+    }
     let mut occupati: Vec<String> = registro.collegati().await;
     if let Some(a) = s.pannelli_ammessi.as_ref() {
         occupati.extend(a.0.keys().cloned());
@@ -771,6 +786,37 @@ async fn waits_for_approval(s: &crate::router::AppState, folder: &str) -> bool {
         // An unreadable store must not open the gate.
         Err(_) => true,
     }
+}
+
+/// The number of panels of the company behind this URL segment (`-` is the
+/// implicit one). `None` = no limit; an unreadable store gives no room.
+async fn panel_limit(s: &crate::router::AppState, segment: &str) -> Option<i64> {
+    let id = s.identita.as_ref()?;
+    match id.elenca_aziende().await {
+        Ok(all) => all
+            .iter()
+            .find(|c| c.cartella == segment || (segment == "-" && c.cartella.is_empty()))
+            .and_then(|c| c.max_pannelli),
+        Err(_) => Some(0),
+    }
+}
+
+/// The same box paired again takes no new place, and a banned one takes none.
+fn has_room(
+    paired: &[crate::tunnel::abbinati::Pannello],
+    segment: &str,
+    hw: &str,
+    max: i64,
+) -> bool {
+    let others = paired
+        .iter()
+        .filter(|p| {
+            p.azienda == segment
+                && p.hw != hw
+                && p.stato != crate::tunnel::abbinati::StatoPannello::Bandito
+        })
+        .count();
+    (others as i64) < max
 }
 
 async fn company_for_member(
@@ -1694,6 +1740,30 @@ mod approval_tests {
             smtp_password_impostata: false,
             smtp_starttls: None,
         }
+    }
+
+    #[test]
+    fn the_panel_limit_counts_the_other_boxes() {
+        let paired = |hw: &str, stato| crate::tunnel::abbinati::Pannello {
+            hw: hw.into(),
+            nome: hw.into(),
+            azienda: "u7".into(),
+            stato,
+            abbinato_ms: 0,
+            ultimo_ms: 0,
+            schermo_spento: false,
+            blocco_versione: None,
+        };
+        use crate::tunnel::abbinati::StatoPannello::{Attivo, Bandito};
+        assert!(super::has_room(&[], "u7", "a", 1));
+        assert!(!super::has_room(&[], "u7", "a", 0));
+        assert!(!super::has_room(&[paired("a", Attivo)], "u7", "b", 1));
+        assert!(
+            super::has_room(&[paired("a", Attivo)], "u7", "a", 1),
+            "paired again"
+        );
+        assert!(super::has_room(&[paired("a", Bandito)], "u7", "b", 1));
+        assert!(super::has_room(&[paired("a", Attivo)], "u8", "b", 1));
     }
 
     #[test]

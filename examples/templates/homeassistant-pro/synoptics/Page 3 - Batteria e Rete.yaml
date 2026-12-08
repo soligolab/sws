@@ -52,6 +52,13 @@ objects:
   warn_low: 15
   alarm_low: 5
   fill: '#f59e0b'
+  stroke: '#e2e8f0'
+  gauge_sp_color: '#f59e0b'
+  font_size: 20
+  label_font_size: 11
+  unit_font_size: 11
+  gauge_start_angle: -135
+  gauge_end_angle: 135
 - id: pro3_in_carica
   type: state_lamp
   x: 64
@@ -66,6 +73,8 @@ objects:
   - value: false
     label: '{{t0176}}'
     color: '#f59e0b'
+  text_list_default_color: '#94a3b8'
+  font_size: 13
 - id: pro3_batt_v_lbl
   type: text
   x: 304
@@ -319,6 +328,13 @@ objects:
   warn_high: 250
   alarm_high: 260
   fill: '#94a3b8'
+  stroke: '#e2e8f0'
+  gauge_sp_color: '#f59e0b'
+  font_size: 20
+  label_font_size: 11
+  unit_font_size: 11
+  gauge_start_angle: -135
+  gauge_end_angle: 135
 - id: pro3_rete_hz_lbl
   type: text
   x: 862
@@ -345,6 +361,13 @@ objects:
   warn_low: 49.7
   warn_high: 50.3
   fill: '#94a3b8'
+  stroke: '#e2e8f0'
+  gauge_sp_color: '#f59e0b'
+  font_size: 20
+  label_font_size: 11
+  unit_font_size: 11
+  gauge_start_angle: -135
+  gauge_end_angle: 135
 - id: pro3_rete_a_lbl
   type: text
   x: 1064
@@ -605,3 +628,7 @@ objects:
     label: '{{t0088}}'
     color: '#94a3b8'
     own_scale: true
+  axis_color: '#64748b'
+  grid_color: '#1e293b'
+  bg_color: '#0f172a'
+  font_size: 10

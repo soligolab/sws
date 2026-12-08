@@ -12,6 +12,28 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
+## ▶ Riprendere da qui — dev.36: registrazione, console e le correzioni del collaudo (2026-12-08, `ufficio`)
+
+- Squash di `feat/approval-before-access` in `main` e build della dev.36, su richiesta del maintainer.
+- **Dopo la build**: riprovare nel cloud A1, A2, A3 e A6 (`docs/COLLAUDI_IN_SOSPESO.md`, giro di Claude dell'08-12).
+- **Backup a casa**: chiave di sola lettura installata; prima copia vera il 9-12, aspetto il resoconto.
+- **Sicurezza, ordine deciso**: prima la dev.36; poi il piano per l'indirizzo vero dietro Traefik (prima il piano, poi
+  l'intervento). Lo schermo remoto su un'origine sua è spiegato al maintainer, non ancora deciso. Il seme delle
+  credenziali è chiuso.
+
+## ▶ Riprendere da qui — la dev.36 è scritta, non costruita (2026-12-07, `ufficio`)
+
+- **Ramo `feat/approval-before-access`** (non in `main`): approvazione prima dell'accesso, 1 pannello per chi si
+  iscrive, Rifiuta, promemoria a 3 giorni, riquadro «In attesa», logo chiaro, aspetto di console e menù. Piano:
+  `docs/plans/2026-12-07-dev36-registrazione-e-console.md`. `cargo test` 2443, vitest 3541; in `check_static` solo i tag
+  non pubblicati.
+- **Manca**: lo sguardo del maintainer dal vivo (gateway di prova su `http://localhost:8466/index-console.html`,
+  credenziali in `tmp/console-di-prova-credenziali.txt`, da spegnere dopo), poi squash, build, gateway e limite del
+  journal (`deploy/vps/sistema/90-sws-journal.conf`, sì già dato).
+- **Del maintainer**: creare `privacy@` e `security@soligo.net`; dare il prompt del backup all'assistente di casa e
+  riportare qui la chiave pubblica.
+- Gli spazi personali nati con la dev.35 non hanno il limite di pannelli: si imposta dalla console.
+
 ## ▶ Riprendere da qui — dev.35 sul gateway e registrazione APERTA (2026-12-07, `ufficio`)
 
 - **dev.35 (`752b4897`) su gateway e IDE**, solo amd64, senza push git. Dentro: pagina dei progetti nuova, profili
@@ -2476,7 +2498,7 @@ rc.2 dal viewer passano F3.9, F3.12, F3.14, F3.16, L0.2 e G-ter 34. I difetti tr
    (540 MB di storico). Ora 15 minuti, e l'IDE dice che sta copiando;
 3. **il deploy ha portato un `admin` col cambio password obbligatorio** senza dirlo: ora un 428 `utenti-da-cambiare`;
    **il cambio si può rimandare** («Più tardi» per la sessione, «Non chiedere più» per l'Admin, nell'audit). Il CRA
-   è un seme: [credenziali e CRA](docs/plans/semi/2026-11-07-credenziali-cra.md). Il segno di `admin` in `users.yaml` di
+   è un seme: [credenziali e CRA](docs/archive/2026-11-07-credenziali-cra.md). Il segno di `admin` in `users.yaml` di
    CasaDomotica nel cloud **non** è stato toccato;
 4. **il momentaneo sul touch** (il TC620 disegna con Chromium in kiosk): solo eventi del mouse, la pressione lunga non
    mandava niente. Ora eventi pointer;

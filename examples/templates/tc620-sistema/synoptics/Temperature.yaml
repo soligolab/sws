@@ -17,6 +17,14 @@ objects:
   unit: °C
   warn_high: 70.0
   alarm_high: 85.0
+  stroke: '#e2e8f0'
+  fill: '#22c55e'
+  gauge_sp_color: '#f59e0b'
+  font_size: 20
+  label_font_size: 11
+  unit_font_size: 11
+  gauge_start_angle: -135
+  gauge_end_angle: 135
 - id: g_t1
   type: gauge
   x: 335.0
@@ -30,6 +38,14 @@ objects:
   unit: °C
   warn_high: 70.0
   alarm_high: 85.0
+  stroke: '#e2e8f0'
+  fill: '#22c55e'
+  gauge_sp_color: '#f59e0b'
+  font_size: 20
+  label_font_size: 11
+  unit_font_size: 11
+  gauge_start_angle: -135
+  gauge_end_angle: 135
 - id: g_t2
   type: gauge
   x: 650.0
@@ -43,6 +59,14 @@ objects:
   unit: °C
   warn_high: 70.0
   alarm_high: 85.0
+  stroke: '#e2e8f0'
+  fill: '#22c55e'
+  gauge_sp_color: '#f59e0b'
+  font_size: 20
+  label_font_size: 11
+  unit_font_size: 11
+  gauge_start_angle: -135
+  gauge_end_angle: 135
 - id: g_t3
   type: gauge
   x: 965.0
@@ -56,6 +80,14 @@ objects:
   unit: °C
   warn_high: 70.0
   alarm_high: 85.0
+  stroke: '#e2e8f0'
+  fill: '#22c55e'
+  gauge_sp_color: '#f59e0b'
+  font_size: 20
+  label_font_size: 11
+  unit_font_size: 11
+  gauge_start_angle: -135
+  gauge_end_angle: 135
 - id: tr_t
   type: text
   x: 20.0
@@ -87,3 +119,7 @@ objects:
   - tag: tc620.temperatura_mule_2
     label: '{{t0039}}'
     color: '#f472b6'
+  axis_color: '#64748b'
+  grid_color: '#1e293b'
+  bg_color: '#0f172a'
+  font_size: 10
