@@ -3696,10 +3696,24 @@ async fn with_previous_login(s: &AppState, mut ok: sws_auth::LoginOk) -> sws_aut
     ok
 }
 
+/// `SWS_IP_ALLOWLIST`: only the address of the connection counts. A request header
+/// such as `X-Forwarded-For` is written by the client, so it is not used. An empty
+/// list allows everyone; a request with no connection address is refused.
+fn login_address_allowed(
+    allowlist: &[(std::net::IpAddr, u8)],
+    peer: Option<std::net::IpAddr>,
+) -> bool {
+    allowlist.is_empty()
+        || peer.is_some_and(|ip| {
+            allowlist
+                .iter()
+                .any(|(net, prefix)| ip_in_cidr(ip, *net, *prefix))
+        })
+}
+
 async fn login(
     State(s): State<AppState>,
     peer: Option<axum::extract::Extension<std::net::SocketAddr>>,
-    headers: axum::http::HeaderMap,
     Json(richiesta): Json<CredenzialiLogin>,
 ) -> Response {
     let ricordami = richiesta.ricordami;
@@ -3709,25 +3723,10 @@ async fn login(
         password: richiesta.password,
     };
     // IP allowlist check — only enforced when SWS_IP_ALLOWLIST is set.
-    if !s.ip_allowlist.is_empty() {
-        let peer_ip: Option<std::net::IpAddr> = peer
-            .map(|axum::extract::Extension(sa)| sa.ip())
-            .or_else(|| {
-                headers
-                    .get("x-forwarded-for")
-                    .and_then(|v| v.to_str().ok())
-                    .and_then(|v| v.split(',').next())
-                    .and_then(|ip| ip.trim().parse().ok())
-            });
-        let allowed = peer_ip.is_some_and(|ip| {
-            s.ip_allowlist
-                .iter()
-                .any(|(net, prefix)| ip_in_cidr(ip, *net, *prefix))
-        });
-        if !allowed {
-            warn!(peer = ?peer_ip, "login blocked by IP allowlist");
-            return StatusCode::FORBIDDEN.into_response();
-        }
+    let peer_ip = peer.map(|axum::extract::Extension(sa)| sa.ip());
+    if !login_address_allowed(&s.ip_allowlist, peer_ip) {
+        warn!(peer = ?peer_ip, "login blocked by IP allowlist");
+        return StatusCode::FORBIDDEN.into_response();
     }
     // Su un'istanza IDE le credenziali sono quelle dell'installazione, non
     // quelle del progetto: `users.yaml` governa il pannello, non l'editor.
@@ -17753,5 +17752,21 @@ mod project_lock_on_the_router {
             a["held"], false,
             "the old holder learns it at its heartbeat"
         );
+    }
+}
+
+#[cfg(test)]
+mod login_allowlist_tests {
+    use super::login_address_allowed;
+    use std::net::IpAddr;
+
+    #[test]
+    fn only_the_connection_address_decides() {
+        let lan: IpAddr = "192.168.1.0".parse().unwrap();
+        let list = [(lan, 24)];
+        assert!(login_address_allowed(&[], None));
+        assert!(login_address_allowed(&list, "192.168.1.20".parse().ok()));
+        assert!(!login_address_allowed(&list, "203.0.113.7".parse().ok()));
+        assert!(!login_address_allowed(&list, None));
     }
 }

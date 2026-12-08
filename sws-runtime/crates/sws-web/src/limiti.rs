@@ -202,13 +202,11 @@ pub(crate) fn privato(ip: IpAddr) -> bool {
 /// L'indirizzo da contare, o `None` se la richiesta non si conta (loopback).
 /// `dietro_proxy`: solo sul gateway, vedi l'intestazione del modulo.
 ///
-/// Sul gateway un indirizzo **privato** non si conta (18-10-2026). Visto sul VPS:
-/// podman rootless pubblica le porte di Traefik con rootlessport, che non conserva
-/// l'indirizzo del client, e Traefik vede ogni visitatore come `10.89.0.89` (1.238
-/// richieste su 1.238 in due minuti). Contato così, tutto il cloud dividerebbe un
-/// solo secchio. Finché la rete non porta l'indirizzo vero (seme
-/// `docs/plans/semi/2026-10-18-indirizzo-vero-dietro-traefik.md`) il gateway resta aperto
-/// invece di rifiutare tutti insieme.
+/// On the gateway a **private** address is not counted. In the cloud, Traefik gets
+/// the real client address from systemd socket activation (08-12-2026, plan
+/// `docs/archive/2026-10-18-indirizzo-vero-dietro-traefik.md`). If the network loses
+/// that address again, every visitor has the same private one: without this rule
+/// the whole cloud would share one bucket.
 pub fn indirizzo(peer: Option<SocketAddr>, h: &HeaderMap, dietro_proxy: bool) -> Option<IpAddr> {
     let peer = peer?.ip();
     let ip = if dietro_proxy && privato(peer) {

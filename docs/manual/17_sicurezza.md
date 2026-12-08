@@ -59,7 +59,8 @@ prima va cambiato al primo accesso, e non si può rimandare.
   Firewall del pannello di controllo, anche per una sola rete. Con `--kiosk` è il **viewer** ad ascoltare solo su
   `127.0.0.1`. Porte e flussi: [capitolo 18, §4](18_container_e_comunicazione.md#4-le-porte).
 - **`SWS_IP_ALLOWLIST`** (`192.168.1.0/24,10.0.0.0/8`) limita **il login** agli indirizzi elencati; vuota, nessun
-  limite.
+  limite. Conta l'indirizzo della connessione, non l'intestazione `X-Forwarded-For`: dietro un proxy è quello del
+  proxy.
 - **I segreti del progetto** (password delle sorgenti, token) stanno in `secrets.yaml`, permessi `0600`, mai in git e
   mai in un export condiviso.
 - **`/metrics` vuole l'accesso**: una sessione, oppure il token `SWS_METRICS_TOKEN` per Prometheus.

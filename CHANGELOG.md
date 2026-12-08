@@ -13,6 +13,11 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Sicurezza — La lista bianca del login non legge più `X-Forwarded-For` (08-12-2026)
+
+- `SWS_IP_ALLOWLIST` guarda solo l'indirizzo della connessione. Il ripiego sull'intestazione non si usava mai (il
+  binario mette sempre l'indirizzo), ma era un modo di aggirare la lista.
+
 ### Cloud — Il gateway vede l'indirizzo vero dei visitatori (08-12-2026)
 
 - Le porte 80 e 443 del VPS le apre systemd e le passa a Traefik (socket activation). I limiti di richieste per
