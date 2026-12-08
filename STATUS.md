@@ -12,7 +12,16 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
-## ▶ Riprendere da qui — dev.36: registrazione, console e le correzioni del collaudo (2026-12-08, `ufficio`)
+## ▶ Riprendere da qui — l'indirizzo vero dietro Traefik, sul VPS (2026-12-08, `ufficio`)
+
+- **Fatto sul VPS**: le porte 80 e 443 le apre systemd e le passa a Traefik. I limiti per indirizzo nel cloud ora
+  agiscono. Verifiche nel [piano](docs/plans/2026-10-18-indirizzo-vero-dietro-traefik.md); ritorno indietro in
+  `deploy/vps/STATO.md`.
+- **Resta**: il ramo `fix/real-client-ip` (toglie il ripiego su `X-Forwarded-For` della lista bianca del login e
+  corregge il commento in `limiti.rs`); un riavvio del VPS per vedere che i socket tornano; il prossimo rinnovo del
+  certificato. Il progetto di prova `collaudo-claude-1208` ha un oggetto spostato di 1 passo.
+
+## Prima — dev.36: registrazione, console e le correzioni del collaudo (2026-12-08, `ufficio`)
 
 - **dev.36 (`18a0aa79`) su gateway e IDE** (solo amd64), da `main`; tag locale, nessun push. Verificato: gateway sulla
   dev.36 senza errori, tc620-garage ricollegato, A1, A2, A3 e A6 passano nel cloud. Limite di 12 mesi del journal

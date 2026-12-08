@@ -60,6 +60,14 @@ taglierebbe un tunnel che per natura sta zitto per ore (decisione 41).
   - `dynamic/` — **dinamica**, ricaricata a caldo: un file per servizio, con router e service.
     Aggiungere un servizio non richiede di riavviare il proxy.
 
+  **Le porte 80 e 443 le apre systemd** (08-12-2026): `traefik-web.socket` e `traefik-websecure.socket` in
+  `~/.config/systemd/user/` passano i socket a Traefik (socket activation). Così Traefik vede l'indirizzo vero dei
+  visitatori e i limiti per indirizzo del gateway agiscono. Con `PublishPort` ogni visitatore era `10.89.0.89`.
+  - Per fermare Traefik davvero ferma anche i due socket: da soli lo riavviano.
+  - L'ascolto è solo IPv4 (il DNS non ha record AAAA).
+  - Ritorno indietro: `systemctl --user disable --now traefik-web.socket traefik-websecure.socket`, copia
+    `~/sws-vps/traefik.container.prima-socket-2026-12-08` sul quadlet, `daemon-reload`, riavvia Traefik.
+
   Scelta deliberata: **configurazione a file, non a etichette dei container**. Sta in un posto solo
   e versionabile, e soprattutto Traefik **non** ha accesso al socket dei container — che equivarrebbe
   a dargli i poteri di root, e non si dà a un processo esposto su Internet.

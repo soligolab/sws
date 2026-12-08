@@ -13,6 +13,11 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Cloud — Il gateway vede l'indirizzo vero dei visitatori (08-12-2026)
+
+- Le porte 80 e 443 del VPS le apre systemd e le passa a Traefik (socket activation). I limiti di richieste per
+  indirizzo nel cloud ora agiscono. È una modifica di `deploy/vps`, non del prodotto.
+
 ### Corretto — Tre difetti del collaudo nell'IDE del cloud (08-12-2026)
 
 - Al Salva l'IDE non crea più come variabili i totali `energy.*` di un progetto con il modulo Energia

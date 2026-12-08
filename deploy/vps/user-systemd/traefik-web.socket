@@ -1,0 +1,16 @@
+# La porta 80 del VPS. La apre systemd e la passa a Traefik, che così vede l'indirizzo vero del
+# visitatore (con `PublishPort` lo perde in rootlessport). `→ ~/.config/systemd/user/`
+#
+# FileDescriptorName deve essere uguale al nome dell'entrypoint in traefik.yml.
+# Per fermare Traefik davvero, ferma anche questo socket: da solo lo riavvia.
+[Unit]
+Description=Traefik, porta 80
+
+[Socket]
+# Solo IPv4: il DNS non ha record AAAA.
+ListenStream=0.0.0.0:80
+FileDescriptorName=web
+Service=traefik.service
+
+[Install]
+WantedBy=sockets.target

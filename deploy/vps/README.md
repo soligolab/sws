@@ -18,6 +18,7 @@ Lo stato corrente della macchina, con il perché di ogni scelta e gli inciampi i
 | `traefik/traefik.yml` | configurazione **statica**: porte, certificati, provider. Letta solo all'avvio |
 | `traefik/dynamic/` | configurazione **dinamica**: router e service, ricaricata a caldo |
 | `quadlet/*.container`, `*.network` | i servizi come unità systemd utente (podman) |
+| `user-systemd/traefik-web*.socket` | `→ ~/.config/systemd/user/`, le porte 80 e 443: systemd le apre e le passa a Traefik, che vede l'indirizzo vero dei visitatori |
 | `sistema/99-sws-porte.conf` | `→ /etc/sysctl.d/`, abbassa la soglia delle porte privilegiate a 80 |
 | `sistema/fail2ban-jail.local` | `→ /etc/fail2ban/jail.local` |
 | `sistema/20auto-upgrades` | `→ /etc/apt/apt.conf.d/` |
@@ -68,7 +69,9 @@ cp    salva-stato.sh       ~/sws-vps/           && chmod 700 ~/sws-vps/salva-sta
 cp    quadlet/*            ~/.config/containers/systemd/
 cp    sistema/salva-stato.* ~/.config/systemd/user/
 touch ~/sws-vps/traefik/acme.json && chmod 600 ~/sws-vps/traefik/acme.json
+cp    user-systemd/traefik-*.socket ~/.config/systemd/user/
 systemctl --user daemon-reload
+systemctl --user enable --now traefik-web.socket traefik-websecure.socket
 systemctl --user start traefik portainer
 systemctl --user enable --now salva-stato.timer
 ```

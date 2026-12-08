@@ -1,7 +1,7 @@
 # L'indirizzo vero dei visitatori del cloud, dietro Traefik
 
-> **Stato: prova in locale passata (08-12-2026), intervento sul VPS da fare.** Nasce come seme il 18-10-2026. Sessione di plan l'08-12-2026
-> (il maintainer: «Parti col piano traefik»). Nessuna modifica sul VPS senza il sì del maintainer.
+> **Stato: VPS fatto (08-12-2026, passi 1 e 3). Resta il passo 2, il codice.** Nasce come seme il 18-10-2026. Sessione
+> di plan l'08-12-2026 (il maintainer: «Parti col piano traefik», poi «Fai adesso»).
 
 ## Il difetto
 
@@ -98,6 +98,20 @@ lontano dalle 03:15 UTC (la copia giornaliera).
 `daemon-reload`, riavvia Traefik. Ferma sempre anche i socket: da soli riavviano il servizio.
 
 La copia di casa non dipende da queste porte (usa SSH): non cambia.
+
+### Esito sul VPS (08-12-2026, 11:41 UTC): fatto
+
+| Controllo | Esito |
+|---|---|
+| Fermo | circa 2 secondi (il tunnel di `tc620-garage` chiuso e riaperto) |
+| `/`, `/health`, `/privacy`, `/accedi`, `/manuale/`, `/robots.txt`, `tunnel.soligo.net/health` | 200; porta 80 → 301 |
+| Registro di Traefik | indirizzi veri, nessun `10.89.x.x` dopo il cambio |
+| 300 scritture rapide, ognuna con un `X-Forwarded-For` inventato | 195 risposte 429: conta l'indirizzo vero |
+| IDE nel cloud: apri un progetto di prova e salva | riuscito, nessun 429 |
+| Riavvio del VPS | **non fatto** (i socket sono `enabled`) |
+| Rinnovo del certificato | da guardare al prossimo rinnovo |
+
+Copia di sicurezza sul server: `~/sws-vps/traefik.container.prima-socket-2026-12-08`.
 
 ## Controlli dopo l'intervento
 
