@@ -1,6 +1,6 @@
 # L'indirizzo vero dei visitatori del cloud, dietro Traefik
 
-> **Stato: piano, prova da fare.** Nasce come seme il 18-10-2026. Sessione di plan l'08-12-2026
+> **Stato: prova in locale passata (08-12-2026), intervento sul VPS da fare.** Nasce come seme il 18-10-2026. Sessione di plan l'08-12-2026
 > (il maintainer: «Parti col piano traefik»). Nessuna modifica sul VPS senza il sì del maintainer.
 
 ## Il difetto
@@ -48,6 +48,19 @@ Le altre strade del seme, e perché no:
 6. Ferma il container di prova e togli la rete di prova.
 
 La prova locale usa podman 5.7.0, il VPS ha 5.4.2. La conferma finale si fa sul VPS.
+
+### Esito (08-12-2026): passata
+
+Fatta con le unità vere (due `.socket` e un quadlet), su porte alte, e non con `systemd-socket-activate`.
+
+| Controllo | Esito |
+|---|---|
+| Registro di Traefik, `X-Forwarded-For`, `X-Real-Ip` | l'indirizzo vero del client |
+| `X-Forwarded-For` inventato dal client | tolto: Traefik scrive il suo |
+| Servizio dietro, sulla rete bridge, raggiunto per nome | risponde |
+| Porta 80 | 301 verso HTTPS |
+| Stessa prova con `PublishPort`, come oggi | indirizzo interno `10.89.x.x`: il difetto si riproduce |
+| Riavvio del servizio con i socket aperti | 19 richieste su 20 a buon fine; fallisce quella in corso |
 
 ## Passo 2: codice (ramo `fix/real-client-ip`, in una dev)
 
