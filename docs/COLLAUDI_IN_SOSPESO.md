@@ -35,7 +35,8 @@ Le sezioni chiuse e le voci superate, non riproducibili o doppie stanno in
 
 Piano [indirizzo vero dietro Traefik](archive/2026-10-18-indirizzo-vero-dietro-traefik.md).
 
-- [ ] Dopo un riavvio del VPS: `https://sws.soligo.net/health` risponde, e il registro di Traefik mostra indirizzi veri.
+- [x] Dopo un riavvio del VPS: `https://sws.soligo.net/health` risponde, e il registro di Traefik mostra indirizzi veri.
+  Passa (08-12-2026, Claude): sito di nuovo su in 33 s, kernel 6.12.118, tunnel di tc620-garage riaperto in 29 s.
 - [ ] Al prossimo rinnovo del certificato (porta 80): nessun errore ACME nel registro di Traefik.
 
 ## Anomalie del giro di Claude (08-12-2026, IDE nel cloud, dev.35, progetto `collaudo-claude-1208` dal validatore)

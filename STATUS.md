@@ -18,7 +18,8 @@
   agiscono. Verifiche nel [piano](docs/archive/2026-10-18-indirizzo-vero-dietro-traefik.md); ritorno indietro in
   `deploy/vps/STATO.md`.
 - **Fatto anche il codice** (`528ea66e`): la lista bianca del login guarda solo l'indirizzo della connessione; va nella
-  prossima dev. **Resta** da vedere un riavvio del VPS e il rinnovo del certificato (`docs/COLLAUDI_IN_SOSPESO.md`). Il progetto di prova `collaudo-claude-1208` ha un oggetto spostato di 1 passo.
+  prossima dev. VPS riavviato lo stesso giorno (kernel 6.12.118): tutto risale da solo. **Resta** il rinnovo del certificato
+  (`docs/COLLAUDI_IN_SOSPESO.md`). Il progetto di prova `collaudo-claude-1208` ha un oggetto spostato di 1 passo.
 
 ## Prima — dev.36: registrazione, console e le correzioni del collaudo (2026-12-08, `ufficio`)
 

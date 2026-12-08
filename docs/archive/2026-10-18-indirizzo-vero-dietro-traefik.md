@@ -108,7 +108,7 @@ La copia di casa non dipende da queste porte (usa SSH): non cambia.
 | Registro di Traefik | indirizzi veri, nessun `10.89.x.x` dopo il cambio |
 | 300 scritture rapide, ognuna con un `X-Forwarded-For` inventato | 195 risposte 429: conta l'indirizzo vero |
 | IDE nel cloud: apri un progetto di prova e salva | riuscito, nessun 429 |
-| Riavvio del VPS | **non fatto** (i socket sono `enabled`) |
+| Riavvio del VPS | fatto dopo: sito di nuovo su in 33 s, i socket tornano da soli |
 | Rinnovo del certificato | da guardare al prossimo rinnovo |
 
 Copia di sicurezza sul server: `~/sws-vps/traefik.container.prima-socket-2026-12-08`.
