@@ -12,7 +12,15 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
-## ▶ Riprendere da qui — l'indirizzo vero dietro Traefik, sul VPS (2026-12-08, `ufficio`)
+## ▶ Riprendere da qui — dev.37: falle note, MQTT, immagine base (2026-12-08, `ufficio`)
+
+- **dev.37 (`9507f7bb`)** da `main`: gateway e IDE sulla amd64; arm64 pubblicata (`dev-arm64`) per il TC570 nuovo.
+  Tag locale, nessun push.
+- Dentro: Sparkplug B col TLS e verifica CA con la rustls 0.23, base `2026.12.1`, lista bianca del login.
+- **Da fare**: il maintainer mette la chiave SSH sul TC570 (`192.168.1.223`, indirizzo di oggi) e decide chi installa.
+  Link dal telefono: [seme](docs/plans/semi/2026-12-08-link-al-pannello-dal-telefono.md).
+
+## Prima — l'indirizzo vero dietro Traefik, sul VPS (2026-12-08, `ufficio`)
 
 - **Fatto sul VPS**: le porte 80 e 443 le apre systemd e le passa a Traefik. I limiti per indirizzo nel cloud ora
   agiscono. Verifiche nel [piano](docs/archive/2026-10-18-indirizzo-vero-dietro-traefik.md); ritorno indietro in

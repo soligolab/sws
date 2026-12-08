@@ -31,6 +31,11 @@
 Le sezioni chiuse e le voci superate, non riproducibili o doppie stanno in
 [`history/COLLAUDI-chiusi-2026-12.md`](history/COLLAUDI-chiusi-2026-12.md) (02-12-2026), parola per parola e con il motivo.
 
+## Collaudo 2.28.0-dev.37 (da fare) — MQTT con TLS e base nuova
+
+- [ ] Una sorgente MQTT con TLS si collega al broker (con CA, o con l'impronta). Se la usi in Sparkplug B, anche quella.
+- [ ] Un pannello arm64 aggiornato alla dev.37 parte (base `2026.12.1`): pagina, script Python e Git rispondono.
+
 ## VPS — le porte di Traefik aperte da systemd (08-12-2026)
 
 Piano [indirizzo vero dietro Traefik](archive/2026-10-18-indirizzo-vero-dietro-traefik.md).
