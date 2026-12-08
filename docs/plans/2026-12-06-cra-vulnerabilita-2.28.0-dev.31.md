@@ -10,6 +10,11 @@
 corretto nello stesso ramo. Le tre verifiche di V1 sono nelle prove di `sws-plugin-mqtt/tests/tls.rs`. Il maintainer lo
 stesso giorno: «Falle note CRA».
 
+**08-12-2026: V2 fatto** (base `2026.12.1`). Scansione della `2.28.0-dev.37`: avvisi dell'immagine **con** correzione
+da 81 (amd64) e 88 (arm64) a **0**; senza correzione 78 e 109 (nuovi 17 e 21, tutti medium); nessuno nel KEV.
+La stessa scansione ha trovato tre avvisi nuovi su `serde_json` 1.0.151 (del 06-12): corretti con la 1.0.157 nella
+dev.38. Restano V4, V5, V6.
+
 | # | Cosa | Stato oggi | Correzione proposta | Branch |
 |---|---|---|---|---|
 | V1 | MQTT con `ca_cert_path`: la catena del broker la verifica `rustls-webpki` 0.102.8 (5 avvisi RustSec) | da capire | La verifica la costruiamo noi | `fix/mqtt-tls-webpki` |

@@ -13,6 +13,11 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Sicurezza — `serde_json` 1.0.157 (08-12-2026)
+
+- RUSTSEC-2026-0650: un JSON costruito apposta faceva traboccare lo stack e chiudeva il processo. La funzione
+  coinvolta (`raw_value`) è attiva in SWS, che legge JSON da fuori. Corretti anche RUSTSEC-2026-0649 e -0659.
+
 ### Immagine base — le correzioni di Ubuntu (08-12-2026)
 
 - `sws-base` 2026.12.1: `ubuntu:24.04` nuova e `apt-get upgrade` (9 pacchetti). Piano CRA, V2.

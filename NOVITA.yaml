@@ -71,6 +71,9 @@ versioni:
       - it: "Cloud: chi si registra da sé entra dopo l'approvazione di chi gestisce il servizio, che riceve un'e-mail. All'approvazione l'utente è avvisato per posta."
         en: "Cloud: a self-registered user can sign in after the approval of who runs the service, who gets an e-mail. The user is told by e-mail when approved."
       # Pagina dei progetti (07-12-2026).
+      # RUSTSEC-2026-0650 (08-12-2026, ramo fix/serde-json-advisories).
+      - it: "Sicurezza: un messaggio costruito apposta, via web o MQTT, non può più far chiudere SWS."
+        en: "Security: a specially crafted message, over the web or MQTT, can no longer make SWS stop."
       # La sorgente Sparkplug B col TLS (08-12-2026, ramo fix/mqtt-tls-webpki).
       - it: "Una sorgente MQTT in modalità Sparkplug B ora usa il TLS: prima non si collegava e mandava utente e password in chiaro. Se è il tuo caso, cambia la password del broker."
         en: "An MQTT source in Sparkplug B mode now uses TLS: before, it did not connect and sent the user name and password unencrypted. If this applies, change the broker password."

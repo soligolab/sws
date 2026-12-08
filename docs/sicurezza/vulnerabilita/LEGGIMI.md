@@ -8,4 +8,5 @@
 
 | Tag | Ultima scansione | Ci toccano | Da capire | KEV | Piano |
 |---|---|---|---|---|---|
+| 2.28.0-dev.37 (solo scansione, senza report) | 08-12-2026 | `serde_json` (corretto nella dev.38) | immagine: 0 avvisi con correzione | nessuno | nel piano della dev.31 |
 | [2.28.0-dev.31](2.28.0-dev.31.md) | 06-12-2026 | 0 | 3 punti (MQTT TLS con CA, `rsa`, immagine base) | nessuno | [2026-12-06-cra-vulnerabilita-2.28.0-dev.31](../../plans/2026-12-06-cra-vulnerabilita-2.28.0-dev.31.md) |
