@@ -544,6 +544,11 @@ fn main() -> anyhow::Result<()> {
     // Prima di qualunque richiesta: l'indirizzo scritto nel quadlet può essere
     // quello di prima della 2.16 (vedi `base_url_viva`).
     args.base_url = rt.block_on(base_url_viva(&args.base_url));
+    // At power-on, wait for the runtime before the screen is taken: before the
+    // pairing check, which needs an answer too.
+    if args.istantanea.is_none() {
+        rt.block_on(riavvio::wait_at_boot(&args.base_url));
+    }
     // Le fasi del fotogramma, mandate al runtime solo se qualcuno le guarda.
     tempi::avvia(args.base_url.clone());
     // Il pannello in attesa di abbinamento (11-10-2026): niente utenti, quindi

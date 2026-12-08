@@ -27,6 +27,34 @@ const RIPROVA: Duration = Duration::from_secs(2);
 /// Quanto aspettare una risposta prima di dire che non c'è.
 const SONDA: Duration = Duration::from_secs(2);
 
+/// A machine that has been up for less than this is still booting.
+const BOOT_WINDOW: Duration = Duration::from_secs(120);
+/// How long the viewer stays silent for the runtime during a boot.
+const BOOT_PATIENCE: Duration = Duration::from_secs(30);
+
+/// True while the machine, up for `uptime` (`/proc/uptime` text), is booting.
+fn booting(uptime: &str) -> bool {
+    uptime
+        .split_whitespace()
+        .next()
+        .and_then(|s| s.parse::<f64>().ok())
+        .is_some_and(|s| s < BOOT_WINDOW.as_secs_f64())
+}
+
+/// At power-on the runtime needs some seconds more than the viewer, and
+/// "the panel is restarting" over the boot logo said a false thing (Tiny TY,
+/// 08-12-2026). So during a boot the viewer waits before it takes the screen:
+/// the logo stays. The message comes only if the runtime is still down.
+pub async fn wait_at_boot(base_url: &str) {
+    if !booting(&std::fs::read_to_string("/proc/uptime").unwrap_or_default()) {
+        return;
+    }
+    let start = std::time::Instant::now();
+    while start.elapsed() < BOOT_PATIENCE && runtime_fermo(base_url).await {
+        tokio::time::sleep(Duration::from_secs(1)).await;
+    }
+}
+
 /// La lingua della schermata: quella scelta l'ultima volta su questo pannello,
 /// o l'inglese (il progetto, per definizione, non si può ancora leggere).
 pub fn lingua() -> String {
@@ -114,6 +142,15 @@ mod tests {
             testi(&pagina("en").unwrap()),
             vec!["The panel is restarting, retrying…".to_string()]
         );
+    }
+
+    #[test]
+    fn only_a_young_machine_is_booting() {
+        assert!(booting("37.38 120.10\n"));
+        assert!(!booting("120.00 400.00\n"));
+        assert!(!booting("86400.5 1.0\n"));
+        // No /proc/uptime: behave as before.
+        assert!(!booting(""));
     }
 
     #[tokio::test]

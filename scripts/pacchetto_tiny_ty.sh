@@ -68,6 +68,7 @@ install -m 755 "$REPO/deploy/tiny-ty/install.sh" \
 install -m 644 "$REPO/deploy/tiny-ty/sws-runtime.service" \
     "$REPO/deploy/tiny-ty/sws-lvgl-viewer.service" \
     "$REPO/deploy/tiny-ty/sws-usb-power.service" \
+    "$REPO/deploy/tiny-ty/sws-setup-watch.service" \
     "$REPO/deploy/tiny-ty/99-sws-tiny-ty.rules" \
     "$REPO/deploy/tiny-ty/50-sws-control-panel.pkla" \
     "$REPO/deploy/tiny-ty/50-sws-control-panel.rules" "$STAGE/"

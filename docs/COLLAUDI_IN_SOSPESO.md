@@ -28,6 +28,13 @@
 
 ---
 
+## dev.39 — Tiny TY: avvio e setup Pixsys (08-12-2026)
+
+- [ ] Riavvio senza toccare: il logo resta fino alle pagine, senza «il pannello si sta riavviando».
+- [ ] Tocco all'accensione, login, attesa di un minuto: SWS **non** parte e non chiude il setup.
+- [ ] Logout, senza toccare: SWS parte entro circa 45 s.
+- [ ] Tocco all'accensione senza login, un tocco ogni 10 s per un minuto: SWS non parte. Poi lascia: parte.
+
 Le sezioni chiuse e le voci superate, non riproducibili o doppie stanno in
 [`history/COLLAUDI-chiusi-2026-12.md`](history/COLLAUDI-chiusi-2026-12.md) (02-12-2026), parola per parola e con il motivo.
 

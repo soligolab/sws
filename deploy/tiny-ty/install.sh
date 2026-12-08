@@ -44,6 +44,7 @@ SUDOERS_DIAGNOSTICS=/etc/sudoers.d/50-sws-diagnostics
 PANELCONTROL=/data/tyx_panelcontrol
 STARTUP_INI=$PANELCONTROL/data/startup.ini
 USB_UNIT=/etc/systemd/system/sws-usb-power.service
+WATCH_UNIT=/etc/systemd/system/sws-setup-watch.service
 
 QUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
@@ -116,6 +117,8 @@ if [ "${1:-}" = "--uninstall" ]; then
         systemctl disable --now "$s" 2>/dev/null || true
         rm -f "/etc/systemd/system/$s.service"
     done
+    systemctl disable --now sws-setup-watch.service 2>/dev/null || true
+    rm -f "$WATCH_UNIT"
     # The USB power is rc.local's again, through tyx_panelcontrol's folder.
     if [ -d "$PANELCONTROL" ]; then
         systemctl disable sws-usb-power.service 2>/dev/null || true
@@ -150,7 +153,7 @@ esac
 for f in bin/sws-runtime bin/sws-lvgl-viewer www/index.html \
          sws-runtime.service sws-lvgl-viewer.service 99-sws-tiny-ty.rules \
          50-sws-control-panel.pkla 50-sws-control-panel.rules prepara-dispositivo.sh \
-         remove-panelcontrol.sh sws-usb-power.service bin/sws-start; do
+         remove-panelcontrol.sh sws-usb-power.service sws-setup-watch.service bin/sws-start; do
     [ -e "$QUI/$f" ] || die "manca $f: lancialo dalla cartella del pacchetto scompattato"
 done
 
@@ -366,6 +369,10 @@ if [ -x "$PANELCONTROL/tyx_panelcontrol" ]; then
     for s in "${SERVIZI[@]}"; do
         systemctl disable "$s" 2>/dev/null || true
     done
+    # And for the boot where a touch opens the setup instead.
+    install -m 644 "$QUI/sws-setup-watch.service" "$WATCH_UNIT"
+    systemctl daemon-reload
+    systemctl enable sws-setup-watch.service
     "$INSTALL_DIR/bin/sws-start"
 else
     # No Pixsys program (taken off by an older install): systemd starts them.

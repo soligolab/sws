@@ -12,7 +12,15 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
-## ▶ Riprendere da qui — dev.37: falle note, MQTT, immagine base (2026-12-08, `ufficio`)
+## ▶ Riprendere da qui — dev.39: Tiny TY, avvio e setup Pixsys (2026-12-08, `ufficio`)
+
+- Il dispositivo nuovo non è un TC570 ma un **Tiny TY** (armv7). Installata la dev.38, abbinato, col demo del Tiny.
+- **dev.39**: `sws-setup-watch.service` e `sws-start` (setup Pixsys), viewer LVGL zitto durante l'accensione.
+- **Da fare**: installare la dev.39 sul Tiny e collaudare (voci in `COLLAUDI_IN_SOSPESO.md`); aggiornare il gateway
+  quando il maintainer non lavora nell'IDE.
+- Nella chiave `authorized_keys` del Tiny c'è una chiave `root@debian` dell'immagine Pixsys, non del maintainer.
+
+## dev.37 — dev.37: falle note, MQTT, immagine base (2026-12-08, `ufficio`)
 
 - **dev.37 (`9507f7bb`)** da `main`: gateway e IDE sulla amd64; arm64 pubblicata (`dev-arm64`) per il TC570 nuovo.
   Tag locale, nessun push.

@@ -14,6 +14,12 @@
 # all'avvio di SWS e posso usarlo in fase di accensione, poi è SWS che
 # comanda»). It comes back at the next boot.
 #
+# A touch at power-on opens the setup instead (`tyx_panelcontrol gui`), and
+# then Pixsys launches no external program: sws-setup-watch.service runs this
+# file. The setup stays open after a logout, so waiting for it to close is not
+# enough (maintainer, 08-12-2026). While someone is logged in, SWS waits. With
+# nobody logged in, SWS takes over after 30 s without a touch.
+#
 # The two services are started, not run here: they keep their user, their
 # restart and their journal, and outlive this short unit. install.sh runs this
 # too, to start SWS right after an install.
@@ -22,10 +28,44 @@ set -u
 
 PANELCONTROL='^/data/tyx_panelcontrol/tyx_panelcontrol'
 
-# The Pixsys setup opened by a touch at power-on (`tyx_panelcontrol gui`) is
-# not closed under the user's finger: the viewer waits for it as well.
+AUDIT=${SWS_SETUP_AUDIT:-/data/tyx_panelcontrol/data/tyx_panelcontrol.audit}
+IDLE=${SWS_SETUP_IDLE:-30}
+INPUTS=${SWS_SETUP_INPUTS:-/dev/input/event*}
+STEP=5
+
+# True only if the setup's own register says that nobody is logged in: the last
+# successful startup, login or logout is not a login. Tab separated, the event
+# is field 5 and the result field 7. A register that cannot be read, or that
+# says nothing, counts as "someone is there".
+nobody_logged_in() {
+    [ -r "$AUDIT" ] || return 1
+    last=$(awk -F '\t' '$7 == "ok" && ($5 == "startup" || $5 == "login" || $5 == "logout") { e = $5 }
+        END { print e }' "$AUDIT")
+    [ "$last" = startup ] || [ "$last" = logout ]
+}
+
+# Listens to every input device for STEP seconds: true if one of them spoke.
+# An input device refuses a read smaller than one event: hence 64 bytes.
+touched() {
+    n=$(timeout "$STEP" sh -c 'for d in '"$INPUTS"'; do dd if="$d" bs=64 count=1 & done; wait' 2>/dev/null | wc -c)
+    [ "$n" -gt 0 ]
+}
+
+# The setup is never closed under the user's finger.
+quiet=0
 while pgrep -f "$PANELCONTROL gui" >/dev/null 2>&1; do
-    sleep 5
+    if ! nobody_logged_in; then
+        quiet=0
+        sleep "$STEP"
+    elif touched; then
+        quiet=0
+    else
+        quiet=$((quiet + STEP))
+        if [ "$quiet" -ge "$IDLE" ]; then
+            echo "sws-start: nobody in the setup for $IDLE s, SWS takes over"
+            break
+        fi
+    fi
 done
 
 systemctl start sws-runtime.service sws-lvgl-viewer.service

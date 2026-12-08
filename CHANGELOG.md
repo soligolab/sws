@@ -13,6 +13,17 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Tiny TY — SWS parte anche dopo il setup Pixsys (08-12-2026)
+
+- Un tocco all'accensione apre il setup Pixsys, e in quel caso Pixsys non lancia il programma esterno: SWS non partiva
+  fino al riavvio. Ora lo sorveglia `sws-setup-watch.service`. Con il login fatto, SWS aspetta. Senza login, parte dopo
+  30 s senza tocchi.
+
+### Viewer LVGL — niente «si sta riavviando» durante l'accensione (08-12-2026)
+
+- Nei primi 2 minuti dall'accensione il viewer aspetta il runtime fino a 30 s prima di prendere lo schermo: il logo di
+  avvio resta. Il messaggio compare solo se il runtime non risponde neanche allora.
+
 ### Sicurezza — `serde_json` 1.0.157 (08-12-2026)
 
 - RUSTSEC-2026-0650: un JSON costruito apposta faceva traboccare lo stack e chiudeva il processo. La funzione

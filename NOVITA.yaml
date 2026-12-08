@@ -60,6 +60,10 @@ versioni:
       - it: "Tubi: l'etichetta di un tubo ora sta nella lista «Etichette» (pipe_labels). Un tubo con la vecchia etichetta (pipe_label) la perde: riscrivila lì."
         en: "Pipes: the label of a pipe is now in the «Labels» list (pipe_labels). A pipe with the old label (pipe_label) loses it: write it again there."
     voci:
+      - it: "Tiny TY: SWS parte anche se all'accensione hai aperto il setup Pixsys, dopo il logout e 30 s senza tocchi."
+        en: "Tiny TY: SWS also starts after you opened the Pixsys setup at power-on: log out, then 30 s with no touch."
+      - it: "Viewer LVGL: all'accensione resta il logo di avvio, senza il messaggio «il pannello si sta riavviando»."
+        en: "LVGL viewer: at power-on the boot logo stays, without the «the panel is restarting» message."
       # Collaudo del 08-12-2026 nell'IDE del cloud.
       - it: "Un progetto nuovo da template si apre già salvato."
         en: "A new project from a template now opens as saved."

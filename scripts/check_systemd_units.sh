@@ -111,7 +111,9 @@ for nome, testo in testi.items():
     # needs root to export the pin and takes no CPU or memory from the PLC.
     if c.get("Type") == "oneshot":
         continue
-    if c.get("User", "root") == "root":
+    # The watcher of the Pixsys setup (08-12-2026) reads a root-only register
+    # and stops a root process, then exits: root is its job. Limits still apply.
+    if c.get("User", "root") == "root" and nome != "tiny-ty/sws-setup-watch.service":
         problema(f"{nome}: gira come root", "le unit del Tiny TY girano come `sws` (CRA, sicuri per default)")
     try:
         peso = int(c.get("CPUWeight", "100"))
