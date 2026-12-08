@@ -7,5 +7,6 @@
 # history of the panels' operating system.
 #
 # 2026.11.1: the system layers of 2.28.0-dev.5, unchanged (scripts/base_from_image.py).
-arm64 ghcr.io/soligolab/sws-base:2026.11.1-arm64@sha256:7836737c8c5ea31ead8889cb3e845fb5d0d6f28f60d0d8e96b37466b6fdd7001
-amd64 ghcr.io/soligolab/sws-base:2026.11.1-amd64@sha256:a3312a0ca9f3dba39a79fdecbfe8482ba19c6f45a4d2f582c34da5292b715e22
+# 2026.12.1: ubuntu:24.04 of 2026-12-08 and `apt-get upgrade` (CRA plan V2).
+arm64 ghcr.io/soligolab/sws-base:2026.12.1-arm64@sha256:8743cab34438388615e16214276e409c4ea866a0feef240825b6c0cf3ca4a1da
+amd64 ghcr.io/soligolab/sws-base:2026.12.1-amd64@sha256:d0aa1877cab80f93b07c034db85b936c93b48c38431aa5b9e69d62f4750fb4a6
