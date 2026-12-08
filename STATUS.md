@@ -14,8 +14,11 @@
 
 ## ▶ Riprendere da qui — dev.36: registrazione, console e le correzioni del collaudo (2026-12-08, `ufficio`)
 
-- Squash di `feat/approval-before-access` in `main` e build della dev.36, su richiesta del maintainer.
-- **Dopo la build**: riprovare nel cloud A1, A2, A3 e A6 (`docs/COLLAUDI_IN_SOSPESO.md`, giro di Claude dell'08-12).
+- **dev.36 (`18a0aa79`) su gateway e IDE** (solo amd64), da `main`; tag locale, nessun push. Verificato: gateway sulla
+  dev.36 senza errori, tc620-garage ricollegato, A1, A2, A3 e A6 passano nel cloud. Limite di 12 mesi del journal
+  applicato (senza il limite di spazio, che avrebbe cancellato metà delle righe).
+- Nel cloud restano i progetti di prova `collaudo-claude-1208` e `collaudo-claude-1208b`: si possono buttare.
+- Lo spazio personale nato con la dev.35 non ha il limite di pannelli: si imposta dalla console.
 - **Backup a casa**: chiave di sola lettura installata; prima copia vera il 9-12, aspetto il resoconto.
 - **Sicurezza, ordine deciso**: prima la dev.36; poi il piano per l'indirizzo vero dietro Traefik (prima il piano, poi
   l'intervento). Lo schermo remoto su un'origine sua è spiegato al maintainer, non ancora deciso. Il seme delle

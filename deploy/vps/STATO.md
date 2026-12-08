@@ -173,6 +173,11 @@ resta 404: così un bundle che manca non torna come HTML con stato 200.
 (`10.89.0.x`): il limite di 20 richieste/s vale per tutti insieme finché non c'è l'indirizzo vero (seme «indirizzo vero
 dietro Traefik»). Si aggiorna con `scripts/manuale/pubblica.sh`.
 
+**dev.36 (08-12-2026, `18a0aa79`)**: copia `~/sws-vps/sws-gateway.container.prima-2.28dev36`, `sed` del commit,
+`daemon-reload`, `restart`. Verificato: gateway sulla 2.28.0-dev.36, nessun errore, `/`, `/health`, `/privacy` e
+`/accedi` 200, tc620-garage ricollegato. Applicato `90-sws-journal.conf` (solo 12 mesi; il journal è a 3,8 GB e parte
+dall'08-11, quindi oggi il limite vero è lo spazio).
+
 **Versione in esecuzione: `752b4897-amd64` (2.28.0-dev.35)** dal 07-12-2026, su richiesta del maintainer: la pagina
 dei progetti nuova, i profili d'uso, la registrazione con approvazione. Solo amd64. Dalla dev.31: porta anche il lavoro
 delle dev.32-34. **La registrazione è APERTA** («apri la registrazione intanto, mi serve per qualche utente di prova»):

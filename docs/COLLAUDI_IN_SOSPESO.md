@@ -33,6 +33,7 @@ Le sezioni chiuse e le voci superate, non riproducibili o doppie stanno in
 
 ## Anomalie del giro di Claude (08-12-2026, IDE nel cloud, dev.35, progetto `collaudo-claude-1208` dal validatore)
 
+**Riprovate nel cloud sulla dev.36 (08-12-2026, progetto `collaudo-claude-1208b`): A1, A2, A3 e A6 passano.**
 - [x] **A1 (la più seria), corretta in locale l'08-12, da riprovare dopo la build**: al Salva l'IDE crea come variabili i totali `energy.*` che il modulo Energia scrive da sé;
   poi il validatore segnala «sta nei nomi `energy.`». Causa: `tag/riconciliaTag.ts` (`pianoCreazione`) non li esclude.
 - [x] **A2**: la colonna «Variable (tag ID)» di Modbus taglia i nomi (voce della dev.29, sopra). Corretta e vista
