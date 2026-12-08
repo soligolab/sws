@@ -48,6 +48,23 @@ entryPoints:
         writeTimeout: 0
         idleTimeout: 3600s
 
+  # La porta 443 DENTRO la rete sws-rete (08-12-2026). `websecure` usa il socket
+  # che systemd apre sull'host, quindi non ascolta nella rete dei container. Ma i
+  # container dei progetti chiamano https://sws.soligo.net (pannelli del tunnel,
+  # deploy): con i soli socket la connessione era rifiutata. Il nome punta a
+  # Traefik con NetworkAlias (traefik.container), e qui Traefik risponde.
+  inside:
+    address: ":443"
+    http:
+      aliasHeadersStrategy: delete
+      tls:
+        certResolver: letsencrypt
+    transport:
+      respondingTimeouts:
+        readTimeout: 0
+        writeTimeout: 0
+        idleTimeout: 3600s
+
 # ── Da dove arriva la configurazione dinamica ────────────────────────────────
 # Scelta deliberata: FILE, non le etichette dei container. Due ragioni.
 #  1. La configurazione sta in un posto solo, leggibile e versionabile in git,

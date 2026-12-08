@@ -13,7 +13,7 @@ http:
   routers:
     tunnel:
       rule: "Host(`tunnel.soligo.net`)"
-      entryPoints: [websecure]
+      entryPoints: [websecure, inside]
       service: sws-gateway-tunnel
       tls:
         certResolver: letsencrypt

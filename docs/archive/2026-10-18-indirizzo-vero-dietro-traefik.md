@@ -113,6 +113,14 @@ La copia di casa non dipende da queste porte (usa SSH): non cambia.
 
 Copia di sicurezza sul server: `~/sws-vps/traefik.container.prima-socket-2026-12-08`.
 
+### Il guasto trovato dopo: i container non raggiungevano più il nome pubblico
+
+Trovato dal maintainer alle 15:24 UTC: «Find runtime» nell'IDE del cloud non trovava il TC620. Dalle 11:41 alle 15:26
+UTC i container del VPS ricevevano «connessione rifiutata» su `https://sws.soligo.net`. Con `PublishPort`, netavark
+girava anche le chiamate interne verso Traefik; con i soli socket no. I controlli di quella mattina guardavano solo da
+fuori. Correzione: `NetworkAlias` per i due nomi e l'entrypoint `inside` sulla 443 della rete dei container. Copia
+dei file di prima: `~/sws-vps/traefik.prima-inside/`.
+
 ## Controlli dopo l'intervento
 
 1. `https://sws.soligo.net/`, `/health`, `/privacy`, `/accedi`, `/manuale/` rispondono 200; la porta 80 rimanda.

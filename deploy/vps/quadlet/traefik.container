@@ -16,6 +16,9 @@ AutoUpdate=registry
 # Traefik vede l'indirizzo vero del visitatore. Le porte basse si possono
 # legare senza root grazie a /etc/sysctl.d/99-sws-porte.conf.
 Network=sws-rete.network
+# Dentro la rete questi nomi sono Traefik: vedi l'entrypoint `inside` in traefik.yml.
+NetworkAlias=sws.soligo.net
+NetworkAlias=tunnel.soligo.net
 
 # Configurazione in sola lettura: il proxy non deve poter riscrivere le proprie
 # regole. acme.json invece e' scrivibile, ci tiene i certificati e la chiave.

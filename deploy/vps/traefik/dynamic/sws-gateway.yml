@@ -9,7 +9,7 @@ http:
   routers:
     sws:
       rule: "Host(`sws.soligo.net`)"
-      entryPoints: [websecure]
+      entryPoints: [websecure, inside]
       service: sws-gateway
       tls:
         certResolver: letsencrypt

@@ -65,6 +65,10 @@ taglierebbe un tunnel che per natura sta zitto per ore (decisione 41).
   visitatori e i limiti per indirizzo del gateway agiscono. Con `PublishPort` ogni visitatore era `10.89.0.89`.
   - Per fermare Traefik davvero ferma anche i due socket: da soli lo riavviano.
   - L'ascolto è solo IPv4 (il DNS non ha record AAAA).
+  - **Dentro la rete dei container il nome `sws.soligo.net` è Traefik** (`NetworkAlias=` nel quadlet, entrypoint
+    `inside` in `traefik.yml`, ogni router su `[websecure, inside]`). I container dei progetti chiamano quel nome per i
+    pannelli del tunnel e il deploy. **Un router nuovo va messo su tutti e due gli entrypoint.** Un cambio alle porte si
+    prova anche da dentro: `podman exec sws-gateway curl https://sws.soligo.net/health`.
   - Ritorno indietro: `systemctl --user disable --now traefik-web.socket traefik-websecure.socket`, copia
     `~/sws-vps/traefik.container.prima-socket-2026-12-08` sul quadlet, `daemon-reload`, riavvia Traefik.
 

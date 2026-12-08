@@ -17,6 +17,8 @@
 - **Fatto sul VPS**: le porte 80 e 443 le apre systemd e le passa a Traefik. I limiti per indirizzo nel cloud ora
   agiscono. Verifiche nel [piano](docs/archive/2026-10-18-indirizzo-vero-dietro-traefik.md); ritorno indietro in
   `deploy/vps/STATO.md`.
+- **Guasto e correzione** (11:41-15:26 UTC): i container del cloud non raggiungevano `https://sws.soligo.net`, quindi
+  l'IDE nel cloud non trovava i pannelli. Corretto con un alias di rete e un secondo entrypoint (`deploy/vps/STATO.md`).
 - **Fatto anche il codice** (`528ea66e`): la lista bianca del login guarda solo l'indirizzo della connessione; va nella
   prossima dev. VPS riavviato lo stesso giorno (kernel 6.12.118): tutto risale da solo. **Resta** il rinnovo del certificato
   (`docs/COLLAUDI_IN_SOSPESO.md`). Il progetto di prova `collaudo-claude-1208` ha un oggetto spostato di 1 passo.

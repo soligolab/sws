@@ -13,6 +13,15 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Immagine base — le correzioni di Ubuntu (08-12-2026)
+
+- `sws-base` 2026.12.1: `ubuntu:24.04` nuova e `apt-get upgrade` (9 pacchetti). Piano CRA, V2.
+
+### Cloud — i container raggiungono di nuovo `sws.soligo.net` (08-12-2026)
+
+- Con la socket activation di Traefik i container del VPS ricevevano «connessione rifiutata»: l'IDE nel cloud non
+  trovava i pannelli. Ora il nome, dentro la rete, è Traefik (`NetworkAlias` e un secondo entrypoint).
+
 ### Sicurezza — MQTT: Sparkplug B usa il TLS, e la CA la verifica la rustls aggiornata (08-12-2026)
 
 - **Corretto**: la sessione Sparkplug B non impostava nessun trasporto TLS. Con TLS acceso parlava MQTT in chiaro alla
