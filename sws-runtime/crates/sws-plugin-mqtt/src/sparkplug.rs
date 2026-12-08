@@ -131,9 +131,10 @@ pub async fn run_sparkplug(
     db: Arc<TagDb>,
     bus: Arc<TagWriteBus>,
     cancel: CancellationToken,
+    certificati: Arc<sws_core::pin_tls::ImprontaStore>,
 ) {
     loop {
-        match session(&cfg, &spb, &db, &bus, cancel.clone()).await {
+        match session(&cfg, &spb, &db, &bus, cancel.clone(), &certificati).await {
             Ok(()) => break,
             Err(e) => {
                 if cancel.is_cancelled() {
@@ -159,6 +160,7 @@ async fn session(
     db: &Arc<TagDb>,
     bus: &Arc<TagWriteBus>,
     cancel: CancellationToken,
+    certificati: &Arc<sws_core::pin_tls::ImprontaStore>,
 ) -> anyhow::Result<()> {
     let mut opts = MqttOptions::new(&cfg.client_id, &cfg.host, cfg.port);
     opts.set_max_packet_size(crate::MAX_PACKET_SIZE_BYTES, crate::MAX_PACKET_SIZE_BYTES);
@@ -177,6 +179,19 @@ async fn session(
             .or_else(|| cfg.password.clone())
             .unwrap_or_default();
         opts.set_credentials(user, pw);
+    }
+
+    // Same TLS choice as a plain MQTT source. Until 2026-12-08 this session set no
+    // transport: with TLS on it spoke plain MQTT to the TLS port, password included.
+    if let Some(tls) = cfg.tls.as_ref().filter(|t| t.enabled) {
+        opts.set_transport(crate::tls_transport(
+            &cfg.id,
+            &cfg.host,
+            cfg.port,
+            tls.insecure_skip_verify,
+            tls.ca_cert_path.as_deref(),
+            certificati,
+        )?);
     }
 
     // SCADA Host STATE: last-will = offline, birth = online. Lo stesso

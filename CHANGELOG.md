@@ -13,6 +13,15 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Sicurezza — MQTT: Sparkplug B usa il TLS, e la CA la verifica la rustls aggiornata (08-12-2026)
+
+- **Corretto**: la sessione Sparkplug B non impostava nessun trasporto TLS. Con TLS acceso parlava MQTT in chiaro alla
+  porta TLS: nessun collegamento, e utente e password in chiaro sulla rete.
+- La catena del broker con `ca_cert_path` la verifica la rustls del workspace (`rustls-webpki` 0.103), non più
+  l'aiuto di `rumqttc` (0.102). Un punto solo sceglie il trasporto per sorgente, Sparkplug e sfoglia-topic.
+- Cinque prove con un broker TLS di prova (`sws-plugin-mqtt/tests/tls.rs`).
+- `audit.toml`: motivi riscritti per `rsa` (V3) e `rustls-webpki` 0.102.
+
 ### Sicurezza — La lista bianca del login non legge più `X-Forwarded-For` (08-12-2026)
 
 - `SWS_IP_ALLOWLIST` guarda solo l'indirizzo della connessione. Il ripiego sull'intestazione non si usava mai (il

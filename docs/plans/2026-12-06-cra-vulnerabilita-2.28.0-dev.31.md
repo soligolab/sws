@@ -6,6 +6,10 @@
 
 ## Cosa c'è da fare, dal più importante
 
+**08-12-2026: V1 e V3 fatti** (`fix/mqtt-tls-webpki`). Nel lavoro è emerso che la sessione Sparkplug B non usava il TLS:
+corretto nello stesso ramo. Le tre verifiche di V1 sono nelle prove di `sws-plugin-mqtt/tests/tls.rs`. Il maintainer lo
+stesso giorno: «Falle note CRA».
+
 | # | Cosa | Stato oggi | Correzione proposta | Branch |
 |---|---|---|---|---|
 | V1 | MQTT con `ca_cert_path`: la catena del broker la verifica `rustls-webpki` 0.102.8 (5 avvisi RustSec) | da capire | La verifica la costruiamo noi | `fix/mqtt-tls-webpki` |

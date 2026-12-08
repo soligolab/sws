@@ -13,3 +13,8 @@ tracing.workspace    = true
 anyhow.workspace     = true
 prost.workspace  = true
 sws-core       = { path = "../sws-core" }
+
+[dev-dependencies]
+rcgen.workspace        = true
+tokio-rustls.workspace = true
+tempfile.workspace     = true

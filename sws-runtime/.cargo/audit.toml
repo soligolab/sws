@@ -13,27 +13,24 @@
 
 [advisories]
 ignore = [
-    # rsa 0.9 — «Marvin attack», canale laterale temporale sulle operazioni con
-    # chiave privata RSA. Lo tira `async-opcua` (plugin OPC UA). Il crate `rsa`
-    # NON ha una versione corretta: «No fixed upgrade is available». Esposizione
-    # reale: solo la firma/decifratura con la chiave privata del client OPC UA,
-    # su LAN, verso server che scegliamo noi.
+    # rsa 0.9, "Marvin attack": a timing side channel in RSA private key operations.
+    # `async-opcua` (OPC UA plugin) brings it. `rsa` 0.10.0 has the fix, but
+    # `async-opcua-crypto` 0.19.0, the latest, still asks for `rsa ^0.9` (checked
+    # 2026-12-06). Real exposure: the private key of the OPC UA client, on the LAN,
+    # towards servers that the user chooses.
     "RUSTSEC-2023-0071",
 
-    # rustls-webpki 0.102 — quattro avvisi (vincoli sui nomi, CRL, panic nel
-    # parsing CRL). Lo tira `rumqttc` 0.25 (plugin MQTT); la 0.103 corretta
-    # arriva solo con un rumqttc che porta webpki 0.103 accanto al nostro
-    # rustls 0.23 e rompe il provider `crypto::ring` (provato il 2026-09-09,
-    # tornati indietro). Esposizione reale: la verifica del certificato del
-    # broker MQTT quando la TLS è accesa — oggi il plugin gira con
-    # `insecure_skip_verify` (Q49, ancora aperto per MQTT), quindi la catena
-    # non viene comunque validata da webpki.
+    # rustls-webpki 0.102 (name constraints, CRL, CRL parsing panic, revoked
+    # intermediates). `rumqttc` 0.25.1, the latest, brings it into Cargo.lock.
+    # Nothing calls it to check a certificate: since 2026-12-08 the MQTT plugin
+    # builds its own `ClientConfig` on every TLS path (CA file, pinned fingerprint,
+    # no verification), so the workspace rustls with `rustls-webpki` 0.103 does the
+    # check. rumqttc uses 0.102 only for an error type and for
+    # `TlsConfiguration::Simple`, which we do not use. Remove these lines when
+    # rumqttc drops 0.102.
     "RUSTSEC-2026-0098",
     "RUSTSEC-2026-0099",
     "RUSTSEC-2026-0049",
     "RUSTSEC-2026-0104",
-    # Stesso crate e stessa strada (04-11-2026): intermedi revocati accettati
-    # nella verifica. Vale quanto sopra: la catena del broker MQTT oggi non la
-    # valida webpki.
     "RUSTSEC-2026-0382",
 ]

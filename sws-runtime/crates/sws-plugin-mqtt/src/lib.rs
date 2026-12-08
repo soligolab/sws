@@ -79,12 +79,6 @@ mod sparkplug;
 /// chi. Chiunque sia in mezzo può presentare un certificato qualsiasi e leggere
 /// o alterare il traffico. Va usata su una rete di cui ci si fida, non su
 /// Internet.
-///
-/// Perché la rustls di rumqttc e non quella del workspace: rumqttc 0.24 passa
-/// per tokio-rustls 0.25 → rustls **0.22**, mentre il workspace usa la 0.23.
-/// Sono due crate distinte per il compilatore, e un `ClientConfig` della 0.23
-/// non entra in `TlsConfiguration::Rustls`. `rumqttc::tokio_rustls` è
-/// riesportato apposta: si usa quello, e non serve nessuna dipendenza nuova.
 #[derive(Debug)]
 struct NoCertVerification {
     /// Gli algoritmi di firma restano quelli veri: si salta l'identità del
@@ -183,6 +177,54 @@ pub(crate) fn pinned_tls_transport(
     rumqttc::Transport::Tls(rumqttc::TlsConfiguration::Rustls(Arc::new(cfg)))
 }
 
+/// TLS transport that checks the broker chain against the user's CA file.
+///
+/// We build the `ClientConfig` here, so that the workspace rustls (with
+/// `rustls-webpki` 0.103) does the check. `TlsConfiguration::Simple` would leave it
+/// to rumqttc's own helper, which the CRA scan flagged (V1, 2026-12-08).
+fn ca_tls_transport(path: &str) -> anyhow::Result<rumqttc::Transport> {
+    use rumqttc::tokio_rustls::rustls;
+    use rustls::pki_types::{pem::PemObject, CertificateDer};
+
+    let pem = std::fs::read(path).map_err(|e| anyhow::anyhow!("read CA cert {path}: {e}"))?;
+    let certs = CertificateDer::pem_slice_iter(&pem)
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| anyhow::anyhow!("parse CA cert {path}: {e}"))?;
+    let mut roots = rustls::RootCertStore::empty();
+    roots.add_parsable_certificates(certs);
+    if roots.is_empty() {
+        anyhow::bail!("no usable certificate in CA file {path}");
+    }
+    let provider = Arc::new(rustls::crypto::ring::default_provider());
+    let config = rustls::ClientConfig::builder_with_provider(provider)
+        .with_safe_default_protocol_versions()?
+        .with_root_certificates(roots)
+        .with_no_client_auth();
+    Ok(rumqttc::Transport::Tls(rumqttc::TlsConfiguration::Rustls(
+        Arc::new(config),
+    )))
+}
+
+/// The one choice of TLS transport, for the source, the Sparkplug session and the
+/// topic browser. In order: no verification if the user asked for it (a CA is not
+/// needed then), the user's CA, else the broker fingerprint pinned at first use.
+pub(crate) fn tls_transport(
+    source_id: &str,
+    host: &str,
+    port: u16,
+    insecure_skip_verify: bool,
+    ca_cert_path: Option<&str>,
+    certificati: &Arc<sws_core::pin_tls::ImprontaStore>,
+) -> anyhow::Result<rumqttc::Transport> {
+    if insecure_skip_verify {
+        Ok(insecure_tls_transport(source_id))
+    } else if let Some(path) = ca_cert_path {
+        ca_tls_transport(path)
+    } else {
+        Ok(pinned_tls_transport(&format!("{host}:{port}"), certificati))
+    }
+}
+
 /// Limite dimensione pacchetto MQTT in/out. Il default di rumqttc (10 KB) è
 /// troppo basso per payload realistici (JSON di telemetria, discovery Home
 /// Assistant, birth certificate Sparkplug): un messaggio più grande fa
@@ -208,7 +250,7 @@ pub async fn run(
     // Non scrive lo stato della sorgente: niente tag di disponibilità, invece
     // di uno che direbbe «mai collegato» per sempre.
     if let Some(spb) = cfg.sparkplug.clone() {
-        sparkplug::run_sparkplug(cfg, spb, db, bus, cancel).await;
+        sparkplug::run_sparkplug(cfg, spb, db, bus, cancel, certificati).await;
         return;
     }
     // Il «risponde / non risponde» della sorgente (28-10-2026, piano «chi sta
@@ -335,31 +377,16 @@ async fn run_session(
         };
     }
 
-    // TLS — when enabled, attach a Transport::Tls. Three paths, in order of
-    // preference: a real CA (`ca_cert_path`, verifica vera), l'impronta del
-    // broker via TOFU (Q49, default quando non c'è una CA — non più un
-    // errore fisso come prima del 13-09-2026), e `insecure_skip_verify` come
-    // via d'uscita esplicita per chi proprio non vuole nessuna delle due.
-    if let Some(tls) = &cfg.tls {
-        if tls.enabled {
-            // Saltando la verifica, una CA non serve: pretenderla qui
-            // rifiuterebbe la connessione proprio nel caso in cui la spunta
-            // esiste per evitare di doverla procurare.
-            if tls.insecure_skip_verify {
-                opts.set_transport(insecure_tls_transport(&cfg.id));
-            } else if let Some(path) = tls.ca_cert_path.as_ref() {
-                let ca =
-                    std::fs::read(path).map_err(|e| anyhow::anyhow!("read CA cert {path}: {e}"))?;
-                opts.set_transport(rumqttc::Transport::Tls(rumqttc::TlsConfiguration::Simple {
-                    ca,
-                    alpn: None,
-                    client_auth: None,
-                }));
-            } else {
-                let host_port = format!("{}:{}", cfg.host, cfg.port);
-                opts.set_transport(pinned_tls_transport(&host_port, certificati));
-            }
-        }
+    // TLS — when enabled, attach a Transport::Tls (see `tls_transport`).
+    if let Some(tls) = cfg.tls.as_ref().filter(|t| t.enabled) {
+        opts.set_transport(tls_transport(
+            &cfg.id,
+            &cfg.host,
+            cfg.port,
+            tls.insecure_skip_verify,
+            tls.ca_cert_path.as_deref(),
+            certificati,
+        )?);
     }
 
     // Last will: published by the broker on ungraceful disconnect.
@@ -921,33 +948,21 @@ pub async fn browse(params: BrowseParams) -> Vec<BrowsedTopic> {
     }
 
     if params.tls_enabled {
-        if params.insecure_skip_verify {
-            opts.set_transport(insecure_tls_transport("browse"));
-        } else if let Some(path) = params.ca_cert_path {
-            match std::fs::read(&path) {
-                Ok(ca) => {
-                    opts.set_transport(rumqttc::Transport::Tls(
-                        rumqttc::TlsConfiguration::Simple {
-                            ca,
-                            alpn: None,
-                            client_auth: None,
-                        },
-                    ));
-                }
-                Err(e) => {
-                    warn!("browse: cannot read CA cert {path}: {e}");
-                    return vec![];
-                }
+        match tls_transport(
+            "browse",
+            &params.host,
+            params.port,
+            params.insecure_skip_verify,
+            params.ca_cert_path.as_deref(),
+            &params.certificati,
+        ) {
+            Ok(transport) => {
+                opts.set_transport(transport);
             }
-        } else {
-            // TLS chiesto, né una CA né "non verificare": pinning TOFU (Q49),
-            // come per le sorgenti vere. Prima del 13-09-2026 questo ramo non
-            // impostava alcun trasporto — parlava IN CHIARO a una porta TLS,
-            // il broker chiudeva, e lo sfoglia-topic tornava un elenco vuoto
-            // senza dire perché (sembrava un broker senza messaggi, trovato
-            // il 2026-08-24 provando proprio questo caso).
-            let host_port = format!("{}:{}", params.host, params.port);
-            opts.set_transport(pinned_tls_transport(&host_port, &params.certificati));
+            Err(e) => {
+                warn!("browse: {e:#}");
+                return vec![];
+            }
         }
     }
 

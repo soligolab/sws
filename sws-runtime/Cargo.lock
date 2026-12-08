@@ -4168,10 +4168,13 @@ version = "2.28.0"
 dependencies = [
  "anyhow",
  "prost",
+ "rcgen",
  "rumqttc",
  "serde_json",
  "sws-core",
+ "tempfile",
  "tokio",
+ "tokio-rustls",
  "tokio-util",
  "tracing",
 ]
