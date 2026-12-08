@@ -31,6 +31,13 @@
 Le sezioni chiuse e le voci superate, non riproducibili o doppie stanno in
 [`history/COLLAUDI-chiusi-2026-12.md`](history/COLLAUDI-chiusi-2026-12.md) (02-12-2026), parola per parola e con il motivo.
 
+## VPS — le porte di Traefik aperte da systemd (08-12-2026)
+
+Piano [indirizzo vero dietro Traefik](archive/2026-10-18-indirizzo-vero-dietro-traefik.md).
+
+- [ ] Dopo un riavvio del VPS: `https://sws.soligo.net/health` risponde, e il registro di Traefik mostra indirizzi veri.
+- [ ] Al prossimo rinnovo del certificato (porta 80): nessun errore ACME nel registro di Traefik.
+
 ## Anomalie del giro di Claude (08-12-2026, IDE nel cloud, dev.35, progetto `collaudo-claude-1208` dal validatore)
 
 **Riprovate nel cloud sulla dev.36 (08-12-2026, progetto `collaudo-claude-1208b`): A1, A2, A3 e A6 passano.**

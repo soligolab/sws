@@ -1,7 +1,7 @@
 # L'indirizzo vero dei visitatori del cloud, dietro Traefik
 
-> **Stato: VPS fatto (08-12-2026, passi 1 e 3). Resta il passo 2, il codice.** Nasce come seme il 18-10-2026. Sessione
-> di plan l'08-12-2026 (il maintainer: «Parti col piano traefik», poi «Fai adesso»).
+> **Stato: concluso (08-12-2026).** VPS fatto e codice in `main`. Il riavvio del VPS e il rinnovo del certificato
+> stanno in `docs/COLLAUDI_IN_SOSPESO.md`. Nasce come seme il 18-10-2026; sessione di plan l'08-12-2026.
 
 ## Il difetto
 
