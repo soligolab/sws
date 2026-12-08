@@ -88,7 +88,7 @@ login si servono solo i campi del marchio in `CAMPI_PUBBLICI` (`marchi.rs:96-106
   - `/manuale/` escluso da `sw.js`;
   - `scripts/manuale/pubblica.sh`, citato in HOWTO §5, README e STATO del VPS.
 - **Il limite per indirizzo**: nginx vede l'indirizzo di Traefik, quindi oggi è un limite per tutti. Diventa per
-  persona col seme [indirizzo vero dietro Traefik](semi/2026-10-18-indirizzo-vero-dietro-traefik.md).
+  persona col seme [indirizzo vero dietro Traefik](2026-10-18-indirizzo-vero-dietro-traefik.md).
 
 ## Le sessioni
 
@@ -165,7 +165,7 @@ La proposta vale se il maintainer non dice altro.
 **M2**
 1. Il limite per indirizzo: *proposta: si fa prima l'indirizzo vero dietro Traefik* (il seme del 18-10, un pezzo di
    configurazione di Traefik e di podman); se non sta nella sessione, un limite per user-agent e il resto nel seme
-   [indirizzo vero dietro Traefik](semi/2026-10-18-indirizzo-vero-dietro-traefik.md).
+   [indirizzo vero dietro Traefik](2026-10-18-indirizzo-vero-dietro-traefik.md).
 2. Il server statico: *proposta: nginx a versione fissa.*
 
 **M3**

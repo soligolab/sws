@@ -152,7 +152,7 @@ Scritto qui perché chi installa SWS sappia cosa deve coprire da sé, finché no
 | P6 | **2FA e LDAP / Active Directory** | in programma, con una sessione di plan dedicata |
 | C5 | **Reset di fabbrica dei dati.** Dal 15-11-2026 c'è un reset **parziale**: Impostazioni dispositivo → Restituire il dispositivo → «Eliminare progetto e abbinamento» toglie i progetti con storico, utenti e segreti, gli utenti del dispositivo e l'abbinamento al cloud. **Tutto il resto resta sul pannello**, in particolare: il certificato e la chiave TLS, il registro di audit, i log, le impostazioni del pannello, rete e Wi-Fi, e l'istantanea dei dati presa prima di un aggiornamento, se quell'aggiornamento non è ancora stato confermato | parziale: il reset completo è in programma |
 | C7 | **Firma delle immagini** (cosign) con verifica sul pannello, **SBOM per release**, scansione dell'immagine in CI | in programma |
-| — | **Limiti per indirizzo nel cloud**: dietro Traefik rootless ogni visitatore arriva con lo stesso indirizzo interno, quindi il gateway oggi non limita (seme [`2026-10-18-indirizzo-vero-dietro-traefik.md`](../plans/semi/2026-10-18-indirizzo-vero-dietro-traefik.md)) | da decidere |
+| — | **Limiti per indirizzo nel cloud**: dietro Traefik rootless ogni visitatore arriva con lo stesso indirizzo interno, quindi il gateway oggi non limita (seme [`2026-10-18-indirizzo-vero-dietro-traefik.md`](../plans/2026-10-18-indirizzo-vero-dietro-traefik.md)) | da decidere |
 | C8 | **Valutazione del rischio e fascicolo tecnico** (Allegato VII) | si scrivono man mano: la valutazione del rischio è una bozza interna dal 17-11-2026 (`docs/sicurezza/valutazione-rischio.md`), il fascicolo segue |
 
 ## Per chi installa: le cose da fare a mano
