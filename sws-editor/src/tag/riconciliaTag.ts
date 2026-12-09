@@ -24,7 +24,7 @@ import { sourceTagIds } from "@/tagCatalog";
 import { HOST_HISTORY_MIN_INTERVAL_MS, definizioneMetrica, tagDelleSorgentiHost } from "@/config/sorgenteHost";
 import { plx800Point } from "@/config/sourcePlx800";
 import type {
-  EnIpDataType, FaceplateDef, HostMetric, HttpProbeTarget, Plx800Point, ProjectInfo, S7DataType, SynopticObject, SynopticPage, TagDataType, TagDef,
+  EnIpDataType, FaceplateDef, HostMetric, HttpProbeTarget, SshExecTarget, Plx800Point, ProjectInfo, S7DataType, SynopticObject, SynopticPage, TagDataType, TagDef,
 } from "@/types";
 
 /** Un segnaposto di faceplate (`{tag_prefix}.temp`) non è un tag: si risolve
@@ -125,6 +125,13 @@ export function deduciTipo(id: string, project: ProjectInfo, pages: readonly Syn
         if (t.response_ms_tag === id || t.http_status_tag === id) return "i64";
       }
     }
+    if (s.kind === "ssh_exec") {
+      if (s.command_tag === id) return "bool";
+      for (const t of (s.targets as SshExecTarget[] | undefined) ?? []) {
+        if (t.host_tag === id || t.last_error_tag === id) return "string";
+        if (t.enabled_tag === id || t.ok_tag === id) return "bool";
+      }
+    }
     if (s.kind === "modbus_tcp" && s.host_tag === id) return "string";
   }
   for (const pg of pages) {
@@ -183,8 +190,14 @@ export function pianoCreazione({ project, pages, faceplates = [], tagInAttesa }:
   const inAttesa = new Map(tagInAttesa.map((t) => [t.id, t]));
   // A host metric is born with one history sample a minute at most (28-11-2026).
   const daHost = tagDelleSorgentiHost(project.sources as never);
-  const intervallo = (id: string): Partial<TagDef> =>
-    daHost.has(id) ? { history_min_interval_ms: HOST_HISTORY_MIN_INTERVAL_MS } : {};
+  // The command tag of an SSH source runs a command on other machines: it is
+  // born with a high write role (09-12-2026, same rule as validate.rs).
+  const comandiSsh = new Set((project.sources ?? [])
+    .flatMap((s) => (s.kind === "ssh_exec" && s.command_tag ? [s.command_tag] : [])));
+  const intervallo = (id: string): Partial<TagDef> => ({
+    ...(daHost.has(id) ? { history_min_interval_ms: HOST_HISTORY_MIN_INTERVAL_MS } : {}),
+    ...(comandiSsh.has(id) ? { write_min_role: "Supervisor" } : {}),
+  });
   const nuovi: TagDef[] = [];
   for (const id of [...riferimentiDelProgetto(project, pages, faceplates)].sort()) {
     if (dichiarati.has(id)) continue;

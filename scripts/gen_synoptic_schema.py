@@ -643,6 +643,7 @@ MAPPINGS = {
     "Plx800IoConfig":   ["Plx800PointMapping"],
     "LogicLabConfig":   ["LogicLabMapping"],
     "HttpProbeConfig":  ["HttpProbeTarget"],
+    "SshExecConfig":    ["SshExecTarget"],
 }
 
 

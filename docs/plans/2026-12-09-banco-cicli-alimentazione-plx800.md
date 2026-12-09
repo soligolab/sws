@@ -1,7 +1,7 @@
 # Banco di prova dei cicli di alimentazione su PLX800 (porting di PowerSupplyCycleTool)
 
-> Piano approvato dal maintainer il 09-12-2026. Stato: **fase 1 fatta** sul ramo `feat/bench-http-probe` (09-12-2026),
-> da collaudare; poi la fase 2.
+> Piano approvato dal maintainer il 09-12-2026. Stato: **fasi 1 e 2 fatte** (09-12-2026), sui rami annidati
+> `feat/bench-http-probe` e `feat/bench-ssh-exec`, da collaudare; poi il progetto `PowerCycleBench`.
 
 ## Contesto
 
@@ -70,6 +70,14 @@ Il collaudo vero si fa sul PLX800 con la dev.
    `CHANGELOG.md`, `NOVITA.yaml`.
 
 ### Fase 2 — comando SSH
+
+**Fatta il 09-12-2026** (ramo `feat/bench-ssh-exec`, annidato su `feat/bench-http-probe`). Una scelta diversa dal
+punto 3: `sshpass` **non** è nell'immagine base (c'è solo `openssh-client`), quindi la password passa con
+`SSH_ASKPASS_REQUIRE=force` (OpenSSH 8.4 o dopo; l'immagine ha la 9.6) e uno script askpass che la legge
+dall'ambiente del processo `ssh`. Nessun pacchetto nuovo, nessuna immagine base da ricostruire. Due campi in più:
+`accept_any_host_key` (default spento) e `timeout_ms`. Provata con un `ssh` finto nei test (password via askpass,
+errore, timeout) e con l'`ssh` vero in locale (rifiuto in 3 s, niente blocchi); il successo su un dispositivo vero si
+collauda sul banco.
 
 1. Sorgente `ssh_exec`: `targets[]` con `host_tag`, `enabled_tag`; `username`, `command`; password in
    `secrets.yaml` (maschera in `sws-core/src/segreti.rs`).

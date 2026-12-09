@@ -13,6 +13,23 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Aggiunto — comando SSH (09-12-2026, ramo `feat/bench-ssh-exec`)
+
+Fase 2 del piano `docs/plans/2026-12-09-banco-cicli-alimentazione-plx800.md`.
+
+- Sorgente nuova `ssh_exec` (crate `sws-plugin-ssh-exec`): una scrittura di `true` su `command_tag` lancia `command`
+  via SSH su ogni destinazione abilitata, in parallelo; il tag resta `true` mentre il comando gira. Per destinazione:
+  `host` o `host_tag`, `enabled_tag`, `ok_tag`, `last_error_tag`. Usa l'`ssh` di sistema (`openssh-client` è
+  nell'immagine base; `sshpass` no): la password va a `ssh` con `SSH_ASKPASS_REQUIRE=force` e una variabile
+  d'ambiente del solo processo figlio, mai sulla riga di comando. Indirizzo dopo `--` e controllato (niente `-`
+  iniziale, niente spazi). Chiave host `accept-new` di default, `accept_any_host_key` per i banchi.
+- La password sta in `secrets.yaml` (`CAMPI_COPERTI`, maschera verso l'IDE). Su un'istanza IDE la sorgente non lancia
+  niente (`sola_lettura` toglie il comando).
+- Validatore: avvisa senza `command`, senza `command_tag`, con una destinazione senza indirizzo, e quando il tag di
+  comando non ha `write_min_role` Supervisor o Admin. L'IDE crea quel tag con `Supervisor`.
+- Card «SSH» in Comunicazione → Protocolli. Template `sws-validator`: pagina «SSH command» (`v_p13`), che fallisce
+  apposta (porta 1, nessuna password) e mostra il motivo. Manuale: capitolo 06, «Comando SSH».
+
 ### Aggiunto — sonda HTTP, indirizzo Modbus da tag, qualità negli script (09-12-2026, ramo `feat/bench-http-probe`)
 
 Fase 1 del piano `docs/plans/2026-12-09-banco-cicli-alimentazione-plx800.md` (banco dei cicli di alimentazione).

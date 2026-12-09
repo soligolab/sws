@@ -60,6 +60,9 @@ ECCEZIONI=(
     # utente: Twilio lo mostra nella console tutte le volte che vuoi. Il segreto
     # che gli va insieme è `api_key_secret`, che infatti è in CAMPI_COPERTI.
     "TwilioConfig.api_key_sid"
+    # A switch (09-12-2026): «do not check the SSH host key». The word «key» is
+    # the host key of the devices, which is public.
+    "SshExecConfig.accept_any_host_key"
 )
 
 coperti=$(grep -oE '"[A-Za-z]+\.[a-z_]+"' "$CORE/segreti.rs" | tr -d '"')

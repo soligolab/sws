@@ -383,6 +383,8 @@ versioni:
         en: "Modbus TCP: the address can come from a tag («Address from tag»), and you can set the longest wait between reconnect attempts."
       - it: "Script: tags.quality(id) e tags.timestamp_ms(id) dicono se un valore è buono e quando è arrivato."
         en: "Scripts: tags.quality(id) and tags.timestamp_ms(id) tell if a value is good and when it arrived."
+      - it: "Sorgente nuova «Comando SSH»: un pulsante o uno script lancia un comando su più dispositivi, e ognuno dice se è riuscito o perché no."
+        en: "New «SSH command» source: a button or a script runs a command on more devices, and each one tells if it worked or why not."
 
   - versione: "2.27.0"
     # Il cron in ora del pannello (10-11-2026): un orario scritto pensando a UTC

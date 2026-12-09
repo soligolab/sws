@@ -48,6 +48,7 @@ sws-plugin-host           = { path = "../sws-plugin-host" }
 sws-plugin-plx800         = { path = "../sws-plugin-plx800" }
 sws-plugin-logiclab = { path = "../sws-plugin-logiclab" }
 sws-plugin-http-probe = { path = "../sws-plugin-http-probe" }
+sws-plugin-ssh-exec = { path = "../sws-plugin-ssh-exec" }
 reqwest.workspace         = true
 mdns-sd.workspace         = true
 if-addrs.workspace        = true

@@ -981,6 +981,57 @@ La prova è nella pagina «HTTP probe» del template `sws-validator` (`v_p12`).
 
 ---
 
+## Comando SSH — un comando su altri dispositivi (dal 09-12-2026)
+
+La sorgente `ssh_exec` lancia **un comando via SSH** su più dispositivi insieme. Una scrittura di `true` sul tag di
+comando lo fa partire su ogni destinazione abilitata; il tag resta `true` finché il comando gira. Serve, per esempio,
+a spegnere i dispositivi di un banco di prova prima di togliere l'alimentazione.
+
+```yaml
+sources:
+  - kind: ssh_exec
+    id: ssh
+    username: root
+    password: …                 # va in secrets.yaml, come le altre password
+    command: "nohup sh -c 'sleep 1; poweroff' >/dev/null 2>&1 &"
+    port: 22                    # default 22
+    timeout_ms: 15000           # default 15000, collegamento compreso
+    command_tag: bench.ssh_run  # bool; vuole write_min_role Supervisor o Admin
+    accept_any_host_key: false  # default false
+    targets:
+      - host: 192.168.1.20
+        ok_tag: dut1.ssh_ok
+        last_error_tag: dut1.ssh_error
+      - host_tag: dut2.ip       # l'indirizzo sta in un tag stringa
+        enabled_tag: dut2.enabled
+        ok_tag: dut2.ssh_ok
+        last_error_tag: dut2.ssh_error
+```
+
+| Campo di una destinazione | Tipo | Cosa scrive o legge |
+|---|---|---|
+| `host` / `host_tag` | stringa | L'indirizzo. `host_tag` vince quando ha un valore. Un indirizzo con spazi o che comincia con `-` si rifiuta |
+| `enabled_tag` | bool | Falso o senza valore: la destinazione si salta e tiene l'esito di prima. Assente: sempre inclusa |
+| `ok_tag` | bool | Vero dopo un exit 0 |
+| `last_error_tag` | stringa | Il motivo dell'ultimo errore (`exit 255: … Connection refused`, `no end after 15000 ms`); vuoto dopo un successo |
+
+**La password.** Sta in `secrets.yaml`, e l'IDE la riceve mascherata. Non passa sulla riga di comando: `ssh` la chiede
+a un piccolo script askpass, che la legge dall'ambiente di quel solo processo. Senza password, `ssh` usa le chiavi.
+
+**La chiave host.** Di default una chiave nuova si accetta una volta, e una chiave cambiata si rifiuta. Con
+`accept_any_host_key: true` la chiave non si controlla: serve a un banco i cui dispositivi si reinstallano.
+
+**Un comando che riavvia.** `reboot` o `poweroff` chiudono la connessione, e `ssh` finisce spesso con exit 255. Per
+avere exit 0, il comando torna subito e lavora un secondo dopo: `nohup sh -c 'sleep 1; reboot' >/dev/null 2>&1 &`.
+
+**Il ruolo.** Il comando gira su altre macchine: il validatore avvisa se il tag di comando non ha
+`write_min_role: Supervisor` o `Admin`, e l'IDE lo crea con `Supervisor`. Gli script lo scrivono comunque.
+
+Una scrittura mentre il comando gira non lo lancia una seconda volta. Su un'istanza IDE la sorgente non lancia niente.
+La prova è nella pagina «SSH command» del template `sws-validator` (`v_p13`).
+
+---
+
 ## Configurazione tramite UI
 
 Tutte le sorgenti possono essere configurate senza editare YAML:

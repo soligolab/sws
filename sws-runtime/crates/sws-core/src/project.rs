@@ -636,6 +636,8 @@ pub enum SourceDef {
     LogicLab(LogicLabConfig),
     #[serde(rename = "http_probe")]
     HttpProbe(HttpProbeConfig),
+    #[serde(rename = "ssh_exec")]
+    SshExec(SshExecConfig),
 }
 
 /// Home Assistant integration source.
@@ -2088,6 +2090,78 @@ pub struct HttpProbeConfig {
     pub verify_tls: bool,
     #[serde(default)]
     pub targets: Vec<HttpProbeTarget>,
+}
+
+// ── SSH command config ───────────────────────────────────────────────────────
+
+fn default_ssh_port() -> u16 {
+    22
+}
+
+fn default_ssh_timeout_ms() -> u64 {
+    15_000
+}
+
+/// One device of an `ssh_exec` source. The address is `host`, or the text of
+/// the tag `host_tag` (read when the command starts).
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct SshExecTarget {
+    /// Fixed address (`192.168.0.10` or a name).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub host: Option<String>,
+    /// String tag with the address. It wins over `host` when it has a text.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub host_tag: Option<String>,
+    /// Bool tag: `false` = skip this device. Without it, always included.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub enabled_tag: Option<String>,
+    /// Bool: `true` when the last command ended with exit status 0.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ok_tag: Option<String>,
+    /// String: why the last command failed; empty after a success.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_error_tag: Option<String>,
+}
+
+impl SshExecTarget {
+    /// The tags that the source writes for this target.
+    pub fn output_tags(&self) -> impl Iterator<Item = &String> {
+        [&self.ok_tag, &self.last_error_tag].into_iter().flatten()
+    }
+}
+
+/// Source `ssh_exec`: a write of `true` to `command_tag` runs `command` over
+/// SSH on every enabled target, in parallel (power-cycle bench, plan
+/// docs/plans/2026-12-09-banco-cicli-alimentazione-plx800.md, phase 2). The
+/// command tag stays `true` while the command runs.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SshExecConfig {
+    pub id: String,
+    /// `false` = kept in the project but not started (see `HostConfig`).
+    #[serde(default = "bool_true", skip_serializing_if = "is_true")]
+    pub enabled: bool,
+    pub username: String,
+    /// Kept in `secrets.yaml` (see `segreti.rs`). Absent = key authentication.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub password: Option<String>,
+    /// The command for the remote shell, the same for each target.
+    #[serde(default)]
+    pub command: String,
+    #[serde(default = "default_ssh_port")]
+    pub port: u16,
+    /// Time limit of the command on one target, connection included, in ms.
+    #[serde(default = "default_ssh_timeout_ms")]
+    pub timeout_ms: u64,
+    /// Bool tag: a write of `true` runs the command.
+    #[serde(default)]
+    pub command_tag: String,
+    /// `true` = do not check the host key of the targets. For a test bench
+    /// whose devices are installed again and change their key. Default
+    /// `false`: a new key is accepted once, a changed key is refused.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub accept_any_host_key: bool,
+    #[serde(default)]
+    pub targets: Vec<SshExecTarget>,
 }
 
 // ── EtherNet/IP (Allen-Bradley / CIP) config ─────────────────────────────────
@@ -4066,6 +4140,7 @@ impl SourceDef {
             SourceDef::Plx800Io(c) => c.enabled,
             SourceDef::LogicLab(c) => c.enabled,
             SourceDef::HttpProbe(c) => c.enabled,
+            SourceDef::SshExec(c) => c.enabled,
         }
     }
 
@@ -4105,6 +4180,9 @@ impl SourceDef {
             SourceDef::LogicLab(c) => c.writes = false,
             // HTTP probe: read only by construction, like Host.
             SourceDef::HttpProbe(_) => {}
+            // SSH: the command is the only action of the source. Without it
+            // the source does not take its command tag.
+            SourceDef::SshExec(c) => c.command.clear(),
             // Modbus e OPC-UA: la scrittura non passa da un campo della
             // sorgente ma dal registro/nodo mappato, e il divieto vero sta a
             // valle in `write_tag`. Dichiarato qui perché un `_ => {}` muto

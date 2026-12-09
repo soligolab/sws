@@ -28,9 +28,9 @@ On 02-12-2026 the maintainer made it the validator of SWS.
   - «Tags» (`v_tags`): `v_p5` and `v_p10`.
   - «Energy» (`v_energy`): `v_p11`.
   - «Navigation and time» (`v_nav`): `v_p8` and `v_p9`.
-  - «Communication» (`v_comm`): `v_p12`.
+  - «Communication» (`v_comm`): `v_p12` and `v_p13`.
   - «Pending checks» (`v_pending`): `v_p6`.
-- **Eighteen pages** in total: 6 group pages and 12 sub-pages. Each sub-page has captions that say what to look at
+- **Nineteen pages** in total: 6 group pages and 13 sub-pages. Each sub-page has captions that say what to look at
   and what is correct.
 - **Languages**: `en` (the default) and `it`. The home page has a language selector (`v_pipes_lang`), and `v_p3` has
   one more (`o_p3_lang`).
@@ -41,7 +41,8 @@ On 02-12-2026 the maintainer made it the validator of SWS.
   keeps the size of its viewBox, so each nozzle is d 10.
 - **Five global scripts**: `p5_pumps_sim` (`v_p5`), `p6_sim` (`v_p6`), `p9_time_sim` (`v_p9`),
   `p10_persistent_count` (`v_p10`) and `p12_probe_sim` (`v_p12`).
-- **One source**: `probe` (kind `http_probe`, `v_p12`). It asks the panel itself, so it needs no plant.
+- **Two sources**: `probe` (kind `http_probe`, `v_p12`) asks the panel itself, so it needs no plant. `ssh` (kind
+  `ssh_exec`, `v_p13`) has port 1 and no password: it fails on purpose, and the page shows why.
 - **One function**: `v_fn_bump` (`v_p6`, block G), for the 🧪 «Test functions» button.
 - **Two wanted warnings** of the validator of the project: `p10.missing_get` and `p10.missing_index` read a tag that
   does not exist (`v_p10`).
@@ -97,7 +98,7 @@ the top row of the footer show it, with no other change.
 | «Tags» | `v_tags` | `v_tags_pages` | `v_p5`, `v_p10` |
 | «Energy» | `v_energy` | `v_energy_pages` | `v_p11` |
 | «Navigation and time» | `v_nav` | `v_nav_pages` | `v_p8`, `v_p9` |
-| «Communication» | `v_comm` | `v_comm_pages` | `v_p12` |
+| «Communication» | `v_comm` | `v_comm_pages` | `v_p12`, `v_p13` |
 | «Pending checks» | `v_pending` | `v_pending_pages` | `v_p6` |
 
 1. **web and LVGL** — `navigatore` (footer of the frame), the bottom row
@@ -115,7 +116,7 @@ the top row of the footer show it, with no other change.
    Correct if: each group page shows a text (`v_pipes_text1`, `v_pipes_text2`, `v_tags_text1`, `v_energy_text1`, `v_nav_text1`, `v_comm_text1`,
    `v_pending_text1`) and a button for each sub-page of its group. «Pipes» lists «Stroke width», «Points and
    segments», «Values on the pipe», «Branches» and «Connections and fittings». «Tags» lists «Leaves of an instance»
-   and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators» and «Panel time». «Communication» lists «HTTP probe». «Pending checks»
+   and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators» and «Panel time». «Communication» lists «HTTP probe» and «SSH command». «Pending checks»
    lists «Symbols and quality». The title on the left of the header (`titolo`) is the name of the current page.
 4. **web and LVGL** — `v_pipes_lang`, all the texts of the frame and of the group pages
    On the home page, switch the language en ↔ it.
@@ -1160,6 +1161,43 @@ open Comunicazione → Protocolli / Communication → Protocols in the IDE, look
 7. **IDE** — a copy of the project, Communication → Protocols, the card «HTTP PROBE»
    Remove the URL of target A and leave the field «Address from tag» empty. Save.
    Correct if: the validator of the project gives a warning: the target has no address. Undo.
+
+## Communication ▸ SSH command (v_p13, 09-12-2026)
+
+The source `ssh` (kind `ssh_exec`) runs one command over SSH on each enabled target when its command tag `p13.run`
+becomes true. Plan
+[`docs/plans/2026-12-09-banco-cicli-alimentazione-plx800.md`](../../../docs/plans/2026-12-09-banco-cicli-alimentazione-plx800.md),
+phase 2. The template carries no credentials: the source has port 1, where no server listens, and no password. So each
+target fails, and the page shows the reason of each failure.
+
+- Target A: `127.0.0.1`.
+- Target B: `bad host`, an address with a space. SWS refuses it before `ssh` starts.
+- Target C: `127.0.0.1`, enabled by `p13.c_on` (`enabled_tag`). Without a value, C is skipped.
+
+`p13.run` has `write_min_role: Supervisor`: log in as the Admin user of step 3 of «Before you start». As for
+`v_p12`, open Communication → Protocols in the IDE and push Save before the checks.
+
+1. **web and LVGL** — `o_p13_run`, `o_p13_run_led`, the rows A, B and C
+   Push «Run the command».
+   Correct if: within 2 s, A shows «exit 255: ssh: connect to host 127.0.0.1 port 1: Connection refused» and B
+   shows «not a valid address: «bad host»». The two LEDs stay grey. C shows nothing. The LED «Running» is green for
+   less than 1 s, then grey.
+2. **web and LVGL** — `o_p13_c_on`
+   Push «Target C on / off», then «Run the command».
+   Correct if: C shows the same text as A. Push «Target C on / off» again and change nothing else: C keeps its text.
+3. **web** — the anonymous user (Viewer), or an Operator
+   Push «Run the command».
+   Correct if: the write is refused. Nothing changes in the rows.
+4. **runtime log**
+   Correct if: each press gives one line «ssh: the command failed» for each failed target and one line «ssh: command
+   done». The password never shows in the log, and `ps aux` on the panel shows no password while a command runs.
+5. **IDE** — a copy of the project, a device with SSH (for example a panel), the card «SSH»
+   Set port 22, the user and the password of the device, and the command `uptime`. Save. Push «Run the command».
+   Correct if: A has a green LED and an empty text. The file `secrets.yaml` of the project has the password, and
+   `project.yaml` has not.
+6. **IDE** — the same copy
+   Remove the role of `p13.run` in the Tags tab. Save.
+   Correct if: the validator of the project warns that an Operator can write the command tag.
 
 ## Communication ▸ Modbus TCP address from a tag and reconnect wait (IDE, 09-12-2026)
 

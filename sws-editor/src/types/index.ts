@@ -1954,7 +1954,39 @@ export interface HttpProbeSource {
   targets: HttpProbeTarget[];
 }
 
-export type SourceDef = ModbusTcpSource | ModbusRtuSource | MqttSource | OpcUaSource | OpcUaServerSource | HomeAssistantSource | S7Source | EnIpSource | HostSource | Plx800IoSource | LogicLabSource | HttpProbeSource;
+/** One device of an `ssh_exec` source. */
+export interface SshExecTarget {
+  host?: string;
+  /** String tag with the address: it wins over `host` when it has a text. */
+  host_tag?: string;
+  /** Bool tag: false = skip this device. Absent = always included. */
+  enabled_tag?: string;
+  /** Bool: true when the last command ended with exit status 0. */
+  ok_tag?: string;
+  /** String: why the last command failed; empty after a success. */
+  last_error_tag?: string;
+}
+
+/** Source `ssh_exec` (09-12-2026): a write of true to `command_tag` runs
+ *  `command` over SSH on every enabled target. */
+export interface SshExecSource {
+  /** `false` = kept in the project but not started; absent = on. */
+  enabled?: boolean;
+  kind: 'ssh_exec';
+  id: string;
+  username: string;
+  /** Kept in secrets.yaml; the IDE receives it masked. Absent = keys. */
+  password?: string;
+  command: string;
+  port: number;
+  timeout_ms: number;
+  command_tag: string;
+  /** true = do not check the host key (devices installed again). */
+  accept_any_host_key?: boolean;
+  targets: SshExecTarget[];
+}
+
+export type SourceDef = ModbusTcpSource | ModbusRtuSource | MqttSource | OpcUaSource | OpcUaServerSource | HomeAssistantSource | S7Source | EnIpSource | HostSource | Plx800IoSource | LogicLabSource | HttpProbeSource | SshExecSource;
 
 // ── HomeAssistant entity browser ───────────────────────────────────────────
 
