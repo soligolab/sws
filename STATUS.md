@@ -45,7 +45,10 @@
   si vedevano il messaggio e il login che riappariva).
 - Collaudo del Tiny (`COLLAUDI_IN_SOSPESO.md`): le prime 4 prove sono ok. **Manca** la prova del passaggio con la
   dev.40: riavvio col tocco, login, logout, nessun tocco; devono comparire solo il login fermo e poi le pagine.
-- Nella chiave `authorized_keys` del Tiny c'è una chiave `root@debian` dell'immagine Pixsys, non del maintainer.
+- Il 09-12 ho tolto dal Tiny la chiave `root@debian` dell'immagine Pixsys (copia `authorized_keys.prima-togli-root-debian-20261209`).
+  Un aggiornamento da SD riscrive le partizioni e può rimetterla: controllare dopo ogni aggiornamento.
+- Le caselle `privacy@` e `security@soligo.net` sono attive e verificate (09-12). Il backup di casa è in funzione; la
+  chiavetta è rifatta completa e sotto chiave, con scadenza a 30 giorni dal 09-12.
 - **CasaDomotica** (cloud, con copie `*.prima-presa-proxmox-2026-12-08`): aggiunta la presa del server Proxmox
   (tag, script, 3 allarmi, righe in «Energy dati»). Va fatto il deploy sul TC620. Nella sorgente `mqtt-casa` c'è un
   dispositivo vuoto (`dispositivi[40]`), che dà 2 avvisi del validatore. Il contatore del rack garage è guasto.
@@ -101,7 +104,7 @@
 - **La registrazione è aperta** per utenti di prova. Consigliato richiuderla dopo le iscrizioni (`deploy/vps/STATO.md`).
 - **Da provare**: un'iscrizione vera (codice per posta, e-mail di approvazione, 403 sull'abbinamento, approvazione
   dalla console).
-- **Mancano ancora**: il backup esterno (kDrive, seme), le caselle `privacy@` e `security@`, il limite del journal a
+- **Mancano ancora**: il backup esterno (kDrive, seme), il limite del journal a
   12 mesi dichiarato nell'informativa, la revisione legale.
 - **Difetto visto**: nella scheda di accesso col tema chiaro la scritta «SWS» del logo quasi non si legge.
 - **Poi**: marchi ClearHMI e hmify (`docs/plans/2026-12-07-clearhmi.md`).
