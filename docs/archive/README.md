@@ -17,6 +17,9 @@ venga riletto come vero.
 
 | Piano | Stato | Evidenza |
 |---|---|---|
+| [2026-12-07-dev36-registrazione-e-console.md](2026-12-07-dev36-registrazione-e-console.md) | fatto | **09-12-2026**: la dev.36 (approvazione, limite pannelli, rifiuto, promemoria, logo, console) sul gateway dall'08-12; journal a 12 mesi applicato; caselle `privacy@` e `security@` attive. Resta al maintainer il limite di pannelli degli spazi della dev.35, dalla console |
+| [2026-12-06-build-una-gamba-alla-volta.md](2026-12-06-build-una-gamba-alla-volta.md) | fatto | **09-12-2026**: provato dalle dev .37-.40, una gamba alla volta e il limite di memoria, nessuna build fermata dalla RAM |
+| [2026-12-06-cra-vulnerabilita-2.28.0-dev.31.md](2026-12-06-cra-vulnerabilita-2.28.0-dev.31.md) | chiuso | **09-12-2026**: V1-V3 fatti (TLS di MQTT e Sparkplug, base `2026.12.1`, motivo di `rsa`); V4-V6 non ci toccano e passano nel [seme](../plans/semi/2026-12-09-dipendenze-v4-v6.md) |
 | [2026-11-10-backup-su-un-secondo-server.md](2026-11-10-backup-su-un-secondo-server.md) | fatto | **09-12-2026**: la copia cifrata a casa (restic su NAS, tirata dal VPS in sola lettura), prima copia e ripristino provati, allarmi provati; informativa §6-§7 aggiornata. Il prompt in [`allegati/`](allegati/2026-12-07-prompt-backup-di-casa.md) |
 | [2026-11-23-plx800-sws-e-modulo-io.md](2026-11-23-plx800-sws-e-modulo-io.md) | fatto | **09-12-2026**: la sorgente `plx800_io` in `main` dal 23-11 (`ae62396f`), con card dell'IDE, `/dev/shm` nell'installatore e template `plx800-io`; collaudo sul PLX800 chiuso, 8 voci su 8 (l'ultima il 25-11), in `docs/history/COLLAUDI-chiusi-2026-12.md` |
 | [2026-11-07-credenziali-cra.md](2026-11-07-credenziali-cra.md) | seme chiuso | **08-12-2026**: i due difetti erano già corretti (18-11 e 27-11); il maintainer: resta «Più tardi», niente «per sempre» |

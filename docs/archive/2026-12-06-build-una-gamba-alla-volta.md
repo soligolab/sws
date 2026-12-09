@@ -3,7 +3,8 @@
 > Nato dal seme del 30-11-2026 («la build di una dev che esaurisce la RAM della macchina»). Il 06-12-2026 il seme è
 > diventato questo piano, con la decisione del maintainer.
 >
-> **Stato: fatto, da provare alla prossima dev.** Ramo `fix/build-ram`, annidato su `feat/energy-view`, dopo la dev.31.
+> **Stato: fatto e provato, archiviato il 09-12-2026.** Le dev da .37 a .40 (08-12 e 09-12) hanno costruito le gambe
+> una alla volta (amd64, poi il pacchetto Tiny TY), senza esaurire la RAM. Ramo d'origine `fix/build-ram`, dopo la dev.31.
 > Il seme d'origine era `docs/plans/semi/2026-11-30-build-che-esaurisce-la-ram.md`: questo file lo sostituisce.
 
 ## Il fatto

@@ -132,7 +132,7 @@ nomina_stadio_sysroot() {
 # the function returns 1, and the caller moves nothing more.
 #
 # One leg at a time since 06-12-2026 (plan
-# docs/plans/2026-12-06-build-una-gamba-alla-volta.md). Two legs side by side
+# docs/archive/2026-12-06-build-una-gamba-alla-volta.md). Two legs side by side
 # compile sws_web at the same time, about 5 GB of rustc each: on `ufficio`
 # (22 GB, 4 cores, the desktop open) the RAM ran out twice, on 30-11 (dev.13)
 # and on 06-12 (dev.31, the OOM killer stopped VS Code). With 4 cores the legs

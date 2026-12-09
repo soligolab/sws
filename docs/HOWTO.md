@@ -1499,7 +1499,7 @@ In comune:
   06-12 l'OOM killer ha ucciso VS Code. Con 4 core il parallelo fa risparmiare poco. `--parallelo` le lancia insieme;
 - **ogni container di build ha un limite di memoria**, 10 GB swap compreso: se la RAM finisce, cade la build e non il
   desktop, e il riepilogo lo dice. `SWS_BUILD_MEMORIA=14g` lo alza, `SWS_BUILD_MEMORIA=0` lo toglie (piano
-  [`docs/plans/2026-12-06-build-una-gamba-alla-volta.md`](plans/2026-12-06-build-una-gamba-alla-volta.md));
+  [`docs/archive/2026-12-06-build-una-gamba-alla-volta.md`](archive/2026-12-06-build-una-gamba-alla-volta.md));
 - **il Rust si ricompila solo se è cambiato**: l'impronta di `sws-runtime/` (e del builder, e del profilo) dell'ultima
   build riuscita sta in `target-container-*/.impronta-<profilo>`. Siccome la versione non è più nel binario, una dev o
   una rc che cambia solo l'IDE costa la SPA e l'immagine. `SWS_FORZA_RUST=1` ricompila comunque;

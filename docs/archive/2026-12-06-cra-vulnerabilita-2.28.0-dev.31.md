@@ -4,6 +4,9 @@
 > [`docs/sicurezza/vulnerabilita/2.28.0-dev.31.md`](../sicurezza/vulnerabilita/2.28.0-dev.31.md) (interno).
 > Nessuna falla è sfruttata (CISA KEV): non è un caso art. 14. Le decisioni sono del maintainer.
 
+> **Stato: chiuso, archiviato il 09-12-2026.** V1, V2 e V3 fatti (dev.37 e dev.38). V4, V5 e V6 non ci toccano: sono
+> passati nel seme [dipendenze V4-V6](../plans/semi/2026-12-09-dipendenze-v4-v6.md).
+
 ## Cosa c'è da fare, dal più importante
 
 **08-12-2026: V1 e V3 fatti** (`fix/mqtt-tls-webpki`). Nel lavoro è emerso che la sessione Sparkplug B non usava il TLS:

@@ -275,7 +275,7 @@ Visti sul progetto CasaDomotica durante l'allineamento alla rete Zigbee di dicem
   `SWS_BUILD_PARALLELO=1`) le lancia insieme.
 - Ogni `podman run` del builder ha un limite di memoria di 10 GB, swap compreso. Se il limite non basta, cade la build
   e il riepilogo lo dice. `SWS_BUILD_MEMORIA=14g` lo alza, `SWS_BUILD_MEMORIA=0` lo toglie.
-- Piano: `docs/plans/2026-12-06-build-una-gamba-alla-volta.md`, nato dal seme del 30-11-2026.
+- Piano: `docs/archive/2026-12-06-build-una-gamba-alla-volta.md`, nato dal seme del 30-11-2026.
 
 ### Aggiunto — il modulo Energia, fase 2: l'oggetto «Energia» per il web (06-12-2026, ramo `feat/energy-view`)
 

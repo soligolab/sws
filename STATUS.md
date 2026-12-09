@@ -54,6 +54,11 @@
   **Il testo va online con la prossima dev** (incluso nel binario): se esce in un altro giorno, aggiornare la data in
   testa all'informativa e `VERSIONE_CONDIZIONI`. Copie manuali `backup-prima-di-*` sul VPS: il maintainer le ignora
   (solo suoi account). Progetti `collaudo-claude-1208` e `-1208b` nel cestino del cloud (30 giorni).
+- Archiviati il 09-12 tre piani finiti: `dev36-registrazione-e-console`, `build-una-gamba-alla-volta` e
+  `cra-vulnerabilita-2.28.0-dev.31` (V4-V6 nel seme `2026-12-09-dipendenze-v4-v6`).
+- **Il ramo del banco PLX800 si finisce in ufficio** (decisione del maintainer, 09-12): resta su origin come
+  `wip/ut1-HP-EliteBook-850-G6-20261209-bench-ssh-exec`, non in `main`. Allo squash l'unico conflitto è in
+  `CHANGELOG.md` (voci aggiunte in cima dai due lati): si tengono tutte e due.
 - **CasaDomotica** (cloud, con copie `*.prima-presa-proxmox-2026-12-08`): aggiunta la presa del server Proxmox
   (tag, script, 3 allarmi, righe in «Energy dati»). Va fatto il deploy sul TC620. Nella sorgente `mqtt-casa` c'è un
   dispositivo vuoto (`dispositivi[40]`), che dà 2 avvisi del validatore. Il contatore del rack garage è guasto.
@@ -93,7 +98,7 @@
 
 - **Ramo `feat/approval-before-access`** (non in `main`): approvazione prima dell'accesso, 1 pannello per chi si
   iscrive, Rifiuta, promemoria a 3 giorni, riquadro «In attesa», logo chiaro, aspetto di console e menù. Piano:
-  `docs/plans/2026-12-07-dev36-registrazione-e-console.md`. `cargo test` 2443, vitest 3541; in `check_static` solo i tag
+  `docs/archive/2026-12-07-dev36-registrazione-e-console.md`. `cargo test` 2443, vitest 3541; in `check_static` solo i tag
   non pubblicati.
 - **Manca**: lo sguardo del maintainer dal vivo (gateway di prova su `http://localhost:8466/index-console.html`,
   credenziali in `tmp/console-di-prova-credenziali.txt`, da spegnere dopo), poi squash, build, gateway e limite del
@@ -125,7 +130,7 @@
   (l'«Aggiorna ora» lo fa il maintainer). Voci: `docs/COLLAUDI_IN_SOSPESO.md`, «Collaudo 2.28.0-dev.31».
 - **La build in parallelo ha ucciso VS Code** (OOM alle 09:21, secondo caso dopo il 30-11). Il maintainer ha deciso:
   gambe una alla volta di default e un limite di memoria per i container. Piano
-  `docs/plans/2026-12-06-build-una-gamba-alla-volta.md`, ramo `fix/build-ram` annidato su `feat/energy-view`.
+  `docs/archive/2026-12-06-build-una-gamba-alla-volta.md`, ramo `fix/build-ram` annidato su `feat/energy-view`.
 - **Prossimo**: `fix/build-ram`; poi la configurazione energia di CasaDomotica e `persistent` sui 4 `dryer.*` (solo
   col sì del maintainer); la fase 4 dei valori live; il collaudo delle dev.27-31.
 
@@ -618,7 +623,7 @@
   commit, tieni le modifiche» e un commit nuovo, così le copie non entrano mai nella storia.
 - **Chiusura della giornata** (`/finalizza-giornata`): definition of done e controlli della CI verdi; `cargo fmt` aveva
   5 blocchi del lavoro di oggi, formattati in `9df8c63f`. Il blocco del PC durante la build della dev.13 è un seme:
-  [la build che esaurisce la RAM](docs/plans/2026-12-06-build-una-gamba-alla-volta.md). Fino alla decisione, le
+  [la build che esaurisce la RAM](docs/archive/2026-12-06-build-una-gamba-alla-volta.md). Fino alla decisione, le
   dev si costruiscono con `--solo`, una gamba alla volta.
 - **Prossimo passo**: gli esiti dei collaudi della dev.14 (la «Televisore») e della dev.15 (la scheda Git). Poi la
   sessione 4 del [piano dell'assistente dei simboli](docs/archive/2026-11-23-assistente-dei-simboli.md).

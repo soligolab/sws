@@ -1,6 +1,8 @@
 # La dev.36: i punti aperti della registrazione, e l'aspetto di menù e console
 
-> **Stato: in corso**, ramo `feat/approval-before-access`. Una build sola, alla fine.
+> **Stato: fatto, archiviato il 09-12-2026.** Uscito nella dev.36 (`e6e7af42`), aggiornata sul gateway l'08-12; journal a
+> 12 mesi applicato l'08-12; caselle `privacy@` e `security@` attive dal 09-12. Resta una sola azione del maintainer, fuori
+> dal codice: il limite di pannelli per gli spazi personali nati con la dev.35, dalla console.
 
 ## Le decisioni del 07-12-2026
 
