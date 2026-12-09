@@ -13,6 +13,32 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Aggiunto — il tag si modifica dalla scheda del dispositivo Modbus (09-12-2026, ramo `feat/device-tag-properties`)
+
+- Fase 4 del piano `docs/plans/2026-12-05-valori-live-dei-dispositivi.md`. Nelle mappature di un dispositivo Modbus
+  ogni riga ha la **descrizione**, lo **storico**, **⚙** (proprietà: tipo, decimali, unità, scala, etichette) e **λ**
+  (espressione, solo per una variabile piatta). Sono gli stessi pannelli della vista Tags (`tag/TagMetaPanel.tsx`,
+  `tag/TagExpressionPanel.tsx`) e scrivono sulle stesse variabili.
+- Dove scrive una riga: un tag salvato va nella bozza delle variabili; un nome nuovo diventa un tag in attesa, col tipo
+  del ＋; una foglia di un tipo scrive il membro nel tipo (il pannello dice quante variabili lo usano) e lo storico nella
+  variabile istanza (`member_history`). Funzioni pure in `config/sorgenti/rowTag.ts`.
+- La colonna **«Valore»** mostra il tag quando il tag esiste e il runtime lo manda, col colore della qualità e con
+  decimali, unità ed etichette della bozza. Negli altri casi mostra in corsivo un'**anteprima**: la lettura di prova con
+  la scala raw→eng e il tipo della bozza (`config/sorgenti/previewValue.ts`, la stessa formula del runtime).
+- Le bozze di variabili e tipi passano dalla vista allo **store** (`tagsDraft`, `typesDraft`): una modifica fatta dalla
+  scheda del dispositivo si vede nella vista Tags e si salva anche con la vista Tags mai aperta. Il Save scrive
+  nell'ordine allarmi, tipi, variabili, poi le altre sezioni.
+- λ: un avviso quando una sorgente scrive la stessa variabile («il driver e l'espressione scrivono lo stesso valore»),
+  anche nella vista Tags.
+- Corretto: un nome non dichiarato in una riga Modbus nasceva al Save come `f64`. Ora nasce col tipo del ＋ (`bool` per
+  un bit, coil e ingressi digitali, il formato della riga, `f64` con una scala, altrimenti `i16`).
+
+### Cambiato — le azioni di un progetto stanno sulla riga (09-12-2026, ramo `feat/device-tag-properties`)
+
+- Nella pagina dei progetti le azioni sono pulsanti sulla riga: rinomina, duplica, archivia, cestino (✕ «togli
+  dall'elenco» per un progetto esterno). Il pulsante «Apri →» e il menù «⋯» non ci sono più: la riga si apre con un
+  clic in un punto qualunque. Richiesta del maintainer.
+
 ### Informativa privacy — la seconda copia di sicurezza (09-12-2026)
 
 - Versione del 9 dicembre 2026: le copie stanno sul server e, cifrate, in una seconda sede in Italia presso il titolare;

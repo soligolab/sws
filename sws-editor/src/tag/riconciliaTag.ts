@@ -23,6 +23,8 @@ import { buildTagUsage } from "@/search/tagUsage";
 import { sourceTagIds } from "@/tagCatalog";
 import { HOST_HISTORY_MIN_INTERVAL_MS, definizioneMetrica, tagDelleSorgentiHost } from "@/config/sorgenteHost";
 import { plx800Point } from "@/config/sourcePlx800";
+import { dispositiviDi, eBusModbus } from "@/config/sorgenti/modbusDispositivi";
+import { tipoSuggeritoModbus } from "@/config/sorgenti/modbusRegistri";
 import type {
   EnIpDataType, FaceplateDef, HostMetric, Plx800Point, ProjectInfo, S7DataType, SynopticObject, SynopticPage, TagDataType, TagDef,
 } from "@/types";
@@ -116,6 +118,14 @@ export function deduciTipo(id: string, project: ProjectInfo, pages: readonly Syn
     if (s.kind === "plx800_io") {
       const m = (s.points as { tag: string; point: Plx800Point }[] | undefined)?.find((x) => x.tag === id);
       if (m) return plx800Point(m.point)?.type ?? "f64";
+    }
+    // A Modbus row (09-12-2026): the type the «＋» of the row proposes. Before,
+    // a name typed in a row was born `f64`, four registers on a holding area.
+    if (eBusModbus(src)) {
+      for (const d of dispositiviDi(src)) {
+        const r = d.registers.find((x) => x.tag === id);
+        if (r) return tipoSuggeritoModbus(r.area, r);
+      }
     }
   }
   for (const pg of pages) {

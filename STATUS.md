@@ -12,7 +12,27 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
-## ▶ Riprendere da qui — banco PLX800 fasi 1-2, template tradotti, demo PLX800 (2026-12-09, `ut1-HP-EliteBook-850-G6`)
+## ▶ Riprendere da qui — il tag dalla scheda del dispositivo Modbus, le azioni dei progetti (2026-12-09, `ufficio`)
+
+- **Ramo aperto `feat/device-tag-properties`** (da `main` `e328531a`), non ancora in `main`: la **fase 4** del piano
+  [valori live dei dispositivi](docs/plans/2026-12-05-valori-live-dei-dispositivi.md), col piano breve approvato nella
+  sezione «Fase 4, il piano breve».
+  - Ogni riga delle mappature Modbus ha descrizione, storico, ⚙ e λ del suo tag: gli stessi pannelli della vista Tags
+    (`tag/TagMetaPanel.tsx`, `tag/TagExpressionPanel.tsx`). Dove scrive la riga: `config/sorgenti/rowTag.ts`.
+  - La colonna «Valore» è il tag, o un'anteprima in corsivo prima che il tag esista (`config/sorgenti/previewValue.ts`).
+  - Le bozze di variabili e tipi stanno nello **store** (`tagsDraft`, `typesDraft`); il Save scrive allarmi, tipi,
+    variabili, poi le altre sezioni (`sectionRank`).
+  - Corretto `deduciTipo`: un nome non dichiarato in una riga Modbus nasceva `f64`, ora col tipo del ＋.
+  - Richiesta di metà giornata: le azioni dei progetti sono pulsanti sulla riga, senza «Apri →» e senza «⋯».
+- **Controlli verdi sul ramo**: `cargo check`, `cargo test` (36 suite), vitest (3578), `pnpm build`, `lint`,
+  `type-check`, `check_static` (59/59), `check_novita`. Manca il collaudo del maintainer.
+- **Prossimo passo**: il maintainer decide squash in `main` e dev.41 (amd64, gateway e IDE). Poi il collaudo con
+  `/test-changes`: le due voci nuove in «Collaudo della dev.41» di `docs/COLLAUDI_IN_SOSPESO.md` (prove 6-9 del README
+  del validatore). Dopo il collaudo il piano va in archivio.
+- Il ramo del banco (`wip/ut1-HP-EliteBook-850-G6-20261209-bench-ssh-exec`, sezione sotto) resta da chiudere in
+  ufficio. In comune con questo ramo: `CHANGELOG.md`, `NOVITA.yaml`, `STATUS.md`, `docs/COLLAUDI_IN_SOSPESO.md`.
+
+## Banco PLX800 fasi 1-2, template tradotti, demo PLX800 (2026-12-09, `ut1-HP-EliteBook-850-G6`)
 
 - **Pushati**: `main` (3 commit: `c74a11ca` demo PLX800 + LogicLab fase 3, `47db7c2e` nuovo progetto con più aziende
   e pagina adattata, `515a49ce` piano dei template tradotti) e il ramo **`wip/ut1-HP-EliteBook-850-G6-20261209-bench-ssh-exec`**,

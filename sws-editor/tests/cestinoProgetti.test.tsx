@@ -52,13 +52,24 @@ describe("project trash", () => {
     expect(giorniAllaCancellazione(10 * GIORNO, 11 * GIORNO)).toBe(0);
   });
 
-  it("the ⋯ menu moves a project to the trash", async () => {
+  it("the trash button of the row moves a project to the trash", async () => {
     fns.listProjects.mockResolvedValue([voce("impianto")]);
     render(<WelcomeScreen onProjectOpened={() => {}} />);
-    fireEvent.click(await screen.findByTestId("azioni--/impianto"));
-    fireEvent.click(screen.getByTestId("trash--/impianto"));
+    fireEvent.click(await screen.findByTestId("trash--/impianto"));
     await waitFor(() => expect(fns.trashProject).toHaveBeenCalledWith("-/impianto"));
     expect(fns.deleteProject).not.toHaveBeenCalled();
+  });
+
+  /** The actions are on the row, not in a menu, and there is no «Open →»: a
+   *  click on the row opens the project (the maintainer, 09-12-2026). */
+  it("the row shows its actions as buttons, without «Open» and without a menu", async () => {
+    fns.listProjects.mockResolvedValue([voce("impianto")]);
+    render(<WelcomeScreen onProjectOpened={() => {}} />);
+    for (const a of ["rename", "duplicate", "archive", "trash"]) {
+      expect(await screen.findByTestId(`${a}--/impianto`)).toBeTruthy();
+    }
+    expect(screen.queryByTestId("azioni--/impianto")).toBeNull();
+    expect(screen.queryByText(/Open →|Apri →/)).toBeNull();
   });
 
   it("the section shows the retention and the days left; restore and delete now", async () => {

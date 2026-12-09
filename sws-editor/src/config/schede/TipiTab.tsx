@@ -22,8 +22,8 @@ import { normalizzaTipo } from "@/tag/tipiScalari";
 import { FormaNonValida, foglieDi } from "@/tag/forma";
 import { motivoNomeIstanza, nomeIstanzaProposto } from "@/tag/istanze";
 import type { Membro, TagDataType, TypeDef } from "@/types";
-import { S, SaveBar, SezionePendente } from "@/config/comuni";
-import { segnalaSalvataggioFallito } from "@/config/salvataggioFallito";
+import { BarraConflittoSezione, S } from "@/config/comuni";
+import { draftConflict } from "@/tag/tagsDraft";
 import { CampoNumero } from "@/components/CampoNumero";
 import { Icona } from "@/components/Icona";
 
@@ -68,16 +68,25 @@ export function TipiTab({ incorporata = false, onIstanzaCreata, variabiliToccate
   const { t } = useTranslation();
   const storeTypes = useAppStore((s) => s.project?.types);
   const storeTags = useAppStore((s) => s.project?.tags);
-  const updateProjectTypes = useAppStore((s) => s.updateProjectTypes);
   const markSaveOk = useAppStore((s) => s.markSaveOk);
   const updateProjectTags = useAppStore((s) => s.updateProjectTags);
 
-  const [types, setTypes] = useState<TypeDef[]>(() => storeTypes ?? []);
+  // The draft is in the store since 09-12-2026 (`typesDraft`): the leaves of a
+  // device row edit the same members. Without a draft the tab shows the project.
+  const typesDraft = useAppStore((s) => s.typesDraft);
+  const saveTypesDraft = useAppStore((s) => s.saveTypesDraft);
+  const keepTypesDraft = useAppStore((s) => s.keepTypesDraft);
+  const clearTypesDraft = useAppStore((s) => s.clearTypesDraft);
+  const types = useMemo(() => typesDraft?.rows ?? storeTypes ?? [], [typesDraft, storeTypes]);
+  /** Every change goes through here, from the rows of now in the store. */
+  const setTypes = (fn: (prev: TypeDef[]) => TypeDef[]) => {
+    const st = useAppStore.getState();
+    st.putTypesDraft(fn(st.typesDraft?.rows ?? st.project?.types ?? []));
+  };
   const [scelto, setScelto] = useState<string | null>(() => storeTypes?.[0]?.id ?? null);
-  // Intenzione dell'utente, non confronto strutturale (vedi TagsTab).
-  const [touched, setTouched] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
+  // The intent of the user, not a structural compare (see TagsTab).
+  const touched = typesDraft !== null;
+  const conflitto = useMemo(() => draftConflict(typesDraft, storeTypes), [typesDraft, storeTypes]);
   const [avanzate, setAvanzate] = useState<Set<number>>(new Set());
 
   // «Apri il tipo» dal dettaglio di una variabile strutturata (02-11-2026).
@@ -98,7 +107,6 @@ export function TipiTab({ incorporata = false, onIstanzaCreata, variabiliToccate
 
   const modifica = (fn: (t: TypeDef) => TypeDef) => {
     if (!corrente) return;
-    setTouched(true);
     setTypes((prev) => prev.map((x) => (x.id === corrente.id ? fn(x) : x)));
   };
   const patchMembro = (i: number, p: Partial<Membro>) =>
@@ -140,7 +148,7 @@ export function TipiTab({ incorporata = false, onIstanzaCreata, variabiliToccate
     setErroreIstanza(null);
     try {
       // Il tipo deve esistere sul server prima della variabile che lo usa.
-      if (touched) await handleSave();
+      if (touched) await saveTypesDraft();
       const attuali = useAppStore.getState().project?.tags ?? [];
       const nuovi = [...attuali, { id: nomeIstanza.trim(), description: "", type_ref: corrente.id, history: false }];
       await api.updateTags(nuovi);
@@ -159,7 +167,6 @@ export function TipiTab({ incorporata = false, onIstanzaCreata, variabiliToccate
     let id = base;
     let n = 2;
     while (types.some((x) => x.id === id)) id = `${base}${n++}`;
-    setTouched(true);
     setTypes((prev) => [...prev, { id, description: "", members: [membroVuoto()] }]);
     setScelto(id);
   };
@@ -167,38 +174,15 @@ export function TipiTab({ incorporata = false, onIstanzaCreata, variabiliToccate
   const eliminaTipo = (id: string) => {
     const usato = (storeTags ?? []).filter((x) => x.type_ref === id).map((x) => x.id);
     if (usato.length > 0) return; // il bottone è già disabilitato: qui è la rete
-    setTouched(true);
     setTypes((prev) => prev.filter((x) => x.id !== id));
     setScelto((s) => (s === id ? null : s));
   };
 
-  const handleSave = async () => {
-    const puliti = types
-      .filter((x) => x.id.trim() !== "")
-      .map((x) => ({ ...x, members: x.members.filter((m) => m.name.trim() !== "") }));
-    setSaving(true);
-    try {
-      await api.updateTypes(puliti);
-      updateProjectTypes(puliti);
-      setTypes(puliti);
-      setTouched(false);
-      setSaved(true);
-      markSaveOk();
-      setTimeout(() => setSaved(false), 4000);
-    } catch (e: unknown) {
-      // Un salvataggio rifiutato deve dirlo: prima qui c'era un `finally`
-      // nudo, e l'errore spariva. Vedi `segnalaSalvataggioFallito`.
-      segnalaSalvataggioFallito(e);
-    } finally {
-      setSaving(false);
-    }
-  };
-
   return (
     <div style={incorporata ? undefined : S.section}>
-      {incorporata
-        ? <SezionePendente section="types" dirty={touched} onSave={handleSave} />
-        : <SaveBar onSave={handleSave} saving={saving} saved={saved} section="types" dirty={touched} />}
+      {/* The store registers the draft among the pending sections
+          (`putTypesDraft`, 09-12-2026). */}
+      <BarraConflittoSezione sync={{ conflitto, mantieni: keepTypesDraft, ricarica: clearTypesDraft }} t={t} />
       <div style={{ fontSize: 12, color: "var(--brand-text-muted, #94a3b8)", marginBottom: 12, lineHeight: 1.5 }}>
         {t("tipiTab.intro")}
       </div>
@@ -261,7 +245,6 @@ export function TipiTab({ incorporata = false, onIstanzaCreata, variabiliToccate
                   <input style={{ ...IN, fontFamily: "monospace" }} value={corrente.id} spellCheck={false}
                     onChange={(e) => {
                       const nuovo = e.target.value;
-                      setTouched(true);
                       setTypes((prev) => prev.map((x) => (x.id === corrente.id ? { ...x, id: nuovo } : x)));
                       setScelto(nuovo);
                     }} />

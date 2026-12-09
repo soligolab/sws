@@ -269,17 +269,25 @@ export function SaveBar({
    *  dell'utente, non per confronto strutturale (incidente del 2026-07-28). */
   dirty: boolean;
 }) {
-  const noticeIsError = !!notice && (/^(errore|error|✗|✕)/i).test(notice.trim());
   return (
     <>
       <SezionePendente section={section} dirty={dirty} onSave={onSave} />
-      {notice != null && (
-        <AzioniTestata>
-          <span data-testid="testata-avviso" style={{ fontSize: 12, color: noticeIsError ? "var(--brand-danger, #ef4444)" : "var(--brand-success, #22c55e)" }}>
-            {notice}
-          </span>
-        </AzioniTestata>
-      )}
+      <AvvisoTestata notice={notice} />
     </>
+  );
+}
+
+/** A notice of the tab in the fixed header (the result of a rename, of a
+ *  test): red when it starts as an error, green otherwise. The Tags tab uses
+ *  it alone since 09-12-2026: the store registers its draft, not the tab. */
+export function AvvisoTestata({ notice }: { notice?: string | null }) {
+  if (notice == null) return null;
+  const noticeIsError = (/^(errore|error|✗|✕)/i).test(notice.trim());
+  return (
+    <AzioniTestata>
+      <span data-testid="testata-avviso" style={{ fontSize: 12, color: noticeIsError ? "var(--brand-danger, #ef4444)" : "var(--brand-success, #22c55e)" }}>
+        {notice}
+      </span>
+    </AzioniTestata>
   );
 }

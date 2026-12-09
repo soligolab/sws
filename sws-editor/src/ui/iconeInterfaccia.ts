@@ -35,6 +35,9 @@ export const ICONE_UI: Record<string, string> = {
   piu: '<path d="M12 5v14M5 12h14"/>',
   conferma: '<path d="M5 12.5l4.5 4.5L19 7"/>',
   chiudi: '<path d="M6 6l12 12M18 6L6 18"/>',
+  // The trash of a project row (09-12-2026): a ✕ alone on the row reads as
+  // «close», not as «move to the trash».
+  cestino: '<path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 12.5A1.5 1.5 0 0 0 8.5 21h7a1.5 1.5 0 0 0 1.5-1.5L18 7"/><path d="M9 7V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V7"/>',
   // ── stati ──
   avviso: '<path d="M12 3.5l9 16H3z"/><path d="M12 10v4.5M12 17.2v.3"/>',
   bandiera: '<path d="M5.5 21V3.5"/><path d="M5.5 4.5h12.5l-2.5 4 2.5 4H5.5z"/>',

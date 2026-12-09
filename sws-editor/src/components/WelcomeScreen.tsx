@@ -179,7 +179,7 @@ function useMisuraFinestra(): { larghezza: number; altezza: number } {
 
 /** Below this width the sidebar becomes a row and the table loses its columns. */
 const LARGHEZZA_COLONNE = 1240;
-const COLONNE = "128px minmax(0,1fr) 120px 66px 58px 92px 46px 52px 68px 128px";
+const COLONNE = "128px minmax(0,1fr) 120px 66px 58px 92px 46px 52px 68px 150px";
 
 const RAGGRUPPA_SALVATO = "sws.welcome.raggruppa";
 const ORDINE_SALVATO = "sws.welcome.ordine";
@@ -202,8 +202,6 @@ export function WelcomeScreen({ onProjectOpened }: WelcomeScreenProps) {
     try { return localStorage.getItem(RAGGRUPPA_SALVATO) === "1"; } catch { return false; }
   });
   const [sezione, setSezione] = useState<Sezione>("tutti");
-  /** The project whose «⋯» menu is open. */
-  const [menu, setMenu] = useState<string | null>(null);
   /** Chosen by a click on a column header; `null` = the order of `ordine`. */
   const [sort, setSort] = useState<Sort | null>(null);
   const [filters, setFilters] = useState<ColumnFilters>(NO_FILTERS);
@@ -431,7 +429,7 @@ export function WelcomeScreen({ onProjectOpened }: WelcomeScreenProps) {
   const laterale = larghezza >= 760;
 
   const voceVista = (id: Sezione, testo: string, n: number, testid?: string) => (
-    <button type="button" data-testid={testid} aria-pressed={sezione === id} onClick={() => { setSezione(id); setMenu(null); }}
+    <button type="button" data-testid={testid} aria-pressed={sezione === id} onClick={() => setSezione(id)}
       style={{
         display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, minHeight: 40, padding: "0 12px",
         borderRadius: 6, border: "none", cursor: "pointer", fontSize: 14, textAlign: "left", color: "inherit",
@@ -459,7 +457,6 @@ export function WelcomeScreen({ onProjectOpened }: WelcomeScreenProps) {
     const isRenaming = isEditing && editing?.mode === "rename";
     const isDuping   = isEditing && editing?.mode === "duplicate";
     const dimmed     = (openingName || actionBusy) && !isOpening && !isBusy;
-    const aperto     = menu === p.riferimento;
     const apri = () => { if (!openingName && !actionBusy && !isEditing) handleOpen(p.riferimento, p.name); };
 
     const nome = isRenaming ? (
@@ -480,14 +477,18 @@ export function WelcomeScreen({ onProjectOpened }: WelcomeScreenProps) {
     );
     const salvato = isOpening ? t("welcome.opening") : isBusy ? "…" : formatDate(p.last_modified_ms);
 
-    const voceMenu = (testo: string, icona: "matita" | "duplica" | "archivio" | "chiudi", testid: string, onClick: () => void, pericolo = false) => (
-      <button type="button" role="menuitem" data-testid={testid} onClick={() => { setMenu(null); onClick(); }}
+    // The actions are buttons on the row (09-12-2026). Before, «Open →» and a
+    // «⋯» menu held them; the maintainer: «Open non ha senso perché basta
+    // premere qualsiasi punto della riga per aprire il progetto».
+    const azione = (testo: string, icona: "matita" | "duplica" | "archivio" | "cestino" | "chiudi", testid: string, onClick: () => void, pericolo = false) => (
+      <button type="button" data-testid={testid} onClick={onClick} disabled={!!openingName || !!actionBusy}
+        title={testo} aria-label={`${testo}: ${p.name}`}
         style={{
-          display: "flex", gap: 10, alignItems: "center", width: "100%", minHeight: 40, padding: "0 12px", border: "none",
-          background: "transparent", cursor: "pointer", textAlign: "left", fontSize: 14,
-          color: pericolo ? "var(--brand-danger-soft, #fca5a5)" : "var(--brand-text, #e2e8f0)",
+          width: 34, height: 34, display: "flex", alignItems: "center", justifyContent: "center", padding: 0,
+          border: "none", borderRadius: 6, background: "transparent", cursor: "pointer",
+          color: pericolo ? "var(--brand-danger-soft, #fca5a5)" : tenue,
         }}>
-        <IconaUI nome={icona} px={15} />{testo}
+        <IconaUI nome={icona} px={16} />
       </button>
     );
 
@@ -523,34 +524,15 @@ export function WelcomeScreen({ onProjectOpened }: WelcomeScreenProps) {
               </div>
             </div>
           )}
-          <div style={{ display: "flex", justifyContent: "flex-end", gap: 4, position: "relative" }} onClick={(e) => e.stopPropagation()}>
-            {colonne && (
-              <button type="button" onClick={apri} disabled={!!openingName || !!actionBusy}
-                style={{ ...BTN_GHOST, padding: "0 14px", minHeight: 36, fontSize: 13, fontWeight: 600, color: "var(--brand-text, #e2e8f0)" }}>
-                {t("welcome.open")}
-              </button>
-            )}
-            <button type="button" data-testid={`azioni-${p.riferimento}`} aria-haspopup="menu" aria-expanded={aperto}
-              aria-label={t("welcome.altreAzioni", { name: p.name })} title={t("welcome.altreAzioni", { name: p.name })}
-              onClick={() => setMenu(aperto ? null : p.riferimento)}
-              style={{ width: 40, height: 36, border: "none", background: aperto ? "var(--brand-surface-2, #334155)" : "transparent", color: tenue, borderRadius: 6, cursor: "pointer", fontSize: 18, lineHeight: 1 }}>
-              ⋯
-            </button>
-            {aperto && (
-              <>
-                <div onClick={() => setMenu(null)} style={{ position: "fixed", inset: 0, zIndex: 20 }} />
-                <div role="menu" onKeyDown={(e) => { if (e.key === "Escape") setMenu(null); }}
-                  style={{ position: "absolute", right: 0, top: 40, zIndex: 21, width: 240, padding: 6, border: linea, borderRadius: 8, background: "var(--brand-surface, #1e293b)", boxShadow: "0 8px 24px rgba(0,0,0,.35)" }}>
-                  {voceMenu(t("editor.rename"), "matita", `rename-${p.riferimento}`,
-                    () => setEditing({ rif: p.riferimento, name: p.name, mode: "rename", value: p.name }))}
-                  {voceMenu(t("editor.duplicate"), "duplica", `duplicate-${p.riferimento}`,
-                    () => setEditing({ rif: p.riferimento, name: p.name, mode: "duplicate", value: `${p.name} ${t("common.copiaSuffisso")}` }))}
-                  {!p.external && voceMenu(t("welcome.archivia"), "archivio", `archive-${p.riferimento}`, () => handleArchivia(p, true))}
-                  <div style={{ borderTop: linea, margin: "6px 0" }} />
-                  {voceMenu(p.external ? t("welcome.removeFromList") : t("welcome.spostaNelCestino"), "chiudi", `trash-${p.riferimento}`, () => handleTrash(p), true)}
-                </div>
-              </>
-            )}
+          <div style={{ display: "flex", justifyContent: "flex-end", gap: 2 }} onClick={(e) => e.stopPropagation()}>
+            {azione(t("editor.rename"), "matita", `rename-${p.riferimento}`,
+              () => setEditing({ rif: p.riferimento, name: p.name, mode: "rename", value: p.name }))}
+            {azione(t("editor.duplicate"), "duplica", `duplicate-${p.riferimento}`,
+              () => setEditing({ rif: p.riferimento, name: p.name, mode: "duplicate", value: `${p.name} ${t("common.copiaSuffisso")}` }))}
+            {!p.external && azione(t("welcome.archivia"), "archivio", `archive-${p.riferimento}`, () => handleArchivia(p, true))}
+            {p.external
+              ? azione(t("welcome.removeFromList"), "chiudi", `trash-${p.riferimento}`, () => handleTrash(p), true)
+              : azione(t("welcome.spostaNelCestino"), "cestino", `trash-${p.riferimento}`, () => handleTrash(p), true)}
           </div>
         </div>
 

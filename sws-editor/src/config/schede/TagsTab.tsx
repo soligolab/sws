@@ -1,6 +1,4 @@
 import type { IdScheda } from "@/config/schede";
-import { CampoEtichette } from "@/components/CampoEtichette";
-import { leggiInizi, testoInizi } from "@/tag/etichetteValori";
 import React, { useMemo, useRef, useState } from "react";
 import { AzioniTestata } from "@/config/slotTestata";
 import { Trans, useTranslation } from "react-i18next";
@@ -22,12 +20,12 @@ import { radiceDi } from "@/tagCatalog";
 import { useAppStore } from "@/store";
 import { sourceTagIds } from "@/tagCatalog";
 import { tagSorgenteSenzaVariabile } from "@/tag/riconciliaTag";
-import { useSezioneSincronizzata } from "@/config/useSezioneSincronizzata";
-import { TRANS_COMP, BarraConflittoSezione, S, SaveBar } from "@/config/comuni";
-import { segnalaSalvataggioFallito } from "@/config/salvataggioFallito";
+import { TRANS_COMP, AvvisoTestata, BarraConflittoSezione, S } from "@/config/comuni";
+import { draftConflict, isFromDisk, patchRow } from "@/tag/tagsDraft";
 import { CampoNumero } from "@/components/CampoNumero";
 import { Icona } from "@/components/Icona";
-import { AiFieldButton } from "@/components/AiFieldButton";
+import { TagExpressionPanel } from "@/tag/TagExpressionPanel";
+import { TagMetaPanel, hasMeta } from "@/tag/TagMetaPanel";
 import { ingressiMancanti } from "@/tag/ingressiMancanti";
 
 /** The leaves listed under an open variable (01-12-2026): an array of a PLC
@@ -38,6 +36,10 @@ const MAX_FOGLIE_VISIBILI = 200;
 // ── TAG tab ───────────────────────────────────────────────────────────────────
 
 type TagSortCol = "id" | "description" | "data_type" | "history" | "datastore_id" | "value";
+
+/** No rows = one empty row to fill (see the comment in `TagsTab`). */
+const conRigaVuota = (v: TagDef[]): TagDef[] =>
+  v.length ? v : [{ id: "", description: "", data_type: "float" }];
 
 /** The style of a detail button of a tag row (λ, ⚙, ∿; 27-11-2026). A
  *  section with data has a tinted button; an open section has the accent
@@ -62,7 +64,6 @@ export function TagsTab({ scheda }: { scheda: IdScheda }) {
   const updateProjectTags   = useAppStore((s) => s.updateProjectTags);
   const updateProjectTypes  = useAppStore((s) => s.updateProjectTypes);
   const tagValues           = useAppStore((s) => s.tagValues);
-  const markSaveOk          = useAppStore((s) => s.markSaveOk);
   const datastoreIds        = storeProject?.datastores?.map((d) => ({ id: d.id, label: d.label })) ?? [];
   const setCurrentPage      = useAppStore((s) => s.setCurrentPage);
   const setConfigTab        = useAppStore((s) => s.setConfigTab);
@@ -97,11 +98,24 @@ export function TagsTab({ scheda }: { scheda: IdScheda }) {
   // sincronizzazione dallo store, nello stesso giro di render, lo vinceva —
   // React tiene l'ultimo `set`, e a lunghezza invariata l'effetto non ripartiva.
   // `handleSave` scarta comunque le righe con id vuoto.
-  const conRigaVuota = (v: TagDef[]): TagDef[] =>
-    v.length ? v : [{ id: "", description: "", data_type: "float" }];
-  const [tags, setTags]         = useState<TagDef[]>(conRigaVuota(storeProject?.tags ?? []));
-  const [saving, setSaving]     = useState(false);
-  const [saved, setSaved]       = useState(false);
+  // (`conRigaVuota` is at the top of the file.)
+  // The draft is in the store since 09-12-2026 (`tagsDraft`, phase 4 of
+  // docs/plans/2026-12-05-valori-live-dei-dispositivi.md): the device card of a
+  // Modbus bus edits the same tags. Without a draft the tab shows the project.
+  const tagsDraft      = useAppStore((s) => s.tagsDraft);
+  const clearTagsDraft = useAppStore((s) => s.clearTagsDraft);
+  const keepTagsDraft  = useAppStore((s) => s.keepTagsDraft);
+  const clearTypesDraft = useAppStore((s) => s.clearTypesDraft);
+  const tags = useMemo(
+    () => tagsDraft?.rows ?? conRigaVuota(storeProject?.tags ?? []),
+    [tagsDraft, storeProject?.tags],
+  );
+  /** Every change goes through here: it reads the rows of now from the store,
+   *  so two changes in the same render do not lose the first. */
+  const setTags = (fn: (prev: TagDef[]) => TagDef[]) => {
+    const s = useAppStore.getState();
+    s.putTagsDraft(fn(s.tagsDraft?.rows ?? conRigaVuota(s.project?.tags ?? [])));
+  };
   const [exprOpen, setExprOpen] = useState<Set<number>>(new Set());
   const [liveMode, setLiveMode] = useState<LiveMode>(rememberedLiveMode);
   // F1: riga espandibile "⚙" con unità/decimali/scaling/range/limiti per tag.
@@ -139,63 +153,34 @@ export function TagsTab({ scheda }: { scheda: IdScheda }) {
   const [importMsg, setImportMsg]   = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  // Sync local state when store changes (e.g. on initial project load or after ZIP import).
-  // Traccia l'INTENZIONE dell'utente, non la differenza fra bozza e store.
+  // «Modified» tracks the INTENT of the user, not a difference between draft
+  // and project: a draft exists only after a change the user made.
   //
-  // Questa tab era esclusa da "Salva tutto" dal 2026-07-28, dopo che un
-  // confronto strutturale bozza-vs-store aveva scritto su disco una bozza
-  // momentaneamente disallineata: audit `{"count": 0, "what": "tags"}` su un
-  // progetto che sul disco aveva 16 variabili. Il difetto non era registrarsi
-  // in `pendingSections`, era il criterio: "diverso dallo store" può essere
-  // vero senza che nessuno abbia toccato niente.
-  //
-  // Con `touched` la domanda diventa quella giusta — "l'utente ha modificato
-  // qualcosa?" — ed è lo schema che Notifiche usa già. Si alza solo nelle
-  // mutazioni volute e mai nella sincronizzazione dallo store, che è
-  // esattamente il caso che fece danno.
-  const [touched, setTouched] = useState(false);
+  // This tab was out of «Save all» from 2026-07-28, after a structural
+  // compare draft-vs-store had written to disk a draft out of step for a
+  // moment: audit `{"count": 0, "what": "tags"}` on a project with 16
+  // variables on disk. The defect was the criterion, not the registration:
+  // «different from the store» can be true while nobody touched anything.
+  const touched = tagsDraft !== null;
 
-  // Depend on the full project object so content changes (not just count) trigger a refresh.
-  // Vedi `useSezioneSincronizzata`: prima questo effetto dipendeva
-  // dall'INTERO `storeProject`, che cambia identità a ogni salvataggio di
-  // qualunque altra sezione — e cancellava la riga in corso di scrittura
-  // azzerando anche `touched`, così niente avvisava.
-  const sync = useSezioneSincronizzata<TagDef[]>({
-    remoto: storeProject?.tags,
-    applica: (v) => { setTags(conRigaVuota(v)); setTouched(false); },
-    modificato: touched,
-    progetto: storeProject?.meta?.name,
-  });
+  // The project changed under the draft (another tab saved, an import, the
+  // assistant): the tab asks before it overwrites (`useSezioneSincronizzata`
+  // explains the rule). The test reads the store, so it holds also for a
+  // change made from the device card before this tab opened.
+  const conflitto = useMemo(() => draftConflict(tagsDraft, storeProject?.tags), [tagsDraft, storeProject?.tags]);
+  const sync = { conflitto, mantieni: keepTagsDraft, ricarica: clearTagsDraft };
 
-  const addTag = () => {
-    setTouched(true);
-    setTags((prev) => [...prev, { id: "", description: "", data_type: "float" }]);
-  };
+  const addTag = () => setTags((prev) => [...prev, { id: "", description: "", data_type: "float" }]);
 
-  // The rows that come from the disk. The id of these rows does not change
-  // in the field: a new id there broke the references (defect 18 of
-  // sws-validator, 03-12-2026). ✎ «Rename everywhere» changes it. A row is
-  // the same object as in the store, or a copy that `updateTag` made of one.
-  // The check is on the object and not on the id: a new row that gets the id
-  // of a saved tag, letter by letter, stays writable.
+  // The rows that come from the disk: their id does not change in the field
+  // (`isFromDisk`, `tag/tagsDraft.ts`).
   const righeDelDisco = useMemo(() => new Set<TagDef>(storeProject?.tags ?? []), [storeProject?.tags]);
-  const copieDelDisco = useRef(new WeakSet<TagDef>());
-  const vieneDalDisco = (tag: TagDef) => righeDelDisco.has(tag) || copieDelDisco.current.has(tag);
+  const vieneDalDisco = (tag: TagDef) => isFromDisk(tag, righeDelDisco);
 
-  const updateTag = (idx: number, patch: Partial<TagDef>) => {
-    setTouched(true);
-    setTags((prev) => prev.map((t, i) => {
-      if (i !== idx) return t;
-      const next = { ...t, ...patch };
-      if (vieneDalDisco(t)) copieDelDisco.current.add(next);
-      return next;
-    }));
-  };
+  const updateTag = (idx: number, patch: Partial<TagDef>) =>
+    setTags((prev) => prev.map((t, i) => (i === idx ? patchRow(t, patch, righeDelDisco) : t)));
 
-  const removeTag = (idx: number) => {
-    setTouched(true);
-    setTags((prev) => conRigaVuota(prev.filter((_, i) => i !== idx)));
-  };
+  const removeTag = (idx: number) => setTags((prev) => conRigaVuota(prev.filter((_, i) => i !== idx)));
 
   // Fase 0c: rinomina ovunque, con anteprima; la scheda la offre solo per gli
   // id già dichiarati sul disco (la bozza si rinomina scrivendo nel campo).
@@ -233,13 +218,8 @@ export function TagsTab({ scheda }: { scheda: IdScheda }) {
   const patchGenerator = (idx: number, tag: TagDef, patch: Partial<GeneratorSpec>) =>
     updateTag(idx, { generator: { ...DEFAULT_GENERATOR, ...tag.generator, ...patch } });
 
-  /** True se il tag definisce almeno un campo F1 (unità/scaling/range/limiti). */
-  const hasMeta = (t: TagDef) =>
-    t.unit !== undefined || t.decimals !== undefined || t.write_min_role !== undefined || !!t.persistent ||
-    t.write_data_type !== undefined ||
-    t.raw_min !== undefined || t.raw_max !== undefined || t.eng_min !== undefined || t.eng_max !== undefined ||
-    t.range_lo !== undefined || t.range_hi !== undefined ||
-    t.limit_lo_lo !== undefined || t.limit_lo !== undefined || t.limit_hi !== undefined || t.limit_hi_hi !== undefined;
+  /** The variables a source writes: the λ panel warns on them (09-12-2026). */
+  const sorgentiDeiTag = useMemo(() => sourceTagIds(storeProject), [storeProject]);
 
   // Tag → dove è usato (pagine via collectTagIds, allarmi, espressioni di
   // altri tag, script globali). Ricette e funzioni Python restano fuori
@@ -325,31 +305,6 @@ export function TagsTab({ scheda }: { scheda: IdScheda }) {
     setSort((prev) => (prev?.col !== col ? { col, dir: 1 } : prev.dir === 1 ? { col, dir: -1 } : null));
   const sortMark = (col: TagSortCol) => (sort?.col === col ? (sort.dir === 1 ? " ▲" : " ▼") : "");
 
-  const handleSave = async () => {
-    const valid = tags.filter((t) => t.id.trim() !== "");
-    setSaving(true);
-    try {
-      await api.updateTags(valid);
-      updateProjectTags(valid);
-      setTags(valid);
-      setTouched(false);
-      setSaved(true);
-      // Segnala il salvataggio riuscito allo stesso stato globale che
-      // saveAll() usa per la finestra "è stato un salvataggio nostro" del
-      // watcher progetto (App.tsx) — altrimenti un salvataggio qui, che non
-      // passa da saveAll(), fa comparire il banner "progetto cambiato
-      // esternamente" sulla stessa sessione che ha appena salvato.
-      markSaveOk();
-      setTimeout(() => setSaved(false), 4000);
-    } catch (e: unknown) {
-      // Un salvataggio rifiutato deve dirlo: prima qui c'era un `finally`
-      // nudo, e l'errore spariva. Vedi `segnalaSalvataggioFallito`.
-      segnalaSalvataggioFallito(e);
-    } finally {
-      setSaving(false);
-    }
-  };
-
   const handleExportCsv = () => {
     // Un file solo per variabili **e** tipi (22-09-2026): il perché e il
     // formato stanno in `tag/csvTag.ts`.
@@ -368,11 +323,13 @@ export function TagsTab({ scheda }: { scheda: IdScheda }) {
       setImportMsg(t("cfgUi.tagsImported", { count: result.imported, tipi: result.tipi ?? 0 }));
       // Refresh from server
       const proj = await api.getProject();
-      if (proj.tags) { setTags(proj.tags); updateProjectTags(proj.tags); }
+      // The import has just written to the server: a draft of the variables
+      // or of the types is out of date, and goes.
+      clearTagsDraft();
+      clearTypesDraft();
+      if (proj.tags) updateProjectTags(proj.tags);
       if (proj.types) updateProjectTypes(proj.types);
-      // La sottoscheda Tipi tiene la sua copia locale: si rimonta, così
-      // rilegge dallo store. Una sua bozza non salvata si perde, ma l'import
-      // ha appena scritto sul server: era già superata.
+      // The Types sub-tab mounts again: its selection starts from the new list.
       setRevTipi((n) => n + 1);
       setImportText("");
       // The import writes to the server without `saveAll`: the warnings in
@@ -385,18 +342,15 @@ export function TagsTab({ scheda }: { scheda: IdScheda }) {
 
   return (
     <div style={S.section}>
-{/* Registrata di nuovo in `pendingSections` dal 2026-08-25: `touched` traccia
-          l'intenzione dell'utente invece della differenza strutturale, che è
-          ciò che nel 2026-07-28 aveva scritto su disco una bozza vuota. Vedi il
-          commento su `touched` sopra. */}
-      <SaveBar onSave={handleSave} saving={saving} saved={saved} section="tags" dirty={touched} notice={esitoRinomina} />
+      {/* The store registers the draft among the pending sections
+          (`putTagsDraft`, 09-12-2026): the tab shows only its notice. */}
+      <AvvisoTestata notice={esitoRinomina} />
       {rinominaDi !== null && (
         <RinominaTagModal
           vecchio={rinominaDi}
           onDone={(e) => {
-            // La scheda rilegge dallo store (sync) e dice cos'è successo.
-            setTags(useAppStore.getState().project?.tags ?? []);
-            setTouched(false);
+            // The rename wrote the project: the tab shows it, and says what happened.
+            clearTagsDraft();
             const n = e.punti.reduce((a, p) => a + p.n, 0);
             setEsitoRinomina(t("rinomina.fatto", { n }));
             setTimeout(() => setEsitoRinomina(null), 6000);
@@ -480,7 +434,7 @@ export function TagsTab({ scheda }: { scheda: IdScheda }) {
 
       <Tenuta attiva={vista === "tipi"}>
         <TipiTab key={revTipi} incorporata variabiliToccate={touched}
-          onIstanzaCreata={(id) => { setTags(conRigaVuota(useAppStore.getState().project?.tags ?? [])); setConfigTab("tags"); setConfigFocus(id); }} />
+          onIstanzaCreata={(id) => { setConfigTab("tags"); setConfigFocus(id); }} />
       </Tenuta>
       <Tenuta attiva={vista === "variabili"}>
 
@@ -881,119 +835,7 @@ export function TagsTab({ scheda }: { scheda: IdScheda }) {
                 <tr style={{ background: rowBg }}>
                   {detailBar("meta")}
                   <td colSpan={7} style={{ ...detailTd("meta"), paddingTop: 6, paddingBottom: 8 }}>
-                    {/* Persistent (05-12-2026): for a simple tag and an instance alike. */}
-                    <label data-testid={`tag-persistent-${tag.id}`} title={t("cfg.tagPersistentHint")}
-                      style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 12, color: "var(--brand-text-2, #cbd5e1)", marginBottom: 8, cursor: "pointer" }}>
-                      <input type="checkbox" checked={!!tag.persistent}
-                        onChange={(e) => updateTag(i, { persistent: e.target.checked || undefined })} />
-                      {t("cfg.tagPersistent")}
-                      <span style={{ fontSize: 11, color: "var(--brand-text-subtle, #64748b)" }}>{t("cfg.tagPersistentShort")}</span>
-                    </label>
-                    {tag.type_ref ? (
-                      // Una struttura non ha un'unità sua: ce l'hanno i membri del
-                      // tipo (02-11-2026). I campi di una variabile semplice qui
-                      // non facevano niente, e il maintainer cercava l'unità lì.
-                      <div data-testid={`meta-struttura-${tag.id}`} style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 12, color: "var(--brand-text-2, #cbd5e1)" }}>
-                        <span>{t("cfg.tagStrutturaMeta", { tipo: tag.type_ref })}</span>
-                        <button type="button" style={S.btn("ghost")} onClick={() => navigateToConfig("types", tag.type_ref)}>
-                          {t("cfg.tagApriTipo")}
-                        </button>
-                      </div>
-                    ) : (() => {
-                      const numCell = (label: string, key: keyof TagDef, ph = "") => (
-                        <label style={{ display: "flex", flexDirection: "column", gap: 2, fontSize: 10, color: "var(--brand-text-subtle, #64748b)", width: 90 }}>
-                          {label}
-                          <CampoNumero
-                            style={{ ...S.input, fontSize: 12 }}
-                            placeholder={ph}
-                            value={(tag[key] as number | undefined) ?? ""}
-                            onTesto={(e) => updateTag(i, { [key]: e === "" ? undefined : Number(e) } as Partial<TagDef>)}
-                          />
-                        </label>
-                      );
-                      return (
-                        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end" }}>
-                            <label style={{ display: "flex", flexDirection: "column", gap: 2, fontSize: 10, color: "var(--brand-text-subtle, #64748b)", width: 90 }}>
-                              {t("cfg.tagUnit")}
-                              <input style={{ ...S.input, fontSize: 12 }} placeholder="°C, bar…"
-                                value={tag.unit ?? ""}
-                                onChange={(e) => updateTag(i, { unit: e.target.value || undefined })} />
-                            </label>
-                            {numCell(t("cfg.tagDecimals"), "decimals", "1")}
-                            <label style={{ display: "flex", flexDirection: "column", gap: 2, fontSize: 10, color: "var(--brand-text-subtle, #64748b)", width: 100 }}
-                                   title={t("cfg.tagArrayHint")}>
-                              {t("cfg.tagArray")}
-                              <input style={{ ...S.input, fontSize: 12, fontFamily: "monospace" }} placeholder="2 o 2,3"
-                                value={(tag.array ?? []).join(",")}
-                                spellCheck={false}
-                                onChange={(e) => {
-                                  const v = e.target.value.split(",").map((x) => x.trim()).filter(Boolean).map(Number);
-                                  const valido = v.length > 0 && v.every((n) => Number.isInteger(n) && n > 0);
-                                  updateTag(i, { array: valido ? v : undefined });
-                                }} />
-                            </label>
-                            {tag.array && (
-                              <label style={{ display: "flex", flexDirection: "column", gap: 2, fontSize: 10, color: "var(--brand-text-subtle, #64748b)", width: 90 }}
-                                     title={t("cfg.tagArrayStartHint")}>
-                                {t("cfg.tagArrayStart")}
-                                <input style={{ ...S.input, fontSize: 12, fontFamily: "monospace" }} placeholder="0"
-                                  value={testoInizi(tag.array_start)}
-                                  spellCheck={false}
-                                  onChange={(e) => updateTag(i, { array_start: leggiInizi(e.target.value) })} />
-                              </label>
-                            )}
-                            <label style={{ display: "flex", flexDirection: "column", gap: 2, fontSize: 10, color: "var(--brand-text-subtle, #64748b)", width: 200 }}
-                                   title={t("cfg.tagValueLabelsHint")}>
-                              {t("cfg.tagValueLabels")}
-                              <CampoEtichette style={{ ...S.input, fontSize: 12, fontFamily: "monospace" }}
-                                placeholder="0=OFF, 1=ON"
-                                value={tag.value_labels}
-                                onChange={(v) => updateTag(i, { value_labels: v })} />
-                            </label>
-                            {numCell("Range lo", "range_lo")}
-                            {numCell("Range hi", "range_hi")}
-                            <label style={{ display: "flex", flexDirection: "column", gap: 2, fontSize: 10, color: "var(--brand-text-subtle, #64748b)", width: 120 }}>
-                              {t("cfg.tagWriteRole")}
-                              <select style={{ ...S.input, fontSize: 12, cursor: "pointer" }}
-                                value={tag.write_min_role ?? ""}
-                                onChange={(e) => updateTag(i, { write_min_role: (e.target.value || undefined) as TagDef["write_min_role"] })}>
-                                <option value="">Operator (default)</option>
-                                <option value="Viewer">{t("cfg.tagWriteAnyone")}</option>
-                                <option value="Supervisor">Supervisor</option>
-                                <option value="Admin">Admin</option>
-                              </select>
-                            </label>
-                            <label style={{ display: "flex", flexDirection: "column", gap: 2, fontSize: 10, color: "var(--brand-text-subtle, #64748b)", width: 110 }}>
-                              {t("cfg.tagWriteType")}
-                              <select style={{ ...S.input, fontSize: 12, cursor: "pointer" }}
-                                value={tag.write_data_type ? (normalizzaTipo(tag.write_data_type) ?? "") : ""}
-                                onChange={(e) => updateTag(i, { write_data_type: (e.target.value || undefined) as TagDef["write_data_type"] })}>
-                                <option value="">{t("cfg.tagWriteTypeSame")}</option>
-                                <OpzioniTipo />
-                              </select>
-                            </label>
-                          </div>
-                          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end" }}>
-                            <span style={{ fontSize: 10, color: "var(--sws-select-text, #38bdf8)", width: 90, alignSelf: "center" }}>{t("cfg.tagScaling")}</span>
-                            {numCell("Raw min", "raw_min")}
-                            {numCell("Raw max", "raw_max")}
-                            {numCell("Eng min", "eng_min")}
-                            {numCell("Eng max", "eng_max")}
-                          </div>
-                          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end" }}>
-                            <span style={{ fontSize: 10, color: "var(--sws-warning-text, #f59e0b)", width: 90, alignSelf: "center" }}>{t("cfg.tagLimits")}</span>
-                            {numCell("Lo-Lo", "limit_lo_lo")}
-                            {numCell("Lo", "limit_lo")}
-                            {numCell("Hi", "limit_hi")}
-                            {numCell("Hi-Hi", "limit_hi_hi")}
-                          </div>
-                          <div style={{ fontSize: 10, color: "var(--brand-text-subtle, #94a3b8)" }}>
-                            {t("cfg.tagMetaHint")}
-                          </div>
-                        </div>
-                      );
-                    })()}
+                    <TagMetaPanel id={tag.id} value={tag} onChange={(p) => updateTag(i, p as Partial<TagDef>)} />
                   </td>
                 </tr>
               )}
@@ -1001,37 +843,9 @@ export function TagsTab({ scheda }: { scheda: IdScheda }) {
                 <tr style={{ background: rowBg }}>
                   {detailBar("expr")}
                   <td colSpan={7} style={{ ...detailTd("expr"), paddingTop: 4, paddingBottom: 6 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      <span style={{ fontSize: 11, color: "var(--sws-select-text, #818cf8)", minWidth: 70, fontFamily: "monospace" }}>
-                        {t("cfgUi.lambdaEspressione")}
-                      </span>
-                      <input
-                        style={{ ...S.input, flex: 1, fontFamily: "monospace", fontSize: 12, color: "var(--sws-select-text, #c4b5fd)" }}
-                        placeholder='es. tags["motor.v"] * tags["motor.i"]'
-                        value={tag.expression ?? ""}
-                        onChange={(e) => updateTag(i, { expression: e.target.value || undefined })}
-                        spellCheck={false}
-                      />
-                      <AiFieldButton
-                        kind="tag_expression" field="expression" label={t("cfgUi.lambdaEspressione")}
-                        value={tag.expression ?? ""} entity={tag} liveValue={tv?.value}
-                        neighbours={[
-                          { field: "unit", label: t("aiField.unit"), value: tag.unit ?? "" },
-                          { field: "decimals", label: t("aiField.decimals"), value: tag.decimals != null ? String(tag.decimals) : "" },
-                        ]}
-                        tags={tags.map((x) => x.id).filter((id) => id !== tag.id)}
-                        onApply={(c) => {
-                          const patch: Partial<typeof tag> = {};
-                          if ("expression" in c) patch.expression = c.expression.trim() || undefined;
-                          if ("unit" in c) patch.unit = c.unit.trim() || undefined;
-                          if ("decimals" in c) {
-                            const n = Number.parseInt(c.decimals, 10);
-                            patch.decimals = Number.isFinite(n) && n >= 0 && n <= 6 ? n : undefined;
-                          }
-                          updateTag(i, patch);
-                        }}
-                      />
-                    </div>
+                    <TagExpressionPanel tag={tag} onChange={(p) => updateTag(i, p)} liveValue={tv?.value}
+                      tagIds={tags.map((x) => x.id).filter((id) => id !== tag.id)}
+                      writtenBySource={sorgentiDeiTag.has(tag.id)} />
                   </td>
                 </tr>
               )}

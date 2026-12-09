@@ -39,6 +39,14 @@ Mergiati in `main` il 09-12-2026 senza il collaudo, per decisione del maintainer
   nomina la prima azienda e «Create project» crea il progetto (prima: 404 «project not found»).
 - [ ] **Una pagina si apre adattata**: aprendo una pagina 1920×1080 nell'IDE si vede tutta; lo zoom scelto dopo resta
   fino al cambio di pagina.
+- [ ] **Il tag dalla scheda del dispositivo Modbus** (fase 4 dei valori live, ramo `feat/device-tag-properties`): le
+  prove 6-9 della sezione «The tag of a row» del README del validatore. In breve: ⚙ su una riga con tag salvato cambia
+  decimali e unità, la colonna «Valore» (verde, il tag) cambia subito e la vista Tags vede la stessa modifica; una riga
+  nuova con scala 0-27648 → 0-100 mostra l'anteprima in corsivo (`50` con 13824), e al Save il tag nasce `i16`, non
+  `f64`; una foglia cambia il membro del tipo; λ su una variabile del dispositivo dà l'avviso, anche nella vista Tags.
+  Nel cloud con un pannello collegato (CasaDomotica, tc620-garage): la colonna mostra il tag letto dal pannello.
+- [ ] **Le azioni dei progetti sulla riga**: rinomina, duplica, archivia, cestino (✕ per un progetto esterno), senza
+  «Apri →» e senza «⋯»; un clic sulla riga apre il progetto.
 
 ## dev.39 — Tiny TY: avvio e setup Pixsys (08-12-2026)
 

@@ -63,7 +63,7 @@ describe("useTestRead", () => {
 describe("the Value column", () => {
   it("green when read, the reason when not, and the button stops it", () => {
     const setRunning = vi.fn();
-    render(<TabellaRegistriModbus registri={[reg({ tag: "a" }), reg({ tag: "b", address: 40 })]}
+    render(<TabellaRegistriModbus registri={[reg({ tag: "a", formato: "f32" }), reg({ tag: "b", address: 40 })]}
       setRegister={() => {}} removeRegister={() => {}} onQuickCreate={() => {}}
       live={{ results: [{ value: 23.5 }, { error: "Illegal data address" }], error: null, running: true, setRunning }} />);
     const cells = screen.getAllByTestId("modbus-live-value");

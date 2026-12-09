@@ -1,5 +1,6 @@
 import { prefissoSchermo } from "@/api/prefisso";
 import type { CatalogImport } from "@/config/sorgenti/daCatalogo";
+import type { ListDraft } from "@/tag/tagsDraft";
 import { sostituisciFunzione } from "@/logica/rinominaFunzione";
 import { inCodaLayout } from "@/layoutInCoda";
 import { create } from "zustand";
@@ -520,6 +521,26 @@ interface AppState {
   catalogImports: CatalogImport[];
   addCatalogImport: (i: CatalogImport) => void;
   clearCatalogImports: () => void;
+  /** The draft of the variables, shared by the Tags tab and the device card
+   *  (phase 4, 09-12-2026, `tag/tagsDraft.ts`). `null` = nothing to save: the
+   *  views show `project.tags`. The store registers the section «tags»
+   *  itself, so the Save writes the draft also when the Tags tab never opened. */
+  tagsDraft: ListDraft<TagDef> | null;
+  /** The same for the types: the Types tab and the leaves of a device row. */
+  typesDraft: ListDraft<TypeDef> | null;
+  putTagsDraft: (rows: TagDef[]) => void;
+  /** Drops the draft: the views show the project again («Reload»). */
+  clearTagsDraft: () => void;
+  /** «Keep mine»: the draft takes the project of now as its base. */
+  keepTagsDraft: () => void;
+  /** Writes the draft (the rows with an empty id do not go) and drops it. */
+  saveTagsDraft: () => Promise<void>;
+  putTypesDraft: (rows: TypeDef[]) => void;
+  clearTypesDraft: () => void;
+  keepTypesDraft: () => void;
+  /** Writes the draft (the types with an empty id and the members with an
+   *  empty name do not go) and drops it. */
+  saveTypesDraft: () => Promise<void>;
   /** Gli id creati dall'ultimo salvataggio riuscito, per il riepilogo. */
   ultimiTagCreati: string[];
   /** I rilievi semantici del progetto letti dopo l'ultimo salvataggio
@@ -1008,6 +1029,29 @@ let saltaDeployAutomatico = 0;
  *  starting another save alongside. */
 let saveInFlight: Promise<void> | null = null;
 
+/** The sections of the two drafts the store holds (`tagsDraft`, `typesDraft`). */
+const TAGS_SECTION = "tags";
+const TYPES_SECTION = "types";
+
+function withoutDraftSections(p: Record<string, () => Promise<void>>): Record<string, () => Promise<void>> {
+  const next = { ...p };
+  delete next[TAGS_SECTION];
+  delete next[TYPES_SECTION];
+  return next;
+}
+
+/** The order of the pending sections at the Save: the alarms first (a
+ *  section of project.yaml is refused while an alarm in the old format is on
+ *  disk), then the types, then the variables (an instance names its type),
+ *  then the others. The Protocols tab writes after the variables: it adds the
+ *  variable of a catalogue import on top of the saved ones (09-12-2026). */
+export function sectionRank(key: string): number {
+  if (key === "alarms") return 0;
+  if (key === TYPES_SECTION) return 1;
+  if (key === TAGS_SECTION) return 2;
+  return 3;
+}
+
 /** Resolves when no save is running; `true` if it had to wait for one. The
  *  running `saveAll` itself is awaited — its sections call `markSaveOk` one by
  *  one, so `saveStatus` leaves "saving" before the save is over; the status is
@@ -1324,6 +1368,8 @@ export const useAppStore = create<AppState>((set, get) => {
     pendingSections: {},
     tagInAttesa: [],
     catalogImports: [],
+    tagsDraft: null,
+    typesDraft: null,
     allarmeInAttesa: null,
     ultimiTagCreati: [],
     rilieviProgetto: [],
@@ -1418,6 +1464,11 @@ export const useAppStore = create<AppState>((set, get) => {
       return set((s) => ({
         project,
         projectLoadError: null,
+        // A draft of another project goes: its changes are not for this one
+        // (the rule of `useSezioneSincronizzata`).
+        ...(s.project?.meta?.name !== project.meta?.name && (s.tagsDraft || s.typesDraft)
+          ? { tagsDraft: null, typesDraft: null, pendingSections: withoutDraftSections(s.pendingSections) }
+          : {}),
         customSymbols: project.custom_symbols ?? [],
         pages: conOrdineAlbero(s.pages, project.page_layout),
         // Appena letto dal server: è questo l'albero che sta su disco, e da
@@ -3293,6 +3344,49 @@ export const useAppStore = create<AppState>((set, get) => {
     addCatalogImport: (i) =>
       set((s) => ({ catalogImports: [...s.catalogImports.filter((x) => x.tag.id !== i.tag.id), i] })),
     clearCatalogImports: () => set({ catalogImports: [] }),
+
+    putTagsDraft: (rows) => {
+      set((s) => ({ tagsDraft: { rows, base: s.tagsDraft?.base ?? s.project?.tags ?? [] } }));
+      get().registerPendingSection(TAGS_SECTION, () => get().saveTagsDraft());
+    },
+    clearTagsDraft: () => {
+      set({ tagsDraft: null });
+      get().registerPendingSection(TAGS_SECTION, null);
+    },
+    keepTagsDraft: () =>
+      set((s) => (s.tagsDraft ? { tagsDraft: { ...s.tagsDraft, base: s.project?.tags ?? [] } } : {})),
+    saveTagsDraft: async () => {
+      const draft = get().tagsDraft;
+      if (!draft) return;
+      const valid = draft.rows.filter((t) => t.id.trim() !== "");
+      await api.updateTags(valid);
+      get().updateProjectTags(valid);
+      // A change made while the PUT ran stays: only the draft that went is dropped.
+      if (get().tagsDraft === draft) get().clearTagsDraft();
+      // Same signal as `saveAll`: a save of ours, not a change from outside.
+      get().markSaveOk();
+    },
+    putTypesDraft: (rows) => {
+      set((s) => ({ typesDraft: { rows, base: s.typesDraft?.base ?? s.project?.types ?? [] } }));
+      get().registerPendingSection(TYPES_SECTION, () => get().saveTypesDraft());
+    },
+    clearTypesDraft: () => {
+      set({ typesDraft: null });
+      get().registerPendingSection(TYPES_SECTION, null);
+    },
+    keepTypesDraft: () =>
+      set((s) => (s.typesDraft ? { typesDraft: { ...s.typesDraft, base: s.project?.types ?? [] } } : {})),
+    saveTypesDraft: async () => {
+      const draft = get().typesDraft;
+      if (!draft) return;
+      const valid = draft.rows
+        .filter((x) => x.id.trim() !== "")
+        .map((x) => ({ ...x, members: x.members.filter((m) => m.name.trim() !== "") }));
+      await api.updateTypes(valid);
+      get().updateProjectTypes(valid);
+      if (get().typesDraft === draft) get().clearTypesDraft();
+      get().markSaveOk();
+    },
     preparaAllarme: (a) => set({ allarmeInAttesa: a, appMode: "config", configTab: "alarms", configFocus: a.id }),
     svuotaAllarmeInAttesa: () => set({ allarmeInAttesa: null }),
 
@@ -3433,7 +3527,9 @@ export const useAppStore = create<AppState>((set, get) => {
 
     markPagesSaved: () => set((s) => ({ savedPagesRev: s.pagesRev })),
 
-    resetDirty: () => set((s) => ({ savedPagesRev: s.pagesRev, pendingSections: {} })),
+    // The two drafts go with their sections: a draft without its section
+    // would never be saved, and would still show in the Tags tab.
+    resetDirty: () => set((s) => ({ savedPagesRev: s.pagesRev, pendingSections: {}, tagsDraft: null, typesDraft: null })),
 
     leavingPage: false,
     leavePage: () => set({ leavingPage: true }),
@@ -3485,8 +3581,9 @@ export const useAppStore = create<AppState>((set, get) => {
         // project.yaml; chi l'ha appena convertito nella scheda Allarmi e salva
         // tutto insieme vedeva rifiutate variabili e funzioni solo perché
         // partivano prima. `sort` è stabile: le altre restano nel loro ordine.
+        // Then the types and the variables (`sectionRank`, 09-12-2026).
         const pending = Object.entries(get().pendingSections)
-          .sort(([a], [b]) => Number(b === "alarms") - Number(a === "alarms"));
+          .sort(([a], [b]) => sectionRank(a) - sectionRank(b));
         let conflitto = false;
         for (const [key, save] of pending) {
           try {

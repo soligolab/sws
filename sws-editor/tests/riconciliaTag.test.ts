@@ -63,6 +63,24 @@ describe("deduciTipo", () => {
     expect(deduciTipo("misura", progetto(), [pg])).toBe("f64");
     expect(deduciTipo("sconosciuto", progetto(), [pg])).toBe("f64");
   });
+
+  /** 09-12-2026: a name typed in a Modbus row was born `f64`, four registers
+   *  on a holding area. Now it gets the type the «＋» of the row proposes. */
+  it("from a Modbus row: the type of the «＋» of the row", () => {
+    const p = progetto({
+      sources: [{
+        kind: "modbus_tcp", id: "m", host: "h", port: 502, poll_interval_ms: 1000,
+        devices: [{ unit_id: 1, registers: [
+          { tag: "pompa.giri", address: 1 },
+          { tag: "pompa.marcia", address: 2, area: "coil" },
+          { tag: "pompa.energia", address: 3, formato: "u32" },
+        ] }],
+      }] as never,
+    });
+    expect(deduciTipo("pompa.giri", p, [])).toBe("i16");
+    expect(deduciTipo("pompa.marcia", p, [])).toBe("bool");
+    expect(deduciTipo("pompa.energia", p, [])).toBe("u32");
+  });
 });
 
 describe("ePercorsoDiUnaRadice", () => {

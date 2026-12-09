@@ -1116,6 +1116,29 @@ example `pymodbus`, port 5020, holding registers 0-9 with known values).
    and no new type. After the Save the variable exists, and its type has neither the three members removed nor the
    group with no rows. Remove the device before the Save instead: no type and no variable are left.
 
+### The tag of a row (IDE, 09-12-2026)
+
+Each row of the mappings has the description, the history, ⚙ (properties) and λ (expression) of its tag. The «Value»
+column shows the tag, or a preview in italics before the tag exists. Use the same copy and the same simulator as above.
+
+6. **IDE** — the device of check 1, the row at holding 0 with a tag that is saved and that the runtime sends
+   Push ⚙. Set 1 decimal and the unit `bar`. Do not save.
+   Correct if: the «Value» column shows the value of the tag in green, with 1 decimal and `bar`, at once. In the Tags
+   tab the same tag has the same decimals and unit, and Save is on. After the Save the values stay the same.
+7. **IDE** — the same device, a new row at holding 3 with a name that is not declared
+   Push ⚙. Set the scale raw 0-27648 → eng 0-100. Write 13824 in the simulator.
+   Correct if: the «Value» column shows `50` in italics (a preview), with the tooltip about the preview. After the
+   Save the tag exists with the type `i16` (not `f64`), and the column shows `50` in normal type.
+8. **IDE** — a device from the catalogue (check 5), a row of a leaf
+   Push ⚙. Change the unit of the member.
+   Correct if: the panel says that the change applies to all the variables of that type (when there are two or more).
+   After the Save the type in the Types tab has the new unit. The history box of the row changes only that leaf
+   (`member_history` of the variable). The row has no λ.
+9. **IDE** — the row of check 6
+   Push λ. Write an expression.
+   Correct if: a warning says that the driver and the expression write the same value. The Tags tab shows the same
+   warning under its λ.
+
 ## Known defects found while preparing the template
 
 These are defects of the product, not of the template. The pages show them, and the checks above tell what you see

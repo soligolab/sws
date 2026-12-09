@@ -67,6 +67,23 @@ dispositivo; **«▶ Leggi dal vivo»** riprende. Legge il runtime che vede il c
 collegato**. Se il bus gira già, la lettura passa dalla sua connessione, fra un giro e l'altro (la seriale non si apre
 due volte); un bus nuovo si legge con una connessione temporanea. La lettura non scrive nessun tag.
 
+**Il tag della riga** (dal 09-12-2026). Ogni riga delle mappature ha la **descrizione** e lo **storico** del suo tag, e
+due pulsanti accanto alla ✕: **⚙** apre le proprietà (tipo, decimali, unità, scala raw→eng, etichette dei valori),
+**λ** l'espressione. Sono gli stessi pannelli della vista Tags e cambiano lo stesso tag: la modifica si vede subito
+anche nella vista Tags, e il Save la scrive con il resto.
+
+- **Un tag che esiste già**: la riga lo cambia.
+- **Un nome nuovo**: la riga prepara il tag, che nasce al Save col tipo del ＋.
+- **Una foglia di una struttura** (per esempio `pompa1.temperatura`): ⚙ e la descrizione cambiano il **membro del
+  tipo**, quindi tutte le variabili di quel tipo. Il pannello dice quante sono. Lo storico vale solo per quella foglia.
+  λ non c'è: un membro non ha espressione.
+- λ su una variabile che il dispositivo scrive dà un avviso: il driver e l'espressione scrivono lo stesso valore.
+
+La colonna **«Valore»** mostra **il tag** quando esiste e il runtime lo manda, col colore della qualità (verde buono,
+ambra incerto, rosso Bad), con i decimali, l'unità e le etichette scelte nella riga. Negli altri casi (tag nuovo, tag
+non ancora sul pannello, scala o tipo cambiati e non salvati) mostra **in corsivo un'anteprima**: il valore letto con
+la scala e il tipo della riga. Al Save il tag nasce (o cambia) e la colonna passa al tag, con lo stesso valore.
+
 **La colonna «Variabile»** è larga quanto il nome più lungo: i nomi non si tagliano.
 
 **Il formato di prima** (`unit_id`, `ordine` e `registers` sulla sorgente, senza `devices`) si legge ancora come un bus

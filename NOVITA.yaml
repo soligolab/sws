@@ -69,6 +69,13 @@ versioni:
         en: "A new project from a template now opens as saved."
       - it: "Corretti: il Salva non crea più i tag energy.*; i nomi nelle mappature Modbus non sono più tagliati; la barra «Salvato» si chiude."
         en: "Fixed: Save no longer creates the energy.* tags; tag names in Modbus mappings are no longer cut; the «Saved» bar closes."
+      # Fase 4 dei valori live: il tag dalla scheda del dispositivo (09-12-2026).
+      - it: "Mappature Modbus: ogni riga ha descrizione, storico, ⚙ proprietà e λ espressione del suo tag, come nella vista Tags."
+        en: "Modbus mappings: each row has the description, history, ⚙ properties and λ expression of its tag, as in the Tags view."
+      - it: "Mappature Modbus: la colonna «Valore» mostra il tag; prima che il tag esista, un'anteprima in corsivo con scala e unità scelte."
+        en: "Modbus mappings: the «Value» column shows the tag; before the tag exists, a preview in italics with the scale and unit you set."
+      - it: "Progetti: rinomina, duplica, archivia e cestino sono pulsanti sulla riga. Un clic sulla riga apre il progetto."
+        en: "Projects: rename, duplicate, archive and trash are buttons on the row. A click on the row opens the project."
       # Registrazione con approvazione (07-12-2026).
       - it: "Cloud: la console mostra in testa le iscrizioni in attesa, con Approva e Rifiuta. Chi si registra da sé abbina 1 pannello."
         en: "Cloud: the console shows the waiting sign-ups on top, with Approve and Refuse. A self-registered user can pair 1 panel."

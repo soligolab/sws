@@ -128,9 +128,184 @@ solo in modalità "preview" fino al salvataggio».
 4. Prima del codice: un passaggio di piano breve su dove vive ogni proprietà (tag, membro del tipo, foglia
    dell'istanza) e su quali pulsanti valgono per una riga di dispositivo.
 
+### Fase 4, il piano breve (09-12-2026, approvato dal maintainer)
+
+#### Context
+
+Piano `docs/plans/2026-12-05-valori-live-dei-dispositivi.md`, fasi 0-3 fatte. Resta la fase 4: le proprietà del tag
+nella scheda del dispositivo. Il 09-12-2026 il maintainer ha chiarito l'idea:
+
+> «Dove vengono mostrati i valori modbus c'è una colonna col valore live, quello per me è il dato del tag, può essere
+> il tag stesso. I pulsanti che voglio servono ad editare il tag direttamente nella vista dei dati modbus […]. Nel caso
+> di variabili nuove, fino a quando il tag non viene generato, i pulsanti definiranno come viene visualizzato e il dato
+> live non sarà il tag ma una anteprima del valore.»
+
+Le sue scelte dello stesso giorno:
+- i pulsanti: ⚙ proprietà, descrizione e storico, λ espressione. Sono gli stessi della vista Tags e lavorano sulle
+  stesse variabili;
+- un tag o un tipo **già salvati** si modificano anche dalla scheda del dispositivo, non solo dalla vista Tags.
+
+Il risultato: la colonna «Valore» della tabella delle mappature diventa il tag. I pulsanti della riga cambiano il tag.
+Finché il tag non esiste, la colonna mostra un'anteprima con le proprietà scelte.
+
+#### Misure (09-12-2026)
+
+- **La colonna «Valore» oggi** (`config/sorgenti/TabellaRegistriModbus.tsx`, `LiveCell`): il valore della lettura di
+  prova (`useTestRead.ts`), formattato con `testoValoreTag` senza decimali né unità.
+- **La lettura di prova** (`sws-plugin-modbus/src/test_read.rs`, `decode_row`) applica solo il formato sul filo, la
+  `scale` del registro e i `testi`. Non applica la scala raw→eng del tag né la conversione al tipo: quelle stanno in
+  `TagDb::ingest` (`sws-core/src/tag.rs:367`). La scala è lineare, **senza limiti**, anche sugli interi
+  (`LinearScale::to_eng`, `tag.rs:101`); vale solo con i quattro campi e `raw_max != raw_min`. Poi un tipo intero si
+  arrotonda e si limita al suo intervallo (`TipoScalare::converti_lettura`, `sws-core/src/tipo.rs:285`).
+- **Decimali, unità, etichette dei valori** sono solo di visualizzazione: il runtime non li applica al valore.
+- **I valori live dei tag** stanno già nello store: `tagValues[id]` (`store/index.ts:411`), dal socket di `useTagStream`
+  (`ws/tagStream.ts`), che nell'IDE sottoscrive tutti i tag, foglie comprese (per percorso). Con un pannello collegato il
+  socket passa dal relay al pannello. «Mai ricevuto» = `maiRicevuto(tv)` (`canvas/maiRicevuto.ts`): nel cloud senza
+  pannello ogni tag letto da una sorgente è così.
+- **Formattazione**: `testoValoreTag(v, decimals, unit)` (`editor/RigaTagLive.tsx:116`), `etichettaDelValore`
+  (`tag/forma.ts:211`), `descrizioniDeiTag` (`tag/forma.ts:192`, per le foglie dà il membro del tipo). Nessuna funzione
+  TS applica la scala raw→eng.
+- **La bozza della vista Tags** è locale (`TagsTab.tsx:102`, `useState` + `touched`); quella della vista Tipi anche
+  (`TipiTab.tsx:75`). Si registrano fra le `pendingSections` solo da montate (`SaveBar`/`SezionePendente`). La
+  Configurazione resta montata (`Tenuta`, `App.tsx`), ma la vista Tags si monta solo se aperta.
+- **Le bozze che lo store tiene già**: `tagInAttesa` (tag nuovi, li crea `riconciliaTag` al Save), `catalogImports`
+  (tipi nuovi e variabile di un'importazione, li scrive la scheda Protocolli al Save).
+- **L'ordine del Save** (`saveAll`, `store/index.ts:3488`): prima «alarms», poi le sezioni nell'ordine di registrazione.
+  La scheda Protocolli scrive tipi e tag dell'importazione leggendo `project.tags`: una bozza delle variabili salvata
+  **dopo** cancellerebbe la variabile appena creata.
+- **Nessun controllo** oggi su una variabile che un dispositivo scrive e che ha anche un'espressione: le scrivono tutti
+  e due, e il valore a schermo salta.
+
+#### La colonna «Valore»: il tag, o la sua anteprima
+
+Per ogni riga, in quest'ordine:
+1. **Il tag**: il tag della riga è salvato, `tagValues[percorso]` c'è e non è «mai ricevuto», e la bozza non cambia la
+   scala raw→eng né il tipo. Si mostra il valore del tag, col colore della qualità. Decimali, unità ed etichette
+   vengono **dalla bozza**: sono di sola visualizzazione, quindi si vedono subito.
+2. **L'anteprima**: in tutti gli altri casi con una lettura di prova riuscita (tag nuovo, tag non ancora sul pannello,
+   scala o tipo cambiati nella bozza). Valore letto → scala raw→eng della bozza → conversione al tipo → etichetta →
+   decimali e unità. In corsivo, con il `title` «Anteprima: il valore letto con le proprietà della bozza. Il tag nasce
+   (o cambia) al Save».
+3. «—» senza valore; «✕» rosso con il motivo se la lettura fallisce (come oggi).
+
+Una funzione pura nuova, `config/sorgenti/previewValue.ts`: `scaleToEng` (la stessa formula di `LinearScale::to_eng`),
+`convertToType` (arrotonda e limita gli interi, come `converti_lettura`), `previewText` (etichetta, poi
+`testoValoreTag`). Test vitest con gli stessi casi dei test Rust.
+
+#### I pulsanti della riga, e dove scrivono
+
+Sulla riga: **descrizione** e **storico** come colonne (dopo «Valore»); **λ** e **⚙** come pulsanti in fondo alla riga,
+nella cella fissa a destra con la ✕, come nella vista Tags (`bottoneDettaglio`, già esportato da `TagsTab.tsx:46`).
+⚙ e λ aprono il pannello sotto la riga (`<tr><td colSpan>`), come nella vista Tags. I pannelli sono **gli stessi
+componenti** della vista Tags (estratti, vedi sotto). Il generatore ∿, ✎ rinomina e ⚠ non entrano (scelta del
+maintainer: ⚙, descrizione e storico, λ).
+
+λ c'è solo per una variabile piatta: un membro di un tipo non ha espressione. Il pannello λ mostra una riga d'avviso
+quando una sorgente scrive la variabile: «Questa variabile la scrive anche un dispositivo: il driver e l'espressione
+scrivono lo stesso valore». L'avviso vale nelle due viste; il validatore non cambia.
+
+Dove scrive ogni riga. La regola per le foglie: **le proprietà del membro vanno nel tipo che lo possiede; lo storico
+per foglia va nella variabile istanza** (`member_history`, `setLeafHistory` di `tag/memberHistory.ts`), come nella
+vista Tags.
+
+| La riga punta a | Proprietà (⚙, descrizione, λ) | Storico |
+|---|---|---|
+| un tag salvato piatto | la bozza delle variabili, **nello store** (la stessa della vista Tags) | il tag, stessa bozza |
+| un tag in attesa (`tagInAttesa`) | il tag in attesa (`aggiungiTagInAttesa`, che sostituisce per id) | il tag in attesa |
+| un nome non dichiarato | un tag in attesa nuovo: `{id, data_type: tipoSuggeritoModbus(area, riga)}` (lo stesso del ＋) più la modifica | idem |
+| una foglia di un tag salvato | il membro, nella bozza dei tipi dello store. Il pannello dice «Vale per tutte le N variabili di tipo X» | `member_history` del tag, bozza delle variabili |
+| una foglia di un'importazione in bozza | il membro: in `imp.tipiNuovi` se il tipo è nuovo (`addCatalogImport` con l'importazione cambiata), altrimenti nella bozza dei tipi | `member_history` di `imp.tag`; se l'importazione riusa una variabile salvata (`riusaVariabile`), nella bozza delle variabili |
+
+Al Save non c'è niente di nuovo da scrivere: tutto passa da bozze che il Save scrive già.
+
+**Un difetto che questo lavoro tocca, e si corregge**: `deduciTipo` (`tag/riconciliaTag.ts:101`) non ha il caso
+Modbus. Un nome non dichiarato in una riga Modbus nasce al Save come `f64` (quattro registri), mentre il ＋ propone
+`i16` o `bool`. Il caso Modbus usa `tipoSuggeritoModbus` (`config/sorgenti/modbusRegistri.ts:67`): così il tag che
+nasce è quello dell'anteprima.
+
+#### Il lavoro, in ordine (un ramo `feat/device-tag-properties` da `main`)
+
+Il ramo del banco PLX800 è su origin come `wip/…-bench-ssh-exec`, da chiudere domani in ufficio: tocca altri file
+(in comune solo `CHANGELOG.md`). Questo ramo si chiude con la sua dev, o a fine giornata va su origin come wip. Il primo
+passo del ramo: la sezione «Fase 4, il piano breve» di `docs/plans/2026-12-05-valori-live-dei-dispositivi.md`
+riscritta con questo piano (oggi ha una versione superata, non committata).
+
+1. **Le bozze di variabili e tipi nello store** (`store/index.ts`):
+   - `tagsDraft: { rows: TagDef[]; base: TagDef[] } | null` e `typesDraft` uguale. `null` = nessuna modifica: chi
+     legge usa `project.tags`/`project.types`. Non `null` = la sezione ha modifiche (prende il posto di `touched`).
+     `base` è l'array del progetto da cui la bozza è partita;
+   - `putTagsDraft(rows)`, `clearTagsDraft()`, `saveTagsDraft()` (e lo stesso per i tipi). `saveTagsDraft` fa quello che
+     fa oggi `handleSave` di TagsTab: scarta le righe con id vuoto, `api.updateTags`, `updateProjectTags`, svuota la
+     bozza, `markSaveOk`;
+   - **la registrazione fra le `pendingSections` la fa lo store** (in `put`/`clear`), così la bozza si salva anche con
+     la vista Tags mai aperta. TagsTab e TipiTab non registrano più «tags» e «types» (`SaveBar` resta solo per
+     l'avviso della rinomina, o lo sostituisce `AzioniTestata`);
+   - **il conflitto** si legge dallo store, senza dipendere da chi è montato: c'è conflitto quando
+     `project.tags !== base` e i contenuti sono diversi. «Tieni le mie» = `base` diventa `project.tags`; «Ricarica» =
+     `clearTagsDraft`. Il motivo: `useSezioneSincronizzata` chiama `applica` al primo montaggio, e con la bozza nello
+     store cancellerebbe una modifica fatta dalla scheda del dispositivo prima di aprire la vista Tags;
+   - in `saveAll`, l'ordine diventa: alarms, types, tags, poi le altre. La scheda Protocolli scrive dopo, sopra i dati
+     già salvati;
+   - `setProject` con un progetto diverso svuota le due bozze.
+2. **TagsTab e TipiTab leggono e scrivono la bozza dello store.** Lo stato locale `tags`/`touched` diventa
+   `tagsDraft?.rows ?? conRigaVuota(project.tags)`; `setTags(fn)` legge lo stato corrente dallo store e scrive con
+   `putTagsDraft`. La `BarraConflittoSezione` legge il conflitto dello store. Il segno delle righe «dal disco» (l'id
+   non si cambia, `copieDelDisco` a `TagsTab.tsx:182`) passa a un modulo condiviso `tag/tagsDraft.ts` (`patchRow`,
+   `isFromDisk`), così vale anche per una modifica fatta dalla scheda del dispositivo. L'importazione CSV, la rinomina e
+   «Crea istanza» di TipiTab svuotano o salvano la bozza dello store invece dello stato locale. **Nessun cambio visibile
+   nelle due viste.**
+3. **I pannelli condivisi**, estratti da `TagsTab.tsx`:
+   - `tag/TagMetaPanel.tsx` (il ⚙, righe 880-999): `value: DescrizioneTag`-like + `onChange(patch)` + `target:
+     "tag" | "member"`. Con `"member"` mancano i campi che il membro non ha (persistente, tipo di scrittura, array);
+     il ramo `type_ref` («Apri tipo») resta per la vista Tags;
+   - `tag/TagExpressionPanel.tsx` (il λ, righe 1000-1037): `tag`, `onChange`, `tagIds`, `liveValue`, con
+     `AiFieldButton` come oggi;
+   - la vista Tags li usa con `onChange = (p) => updateTag(i, p)`. TipiTab resta com'è.
+4. **La risoluzione della riga**: `config/sorgenti/rowTag.ts`, funzioni pure:
+   `resolveRowTag(path, {project, tagsDraft, typesDraft, tagInAttesa, catalogImports})` → il tipo di riga, le proprietà
+   attuali, le proprietà salvate (per la regola della colonna), e `rowPatch(...)` che restituisce le bozze cambiate
+   secondo la tabella sopra. Riusa `radiceDi` (`tagCatalog.ts:34`), `foglieDiTolleranti` (`tag/forma.ts:130`, con un
+   array di tipi stabile: la sua cache va per identità), `setLeafHistory`.
+5. **`deduciTipo`**: il caso Modbus con `tipoSuggeritoModbus` (vedi sopra).
+6. **La tabella delle mappature** (`TabellaRegistriModbus.tsx`): le colonne descrizione e storico, i pulsanti λ ⚙
+   nella cella fissa con la ✕, il pannello sotto la riga, la colonna «Valore» con la regola sopra. `COLUMNS`,
+   `mappingTableMinWidth` e i `colSpan` crescono. Le funzioni di `previewValue.ts`.
+7. **Test vitest** (nella cartella `tests/`, con lo store come `tagDettagli.test.tsx` e le API finte come
+   `catalogoModal.test.tsx`):
+   - `rowTag.test.ts`: i cinque casi della tabella, foglie comprese, scrivono nella bozza giusta;
+   - `previewValue.test.ts`: scala (anche fuori intervallo, anche sugli interi), tipo intero arrotondato e limitato,
+     etichetta, decimali e unità;
+   - la vista Tags vede la modifica fatta dal dispositivo, senza perderla al montaggio;
+   - il Save con la vista Tags mai aperta scrive la bozza; l'ordine delle PUT è tipi → tag → sorgenti;
+   - la colonna mostra il tag (valore del socket) o l'anteprima (lettura di prova, in corsivo);
+   - i test esistenti della vista Tags, di TipiTab e del catalogo restano verdi senza cambiare quello che controllano.
+8. **Documenti**: il piano (la sezione «Fase 4, il piano breve» riscritta con questo), manuale (capitolo dei
+   protocolli), `CHANGELOG.md`, `NOVITA.yaml` (it/en), il validatore (`examples/templates/sws-validator`: una
+   sottopagina o una sezione del README con «where — objects, action, Correct if»), `docs/COLLAUDI_IN_SOSPESO.md`.
+   I testi nuovi nei file di lingua, in STE; il codice nuovo in inglese.
+
+**Compatibilità CasaDomotica**: nessuna. Nessuna chiave nuova in `project.yaml`, nessun controllo nuovo del validatore.
+`deduciTipo` cambia solo il tipo di un tag che nasce al Save da un nome non dichiarato in una riga Modbus; i tag
+esistenti non cambiano.
+
+**Fuori da questo piano**: gli altri protocolli (seme «valori live, altri protocolli»); il pannello ⚙ dentro TipiTab
+(resta il suo); un avviso del validatore per driver + espressione.
+
+#### Verifica
+
+1. `cargo check`, `pnpm build`, `./scripts/check_static.sh`, `cargo test`, `pnpm exec vitest run`: verdi.
+2. Prova locale con `./scripts/start_editor_develop.sh` e un simulatore Modbus TCP (quello dei test del crate, o il
+   template del validatore): una riga con tag salvato mostra il valore del tag; cambio decimali e unità dalla riga, la
+   colonna cambia subito; apro la vista Tags e vedo la stessa modifica; Save; il valore resta il tag.
+3. Una riga nuova (＋, poi ⚙ con la scala 0-27648 → 0-100): la colonna in corsivo mostra l'anteprima scalata; Save; la
+   riga mostra il tag, con lo stesso valore.
+4. Una foglia di un'importazione da catalogo: ⚙ sull'unità, Save, il tipo nuovo ha quell'unità.
+5. Collaudo con `/test-changes` sulla dev, sul TC620 o sul WP630 con un dispositivo Modbus vero.
+
 ## Fasi successive (dev separate, ognuna col suo piano breve)
 
-> **Fatte le fasi 0-3 (06-12-2026).** Resta la fase 4. Gli altri protocolli sono passati al seme
+> **Fatte le fasi 0-3 (06-12-2026) e la fase 4 (09-12-2026, ramo `feat/device-tag-properties`).** Resta il collaudo
+> della fase 4 (prove 6-9 del README del validatore); dopo, il piano va in archivio. Gli altri protocolli sono passati al seme
 > [valori live, altri protocolli](semi/2026-12-06-valori-live-altri-protocolli.md).
 
 OPC-UA (lettura dei `node_id` della tabella), MQTT (l'ultimo payload per topic, dal browse), S7 ed EtherNet/IP, poi
