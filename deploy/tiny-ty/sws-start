@@ -68,7 +68,21 @@ while pgrep -f "$PANELCONTROL gui" >/dev/null 2>&1; do
     fi
 done
 
-systemctl start sws-runtime.service sws-lvgl-viewer.service
+# The runtime first, and the viewer only when it answers: started together, the
+# viewer said "the panel is restarting", started again, and the last picture of
+# the setup showed between the two (seen on a TY570, 08-12-2026). Meanwhile the
+# setup stays on the screen.
+systemctl start sws-runtime.service
+
+runtime_answers() {
+    curl -sf -m 2 http://127.0.0.1:7443/health >/dev/null 2>&1 \
+        || curl -skf -m 2 https://127.0.0.1:7443/health >/dev/null 2>&1
+}
+i=0
+while [ "$i" -lt 30 ] && ! runtime_answers; do
+    sleep 1
+    i=$((i + 1))
+done
 
 # Matched on the executable path: the process renames itself. TERM first, so
 # that it can release the screen, the touch and the UPS pin on its own.
@@ -82,4 +96,7 @@ if pgrep -f "$PANELCONTROL" >/dev/null 2>&1; then
     done
     pkill -KILL -f "$PANELCONTROL" 2>/dev/null || true
 fi
+
+# After the setup is gone: one picture, then the pages.
+systemctl start sws-lvgl-viewer.service
 exit 0

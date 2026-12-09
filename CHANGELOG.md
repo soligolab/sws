@@ -17,7 +17,8 @@ Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
 - Un tocco all'accensione apre il setup Pixsys, e in quel caso Pixsys non lancia il programma esterno: SWS non partiva
   fino al riavvio. Ora lo sorveglia `sws-setup-watch.service`. Con il login fatto, SWS aspetta. Senza login, parte dopo
-  30 s senza tocchi.
+  30 s senza tocchi. Al passaggio `sws-start` avvia il runtime, aspetta che risponda e solo allora ferma il setup e
+  avvia il viewer: prima si vedevano il messaggio di riavvio e, per un istante, di nuovo il login.
 
 ### Viewer LVGL — niente «si sta riavviando» durante l'accensione (08-12-2026)
 
