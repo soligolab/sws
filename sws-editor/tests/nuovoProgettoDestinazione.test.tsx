@@ -5,10 +5,12 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import i18n from "../src/i18n";
 
-const { mieAziende, createProject } = vi.hoisted(() => ({ mieAziende: vi.fn(), createProject: vi.fn() }));
+const { mieAziende, createProject, listTemplates } = vi.hoisted(() => ({
+  mieAziende: vi.fn(), createProject: vi.fn(), listTemplates: vi.fn().mockResolvedValue([]),
+}));
 vi.mock("@/api/client", async () => {
   const actual = await vi.importActual<typeof import("@/api/client")>("@/api/client");
-  return { ...actual, api: { ...actual.api, mieAziende, createProject, listTemplates: vi.fn().mockResolvedValue([]) } };
+  return { ...actual, api: { ...actual.api, mieAziende, createProject, listTemplates } };
 });
 import { NewProjectModal, erroreNomeProgetto } from "../src/components/benvenuto/NuovoProgetto";
 
@@ -48,6 +50,16 @@ describe("dove nasce il progetto", () => {
     fireEvent.click(screen.getByText(i18n.t("welcome.createProject") as string));
     await waitFor(() => expect(onCreate).toHaveBeenCalled());
     expect(createProject).toHaveBeenCalledWith(expect.objectContaining({ azienda_id: 4 }));
+  });
+});
+
+// Piano della descrizione dei template tradotta, 09-12-2026.
+describe("i template nella lingua dell'IDE", () => {
+  it("l'elenco si chiede nella lingua dell'IDE", async () => {
+    mieAziende.mockResolvedValue([]);
+    listTemplates.mockClear();
+    render(<NewProjectModal onClose={() => {}} onCreate={() => {}} />);
+    await waitFor(() => expect(listTemplates).toHaveBeenCalledWith("it"));
   });
 });
 

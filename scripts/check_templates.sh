@@ -458,6 +458,22 @@ for nome in nomi:
     if prj.get("saved_by"):
         problema(f"{nome}: ha `saved_by` ({prj['saved_by']}) — un template non è stato salvato da una versione")
 
+    # ── nome e descrizione nelle lingue dell'IDE (piano del 09-12-2026) ──
+    # La finestra «Nuovo progetto» li mostra nella lingua dell'IDE: ogni
+    # template.yaml li ha come mappa, con `en` e `it` non vuoti.
+    try:
+        meta = yaml.safe_load(open(f"{d}/template.yaml")) or {}
+    except Exception as e:
+        problema(f"{nome}: template.yaml illeggibile — {e}")
+        meta = {}
+    for campo in ("label", "description"):
+        v = meta.get(campo)
+        mancano = [l for l in ("en", "it")
+                   if not (isinstance(v, dict) and isinstance(v.get(l), str) and v[l].strip())]
+        if mancano:
+            problema(f"{nome}: template.yaml, `{campo}` senza {' e '.join(mancano)} — "
+                     f"scrivilo come mappa {{en: …, it: …}}")
+
     # ── pagine ──
     pagine = sorted(glob.glob(f"{d}/synoptics/*.yaml"))
     if not pagine:

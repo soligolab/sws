@@ -46,6 +46,20 @@ momento della misura sei template su dodici ne avevano **zero** tradotto, e `dem
 aveva 114 in chiaro. Chi apriva quei template e cambiava lingua vedeva cambiare gli allarmi e
 nient'altro.*
 
+**Il nome e la descrizione del template** (`template.yaml`) non passano dalla tabella: li legge la finestra «Nuovo
+progetto» dell'IDE, prima che il progetto esista. Sono una mappa con un testo per ogni lingua dell'IDE, `en` e `it`
+obbligatorie (la guardia lo controlla). Il server sceglie con `GET /api/templates?lang=`; se la lingua manca, prende
+l'inglese, poi l'italiano. Una stringa sola resta valida per il runtime, ma la guardia la rifiuta.
+
+```yaml
+label:
+  en: PLX800 demo
+  it: Demo PLX800
+description:
+  en: "The PLX800 demo at 1920×1080: …"
+  it: "La demo del PLX800 a 1920×1080: …"
+```
+
 ## R3 — Semplice, e il numero lo dice
 
 Al massimo **6 pagine**, al massimo **60 oggetti per pagina**.

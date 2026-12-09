@@ -3,11 +3,13 @@
 //! A template is a folder under `templates_root` containing a
 //! `template.yaml` metadata file plus the project payload (project.yaml,
 //! synoptics/, custom_symbols/, ...). The folder name is the template id;
-//! `template.yaml` carries the user-facing label and description.
+//! `template.yaml` carries the user-facing label and description, each one
+//! a single string or a map with one text for each language (`{en: …, it: …}`,
+//! plan of 09-12-2026). `GET /api/templates?lang=it` picks the language.
 
 use crate::router::AppState;
 use axum::{
-    extract::State,
+    extract::{Query, State},
     response::{IntoResponse, Response},
     Json,
 };
@@ -25,19 +27,58 @@ pub struct TemplateEntry {
     pub description: Option<String>,
 }
 
+/// A text of `template.yaml`: one string, or one string for each language.
+#[derive(Deserialize, Clone, Debug, PartialEq)]
+#[serde(untagged)]
+pub enum LocalizedText {
+    One(String),
+    ByLang(std::collections::BTreeMap<String, String>),
+}
+
+/// The languages to try after the requested one, in this order.
+const FALLBACK_LANGS: [&str; 2] = ["en", "it"];
+
+impl LocalizedText {
+    /// The text in `lang`; if it is missing, in English, then in Italian,
+    /// then the first language of the map. `None` only for an empty map.
+    pub fn pick(&self, lang: Option<&str>) -> Option<String> {
+        match self {
+            LocalizedText::One(s) => Some(s.clone()),
+            LocalizedText::ByLang(m) => lang
+                .into_iter()
+                .chain(FALLBACK_LANGS)
+                .find_map(|l| m.get(l).filter(|t| !t.trim().is_empty()))
+                .or_else(|| m.values().find(|t| !t.trim().is_empty()))
+                .cloned(),
+        }
+    }
+}
+
 #[derive(Deserialize, Default)]
 struct TemplateYaml {
     #[serde(default)]
-    label: Option<String>,
+    label: Option<LocalizedText>,
     #[serde(default)]
-    description: Option<String>,
+    description: Option<LocalizedText>,
+}
+
+/// Query of `GET /api/templates`.
+#[derive(Deserialize, Default)]
+pub struct TemplatesQuery {
+    /// The language of the IDE (`en`, `it`). Without it, English.
+    #[serde(default)]
+    pub lang: Option<String>,
 }
 
 // ── Handlers ─────────────────────────────────────────────────────────────────
 
 /// `GET /api/templates` — list subfolders of `templates_root` with their
-/// `template.yaml` metadata (when present).
-pub async fn list_templates(State(s): State<AppState>) -> Response {
+/// `template.yaml` metadata (when present), in the language of `?lang=`.
+pub async fn list_templates(
+    State(s): State<AppState>,
+    Query(q): Query<TemplatesQuery>,
+) -> Response {
+    let lang = q.lang.as_deref().map(str::trim).filter(|l| !l.is_empty());
     let root = s.templates_root.as_path();
     let mut out: Vec<TemplateEntry> = Vec::new();
 
@@ -62,7 +103,12 @@ pub async fn list_templates(State(s): State<AppState>) -> Response {
         let yaml_path = path.join("template.yaml");
         let (label, description) = match tokio::fs::read_to_string(&yaml_path).await {
             Ok(text) => match serde_yaml::from_str::<TemplateYaml>(&text) {
-                Ok(t) => (t.label.unwrap_or_else(|| id.clone()), t.description),
+                Ok(t) => (
+                    t.label
+                        .and_then(|l| l.pick(lang))
+                        .unwrap_or_else(|| id.clone()),
+                    t.description.and_then(|d| d.pick(lang)),
+                ),
                 Err(e) => {
                     warn!("list_templates: parse {yaml_path:?}: {e}");
                     (id.clone(), None)
@@ -121,6 +167,41 @@ pub fn copy_dir_all<'a>(
 mod tests {
     use super::*;
     use tempfile::TempDir;
+
+    fn yaml(text: &str) -> TemplateYaml {
+        serde_yaml::from_str(text).unwrap()
+    }
+
+    #[test]
+    fn a_single_string_is_valid_in_every_language() {
+        let t = yaml("label: Pump\ndescription: The pump");
+        assert_eq!(t.label.unwrap().pick(Some("it")).as_deref(), Some("Pump"));
+        assert_eq!(
+            t.description.unwrap().pick(None).as_deref(),
+            Some("The pump")
+        );
+    }
+
+    #[test]
+    fn a_map_gives_the_requested_language() {
+        let t = yaml("label:\n  en: Pump\n  it: Pompa\n");
+        let l = t.label.unwrap();
+        assert_eq!(l.pick(Some("it")).as_deref(), Some("Pompa"));
+        assert_eq!(l.pick(Some("en")).as_deref(), Some("Pump"));
+    }
+
+    #[test]
+    fn a_missing_language_falls_back_to_english_then_italian() {
+        let both = yaml("label:\n  en: Pump\n  it: Pompa\n").label.unwrap();
+        assert_eq!(both.pick(Some("es")).as_deref(), Some("Pump"));
+        assert_eq!(both.pick(None).as_deref(), Some("Pump"));
+        let only_it = yaml("label:\n  it: Pompa\n").label.unwrap();
+        assert_eq!(only_it.pick(Some("es")).as_deref(), Some("Pompa"));
+        let only_de = yaml("label:\n  de: Pumpe\n").label.unwrap();
+        assert_eq!(only_de.pick(Some("it")).as_deref(), Some("Pumpe"));
+        let empty_en = yaml("label:\n  en: ''\n  it: Pompa\n").label.unwrap();
+        assert_eq!(empty_en.pick(Some("en")).as_deref(), Some("Pompa"));
+    }
 
     #[tokio::test]
     async fn copy_dir_all_copies_recursively() {

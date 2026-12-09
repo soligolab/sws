@@ -433,11 +433,19 @@ for file, p in pagine:
 with open(f"{DEST}/template.yaml", "w") as f:
     yaml.safe_dump({
         "id": "demo-slider",
-        "label": "Slider — stili e modi",
-        "description": "Tutti gli slider del prodotto su cinque pagine: classico, pillola, piastra con le otto icone e "
-                       "ISA-101; valore, tacche, bande e aggancio; bipolare, valore misurato e leva a molla; sfondo "
-                       "chiaro; un'immagine dietro, i limiti dal tag e il comando critico. Variabili interne, due che "
-                       "si muovono da sole: si prova senza impianto, sul web e sul pannello LVGL.",
+        # One text for each IDE language (plan of 09-12-2026, check_templates.sh).
+        "label": {"en": "Slider — styles and modes", "it": "Slider — stili e modi"},
+        "description": {
+            "en": "All the sliders of the product on five pages: classic, pill, plate with the eight icons and "
+                  "ISA-101; value, ticks, bands and snap; bipolar, measured value and spring lever; light "
+                  "background; an image behind, the limits from the tag and the critical command. Internal "
+                  "variables, two of them move by themselves: you can try it without a plant, on the web and on "
+                  "the LVGL panel.",
+            "it": "Tutti gli slider del prodotto su cinque pagine: classico, pillola, piastra con le otto icone e "
+                  "ISA-101; valore, tacche, bande e aggancio; bipolare, valore misurato e leva a molla; sfondo "
+                  "chiaro; un'immagine dietro, i limiti dal tag e il comando critico. Variabili interne, due che "
+                  "si muovono da sole: si prova senza impianto, sul web e sul pannello LVGL.",
+        },
     }, f, allow_unicode=True, sort_keys=False, width=120)
 print("scritto", DEST, len(pagine), "pagine,", sum(len(p["objects"]) for _, p in pagine), "oggetti,",
       len(voci), "testi in tre lingue")
