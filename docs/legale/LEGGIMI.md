@@ -141,7 +141,7 @@ Chiave `accesso.approvoClausole` (la seconda casella; poi l'equivalente in `en.j
 | Casella `security@soligo.net` | condizioni §5 | **attiva**, verificata il 09-12-2026 |
 | Datacenter OVH «Francia (UE)» | informativa §4 | **confermato il 07-12-2026**: Strasburgo (SBG), dalla console OVH |
 | Limite del journal a 12 mesi | informativa §6 | **applicato l'08-12-2026** (`deploy/vps/sistema/90-sws-journal.conf`, `deploy/vps/STATO.md`) |
-| Copie giornaliere per 30 giorni | informativa §6 | **attive dal 10-11-2026** (`deploy/vps/backup-dati.sh`, timer alle 03:15 UTC, `deploy/vps/STATO.md`); **seconda copia cifrata a casa dal 09-12-2026** ([piano](../archive/2026-11-10-backup-su-un-secondo-server.md)), nell'informativa dal 9 dicembre. Copie manuali `backup-prima-di-*`: vedi sotto |
+| Copie giornaliere per 30 giorni | informativa §6 | **attive dal 10-11-2026** (`deploy/vps/backup-dati.sh`, timer alle 03:15 UTC, `deploy/vps/STATO.md`); **seconda copia cifrata a casa dal 09-12-2026** ([piano](../archive/2026-11-10-backup-su-un-secondo-server.md)), nell'informativa dal 9 dicembre. Le copie manuali `backup-prima-di-*` sul VPS non scadono: oggi tengono solo account del maintainer, e il 09-12-2026 il maintainer ha deciso di ignorarle. Da rivedere quando ci saranno utenti veri |
 | Data in testa ai due testi | tutti e due | condizioni **7 dicembre 2026**; informativa **9 dicembre 2026** (la seconda copia) |
 | `VERSIONE_CONDIZIONI` | `sws-identita/src/registrazione.rs` | **`2026-12-09`**, la data del testo più recente. Si salva solo alla registrazione: chi ha accettato prima non riceve un avviso automatico |
 | Testo della seconda casella | `it.json`, `en.json` | **fatto il 10-11-2026** |

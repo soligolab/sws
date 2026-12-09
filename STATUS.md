@@ -49,6 +49,11 @@
   Un aggiornamento da SD riscrive le partizioni e può rimetterla: controllare dopo ogni aggiornamento.
 - Le caselle `privacy@` e `security@soligo.net` sono attive e verificate (09-12). Il backup di casa è in funzione; la
   chiavetta è rifatta completa e sotto chiave, con scadenza a 30 giorni dal 09-12.
+- **Burocrazia chiusa il 09-12** (`c8603b92`): informativa del 9 dicembre (§6 seconda copia cifrata presso il
+  titolare, §7 la chiave non sta nella copia), `VERSIONE_CONDIZIONI` `2026-12-09`, piano del backup di casa archiviato.
+  **Il testo va online con la prossima dev** (incluso nel binario): se esce in un altro giorno, aggiornare la data in
+  testa all'informativa e `VERSIONE_CONDIZIONI`. Copie manuali `backup-prima-di-*` sul VPS: il maintainer le ignora
+  (solo suoi account). Progetti `collaudo-claude-1208` e `-1208b` nel cestino del cloud (30 giorni).
 - **CasaDomotica** (cloud, con copie `*.prima-presa-proxmox-2026-12-08`): aggiunta la presa del server Proxmox
   (tag, script, 3 allarmi, righe in «Energy dati»). Va fatto il deploy sul TC620. Nella sorgente `mqtt-casa` c'è un
   dispositivo vuoto (`dispositivi[40]`), che dà 2 avvisi del validatore. Il contatore del rack garage è guasto.
