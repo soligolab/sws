@@ -40,6 +40,15 @@ Mergiati in `main` il 09-12-2026 senza il collaudo, per decisione del maintainer
 - [ ] **Una pagina si apre adattata**: aprendo una pagina 1920×1080 nell'IDE si vede tutta; lo zoom scelto dopo resta
   fino al cambio di pagina.
 
+Rami ancora da mergiare (09-12-2026), annidati: `feat/template-descriptions-i18n` → `feat/bench-http-probe`.
+
+- [ ] **Template nella lingua dell'IDE**: con l'IDE in inglese, «New project» mostra nome e descrizione dei template in
+  inglese («PLX800 demo»); in italiano, in italiano («Demo PLX800»).
+- [ ] **Sonda HTTP**: i 7 controlli di «Communication ▸ HTTP probe» nel README di `sws-validator` (pagina `v_p12`), sul
+  web e sull'LVGL.
+- [ ] **Modbus TCP, indirizzo da tag e attesa massima**: i 3 controlli di «Communication ▸ Modbus TCP address from a
+  tag and reconnect wait» nel README di `sws-validator`, su una copia del progetto.
+
 ## dev.39 — Tiny TY: avvio e setup Pixsys (08-12-2026)
 
 - [x] Riavvio senza toccare: il logo resta fino alle pagine, senza «il pannello si sta riavviando». (08-12-2026, ok)
