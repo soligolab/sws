@@ -1,7 +1,7 @@
-# La descrizione dei template nella lingua dell'IDE (seme, 09-12-2026)
+# La descrizione dei template nella lingua dell'IDE (piano, 09-12-2026)
 
-> **Seme — decisione.** Quando questo lavoro comincia, il primo passo è una sessione di plan approfondita per
-> sviscerarne tutti i dettagli. Qui ci sono solo l'idea e le misure del 09-12-2026.
+> Nato come seme il 09-12-2026, diventato piano lo stesso giorno: il maintainer ha scelto la forma e le lingue
+> (sezione «Decisioni»). Stato: **in corso**, ramo `feat/template-descriptions-i18n` da `main`.
 
 ## L'idea
 
@@ -34,3 +34,29 @@ La descrizione e il nome devono seguire la lingua dell'IDE, come il resto della 
 
 In ogni caso: una guardia in `check_templates.sh` che vuole `en` e `it` per ogni template, e il ripiego sulla lingua
 che c'è quando manca quella dell'IDE.
+
+## Decisioni del maintainer (09-12-2026)
+
+1. **Una mappa per lingua** (opzione 1): `label` e `description` sono `{en: …, it: …}`. Una stringa sola resta
+   valida, per un template di terzi o vecchio.
+2. **Le lingue obbligatorie sono `en` e `it`**, le due dell'IDE. Lo spagnolo resta nei testi dei progetti (R2).
+
+## Il lavoro
+
+1. **Server** (`sws-web/src/templates.rs`):
+   - `TemplateYaml` legge `label` e `description` come stringa **o** mappa (enum `serde(untagged)`);
+   - `GET /api/templates?lang=xx` sceglie la lingua: `lang`, poi `en`, poi `it`, poi la prima della mappa;
+   - la risposta non cambia forma (`{id, label, description}`): un IDE vecchio senza `lang` riceve l'inglese;
+   - test: stringa sola, mappa, ripiego, lingua assente.
+2. **IDE**: `api.listTemplates(lang)` manda `i18n.language`; `NuovoProgetto.tsx` lo passa. Test vitest.
+3. **I 18 template**: `label` e `description` con `en` e `it`. Il testo italiano di oggi resta, quello inglese si
+   scrive (STE). `sws-validator` ha la descrizione in inglese: si scrive quella italiana.
+   `scripts/genera_template_demo_slider.py` scrive la mappa.
+4. **Guardia** in `check_templates.sh`: ogni `template.yaml` ha `label` e `description` con `en` e `it`, non vuoti.
+5. **Documenti**: `examples/templates/README.md` (il formato di `template.yaml`), `CHANGELOG.md`. Niente
+   `NOVITA.yaml`: dal pannello non si vede.
+
+## Verifica
+
+`cargo test -p sws-web templates`, `pnpm exec vitest run`, `./scripts/check_static.sh`; nell'IDE locale la finestra
+«New project» in inglese e in italiano.

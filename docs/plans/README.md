@@ -39,6 +39,7 @@ piano, ma si riprende dopo: dal 20-11-2026 CRA e manuale, perché «prima di que
 <!-- RIGHE-NUOVI-PIANI -->
 | Piano | Origine | Cosa resta |
 |---|---|---|
+| [2026-12-09-descrizione-template-tradotta.md](2026-12-09-descrizione-template-tradotta.md) | il maintainer nel cloud, 09-12-2026, con l'IDE in inglese (nato come seme lo stesso giorno) | **in corso** — `label` e `description` dei template come mappa `{en, it}`, `GET /api/templates?lang=`, i 18 template tradotti, la guardia in `check_templates.sh` |
 | [2026-12-09-banco-cicli-alimentazione-plx800.md](2026-12-09-banco-cicli-alimentazione-plx800.md) | il maintainer, 09-12-2026: il programma Python `PowerSupplyCycleTool` diventa un progetto SWS su un PLX800, con l'uscita 0 su un teleruttore | **da fare** — fase 1: sorgente `http_probe`, `tags.quality` e `tags.timestamp_ms`, `host_tag` sul Modbus TCP; fase 2: sorgente `ssh_exec`; poi il progetto `PowerCycleBench`, i simboli con l'assistente IA e il collaudo |
 | [2026-12-07-dev36-registrazione-e-console.md](2026-12-07-dev36-registrazione-e-console.md) | il maintainer, 07-12-2026: «facciamo anche i punti aperti prima della build» | **in corso** — approvazione, limite pannelli, rifiuto, promemoria, logo, menù e console; poi la dev.36 |
 | [2026-11-10-backup-su-un-secondo-server.md](2026-11-10-backup-su-un-secondo-server.md) | il seme del 10-11-2026, deciso il 07-12-2026: copia a casa su Proxmox e NAS | **pronto** — il maintainer dà il prompt all'assistente di casa; qui si installa la chiave pubblica sul VPS |
