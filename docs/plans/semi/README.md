@@ -29,6 +29,7 @@
 <!-- RIGHE-NUOVI-SEMI -->
 | Seme | Origine | Cosa resta |
 |---|---|---|
+| [2026-12-09-descrizione-template-tradotta.md](2026-12-09-descrizione-template-tradotta.md) | il maintainer nel cloud, 09-12-2026, con l'IDE in inglese | **seme — decisione**: nome e descrizione dei template nella lingua dell'IDE (oggi una stringa sola in `template.yaml`, quasi sempre in italiano); tre forme possibili e una guardia |
 | [2026-12-09-logiclab-flotta-ty570-tc.md](2026-12-09-logiclab-flotta-ty570-tc.md) | fase 3 del piano LogicLab, 09-12-2026 | **seme — decisione**: il plugin sul TY570 (armhf, `/data/plcsys`) e su un TC con -L, la fase 4 (aggancio al ciclo) |
 | [2026-12-06-flusso-energia-stili-e-simbolo.md](2026-12-06-flusso-energia-stili-e-simbolo.md) | richiesta del maintainer, 06-12-2026, guardando il flusso dell'oggetto «Energia» | **seme — decisione** — un selettore di stili, la dimensione scelta dall'utente e un flusso disegnato come simbolo con l'assistente IA, passandogli i vincoli (nodi rete/produzione/accumulo/casa, ancoraggi). Oggi è un SVG fisso in `EnergyView.tsx`. Serve una sessione di plan dedicata |
 | [2026-12-06-valori-live-altri-protocolli.md](2026-12-06-valori-live-altri-protocolli.md) | il piano dei valori live, fine fase 3, 06-12-2026 | **seme — decisione** — la colonna «Valore» e il catalogo in bozza per OPC-UA, MQTT, S7/EtherNet-IP, host/LogicLab/PLX800/HA, una dev per gruppo. Serve una sessione di plan dedicata |

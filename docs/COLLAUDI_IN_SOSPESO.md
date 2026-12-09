@@ -28,6 +28,18 @@
 
 ---
 
+## Collaudo della dev.41 (da fare) — demo del PLX800, nuovo progetto con più aziende, pagina adattata
+
+Mergiati in `main` il 09-12-2026 senza il collaudo, per decisione del maintainer: il collaudo si fa sulla dev.41.
+
+- [ ] **Template «PLX800 demo»** (`plx800-io`), dal cloud nell'azienda Pixsys, deploy sul PLX800 col monitor
+  1920×1080: 9 pagine alla misura giusta, le cinque finestre di sistema a 1080×810, valori del modulo I/O e delle
+  alimentazioni in V, pagina LogicLab con `sysTimer` e `sysHours` che avanzano.
+- [ ] **Nuovo progetto con due aziende** (utente `edp@pixsys.net`): senza toccare il selettore «Company», la riga sotto
+  nomina la prima azienda e «Create project» crea il progetto (prima: 404 «project not found»).
+- [ ] **Una pagina si apre adattata**: aprendo una pagina 1920×1080 nell'IDE si vede tutta; lo zoom scelto dopo resta
+  fino al cambio di pagina.
+
 ## dev.39 — Tiny TY: avvio e setup Pixsys (08-12-2026)
 
 - [x] Riavvio senza toccare: il logo resta fino alle pagine, senza «il pannello si sta riavviando». (08-12-2026, ok)

@@ -1117,6 +1117,24 @@ export function SvgCanvas({
   const fitPageRef = useRef(fitPage);
   fitPageRef.current = fitPage;
 
+  // A page opens fitted to the editor area, so the whole page is visible at
+  // once (maintainer, 09-12-2026). Only in edit mode, once per page: zoom and
+  // pan after that stay with the user. When the canvas has no size yet (first
+  // layout), wait for the first size that is not zero.
+  const editMode = !!onMove;
+  useEffect(() => {
+    if (!editMode || !pageId) return;
+    const el = svgRef.current;
+    if (!el) return;
+    if (el.clientWidth > 0 && el.clientHeight > 0) { fitPageRef.current(); return; }
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => {
+      if (el.clientWidth > 0 && el.clientHeight > 0) { ro.disconnect(); fitPageRef.current(); }
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [pageId, editMode]);
+
   // No dependency array on purpose: fitPage must always see the current
   // `fitPageSize`, otherwise it keeps fitting the previous page after a
   // page switch.

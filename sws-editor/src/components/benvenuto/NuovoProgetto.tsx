@@ -63,7 +63,12 @@ export function NewProjectModal({
     api.mieAziende()
       .then((v) => {
         setMieAziende(v);
-        if (v.length === 1) setAziendaScelta(v[0].id);
+        // The first company is chosen at once, also with more than one: the
+        // select shows the first option, so the state must hold it too.
+        // Before (09-12-2026) the state stayed null with 2 companies, the
+        // request went out without `azienda_id`, and the server answered 404
+        // «project not found» for the implicit company.
+        if (v.length > 0) setAziendaScelta(v[0].id);
       })
       .catch(() => { /* runtime senza identita: nessuna scelta da fare */ });
   }, []);

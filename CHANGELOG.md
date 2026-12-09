@@ -13,6 +13,18 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Cambiato — una pagina si apre adattata all'editor (09-12-2026, ramo `fix/new-project-company-default`)
+
+- Nell'IDE una pagina si apre come con «Adatta pagina»: si vede tutta, anche a 1920×1080. Prima si apriva al 100 %, e
+  di una pagina grande si vedeva solo l'angolo in alto a sinistra. Lo zoom scelto dopo resta fino al cambio di pagina.
+  Richiesta del maintainer. Manuale: capitolo 04, «Barra dell'editor».
+
+### Corretto — il nuovo progetto con più aziende (09-12-2026, ramo `fix/new-project-company-default`)
+
+- Chi fa parte di due aziende o più vedeva nel selettore la prima, ma la richiesta partiva senza `azienda_id`: il server
+  la prendeva per l'azienda implicita e rispondeva 404 «project not found». Ora la prima azienda è scelta davvero, e la
+  riga «Verrà creato nella cartella dell'azienda…» lo dice. Trovato nel cloud con un utente in due aziende.
+
 ### Cambiato — il template `plx800-io` è la demo del PLX800 (09-12-2026, ramo `feat/plx800-logiclab-fleet`)
 
 - Dal progetto del cloud `PLX800_Orizzontale`: 9 pagine a 1920×1080 (modulo I/O, alimentazioni e temperatura, la pagina

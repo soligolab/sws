@@ -76,6 +76,8 @@ canvas.
 (100 % con `Ctrl+0`, **Adatta pagina** con `Ctrl+Shift+0`, adatta agli oggetti), **Griglia** (dimensione, colore,
 snap), **Copia stile** / **Applica stile**, **Effetti** (l'anteprima di lampeggi, rotazioni, flusso delle pipe e
 bordi d'allarme, spenta di default) e la lingua in cui il canvas mostra i testi tradotti. L'**Assistente IA** è nella testata.
+Una pagina si apre già adattata all'area dell'editor, cioè come con **Adatta pagina**: si vede tutta. Lo zoom che si
+sceglie dopo resta fino al cambio di pagina.
 
 ### RUN e STOP: fermare l'acquisizione
 
