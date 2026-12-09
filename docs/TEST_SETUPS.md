@@ -204,6 +204,7 @@ rischio non c'era.
 | Host | `wp630-a-p3-07a077.local` → **192.168.1.106** (ping da `theobroma`: 0,5 ms) |
 | Utente | **`user@`** — è quello indicato dal maintainer il 26-10. `pixsys@` è sudoer ma è di prova (vedi la memoria «credenziali e privilegi») |
 | Immagine in esecuzione | **2.24.1** (`rc-arm64`) con OpenPLC v4 e la porta 33333/udp, dal 03-11-2026 (`install-container.sh --pull … --con-openplc`); prima 2.23.4 dal 28-10 (il 26-10 era la 2.21.1, aggiornata da `sws.soligo.net` perché la 2.17 aveva il difetto della tastiera LVGL e dalla UI non si poteva) |
+| LogicLab | dal 09-12-2026 c'è la cartella `/data/logiclab` del PLX800 **senza `LLExec.key`**, con il plugin SWS installato in sola lettura; `logiclab.service` non è abilitato. La cartella originale è in `/data/logiclab.orig-20261209`. Senza chiave il PLC non parte (LLExec 3.2.46 non ha il demo mode): **resta così** per decisione del maintainer, che installerà la chiave se arriva |
 | Orari | **si spegne la sera**: dopo le **17:30** non risponde, e non è un guasto |
 | Sistema | **Pixsys OS 2.2.0** dal 26-11-2026, con **firewalld** attivo (zona `public` su `ethernet0`): fino alla 2.28.0-dev.1 le porte 7443 e 7444 erano chiuse dalla LAN. `user` può cambiare firewalld (polkit). HOWTO §34 |
 
@@ -222,7 +223,7 @@ Vale solo per il WP630. Il **TC620** di casa sta acceso, ed è quello che rispon
 ### Il PLX800 di prova (dal 2026-11-23)
 
 Il controllore compatto della LAN ufficio, raggiungibile da `elitedesk`. È il dispositivo con **LogicLab acceso** e col
-**modulo I/O**: ci girano i piani [SWS sul PLX800](plans/2026-11-23-plx800-sws-e-modulo-io.md) e
+**modulo I/O**: ci girano i piani [SWS sul PLX800](archive/2026-11-23-plx800-sws-e-modulo-io.md) e
 [LogicLab a memoria diretta](plans/2026-11-23-logiclab-memoria-diretta.md).
 
 | | |

@@ -108,6 +108,15 @@ R1_DEBITO = {
     # locale). Ogni template è 1280×800.
 }
 
+# R1 — the native size of a device, declared (09-12-2026). Not a debt: the
+# template is made for that screen, and every normal page must have exactly
+# that size. The windows stay out of R1, as everywhere.
+R1_NATIVA = {
+    # nome: (larghezza, altezza, perché)
+    "plx800-io": (1920, 1080, "the PLX800 drives a Full HD monitor: the maintainer, 23-11-2026 «come schermo, "
+                  "sul PLX, configuralo a 1920x1080», and on 09-12-2026 the whole demo in the template"),
+}
+
 # R2 — testo visibile che non passa dalla tabella lingue. Il numero è il
 # **tetto**: se cresce la guardia fallisce, se cala va abbassato. Decisione D4:
 # nessuna esenzione, banchi di protocollo compresi.
@@ -121,6 +130,14 @@ R2_DEBITO = {
 # 6 pagine dal 02-11-2026 (erano 3): «non è un problema se sono anche 5/6, l'importante è non avere
 # una pagina per oggetto o demo ingarbugliate» — il maintainer, con la demo degli slider.
 R3_PAGINE_MAX, R3_OGGETTI_MAX = 6, 60
+# R3 — a demo of a device that the maintainer wants whole (09-12-2026). The
+# numbers are a ceiling, as in R3_DEBITO, but the reason is a choice, not a debt.
+R3_PERMESSI = {
+    # nome: (pagine, oggetti nella pagina più piena, perché)
+    "plx800-io": (9, 60, "the PLX800 demo: I/O module, LogicLab, supplies, system page and its five windows "
+                  "(the maintainer, 09-12-2026: «tutta la demo»)"),
+}
+
 R3_DEBITO = {
     # nome: (pagine, oggetti nella pagina più piena, perché)
     # Vuoto dal 04-11-2026 (sessione T1): con i faceplate (R8) la panoramica di
@@ -369,6 +386,9 @@ UNITA = {
     "bar", "mbar", "Pa", "kPa", "hPa", "psi",
     "°C", "°F", "K", "%", "‰", "rpm", "ppm", "pH", "lux", "lx", "dB", "dBm",
     "m/s", "km/h", "L/min", "m³/h", "kWp",
+    # Memory, disk and network (09-12-2026): the system pages of the PLX800 demo,
+    # taken from CasaDomotica. They are units, not words to translate.
+    "kB", "MB", "GB", "TB", "kB/s", "MB/s",
 }
 
 def da_tradurre(v):
@@ -685,8 +705,15 @@ for nome in nomi:
                  f"si vedono come {{{{chiave}}}} sul pannello")
 
     # ── R1: 16:10 a 1280×800 ────────────────────────────────────────────────
-    fuori_formato = [f"{b} {w}×{h}" for b, w, h in formati if (w, h) != (1280, 800)]
-    if fuori_formato and nome not in R1_DEBITO:
+    nativa = R1_NATIVA.get(nome)
+    misura = (nativa[0], nativa[1]) if nativa else (1280, 800)
+    fuori_formato = [f"{b} {w}×{h}" for b, w, h in formati if (w, h) != misura]
+    if nativa and fuori_formato:
+        problema(f"{nome}: R1 — {len(fuori_formato)} pagine non {misura[0]}×{misura[1]} (la misura nativa "
+                 f"dichiarata in R1_NATIVA) → {', '.join(fuori_formato[:3])}")
+    elif nativa:
+        pass
+    elif fuori_formato and nome not in R1_DEBITO:
         problema(f"{nome}: R1 — {len(fuori_formato)} pagine non 1280×800 → "
                  f"{', '.join(fuori_formato[:3])}"
                  + (" …" if len(fuori_formato) > 3 else "")
@@ -732,6 +759,11 @@ for nome in nomi:
     piena = max([n for _, n in troppo_piene] + [0])
     if nome in VALIDATORI:
         pass
+    elif nome in R3_PERMESSI:
+        pag_max, ogg_max, _ = R3_PERMESSI[nome]
+        if len(pagine) > pag_max or piena > ogg_max:
+            problema(f"{nome}: R3 — è CRESCIUTO oltre il tetto di R3_PERMESSI ({len(pagine)} pagine, "
+                     f"{piena} oggetti nella più piena; dichiarati {pag_max} e {ogg_max})")
     elif sfonda and nome not in R3_DEBITO:
         problema(f"{nome}: R3 — non è semplice: {'; '.join(sfonda[:3])}"
                  + (" …" if len(sfonda) > 3 else ""))

@@ -9,7 +9,7 @@
 >
 > **Decisioni del maintainer**: plugin nostro dentro LLExec e modifica di `LLExecLinux.conf` ammessi; schema **(B)**
 > «copia e casella di posta» in **due tempi** (prima senza agganci al ciclo real-time, poi la copia a fine ciclo e le
-> scritture a inizio ciclo); lettura e scrittura; **dopo** [il PLX800 in SWS](2026-11-23-plx800-sws-e-modulo-io.md);
+> scritture a inizio ciclo); lettura e scrittura; **dopo** [il PLX800 in SWS](../archive/2026-11-23-plx800-sws-e-modulo-io.md);
 > CODESYS dopo ([seme](semi/2026-11-23-codesys-memoria-diretta.md)). Il materiale di Axel sta in `tmp/LogicLab/`
 > (manuale SP10013, `PluginHeaders_2.22.61.zip`, `Toolchain.zip`) e non si committa. 10–13 sessioni.
 
@@ -406,6 +406,62 @@ armhf con la Linaro 6.5 di Axel (glibc 2.23, flag di `setenvRV1106.sh`); aarch64
 (Linaro 6.5 aarch64 o `zig cc … gnu.2.17`) finché non arriva l'SDK arm64. Guardia nuova `scripts/check_llx_plugin.sh`
 (GLIBC ≤ 2.23, `DT_NEEDED` ⊆ libc/libpthread, quattro simboli esportati).
 
+## Fase 3 — la flotta, prima sessione (09-12-2026, ramo `feat/plx800-logiclab-fleet`)
+
+**La regola dei prodotti** (il maintainer, 09-12-2026): «LogicLab è previsto solo nei prodotti TC e PLX e solo dove il
+nome prevede il "-L1", "-L2" o "-L3" nel codice». Il PLX800 di prova è `plx800-a-p3-l2-a2` (L2). Il WP630 e il TC620
+di casa (`tc620-a-p3-c6`) non hanno LogicLab.
+
+**Fatto** (`b9b9f8ed`):
+- `scripts/build_llx_plugin.sh` costruisce anche il pacchetto `dist/llexec-plugin/sws-llx-<versione>-arm64.tar.gz`
+  (plugin, `install.sh`, `llx-ensure.sh`, `tools/`, `README.txt`);
+- `install.sh --status`: servizio, configurazione, plugin, drop-in, riga nella configurazione, scritture, disabilitato,
+  caricato in LLExec. `install.sh` rifiuta un dispositivo senza `/data/logiclab` (il TY570 tiene LLExec in
+  `/data/plcsys`) o non `aarch64`;
+- `llx_overtime.py [secondi] [ogni]`: una riga di riepilogo a intervalli, per una misura lunga.
+
+**Provato**:
+- sul PLX800 (PixsysOS 2.2.0, LLExec 3.2.46): `--status` dice il plugin caricato, con le scritture;
+- sul **WP630** (PixsysOS 2.2.0, `board_name=qmb210_rk3399`), dove LogicLab non è previsto: in `configs/RK3399/` ci
+  sono solo `PLX800` e `TCxxx`, quindi `setup-logiclab.sh` non trova la configurazione, e `/mnt/protected/logiclab`
+  non c'è (niente licenza). Col sì del maintainer, la cartella `/data/logiclab` del PLX800 copiata senza
+  `LLExec.key` (l'originale in `/data/logiclab.orig-20261209`), il pacchetto installato in sola lettura, LogicLab
+  avviato a mano (`systemctl start`, non abilitato). **L'installatore e `llx-ensure` funzionano**: la riga entra, i
+  parametri di scrittura arrivati dal PLX800 escono da soli, LLExec carica il plugin.
+- **Ma senza licenza il PLC non gira**: il log di LLExec dice «License key is invalid or missing» e, a ogni avvio,
+  «INVALID LICENSE KEY: system not started». L'IDE vede «Started PLC, result 1», ma i task del sistema
+  (`LLSystemTask`, `LLBackgroundTas`, `LLScheduledTask`, `IOTimerHandler`) non nascono, LLExec non chiama
+  l'`INIT_L0` del plugin, e il socket `@sws-llx-0` non c'è. Il demo mode di 2 ore che il maintainer ricordava non
+  compare nel log, né dopo un riavvio del WP630 né con LLExec avviato a mano.
+- **Perché il demo mode non parte (disassemblato di LLExec 3.2.46, 09-12-2026).** Il codice del demo mode c'è
+  («DEMO mode activated», un conto alla rovescia, «DEMO mode has expired»), ma la funzione che controlla `LLExec.key`
+  restituisce solo 1 (chiave valida) o 0 (chiave assente o non valida). Il ramo del demo mode chiede 3, e il 3 arriva
+  solo dal controllo di altre chiavi (`Motion.key`), che copiano lo stato già deciso. Con questa versione, senza una
+  chiave valida per l'HardwareID (calcolato da `ethernet0`) il PLC non parte mai. HardwareID del WP630:
+  `b4183b15e66e87b6c8`. Sul WP630 si ferma qui: installazione, `llx-ensure`, caricamento del plugin e `--status`
+  verificati; lettura, scrittura e overtime a PLC in esecuzione verificati sul PLX800.
+
+**La prova di 24 ore**: il maintainer, 09-12-2026, «24h ora sono un target troppo lungo, a cosa serve esattamente
+questa prova?». Serve a vedere quello che 30 minuti non vedono: memoria o descrittori di LLExec che crescono, overtime
+rari. Al suo posto, col sì del maintainer, 2 ore con `llx_overtime.py 7200 600`, e memoria e descrittori di LLExec
+letti all'inizio e alla fine.
+
+**La misura di 2 ore sul PLX800 (09-12-2026, 11:31–13:31)**, programma di prova in esecuzione, plugin con le scritture
+attive, ciclo I/O di 5000 µs:
+- 71 540 campioni in 7200 s; durata del ciclo in mediana 34 µs, al 99 % 64 µs, al massimo 98 µs;
+- periodo reale in mediana 5000 µs, fra 4882 e 5116 µs;
+- **nessun overtime** (soglia 4500 µs), in nessuno dei 12 intervalli di 10 minuti;
+- LLExec (pid 1022) all'inizio e alla fine: VmRSS 79 432 kB (VmHWM uguale), 32 thread, 20 descrittori. **Niente
+  cresce.**
+
+Il log completo è in `tmp/test-changes/2026-12-09/plx800-misura-2h.txt` (non versionato).
+
+**La prova sul WP630 non serve** (il maintainer, 09-12-2026): «quando avrò un prodotto reale da testare te lo
+segnalerò». Il WP630 resta com'è (cartella del PLX800 senza chiave, plugin installato, originale in
+`/data/logiclab.orig-20261209`): se arriva la chiave, il maintainer la installa. **La fase 3 sul PLX800 è chiusa.** Il
+TY570 (armhf, `/data/plcsys`) e un TC con LogicLab vanno nel seme
+[LogicLab sulla flotta](semi/2026-12-09-logiclab-flotta-ty570-tc.md), con la fase 4.
+
 ## Fasi
 0. **Prova sul PLX800** (2 sessioni; artefatti in `sws/tmp/logiclab/`; ogni passo col via del maintainer e la conf
    originale salvata). Inventario (maps fra due riavvii, thread, build-id, formato `<plugin>` e passo di
@@ -443,3 +499,10 @@ armhf con la Linaro 6.5 di Axel (glibc 2.23, flag di `setenvRV1106.sh`); aarch64
   da un array (sezione «il primo download»). Resta una domanda più piccola: LLExec non controlla gli indici degli array?
 - (30-11-2026) Dopo Stop, Hot, Warm e Cold restart LogicLab resta bloccato alcuni secondi: sembra un timeout troppo
   breve. Si può allungare, lato LogicLab o lato LLExec?
+- (09-12-2026) Su LLExec 3.2.46 il demo mode senza chiave esiste ancora, e come si attiva? Senza `LLExec.key` il log dice
+  «INVALID LICENSE KEY: system not started» e il PLC non esegue il codice. Dal disassemblato il ramo del demo mode non
+  si raggiunge per `LLExec.key` (sezione «Fase 3»): è una scelta della build Pixsys? Per le prove su un pannello senza
+  LogicLab (WP630, HardwareID `b4183b15e66e87b6c8`) serve una chiave di sviluppo, o un LLExec col demo mode?
+- (09-12-2026) Il WP630 (`qmb210_rk3399`) non ha una configurazione in `configs/RK3399/`: è voluto (LogicLab solo sui
+  TC e PLX con -L1/-L2/-L3)?
+

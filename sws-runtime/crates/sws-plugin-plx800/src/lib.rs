@@ -4,7 +4,7 @@
 //! `/dev/shm/qmb800_registers`, refreshed about every millisecond by a system
 //! service. This source maps it, reads a consistent copy at every poll, and —
 //! only with `writes: true` — commands outputs, LEDs, PWM and PoE as the
-//! single writer of the segment. Plan: `docs/plans/2026-11-23-plx800-sws-e-modulo-io.md`.
+//! single writer of the segment. Plan: `docs/archive/2026-11-23-plx800-sws-e-modulo-io.md`.
 //!
 //! In the container the segment is reached through the host `/dev/shm`, which
 //! the installer mounts when the file exists.

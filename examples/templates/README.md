@@ -24,6 +24,11 @@ l'utente creerà dopo.
 *Prima di questa regola convivevano sei formati (800×620, 800×680, 880×660, 900×720, 1280×600,
 1280×800) e nessuno era una scelta: erano sedimentazioni.*
 
+**La misura nativa di un dispositivo** (09-12-2026): un template fatto per uno schermo preciso lo dichiara in
+`R1_NATIVA` di `check_templates.sh`, con il perché. Non è un debito: ogni pagina normale deve avere quella misura, e le
+finestre restano fuori da R1 come sempre. Oggi c'è solo `plx800-io`, a 1920×1080: il PLX800 pilota un monitor Full HD
+(il maintainer, 23-11-2026: «come schermo, sul PLX, configuralo a 1920x1080»).
+
 ## R2 — Tre lingue davvero: `it`, `en`, `es`
 
 Due cose insieme, e la seconda è quella che conta:
@@ -53,6 +58,10 @@ consiglierebbe a un utente nuovo come punto di partenza.
 «con 3 pagine il concetto era di farne poche, ma non è un problema se sono anche 5/6, l'importante è
 non avere una pagina per oggetto o demo ingarbugliate». Il tetto delle pagine guarda alla prima
 metà della frase; la seconda la giudica chi legge il template.
+
+**Una demo che il maintainer vuole intera** (09-12-2026) sta in `R3_PERMESSI`, con il tetto delle pagine e il perché:
+`plx800-io` ha 9 pagine (modulo I/O, LogicLab, alimentazioni, la pagina di sistema e le sue cinque finestre), scelta
+del maintainer del 09-12-2026, «tutta la demo». Il tetto, come in `R3_DEBITO`, può solo scendere.
 
 ## R4 — Un tipo di risorsa, e un caso d'uso vero
 
@@ -150,7 +159,7 @@ nate, la mattina del 17-09-2026; dopo il Passo 5 della revisione — lo stesso g
 dal 18-09, con `casa-locale` uscito dal parco, sono **4**. Le regole R6–R8 le hanno riportate a **25**
 il 04-11-2026, la sessione T1 a **15** e la T2 a **0**: oggi il parco non ha debiti dichiarati.
 
-**R1, R2 e R5 sono a zero**: ogni pagina è 1280×800, ogni testo visibile di ogni template passa dalla tabella lingue, ogni
+**R1, R2 e R5 sono a zero**: ogni pagina è 1280×800 (o la misura nativa dichiarata in `R1_NATIVA`), ogni testo visibile di ogni template passa dalla tabella lingue, ogni
 template dichiara `it/en/es` con tutte e tre le colonne piene, e nessuno porta l'indirizzo o le
 credenziali di una rete vera. Se una riga ricompare in `R2_DEBITO`, è un template che è tornato
 indietro.

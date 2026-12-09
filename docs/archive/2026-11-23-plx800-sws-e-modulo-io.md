@@ -1,6 +1,6 @@
 # SWS sul PLX800 e la sorgente del modulo I/O (`plx800_io`)
 
-> **Piano del 23-11-2026**, sessione di plan col maintainer su `elitedesk`. È la prima metà del lavoro LogicLab
+> **Stato: fatto** (archiviato il 09-12-2026: sorgente in `main` dal 23-11, collaudo chiuso il 25-11). **Piano del 23-11-2026**, sessione di plan col maintainer su `elitedesk`. È la prima metà del lavoro LogicLab
 > ([il piano gemello](2026-11-23-logiclab-memoria-diretta.md)): il PLX800 è l'unico dispositivo con LogicLab acceso
 > che abbiamo, e SWS non ci è mai stato provato. Parole del maintainer: «per il PLX800, sws non è stato ancora testato su
 > quella piattaforma ma servirebbe oltretutto integrare un driver simile a quello host per accedere alle risorse

@@ -13,6 +13,27 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Cambiato — il template `plx800-io` è la demo del PLX800 (09-12-2026, ramo `feat/plx800-logiclab-fleet`)
+
+- Dal progetto del cloud `PLX800_Orizzontale`: 9 pagine a 1920×1080 (modulo I/O, alimentazioni e temperatura, la pagina
+  di sistema e le sue cinque finestre a 1080×810, LogicLab), la sorgente `host` coi nomi del PLX800, le tensioni in V
+  calcolate dai mV. La pagina LogicLab resta quella delle variabili di sistema del PLC, portata a 1920×1080.
+- `check_templates.sh`: `R1_NATIVA` (la misura nativa di un dispositivo, dichiarata) e `R3_PERMESSI` (una demo voluta
+  intera); `kB`, `MB`, `GB`, `TB`, `kB/s`, `MB/s` fra le unità che non si traducono. Schema dell'assistente rigenerato.
+- Piano: `docs/plans/2026-11-23-template-plx800-systeminfo.md`. Archiviato il piano del modulo I/O, fatto dal 25-11.
+
+### Aggiunto — LogicLab, fase 3: il pacchetto per la flotta (09-12-2026, ramo `feat/plx800-logiclab-fleet`)
+
+- `scripts/build_llx_plugin.sh` costruisce anche il pacchetto `dist/llexec-plugin/sws-llx-<versione>-arm64.tar.gz`:
+  il plugin, `install.sh`, `llx-ensure.sh`, gli strumenti `tools/llx_*.py` e un `README.txt`.
+- `install.sh --status`: dispositivo, servizio, configurazione, plugin, drop-in, riga del plugin, scritture, e se
+  LLExec ha caricato il plugin. `install.sh` rifiuta un dispositivo senza `/data/logiclab` (il TY570 usa
+  `/data/plcsys`) o non `aarch64`.
+- `llx_overtime.py [secondi] [ogni]`: una riga di riepilogo a ogni intervallo, per le misure lunghe.
+- Misura di 2 ore sul PLX800: nessun overtime, ciclo I/O al massimo 98 µs, memoria, thread e descrittori di LLExec
+  uguali all'inizio e alla fine. Sul WP630 il pacchetto si installa e LLExec carica il plugin; il PLC non parte senza
+  chiave (LLExec 3.2.46 non ha il demo mode). Piano: `docs/plans/2026-11-23-logiclab-memoria-diretta.md`, fase 3.
+
 ### Tiny TY — SWS parte anche dopo il setup Pixsys (08-12-2026)
 
 - Un tocco all'accensione apre il setup Pixsys, e in quel caso Pixsys non lancia il programma esterno: SWS non partiva

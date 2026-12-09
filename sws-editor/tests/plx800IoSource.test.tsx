@@ -1,4 +1,4 @@
-/** The `plx800_io` source (plan `docs/plans/2026-11-23-plx800-sws-e-modulo-io.md`):
+/** The `plx800_io` source (plan `docs/archive/2026-11-23-plx800-sws-e-modulo-io.md`):
  *  the point catalogue mirrors the Rust enum, «Add all points» declares each
  *  tag with its type and unit, and the card says whether the module is there
  *  on the connected device. */

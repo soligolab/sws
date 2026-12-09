@@ -1,6 +1,6 @@
 # Il template `plx800-io` a 1920×1080, con le pagine SystemInfo di CasaDomotica
 
-> **Stato: in corso nel progetto del cloud** (30-11-2026, sezione in fondo). Prima: **pronto, rimandato.** Richiesta del maintainer del 23-11-2026, durante il collaudo di `feat/plx800-io` sul
+> **Stato: da collaudare** (09-12-2026: la demo è anche nel template, sezione in fondo). Prima: in corso nel progetto del cloud (30-11-2026); prima ancora: **pronto, rimandato.** Richiesta del maintainer del 23-11-2026, durante il collaudo di `feat/plx800-io` sul
 > PLX800: «Nel progetto template riprendi la scheda Systeminfo che ho su casadomotica ed inserisci le informazioni che
 > hai messo nella pagina del demo plx800 graficando i dati di temperatura e tensione», e poi «come schermo, sul PLX,
 > configuralo a 1920x1080». Lo stesso giorno il maintainer ha scelto di chiudere subito `feat/plx800-io` e di fare
@@ -93,3 +93,21 @@ LogicLab **aspetta la sorgente diretta** (fase 1 del [piano LogicLab](2026-11-23
   `project.yaml`, `synoptics/` e `cornici/` sostituiti, container del progetto ricreato.
 - **Resta**: la prova sul PLX800 (SWS da reinstallare, poi il deploy); la pagina LogicLab quando c'è la sorgente; il
   template `plx800-io` resta com'era (portarci la demo è una scelta da fare).
+
+## Com'è andata (09-12-2026): tutta la demo nel template
+
+Il maintainer, 09-12-2026: «tutta la demo» nel template `plx800-io` (ramo `feat/plx800-logiclab-fleet`).
+
+- Il template è ora la demo del cloud (copia del progetto `PLX800_Orizzontale` presa dal VPS il 09-12-2026, in sola
+  lettura): 9 pagine, 1920×1080, finestre 1080×810, la sorgente `host` coi nomi del PLX800, le tensioni in V calcolate,
+  il logo Pixsys del simbolo di progetto. Tolti `saved_by` e `last_device`, che dicono di un'installazione.
+- **Una scelta di questa sessione**: la pagina LogicLab del template resta quella delle **variabili di sistema**
+  (orologio del PLC, `sysTimer`), portata a 1920×1080. La demo del cloud mostra le variabili del programma di prova
+  `TestVar` (`cnt`, `swsReal`, `PippoPluto`…), che con un altro programma sarebbero tutte Bad.
+- **Le regole dei template**: `R1_NATIVA` (misura nativa dichiarata, 1920×1080) e `R3_PERMESSI` (9 pagine) in
+  `check_templates.sh`; le unità `kB`, `MB`, `GB`, `TB`, `kB/s`, `MB/s` aggiunte a `UNITA`; README dei template
+  aggiornato. Le domande di «Decisioni da chiedere» sono chiuse così.
+- Verificato: `check_templates` e le 59 guardie verdi, i test dei template, `ogni_pagina_del_template` (9 pagine
+  disegnate, nessuna nota del viewer).
+- **Da collaudare**: sul PLX800 con il monitor a 1920×1080, un progetto nuovo dal template, tutte le pagine, i trend che
+  si riempiono.
