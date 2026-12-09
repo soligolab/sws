@@ -12,21 +12,33 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
-## ▶ Riprendere da qui — dev.39: Tiny TY, avvio e setup Pixsys (2026-12-08, `ufficio`)
+## ▶ Riprendere da qui — dev.40: Tiny TY, avvio e setup Pixsys (2026-12-09, `ufficio`)
 
-- Il dispositivo nuovo non è un TC570 ma un **Tiny TY** (armv7). Installata la dev.38, abbinato, col demo del Tiny.
-- **dev.39**: `sws-setup-watch.service` e `sws-start` (setup Pixsys), viewer LVGL zitto durante l'accensione.
-- **Da fare**: installare la dev.39 sul Tiny e collaudare (voci in `COLLAUDI_IN_SOSPESO.md`); aggiornare il gateway
-  quando il maintainer non lavora nell'IDE.
+- Pushati `main` (40 commit, dalla dev.32 alla dev.40) e i 9 tag `2.28.0-dev.32…40`.
+- Il dispositivo nuovo non è un TC570 ma un **Tiny TY** (armv7, `ty570-1ad-p1-…`). Installata la dev.40 a mano
+  con `install.sh`, abbinato, col demo del Tiny. Il gateway nel cloud è ancora alla **dev.37**.
+- **dev.39**: `sws-setup-watch.service` e `sws-start`. Con il tocco all'accensione Pixsys non lancia il programma
+  esterno e SWS non partiva. Ora, con login fatto, SWS aspetta; senza login parte dopo 30 s senza tocchi. Il login lo
+  legge da `tyx_panelcontrol.audit`. Il viewer LVGL aspetta il runtime nei primi 2 minuti, senza il messaggio
+  «si sta riavviando».
+- **dev.40**: `sws-start` avvia il runtime, aspetta che risponda, ferma il setup e solo allora avvia il viewer (prima
+  si vedevano il messaggio e il login che riappariva).
+- Collaudo del Tiny (`COLLAUDI_IN_SOSPESO.md`): le prime 4 prove sono ok. **Manca** la prova del passaggio con la
+  dev.40: riavvio col tocco, login, logout, nessun tocco; devono comparire solo il login fermo e poi le pagine.
+- **Da fare**: aggiornare il gateway a dev.40 quando il maintainer non lavora nell'IDE (procedura in
+  `deploy/vps/STATO.md`, poi aggiornare la riga «Versione in esecuzione» e la copia del quadlet).
 - Nella chiave `authorized_keys` del Tiny c'è una chiave `root@debian` dell'immagine Pixsys, non del maintainer.
+- **CasaDomotica** (cloud, con copie `*.prima-presa-proxmox-2026-12-08`): aggiunta la presa del server Proxmox
+  (tag, script, 3 allarmi, righe in «Energy dati»). Va fatto il deploy sul TC620. Nella sorgente `mqtt-casa` c'è un
+  dispositivo vuoto (`dispositivi[40]`), che dà 2 avvisi del validatore. Il contatore del rack garage è guasto.
+- **Backup di casa**: prima copia riuscita il 09-12 (2204 file), ripristino provato. Risposte date all'assistente di
+  casa sull'informativa: da decidere se preparare il testo nuovo (punto 6, seconda copia cifrata presso il titolare).
+- Falle note: V1-V3 del piano CRA fatte; restano V4-V6 e le sessioni parcheggiate.
 
-## dev.37 — dev.37: falle note, MQTT, immagine base (2026-12-08, `ufficio`)
+## dev.37 — falle note, MQTT, immagine base (2026-12-08, `ufficio`)
 
-- **dev.37 (`9507f7bb`)** da `main`: gateway e IDE sulla amd64; arm64 pubblicata (`dev-arm64`) per il TC570 nuovo.
-  Tag locale, nessun push.
-- Dentro: Sparkplug B col TLS e verifica CA con la rustls 0.23, base `2026.12.1`, lista bianca del login.
-- **Da fare**: il maintainer mette la chiave SSH sul TC570 (`192.168.1.223`, indirizzo di oggi) e decide chi installa.
-  Link dal telefono: [seme](docs/plans/semi/2026-12-08-link-al-pannello-dal-telefono.md).
+- **dev.37 (`9507f7bb`)** da `main`: Sparkplug B col TLS e verifica CA con la rustls 0.23, base `2026.12.1`, lista
+  bianca del login. Link dal telefono: [seme](docs/plans/semi/2026-12-08-link-al-pannello-dal-telefono.md).
 
 ## Prima — l'indirizzo vero dietro Traefik, sul VPS (2026-12-08, `ufficio`)
 
