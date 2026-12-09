@@ -1,6 +1,6 @@
 # Informativa sul trattamento dei dati personali — servizio SWS in cloud
 
-Versione del 7 dicembre 2026
+Versione del 9 dicembre 2026
 
 Questa informativa spiega come trattiamo i dati personali di chi si registra e usa il servizio SWS all'indirizzo
 **sws.soligo.net**, ai sensi dell'art. 13 del Regolamento (UE) 2016/679 («**GDPR**»). Il servizio è in fase di sviluppo
@@ -109,7 +109,7 @@ attivarli.
 | Sessioni | fino alla scadenza (8 ore dall'ultimo uso, o 30 giorni con «ricordami»), o fino all'uscita |
 | Registro delle attività | 12 mesi: ogni giorno si tolgono le voci più vecchie |
 | Registri tecnici del server | al massimo 12 mesi |
-| Copie di sicurezza | una copia automatica al giorno dei dati degli account e dei progetti, sul server stesso, conservata 30 giorni. Un dato cancellato resta nelle copie al massimo 30 giorni, poi sparisce |
+| Copie di sicurezza | una copia automatica al giorno dei dati degli account e dei progetti, sul server stesso e, cifrata, in una seconda sede in Italia presso il titolare. Ogni copia si conserva 30 giorni. Un dato cancellato resta nelle copie al massimo 30 giorni dall'ultima copia riuscita, poi sparisce |
 
 Possiamo conservare più a lungo solo quello che serve per obblighi di legge o per difendere un diritto in giudizio.
 
@@ -119,7 +119,8 @@ Possiamo conservare più a lungo solo quello che serve per obblighi di legge o p
 - le password sono conservate solo come impronta Argon2;
 - i tentativi di accesso sono limitati, e una richiesta di PIN non dice se l'indirizzo è registrato;
 - ogni spazio di lavoro vede solo i propri progetti, e ogni progetto gira in un contenitore separato;
-- il server è in un centro dati dell'Unione europea, con accesso amministrativo riservato.
+- il server è in un centro dati dell'Unione europea, con accesso amministrativo riservato;
+- la seconda copia di sicurezza è cifrata, e la chiave per aprirla non sta nella copia.
 
 ## 8. I tuoi diritti
 

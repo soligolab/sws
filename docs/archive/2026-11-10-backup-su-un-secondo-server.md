@@ -1,7 +1,15 @@
 # La copia dei dati del cloud anche su un secondo server
 
-> **Stato: pronto.** Nato come seme il 10-11-2026; deciso il 07-12-2026. Il lavoro a casa lo fa un altro assistente,
-> con il [prompt](allegati/2026-12-07-prompt-backup-di-casa.md).
+> **Stato: fatto, archiviato il 09-12-2026.** Nato come seme il 10-11-2026; deciso il 07-12-2026. Il lavoro a casa l'ha
+> fatto un altro assistente, con il [prompt](allegati/2026-12-07-prompt-backup-di-casa.md).
+>
+> **Chiusura (09-12-2026).** Prima copia riuscita il 09-12 dalle 06:00 (2204 file, 46 database, 2,39 GiB; archivio
+> restic 137 MiB). Ripristino provato: 2204 file su 2204, `integrity_check` ok su 46 database. Allarme e controllo
+> delle 36 ore provati. `chiave_segreti` fuori dalla copia (confermato sul VPS). Chiavetta cifrata con chiavi e archivio,
+> sotto chiave, da rifare o distruggere entro 30 giorni. Informativa aggiornata (§6 e §7, versione del 9 dicembre).
+> Le credenziali in chiaro nella copia sono il seme
+> [segreti di progetto e SMTP](../plans/semi/2026-12-09-segreti-di-progetto-e-smtp-in-chiaro.md). I dettagli della
+> rete di casa stanno solo a casa.
 
 ## Deciso il 07-12-2026
 
@@ -30,5 +38,5 @@ Una seconda copia, cifrata, su un server remoto diverso da OVH. Le domande per l
 - **Quanto**: stessa ritenzione (30 giorni) o più lunga per la copia remota; l'informativa va allineata.
 - **Prova di ripristino**: un ripristino vero, periodico, su una macchina vuota, scritto in `deploy/vps/STATO.md`.
 - **Costi** e la banda in uscita del VPS.
-- Si collega al seme [backup per azienda](semi/2026-11-10-backup-per-azienda.md): quello è la copia che l'utente scarica, questa è
+- Si collega al seme [backup per azienda](../plans/semi/2026-11-10-backup-per-azienda.md): quello è la copia che l'utente scarica, questa è
   quella di chi gestisce il servizio.

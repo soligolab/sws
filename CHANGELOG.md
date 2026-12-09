@@ -13,6 +13,12 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Informativa privacy — la seconda copia di sicurezza (09-12-2026)
+
+- Versione del 9 dicembre 2026: le copie stanno sul server e, cifrate, in una seconda sede in Italia presso il titolare;
+  30 giorni contati dall'ultima copia riuscita (§6), e la chiave della seconda copia non sta nella copia (§7).
+  `VERSIONE_CONDIZIONI` passa a `2026-12-09`. Il testo va online con il prossimo aggiornamento del gateway.
+
 ### Cambiato — una pagina si apre adattata all'editor (09-12-2026, ramo `fix/new-project-company-default`)
 
 - Nell'IDE una pagina si apre come con «Adatta pagina»: si vede tutta, anche a 1920×1080. Prima si apriva al 100 %, e

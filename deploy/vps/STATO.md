@@ -777,7 +777,7 @@ nell'informativa privacy. Prima c'era solo `salva-stato.sh` (certificati e Porta
 - **Verifica**: `journalctl --user -u backup-dati.service -o cat | tail -1` dice giorni tenuti e spazio;
   `systemctl --user list-timers | grep backup`.
 - La copia sta **sulla stessa macchina**: protegge da errori e cancellazioni, non dalla perdita del VPS. La seconda copia
-  remota è il piano `docs/plans/2026-11-10-backup-su-un-secondo-server.md`.
+  remota è il piano `docs/archive/2026-11-10-backup-su-un-secondo-server.md` (fatto il 09-12-2026).
 
 ### Correzione e copia esterna (08-12-2026)
 

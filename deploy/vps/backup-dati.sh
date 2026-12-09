@@ -18,8 +18,8 @@
 #   interrotta non diventa mai la base di quella dopo;
 # - via le cartelle piu' vecchie di 30 giorni, per nome (la data e' nel nome).
 #
-# La seconda copia su un server remoto e' un seme:
-# docs/plans/2026-11-10-backup-su-un-secondo-server.md.
+# La seconda copia, cifrata, la tira casa dal 09-12-2026 (sola lettura, rrsync):
+# docs/archive/2026-11-10-backup-su-un-secondo-server.md.
 set -euo pipefail
 BASE=~/sws-vps
 DEST=$BASE/backup-dati

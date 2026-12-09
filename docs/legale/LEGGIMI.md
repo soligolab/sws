@@ -57,8 +57,9 @@ cache del service worker con la pagina dell'app.
 8. **Un solo contatto**: `privacy@soligo.net`, anche per i contatti generali. Per le vulnerabilità vale
    `security@soligo.net`, che il codice pubblica già in `/.well-known/security.txt` e in `SECURITY.md`.
 9. **Foro del domicilio del titolare**; nelle condizioni si parla di «nomi» SWS e Soligonet, non di «marchi».
-10. **Copie di sicurezza**: una copia automatica al giorno dei dati degli account e dei progetti, sul server stesso,
-    conservata 30 giorni (in preparazione sul VPS il 10-11-2026).
+10. **Copie di sicurezza**: una copia automatica al giorno dei dati degli account e dei progetti, sul server stesso
+    (dal 10-11-2026) e, cifrata, in una seconda sede in Italia presso il titolare (dal 09-12-2026, informativa del
+    9 dicembre). Ogni copia 30 giorni, contati dall'ultima copia riuscita.
 11. **Kimi resta**, con l'avviso del trasferimento in Cina; **Telegram** aggiunto fra i trasferimenti.
 12. **Registri tecnici**: «al massimo 12 mesi».
 13. **Modifiche delle condizioni** (punto 13): valgono dalla data indicata in testa; chi non le accetta può chiudere
@@ -136,13 +137,13 @@ Chiave `accesso.approvoClausole` (la seconda casella; poi l'equivalente in `en.j
 | Cosa | Dove | Stato |
 |---|---|---|
 | Recapito postale del titolare | condizioni §2, informativa §1 | **compilato il 07-12-2026** |
-| Casella `privacy@soligo.net` | ovunque | **da creare** |
-| Casella `security@soligo.net` | condizioni §5 | da verificare che esista (il codice la pubblica già) |
+| Casella `privacy@soligo.net` | ovunque | **attiva**, verificata il 09-12-2026 |
+| Casella `security@soligo.net` | condizioni §5 | **attiva**, verificata il 09-12-2026 |
 | Datacenter OVH «Francia (UE)» | informativa §4 | **confermato il 07-12-2026**: Strasburgo (SBG), dalla console OVH |
-| Limite del journal a 12 mesi | informativa §6 | `deploy/vps/sistema/90-sws-journal.conf` **va applicato** sul VPS: oggi non lo è. I log di Traefik finiscono nello stesso journal |
-| Copie giornaliere per 30 giorni | informativa §6 | **attive dal 10-11-2026** (`deploy/vps/backup-dati.sh`, timer alle 03:15 UTC, `deploy/vps/STATO.md`). Restano da decidere le copie manuali `backup-prima-di-*` sul VPS, che non hanno scadenza: toglierle o farle rientrare nei 30 giorni |
-| Data in testa ai due testi | tutti e due | **7 dicembre 2026**, apertura per gli utenti di prova |
-| `VERSIONE_CONDIZIONI` | `sws-identita/src/registrazione.rs` | **`2026-12-07`**, uguale alla data dei testi |
+| Limite del journal a 12 mesi | informativa §6 | **applicato l'08-12-2026** (`deploy/vps/sistema/90-sws-journal.conf`, `deploy/vps/STATO.md`) |
+| Copie giornaliere per 30 giorni | informativa §6 | **attive dal 10-11-2026** (`deploy/vps/backup-dati.sh`, timer alle 03:15 UTC, `deploy/vps/STATO.md`); **seconda copia cifrata a casa dal 09-12-2026** ([piano](../archive/2026-11-10-backup-su-un-secondo-server.md)), nell'informativa dal 9 dicembre. Copie manuali `backup-prima-di-*`: vedi sotto |
+| Data in testa ai due testi | tutti e due | condizioni **7 dicembre 2026**; informativa **9 dicembre 2026** (la seconda copia) |
+| `VERSIONE_CONDIZIONI` | `sws-identita/src/registrazione.rs` | **`2026-12-09`**, la data del testo più recente. Si salva solo alla registrazione: chi ha accettato prima non riceve un avviso automatico |
 | Testo della seconda casella | `it.json`, `en.json` | **fatto il 10-11-2026** |
 | Licenza | condizioni §10 | **scritto il 10-11-2026** (doppia licenza, punto 15). Da far vedere a chi rivede insieme a `CLA.md`, che è una bozza |
 | Revisione legale | tutti e due | da fare |
