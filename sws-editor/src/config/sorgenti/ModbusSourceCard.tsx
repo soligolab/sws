@@ -9,6 +9,7 @@ import { SezioneSorgente } from "@/config/sorgenti/card/SezioneSorgente";
 import { TestataSorgente } from "@/config/sorgenti/card/TestataSorgente";
 import { DisponibilitaSezione } from "@/config/sorgenti/card/DisponibilitaSezione";
 import { CampoNumero } from "@/components/CampoNumero";
+import { TagInput } from "@/components/TagInput";
 
 /** Il bus Modbus TCP (04-10-2026): l'indirizzo, il polling predefinito e i
  *  dispositivi dietro quell'indirizzo (più unit id = un gateway). Le mappature
@@ -97,6 +98,11 @@ export function ModbusSourceCard({
                   <option value="solarman_v5">{t("sorgenti.modbusTcp.trasportoSolarman")}</option>
                 </select>
               </div>
+              <div title={t("sorgenti.modbusTcp.hostTagHint")} data-testid={`modbus-host-tag-${source.id}`}>
+                <label style={etichetta}>{t("sorgenti.modbusTcp.hostTag")}</label>
+                <TagInput value={source.host_tag ?? ""} placeholder={t("cfg.swsTagIdPh")} style={S.input} tipoSuggerito="string"
+                  onChange={(v) => setField("host_tag", v.trim() || undefined)} />
+              </div>
               {trasporto === "solarman_v5" && (
                 <div>
                   <label style={etichetta}>{t("sorgenti.modbusTcp.serialeLogger")}</label>
@@ -154,6 +160,13 @@ export function ModbusSourceCard({
                   data-testid={`modbus-tolerance-${source.id}`}
                   title={t("sorgenti.modbusTcp.toleranceRoundsHint")}
                   onTesto={(e) => setField("tolerance_rounds", Number(e) || undefined)} />
+              </div>
+              <div>
+                <label style={etichetta}>{t("sorgenti.modbusTcp.reconnectMax")}</label>
+                <CampoNumero style={S.input} min={0} value={source.reconnect_max_s ?? ""}
+                  data-testid={`modbus-reconnect-max-${source.id}`}
+                  title={t("sorgenti.modbusTcp.reconnectMaxHint")}
+                  onTesto={(e) => setField("reconnect_max_s", e === "" || Number(e) <= 0 ? undefined : Number(e))} />
               </div>
             </div>
             <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, marginTop: 8 }}

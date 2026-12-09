@@ -4133,6 +4133,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "sws-plugin-http-probe"
+version = "2.28.0"
+dependencies = [
+ "reqwest",
+ "sws-core",
+ "tokio",
+ "tokio-util",
+ "tracing",
+]
+
+[[package]]
 name = "sws-plugin-logiclab"
 version = "2.28.0"
 dependencies = [
@@ -4309,6 +4320,7 @@ dependencies = [
  "sws-plugin-enip",
  "sws-plugin-homeassistant",
  "sws-plugin-host",
+ "sws-plugin-http-probe",
  "sws-plugin-logiclab",
  "sws-plugin-modbus",
  "sws-plugin-mqtt",

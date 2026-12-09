@@ -55,10 +55,22 @@ pub fn da_dire(
 /// L'attesa dopo una caduta, data quella di prima e quanto è durata la
 /// sessione appena caduta. Pura.
 pub fn prossima_attesa(prima: Option<Duration>, durata_sessione: Duration) -> Duration {
+    next_wait_capped(prima, durata_sessione, ATTESA_MAX)
+}
+
+/// [`prossima_attesa`] with a ceiling of the caller (09-12-2026, the
+/// `reconnect_max_s` of Modbus TCP): a test bench wants a device that comes
+/// back after a power cycle to be read again within seconds, not within 30 s.
+pub fn next_wait_capped(
+    prima: Option<Duration>,
+    durata_sessione: Duration,
+    cap: Duration,
+) -> Duration {
+    let cap = cap.max(Duration::from_millis(100));
     match prima {
-        _ if durata_sessione >= SESSIONE_SANA => ATTESA_MIN,
-        None => ATTESA_MIN,
-        Some(p) => (p * 2).min(ATTESA_MAX),
+        _ if durata_sessione >= SESSIONE_SANA => ATTESA_MIN.min(cap),
+        None => ATTESA_MIN.min(cap),
+        Some(p) => (p * 2).min(cap),
     }
 }
 
@@ -77,7 +89,23 @@ pub async fn con_attesa<S, Fut, C, FutC>(
     C: FnMut() -> FutC,
     FutC: Future<Output = ()>,
 {
-    giro(sorgente, None, cancel, sessione, alla_caduta).await
+    giro(sorgente, None, ATTESA_MAX, cancel, sessione, alla_caduta).await
+}
+
+/// [`con_attesa`] with the ceiling `cap` on the waits instead of [`ATTESA_MAX`].
+pub async fn con_attesa_max<S, Fut, C, FutC>(
+    sorgente: &str,
+    cap: Duration,
+    cancel: CancellationToken,
+    sessione: S,
+    alla_caduta: C,
+) where
+    S: FnMut() -> Fut,
+    Fut: Future<Output = anyhow::Result<()>>,
+    C: FnMut() -> FutC,
+    FutC: Future<Output = ()>,
+{
+    giro(sorgente, None, cap, cancel, sessione, alla_caduta).await
 }
 
 /// Come [`con_attesa`], e in più **dice** se la sorgente risponde (28-10-2026,
@@ -99,12 +127,21 @@ pub async fn con_attesa_e_stato<S, Fut, C, FutC>(
     FutC: Future<Output = ()>,
 {
     stato.registra(sorgente, []);
-    giro(sorgente, Some(stato), cancel, sessione, alla_caduta).await
+    giro(
+        sorgente,
+        Some(stato),
+        ATTESA_MAX,
+        cancel,
+        sessione,
+        alla_caduta,
+    )
+    .await
 }
 
 async fn giro<S, Fut, C, FutC>(
     sorgente: &str,
     stato: Option<&crate::stato_sorgenti::StatoSorgenti>,
+    cap: Duration,
     cancel: CancellationToken,
     mut sessione: S,
     mut alla_caduta: C,
@@ -129,7 +166,7 @@ async fn giro<S, Fut, C, FutC>(
                     st.caduta(sorgente, format!("{e:#}"));
                 }
                 alla_caduta().await;
-                let a = prossima_attesa(attesa, inizio.elapsed());
+                let a = next_wait_capped(attesa, inizio.elapsed(), cap);
                 attesa = Some(a);
                 let motivo = format!("{e:#}");
                 match da_dire(&mut ultima, &motivo, Instant::now()) {
@@ -182,6 +219,22 @@ mod tests {
         }
         assert_eq!(viste, vec![1, 2, 4, 8, 16, 30, 30, 30]);
         assert_eq!(prossima_attesa(Some(ATTESA_MAX), SESSIONE_SANA), ATTESA_MIN);
+    }
+
+    #[test]
+    fn a_ceiling_of_the_caller_stops_the_growth() {
+        let breve = Duration::from_millis(10);
+        let cap = Duration::from_secs(2);
+        let mut a = next_wait_capped(None, breve, cap);
+        let mut seen = vec![a.as_millis()];
+        for _ in 0..4 {
+            a = next_wait_capped(Some(a), breve, cap);
+            seen.push(a.as_millis());
+        }
+        assert_eq!(seen, vec![1000, 2000, 2000, 2000, 2000]);
+        // A ceiling under one second is also the first wait.
+        let half = Duration::from_millis(500);
+        assert_eq!(next_wait_capped(None, breve, half), half);
     }
 
     #[tokio::test(start_paused = true)]

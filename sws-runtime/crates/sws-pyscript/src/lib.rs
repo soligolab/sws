@@ -73,9 +73,12 @@ pub struct NomeFornito {
 pub const NOMI_FORNITI: &[NomeFornito] = &[
     NomeFornito {
         nome: "tags",
-        uso: "tags.read(id) · tags.write(id, valore)",
+        uso: "tags.read(id) · tags.write(id, valore) · tags.quality(id) · tags.timestamp_ms(id)",
         cosa: "I tag del progetto. `tags.read('id')` legge (None se il tag non esiste), \
-               `tags.write('id', valore)` scrive. NON è indicizzabile: `tags['id']` solleva \
+               `tags.write('id', valore)` scrive. `tags.quality('id')` dà 'Good', 'Uncertain' \
+               o 'Bad', e `tags.timestamp_ms('id')` l'ora dell'ultimo valore in ms (None se il \
+               tag non esiste o non ha mai avuto un valore): servono per non fidarsi di un valore vecchio o cattivo. \
+               NON è indicizzabile: `tags['id']` solleva \
                TypeError, non è mai stato il modo giusto. Un tag con `expression` o con \
                `generator` attivo è calcolato: scriverlo viene rifiutato.",
     },
@@ -659,6 +662,30 @@ impl TagApi {
         let id_owned = id.to_string();
         let state = py.detach(|| self.handle.block_on(async move { db.get(&id_owned).await }))?;
         Some(tag_value_to_py(py, &state.value))
+    }
+
+    /// The quality of `id`: `"Good"`, `"Uncertain"` or `"Bad"`, or None if the
+    /// tag is unknown (09-12-2026, power-cycle bench). A script that checks a
+    /// counter must know if the value is fresh and good, not only what it is.
+    fn quality(&self, py: Python<'_>, id: &str) -> Option<&'static str> {
+        let db = self.db.clone();
+        let id_owned = id.to_string();
+        let state = py.detach(|| self.handle.block_on(async move { db.get(&id_owned).await }))?;
+        Some(match state.quality {
+            sws_core::TagQuality::Good => "Good",
+            sws_core::TagQuality::Uncertain => "Uncertain",
+            sws_core::TagQuality::Bad => "Bad",
+        })
+    }
+
+    /// The time of the last value of `id`, in ms from the epoch. None if the
+    /// tag is unknown, or if it never had a value (`TagDb::semina` keeps 0
+    /// for «never received»). Compare it with `now_ms()`.
+    fn timestamp_ms(&self, py: Python<'_>, id: &str) -> Option<u64> {
+        let db = self.db.clone();
+        let id_owned = id.to_string();
+        let state = py.detach(|| self.handle.block_on(async move { db.get(&id_owned).await }))?;
+        (state.timestamp_ms > 0).then_some(state.timestamp_ms)
     }
 
     /// Write `value` into the tag. Routes through `TagWriteBus` if a plugin
@@ -2891,6 +2918,34 @@ tags.write('ok', ok)
             .await
             .expect("lo script deve girare");
         assert_eq!(valore(&db, "ok").await, Some(TagValue::Bool(true)));
+    }
+
+    /// `tags.quality` and `tags.timestamp_ms` (09-12-2026): a script knows if a
+    /// value is good and how old it is; an unknown tag gives None.
+    #[tokio::test]
+    async fn quality_and_timestamp_of_a_tag() {
+        let (e, db) = motore();
+        db.ingest("c".into(), TagValue::Int(7), TagQuality::Good)
+            .await;
+        db.ingest("b".into(), TagValue::Int(1), TagQuality::Good)
+            .await;
+        db.marca_qualita("b", TagQuality::Bad).await;
+        db.semina("seeded".into(), TagValue::Int(0)).await;
+        let codice = "\
+tags.write('qc', tags.quality('c'))
+tags.write('qb', tags.quality('b'))
+tags.write('none', tags.quality('missing') is None and tags.timestamp_ms('missing') is None)
+tags.write('fresh', now_ms() - tags.timestamp_ms('c') < 60000)
+tags.write('never', tags.timestamp_ms('seeded') is None)
+";
+        e.execute(codice.into(), "s")
+            .await
+            .expect("lo script deve girare");
+        assert_eq!(valore(&db, "qc").await, Some(TagValue::Str("Good".into())));
+        assert_eq!(valore(&db, "qb").await, Some(TagValue::Str("Bad".into())));
+        assert_eq!(valore(&db, "none").await, Some(TagValue::Bool(true)));
+        assert_eq!(valore(&db, "fresh").await, Some(TagValue::Bool(true)));
+        assert_eq!(valore(&db, "never").await, Some(TagValue::Bool(true)));
     }
 
     /// Le guardie non aprono quello che la sandbox chiude: un attributo privato

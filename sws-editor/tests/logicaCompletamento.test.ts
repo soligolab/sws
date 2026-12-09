@@ -95,8 +95,8 @@ describe("i nomi del corpo", () => {
     expect(l).not.toContain("functions");
   });
 
-  it("dopo tags. propone read e write", () => {
-    expect(etichette(completa(sorgenteNomi, "tags.w|"))).toEqual(["read", "write"]);
+  it("dopo tags. propone read, write, quality e timestamp_ms", () => {
+    expect(etichette(completa(sorgenteNomi, "tags.w|"))).toEqual(["read", "write", "quality", "timestamp_ms"]);
   });
 
   it("tace dentro una stringa, in un commento e senza niente da completare", () => {

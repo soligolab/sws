@@ -86,6 +86,7 @@ pub fn mapping_di(kind: &str) -> &'static [sch::Field] {
         "enip" => sch::SOURCE_ENIP_ENIPTAGMAPPING_FIELDS,
         "plx800_io" => sch::SOURCE_PLX800_IO_PLX800POINTMAPPING_FIELDS,
         "logiclab" => sch::SOURCE_LOGICLAB_LOGICLABMAPPING_FIELDS,
+        "http_probe" => sch::SOURCE_HTTP_PROBE_HTTPPROBETARGET_FIELDS,
         _ => &[],
     }
 }

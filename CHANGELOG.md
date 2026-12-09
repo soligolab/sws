@@ -13,6 +13,23 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Aggiunto — sonda HTTP, indirizzo Modbus da tag, qualità negli script (09-12-2026, ramo `feat/bench-http-probe`)
+
+Fase 1 del piano `docs/plans/2026-12-09-banco-cicli-alimentazione-plx800.md` (banco dei cicli di alimentazione).
+
+- Sorgente nuova `http_probe` (crate `sws-plugin-http-probe`): una GET a ogni destinazione ogni `poll_interval_ms`,
+  online solo con 200. Per destinazione: `url` o `url_tag`, `enabled_tag`, e i tag di uscita `online_tag`,
+  `last_ok_tag`, `response_ms_tag`, `http_status_tag`. Un task per destinazione; il log scrive solo i cambi di stato.
+  `verify_tls` spento di default (certificati autofirmati dei pannelli). Card «HTTP PROBE» in Comunicazione →
+  Protocolli; il validatore avvisa di una destinazione senza indirizzo o senza tag di uscita.
+- `modbus_tcp`: `host_tag` (tag stringa con l'indirizzo; vince su `host`; quando cambia la sessione si chiude e
+  riparte entro 500 ms) e `reconnect_max_s` (tetto dell'attesa fra i tentativi, `riconnessione::con_attesa_max`).
+  I due campi sono nella card del bus.
+- Script: `tags.quality(id)` («Good», «Uncertain», «Bad») e `tags.timestamp_ms(id)` (None per un tag che non esiste o
+  che non ha mai avuto un valore). Completamento nell'editor degli script.
+- Validatore: gruppo «Communication» (`v_comm`) con la pagina «HTTP probe» (`v_p12`), che interroga il pannello
+  stesso; sezioni nuove nel README del template. Manuale: capitolo 06, «Sonda HTTP» e i due parametri Modbus.
+
 ### Cambiato — nome e descrizione dei template nella lingua dell'IDE (09-12-2026, ramo `feat/template-descriptions-i18n`)
 
 - `template.yaml`: `label` e `description` sono una mappa `{en: …, it: …}`; una stringa sola resta valida.

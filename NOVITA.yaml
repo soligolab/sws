@@ -376,6 +376,13 @@ versioni:
         en: "A tag with value labels (0=OFF, 1=ON) shows the name in place of the number in texts, tables and pipes."
       - it: "Un array può partire da un indice diverso da 0, come un ARRAY[5..9] del PLC: le variabili si chiamano off[5]…off[9]."
         en: "An array can start at an index other than 0, like a PLC ARRAY[5..9]: the variables are named off[5]…off[9]."
+      # Banco dei cicli di alimentazione, fase 1 (piano 2026-12-09-banco-cicli-alimentazione-plx800).
+      - it: "Sorgente nuova «Sonda HTTP»: interroga un indirizzo a intervallo fisso e dice se il dispositivo risponde 200, da quanto e in quanti ms."
+        en: "New «HTTP probe» source: it asks an address at a fixed interval and tells if the device answers 200, since when and in how many ms."
+      - it: "Modbus TCP: l'indirizzo può venire da un tag («Indirizzo da tag») e l'attesa fra i tentativi di riconnessione ha un massimo che scegli tu."
+        en: "Modbus TCP: the address can come from a tag («Address from tag»), and you can set the longest wait between reconnect attempts."
+      - it: "Script: tags.quality(id) e tags.timestamp_ms(id) dicono se un valore è buono e quando è arrivato."
+        en: "Scripts: tags.quality(id) and tags.timestamp_ms(id) tell if a value is good and when it arrived."
 
   - versione: "2.27.0"
     # Il cron in ora del pannello (10-11-2026): un orario scritto pensando a UTC

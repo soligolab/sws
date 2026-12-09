@@ -1258,6 +1258,7 @@ pub const SOURCE_KINDS: &[&str] = &[
     "host",
     "plx800_io",
     "logiclab",
+    "http_probe",
 ];
 
 pub const SOURCE_FIELDS: &[(&str, &[Field])] = &[
@@ -1272,6 +1273,7 @@ pub const SOURCE_FIELDS: &[(&str, &[Field])] = &[
     ("host", SOURCE_HOST_FIELDS),
     ("plx800_io", SOURCE_PLX800_IO_FIELDS),
     ("logiclab", SOURCE_LOGICLAB_FIELDS),
+    ("http_probe", SOURCE_HTTP_PROBE_FIELDS),
 ];
 
 /// Campi della sorgente `modbus_tcp` (ModbusTcpConfig).
@@ -1291,6 +1293,8 @@ pub const SOURCE_MODBUS_TCP_FIELDS: &[Field] = &[
     Field { name: "pausa_ms", ty: "number", required: false, group: "", doc: "Pausa minima fra due richieste, in ms: le chiavette Wi-Fi non reggono richieste attaccate." },
     Field { name: "tentativi", ty: "number", required: false, group: "", doc: "Quante volte si rifà una richiesta la cui risposta arriva rotta (CRC, checksum, pezzi mescolati) prima di darla per persa." },
     Field { name: "diagnostica", ty: "bool", required: false, group: "", doc: "Pubblica i contatori `<id>.diagnostics.timeouts`, `.bad_replies` e `.implausible` (01-11-2026): per gli allarmi su un collegamento che zoppica e per le prove di durata." },
+    Field { name: "host_tag", ty: "string", required: false, group: "", doc: "String tag with the address of the device (09-12-2026, power-cycle bench): when it has a text, it wins over `host`, and the session starts again when the text changes. A page can then change the device." },
+    Field { name: "reconnect_max_s", ty: "number", required: false, group: "", doc: "Ceiling of the wait between two connection attempts, in s. Default 30 s; a test bench that powers devices off and on wants 1-2 s." },
 ];
 
 /// Campi di `DispositivoModbus`, usato dentro la sorgente `modbus_tcp`.
@@ -1637,6 +1641,69 @@ pub const SOURCE_LOGICLAB_LOGICLABMAPPING_FIELDS: &[Field] = &[
         required: true,
         group: "",
         doc: "",
+    },
+];
+
+/// Campi della sorgente `http_probe` (HttpProbeConfig).
+pub const SOURCE_HTTP_PROBE_FIELDS: &[Field] = &[
+    Field { name: "id", ty: "string", required: true, group: "", doc: "" },
+    Field { name: "enabled", ty: "bool", required: false, group: "", doc: "`false` = kept in the project but not started (see `HostConfig`)." },
+    Field { name: "poll_interval_ms", ty: "number", required: false, group: "", doc: "Time between two requests to the same target, in ms." },
+    Field { name: "timeout_ms", ty: "number", required: false, group: "", doc: "Time limit of one request, in ms." },
+    Field { name: "verify_tls", ty: "bool", required: false, group: "", doc: "`true` = refuse a certificate that is not valid. Default `false`: the devices of a test bench have self-signed certificates (`curl -k`)." },
+    Field { name: "targets", ty: "HttpProbeTarget[]", required: false, group: "", doc: "" },
+];
+
+/// Campi di `HttpProbeTarget`, usato dentro la sorgente `http_probe`.
+pub const SOURCE_HTTP_PROBE_HTTPPROBETARGET_FIELDS: &[Field] = &[
+    Field {
+        name: "url",
+        ty: "string",
+        required: false,
+        group: "",
+        doc: "Fixed URL (`https://192.168.0.10/`).",
+    },
+    Field {
+        name: "url_tag",
+        ty: "string",
+        required: false,
+        group: "",
+        doc: "String tag with the URL. It wins over `url` when it has a text.",
+    },
+    Field {
+        name: "enabled_tag",
+        ty: "string",
+        required: false,
+        group: "",
+        doc: "Bool tag: `false` = do not ask this device. Without it, always ask.",
+    },
+    Field {
+        name: "online_tag",
+        ty: "string",
+        required: false,
+        group: "",
+        doc: "Bool: `true` while the device answers 200.",
+    },
+    Field {
+        name: "last_ok_tag",
+        ty: "string",
+        required: false,
+        group: "",
+        doc: "`datetime` (ms from the epoch) of the last answer 200.",
+    },
+    Field {
+        name: "response_ms_tag",
+        ty: "string",
+        required: false,
+        group: "",
+        doc: "Duration of the last answer 200, in ms.",
+    },
+    Field {
+        name: "http_status_tag",
+        ty: "string",
+        required: false,
+        group: "",
+        doc: "HTTP status of the last answer; 0 = no answer (timeout, refused).",
     },
 ];
 

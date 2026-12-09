@@ -4901,7 +4901,11 @@
       "tentativiHint": "How many times a read whose reply arrives corrupted is repeated; writes are never repeated",
       "riepilogoAvanzate": "pause {{pausa}} ms · {{tentativi}} retries",
       "diagnostica": "Publish the diagnostic counters",
-      "diagnosticaHint": "The tags {{id}}.diagnostics.timeouts, .bad_replies and .implausible: for alarms on a limping link and for endurance tests"
+      "diagnosticaHint": "The tags {{id}}.diagnostics.timeouts, .bad_replies and .implausible: for alarms on a limping link and for endurance tests",
+      "hostTag": "Address from tag",
+      "hostTagHint": "A string tag with the address of the device. When the tag has a value, it wins over the address above. When the value changes, the source closes the connection and connects to the new address.",
+      "reconnectMax": "Max reconnect wait (s)",
+      "reconnectMaxHint": "The longest wait between two reconnect attempts. Empty = the default (it grows up to 30 s). Use 1-2 s for a device that you power cycle."
     },
     "pubblica": {
       "nota": "The tag state SWS puts on the broker: so that others (Home Assistant) can read a device without polling it too. In JSON the keys are the leaves relative to the chosen tag; a value that is not good goes out as null.",
@@ -6386,6 +6390,24 @@
     "writes": "Writes",
     "writesHint": "SWS may write the variables of the program (areas DATA and RETAIN; never I/O and system variables). The device must allow it too: who manages the PLC runs install.sh --writes. Without both, the source stays read only. A structure or an array is written one leaf at a time.",
     "summaryWrites": "{{n}} variables · read and write"
+  },
+  "httpProbe": {
+    "add": "+ Add HTTP probe",
+    "intro": "Sends an HTTP GET to each target at a fixed interval. The device is online only when it answers 200. Use it to see when a device is up again after a power cycle. The source does not write to the device.",
+    "summary": "{{n}} targets · read only",
+    "poll": "Interval (ms)",
+    "timeout": "Timeout (ms)",
+    "verifyTls": "Verify the TLS certificate",
+    "verifyTlsHint": "Off: a self-signed certificate is accepted, as with curl -k. The panels of SWS use a self-signed certificate.",
+    "targets": "Targets",
+    "url": "Address (URL)",
+    "urlTag": "Address from tag (string)",
+    "enabledTag": "Enable tag (bool)",
+    "onlineTag": "Online tag (bool)",
+    "lastOkTag": "Last answer 200 (datetime)",
+    "responseMsTag": "Response time, ms (int)",
+    "httpStatusTag": "HTTP status (int, 0 = no answer)",
+    "addTarget": "+ Add target"
   },
   "plx800": {
     "add": "+ Add PLX800 I/O module",

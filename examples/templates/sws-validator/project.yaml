@@ -6,7 +6,23 @@ meta:
     so it runs without a plant, on the web and on an LVGL panel.'
 target:
   kind: lvgl_framebuffer
-sources: []
+sources:
+- kind: http_probe
+  id: probe
+  poll_interval_ms: 500
+  timeout_ms: 2000
+  targets:
+  - url: https://127.0.0.1:7443/health
+    online_tag: p12.a_online
+    last_ok_tag: p12.a_last_ok
+    response_ms_tag: p12.a_ms
+    http_status_tag: p12.a_status
+  - url_tag: p12.b_url
+    enabled_tag: p12.b_on
+    online_tag: p12.b_online
+    last_ok_tag: p12.b_last_ok
+    response_ms_tag: p12.b_ms
+    http_status_tag: p12.b_status
 alarms: []
 functions:
 - id: v_fn_bump
@@ -66,6 +82,9 @@ page_layout:
     children:
     - id: v_p8
     - id: v_p9
+  - id: v_comm
+    children:
+    - id: v_p12
   - id: v_pending
     children:
     - id: v_p6
@@ -1041,6 +1060,66 @@ languages:
     values:
       en: 'energy_node: v_room, energy_period: month, energy_show_flow: false. Narrow: the parts go in a column.'
       it: 'energy_node: v_room, energy_period: month, energy_show_flow: false. Stretto: le parti vanno in colonna.'
+  - key: t0012
+    values:
+      en: 'HTTP probe'
+      it: 'Sonda HTTP'
+  - key: t0970
+    values:
+      en: 'Communication'
+      it: 'Comunicazione'
+  - key: t0971
+    values:
+      en: 'Communication: the sources that read other devices. The HTTP probe asks the panel itself, so it runs without a plant.'
+      it: 'Comunicazione: le sorgenti che leggono altri dispositivi. La sonda HTTP interroga il pannello stesso, quindi gira senza un impianto.'
+  - key: t1200
+    values:
+      en: 'The HTTP probe (source probe, kind http_probe) asks two targets every 500 ms. Only an answer 200 is online. A: the panel itself (url). B: the address in a tag (url_tag), enabled by a tag (enabled_tag); the script p12_probe_sim changes the two tags every 10 s. Correct if: the checks in the README of the template («Communication ▸ HTTP probe») are true.'
+      it: 'La sonda HTTP (sorgente probe, tipo http_probe) interroga due destinazioni ogni 500 ms. Solo una risposta 200 è online. A: il pannello stesso (url). B: l''indirizzo in un tag (url_tag), abilitato da un tag (enabled_tag); lo script p12_probe_sim cambia i due tag ogni 10 s. Corretto se: i controlli nel README del template («Communication ▸ HTTP probe») sono veri.'
+  - key: t1201
+    values:
+      en: 'A: the panel itself, https://127.0.0.1:7443/health'
+      it: 'A: il pannello stesso, https://127.0.0.1:7443/health'
+  - key: t1202
+    values:
+      en: 'HTTP status: {value:.0f}'
+      it: 'Stato HTTP: {value:.0f}'
+  - key: t1203
+    values:
+      en: 'Response time: {value:.0f} ms'
+      it: 'Tempo di risposta: {value:.0f} ms'
+  - key: t1204
+    values:
+      en: 'Last 200: {value:datetime}'
+      it: 'Ultimo 200: {value:datetime}'
+  - key: t1205
+    values:
+      en: 'B: the address from p12.b_url, enabled by p12.b_on'
+      it: 'B: l''indirizzo da p12.b_url, abilitata da p12.b_on'
+  - key: t1206
+    values:
+      en: 'Step {value:.0f} of 0-2 (10 s each)'
+      it: 'Passo {value:.0f} di 0-2 (10 s ciascuno)'
+  - key: t1207
+    values:
+      en: 'URL: {value}'
+      it: 'URL: {value}'
+  - key: t1208
+    values:
+      en: 'Enabled (p12.b_on)'
+      it: 'Abilitata (p12.b_on)'
+  - key: t1209
+    values:
+      en: 'Seconds since the last 200: {value:.0f}'
+      it: 'Secondi dall''ultimo 200: {value:.0f}'
+  - key: t1210
+    values:
+      en: 'Quality of p12.b_status: {value}'
+      it: 'Qualità di p12.b_status: {value}'
+  - key: t1211
+    values:
+      en: 'Online (answer 200)'
+      it: 'Online (risposta 200)'
 tags:
 - id: p1.flow
   description: 'Moves by itself: -1 / +1 every 4 s (direction of the flow)'
@@ -1411,6 +1490,48 @@ tags:
   data_type: float
   decimals: 1
   expression: tags['p10.no_such_tag_2'] * 2
+- id: p12.a_online
+  description: 'HTTP probe, target A (the panel itself): true while it answers 200 (page v_p12).'
+  data_type: bool
+- id: p12.a_last_ok
+  description: 'HTTP probe, target A: the time of the last answer 200, ms from 1970 (page v_p12).'
+  data_type: datetime
+- id: p12.a_ms
+  description: 'HTTP probe, target A: the duration of the last answer 200 (page v_p12).'
+  data_type: i64
+  unit: ms
+- id: p12.a_status
+  description: 'HTTP probe, target A: the status of the last answer, 0 = no answer (page v_p12).'
+  data_type: i64
+- id: p12.b_url
+  description: 'HTTP probe, target B: its address. The script p12_probe_sim writes it (page v_p12).'
+  data_type: string
+- id: p12.b_on
+  description: 'HTTP probe, target B: false = not asked. The script p12_probe_sim writes it (page v_p12).'
+  data_type: bool
+- id: p12.b_online
+  description: 'HTTP probe, target B: true while it answers 200 (page v_p12).'
+  data_type: bool
+- id: p12.b_last_ok
+  description: 'HTTP probe, target B: the time of the last answer 200, ms from 1970 (page v_p12).'
+  data_type: datetime
+- id: p12.b_ms
+  description: 'HTTP probe, target B: the duration of the last answer 200 (page v_p12).'
+  data_type: i64
+  unit: ms
+- id: p12.b_status
+  description: 'HTTP probe, target B: the status of the last answer, 0 = no answer (page v_p12).'
+  data_type: i64
+- id: p12.step
+  description: 'The step of the script p12_probe_sim: 0 = the panel, 1 = a port with no server, 2 = disabled (page v_p12).'
+  data_type: i64
+- id: p12.b_age_s
+  description: 'Seconds since the last answer 200 of target B, from tags.timestamp_ms (script p12_probe_sim, page v_p12).'
+  data_type: float
+  decimals: 0
+- id: p12.b_quality
+  description: 'The quality of p12.b_status, from tags.quality (script p12_probe_sim, page v_p12).'
+  data_type: string
 types:
 - id: p3_meter
   description: 'A meter: one power value, written by the slider of page 3.'
@@ -1576,6 +1697,24 @@ global_scripts:
     # NO `import`: global scripts run in RestrictedPython with safe_builtins.
     tags.write("p9.winter", 1768478400000.0)
     tags.write("p9.summer", 1784116800000.0)
+- id: p12_probe_sim
+  enabled: true
+  trigger:
+    kind: interval
+    interval_s: 1
+  code: |
+    # Target B of the HTTP probe (page v_p12): three steps of 10 s.
+    # 0 = the panel itself, 1 = a port with no server, 2 = disabled.
+    step = (now_ms() // 10000) % 3
+    tags.write("p12.step", step)
+    tags.write("p12.b_url", "https://127.0.0.1:1/" if step == 1 else "https://127.0.0.1:7443/health")
+    tags.write("p12.b_on", step != 2)
+    # The two script functions of phase 1: quality and time of a tag.
+    q = tags.quality("p12.b_status")
+    tags.write("p12.b_quality", "-" if q is None else q)
+    ts = tags.timestamp_ms("p12.b_last_ok")
+    # A tag that never had a value has no time (None): -1.
+    tags.write("p12.b_age_s", -1 if not ts else (now_ms() - ts) / 1000.0)
 simboli:
 - slug: p6-value-display
   w: 120

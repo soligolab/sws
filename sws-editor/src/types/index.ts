@@ -1493,6 +1493,11 @@ export interface ModbusTcpSource {
   tentativi?: number;
   /** Pubblica i contatori `<id>.diagnostica.*` (01-11-2026). */
   diagnostica?: boolean;
+  /** String tag with the address: it wins over `host` when it has a text, and
+   *  the session starts again when it changes (09-12-2026). */
+  host_tag?: string;
+  /** Ceiling of the wait between two connection attempts, in s (default 30). */
+  reconnect_max_s?: number;
 }
 
 export type TrasportoTcp = "mbap" | "rtu_su_tcp" | "solarman_v5";
@@ -1918,7 +1923,38 @@ export interface LogicLabSource {
   points: LogicLabMapping[];
 }
 
-export type SourceDef = ModbusTcpSource | ModbusRtuSource | MqttSource | OpcUaSource | OpcUaServerSource | HomeAssistantSource | S7Source | EnIpSource | HostSource | Plx800IoSource | LogicLabSource;
+/** One device that the `http_probe` source asks with an HTTP GET. The URL is
+ *  `url`, or the text of the tag `url_tag` (it wins when it has a text). */
+export interface HttpProbeTarget {
+  url?: string;
+  url_tag?: string;
+  /** Bool tag: false (or no value) = do not ask. Absent = always ask. */
+  enabled_tag?: string;
+  /** Bool: true while the device answers 200. */
+  online_tag?: string;
+  /** datetime (ms) of the last answer 200. */
+  last_ok_tag?: string;
+  /** Duration of the last answer 200, in ms. */
+  response_ms_tag?: string;
+  /** HTTP status of the last answer; 0 = no answer. */
+  http_status_tag?: string;
+}
+
+/** Source `http_probe` (09-12-2026): an HTTP GET to each target, to know if
+ *  the device answers. Read only. */
+export interface HttpProbeSource {
+  /** `false` = kept in the project but not started; absent = on. */
+  enabled?: boolean;
+  kind: 'http_probe';
+  id: string;
+  poll_interval_ms: number;
+  timeout_ms: number;
+  /** Absent = accept self-signed certificates (`curl -k`). */
+  verify_tls?: boolean;
+  targets: HttpProbeTarget[];
+}
+
+export type SourceDef = ModbusTcpSource | ModbusRtuSource | MqttSource | OpcUaSource | OpcUaServerSource | HomeAssistantSource | S7Source | EnIpSource | HostSource | Plx800IoSource | LogicLabSource | HttpProbeSource;
 
 // ── HomeAssistant entity browser ───────────────────────────────────────────
 

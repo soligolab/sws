@@ -176,6 +176,8 @@ sources:
 | `port` | Porta TCP | `502` |
 | `poll_interval_ms` | Intervallo di polling predefinito dei dispositivi | `1000` |
 | `devices[]` | I dispositivi sul bus | — |
+| `host_tag` | Un tag stringa con l'indirizzo. Quando ha un valore vince su `host`; quando cambia, la sessione si chiude e riparte sul nuovo indirizzo entro 500 ms (dal 09-12-2026) | — |
+| `reconnect_max_s` | L'attesa più lunga fra due tentativi di riconnessione, in secondi. Per un dispositivo che si spegne e si riaccende: 1-2 s (dal 09-12-2026) | cresce fino a 30 s |
 
 ### Parametri del dispositivo
 
@@ -933,6 +935,49 @@ Dopo un download SWS rilegge i simboli da sola: un download che tiene gli stessi
 
 Il template `plx800-io` ha una pagina «PLC LogicLab» con l'orologio del PLC: le variabili di sistema che ogni programma
 ha.
+
+---
+
+## Sonda HTTP — chi risponde all'indirizzo (dal 09-12-2026)
+
+La sorgente `http_probe` manda una GET HTTP a ogni destinazione a intervallo fisso. Una destinazione è **online solo
+quando risponde 200**: un rifiuto, un timeout o un altro stato la danno offline. Serve a vedere quando un dispositivo
+torna su, per esempio in un banco di prova che spegne e riaccende i pannelli. La sorgente non scrive sui dispositivi.
+
+```yaml
+sources:
+  - kind: http_probe
+    id: probe
+    poll_interval_ms: 500       # default 500
+    timeout_ms: 2000            # default 2000
+    verify_tls: false           # default false: un certificato autofirmato va bene (curl -k)
+    targets:
+      - url: https://192.168.1.20:7443/health
+        online_tag: dut1.online
+      - url_tag: dut2.url        # l'indirizzo sta in un tag stringa
+        enabled_tag: dut2.enabled  # false = la destinazione non si interroga
+        online_tag: dut2.online
+        last_ok_tag: dut2.last_ok
+        response_ms_tag: dut2.response_ms
+        http_status_tag: dut2.http_status
+```
+
+| Campo di una destinazione | Tipo | Cosa scrive o legge |
+|---|---|---|
+| `url` / `url_tag` | stringa | L'indirizzo. `url_tag` vince quando ha un valore. Senza nessuno dei due la destinazione resta ferma, e il validatore lo dice |
+| `enabled_tag` | bool | Falso o senza valore: la destinazione non si interroga. Assente: si interroga sempre |
+| `online_tag` | bool | Vero mentre la destinazione risponde 200 |
+| `last_ok_tag` | datetime | L'ora dell'ultima risposta 200, in ms |
+| `response_ms_tag` | intero | La durata dell'ultima risposta 200, in ms |
+| `http_status_tag` | intero | Lo stato dell'ultima risposta; 0 = nessuna risposta |
+
+Ogni destinazione gira per conto suo: una lenta non rallenta le altre. Il log del runtime scrive una riga quando una
+destinazione cambia stato, non a ogni giro. Una destinazione spenta (o senza indirizzo) scrive online falso e stato 0.
+
+Negli script, `tags.quality('id')` e `tags.timestamp_ms('id')` dicono se un valore è buono e quanto è vecchio: per
+esempio `now_ms() - tags.timestamp_ms('dut1.last_ok')` sono i ms dall'ultima risposta 200.
+
+La prova è nella pagina «HTTP probe» del template `sws-validator` (`v_p12`).
 
 ---
 

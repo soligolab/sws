@@ -1520,6 +1520,7 @@ pub fn semantic(project: &Project, pages: &[SynopticPage]) -> Vec<Finding> {
         let id = source_id(src);
         controlli_modbus(src, id, &mut porte_rtu, &mut out);
         controlli_disponibilita(src, id, &mut out);
+        http_probe_checks(src, id, &mut out);
         if id.trim().is_empty() {
             out.push(Finding::err(
                 "project.sources[]",
@@ -3117,7 +3118,12 @@ fn mappature_tag(src: &SourceDef) -> Vec<(String, &str)> {
         // Il percorso punta dove il registro sta davvero nel YAML: nel formato di
         // prima (`registers`) o dentro un dispositivo (`devices`). Stessa regola
         // di `dispositivi()`: con `devices` i campi di prima sono ignorati.
-        SourceDef::ModbusTcp(c) => mappature_modbus(&c.devices, &c.registers, &mut out),
+        SourceDef::ModbusTcp(c) => {
+            mappature_modbus(&c.devices, &c.registers, &mut out);
+            if let Some(t) = &c.host_tag {
+                out.push(("host_tag".into(), t.as_str()));
+            }
+        }
         SourceDef::ModbusRtu(c) => mappature_modbus(&c.devices, &c.registers, &mut out),
         SourceDef::OpcUaClient(c) => {
             for (i, n) in c.nodes.iter().enumerate() {
@@ -3159,9 +3165,49 @@ fn mappature_tag(src: &SourceDef) -> Vec<(String, &str)> {
                 out.push((format!("points[{i}].tag"), m.tag.as_str()));
             }
         }
+        SourceDef::HttpProbe(c) => {
+            for (i, t) in c.targets.iter().enumerate() {
+                for (field, tag) in [
+                    ("url_tag", &t.url_tag),
+                    ("enabled_tag", &t.enabled_tag),
+                    ("online_tag", &t.online_tag),
+                    ("last_ok_tag", &t.last_ok_tag),
+                    ("response_ms_tag", &t.response_ms_tag),
+                    ("http_status_tag", &t.http_status_tag),
+                ] {
+                    if let Some(tag) = tag {
+                        out.push((format!("targets[{i}].{field}"), tag.as_str()));
+                    }
+                }
+            }
+        }
         SourceDef::Mqtt(_) => {}
     }
     out
+}
+
+/// The `http_probe` source (09-12-2026): a target without an address is never
+/// asked, and a target without output tags is asked for nothing. Warnings:
+/// the project saves, but the target does nothing.
+fn http_probe_checks(src: &SourceDef, id: &str, out: &mut Vec<Finding>) {
+    let SourceDef::HttpProbe(c) = src else { return };
+    for (i, t) in c.targets.iter().enumerate() {
+        let no_url = t.url.as_deref().is_none_or(|u| u.trim().is_empty());
+        if no_url && t.url_tag.is_none() {
+            out.push(Finding::warn(
+                format!("project.sources[{id}].targets[{i}]"),
+                "the target has no `url` and no `url_tag`: it is never asked".to_string(),
+                "write the URL of the device, or the tag that holds it",
+            ));
+        }
+        if t.output_tags().next().is_none() {
+            out.push(Finding::warn(
+                format!("project.sources[{id}].targets[{i}]"),
+                "the target has no output tag: its answer goes nowhere".to_string(),
+                "set at least `online_tag`",
+            ));
+        }
+    }
 }
 
 /// Il topic di disponibilità MQTT (28-10-2026, piano «chi sta dall'altra
@@ -3280,6 +3326,35 @@ mod prove_disponibilita {
     }
 
     #[test]
+    fn http_probe_targets_without_address_or_outputs() {
+        let y = "kind: http_probe\nid: p\ntargets:\n\
+                 - {url: 'https://10.0.0.1/', online_tag: d1.online}\n\
+                 - {url_tag: d2.url, online_tag: d2.online}\n\
+                 - {online_tag: d3.online}\n\
+                 - {url: 'https://10.0.0.4/'}\n";
+        let src: SourceDef = serde_yaml::from_str(y).unwrap();
+        let mut out = Vec::new();
+        http_probe_checks(&src, "p", &mut out);
+        let paths: Vec<&str> = out.iter().map(|f| f.path.as_str()).collect();
+        assert_eq!(
+            paths,
+            [
+                "project.sources[p].targets[2]",
+                "project.sources[p].targets[3]"
+            ]
+        );
+        // Every tag of a target is a reference the validator checks.
+        let refs: Vec<String> = mappature_tag(&src)
+            .into_iter()
+            .map(|(p, t)| format!("{p}={t}"))
+            .collect();
+        assert!(
+            refs.contains(&"targets[1].url_tag=d2.url".to_string()),
+            "{refs:?}"
+        );
+    }
+
+    #[test]
     fn i_dispositivi_e_le_righe() {
         let y = "kind: mqtt\nid: m\nhost: h\ntopics:\n\
                  - {tag: a, topic: x, dispositivo: presa}\n\
@@ -3315,6 +3390,7 @@ fn source_id(s: &SourceDef) -> &str {
         SourceDef::Host(c) => &c.id,
         SourceDef::Plx800Io(c) => &c.id,
         SourceDef::LogicLab(c) => &c.id,
+        SourceDef::HttpProbe(c) => &c.id,
     }
 }
 
