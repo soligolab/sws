@@ -12,7 +12,27 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
-## ▶ Riprendere da qui — dev.40: Tiny TY, avvio e setup Pixsys (2026-12-09, `ufficio`)
+## ▶ Riprendere da qui — banco PLX800 fasi 1-2, template tradotti, demo PLX800 (2026-12-09, `ut1-HP-EliteBook-850-G6`)
+
+- **Pushati**: `main` (3 commit: `c74a11ca` demo PLX800 + LogicLab fase 3, `47db7c2e` nuovo progetto con più aziende
+  e pagina adattata, `515a49ce` piano dei template tradotti) e il ramo **`wip/ut1-HP-EliteBook-850-G6-20261209-bench-ssh-exec`**,
+  copia di `feat/bench-ssh-exec`. Quel ramo contiene i tre rami aperti, annidati e **non collaudati**:
+  1. `feat/template-descriptions-i18n` (`d2bf88ab`): `label` e `description` dei template come mappa `{en, it}`,
+     `GET /api/templates?lang=`, 18 template tradotti, guardia in `check_templates.sh`.
+  2. `feat/bench-http-probe` (`f43d495e`, `e0927d16`): sorgente `http_probe`, `host_tag` e `reconnect_max_s` sul
+     Modbus TCP, `tags.quality` e `tags.timestamp_ms` negli script; validatore, gruppo «Communication», pagina `v_p12`.
+  3. `feat/bench-ssh-exec` (`ddf621e2`): sorgente `ssh_exec` (password via `SSH_ASKPASS_REQUIRE=force`, non
+     `sshpass`, che non è nell'immagine base); validatore, pagina `v_p13`.
+- Tutti i controlli verdi sul ramo in cima: `cargo fmt`, `clippy -D warnings`, `cargo audit`, `cargo test`, vitest
+  (3557), `pnpm build`, `lint`, `type-check`, `check_static` (59/59). Provati anche su un runtime vero in locale.
+- **Prossimo passo**: costruire la dev.41 (la decide il maintainer) e collaudare con `/test-changes` le voci di
+  «Collaudo della dev.41» in `docs/COLLAUDI_IN_SOSPESO.md`; poi gli squash nell'ordine dei rami. Dopo: il progetto
+  `PowerCycleBench` in `sws/tmp/` (piano `docs/plans/2026-12-09-banco-cicli-alimentazione-plx800.md`).
+- Per riprendere su un'altra macchina: `git checkout -b feat/bench-ssh-exec origin/wip/ut1-HP-EliteBook-850-G6-20261209-bench-ssh-exec`;
+  i due rami sotto si ricostruiscono da `d2bf88ab` e `e0927d16`.
+- WP630: LogicLab senza chiave, plugin installato; resta così finché arriva una chiave.
+
+## dev.40: Tiny TY, avvio e setup Pixsys (2026-12-09, `ufficio`)
 
 - Pushati `main` (40 commit, dalla dev.32 alla dev.40) e i 9 tag `2.28.0-dev.32…40`.
 - Il dispositivo nuovo non è un TC570 ma un **Tiny TY** (armv7, `ty570-1ad-p1-…`). Installata la dev.40 a mano
