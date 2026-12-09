@@ -14,7 +14,8 @@
 
 ## ▶ Riprendere da qui — il tag dalla scheda del dispositivo Modbus, le azioni dei progetti (2026-12-09, `ufficio`)
 
-- **Ramo aperto `feat/device-tag-properties`** (da `main` `e328531a`), non ancora in `main`: la **fase 4** del piano
+- **In `main` (`e10f9c7d`, squash del ramo `feat/device-tag-properties`, eliminato), non pushato, nessuna dev
+  costruita** (scelta del maintainer: la dev.41 dopo, insieme al ramo del banco). La **fase 4** del piano
   [valori live dei dispositivi](docs/plans/2026-12-05-valori-live-dei-dispositivi.md), col piano breve approvato nella
   sezione «Fase 4, il piano breve».
   - Ogni riga delle mappature Modbus ha descrizione, storico, ⚙ e λ del suo tag: gli stessi pannelli della vista Tags
@@ -26,11 +27,11 @@
   - Richiesta di metà giornata: le azioni dei progetti sono pulsanti sulla riga, senza «Apri →» e senza «⋯».
 - **Controlli verdi sul ramo**: `cargo check`, `cargo test` (36 suite), vitest (3578), `pnpm build`, `lint`,
   `type-check`, `check_static` (59/59), `check_novita`. Manca il collaudo del maintainer.
-- **Prossimo passo**: il maintainer decide squash in `main` e dev.41 (amd64, gateway e IDE). Poi il collaudo con
-  `/test-changes`: le due voci nuove in «Collaudo della dev.41» di `docs/COLLAUDI_IN_SOSPESO.md` (prove 6-9 del README
-  del validatore). Dopo il collaudo il piano va in archivio.
-- Il ramo del banco (`wip/ut1-HP-EliteBook-850-G6-20261209-bench-ssh-exec`, sezione sotto) resta da chiudere in
-  ufficio. In comune con questo ramo: `CHANGELOG.md`, `NOVITA.yaml`, `STATUS.md`, `docs/COLLAUDI_IN_SOSPESO.md`.
+- **Prossimo passo**: chiudere il ramo del banco (`wip/ut1-HP-EliteBook-850-G6-20261209-bench-ssh-exec`, sezione
+  sotto). Va riportato su questo `main`: i conflitti attesi sono in `CHANGELOG.md`, `NOVITA.yaml`, `STATUS.md` e
+  `docs/COLLAUDI_IN_SOSPESO.md`. Poi la dev.41 (amd64, gateway e IDE) e il collaudo con `/test-changes`: le voci di
+  «Collaudo della dev.41» in `docs/COLLAUDI_IN_SOSPESO.md` (per la fase 4, le prove 6-9 del README del validatore).
+  Dopo il collaudo il piano dei valori live va in archivio.
 
 ## Banco PLX800 fasi 1-2, template tradotti, demo PLX800 (2026-12-09, `ut1-HP-EliteBook-850-G6`)
 
