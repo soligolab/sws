@@ -16,7 +16,7 @@
 
 - Pushati `main` (40 commit, dalla dev.32 alla dev.40) e i 9 tag `2.28.0-dev.32…40`.
 - Il dispositivo nuovo non è un TC570 ma un **Tiny TY** (armv7, `ty570-1ad-p1-…`). Installata la dev.40 a mano
-  con `install.sh`, abbinato, col demo del Tiny. Il gateway nel cloud è ancora alla **dev.37**.
+  con `install.sh`, abbinato, col demo del Tiny. Il gateway nel cloud è alla **dev.40** dal 09-12.
 - **dev.39**: `sws-setup-watch.service` e `sws-start`. Con il tocco all'accensione Pixsys non lancia il programma
   esterno e SWS non partiva. Ora, con login fatto, SWS aspetta; senza login parte dopo 30 s senza tocchi. Il login lo
   legge da `tyx_panelcontrol.audit`. Il viewer LVGL aspetta il runtime nei primi 2 minuti, senza il messaggio
@@ -25,8 +25,6 @@
   si vedevano il messaggio e il login che riappariva).
 - Collaudo del Tiny (`COLLAUDI_IN_SOSPESO.md`): le prime 4 prove sono ok. **Manca** la prova del passaggio con la
   dev.40: riavvio col tocco, login, logout, nessun tocco; devono comparire solo il login fermo e poi le pagine.
-- **Da fare**: aggiornare il gateway a dev.40 quando il maintainer non lavora nell'IDE (procedura in
-  `deploy/vps/STATO.md`, poi aggiornare la riga «Versione in esecuzione» e la copia del quadlet).
 - Nella chiave `authorized_keys` del Tiny c'è una chiave `root@debian` dell'immagine Pixsys, non del maintainer.
 - **CasaDomotica** (cloud, con copie `*.prima-presa-proxmox-2026-12-08`): aggiunta la presa del server Proxmox
   (tag, script, 3 allarmi, righe in «Energy dati»). Va fatto il deploy sul TC620. Nella sorgente `mqtt-casa` c'è un

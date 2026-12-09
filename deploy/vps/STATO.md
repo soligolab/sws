@@ -185,7 +185,13 @@ resta 404: così un bundle che manca non torna come HTML con stato 200.
 (`10.89.0.x`): il limite di 20 richieste/s vale per tutti insieme finché non c'è l'indirizzo vero (seme «indirizzo vero
 dietro Traefik»). Si aggiorna con `scripts/manuale/pubblica.sh`.
 
-**Versione in esecuzione: `9507f7bb-amd64` (2.28.0-dev.37)** dall'08-12-2026: copia `~/sws-vps/sws-gateway.container.prima-2.28dev36`, `sed` del commit,
+**Versione in esecuzione: `cb81e16e-amd64` (2.28.0-dev.40)** dal 09-12-2026, su richiesta del maintainer («Puoi
+aggiornare il gateway»): copia `~/sws-vps/sws-gateway.container.prima-2.28dev40`, `sed` del commit, `daemon-reload`,
+`restart`. L'immagine si chiama `sws-runtime`, non `sws`. Verificato: gateway healthy dopo 40 s, `/health` ok da fuori e da
+dentro il container (`podman exec sws-gateway curl https://sws.soligo.net/health`), il progetto `tiny-ty` riparte
+healthy.
+
+Prima: **Versione in esecuzione: `9507f7bb-amd64` (2.28.0-dev.37)** dall'08-12-2026: copia `~/sws-vps/sws-gateway.container.prima-2.28dev36`, `sed` del commit,
 `daemon-reload`, `restart`. Verificato: gateway sulla 2.28.0-dev.36, nessun errore, `/`, `/health`, `/privacy` e
 `/accedi` 200, tc620-garage ricollegato. Applicato `90-sws-journal.conf` (solo 12 mesi; il journal è a 3,8 GB e parte
 dall'08-11, quindi oggi il limite vero è lo spazio).
