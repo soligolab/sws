@@ -13,7 +13,12 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
-### Cambiato e aggiunto — la fase 2c del canvas (10-12-2026, ramo `feat/fase-2c` su `feat/canvas-tokens`, da collaudare)
+### Sicurezza — `lettre` 0.11.26 (10-12-2026)
+
+- `lettre` passa da 0.11.24 a 0.11.26 (e `email-encoding` a 0.4.4): corregge RUSTSEC-2026-0665..0669, pubblicati il
+  09-12-2026. Il più serio per SWS è l'iniezione di comandi SMTP con un a capo negli argomenti. Solo `Cargo.lock`.
+
+### Cambiato e aggiunto — la fase 2c del canvas (10-12-2026, `494c9b41` in `main`, collaudata su IDE 8460 e telefono)
 
 Piano `docs/archive/2026-12-10-fase-2c-implementazione.md`, dalle tavole del canvas per Claude Design.
 
@@ -54,7 +59,7 @@ Piano `docs/archive/2026-12-10-fase-2c-implementazione.md`, dalle tavole del can
   tentativi restano 1, 2, 4… fino a 30 s; lo storico degli allarmi e le notifiche push sul telefono non ci sono; i
   faceplate e le griglie non entrano in «In questa pagina».
 
-### Cambiato — i token del canvas nell'IDE (10-12-2026, ramo `feat/canvas-tokens`, da collaudare)
+### Cambiato — i token del canvas nell'IDE (10-12-2026, `07cf21ed` in `main`, collaudati con la fase 2c)
 
 - Fase 2b del piano `docs/plans/2026-12-06-aspetto-grafico-unificato.md`, con le decisioni del maintainer del 10-12-2026
   dopo il confronto sulla pagina vera.

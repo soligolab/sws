@@ -15,9 +15,14 @@
 ## ▶ Riprendere da qui — fasi 2b e 2c in `main`, collaudate (2026-12-10, `ut1-HP-EliteBook-850-G6`)
 
 - **Squash in `main`**, uno per ramo: `07cf21ed` fase 2b (token del canvas), `494c9b41` fase 2c (testata,
-  Configurazione, operatore sul telefono, pagina iniziale). Alberi verificati, rami locali eliminati. **Non pushato**:
-  `main` locale ha 7 commit in più di origin. Su origin restano i rami `wip/ufficio-2026-12-10-canvas-tokens` e
-  `wip/ut1-HP-EliteBook-850-G6-20261210-fase-2c`: si tolgono con un push, solo col sì del maintainer.
+  Configurazione, operatore sul telefono, pagina iniziale). Alberi verificati, rami locali eliminati. **Pushato su
+  `main`** da `/finalizza-giornata` del 10-12. Su origin restano i rami `wip/ufficio-2026-12-10-canvas-tokens`,
+  `wip/ut1-HP-EliteBook-850-G6-20261210-fase-2c` e `wip/ut1-HP-EliteBook-850-G6-20261209-bench-ssh-exec`, tutti già in
+  `main`: si tolgono con un push, solo col sì del maintainer.
+- **Decisione di `/finalizza-giornata`**: `cargo audit` era rosso per cinque avvisi nuovi di `lettre` (RUSTSEC-2026-0665
+  ..0669, del 09-12). Correzione compatibile `35c4d7e6`, `lettre` 0.11.26, solo `Cargo.lock`, da un ramo
+  `fix/finalizza-2026-12-10` squashato ed eliminato. Dopo: `cargo audit` (24 avvisi ammessi), clippy, `cargo test`,
+  `fmt`, lint, type-check, `pnpm build`, `check_static` verdi.
 - **Collaudo della fase 2c del 10-12 su IDE 8460 e un telefono Android (runtime locale 7443): C1-C7 passati, sei
   anomalie, tutte corrette prima dello squash**:
   1. sul telefono la barra delle sezioni stava sotto la barra degli indirizzi (`100dvh`);
