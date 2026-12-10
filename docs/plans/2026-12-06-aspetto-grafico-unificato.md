@@ -94,6 +94,68 @@ nuovo, elimina), vuoto utile per il primo accesso. Si riusano le API di oggi; ni
 console e le schede di Configurazione. Dentro: barra di stato in basso e disposizioni oltre a «Classica» e «VS Code»
 (`DISPOSIZIONI_IDE` in `store/index.ts`, `IdePreferencesTab.tsx`).
 
+**Fase 2b — I token del canvas nell'IDE (piano breve del 10-12-2026, decisioni del maintainer dello stesso giorno).**
+Il canvas di Claude Design (pagina «A · stati e token») ha dei token che il codice non ha ancora. Questa fase li porta
+nell'IDE.
+
+*Misure (10-12-2026).*
+- **Font**: l'IDE usa `system-ui` (radice in `App.tsx:998`, `WelcomeScreen.tsx:570`, `schermataAccesso.ts:20`,
+  `index-console.html:35`, `public/presentazione.html`); il monospazio è `monospace` in 111 stili. IBM Plex non c'è
+  sulla macchina. `public/fonts/font.css` è l'elenco dei font **dei sinottici** (DejaVu, DSEG…), uguale al pannello
+  LVGL e controllato da `check_font.sh`: non si tocca.
+- **Neutri** (`theme.ts`, `DARK_NEUTRALS`/`LIGHT_NEUTRALS`, stile «colorful»): scuro `bg #0f172a`, `surface #1e293b`,
+  `border #475569`; chiaro `bg #f8fafc`, `border #cbd5e1`, `textMuted #576475`. Il canvas: scuro `surface #1b2639`,
+  linea `#334155`; chiaro `bg #f5f7fa`, linea `#d8dee8`, `muted #475569`. I colori di stato sono quasi uguali; il verde
+  `#4ade80` del canvas era già stato scartato il 06-09 (4,09 sul fondo verde, sotto AA).
+- **Primario**: il marchio SWS (`SWS_FALLBACK` in `branding/index.ts`, `public/branding/sws/brand.json`) è `#DD5D21`:
+  col bianco fa circa 3,6:1. Il canvas: `#c2500f` (col bianco 4,5:1). `index.html` ha ancora il blu `#3b82f6` di prima.
+- **Ombre**: `--brand-ombra-card` in 2 punti (la card di `config/comuni.tsx:164`, il riquadro che si apre dalla barra
+  di attività in `BarraAttivita.tsx:140`); altri 43 `boxShadow` su menù, finestre e popup.
+- **Raggi**: `ui/base.ts` ha 4 su campi, pulsanti e avvisi, 6 sui pulsanti grandi, 8 sulle schede. 584 `borderRadius`
+  nel codice.
+- **Pagine della direzione A**: progetti (`WelcomeScreen.tsx`, `benvenuto/`), accesso (`LoginScreen.tsx`,
+  `schermataAccesso.ts`, `accesso/`, `PrimoAmministratoreScreen.tsx`), console (`console/`), presentazione
+  (`public/presentazione.html`, servita dal gateway alla radice). Circa 5500 righe.
+
+*Le decisioni del maintainer (10-12-2026).*
+1. Il font IBM Plex Sans e Mono arriva dai pacchetti npm `@fontsource/ibm-plex-sans` e `@fontsource/ibm-plex-mono`
+   (OFL-1.1), dentro il bundle: mai da Google, perché pannelli e IDE in rete chiusa non lo raggiungono.
+2. I bersagli da 44 px e la scala del testo 28/20/16/14/12 valgono **solo per le pagine della direzione A**. Editor e
+   Configurazione restano densi e prendono font, colori e raggi.
+3. Le card perdono l'ombra e si separano con la linea. Menù, finestre e popup che stanno sopra il contenuto tengono
+   la loro ombra.
+4. Il primario SWS passa a `#c2500f`, con `#b34708` per il passaggio del mouse. I marchi delle aziende non cambiano.
+
+*Il lavoro, in ordine (un ramo `feat/canvas-tokens` da `main`).*
+1. **Font**: `pnpm add` dei due pacchetti. Un modulo `ui/fontIde.ts` importa solo i file latini dei pesi usati (Sans
+   400, 500, 600, 700; Mono 400, 500). Lo importano `admin-main.tsx` e `console-main.tsx`, **non** `main.tsx` (il viewer
+   del pannello resta com'è). Una costante `FONT_IDE` (`'IBM Plex Sans', system-ui, sans-serif, 'SWS Emoji'`) e
+   `FONT_IDE_MONO` sostituiscono le radici dell'IDE e i `monospace` delle viste dell'IDE. **Mai** nei sinottici
+   (`SvgCanvas`, `rasterizza.ts`, `font/famiglie.ts`, `TrendCanvas`) né nel viewer: lì vale la regola WYSIWYG con LVGL.
+2. **Presentazione**: `presentazione.html` passa da `public/` a una entry di Vite, così prende il font dal bundle. Il
+   gateway la cerca dove la cerca oggi (`dist/presentazione.html`); il test `presentazione.test.ts` segue il file.
+3. **Neutri dello stile «colorful»**: scuro `surface #1b2639`; chiaro `bg #f5f7fa`, `textMuted #475569`. La linea
+   (`border`) del canvas solo se il prima/dopo la fa vedere bene sui campi: altrimenti resta quella di oggi. I colori di
+   stato restano (sono già quelli del canvas entro AA). Stessi valori in `index*.html`, `SWS_FALLBACK` e `brand.json`. I
+   test di contrasto di `theme.ts` restano verdi.
+4. **Primario**: `#c2500f` e `#b34708` in `SWS_FALLBACK`, `brand.json` e `index*.html` (via anche il blu `#3b82f6`).
+5. **Ombre**: `--brand-ombra-card` diventa `none` nei due temi; un token nuovo `--brand-ombra-livello` per ciò che
+   galleggia, usato dal riquadro della barra di attività. Gli altri 43 `boxShadow` non cambiano.
+6. **Raggi** in `ui/base.ts`: 4 i campi, 6 i pulsanti, 8 i riquadri (avvisi ed errori passano da 4 a 8). Gli altri
+   `borderRadius` non si toccano in questa fase.
+7. **Direzione A**: 44 px di altezza minima per pulsanti, campi e righe toccabili; la scala del testo 28/20/16/14/12 e
+   il mono 13 per versioni e misure. Due costanti in `ui/base.ts` (`TOCCO_MINIMO`, `SCALA_TESTO`) e le pagine che le
+   usano.
+8. **Prima/dopo** in `sws/tmp/token-canvas/`: progetti, accesso, console, presentazione, una scheda di Configurazione e
+   l'editor, tema scuro e chiaro, fatti con Chrome sull'IDE di sviluppo. Il maintainer li guarda prima dello squash.
+9. **Documenti**: questo piano, `CHANGELOG.md`, `NOVITA.yaml` (it/en), il manuale dove descrive l'aspetto.
+
+*Compatibilità CasaDomotica*: nessuna. Il lavoro tocca solo l'IDE: nessuna chiave di `project.yaml`, nessun sinottico,
+nessun pannello.
+
+*Fuori da questa fase*: il viewer sul telefono (pagina «Operatore» del canvas), i 584 raggi sparsi nel codice, lo stile
+«sober» (prende font e raggi, non i colori: sono quelli della persona).
+
 **Fase 4 — Stile grafico di progetto per tutti gli oggetti.** Un default di stile per tipo con sovrascrittura per
 oggetto; decisione sul rapporto con `project.symbol_style`. Si cambia in web **e** LVGL insieme (WYSIWYG).
 
