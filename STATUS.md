@@ -25,6 +25,7 @@
   vitest (3587), `pnpm build`, `lint`, `type-check`, `check_static` (59/59). Non pushato.
 - **Prossimo passo**: la dev.41 (amd64, gateway e IDE), poi `/test-changes` con le voci di «Collaudo della dev.41» in
   `docs/COLLAUDI_IN_SOSPESO.md`: fase 4 dei valori live e banco fasi 1-2.
+- **Fase 2c (Claude Design), stessa sessione**: canvas nuovo https://claude.ai/artifact/QAmbPtRqm7feJhpzDorW4o, fatto dal pacchetto del 10-12 (copiato da casa in `sws/tmp/pacchetto-claude-design/`). Quattro pagine: editor e Configurazione, operatore sul telefono, pagina iniziale, note file per file. Sorgenti in `sws/tmp/canvas-2c/`. Il canvas sta nell'account Claude di questa sessione; quello del 07-12 sta in un altro account. Da rivedere col maintainer; nessun codice scritto.
 - Il ramo `wip/ufficio-2026-12-10-canvas-tokens` parte da `48679c9c`: al riporto su questo `main` i conflitti attesi
   sono in `CHANGELOG.md` e `NOVITA.yaml`.
 
