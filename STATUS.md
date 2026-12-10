@@ -12,7 +12,23 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
-## ▶ Riprendere da qui — dalla fase Design: il pacchetto nuovo per Claude Design (2026-12-10, `ufficio`)
+## ▶ Riprendere da qui — il banco è in `main`, pronta la dev.41 (2026-12-10, `ut1-HP-EliteBook-850-G6`)
+
+- I tre rami del banco sono riportati sul `main` di `ufficio` (`599029b8`) e squashati in ordine, uno per ramo:
+  `b0b4e6a0` template tradotti, `d57625b0` sonda HTTP con `host_tag` e qualità negli script, `f2ae85d9` comando SSH.
+  Alberi verificati, rami locali eliminati (anche la copia `wip/…-bench-ssh-exec`). **Su origin resta il ramo
+  `wip/ut1-HP-EliteBook-850-G6-20261209-bench-ssh-exec`**: si toglie con un push, solo col sì del maintainer.
+- Conflitti risolti: `CHANGELOG.md` (le due sezioni tenute), `riconciliaTag.ts` (la riga Modbus di `main` e i rami
+  `http_probe`/`host_tag` insieme), il README del validatore (le prove 6-9 della fase 4 prima del gruppo Communication),
+  `docs/plans/README.md` (tolte le tre righe dei piani che `main` aveva già archiviato).
+- Verdi su `main`: `cargo fmt --check`, `clippy -D warnings`, `cargo audit` (24 avvisi ammessi), `cargo test` (2471),
+  vitest (3587), `pnpm build`, `lint`, `type-check`, `check_static` (59/59). Non pushato.
+- **Prossimo passo**: la dev.41 (amd64, gateway e IDE), poi `/test-changes` con le voci di «Collaudo della dev.41» in
+  `docs/COLLAUDI_IN_SOSPESO.md`: fase 4 dei valori live e banco fasi 1-2.
+- Il ramo `wip/ufficio-2026-12-10-canvas-tokens` parte da `48679c9c`: al riporto su questo `main` i conflitti attesi
+  sono in `CHANGELOG.md` e `NOVITA.yaml`.
+
+## Dalla fase Design: il pacchetto nuovo per Claude Design (2026-12-10, `ufficio`)
 
 - **Si riparte dalla fase Design** (richiesta del maintainer): fase 2c del piano
   [aspetto grafico unificato](docs/plans/2026-12-06-aspetto-grafico-unificato.md). Il maintainer ha Claude Design anche
@@ -38,7 +54,7 @@
 - File di lavoro in `sws/tmp/token-canvas/` (foto, script Playwright, copie dei progetti, credenziali di prova). Gli
   IDE di prova 8466 e 8468 sono fermati. L'ultimo `pnpm build` è su `main`: l'istanza 8462, che serve
   `sws-editor/dist`, ha di nuovo le pagine di `main`.
-- **Il resto non cambia** (sezione sotto): il ramo del banco da chiudere su `main`, poi la dev.41 e il collaudo.
+- **Il resto non cambia** (sezione sotto): il ramo del banco da chiudere su `main`, poi la dev.41 e il collaudo. (Fatto il 10-12: vedi sopra.)
 - Scelte della skill di chiusura: nessuna oltre le risposte del passo 0. `main` pushato con tutti i controlli verdi.
 
 ## Il tag dalla scheda del dispositivo Modbus, le azioni dei progetti (2026-12-09, `ufficio`)
