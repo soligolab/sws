@@ -9,6 +9,7 @@ import { AlarmHistory } from "@/components/AlarmHistory";
 import { effectiveProjectLang, resolveMsg } from "@/i18n/projectI18n";
 import { playAlarmBeep, worstSeverity } from "@/alarmSound";
 import { SEV_COLOR } from "@/alarmSeverity";
+import { AlarmMarker } from "@/components/AlarmMarker";
 import type { AlarmSeverity, AlarmState, ShelvedAlarm } from "@/types";
 import { CampoNumero } from "@/components/CampoNumero";
 import { testoSistema } from "@/i18n/testiSistema";
@@ -284,7 +285,8 @@ export function AlarmBellPanel({ idPrefix = "", allowedSev, showHistory = true, 
               return (
                 <div key={a.def.id} style={{ borderBottom: "1px solid #1e293b" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 12px", opacity: a.acknowledged ? 0.55 : 1 }}>
-                    <span style={{ width: 10, height: 10, borderRadius: "50%", background: color, flexShrink: 0 }} />
+                    {/* The ISA-18.2 mark (phase 2c): shape, colour and number. */}
+                    <AlarmMarker severity={a.severity ?? a.def.severity ?? "Warning"} isa={a.isa_state} size={Math.round(corpo * 1.4)} />
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ color: "#e2e8f0", fontSize: corpo, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{a.def.id}</div>
                       <div style={{ color: "#94a3b8", fontSize: corpoSecondario(corpo), overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{resolveMsg(a.def.message ?? "", msgLang, langTable)}</div>

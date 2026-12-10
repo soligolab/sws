@@ -5,6 +5,7 @@ import { api } from "@/api/client";
 import { useAppStore } from "@/store";
 import { useAlarmStream } from "@/ws/alarmStream";
 import { SEV_COLOR } from "@/alarmSeverity";
+import { AlarmMarker } from "@/components/AlarmMarker";
 import { effectiveProjectLang, resolveMsg } from "@/i18n/projectI18n";
 import type { AlarmSeverity, AlarmState, IsaState } from "@/types";
 import { testoSistema } from "@/i18n/testiSistema";
@@ -138,6 +139,7 @@ export function AlarmBanner({ idPrefix = "", allowedSev, corpo = 13 }: AlarmBann
               display: "flex", alignItems: "center", padding: "4px 16px",
               fontSize: corpo, gap: 12,
             }}>
+              <AlarmMarker severity={sev(a)} isa={a.isa_state} size={Math.round(corpo * 1.3)} />
               <span style={isaStyle(a.isa_state, color, corpo)}>
                 {t(`alarm.isa.${a.isa_state}`)}
               </span>

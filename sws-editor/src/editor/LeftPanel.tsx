@@ -2413,6 +2413,7 @@ export function LeftPanel() {
               appiccicata in alto, e' proprio in un posto che non scorre.
               Con del testo dentro prende il posto dell'albero, perche' due
               elenchi insieme nella stessa colonna non si leggono. */}
+          <CampoRicerca testo={ricerca} onTesto={setRicerca} />
           {/* «Pages | Configuration» (phase 2c, board «Specifiche dell'editor»,
               section 6): the same panel, two views. It follows the mode, and
               a click changes only the view: a leaf opens its tab. */}
