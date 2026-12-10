@@ -2274,7 +2274,10 @@
     "tagValueLabels": "Value labels",
     "tagValueLabelsHint": "The text in place of an integer, in texts, tables and pipes: «0=RED, 1=GREEN». The value of the tag stays the number.",
     "tagFoglieStato": "{{good}}/{{n}} Good",
-    "tagFoglieAltre": "… {{n}} more leaves: use the filter by name to find one."
+    "tagFoglieAltre": "… {{n}} more leaves: use the filter by name to find one.",
+    "liveNotValid": "not valid",
+    "liveOldTitle": "The value is old: the source does not confirm it",
+    "liveStoppedAt": "stopped {{time}}"
   },
   "langtab": {
     "migrate": "Migrate texts…",
@@ -2558,7 +2561,10 @@
       "iaNota": "The AI assistant and its models: chat, providers and keys, one model per purpose."
     },
     "tagModifica": "Edit the tag",
-    "logica": "Logic"
+    "logica": "Logic",
+    "viewSwitch": "Pages or Configuration",
+    "viewPages": "Pages",
+    "viewConfig": "Configuration"
   },
   "shell": {
     "offPage_one": "⚠ {{count}} object is off the sheet and will not be drawn at runtime. Drag it inside the dashed border to re-enable it, or enlarge the page.",

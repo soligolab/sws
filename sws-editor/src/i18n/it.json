@@ -2274,7 +2274,10 @@
     "tagValueLabels": "Etichette dei valori",
     "tagValueLabelsHint": "Il testo al posto di un numero intero, nei testi, nelle tabelle e sui tubi: «0=ROSSO, 1=VERDE». Il valore del tag resta il numero.",
     "tagFoglieStato": "{{good}}/{{n}} Good",
-    "tagFoglieAltre": "… altre {{n}} foglie: usa il filtro per nome per trovarne una."
+    "tagFoglieAltre": "… altre {{n}} foglie: usa il filtro per nome per trovarne una.",
+    "liveNotValid": "non valido",
+    "liveOldTitle": "Il valore è vecchio: la sorgente non lo conferma",
+    "liveStoppedAt": "fermo {{time}}"
   },
   "langtab": {
     "migrate": "Migra i testi…",
@@ -2558,7 +2561,10 @@
       "iaNota": "L'assistente IA e i modelli: chat, fornitori e chiavi, un modello per ogni scopo."
     },
     "tagModifica": "Modifica il tag",
-    "logica": "Logica"
+    "logica": "Logica",
+    "viewSwitch": "Pagine o Configurazione",
+    "viewPages": "Pagine",
+    "viewConfig": "Configurazione"
   },
   "shell": {
     "offPage_one": "⚠ {{count}} oggetto è fuori dal foglio e non verrà disegnato a runtime. Trascinalo dentro il bordo tratteggiato per riattivarlo, oppure allarga la pagina.",

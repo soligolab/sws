@@ -29,13 +29,15 @@ describe("the id of a saved tag", () => {
 
   it("is read-only, also after a change to another field of the row", () => {
     render(<TagsTab scheda="tags" />);
-    const id = screen.getByTestId("id-salvato-a") as HTMLInputElement;
-    expect(id.readOnly).toBe(true);
+    // Phase 2c (10-12-2026): a saved id is text, not a field.
+    const id = screen.getByTestId("id-salvato-a");
+    expect(id.tagName).toBe("SPAN");
     expect(id.title).toMatch(/Rinomina ovunque|Rename everywhere/);
-    fireEvent.change(screen.getByPlaceholderText(/Descrizione opzionale|Optional description/), {
-      target: { value: "pump" },
-    });
-    expect((screen.getByTestId("id-salvato-a") as HTMLInputElement).readOnly).toBe(true);
+    fireEvent.click(screen.getByTestId("descrizione-0"));
+    fireEvent.change(screen.getByTestId("descrizione-0-field"), { target: { value: "pump" } });
+    fireEvent.keyDown(screen.getByTestId("descrizione-0-field"), { key: "Enter" });
+    expect(screen.getByTestId("descrizione-0").textContent).toBe("pump");
+    expect(screen.getByTestId("id-salvato-a").tagName).toBe("SPAN");
     // The rename stays available on the row.
     expect(screen.getByTitle(/^(Rinomina ovunque|Rename everywhere)$/)).toBeTruthy();
   });

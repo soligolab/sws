@@ -66,10 +66,10 @@ describe("albero delle variabili live", () => {
   it("la scheda evidenzia la riga scelta, punto nell'id compreso", () => {
     useAppStore.setState({ configFocus: "host.Temeprature1", appMode: "config" });
     render(<TagsTab scheda="tags" />);
-    const riga = screen.getByDisplayValue("host.Temeprature1").closest("tr")!;
+    const riga = screen.getByTestId("id-salvato-host.Temeprature1").closest("tr")!;
     expect(riga.getAttribute("style") ?? "").toContain("outline");
     // E l'altra no: l'evidenziazione è una sola.
-    const altra = screen.getByDisplayValue("radio_option").closest("tr")!;
+    const altra = screen.getByTestId("id-salvato-radio_option").closest("tr")!;
     expect(altra.getAttribute("style") ?? "").not.toContain("outline");
   });
 });

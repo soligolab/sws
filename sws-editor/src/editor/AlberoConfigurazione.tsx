@@ -160,7 +160,7 @@ function Pallino({ testid }: { testid: string }) {
       data-testid={testid}
       title={t("app.unsavedShort")}
       aria-label={t("app.unsavedShort")}
-      style={{ flexShrink: 0, width: 6, height: 6, borderRadius: "50%", background: "var(--brand-warning, #f59e0b)" }}
+      style={{ flexShrink: 0, width: 8, height: 8, borderRadius: "50%", background: "var(--brand-warning, #f59e0b)" }}
     />
   );
 }
@@ -173,12 +173,16 @@ function useSchedaModificata(): (s: SchedaConfig, elementi: VoceElencoConfig[] |
     (s.sezione !== undefined && s.sezione in pendenti) || !!elementi?.some((v) => v.modificato);
 }
 
+// The open tab: the primary at 18 % and a line of 2 px on the left (phase 2c,
+// board «Specifiche dell'editor», section 6). Rows of 28 px.
 const stileRiga = (scelta: boolean, rientro: number): React.CSSProperties => ({
   width: "100%", display: "flex", alignItems: "center", gap: SPAZIO.s,
+  minHeight: 28, boxSizing: "border-box",
   padding: `3px ${SPAZIO.m}px 3px ${rientro}px`,
   border: "none", borderRadius: 4, cursor: "pointer", textAlign: "left",
   fontSize: TESTO.riga,
-  background: scelta ? "var(--brand-surface-2, #334155)" : "transparent",
+  boxShadow: scelta ? "inset 2px 0 0 var(--brand-primary, #c2500f)" : "none",
+  background: scelta ? "color-mix(in srgb, var(--brand-primary, #c2500f) 18%, transparent)" : "transparent",
   color: scelta ? "var(--brand-text, #e2e8f0)" : "var(--brand-text-muted, #94a3b8)",
   fontWeight: scelta ? 600 : 400,
 });

@@ -28,6 +28,8 @@ import { TagExpressionPanel } from "@/tag/TagExpressionPanel";
 import { TagMetaPanel, hasMeta } from "@/tag/TagMetaPanel";
 import { ingressiMancanti } from "@/tag/ingressiMancanti";
 import { FONT_IDE_MONO } from "@/ui/fontIde";
+import { InlineText } from "@/config/InlineText";
+import { LiveValue } from "@/config/LiveValue";
 
 /** The leaves listed under an open variable (01-12-2026): an array of a PLC
  *  can have thousands, and the tab must stay usable; the filter by name finds
@@ -440,7 +442,8 @@ export function TagsTab({ scheda }: { scheda: IdScheda }) {
       <Tenuta attiva={vista === "variabili"}>
 
       <table style={S.table}>
-        <thead>
+        {/* The header stays while the rows scroll (phase 2c). */}
+        <thead style={{ position: "sticky", top: -24, zIndex: 2, background: "var(--brand-bg, #0f172a)" }}>
           <tr>
             <th style={{ ...S.th, width: 18 }} title={t("cfg.unusedLegend")}>●</th>
             <th style={{ ...S.th, width: "21%", cursor: "pointer", userSelect: "none" }} onClick={() => clickSort("id")}>{t("cfg.tagId")}{sortMark("id")}</th>
@@ -580,14 +583,14 @@ export function TagsTab({ scheda }: { scheda: IdScheda }) {
                       </button>
                     )}
                     {vieneDalDisco(tag) ? (
-                      <input
-                        style={{ ...S.input, cursor: "default", opacity: 0.85 }}
-                        value={tag.id}
-                        readOnly
+                      // A saved ID is text in Mono (phase 2c): it changes only
+                      // with «Rename», which updates every use.
+                      <span
                         data-testid={`id-salvato-${tag.id}`}
                         title={t("cfg.savedTagIdLocked")}
-                        spellCheck={false}
-                      />
+                        style={{ fontFamily: FONT_IDE_MONO, fontSize: 12, padding: "2px 8px", color: "var(--brand-text, #e2e8f0)",
+                                 whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", userSelect: "text" }}
+                      >{tag.id}</span>
                     ) : (
                       <input
                         style={S.input}
@@ -600,11 +603,11 @@ export function TagsTab({ scheda }: { scheda: IdScheda }) {
                   </div>
                 </td>
                 <td style={tdRow}>
-                  <input
-                    style={S.input}
+                  <InlineText
+                    testid={`descrizione-${i}`}
                     placeholder={t("cfg.descriptionOptional")}
-                    value={tag.description}
-                    onChange={(e) => updateTag(i, { description: e.target.value })}
+                    value={tag.description ?? ""}
+                    onChange={(v) => updateTag(i, { description: v })}
                   />
                 </td>
                 <td style={tdRow}>
@@ -659,7 +662,7 @@ export function TagsTab({ scheda }: { scheda: IdScheda }) {
                     <span style={{ color: "var(--brand-text-subtle, #94a3b8)", fontSize: 11 }}>—</span>
                   )}
                 </td>
-                <td style={{ ...tdRow, textAlign: "center" }}>
+                <td style={{ ...tdRow, textAlign: "right" }}>
                   {tv == null && tutte.length > 0 ? (() => {
                     // A structured variable has no value of its own on the wire:
                     // only its leaves arrive. Show how many leaves are Good, in the
@@ -678,12 +681,7 @@ export function TagsTab({ scheda }: { scheda: IdScheda }) {
                       </span>
                     );
                   })() : tv != null ? (
-                    <span style={{
-                      fontSize: 12,
-                      color: tv.quality === "Good" ? "var(--brand-success, #22c55e)" : tv.quality === "Bad" ? "var(--brand-danger, #ef4444)" : "var(--brand-warning, #eab308)",
-                    }}>
-                      {liveText(tv.value, tag, liveMode)}
-                    </span>
+                    <LiveValue state={tv} text={liveText(tv.value, tag, liveMode)} />
                   ) : (
                     <span style={{ color: "var(--brand-surface-2, #334155)", fontSize: 12 }}>—</span>
                   )}
