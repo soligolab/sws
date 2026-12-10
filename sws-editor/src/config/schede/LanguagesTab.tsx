@@ -10,6 +10,7 @@ import { eFaceplateDef, idPaginaDiFaceplate } from "@/faceplate/modello";
 import { S, SaveBar } from "@/config/comuni";
 import { avviso, chiedi, conferma } from "@/finestraAvviso/finestraAvviso";
 import { Icona } from "@/components/Icona";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 // ── ConfigView root ───────────────────────────────────────────────────────────
 
@@ -529,7 +530,7 @@ export function LanguagesTab() {
             <tr>
               <th style={{ ...CELL, padding: 0 }}>
                 <input value={filters["key"] ?? ""} onChange={(ev) => setFilter("key", ev.target.value)}
-                  placeholder={t("langtab.filterPlaceholder")} style={{ ...IN, fontFamily: "monospace" }} spellCheck={false} />
+                  placeholder={t("langtab.filterPlaceholder")} style={{ ...IN, fontFamily: FONT_IDE_MONO }} spellCheck={false} />
               </th>
               {table.langs.map((l) => (
                 <th key={l} style={{ ...CELL, padding: 0 }}>
@@ -545,7 +546,7 @@ export function LanguagesTab() {
               <tr key={origIdx}>
                 <td style={CELL}>
                   <input value={e.key} onChange={(ev) => setKey(origIdx, ev.target.value)} placeholder="start_pompa"
-                    style={{ ...IN, fontFamily: "monospace" }} spellCheck={false} />
+                    style={{ ...IN, fontFamily: FONT_IDE_MONO }} spellCheck={false} />
                 </td>
                 {table.langs.map((l) => (
                   <td key={l} style={CELL}>

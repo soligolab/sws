@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { api } from "@/api/client";
 import { avviso, campo, errore as stileErrore, pulsante, scheda, titoletto } from "@/ui/base";
 import type { AiModelPrice, AiPriceList } from "@/types";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 /**
  * The AI price list of the platform (plan 2026-11-17-ia-a-scelta-del-cliente,
@@ -209,7 +210,7 @@ export function AiPrices() {
         <textarea data-testid="ai-prices-manual" value={manual} rows={10} spellCheck={false}
           placeholder={EXAMPLE}
           onChange={(e) => { setManual(e.target.value); setSaved(false); }}
-          style={{ ...campo, fontFamily: "monospace", fontSize: 12, resize: "vertical", marginTop: 6 }} />
+          style={{ ...campo, fontFamily: FONT_IDE_MONO, fontSize: 12, resize: "vertical", marginTop: 6 }} />
         <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 8 }}>
           <button data-testid="ai-prices-save" onClick={() => void salva()} disabled={busy} style={pulsante(!busy)}>
             {t("console.aiPrices.save")}

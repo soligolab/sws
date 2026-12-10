@@ -26,6 +26,7 @@ import { testoSistemaCon } from "@/i18n/testiSistema";
 import type { ButtonAction, CustomSymbol, FaceplateDef, FunctionDef, PageSizeMode, SynopticObject, SynopticPage } from "@/types";
 import { puoScrivere, sogliaFunzione, sogliaScritturaTag } from "@/auth/permessoScrittura";
 import { CampoNumero } from "@/components/CampoNumero";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 // ── Script output toast ───────────────────────────────────────────────────────
 
@@ -65,7 +66,7 @@ const PRE: React.CSSProperties = {
   wordBreak: "break-word",
   maxHeight: 120,
   overflowY: "auto",
-  fontFamily: "monospace",
+  fontFamily: FONT_IDE_MONO,
   fontSize: 11,
 };
 
@@ -796,7 +797,7 @@ export function FunctionTestPanel({
             return (
               <div key={p.name} style={{ display: "flex", alignItems: "center", gap: 6 }}>
                 <span style={{ fontSize: 11, color: "var(--brand-text-muted, #94a3b8)", minWidth: 90,
-                  fontFamily: "monospace", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  fontFamily: FONT_IDE_MONO, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {p.name}
                 </span>
                 <input
@@ -807,7 +808,7 @@ export function FunctionTestPanel({
                   style={{
                     flex: 1, background: "var(--brand-surface, #1e293b)", color: "var(--brand-text, #e2e8f0)",
                     border: "1px solid var(--brand-surface-2, #334155)", borderRadius: 3, padding: "2px 6px",
-                    fontSize: 11, fontFamily: "monospace",
+                    fontSize: 11, fontFamily: FONT_IDE_MONO,
                   }}
                 />
               </div>

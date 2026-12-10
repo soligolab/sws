@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api/client";
 import { asksForCredentials, dettaglio } from "@/config/schede/AbbinaPannelloCloud";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 type Company = { id: number; nome: string; implicita: boolean; cartella?: string };
 
@@ -110,7 +111,7 @@ export function PairPanel({ initialCode, onClose }: { initialCode?: string; onCl
               {t("abbinamento.pairDone", { nome: done.nome, azienda: companyName(done.azienda) })}
             </p>
             {done.url && (
-              <div style={{ ...TEXT, fontFamily: "ui-monospace, monospace", userSelect: "all", wordBreak: "break-all" }}>
+              <div style={{ ...TEXT, fontFamily: FONT_IDE_MONO, userSelect: "all", wordBreak: "break-all" }}>
                 {done.url}
               </div>
             )}
@@ -121,7 +122,7 @@ export function PairPanel({ initialCode, onClose }: { initialCode?: string; onCl
             <p style={NOTE}>{t("abbinamento.pairExplain")}</p>
             <input
               aria-label={t("abbinamento.codiceConnetti")}
-              style={{ ...INPUT, fontFamily: "ui-monospace, monospace", letterSpacing: 1, fontSize: 16 }}
+              style={{ ...INPUT, fontFamily: FONT_IDE_MONO, letterSpacing: 1, fontSize: 16 }}
               placeholder="XXXX-XXXX-XXXX-XXXX" value={code} spellCheck={false} autoCapitalize="characters"
               onChange={(e) => setCode(e.target.value)} onKeyDown={(e) => e.key === "Enter" && pair()}
             />

@@ -13,6 +13,7 @@ import { SezioneSorgente } from "@/config/sorgenti/card/SezioneSorgente";
 import { TestataSorgente } from "@/config/sorgenti/card/TestataSorgente";
 import { DisponibilitaSezione } from "@/config/sorgenti/card/DisponibilitaSezione";
 import { CampoNumero } from "@/components/CampoNumero";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 // ── OPC-UA card ───────────────────────────────────────────────────────────────
 //
@@ -221,7 +222,7 @@ export function OpcUaSourceCard({
                       </td>
                       <td style={{ padding: "4px 6px" }}>
                         <input
-                          style={{ ...S.input, padding: "2px 6px", fontFamily: "monospace" }}
+                          style={{ ...S.input, padding: "2px 6px", fontFamily: FONT_IDE_MONO }}
                           placeholder="ns=2;s=Machine.CycleTime"
                           value={n.node_id}
                           onChange={(e) => setNode(i, { node_id: e.target.value })}

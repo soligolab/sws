@@ -76,6 +76,9 @@ versioni:
         en: "Modbus mappings: the «Value» column shows the tag; before the tag exists, a preview in italics with the scale and unit you set."
       - it: "Progetti: rinomina, duplica, archivia e cestino sono pulsanti sulla riga. Un clic sulla riga apre il progetto."
         en: "Projects: rename, duplicate, archive and trash are buttons on the row. A click on the row opens the project."
+      # I token del canvas nell'IDE (10-12-2026, piano dell'aspetto grafico, fase 2b).
+      - it: "IDE: carattere IBM Plex e arancio #c2500f, che si legge meglio col testo bianco. Accesso, progetti e console hanno pulsanti e campi da 44 px."
+        en: "IDE: IBM Plex typeface and orange #c2500f, easier to read with white text. Login, projects and console have 44 px buttons and fields."
       # Registrazione con approvazione (07-12-2026).
       - it: "Cloud: la console mostra in testa le iscrizioni in attesa, con Approva e Rifiuta. Chi si registra da sé abbina 1 pannello."
         en: "Cloud: the console shows the waiting sign-ups on top, with Approve and Refuse. A self-registered user can pair 1 panel."

@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/store";
 import { destinazioneRilievo, type Destinazione } from "./rilievoDestinazione";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 export function RilieviProgetto() {
   const { t } = useTranslation();
@@ -93,7 +94,7 @@ export function RilieviProgetto() {
                 {r.severity === "error" ? "⚠" : "△"} {r.message}
               </div>
               {r.hint && <div style={{ color: "var(--brand-text-muted, #94a3b8)", marginTop: 2 }}>{r.hint}</div>}
-              <div style={{ color: "var(--brand-text-subtle, #64748b)", fontFamily: "monospace", fontSize: 11, marginTop: 2 }}>{dest ? "→ " : ""}{r.path}</div>
+              <div style={{ color: "var(--brand-text-subtle, #64748b)", fontFamily: FONT_IDE_MONO, fontSize: 11, marginTop: 2 }}>{dest ? "→ " : ""}{r.path}</div>
             </div>
             );
           })}

@@ -20,7 +20,9 @@ import {
   erroreAccesso,
   etichettaAccesso,
   pulsanteAccesso,
+  titoloAccesso,
 } from "@/components/schermataAccesso";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 /** Come in `crea_utente` e nel server: almeno 8 caratteri. */
 export const PASSWORD_MINIMA = 8;
@@ -90,7 +92,7 @@ export function Registrazione({
   if (waiting) {
     return (
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-        <div style={{ fontSize: 15, fontWeight: 600 }}>{t("accesso.registrazioneFatta")}</div>
+        <div style={titoloAccesso}>{t("accesso.registrazioneFatta")}</div>
         <div data-testid="waiting-approval" style={avvisoAccesso}>{t("accesso.inAttesa")}</div>
         <button type="button" onClick={onIndietro} style={collegamentoAccesso}>{t("accesso.tornaAccesso")}</button>
       </div>
@@ -101,7 +103,7 @@ export function Registrazione({
     const completo = codice.replace(/[\s-]/g, "").length === 8;
     return (
       <form onSubmit={conferma} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-        <div style={{ fontSize: 15, fontWeight: 600 }}>{t("accesso.confermaIndirizzo")}</div>
+        <div style={titoloAccesso}>{t("accesso.confermaIndirizzo")}</div>
         <div style={avvisoAccesso}>{t("accesso.codiceInviato", { email: email.trim() })}</div>
         {!emailIniziale && passoIniziale === "codice" && (
           <div>
@@ -113,7 +115,7 @@ export function Registrazione({
           <label style={etichettaAccesso}>{t("accesso.codice")}</label>
           <input value={codice} onChange={(e) => setCodice(e.target.value)} autoComplete="one-time-code"
             placeholder="XXXX-XXXX" autoFocus spellCheck={false}
-            style={{ ...campoAccesso, fontFamily: "ui-monospace, monospace", letterSpacing: 2, textTransform: "uppercase" }} />
+            style={{ ...campoAccesso, fontFamily: FONT_IDE_MONO, letterSpacing: 2, textTransform: "uppercase" }} />
         </div>
         {errore && <div style={erroreAccesso}>{errore}</div>}
         <button type="submit" disabled={occupato || !completo} style={pulsanteAccesso(occupato || !completo)}>
@@ -131,7 +133,7 @@ export function Registrazione({
 
   return (
     <form onSubmit={registrati} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      <div style={{ fontSize: 15, fontWeight: 600 }}>{t("accesso.creaAccount")}</div>
+      <div style={titoloAccesso}>{t("accesso.creaAccount")}</div>
       <div style={avvisoAccesso}>{t("accesso.registrazioneSpiegazione")}</div>
       <div>
         <label style={etichettaAccesso}>{t("auth.email")}</label>

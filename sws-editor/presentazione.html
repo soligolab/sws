@@ -6,24 +6,28 @@
   <title>SWS — Soligo Web SCADA</title>
   <meta name="description" content="SWS is an open-source SCADA and HMI that runs in the browser: design the pages, connect the PLCs, run the same project on a web viewer or on an embedded panel." />
   <link rel="icon" type="image/svg+xml" href="/icon-192.svg" />
+  <!-- The IBM Plex Sans of the IDE. Vite bundles it: the files come from this
+       server, never from a third party, and the page works offline. -->
+  <link rel="stylesheet" href="/src/presentazione/fonts.css" />
   <style>
-    /* No external file, no web font: the page works offline and sends nothing
-       to a third party. The colours follow the same tokens as the IDE. */
+    /* No external file: the page sends nothing to a third party. The colours
+       and the type follow the same tokens as the IDE (canvas tokens,
+       10-12-2026): primary #c2500f, 44 px targets, titles at 28 px. */
     :root {
       --bg: #0f172a; --surface: #1e293b; --surface-2: #334155; --text: #e2e8f0;
-      --muted: #a3b2c9; --primary: #e05d1f; --on-primary: #fff; --link: #fb923c;
+      --muted: #a3b2c9; --primary: #c2500f; --on-primary: #fff; --link: #fb923c;
     }
     @media (prefers-color-scheme: light) {
       :root {
         --bg: #f8fafc; --surface: #ffffff; --surface-2: #e2e8f0; --text: #0f172a;
-        --muted: #475569; --primary: #c2410c; --on-primary: #fff; --link: #c2410c;
+        --muted: #475569; --primary: #c2500f; --on-primary: #fff; --link: #c2410c;
       }
     }
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
     body {
       margin: 0; background: var(--bg); color: var(--text); line-height: 1.55;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     }
     a { color: var(--link); }
     .contenitore { width: 100%; max-width: 1080px; margin: 0 auto; padding: 0 20px; }
@@ -39,32 +43,33 @@
     }
     .spazio { flex: 1; }
     .btn {
-      display: inline-block; padding: 9px 18px; border-radius: 6px; font-weight: 600; font-size: 15px;
+      display: inline-flex; align-items: center; justify-content: center; min-height: 44px; box-sizing: border-box;
+      padding: 9px 18px; border-radius: 6px; font-weight: 600; font-size: 16px;
       text-decoration: none; border: 1px solid var(--primary); background: var(--primary); color: var(--on-primary);
     }
     .btn.secondario { background: transparent; color: var(--text); border-color: var(--surface-2); }
     .lingua {
       background: transparent; color: var(--muted); border: 1px solid var(--surface-2);
-      border-radius: 6px; padding: 5px 10px; cursor: pointer; font-size: 13px;
+      border-radius: 6px; padding: 5px 12px; min-height: 44px; cursor: pointer; font-size: 14px; font-family: inherit;
     }
     .eroe { padding: 72px 0 56px; text-align: center; }
     .eroe h1 { font-size: clamp(30px, 5vw, 48px); line-height: 1.15; margin: 0 0 16px; }
     .eroe p { max-width: 680px; margin: 0 auto 28px; color: var(--muted); font-size: 18px; }
     .eroe .azioni { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
     section { padding: 40px 0; }
-    section h2 { font-size: 26px; margin: 0 0 8px; }
+    section h2 { font-size: 28px; margin: 0 0 8px; }
     section > .contenitore > p.intro { color: var(--muted); margin: 0 0 24px; max-width: 720px; }
     .griglia { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
     .scheda { background: var(--surface); border: 1px solid var(--surface-2); border-radius: 8px; padding: 18px; }
-    .scheda h3 { margin: 0 0 6px; font-size: 17px; }
-    .scheda p { margin: 0; color: var(--muted); font-size: 15px; }
+    .scheda h3 { margin: 0 0 6px; font-size: 20px; }
+    .scheda p { margin: 0; color: var(--muted); font-size: 16px; }
     .protocolli { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
     .protocolli span {
       border: 1px solid var(--surface-2); border-radius: 999px; padding: 4px 12px; font-size: 14px; background: var(--surface);
     }
     .profili { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
     .profilo { display: flex; flex-direction: column; }
-    .profilo ul { flex: 1; list-style: none; margin: 10px 0 14px; padding: 0; color: var(--muted); font-size: 15px; }
+    .profilo ul { flex: 1; list-style: none; margin: 10px 0 14px; padding: 0; color: var(--muted); font-size: 16px; }
     .profilo li { padding: 3px 0; border-top: 1px solid var(--surface-2); }
     .profilo li:first-child { border-top: 0; }
     .prossimamente {

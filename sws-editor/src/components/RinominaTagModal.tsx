@@ -10,11 +10,12 @@ import { selectIsDirty, useAppStore } from "@/store";
 import { motivoIdNonValido, rinomina, type EsitoRinomina } from "@/tag/rinominaTag";
 import type { RecipeDef } from "@/types";
 import { Cornice } from "@/finestraAvviso/FinestraAvviso";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 const INPUT: React.CSSProperties = {
   width: "100%", boxSizing: "border-box", background: "var(--brand-bg, #0f172a)",
   border: "1px solid var(--brand-surface-2, #334155)", borderRadius: 4,
-  color: "var(--brand-text, #e2e8f0)", padding: "6px 8px", fontSize: 12, fontFamily: "monospace",
+  color: "var(--brand-text, #e2e8f0)", padding: "6px 8px", fontSize: 12, fontFamily: FONT_IDE_MONO,
 };
 const BTN = (primario: boolean): React.CSSProperties => ({
   padding: "6px 14px", borderRadius: 4, fontSize: 12, cursor: "pointer",
@@ -83,7 +84,7 @@ export function RinominaTagModal({ vecchio, onDone, onClose }: {
   };
 
   return (
-    <Cornice titolo={<>{t("rinomina.title")} · <span style={{ fontFamily: "monospace", fontWeight: 400 }}>{vecchio}</span></>}
+    <Cornice titolo={<>{t("rinomina.title")} · <span style={{ fontFamily: FONT_IDE_MONO, fontWeight: 400 }}>{vecchio}</span></>}
       onChiudi={onClose} veloChiude={!inCorso} chiudibile={!inCorso} larghezza={520} testid="rinomina-tag">
         <div>
           <label style={{ fontSize: 11, color: "var(--brand-text-subtle, #64748b)", display: "block", marginBottom: 3 }}>{t("rinomina.nuovoId")}</label>

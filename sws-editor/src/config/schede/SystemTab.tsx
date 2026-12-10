@@ -8,6 +8,7 @@ import { prefissoGateway } from "@/api/prefisso";
 import { etichettaDispositivo } from "@/ws/remoteLogStream";
 import { conferma } from "@/finestraAvviso/finestraAvviso";
 import { Icona } from "@/components/Icona";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 // ── SYSTEM tab ───────────────────────────────────────────────────────────────
 
@@ -226,9 +227,9 @@ function AuditSection() {
             {[...entries].reverse().map((e) => (
               <tr key={e.seq}>
                 <td style={{ ...S.td, fontSize: 11 }}>{fmtTs(e.ts_ms)}</td>
-                <td style={{ ...S.td, fontSize: 11, fontFamily: "monospace" }}>{e.actor ?? "—"}</td>
-                <td style={{ ...S.td, fontSize: 11, fontFamily: "monospace" }}>{e.action}</td>
-                <td style={{ ...S.td, fontSize: 11, fontFamily: "monospace", color: "var(--brand-text-muted, #94a3b8)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+                <td style={{ ...S.td, fontSize: 11, fontFamily: FONT_IDE_MONO }}>{e.actor ?? "—"}</td>
+                <td style={{ ...S.td, fontSize: 11, fontFamily: FONT_IDE_MONO }}>{e.action}</td>
+                <td style={{ ...S.td, fontSize: 11, fontFamily: FONT_IDE_MONO, color: "var(--brand-text-muted, #94a3b8)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
                   title={JSON.stringify(e.detail)}>
                   {JSON.stringify(e.detail)}
                 </td>
@@ -435,7 +436,7 @@ export function TlsSection({ remoto }: {
                   <textarea value={certPem} onChange={(e) => setCertPem(e.target.value)}
                     placeholder="-----BEGIN CERTIFICATE-----"
                     rows={4} spellCheck={false}
-                    style={{ width: "100%", boxSizing: "border-box", fontFamily: "monospace", fontSize: 11, background: "var(--brand-bg, #020617)", color: "var(--brand-text, #e2e8f0)", border: "1px solid var(--brand-surface, #1e293b)", borderRadius: 6, padding: 8 }} />
+                    style={{ width: "100%", boxSizing: "border-box", fontFamily: FONT_IDE_MONO, fontSize: 11, background: "var(--brand-bg, #020617)", color: "var(--brand-text, #e2e8f0)", border: "1px solid var(--brand-surface, #1e293b)", borderRadius: 6, padding: 8 }} />
                 </div>
                 <div>
                   <label style={{ display: "block", fontSize: 12, color: "var(--brand-text-2, #cbd5e1)", marginBottom: 4 }}>
@@ -446,7 +447,7 @@ export function TlsSection({ remoto }: {
                   <textarea value={keyPem} onChange={(e) => setKeyPem(e.target.value)}
                     placeholder="-----BEGIN PRIVATE KEY-----"
                     rows={4} spellCheck={false}
-                    style={{ width: "100%", boxSizing: "border-box", fontFamily: "monospace", fontSize: 11, background: "var(--brand-bg, #020617)", color: "var(--brand-text, #e2e8f0)", border: "1px solid var(--brand-surface, #1e293b)", borderRadius: 6, padding: 8 }} />
+                    style={{ width: "100%", boxSizing: "border-box", fontFamily: FONT_IDE_MONO, fontSize: 11, background: "var(--brand-bg, #020617)", color: "var(--brand-text, #e2e8f0)", border: "1px solid var(--brand-surface, #1e293b)", borderRadius: 6, padding: 8 }} />
                 </div>
                 <button
                   onClick={handleUpload}

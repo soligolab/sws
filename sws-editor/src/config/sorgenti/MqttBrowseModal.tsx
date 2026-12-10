@@ -6,6 +6,7 @@ import i18n from "@/i18n";
 import { S } from "@/config/comuni";
 import { EseguitoDa } from "@/config/sorgenti/EseguitoDa";
 import { CampoNumero } from "@/components/CampoNumero";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 // ── MqttBrowseModal ───────────────────────────────────────────────────────────
 
@@ -176,10 +177,10 @@ export function MqttBrowseModal({
                             })}
                           />
                         </td>
-                        <td style={{ ...S.td, fontFamily: "monospace", fontSize: 11, wordBreak: "break-all" }}>
+                        <td style={{ ...S.td, fontFamily: FONT_IDE_MONO, fontSize: 11, wordBreak: "break-all" }}>
                           {t.topic}
                         </td>
-                        <td style={{ ...S.td, fontFamily: "monospace", fontSize: 11, color: "var(--brand-text-muted, #94a3b8)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+                        <td style={{ ...S.td, fontFamily: FONT_IDE_MONO, fontSize: 11, color: "var(--brand-text-muted, #94a3b8)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
                           title={t.sample_payload}>
                           {t.sample_payload.length > 55 ? t.sample_payload.slice(0, 55) + "…" : t.sample_payload}
                         </td>

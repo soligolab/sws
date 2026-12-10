@@ -13,6 +13,7 @@ import { useAppStore } from "@/store";
 import { leggiInizi, testoInizi } from "@/tag/etichetteValori";
 import { normalizzaTipo } from "@/tag/tipiScalari";
 import type { TagDataType } from "@/types";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 /** The fields the panel edits. A `TagDef` and a `Membro` both fit. */
 export interface MetaFields {
@@ -106,7 +107,7 @@ export function TagMetaPanel({ id, value, onChange, target = "tag" }: {
             {target === "tag" && (
               <label style={{ ...LABEL, width: 100 }} title={t("cfg.tagArrayHint")}>
                 {t("cfg.tagArray")}
-                <input style={{ ...S.input, fontSize: 12, fontFamily: "monospace" }} placeholder="2 o 2,3"
+                <input style={{ ...S.input, fontSize: 12, fontFamily: FONT_IDE_MONO }} placeholder="2 o 2,3"
                   value={(tag.array ?? []).join(",")}
                   spellCheck={false}
                   onChange={(e) => {
@@ -119,7 +120,7 @@ export function TagMetaPanel({ id, value, onChange, target = "tag" }: {
             {target === "tag" && tag.array && (
               <label style={{ ...LABEL, width: 90 }} title={t("cfg.tagArrayStartHint")}>
                 {t("cfg.tagArrayStart")}
-                <input style={{ ...S.input, fontSize: 12, fontFamily: "monospace" }} placeholder="0"
+                <input style={{ ...S.input, fontSize: 12, fontFamily: FONT_IDE_MONO }} placeholder="0"
                   value={testoInizi(tag.array_start)}
                   spellCheck={false}
                   onChange={(e) => onChange({ array_start: leggiInizi(e.target.value) })} />
@@ -127,7 +128,7 @@ export function TagMetaPanel({ id, value, onChange, target = "tag" }: {
             )}
             <label style={{ ...LABEL, width: 200 }} title={t("cfg.tagValueLabelsHint")}>
               {t("cfg.tagValueLabels")}
-              <CampoEtichette style={{ ...S.input, fontSize: 12, fontFamily: "monospace" }}
+              <CampoEtichette style={{ ...S.input, fontSize: 12, fontFamily: FONT_IDE_MONO }}
                 placeholder="0=OFF, 1=ON"
                 value={tag.value_labels}
                 onChange={(v) => onChange({ value_labels: v })} />

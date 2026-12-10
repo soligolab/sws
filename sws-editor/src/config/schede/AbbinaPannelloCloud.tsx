@@ -2,6 +2,7 @@ import { CampoPassword } from "@/components/CampoPassword";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api, type PannelloCloud } from "@/api/client";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 /**
  * «Abbina un pannello» — solo nell'IDE nel cloud (piano
@@ -92,7 +93,7 @@ export function AbbinaPannelloCloud({ onAbbinato }: { onAbbinato: (url: string) 
         <>
           <p style={NOTA}>{t("abbinamento.cloudSpiegazione")}</p>
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-            <input style={{ ...INPUT, fontFamily: "ui-monospace, monospace", letterSpacing: 1 }} placeholder="XXXX-XXXX-XXXX-XXXX"
+            <input style={{ ...INPUT, fontFamily: FONT_IDE_MONO, letterSpacing: 1 }} placeholder="XXXX-XXXX-XXXX-XXXX"
               value={codice} spellCheck={false} onChange={(e) => setCodice(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && abbina()} />
             <input style={INPUT} placeholder={t("abbinamento.cloudNome")} value={nome} onChange={(e) => setNome(e.target.value)} />

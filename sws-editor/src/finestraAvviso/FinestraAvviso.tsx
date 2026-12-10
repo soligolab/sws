@@ -16,6 +16,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { CampoPassword } from "@/components/CampoPassword";
 import { finestreAperte, iscriviti, rispondiA, type Richiesta } from "./finestraAvviso";
+import { FONT_IDE } from "@/ui/fontIde";
 
 /** Sopra le finestre dell'IDE (fino a 10000) e del viewer (9600). */
 const Z = 10050;
@@ -189,7 +190,7 @@ function Finestra({ r, attiva = true, livello = 0 }: { r: Richiesta; attiva?: bo
       style={{
         position: "fixed", inset: 0, zIndex: Z + livello, background: "rgba(0,0,0,0.55)",
         // Il portale sta in `body`, fuori dalla radice dell'IDE che dà il font.
-        fontFamily: "system-ui, sans-serif, 'SWS Emoji'",
+        fontFamily: FONT_IDE,
         display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
       }}>
       <div ref={scatola} role={pericolo || errorePerLivello ? "alertdialog" : "dialog"} aria-modal="true"
@@ -406,7 +407,7 @@ export function Cornice({ titolo, onChiudi, chiudibile = true, veloChiude = fals
       onMouseDown={(e) => { if (attiva && e.target === e.currentTarget && veloChiude) chiudi(); }}
       style={{
         position: "fixed", inset: 0, zIndex: z, background: "rgba(0,0,0,0.55)",
-        fontFamily: "system-ui, sans-serif, 'SWS Emoji'",
+        fontFamily: FONT_IDE,
         display: "flex", alignItems: "center", justifyContent: "center", padding: 16,
       }}>
       <div ref={scatola} role="dialog" aria-modal="true" tabIndex={-1} data-testid={testid}

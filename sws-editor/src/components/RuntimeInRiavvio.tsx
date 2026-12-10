@@ -10,6 +10,7 @@
 
 import { useTranslation } from "react-i18next";
 import { NoProjectError, RuntimeUnavailableError } from "@/api/client";
+import { FONT_IDE } from "@/ui/fontIde";
 
 /** Ogni quanto si riprova, come il viewer. */
 export const RIPROVA_RUNTIME_MS = 2_000;
@@ -44,7 +45,7 @@ export function RuntimeInRiavvio() {
         gap: 8,
         padding: 24,
         textAlign: "center",
-        fontFamily: "system-ui, sans-serif, 'SWS Emoji'",
+        fontFamily: FONT_IDE,
         color: "var(--brand-text, #e2e8f0)",
         background: "var(--brand-bg, #0f172a)",
       }}

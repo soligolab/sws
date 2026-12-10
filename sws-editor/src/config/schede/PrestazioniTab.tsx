@@ -17,6 +17,7 @@ import { useAppStore } from "@/store";
 import { useInVista } from "@/components/Tenuta";
 import { etichettaDispositivo } from "@/ws/remoteLogStream";
 import { fpsEffettivi } from "@/ws/coalescenza";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 const SCATOLA: CSSProperties = {
   background: "var(--brand-bg, #0f172a)", border: "1px solid var(--brand-surface, #1e293b)",
@@ -195,7 +196,7 @@ function Runtime({ dati }: { dati: Prestazioni }) {
           <tbody>
             {r.voci.map((x) => (
               <tr key={x.nome} data-testid={`lavoro-${x.nome}`}>
-                <td style={{ ...S.td, fontFamily: "monospace", fontSize: 12 }} title={x.nome}>{etichettaLavoro(x.nome)}</td>
+                <td style={{ ...S.td, fontFamily: FONT_IDE_MONO, fontSize: 12 }} title={x.nome}>{etichettaLavoro(x.nome)}</td>
                 <td style={NUMERO}>{r.intervallo_s > 0 ? (x.n / r.intervallo_s).toFixed(1) : "—"}</td>
                 <td style={NUMERO}>{ms(x.somma_ms / Math.max(1, x.n))}</td>
                 <td style={NUMERO}>{ms(p95(x))}</td>

@@ -5,6 +5,7 @@ import type { OpcUaBrowsedNode, OpcUaSource } from "@/types";
 import { S } from "@/config/comuni";
 import { EseguitoDa } from "@/config/sorgenti/EseguitoDa";
 import { Icona } from "@/components/Icona";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 // ── OPC-UA browse modal ──────────────────────────────────────────────────────
 //
@@ -155,7 +156,7 @@ export function OpcUaBrowseModal({
                     : undefined
                 }
                 style={{
-                  fontSize: 10, fontFamily: "monospace", minWidth: 58, textAlign: "right",
+                  fontSize: 10, fontFamily: FONT_IDE_MONO, minWidth: 58, textAlign: "right",
                   color: n.tipo ? "var(--brand-text-2, #cbd5e1)" : "var(--brand-text-subtle, #64748b)",
                 }}
               >
@@ -165,7 +166,7 @@ export function OpcUaBrowseModal({
                   : ""}
               </span>
             )}
-            <span style={{ fontSize: 10, fontFamily: "monospace", color: "var(--brand-text-subtle, #94a3b8)" }}>
+            <span style={{ fontSize: 10, fontFamily: FONT_IDE_MONO, color: "var(--brand-text-subtle, #94a3b8)" }}>
               {n.node_id}
             </span>
           </div>

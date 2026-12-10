@@ -28,15 +28,30 @@
  */
 import type { CSSProperties } from "react";
 
+// ── The tokens of the canvas (10-12-2026) ──────────────────────────────────────
+//
+// From the board «Token» of the Claude Design canvas (plan
+// docs/plans/2026-12-06-aspetto-grafico-unificato.md, phase 2b). The radii hold
+// everywhere; the touch target and the text scale hold only on the pages of
+// direction A (projects, access, console, presentation): the editor and the
+// Configuration stay dense (maintainer's decision of the same day).
+
+/** Radius: 4 small fields, 6 buttons, 8 boxes. */
+export const RADIUS = { field: 4, button: 6, box: 8 } as const;
+/** The smallest target for a finger, in px. Direction A only. */
+export const TOUCH_MIN = 44;
+/** The text scale of direction A, in px. */
+export const TEXT_SCALE = { pageTitle: 28, sectionTitle: 20, row: 16, text: 14, detail: 12, mono: 13 } as const;
+
 export const scheda: CSSProperties = {
   background: "var(--brand-surface, #1e293b)",
   border: "1px solid var(--brand-surface-2, #334155)",
-  borderRadius: 8,
+  borderRadius: RADIUS.box,
   padding: 14,
 };
 
 export const titoletto: CSSProperties = {
-  fontSize: 11,
+  fontSize: TEXT_SCALE.detail,
   color: "var(--brand-text-muted, #94a3b8)",
   display: "block",
   marginBottom: 4,
@@ -48,10 +63,11 @@ export const campo: CSSProperties = {
   width: "100%",
   background: "var(--brand-bg, #0f172a)",
   border: "1px solid var(--brand-surface-2, #334155)",
-  borderRadius: 4,
-  padding: "7px 10px",
+  borderRadius: RADIUS.field,
+  padding: "9px 12px",
+  minHeight: TOUCH_MIN,
   color: "var(--brand-text, #e2e8f0)",
-  fontSize: 14,
+  fontSize: TEXT_SCALE.text,
   boxSizing: "border-box",
 };
 
@@ -59,33 +75,34 @@ export const riga: CSSProperties = { marginBottom: 12 };
 
 export function pulsante(attivo: boolean): CSSProperties {
   return {
-    background: attivo ? "var(--brand-primary, #3b82f6)" : "var(--brand-surface-2, #334155)",
+    background: attivo ? "var(--brand-primary, #c2500f)" : "var(--brand-surface-2, #334155)",
     color: attivo ? "var(--brand-on-primary, #fff)" : "var(--brand-text-subtle, #64748b)",
     border: "none",
-    borderRadius: 4,
+    borderRadius: RADIUS.button,
     padding: "8px 14px",
+    minHeight: TOUCH_MIN,
     cursor: attivo ? "pointer" : "default",
-    fontSize: 13,
+    fontSize: TEXT_SCALE.text,
     fontWeight: 600,
     whiteSpace: "nowrap",
   };
 }
 
 export const avviso: CSSProperties = {
-  fontSize: 11,
+  fontSize: TEXT_SCALE.detail,
   color: "var(--brand-warning-soft, #fbbf24)",
   background: "var(--sws-warning-bg, #78350f33)",
   padding: "6px 10px",
-  borderRadius: 4,
+  borderRadius: RADIUS.box,
   lineHeight: 1.5,
 };
 
 export const errore: CSSProperties = {
-  fontSize: 13,
+  fontSize: TEXT_SCALE.text,
   color: "var(--brand-danger-soft, #fca5a5)",
   background: "var(--sws-danger-bg, #7f1d1d33)",
   padding: "8px 12px",
-  borderRadius: 4,
+  borderRadius: RADIUS.box,
   lineHeight: 1.4,
 };
 
@@ -106,10 +123,12 @@ export function rigaElenco(scelta: boolean): CSSProperties {
     gap: 10,
     alignItems: "center",
     padding: "9px 12px",
+    minHeight: TOUCH_MIN,
+    boxSizing: "border-box",
     cursor: "pointer",
-    fontSize: 13,
+    fontSize: TEXT_SCALE.text,
     background: scelta ? "var(--brand-surface-2, #334155)" : "transparent",
-    borderLeft: `3px solid ${scelta ? "var(--brand-primary, #3b82f6)" : "transparent"}`,
+    borderLeft: `3px solid ${scelta ? "var(--brand-primary, #c2500f)" : "transparent"}`,
   };
 }
 
@@ -121,23 +140,22 @@ export function coloreStato(s: string): string {
 
 // ── La porta d'ingresso: accesso, scelta progetto, i loro modali ─────────────
 //
-// Due taglie, e non per distrazione. La console è un posto dove si lavora a
-// lungo su elenchi densi: campi da 7 px, pulsanti da 13 px. Le schermate che un
-// nuovo arrivato vede per prime le ha volute «chiare e ariose come l'IDE di
-// oggi» (maintainer, 26-10-2026), quindi un passo più larghe.
+// Until 10-12-2026 there were two sizes here: the dense console (7 px fields,
+// 13 px buttons) and the entrance, one step larger. On 10-12-2026 the maintainer
+// put the console with the pages of direction A: both now have the 44 px target
+// and the text scale above. Two groups of pieces stay because their shapes are
+// different (the console has `pulsante(attivo)`), not their sizes.
 //
 // Erano costanti locali di `WelcomeScreen.tsx`, salite qui il 28-10-2026
 // insieme alla console: quel file si spezza in cinque, e senza un posto comune
 // le stesse quattro costanti sarebbero finite copiate in ognuno.
 //
-// **Quando due taglie diventeranno una**, sarà una decisione di disegno e non
-// un riordino: va chiesta, non fatta di passaggio.
 
 /** Una scheda su cui si clicca: un progetto nell'elenco. */
 export const schedaCliccabile: CSSProperties = {
   background: "var(--brand-surface, #1e293b)",
   border: "1px solid var(--brand-surface-2, #334155)",
-  borderRadius: 8,
+  borderRadius: RADIUS.box,
   padding: "12px 16px",
   display: "flex",
   alignItems: "center",
@@ -148,36 +166,39 @@ export const schedaCliccabile: CSSProperties = {
 
 /** Il pulsante dell'azione principale: uno per schermata. */
 export const pulsantePrimario: CSSProperties = {
+  minHeight: TOUCH_MIN,
   padding: "8px 20px",
-  background: "var(--brand-primary, #3b82f6)",
+  background: "var(--brand-primary, #c2500f)",
   color: "var(--brand-on-primary, #fff)",
   border: "none",
-  borderRadius: 6,
+  borderRadius: RADIUS.button,
   cursor: "pointer",
-  fontSize: 14,
+  fontSize: TEXT_SCALE.text,
   fontWeight: 600,
 };
 
 /** Tutti gli altri: annulla, alternative, azioni secondarie. */
 export const pulsanteSecondario: CSSProperties = {
+  minHeight: TOUCH_MIN,
   padding: "8px 20px",
   background: "transparent",
   color: "var(--brand-text-muted, #94a3b8)",
   border: "1px solid var(--brand-surface-2, #334155)",
-  borderRadius: 6,
+  borderRadius: RADIUS.button,
   cursor: "pointer",
-  fontSize: 14,
+  fontSize: TEXT_SCALE.text,
 };
 
 /** Un campo di testo nella taglia della porta d'ingresso. */
 export const campoAmpio: CSSProperties = {
   width: "100%",
+  minHeight: TOUCH_MIN,
   padding: "8px 12px",
   background: "var(--brand-bg, #0f172a)",
   color: "var(--brand-text, #e2e8f0)",
   border: "1px solid var(--brand-surface-2, #334155)",
-  borderRadius: 6,
-  fontSize: 14,
+  borderRadius: RADIUS.field,
+  fontSize: TEXT_SCALE.text,
   boxSizing: "border-box",
 };
 

@@ -5,6 +5,7 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 import type { DispositivoRete } from "@/api/client";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 const PILL: React.CSSProperties = {
   display: "inline-block", padding: "1px 6px", borderRadius: 8, fontSize: 10,
@@ -57,7 +58,7 @@ export function TabellaDispositivi(props: {
               title={t("cfg.devicesPick")}
               style={{ cursor: "pointer", borderBottom: "1px solid var(--brand-surface, #1e293b)" }}>
               <td style={{ padding: "5px 6px", color: "var(--brand-text, #e2e8f0)", fontWeight: 600 }}>{d.hostname}</td>
-              <td style={{ padding: "5px 6px", color: "var(--brand-text-muted, #94a3b8)", fontFamily: "monospace", fontSize: 11 }}>{d.indirizzo}</td>
+              <td style={{ padding: "5px 6px", color: "var(--brand-text-muted, #94a3b8)", fontFamily: FONT_IDE_MONO, fontSize: 11 }}>{d.indirizzo}</td>
               <td style={{ padding: "5px 6px" }}>
                 {d.servizi.filter((s) => s !== "sws").map((s) => <span key={s} style={PILL}>{s}</span>)}
                 {d.sws.presente && (

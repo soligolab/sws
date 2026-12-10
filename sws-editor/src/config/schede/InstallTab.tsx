@@ -19,6 +19,7 @@ import {
 import { BTN, BTN_PRIMARY, BTN_RED, INPUT } from "./stiliRuntime";
 import { CampoNumero } from "@/components/CampoNumero";
 import { conferma } from "@/finestraAvviso/finestraAvviso";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 export function InstallTab() {
   const { t } = useTranslation();
@@ -546,7 +547,7 @@ export function InstallTab() {
                 <div style={{
                 background: "var(--brand-bg, #020617)", border: "1px solid var(--brand-surface, #1e293b)", borderRadius: 4,
                 padding: "8px 10px", maxHeight: 150, overflowY: "auto",
-                fontFamily: "monospace", fontSize: 11,
+                fontFamily: FONT_IDE_MONO, fontSize: 11,
               }}>
                   {containerLog.map((l, i) => (
                   <div key={i} style={{ color: l.startsWith("ERROR") ? "var(--brand-danger-soft, #f87171)" : l === "DONE" ? "var(--brand-success-soft, #4ade80)" : l.startsWith("WARN") ? "var(--sws-warning-text, #fb923c)" : "var(--brand-text-muted, #94a3b8)" }}>{l}</div>

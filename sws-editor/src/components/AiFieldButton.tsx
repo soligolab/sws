@@ -14,6 +14,7 @@ import { useTranslation } from "react-i18next";
 import { api } from "@/api/client";
 import { modulo } from "@/finestraAvviso/finestraAvviso";
 import { ICONE_ATTIVITA } from "@/editor/iconeAttivita";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 export type AiFieldKind = "tag_expression" | "format";
 
@@ -202,8 +203,8 @@ function AiFieldDialog(p: AiFieldProps & { fine: (v: Record<string, string> | nu
                 {proposal.changes.map((c) => (
                   <tr key={c.field}>
                     <td style={{ padding: "3px 6px 3px 0", color: "var(--brand-text-muted, #94a3b8)", whiteSpace: "nowrap" }}>{labelOf(c.field)}</td>
-                    <td style={{ padding: "3px 6px", fontFamily: "monospace", opacity: 0.7, textDecoration: "line-through" }}>{before(c.field) || "—"}</td>
-                    <td style={{ padding: "3px 0", fontFamily: "monospace" }}>{c.value || "—"}</td>
+                    <td style={{ padding: "3px 6px", fontFamily: FONT_IDE_MONO, opacity: 0.7, textDecoration: "line-through" }}>{before(c.field) || "—"}</td>
+                    <td style={{ padding: "3px 0", fontFamily: FONT_IDE_MONO }}>{c.value || "—"}</td>
                   </tr>
                 ))}
               </tbody>

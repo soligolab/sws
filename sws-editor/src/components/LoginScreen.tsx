@@ -16,6 +16,7 @@ import {
   pulsanteAccesso,
   schedaModulo,
 } from "@/components/schermataAccesso";
+import { RADIUS, TEXT_SCALE, TOUCH_MIN } from "@/ui/base";
 import { AccessoPin } from "@/components/accesso/AccessoPin";
 import { Registrazione } from "@/components/accesso/Registrazione";
 
@@ -179,7 +180,7 @@ export function LoginScreen({
             entrato. Vedi `versioneRuntime.ts`. */}
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
           <BrandLogo />
-          <span style={{ color: "var(--brand-text-subtle, #64748b)", fontSize: 13 }}>{getBrand().name}</span>
+          <span style={{ color: "var(--brand-text-subtle, #64748b)", fontSize: TEXT_SCALE.text }}>{getBrand().name}</span>
         </div>
         {vista === "pin" && (
           <AccessoPin emailIniziale={username} onEntrato={entrato} onIndietro={() => setVista("password")} />
@@ -192,7 +193,7 @@ export function LoginScreen({
         {vista === "password" && (
         <form onSubmit={submit} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         {motivo && (
-          <div style={{ fontSize: 12, color: "var(--brand-warning-soft, #fbbf24)", background: "var(--sws-warning-bg, #78350f33)", padding: "6px 10px", borderRadius: 4, lineHeight: 1.4 }}>
+          <div style={{ fontSize: TEXT_SCALE.detail, color: "var(--brand-warning-soft, #fbbf24)", background: "var(--sws-warning-bg, #78350f33)", padding: "8px 12px", borderRadius: RADIUS.box, lineHeight: 1.4 }}>
             {t(motivo)}
           </div>
         )}
@@ -262,8 +263,9 @@ export function LoginScreen({
               color: "var(--brand-text-subtle, #64748b)",
               border: "none",
               cursor: "pointer",
-              fontSize: 13,
+              fontSize: TEXT_SCALE.text,
               padding: 0,
+              minHeight: TOUCH_MIN,
               textAlign: "left",
             }}
           >
@@ -271,7 +273,7 @@ export function LoginScreen({
           </button>
         )}
         {perInstallazione === false && (
-          <p style={{ fontSize: 11, color: "var(--brand-text-subtle, #94a3b8)", margin: 0 }}>
+          <p style={{ fontSize: TEXT_SCALE.detail, color: "var(--brand-text-subtle, #94a3b8)", margin: 0 }}>
             {t("login.inMemorySessionsARuntime")}
           </p>
         )}

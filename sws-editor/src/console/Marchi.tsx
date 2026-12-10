@@ -5,6 +5,7 @@ import {
   avviso, campo, elencoEDettaglio, errore as stileErrore,
   pulsante, riga, rigaElenco, scheda, titoletto,
 } from "@/ui/base";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 /**
  * I marchi: stili grafici e predefiniti dell'IDE (decisione 45).
@@ -228,7 +229,7 @@ export function Marchi({ piattaforma = true }: { piattaforma?: boolean }) {
                 value={avanzato}
                 onChange={(e) => setAvanzato(e.target.value)}
                 spellCheck={false}
-                style={{ ...campo, minHeight: 140, fontFamily: "ui-monospace, monospace", fontSize: 12 }}
+                style={{ ...campo, minHeight: 140, fontFamily: FONT_IDE_MONO, fontSize: 12 }}
               />
               <p style={{ fontSize: 11, color: "var(--brand-text-subtle, #64748b)", margin: "4px 0 0", lineHeight: 1.4 }}>
                 {t("console.marchi.avanzatoNota")}

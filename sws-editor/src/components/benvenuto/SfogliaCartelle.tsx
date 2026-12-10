@@ -12,6 +12,7 @@ import { IconaUI } from "@/ui/IconaUI";
 import { api } from "@/api/client";
 import type { BrowseDirEntry } from "@/types";
 import { pulsantePrimario, pulsanteSecondario } from "@/ui/base";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 // I nomi corti della schermata da cui questo file viene (`WelcomeScreen`),
 // tenuti apposta: lo spostamento resta leggibile riga per riga.
@@ -101,7 +102,7 @@ export function DirectoryBrowser({
           {t("welcome.directoryBrowserTitle")}
         </div>
         <div style={{
-          fontSize: 12, fontFamily: "monospace", color: "var(--brand-text-muted, #94a3b8)",
+          fontSize: 12, fontFamily: FONT_IDE_MONO, color: "var(--brand-text-muted, #94a3b8)",
           marginBottom: 10, wordBreak: "break-all",
         }}>
           {current}

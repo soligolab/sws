@@ -15,6 +15,7 @@ import { Markdown } from "@/ai/Markdown";
 import { chosenByKey, downloadChatExport } from "@/ai/chatExport";
 import { markOwnProjectWrite } from "@/api/client";
 import { SymbolStates } from "@/symbols/editor/SymbolStates";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 /**
  * La chat dell'assistente di progettazione (T-50).
@@ -1064,7 +1065,7 @@ function Puntini() {
 }
 
 const RIGA_STRUMENTO: React.CSSProperties = {
-  fontSize: 11, fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+  fontSize: 11, fontFamily: FONT_IDE_MONO,
   color: "var(--brand-text-subtle, #64748b)",
 };
 
@@ -1086,7 +1087,7 @@ const CODICE: React.CSSProperties = {
   overflow: "auto",
   fontSize: 11,
   lineHeight: 1.45,
-  fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+  fontFamily: FONT_IDE_MONO,
   background: "var(--brand-bg, #0f172a)",
   border: "1px solid var(--brand-surface-2, #334155)",
   borderRadius: 4,

@@ -10,6 +10,7 @@ import { selectIsDirty, useAppStore } from "@/store";
 import { confermaDopo428, NESSUNA_CONFERMA } from "@/store/conferme428";
 import i18n from "@/i18n";
 import { RT_URL_KEY, RT_USER_KEY } from "@/config/schede/RuntimeConnectionTab";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 // ── T-24 DevicesTab ───────────────────────────────────────────────────────────
 
@@ -355,7 +356,7 @@ export function DevicesTab() {
                 return (
                   <tr key={d.url} style={{ borderBottom: "1px solid var(--brand-surface, #1e293b)" }}>
                     <td style={{ padding: "8px", color: "var(--brand-text, #e2e8f0)", fontWeight: 600 }}>{d.label}</td>
-                    <td style={{ padding: "8px", color: "var(--brand-text-muted, #94a3b8)", fontFamily: "monospace", fontSize: 11 }}>{d.url}</td>
+                    <td style={{ padding: "8px", color: "var(--brand-text-muted, #94a3b8)", fontFamily: FONT_IDE_MONO, fontSize: 11 }}>{d.url}</td>
                     <td style={{ padding: "8px" }}>
                       <input
                         style={{ ...INPUT, width: 100, borderColor: mancaUtente ? "var(--brand-warning, #f59e0b)" : undefined }}
@@ -442,7 +443,7 @@ export function DevicesTab() {
       {/* Deploy log */}
       {deployLog.length > 0 && (
         <div style={{ background: "var(--brand-bg, #020617)", border: "1px solid var(--brand-surface, #1e293b)", borderRadius: 4,
-          padding: "8px 10px", maxHeight: 150, overflowY: "auto", fontFamily: "monospace", fontSize: 11 }}>
+          padding: "8px 10px", maxHeight: 150, overflowY: "auto", fontFamily: FONT_IDE_MONO, fontSize: 11 }}>
           {deployLog.map((l, i) => (
             <div key={i} style={{ color: l.startsWith("✗") ? "var(--brand-danger-soft, #f87171)" : l.startsWith("🚀") ? "var(--brand-success-soft, #4ade80)" : "var(--brand-text-muted, #94a3b8)" }}>{l}</div>
           ))}
@@ -513,7 +514,7 @@ export function DevicesTab() {
         </span>
         {localFp && (
           <div style={{ marginTop: 10, fontSize: 11, color: "var(--brand-text-subtle, #94a3b8)" }}>
-            {t("cfgUi.firmaLocale")} <span style={{ fontFamily: "monospace", color: "var(--brand-text-subtle, #64748b)" }}>{localFp.substring(0, 16)}…</span>
+            {t("cfgUi.firmaLocale")} <span style={{ fontFamily: FONT_IDE_MONO, color: "var(--brand-text-subtle, #64748b)" }}>{localFp.substring(0, 16)}…</span>
           </div>
         )}
       </div>

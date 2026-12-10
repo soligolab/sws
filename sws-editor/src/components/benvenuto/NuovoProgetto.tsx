@@ -12,6 +12,7 @@ import { api } from "@/api/client";
 import type { TemplateEntry } from "@/types";
 import { campoAmpio, pulsantePrimario, pulsanteSecondario } from "@/ui/base";
 import { DirectoryBrowser } from "@/components/benvenuto/SfogliaCartelle";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 // I nomi corti della schermata da cui questo file viene (`WelcomeScreen`),
 // tenuti apposta: lo spostamento resta leggibile riga per riga.
@@ -298,7 +299,7 @@ export function NewProjectModal({
           </label>
           <div style={{ display: "flex", gap: 8 }}>
             <input
-              style={{ ...INPUT, flex: 1, fontFamily: "monospace", fontSize: 13 }}
+              style={{ ...INPUT, flex: 1, fontFamily: FONT_IDE_MONO, fontSize: 13 }}
               value={parentPath}
               onChange={(e) => { setParentPath(e.target.value); setError(null); }}
               placeholder={t("welcome.destinationDefault")}
@@ -313,7 +314,7 @@ export function NewProjectModal({
           </div>
           <div style={{
             fontSize: 11, color: "var(--brand-text-subtle, #64748b)", marginTop: 4,
-            fontFamily: "monospace", wordBreak: "break-all",
+            fontFamily: FONT_IDE_MONO, wordBreak: "break-all",
           }}>
             {/* Senza cartella scelta non si inventa un percorso (29-10-2026):
                 prima si leggeva «Predefinita (la cartella dei progetti)/impianto»,

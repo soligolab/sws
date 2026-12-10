@@ -10,6 +10,7 @@ import { useAppStore } from "@/store";
 import type { FaceplateDef, FaceplateParamDef, SynopticPage } from "@/types";
 import { contieneFaceplate, idFaceplate, paginaAFaceplate, usiDelFaceplate } from "./modello";
 import { conferma } from "@/finestraAvviso/finestraAvviso";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 const LABEL: React.CSSProperties = { fontSize: 11, color: "var(--brand-text-muted, #94a3b8)", marginBottom: 2 };
 const INPUT: React.CSSProperties = {
@@ -37,7 +38,7 @@ function RigaParametro({ p, ro, onChange, onTogli }: {
     <div style={{ border: "1px solid var(--brand-surface-2, #334155)", borderRadius: 4, padding: 6, marginBottom: 6 }}
       data-testid={`parametro-${p.name}`}>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 92px 22px", gap: 4 }}>
-        <input type="text" style={{ ...INPUT, fontFamily: "monospace" }} disabled={ro} value={p.name}
+        <input type="text" style={{ ...INPUT, fontFamily: FONT_IDE_MONO }} disabled={ro} value={p.name}
           placeholder={t("faceplate.nomeParametro")} spellCheck={false}
           onChange={(e) => onChange({ ...p, name: e.target.value.replace(/\W/g, "") })} />
         <select style={{ ...INPUT, padding: "3px 2px" }} disabled={ro} value={p.type ?? ""}
@@ -92,11 +93,11 @@ function ModaleJson({ pagina, onClose }: { pagina: SynopticPage; onClose: () => 
       <div data-testid="faceplate-json"
         style={{ background: "var(--brand-surface, #1e293b)", border: "1px solid var(--brand-border, #475569)", borderRadius: 8, padding: 16, width: 720, maxWidth: "95vw", height: "80vh", display: "flex", flexDirection: "column", gap: 10 }}>
         <div style={{ fontSize: 13, fontWeight: 700, color: "var(--brand-text, #e2e8f0)" }}>
-          {t("faceplate.json.titolo")} · <span style={{ fontFamily: "monospace", fontWeight: 400 }}>{idFaceplate(pagina)}</span>
+          {t("faceplate.json.titolo")} · <span style={{ fontFamily: FONT_IDE_MONO, fontWeight: 400 }}>{idFaceplate(pagina)}</span>
         </div>
         <p style={{ ...NOTA, fontSize: 11, margin: 0 }}>{t("faceplate.json.spiega")}</p>
         <textarea value={testo} onChange={(e) => setTesto(e.target.value)} spellCheck={false}
-          style={{ ...INPUT, flex: 1, resize: "none", fontFamily: "monospace", fontSize: 12, lineHeight: 1.45 }} />
+          style={{ ...INPUT, flex: 1, resize: "none", fontFamily: FONT_IDE_MONO, fontSize: 12, lineHeight: 1.45 }} />
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <span style={{ flex: 1, fontSize: 11, color: "var(--brand-danger-soft, #f87171)", minWidth: 0 }}>{errore}</span>
           <button type="button" onClick={onClose}
