@@ -2015,7 +2015,7 @@ export function SvgCanvas({
           // rimpicciolisce mantenendo le proporzioni (il viewBox regge lo
           // scaling) invece di mostrare scrollbar — sul pannello WP620 le barre
           // rubavano 70px di chrome più una ventina per sé stesse.
-          if (fitScale >= 1) return { width: pageWidth, height: pageHeight };
+          if (fitScale === 1) return { width: pageWidth, height: pageHeight };
           return {
             width: Math.round(pageWidth * fitScale),
             height: Math.round(pageHeight * fitScale),

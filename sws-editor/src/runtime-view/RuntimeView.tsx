@@ -27,6 +27,9 @@ import type { ButtonAction, CustomSymbol, FaceplateDef, FunctionDef, PageSizeMod
 import { puoScrivere, sogliaFunzione, sogliaScritturaTag } from "@/auth/permessoScrittura";
 import { CampoNumero } from "@/components/CampoNumero";
 import { FONT_IDE_MONO } from "@/ui/fontIde";
+import { OperatorFrame } from "@/operator/OperatorFrame";
+import { useViewportKind } from "@/operator/viewport";
+import { phonePagesOf } from "@/operator/pageValues";
 
 // ── Script output toast ───────────────────────────────────────────────────────
 
@@ -200,6 +203,18 @@ export function RuntimeView() {
   );
   const sizeMode = effectiveSizeMode(project?.page_layout);
   const hideChrome = project?.page_layout?.hide_viewer_chrome === true;
+  // The phone (phase 2c): under 600 px the viewer opens the pages drawn for a
+  // phone, if the project has some; else it puts the operator frame around
+  // the page of the integrator.
+  const viewport = useViewportKind();
+  const phonePages = useMemo(() => phonePagesOf(pagineNavigabili(pages)), [pages]);
+  const onPhone = viewport !== "full";
+  const phoneMode: "none" | "pages" | "frame" = !onPhone ? "none" : phonePages.length > 0 ? "pages" : "frame";
+  useEffect(() => {
+    if (phoneMode !== "pages" || phonePages.some((p) => p.id === currentPageId)) return;
+    const home = project?.page_layout?.home_page_id;
+    setCurrentPage((phonePages.find((p) => p.id === home) ?? phonePages[0]).id);
+  }, [phoneMode, phonePages, currentPageId, project?.page_layout?.home_page_id, setCurrentPage]);
 
   // Misura del contenitore del canvas per la modalità "fisso": la pagina va
   // rimpicciolita quando non entra, invece di far comparire scrollbar. Serve
@@ -221,9 +236,11 @@ export function RuntimeView() {
   // per targetizzare un dispositivo noto — se le misure combaciano lo scale è
   // esattamente 1 e i pixel restano 1:1; ingrandire sfocherebbe il disegno.
   const fitScale = useMemo(() => {
+    // A phone page fits the width, and scrolls down when it is taller.
+    if (phoneMode === "pages") return box?.w && currentPage?.width ? box.w / currentPage.width : 1;
     if (sizeMode !== "fixed") return 1;
     return viewerFitScale(box?.w, box?.h, currentPage?.width, currentPage?.height);
-  }, [sizeMode, box, currentPage?.width, currentPage?.height]);
+  }, [phoneMode, sizeMode, box, currentPage?.width, currentPage?.height]);
   // F0.1: raccolta COMPLETA dei tag della pagina — binding, visibilità, stati,
   // serie dei grafici, celle grid e figli faceplate inclusi, più gli sfondi da
   // variabile e la finestra aperta coi parametri già sostituiti. Il filtro
@@ -404,14 +421,16 @@ export function RuntimeView() {
     <AvvisoAggiornamento />
     <div
       style={{ display: "flex", flexDirection: "column", flex: 1, overflow: "hidden" }}
-      onTouchStart={scorrimento.onTouchStart}
-      onTouchEnd={scorrimento.onTouchEnd}
+      // No page change by a swipe on the phone: a gesture by mistake must not
+      // change the page (board «Specifiche dell'operatore», section 4).
+      onTouchStart={onPhone ? undefined : scorrimento.onTouchStart}
+      onTouchEnd={onPhone ? undefined : scorrimento.onTouchEnd}
     >
       {/* Page navigation bar — assente in modalità "viewer a schermo pieno"
           (impostazione di progetto hide_viewer_chrome): sul pannello si
           renderizza solo l'area della pagina. boxSizing perché senza, i 36px
           dichiarati diventano 37 col bordo e la pagina non torna. */}
-      {pages.length > 1 && !hideChrome && (
+      {(pages.length > 1 && !hideChrome && phoneMode === "none") || (phoneMode === "pages" && phonePages.length > 1) ? (
         <nav data-gesto-proprio="" style={{
           display: "flex",
           alignItems: "center",
@@ -438,7 +457,7 @@ export function RuntimeView() {
               vanno. Qui si mappava `pages` intero, quindi nell'anteprima
               dell'IDE comparivano come voci cliccabili accanto alle
               sinottiche — B12 del piano di stabilizzazione. */}
-          {pagineNavigabili(pages).map((p) => (
+          {(phoneMode === "pages" ? phonePages : pagineNavigabili(pages)).map((p) => (
             <button
               key={p.id}
               onClick={() => { setAutoRotate(false); setCurrentPage(p.id); }}
@@ -518,15 +537,30 @@ export function RuntimeView() {
           <span style={{ marginLeft: 8, flexShrink: 0 }}><UiLangSelect compact /></span>
           <span style={{ marginLeft: 6, flexShrink: 0 }}><ThemeToggle compact /></span>
         </nav>
+      ) : null}
+
+      {phoneMode === "frame" && (
+        <OperatorFrame
+          pages={pagineNavigabili(pages)}
+          currentPage={currentPage}
+          onPage={(id) => { setAutoRotate(false); setCurrentPage(id); }}
+          customSymbols={customSymbols}
+          faceplates={faceplates}
+          onWriteTag={handleWriteTag}
+          onLogin={() => { loginTokenAtOpen.current = authToken; setLoginOpen(true); }}
+          onLogout={() => handleButtonAction({ type: "logout" })}
+          landscape={viewport === "phone-landscape"}
+        />
       )}
 
-      <PaginaViva
+      {phoneMode !== "frame" && <PaginaViva
         riquadro={canvasBoxRef}
+        scroll={phoneMode === "pages"}
         pagina={currentPage}
         objects={objects}
         customSymbols={customSymbols}
         faceplates={faceplates}
-        sizeMode={sizeMode}
+        sizeMode={phoneMode === "pages" ? "fixed" : sizeMode}
         fitScale={fitScale}
         onWriteTag={handleWriteTag}
         onScript={handleScript}
@@ -540,13 +574,13 @@ export function RuntimeView() {
           onNavigate: (id) => { setFinestra(null); setCurrentPage(id); },
           onClose: () => setFinestra(null),
         } : undefined}
-      />
+      />}
 
       {/* La fascia «Dati in ritardo» (decisione del maintainer, 09-11-2026):
           in alto, sopra finestre e popup perché chi ci lavora la deve
           leggere, sotto il login. Non si tocca: i tocchi passano alla pagina,
           come per lo stale. I colori sono quelli della fascia LVGL. */}
-      {ritardoS !== null && (
+      {ritardoS !== null && phoneMode !== "frame" && (
         <div role="status" data-testid="dati-in-ritardo" style={{
           position: "fixed", top: 0, left: 0, right: 0, zIndex: 9550, height: 28,
           display: "flex", alignItems: "center", justifyContent: "center",
@@ -559,7 +593,7 @@ export function RuntimeView() {
 
       {/* Function test panel (bottom-left floating — operator picks a
           project function, edits parameter overrides, runs ad-hoc). */}
-      <FunctionTestPanel onRun={handleScript} />
+      {!onPhone && <FunctionTestPanel onRun={handleScript} />}
 
       {/* Script output toasts (bottom-right, auto-dismiss) */}
       <ScriptToasts toasts={toasts} onClose={closeToast} />
@@ -601,10 +635,12 @@ export function RuntimeView() {
 // ridisegnavano anche barra delle pagine, toast, login e pannello delle
 // funzioni, che i valori non li leggono.
 
-function PaginaViva({ riquadro, pagina, objects, customSymbols, faceplates, sizeMode, fitScale,
+function PaginaViva({ riquadro, scroll, pagina, objects, customSymbols, faceplates, sizeMode, fitScale,
   onWriteTag, onScript, onNavigate, onButtonAction, nonAggiornato, finestra }: {
   /** Il contenitore che `RuntimeView` misura per il fattore di riduzione. */
   riquadro: React.RefObject<HTMLDivElement | null>;
+  /** A phone page (phase 2c): it fits the width and scrolls down. */
+  scroll?: boolean;
   pagina: SynopticPage | undefined;
   objects: SynopticObject[];
   customSymbols: CustomSymbol[];
@@ -630,7 +666,7 @@ function PaginaViva({ riquadro, pagina, objects, customSymbols, faceplates, size
     <>
       {/* Canvas. overflow hidden anche in "fixed": la pagina che non entra
           viene rimpicciolita (fitScale) invece di far comparire scrollbar. */}
-      <div ref={riquadro} style={{ flex: 1, overflow: "hidden", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <div ref={riquadro} style={{ flex: 1, overflowX: "hidden", overflowY: scroll ? "auto" : "hidden", display: "flex", alignItems: scroll ? "flex-start" : "center", justifyContent: "center" }}>
         <SvgCanvas
           objects={objects}
           tagValues={tagValues}

@@ -57,6 +57,9 @@ export const STANDARD_DEVICE_PRESETS: { label: string; width: number; height: nu
   { label: "Full HD 16:9 (1920×1080)", width: 1920, height: 1080 },
   { label: "21:9 UltraWide (2560×1080)", width: 2560, height: 1080 },
   { label: "Quadrato (1080×1080)", width: 1080, height: 1080 },
+  // A page for a phone held upright (phase 2c, 10-12-2026): mark it «Page
+  // for phone» and under 600 px the viewer opens it.
+  { label: "Telefono (390×844)", width: 390, height: 844 },
 ];
 
 /** Device presets for "Fisso" mode — the standard resolutions plus any

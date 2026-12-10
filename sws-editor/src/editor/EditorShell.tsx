@@ -1542,6 +1542,7 @@ export function EditorShell() {
               width={currentPage?.width}
               height={currentPage?.height}
               auto_rotate_skip={currentPage?.auto_rotate_skip}
+              phone={currentPage?.phone}
               zones={currentPage?.zones}
               locked={currentPage?.locked}
               sizeMode={paginaBoot || paginaFaceplate ? "fixed" : effectiveSizeMode(project?.page_layout)}
@@ -2540,6 +2541,7 @@ export function PageProps({
   width,
   height,
   auto_rotate_skip,
+  phone,
   zones,
   locked,
   sizeMode,
@@ -2569,13 +2571,15 @@ export function PageProps({
   width?: number;
   height?: number;
   auto_rotate_skip?: boolean;
+  /** A page drawn for a phone (phase 2c). */
+  phone?: boolean;
   zones?: string[];
   locked?: boolean;
   sizeMode: PageSizeMode;
   /** T-52 — quanti oggetti di questa pagina stanno interamente fuori dal
    *  foglio, e quindi non verranno disegnati a runtime. */
   offPageCount: number;
-  onChange: (patch: Partial<{ name: string; background: string; background_dark: string | undefined; background_tag: string | undefined; sfondo_immagine: string | undefined; width: number | undefined; height: number | undefined; auto_rotate_skip: boolean | undefined; zones: string[] | undefined }>) => void;
+  onChange: (patch: Partial<{ name: string; background: string; background_dark: string | undefined; background_tag: string | undefined; sfondo_immagine: string | undefined; width: number | undefined; height: number | undefined; auto_rotate_skip: boolean | undefined; phone: boolean | undefined; zones: string[] | undefined }>) => void;
 }) {
   const { t } = useTranslation();
   const ro = !!locked; // read-only when the page is locked
@@ -2731,6 +2735,21 @@ export function PageProps({
         />
         <label htmlFor="auto-rotate-skip" style={{ fontSize: 11, color: "var(--brand-text-muted, #94a3b8)", cursor: "pointer" }}>
           {t("shell.escludiCiclo")}
+        </label>
+      </div>
+      {/* The phone page (phase 2c): under 600 px the viewer opens these. */}
+      <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8 }} title={t("editor.phonePageNote")}>
+        <input
+          type="checkbox"
+          id="page-phone"
+          data-testid="page-phone"
+          checked={phone ?? false}
+          disabled={ro}
+          onChange={(e) => onChange({ phone: e.target.checked || undefined })}
+          style={{ cursor: "pointer" }}
+        />
+        <label htmlFor="page-phone" style={{ fontSize: 11, color: "var(--brand-text-muted, #94a3b8)", cursor: "pointer" }}>
+          {t("editor.phonePage")}
         </label>
       </div>
       <div style={{ marginTop: 8 }}>
