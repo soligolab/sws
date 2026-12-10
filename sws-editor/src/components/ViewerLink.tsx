@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api, getRuntimeBaseUrl } from "@/api/client";
-import { HDR_BTN } from "@/components/headerStyles";
+import { DROP_ITEM, HDR_GHOST } from "@/components/headerStyles";
+import { Icona } from "@/components/Icona";
+
+/** How the button shows (phase 2c): icon and text above 1280 px, icon only
+ *  below, an item of the «⋯» menu at 800 px. */
+export type HeaderButtonVariant = "full" | "icon" | "item";
 import { viewerUrlFromAdmin } from "@/runtimeUrl";
 import { useAppStore } from "@/store";
 
@@ -39,7 +44,7 @@ const MESSAGE_MS = 8000;
  * scheda vuota con un errore del browser, che non distingue "spento" da
  * "certificato non accettato" — due problemi con due rimedi diversi.
  */
-export function ViewerLink() {
+export function ViewerLink({ variant = "full" }: { variant?: HeaderButtonVariant }) {
   const { t } = useTranslation();
   const remoteConnected = useAppStore((s) => s.remoteConnected);
   const remoteUrl       = useAppStore((s) => s.remoteUrl);
@@ -95,7 +100,7 @@ export function ViewerLink() {
   const adminUrl = connectedUrl || getRuntimeBaseUrl() || window.location.origin;
   const viewerUrl = viewerUrlFromAdmin(adminUrl);
   const pannello = pannelloDelTunnel(connectedUrl, window.location.origin);
-  if (pannello) return <SchermoRemoto pannello={pannello} />;
+  if (pannello) return <SchermoRemoto pannello={pannello} variant={variant} />;
   if (!viewerUrl) return null;
 
   const showError = (msg: string, certAction = false) => {
@@ -142,12 +147,15 @@ export function ViewerLink() {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
       <button
-        style={{ ...HDR_BTN, opacity: probing ? 0.6 : 1 }}
+        style={{ ...(variant === "item" ? DROP_ITEM : HDR_GHOST), opacity: probing ? 0.6 : 1 }}
+        data-hdr-btn={variant === "item" ? undefined : ""}
+        data-testid="header-viewer"
         disabled={probing}
         onClick={() => void handleClick()}
         title={t("header.openViewerTitle", { url: viewerUrl })}
+        aria-label={t("header.viewerLabel")}
       >
-        {probing ? t("header.viewerProbing") : t("header.openViewer")}
+        {probing ? t("header.viewerProbing") : variant === "icon" ? <Icona emoji="🖥" /> : t("header.openViewer")}
       </button>
       {error && (
         <span
@@ -167,7 +175,7 @@ export function ViewerLink() {
       )}
       {error && offerCertAction && (
         <button
-          style={{ ...HDR_BTN, whiteSpace: "nowrap" }}
+          style={{ ...HDR_GHOST, whiteSpace: "nowrap" }}
           title={t("header.viewerAcceptCertTitle", { url: viewerUrl })}
           onClick={() => {
             // Apre /health sull'origin del VIEWER: il browser mostra l'avviso
@@ -190,7 +198,7 @@ export function ViewerLink() {
  *  pannello attraverso il tunnel. Il gateway dà un biglietto monouso e lo
  *  scambia con un cookie ristretto a quel pannello: una scheda nuova non
  *  potrebbe portare il gettone della sessione. */
-function SchermoRemoto({ pannello }: { pannello: string }) {
+function SchermoRemoto({ pannello, variant }: { pannello: string; variant: HeaderButtonVariant }) {
   const { t } = useTranslation();
   const [inCorso, setInCorso] = useState(false);
   const [errore, setErrore] = useState<string | null>(null);
@@ -220,13 +228,15 @@ function SchermoRemoto({ pannello }: { pannello: string }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
       <button
-        style={{ ...HDR_BTN, opacity: inCorso ? 0.6 : 1 }}
+        style={{ ...(variant === "item" ? DROP_ITEM : HDR_GHOST), opacity: inCorso ? 0.6 : 1 }}
+        data-hdr-btn={variant === "item" ? undefined : ""}
         disabled={inCorso}
         onClick={() => void apri()}
         title={t("header.schermoRemotoTitolo", { pannello })}
+        aria-label={t("header.viewerLabel")}
         data-testid="apri-schermo-remoto"
       >
-        {t("header.openViewer")}
+        {variant === "icon" ? <Icona emoji="🖥" /> : t("header.openViewer")}
       </button>
       {errore && (
         <span role="status" title={errore} style={{

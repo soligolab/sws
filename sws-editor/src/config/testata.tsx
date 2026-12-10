@@ -19,7 +19,7 @@ import { alberoCambiato, scriptCambiati, useAppStore } from "@/store";
 type Stato = ReturnType<typeof useAppStore.getState>;
 import { SCHEDE } from "@/config/schede";
 import { S } from "@/config/comuni";
-export { AzioniTestata, SlotTestata } from "@/config/slotTestata";
+export { AiutoTestata, AzioniTestata, SlotAiuto, SlotTestata } from "@/config/slotTestata";
 
 /** The label of a pending section: the tab that registers it, from `SCHEDE`.
  *  `ai:tags` (a proposal of the assistant) is the tab after the colon. */
@@ -48,73 +48,88 @@ export function sezioniModificate(s: Stato, t: TFunction | ((k: string) => strin
   return out;
 }
 
-/** The right side of the header: what is not saved, and the Save. */
+/** The right side of the header: the Save, with the number of tabs to save
+ *  (phase 2c). Without changes it is off and says «Saved». The tabs with
+ *  changes are in its title, and in words for the screen readers. */
 export function StatoSalvataggio() {
   const { t } = useTranslation();
   const saveAll = useAppStore((s) => s.saveAll);
   const saving = useAppStore((s) => s.saveStatus === "saving");
   const modificate = useAppStore((s) => sezioniModificate(s, t).join(", "));
+  const count = modificate === "" ? 0 : modificate.split(", ").length;
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 10, marginLeft: "auto" }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
       {modificate !== "" && (
-        <span data-testid="testata-modificate" style={{ fontSize: 12, color: "var(--brand-warning, #f59e0b)" }}>
+        <span data-testid="testata-modificate" style={{
+          position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap",
+        }}>
           {t("cfgUi.unsavedIn", { tabs: modificate })}
         </span>
       )}
-      <button data-testid="testata-salva" style={S.btn("success")} onClick={() => void saveAll()}
-        disabled={saving} title={t("cfgUi.saveProjectHint")}>
-        {saving ? t("cfgUi.saving") : t("cfgUi.save")}
+      <button data-testid="testata-salva" onClick={() => void saveAll()}
+        disabled={saving || count === 0}
+        title={count > 0 ? `${t("cfgUi.unsavedIn", { tabs: modificate })}\n${t("cfgUi.saveProjectHint")}` : t("cfgUi.saveProjectHint")}
+        style={{
+          height: 36, padding: "0 16px", borderRadius: 6, fontSize: 13, fontWeight: 600, whiteSpace: "nowrap",
+          border: "none", cursor: saving || count === 0 ? "default" : "pointer",
+          background: count > 0 ? "var(--brand-primary, #c2500f)" : "var(--brand-surface-2, #334155)",
+          color: count > 0 ? "var(--brand-on-primary, #fff)" : "var(--brand-text-muted, #94a3b8)",
+        }}>
+        {saving ? t("cfgUi.saving") : count > 0 ? t("cfgUi.saveCount", { count }) : t("cfgUi.savedState")}
       </button>
     </div>
   );
 }
 
-/** How long the green bar stays, in milliseconds. */
-export const BARRA_VERDE_MS = 3000;
-
-/** The bar under the header: green for about 3 s after a save, red after a
- *  failed one until it is closed or the next save starts. */
+/** The bar under the header (phase 2c): green after a save, with what was
+ *  saved and what to do next; it stays until it is closed or the next change
+ *  comes. Red after a failed save, until it is closed or the next save starts.
+ *  Before, the green bar went away after 3 s, and the maintainer saw the
+ *  «Saved» of the Users page at the third try (25-11-2026). */
 export function BarraEsito() {
   const { t } = useTranslation();
   const saveStatus = useAppStore((s) => s.saveStatus);
   const saveError = useAppStore((s) => s.saveError);
   const tagCreati = useAppStore((s) => s.ultimiTagCreati);
+  const dirty = useAppStore((s) => sezioniModificate(s, t).length > 0);
+  const remoteConnected = useAppStore((s) => s.remoteConnected);
+  const deployOnSave = useAppStore((s) => s.deployAlSalvataggio);
   const [esito, setEsito] = useState<"ok" | "error" | null>(null);
+  const [salvate, setSalvate] = useState<string[]>([]);
   const prima = useRef(saveStatus);
-  // The timer lives outside the effect: the store goes back to "idle" before the
-  // bar's time is over, and an effect cleanup would cancel it (08-12-2026).
-  const timer = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
   useEffect(() => {
     const before = prima.current;
     prima.current = saveStatus;
-    if (saveStatus === "saving") { setEsito(null); return; }
-    if (saveStatus === "error") { setEsito("error"); return; }
-    if (saveStatus === "ok" && before !== "ok") {
-      setEsito("ok");
-      window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => setEsito((e) => (e === "ok" ? null : e)), BARRA_VERDE_MS);
+    if (saveStatus === "saving") {
+      setSalvate(sezioniModificate(useAppStore.getState(), t));
+      setEsito(null);
+      return;
     }
-  }, [saveStatus]);
+    if (saveStatus === "error") { setEsito("error"); return; }
+    if (saveStatus === "ok" && before !== "ok") setEsito("ok");
+  }, [saveStatus, t]);
+  // The next change closes the green bar: it spoke of the save before it.
+  useEffect(() => {
+    if (dirty && saveStatus !== "saving") setEsito((e) => (e === "ok" ? null : e));
+  }, [dirty, saveStatus]);
   if (esito === null) return null;
   const ok = esito === "ok";
+  const next = remoteConnected && !deployOnSave ? t("cfgUi.savedNextDeploy") : t("cfgUi.savedNextApplied");
   return (
     <div role="status" className="sws-save-result" data-testid={ok ? "barra-salvato" : "barra-errore"} style={{
-      display: "flex", alignItems: "center", gap: 10, padding: "6px 12px", borderRadius: 4, fontSize: 13,
-      fontWeight: 600,
+      display: "flex", alignItems: "center", gap: 10, minHeight: 40, padding: "0 12px", borderRadius: 6, fontSize: 13,
+      fontWeight: 600, boxSizing: "border-box",
       background: ok ? "var(--brand-success-bg, #166534)" : "var(--brand-danger-bg, #7f1d1d)",
       color: ok ? "var(--brand-success-soft, #4ade80)" : "var(--brand-danger-soft, #fca5a5)",
       border: `1px solid ${ok ? "var(--sws-success-border, #15803d)" : "var(--sws-danger-border, #991b1b)"}`,
     }}>
       <span style={{ flex: 1 }}>
         {ok
-          ? `${t("cfgUi.savedChangesAppliedImmediately")}${tagCreati.length > 0 ? ` · ${t("cfgUi.tagCreati", { n: tagCreati.length, ids: tagCreati.join(", ") })}` : ""}`
+          ? `${salvate.length > 0 ? t("cfgUi.savedWhat", { tabs: salvate.join(", ") }) : t("cfgUi.savedChangesAppliedImmediately")} ${next}${tagCreati.length > 0 ? ` · ${t("cfgUi.tagCreati", { n: tagCreati.length, ids: tagCreati.join(", ") })}` : ""}`
           : saveError ?? t("cfgUi.saveFailed")}
       </span>
-      {!ok && (
-        <button type="button" aria-label={t("common.close")} onClick={() => setEsito(null)}
-          style={{ ...S.btnXs, color: "inherit", borderColor: "currentColor" }}>✕</button>
-      )}
+      <button type="button" aria-label={t("common.close")} onClick={() => setEsito(null)}
+        style={{ ...S.btnXs, color: "inherit", borderColor: "currentColor" }}>✕</button>
     </div>
   );
 }

@@ -18,7 +18,7 @@ import { HDR_BTN } from "@/components/headerStyles";
  *
  *  Si conta da quando si è guardato il log l'ultima volta, e il clic porta
  *  **sulla riga**, non in cima. */
-export function SpiaLog({ onApri }: { onApri: (ts: number | null) => void }) {
+export function SpiaLog({ onApri, segment = false }: { onApri: (ts: number | null) => void; segment?: boolean }) {
   const { t } = useTranslation();
   const { errori, avvisi, primoErroreTs, primoAvvisoTs } = useAppStore((s) => s.logNonVisti);
   const totale = errori + avvisi;
@@ -29,7 +29,10 @@ export function SpiaLog({ onApri }: { onApri: (ts: number | null) => void }) {
       data-testid="spia-log"
       onClick={() => onApri(grave ? primoErroreTs : primoAvvisoTs)}
       title={grave ? t("header.spiaLogErroriTitle", { errori, avvisi }) : t("header.spiaLogAvvisiTitle", { avvisi })}
-      style={{
+      style={segment ? {
+        background: "transparent", border: "none", cursor: "pointer", padding: "0 4px", fontSize: 12, fontWeight: 600,
+        color: grave ? "var(--brand-danger-soft, #fca5a5)" : "var(--brand-warning, #f59e0b)",
+      } : {
         ...HDR_BTN,
         background: grave ? "var(--brand-danger, #dc2626)" : "var(--brand-warning-bg, #78350f)",
         border: `1px solid ${grave ? "var(--brand-danger, #ef4444)" : "var(--brand-warning, #f59e0b)"}`,
@@ -37,7 +40,7 @@ export function SpiaLog({ onApri }: { onApri: (ts: number | null) => void }) {
         fontWeight: 600,
       }}
     >
-      {"≡"} {totale}
+      {segment ? (grave ? "⚠ " : "≡ ") : "≡ "}{segment ? t("statusBar.logRows", { count: totale }) : totale}
     </button>
   );
 }

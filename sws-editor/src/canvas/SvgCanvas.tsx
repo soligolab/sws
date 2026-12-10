@@ -1279,6 +1279,8 @@ export function SvgCanvas({
       setPuntoMouse({ x: snap(p.x), y: snap(p.y), dritto: e.shiftKey });
     }
     const pt = toSvg(screenX, screenY);
+    // The pointer in page pixels, for the status bar (phase 2c). Edit only.
+    if (onMove) useAppStore.getState().setPuntatoreFoglio({ x: Math.round(pt.x), y: Math.round(pt.y) });
 
     if (panDragRef.current) {
       // Middle-click pan
@@ -2092,7 +2094,7 @@ export function SvgCanvas({
       }}
       onMouseMove={handleMouseMove}
       onMouseUp={endDrag}
-      onMouseLeave={endDrag}
+      onMouseLeave={() => { endDrag(); if (onMove) useAppStore.getState().setPuntatoreFoglio(null); }}
     >
       {/* Pattern def is in global SVG space so it tiles correctly after pan.
           Editor-only (onMove absent in the viewer) and snap-linked: the grid

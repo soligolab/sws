@@ -92,6 +92,7 @@ import { rangoRuolo, sogliaEreditata } from "@/auth/permessoScrittura";
 import { CampoNumero } from "@/components/CampoNumero";
 import { PipeLabelsEditor } from "./proprieta/PipeLabelsEditor";
 import { FONT_IDE_MONO } from "@/ui/fontIde";
+import { useHeaderSize } from "@/components/headerStyles";
 
 // ── Shared styles ─────────────────────────────────────────────────────────────
 
@@ -608,6 +609,20 @@ function CanvasVivo({ pagina, ...props }: Omit<React.ComponentProps<typeof SvgCa
 export function EditorShell() {
   useImpostazioneIniziale();
   const { t } = useTranslation();
+  // Panels over the sheet (phase 2c, board «Specifiche dell'editor», section
+  // 4): «Focused» opens the tree and the properties over the sheet; «Automatic»
+  // does it for the properties under 1280 px, in every layout. Esc closes.
+  const layoutIde = useAppStore((s) => s.disposizioneIde);
+  const headerSize = useHeaderSize();
+  const panelsOver = layoutIde === "concentrata" || headerSize === "md" || headerSize === "sm";
+  const pannelloSopra = useAppStore((s) => s.pannelloSopra);
+  const setPannelloSopra = useAppStore((s) => s.setPannelloSopra);
+  useEffect(() => {
+    if (!pannelloSopra) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setPannelloSopra(null); };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [pannelloSopra, setPannelloSopra]);
   useMaterializzaRatio(); // Q38 — vedi il commento sulla funzione
   // Una volta per montaggio, non per render: sposta le memorie delle sezioni
   // scritte prima del 2026-09-11 sotto il prefisso unico (T-56 passo 1). Dopo
@@ -1171,9 +1186,17 @@ export function EditorShell() {
     // the two strips.
     <div style={{ display: "flex", flexDirection: "column", flex: 1, minWidth: 0, overflow: "hidden" }}>
       <SymbolEditorHost />
-      <EditorToolbar viewApi={viewApi} zoom={zoom} canFitPage={fitPageSize !== null} />
+      <EditorToolbar viewApi={viewApi} zoom={zoom} canFitPage={fitPageSize !== null}
+        properties={panelsOver ? {
+          open: pannelloSopra === "proprieta",
+          onToggle: () => setPannelloSopra(pannelloSopra === "proprieta" ? null : "proprieta"),
+        } : undefined}
+        tree={layoutIde === "concentrata" ? {
+          open: pannelloSopra === "albero",
+          onToggle: () => setPannelloSopra(pannelloSopra === "albero" ? null : "albero"),
+        } : undefined} />
       <PageTabs />
-      <div style={{ display: "flex", flex: 1, overflow: "hidden" }}>
+      <div style={{ display: "flex", flex: 1, overflow: "hidden", position: "relative" }}>
       {droppedImages?.taken && (
         <UploadImage files={droppedImages.files} taken={droppedImages.taken}
           onCancel={() => setDroppedImages(null)}
@@ -1265,6 +1288,11 @@ export function EditorShell() {
             cell selected  → GridCellEditor for the cell
             grid selected  → ObjectProps for the grid
             nothing        → PageProps                   */}
+      {(!panelsOver || pannelloSopra === "proprieta") && (
+      <div data-testid={panelsOver ? "properties-over" : undefined} style={panelsOver ? {
+        position: "absolute", top: 0, right: 0, bottom: 0, zIndex: 20, display: "flex",
+        boxShadow: "var(--brand-ombra-livello, 0 8px 24px rgba(0,0,0,.45))",
+      } : { display: "contents" }}>
       <PannelloDestro
         larghezza={rightPanelWidth}
         onRidimensiona={onRightResizeStart}
@@ -1554,6 +1582,8 @@ export function EditorShell() {
           </>
         )}
       </PannelloDestro>
+      </div>
+      )}
       {helpOpen && <ShortcutHelp onClose={() => setHelpOpen(false)} />}
       </div>
     </div>

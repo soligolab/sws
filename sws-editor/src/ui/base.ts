@@ -43,6 +43,20 @@ export const TOUCH_MIN = 44;
 /** The text scale of direction A, in px. */
 export const TEXT_SCALE = { pageTitle: 28, sectionTitle: 20, row: 16, text: 14, detail: 12, mono: 13 } as const;
 
+// ── The dense areas: editor and Configuration (10-12-2026, phase 2c) ───────────
+//
+// From the board «Specifiche dell'editor» of the canvas
+// https://claude.ai/artifact/QAmbPtRqm7feJhpzDorW4o. The editor keeps the
+// font, the colours and the radii of the canvas, not the 44 px and not the
+// scale of direction A.
+
+/** Heights of the dense areas, in px. */
+export const DENSE_HEIGHT = {
+  header: 48, toolbar: 40, button: 36, tableRow: 32, treeItem: 28, statusBar: 24,
+} as const;
+/** Text of the dense areas, in px: body, secondary, labels and status bar; titles. */
+export const DENSE_TEXT = { body: 13, secondary: 12, label: 11, title: 20 } as const;
+
 export const scheda: CSSProperties = {
   background: "var(--brand-surface, #1e293b)",
   border: "1px solid var(--brand-surface-2, #334155)",
@@ -62,7 +76,7 @@ export const titoletto: CSSProperties = {
 export const campo: CSSProperties = {
   width: "100%",
   background: "var(--brand-bg, #0f172a)",
-  border: "1px solid var(--brand-surface-2, #334155)",
+  border: "1px solid var(--brand-field-border, var(--brand-surface-2, #334155))",
   borderRadius: RADIUS.field,
   padding: "9px 12px",
   minHeight: TOUCH_MIN,

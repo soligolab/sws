@@ -76,6 +76,13 @@ const VAR_OMBRA_CARD    = "--brand-ombra-card";
  *  levels are separated by the line», and the maintainer kept the shadow only
  *  on the levels that float: a card lies on the page, a menu does not. */
 const VAR_OMBRA_LIVELLO = "--brand-ombra-livello";
+/** The outline of a field (10-12-2026, phase 2c). In the light theme the line
+ *  `#cbd5e1` is 1.5:1 on white, and WCAG 1.4.11 asks 3:1 for the outline of a
+ *  control: `#8592a6` is 3.15:1 on white and 3.01:1 on `#f8fafc`. Only fields
+ *  take it; cards and lines keep `--brand-border`. */
+const VAR_FIELD_BORDER  = "--brand-field-border";
+/** The field outline of the light theme: 3:1 on white and on `#f8fafc`. */
+export const LIGHT_FIELD_BORDER = "#8592a6";
 const VAR_ON_DANGER     = "--brand-on-danger";
 const VAR_ON_SUCCESS    = "--brand-on-success";
 const VAR_ON_WARNING    = "--brand-on-warning";
@@ -549,6 +556,9 @@ export function applyAppearance(mode: ThemeMode): ResolvedTheme {
   s.setProperty(VAR_GUIDA_ALBERO,   sober?.guide ?? (resolved === "light" ? LIGHT_GUIDA : DARK_GUIDA));
   // A card lies on the page: the line separates it (the canvas, 10-12-2026).
   s.setProperty(VAR_OMBRA_CARD, "none");
+  // A brand or the sober style that changes the line keeps its own line.
+  s.setProperty(VAR_FIELD_BORDER, resolved === "light" && !sober && !override?.border
+    ? LIGHT_FIELD_BORDER : neutrals.border);
   s.setProperty(VAR_OMBRA_LIVELLO, resolved === "light"
     ? "0 8px 24px rgba(15,23,42,.18)"
     : "0 8px 24px rgba(0,0,0,.45)");

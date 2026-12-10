@@ -160,7 +160,35 @@
     "plantBadge": "Impianto in servizio",
     "plantWarnTitle": "Questa istanza serve un impianto (ha un viewer operatori): stai modificando il progetto in servizio, e il salvataggio ne ricarica sorgenti e allarmi senza riavvio. Per lavorare su una copia, usa l'editor sul tuo PC e poi il Deploy.",
     "savedTags": "✓ Salvato · {{n}} variabili create",
-    "migrateSi": "Aggiorna il progetto"
+    "migrateSi": "Aggiorna il progetto",
+    "notSavedRetry": "Non salvato: riprova",
+    "unsavedCount_one": "1 modifica non salvata",
+    "unsavedCount_other": "{{count}} modifiche non salvate",
+    "savedAt": "Salvato alle {{time}}",
+    "projectMenuTitle": "Progetto «{{name}}»: salva, rinomina, impostazioni, chiudi",
+    "runtimeState_running": "In esecuzione",
+    "runtimeState_stopped": "Fermo",
+    "runtimeState_error": "Errore",
+    "runtimeState_unreachable": "Non collegato",
+    "runtimeState_unknown": "Stato non noto",
+    "runtimeGroup": "Runtime",
+    "runtimeVersions": "Versioni",
+    "runtimeVersionRow": "Runtime: {{v}}",
+    "projectSavedByRow": "Progetto salvato dalla: {{v}}",
+    "avvisiLabel_one": "1 avviso",
+    "avvisiLabel_other": "{{count}} avvisi",
+    "stopAcq": "Ferma l'acquisizione dei dati",
+    "startAcq": "Avvia l'acquisizione dei dati",
+    "updateShort": "Aggiorna",
+    "deploying": "Deploy…",
+    "deployMenu": "Altri comandi del deploy",
+    "deployTarget": "Deploy verso: {{device}}",
+    "deployNoTarget": "Nessun pannello collegato. Deploy si collega all'ultimo pannello, o apre la scheda Connessione.",
+    "deployConnection": "Collegamento al pannello",
+    "deployDisconnect": "Scollega dal pannello",
+    "viewerLabel": "Viewer",
+    "more": "Altro",
+    "account": "Account"
   },
   "theme": {
     "label": "Tema",
@@ -185,7 +213,11 @@
     "copyStyleTitle": "Copia i campi di aspetto dell'oggetto selezionato (colori, bordo, font, angoli, sfumatura). Non copia il tag né la geometria.",
     "applyStyle": "Applica stile",
     "applyStyleTitle": "Applica lo stile copiato a tutti gli oggetti selezionati.",
-    "originale": "(originale)"
+    "originale": "(originale)",
+    "properties": "Proprietà",
+    "propertiesTitle": "Apre o chiude le proprietà sopra il foglio (Esc chiude)",
+    "tree": "Albero",
+    "treeTitle": "Apre o chiude l'albero sopra il foglio (Esc chiude)"
   },
   "unsaved": {
     "title": "Modifiche non salvate",
@@ -227,7 +259,11 @@
     "copyGitNew": "Repository nuovo: la storia resta, il collegamento al remoto no",
     "copyGitNone": "Nessun repository",
     "copyGitBranch": "Un ramo nuovo dello stesso repository",
-    "copyGitBranchPrompt": "Nome del ramo (il Push lo pubblicherà sullo stesso remoto):"
+    "copyGitBranchPrompt": "Nome del ramo (il Push lo pubblicherà sullo stesso remoto):",
+    "groupView": "Vista",
+    "groupTools": "Strumenti",
+    "groupDevice": "Dispositivo",
+    "statusBar": "Barra di stato"
   },
   "roles": {
     "admin": "Admin",
@@ -3407,7 +3443,17 @@
     "soberHelp": "Pannelli e bordi sono sfumature dello sfondo, le scritte secondarie l'inchiostro più tenue. Un contrasto in rosso non si legge bene.",
     "soberReset": "Ripristina i colori",
     "sober_icons": "Icone",
-    "contrastIcons": "icone"
+    "contrastIcons": "icone",
+    "disposizioneConcentrata": "Concentrata",
+    "disposizioneConcentrataNota": "Solo testata, strumenti e foglio. Albero e proprietà si aprono sopra il foglio; Esc li chiude. Per disegnare su 1024 × 600 e sui pannelli.",
+    "statusBarNote": "La barra in basso: collegamento, pagina, cursore, avvisi, motore, ruolo, versione.",
+    "help": "Aiuto di questa pagina",
+    "saveCount_one": "Salva 1",
+    "saveCount_other": "Salva {{count}}",
+    "savedState": "Salvato",
+    "savedWhat": "✓ Salvato: {{tabs}}.",
+    "savedNextApplied": "Le modifiche valgono da subito.",
+    "savedNextDeploy": "Per mandarle al pannello, usa Deploy."
   },
   "boot": {
     "pngTooLarge": "PNG troppo grande ({{kb}} KB, max 5120 KB): non è stato caricato",
@@ -6689,5 +6735,16 @@
     "minuteDays": "Giorni al minuto (poi ore)",
     "maxGap": "Vuoto massimo di una potenza (s)",
     "retentionHelp": "I minuti si tengono per questi giorni, poi diventano ore, per sempre: i totali non cambiano. Oltre il vuoto massimo senza un valore, una potenza non si integra: il buco resta un buco e la copertura lo dice."
+  },
+  "statusBar": {
+    "label": "Barra di stato",
+    "localRuntime": "Runtime locale",
+    "selected_one": "1 oggetto selezionato",
+    "selected_other": "{{count}} oggetti selezionati",
+    "noWarnings": "nessun avviso",
+    "noUsers": "senza utenti",
+    "versionTitle": "La versione in uso: apre la scheda dell'aggiornamento",
+    "logRows_one": "1 riga nel log",
+    "logRows_other": "{{count}} righe nel log"
   }
 }

@@ -160,7 +160,35 @@
     "plantBadge": "Live plant",
     "plantWarnTitle": "This instance serves a plant (it has an operator viewer): you are editing the live project, and saving reloads its sources and alarms without a restart. To work on a copy, use the editor on your PC and then Deploy.",
     "savedTags": "✓ Saved · {{n}} variables created",
-    "migrateSi": "Update the project"
+    "migrateSi": "Update the project",
+    "notSavedRetry": "Not saved: retry",
+    "unsavedCount_one": "1 unsaved change",
+    "unsavedCount_other": "{{count}} unsaved changes",
+    "savedAt": "Saved at {{time}}",
+    "projectMenuTitle": "Project «{{name}}»: save, rename, settings, close",
+    "runtimeState_running": "Running",
+    "runtimeState_stopped": "Stopped",
+    "runtimeState_error": "Error",
+    "runtimeState_unreachable": "Not connected",
+    "runtimeState_unknown": "State not known",
+    "runtimeGroup": "Runtime",
+    "runtimeVersions": "Versions",
+    "runtimeVersionRow": "Runtime: {{v}}",
+    "projectSavedByRow": "Project saved by: {{v}}",
+    "avvisiLabel_one": "1 warning",
+    "avvisiLabel_other": "{{count}} warnings",
+    "stopAcq": "Stop the data acquisition",
+    "startAcq": "Start the data acquisition",
+    "updateShort": "Update",
+    "deploying": "Deploy…",
+    "deployMenu": "Other deploy commands",
+    "deployTarget": "Deploy to: {{device}}",
+    "deployNoTarget": "No panel connected. Deploy connects to the last panel, or opens the Connection tab.",
+    "deployConnection": "Connection to the panel",
+    "deployDisconnect": "Disconnect from the panel",
+    "viewerLabel": "Viewer",
+    "more": "More",
+    "account": "Account"
   },
   "theme": {
     "label": "Theme",
@@ -185,7 +213,11 @@
     "copyStyleTitle": "Copy the selected object's appearance (colours, border, font, corners, gradient). Tag and geometry are not copied.",
     "applyStyle": "Apply style",
     "applyStyleTitle": "Apply the copied style to every selected object.",
-    "originale": "(original)"
+    "originale": "(original)",
+    "properties": "Properties",
+    "propertiesTitle": "Open or close the properties over the sheet (Esc closes)",
+    "tree": "Tree",
+    "treeTitle": "Open or close the tree over the sheet (Esc closes)"
   },
   "unsaved": {
     "title": "Unsaved changes",
@@ -227,7 +259,11 @@
     "copyGitNew": "New repository: the history stays, the link to the remote does not",
     "copyGitNone": "No repository",
     "copyGitBranch": "A new branch of the same repository",
-    "copyGitBranchPrompt": "Branch name (Push will publish it on the same remote):"
+    "copyGitBranchPrompt": "Branch name (Push will publish it on the same remote):",
+    "groupView": "View",
+    "groupTools": "Tools",
+    "groupDevice": "Device",
+    "statusBar": "Status bar"
   },
   "roles": {
     "admin": "Admin",
@@ -3407,7 +3443,17 @@
     "soberHelp": "Panels and borders are shades of the background, secondary text is the ink toned down. A contrast in red does not read well.",
     "soberReset": "Reset the colours",
     "sober_icons": "Icons",
-    "contrastIcons": "icons"
+    "contrastIcons": "icons",
+    "disposizioneConcentrata": "Focused",
+    "disposizioneConcentrataNota": "Only the header, the tools and the sheet. The tree and the properties open over the sheet; Esc closes them. For drawing on 1024 × 600 and on the panels.",
+    "statusBarNote": "The bar at the bottom: connection, page, pointer, warnings, engine, role, version.",
+    "help": "Help of this page",
+    "saveCount_one": "Save 1",
+    "saveCount_other": "Save {{count}}",
+    "savedState": "Saved",
+    "savedWhat": "✓ Saved: {{tabs}}.",
+    "savedNextApplied": "The changes apply now.",
+    "savedNextDeploy": "To send them to the panel, use Deploy."
   },
   "boot": {
     "pngTooLarge": "PNG too large ({{kb}} KB, max 5120 KB): it was not uploaded",
@@ -6689,5 +6735,16 @@
     "minuteDays": "Days per minute (then hours)",
     "maxGap": "Longest gap of a power (s)",
     "retentionHelp": "The minutes are kept for these days, then they become hours, for ever: the totals do not change. Past the longest gap with no value, a power is not integrated: the hole stays a hole and the coverage says it."
+  },
+  "statusBar": {
+    "label": "Status bar",
+    "localRuntime": "Local runtime",
+    "selected_one": "1 object selected",
+    "selected_other": "{{count}} objects selected",
+    "noWarnings": "no warnings",
+    "noUsers": "no users",
+    "versionTitle": "The version in use: open the update tab",
+    "logRows_one": "1 log row",
+    "logRows_other": "{{count}} log rows"
   }
 }

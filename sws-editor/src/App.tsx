@@ -11,14 +11,13 @@ import { BarraAvviso } from "@/components/BarraAvviso";
 import { outdated, reloadLibrary, updateFromLibrary, useCompanyLibrary } from "@/symbols/library/companyLibrary";
 import { BannerProvaGit } from "@/components/BannerProvaGit";
 import { ChangePasswordScreen } from "@/components/ChangePasswordScreen";
-import { BrandLogo } from "@/components/BrandLogo";
-import { DirtyIndicator } from "@/components/DirtyIndicator";
-import { RilieviProgetto } from "@/components/RilieviProgetto";
-import { HDR_BTN } from "@/components/headerStyles";
-import { DispositivoCollegato } from "@/components/DispositivoCollegato";
-import { SpiaLog } from "@/components/SpiaLog";
-import { VersioneRuntime } from "@/components/VersioneRuntime";
+import { HDR_BTN, useHeaderSize } from "@/components/headerStyles";
 import { MainMenu } from "@/components/MainMenu";
+import { ProjectMenu } from "@/components/ProjectMenu";
+import { DeployButton } from "@/components/DeployButton";
+import { HeaderOverflow } from "@/components/HeaderOverflow";
+import { StatusBar } from "@/components/StatusBar";
+import { DENSE_HEIGHT } from "@/ui/base";
 import { AssistantButton } from "@/components/AssistantButton";
 import { RuntimeCtrl } from "@/components/RuntimeCtrl";
 import { ViewerLink } from "@/components/ViewerLink";
@@ -71,7 +70,7 @@ import { useBuildWatcher } from "@/ws/buildWatcher";
 import { useCertWatcher } from "@/ws/certWatcher";
 import { canEditProject, canConfigureProject } from "@/auth/permissions";
 import { useMarchioDellAzienda } from "@/branding/perAzienda";
-import { conferma, modulo, scegli } from "@/finestraAvviso/finestraAvviso";
+import { modulo, scegli } from "@/finestraAvviso/finestraAvviso";
 import { Icona } from "@/components/Icona";
 import { useDeviceMemory } from "@/config/deviceMemory";
 import { useProjectLock, takeControl } from "@/projectLock/projectLock";
@@ -375,11 +374,11 @@ export function App() {
   const isDirty             = useAppStore(selectIsDirty);
   const resetDirty          = useAppStore((s) => s.resetDirty);
   const saveStatus          = useAppStore((s) => s.saveStatus);
-  const remoteDeployStatus  = useAppStore((s) => s.remoteDeployStatus);
-  const remoteDeployErrore  = useAppStore((s) => s.remoteDeployErrore);
-  const deployAlSalvataggio = useAppStore((s) => s.deployAlSalvataggio);
-  const setDeployAlSalvataggio = useAppStore((s) => s.setDeployAlSalvataggio);
-  const deployOra           = useAppStore((s) => s.deployOra);
+  // The width class of the header (phase 2c) and the status bar switch.
+  const headerSize          = useHeaderSize();
+  const barraStato          = useAppStore((s) => s.barraStato);
+  const layoutIde           = useAppStore((s) => s.disposizioneIde);
+  const pannelloSopra       = useAppStore((s) => s.pannelloSopra);
 
   // Role-gated UI surfaces. Supervisor + Admin get editor and config;
   // Viewer/Operator should use the runtime SPA (port 7443) instead.
@@ -997,169 +996,41 @@ export function App() {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100vh", fontFamily: FONT_IDE, color: "var(--brand-text, #e2e8f0)", background: "var(--brand-bg, #0f172a)" }}>
-      {/* Header */}
-      <header style={{
-        height: 48,
+      {/* Header in four zones (phase 2c, 10-12-2026; board «Specifiche
+          dell'editor», section 1): application and project, runtime, actions,
+          person. The log count, the version, the connected panel and the
+          project warnings moved to the status bar at the bottom. */}
+      <header data-testid="app-header" style={{
+        height: DENSE_HEIGHT.header,
         background: "var(--brand-surface, #1e293b)",
         borderBottom: "1px solid var(--brand-surface-2, #334155)",
         display: "flex",
         alignItems: "center",
-        padding: "0 16px",
-        gap: 16,
+        padding: "0 8px",
+        gap: 8,
         flexShrink: 0,
+        minWidth: 0,
       }}>
-        <BrandLogo />
-        {/* La versione del runtime in uso (28-10-2026, richiesta del
-            maintainer). Dopo il login e non prima: vedi `versioneRuntime.ts`. */}
-        <VersioneRuntime />
-        {/* Qui stava l'indicatore ARCH-004 del «runtime remoto a cui punta la
-            SPA», con un click per staccarsi. Non poteva accendersi: leggeva
-            `getRuntimeBaseUrl()`, e `admin-main.tsx` chiama
-            `setForceLocalApi(true)`, quindi in questo bundle quella funzione
-            esce sempre con `""`. Un indicatore che non può accendersi è peggio
-            di nessun indicatore, perché fa credere che l'assenza significhi
-            qualcosa. Lo stato del runtime remoto **vero** — quello collegato da
-            Configurazione → Istanza → Device → Connessione, che passa dal server — lo mostrano il
-            marcatore di `RuntimeCtrl` e la scheda Stato. */}
-        <span style={{ color: "var(--brand-text-subtle, #94a3b8)", fontSize: 13 }}>
-          {t("app.project")}: {project?.meta.name ?? "—"}
-        </span>
-        <DirtyIndicator />
-        <RilieviProgetto />
+        <MainMenu logOpen={logOpen} onToggleLog={toggleLog} onStaccaLog={staccaLog} />
+        <ProjectMenu onCloseProject={handleCloseProject} size={headerSize} />
         <span style={{ flex: 1 }} />
         {/* I pulsanti Editor / Configurazione non ci sono più (25-09-2026,
             richiesta del maintainer): dove si è lo decide l'ultimo clic
-            nell'albero del pannello sinistro — una pagina porta all'editor,
-            una foglia di configurazione alla sua scheda. */}
-        <RuntimeCtrl />
-        {/* Errori e avvisi del log, **senza aprire il log**. Accanto al
-            fulmine di RuntimeCtrl di proposito, ma pastiglia a sé: quelli
-            sono avvisi di stato, questi sono righe (28-10-2026). */}
-        <SpiaLog onApri={apriLogSu} />
-        {/* Apre la pagina operatore del runtime — quello connesso se c'è,
-            altrimenti il locale. Sta accanto a Deploy di proposito: la domanda
-            "ha funzionato?" arriva subito dopo averlo premuto. */}
-        <ViewerLink />
-        {/* A quale pannello si è collegati, scritto. Il pallino del pulsante
-            Deploy dice «collegato» e non dice a chi: il 28-10-2026 è costata
-            un'ora (docs/archive/2026-10-28-cosa-sta-succedendo-nell-ide.md). */}
-        <DispositivoCollegato />
-        {/* Remote deploy target indicator — shows sync status when connected */}
-        {(() => {
-          const syncLabel =
-            remoteDeployStatus === "syncing" ? t("header.syncing") :
-            remoteDeployStatus === "ok"      ? t("header.synced") :
-            remoteDeployStatus === "error"   ? t("header.syncError") :
-            t("header.deploy");
-          const dotColor =
-            remoteDeployStatus === "syncing" ? "var(--brand-warning, #f59e0b)" :
-            remoteDeployStatus === "ok"      ? "var(--brand-success-soft, #4ade80)" :
-            remoteDeployStatus === "error"   ? "var(--brand-danger, #ef4444)" :
-            remoteConnected ? "var(--brand-success-soft, #4ade80)" : "var(--brand-danger, #ef4444)";
-          const btnExtra = remoteConnected
-            ? { background: "var(--sws-success-bg, #14532d)", color: "var(--brand-success-soft, #4ade80)", border: "1px solid var(--sws-success-border, #16a34a)" }
-            : {};
-          // Ultimo target salvato da RuntimeConnectionTab (ConfigView.tsx) —
-          // permette un "riconnetti" esplicito con un click, senza tentare
-          // nulla in automatico all'avvio dell'IDE.
-          const lastTargetUrl = !remoteConnected ? localStorage.getItem("sws.runtime.targetUrl") : null;
-          const titleStr = remoteConnected
-            ? t("header.deployConnectedTitle")
-            : lastTargetUrl
-              ? t("header.deployReconnectTitle", { url: lastTargetUrl })
-              : t("header.deployConfigTitle");
-          return (
-            <button
-              onClick={async () => {
-                if (remoteConnected) {
-                  if (await conferma({ testo: t("header.deployDisconnectConfirm"), si: t("cfg.disconnect") })) {
-                    try { await api.remoteDisconnect(); } catch { /* già scollegato lato server, ignora */ }
-                    setRemoteConnected(false);
-                  }
-                } else if (lastTargetUrl) {
-                  // La password non si salva nel browser (2026-09-09): il
-                  // riconnetti a un click funziona solo verso un dispositivo
-                  // senza utenti; con gli utenti fallisce e porta al modulo.
-                  const user = localStorage.getItem("sws.runtime.targetUser") || undefined;
-                  try {
-                    const result = await api.remoteConnect(lastTargetUrl, user, undefined);
-                    if (!result.ok) throw new Error(result.error ?? t("app.connectionFailed"));
-                    setRemoteConnected(true, lastTargetUrl);
-                  } catch {
-                    // Ultimo dispositivo irraggiungibile o credenziali cambiate
-                    // — porta l'utente su Configurazione → Istanza → Device → Connessione per un
-                    // tentativo manuale invece di fallire in silenzio.
-                    navigateToConfig("runtime");
-                  }
-                } else {
-                  navigateToConfig("runtime");
-                }
-              }}
-              title={titleStr}
-              style={{ ...HDR_BTN, ...btnExtra, display: "flex", alignItems: "center", gap: 5 }}
-            >
-              <span style={{ width: 7, height: 7, borderRadius: "50%", background: dotColor, display: "inline-block", flexShrink: 0 }} />
-              {syncLabel}
-            </button>
-          );
-        })()}
-        {/* Deploy su comando (26-09-2026, maintainer: «non sempre avviene
-            automaticamente al salvataggio e forse preferisco fare il deploy
-            solo su comando»). Due pulsanti distinti di proposito: il progetto,
-            e utenti + segreti, che cambiano chi entra e a cosa si collega. */}
-        {/* Il motivo di un deploy fallito, **leggibile**: stava solo nel `title`
-            del pulsante, e il pulsante tornava «Deploy» dopo otto secondi. Per
-            sapere perché non era andato bisognava passarci sopra col mouse
-            entro quegli otto secondi, sapendo già che c'era qualcosa da
-            leggere (20-10-2026). Si chiude con un clic. */}
-        {remoteDeployErrore && (
-          <button
-            data-testid="deploy-errore"
-            onClick={() => useAppStore.setState({ remoteDeployStatus: "idle", remoteDeployErrore: null })}
-            title={`${remoteDeployErrore}\n\n${t("app.clicPerChiudere")}`}
-            style={{
-              maxWidth: 320, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-              background: "var(--brand-danger-bg, #450a0a)", color: "var(--brand-danger-soft, #fca5a5)",
-              border: "1px solid var(--brand-danger, #ef4444)", borderRadius: 4,
-              padding: "2px 8px", fontSize: 11, cursor: "pointer",
-            }}
-          >✗ {remoteDeployErrore}</button>
-        )}
-        {remoteConnected && (
-          <>
-            <button
-              data-testid="deploy-ora"
-              disabled={remoteDeployStatus === "syncing"}
-              onClick={() => void deployOra(false)}
-              title={remoteDeployErrore ? t("header.deployErrore", { motivo: remoteDeployErrore }) : t("header.deployOraTitle")}
-              style={{ ...HDR_BTN }}
-            ><Icona emoji="⬆" /> {t("header.deployOra")}</button>
-            <button
-              data-testid="deploy-utenti-segreti"
-              disabled={remoteDeployStatus === "syncing"}
-              onClick={async () => {
-                if (await conferma({ testo: t("header.deployCompletoConfirm"), pericolo: true, si: t("header.deployOra") })) void deployOra(true);
-              }}
-              title={t("header.deployCompletoTitle")}
-              style={{ ...HDR_BTN }}
-            ><Icona emoji="👥🔑" nome="users" /> {t("header.deployCompleto")}</button>
-            <label title={t("header.deployAlSalvataggioTitle")}
-              style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11, color: "var(--brand-text-muted, #94a3b8)", cursor: "pointer", whiteSpace: "nowrap" }}>
-              <input type="checkbox" data-testid="deploy-al-salvataggio" checked={deployAlSalvataggio}
-                onChange={(e) => setDeployAlSalvataggio(e.target.checked)} />
-              {t("header.deployAlSalvataggio")}
-            </label>
-          </>
-        )}
-        <AssistantButton />
+            nell'albero del pannello sinistro. */}
+        <RuntimeCtrl size={headerSize} />
+        {headerSize === "sm"
+          ? <HeaderOverflow />
+          : (
+            <>
+              {/* Apre la pagina operatore del runtime — quello connesso se c'è,
+                  altrimenti il locale. Sta accanto a Deploy di proposito: la
+                  domanda "ha funzionato?" arriva subito dopo averlo premuto. */}
+              <ViewerLink variant={headerSize === "xl" ? "full" : "icon"} />
+              <AssistantButton variant={headerSize === "xl" ? "full" : "icon"} />
+            </>
+          )}
+        <DeployButton size={headerSize} />
         <UserMenu onLogout={handleLogout} />
-        <MainMenu
-          onLogout={handleLogout}
-          onCloseProject={handleCloseProject}
-          logOpen={logOpen}
-          onToggleLog={toggleLog}
-          onStaccaLog={staccaLog}
-        />
       </header>
 
       {/* Alarm banner */}
@@ -1259,11 +1130,22 @@ export function App() {
       )}
 
       {/* Main area */}
-      <main style={{ display: "flex", flex: 1, overflow: "hidden" }}>
+      <main style={{ display: "flex", flex: 1, overflow: "hidden", position: "relative" }}>
         {/* Il pannello sinistro sta qui e non in EditorShell dal 24-09-2026:
             resta visibile anche in Configurazione, dove mostra la vista ⚙
             (l'albero delle schede). Vedi `editor/AlberoConfigurazione.tsx`. */}
-        <LeftPanel />
+        {/* «Focused» layout (phase 2c): in the editor the tree opens over the
+            sheet from «Tree» in the toolbar, and Esc closes it. */}
+        {layoutIde === "concentrata" && effectiveMode === "edit"
+          ? pannelloSopra === "albero" && (
+            <div data-testid="tree-over" style={{
+              position: "absolute", top: 0, left: 0, bottom: 0, zIndex: 30, display: "flex",
+              boxShadow: "var(--brand-ombra-livello, 0 8px 24px rgba(0,0,0,.45))",
+            }}>
+              <LeftPanel />
+            </div>
+          )
+          : <LeftPanel />}
         {effectiveMode === "edit"   && <EditorShell />}
         {/* La Configurazione resta montata (nascosta) una volta aperta: le
             bozze delle sue schede — e la loro registrazione fra le sezioni
@@ -1298,6 +1180,9 @@ export function App() {
         setLogVaiA(null);
         try { localStorage.setItem(LOG_PANEL_KEY, "0"); } catch { /* ignore */ }
       }} />
+
+      {/* The status bar (phase 2c): off from ☰ › View. */}
+      {barraStato && <StatusBar mode={effectiveMode === "config" ? "config" : "edit"} onOpenLog={apriLogSu} />}
 
       {/* Re-auth overlay — session expired mid-use */}
       {reAuthNeeded && <ReAuthModal />}

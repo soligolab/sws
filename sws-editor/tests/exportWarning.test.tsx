@@ -10,7 +10,7 @@ vi.mock("@/api/client", async () => {
 });
 
 import "../src/i18n/index";
-import { MainMenu } from "../src/components/MainMenu";
+import { ProjectMenu } from "../src/components/ProjectMenu";
 import { useAppStore } from "../src/store";
 
 function zipResponse(headers: Record<string, string>) {
@@ -21,9 +21,9 @@ function zipResponse(headers: Record<string, string>) {
 
 async function exportOnce() {
   render(
-    <MainMenu onLogout={() => {}} onCloseProject={() => {}} logOpen={false} onToggleLog={() => {}} onStaccaLog={() => {}} />,
+    <ProjectMenu onCloseProject={() => {}} />,
   );
-  fireEvent.click(screen.getByRole("button", { name: /menu/i }));
+  fireEvent.click(screen.getByTestId("project-menu"));
   fireEvent.click(screen.getByText(/salva copia sul pc|save a copy/i));
 }
 

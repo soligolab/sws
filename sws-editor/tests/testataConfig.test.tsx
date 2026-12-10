@@ -4,7 +4,7 @@ import { render, screen, cleanup, act } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import i18n from "../src/i18n";
 import { useAppStore } from "../src/store";
-import { BarraEsito, BARRA_VERDE_MS, etichettaSezione, StatoSalvataggio } from "../src/config/testata";
+import { BarraEsito, etichettaSezione, StatoSalvataggio } from "../src/config/testata";
 
 beforeAll(async () => { await i18n.changeLanguage("en"); });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
@@ -34,34 +34,44 @@ describe("the header of the Configuration", () => {
     useAppStore.setState({ pendingSections: {} });
   });
 
-  it("closes the green bar even when the status goes back to idle first", () => {
-    // The store drops "ok" after 2 s (`markSaveOk`), before the bar's 3 s: the
-    // timer was cancelled with it and the bar stayed on every tab (08-12-2026).
+  it("says how many tabs the Save writes, and «Saved» when there is nothing", () => {
+    useAppStore.setState({ saveStatus: "idle", pendingSections: { tags: async () => {}, alarms: async () => {} } });
+    render(<StatoSalvataggio />);
+    expect(screen.getByTestId("testata-salva").textContent).toBe("Save 2");
+    act(() => { useAppStore.setState({ pendingSections: {} }); });
+    const b = screen.getByTestId("testata-salva") as HTMLButtonElement;
+    expect(b.textContent).toBe("Saved");
+    expect(b.disabled).toBe(true);
+  });
+
+  it("keeps the green bar until the next change, and says what was saved", () => {
+    // Phase 2c (10-12-2026): the bar went away after 3 s, and the maintainer
+    // saw the «Saved» of the Users page at the third try (25-11-2026).
     vi.useFakeTimers();
-    useAppStore.setState({ saveStatus: "idle" });
+    useAppStore.setState({ saveStatus: "idle", saveError: null, ultimiTagCreati: [], pendingSections: { tags: async () => {} } });
     render(<BarraEsito />);
-    act(() => { useAppStore.setState({ saveStatus: "ok" }); });
-    act(() => { vi.advanceTimersByTime(2000); });
+    act(() => { useAppStore.setState({ saveStatus: "saving" }); });
+    act(() => { useAppStore.setState({ saveStatus: "ok", pendingSections: {} }); });
+    expect(screen.getByTestId("barra-salvato").textContent).toContain("Saved: Tags");
+    act(() => { vi.advanceTimersByTime(60_000); });
     act(() => { useAppStore.setState({ saveStatus: "idle" }); });
-    act(() => { vi.advanceTimersByTime(BARRA_VERDE_MS); });
+    expect(screen.getByTestId("barra-salvato")).toBeTruthy();
+    act(() => { useAppStore.setState({ pendingSections: { alarms: async () => {} } }); });
     expect(screen.queryByTestId("barra-salvato")).toBeNull();
+    useAppStore.setState({ pendingSections: {} });
     vi.useRealTimers();
   });
-  it("shows the green bar for about 3 s after a save, and keeps a failure until closed", () => {
-    vi.useFakeTimers();
-    useAppStore.setState({ saveStatus: "saving", saveError: null, ultimiTagCreati: [] });
+
+  it("closes the green bar with ✕, and keeps a failure until closed", () => {
+    useAppStore.setState({ saveStatus: "saving", saveError: null, ultimiTagCreati: [], pendingSections: {} });
     render(<BarraEsito />);
-    expect(screen.queryByTestId("barra-salvato")).toBeNull();
     act(() => { useAppStore.setState({ saveStatus: "ok" }); });
-    expect(screen.getByTestId("barra-salvato")).toBeTruthy();
-    act(() => { vi.advanceTimersByTime(BARRA_VERDE_MS + 10); });
+    act(() => { screen.getByRole("button").click(); });
     expect(screen.queryByTestId("barra-salvato")).toBeNull();
 
     act(() => { useAppStore.setState({ saveStatus: "saving" }); });
     act(() => { useAppStore.setState({ saveStatus: "error", saveError: "tags: 500" }); });
     expect(screen.getByTestId("barra-errore").textContent).toContain("tags: 500");
-    act(() => { vi.advanceTimersByTime(60_000); });
-    expect(screen.getByTestId("barra-errore")).toBeTruthy();
     act(() => { screen.getByRole("button").click(); });
     expect(screen.queryByTestId("barra-errore")).toBeNull();
   });

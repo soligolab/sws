@@ -53,7 +53,7 @@ export const S = {
   testata: {
     display: "flex" as const,
     flexDirection: "column" as const,
-    padding: "10px 24px",
+    padding: "10px 24px 12px",
     background: "var(--brand-surface, #1e293b)",
     borderBottom: "1px solid var(--brand-surface-2, #334155)",
     flexShrink: 0,
@@ -61,8 +61,8 @@ export const S = {
   intestazione: {
     display: "flex" as const,
     alignItems: "center" as const,
-    gap: 8,
-    minHeight: 30,
+    gap: 10,
+    minHeight: 40,
     fontSize: 14,
   },
   /** Where a tab puts its help text and its buttons (`AzioniTestata`). The
@@ -118,7 +118,7 @@ export const S = {
   input: {
     background: "var(--brand-bg, #0f172a)",
     color: "var(--brand-text, #e2e8f0)",
-    border: "1px solid var(--brand-border, #475569)",
+    border: "1px solid var(--brand-field-border, var(--brand-border, #475569))",
     borderRadius: 4,
     padding: "4px 8px",
     fontSize: 13,
@@ -128,7 +128,7 @@ export const S = {
   inputSm: {
     background: "var(--brand-bg, #0f172a)",
     color: "var(--brand-text, #e2e8f0)",
-    border: "1px solid var(--brand-border, #475569)",
+    border: "1px solid var(--brand-field-border, var(--brand-border, #475569))",
     borderRadius: 4,
     padding: "4px 6px",
     fontSize: 12,

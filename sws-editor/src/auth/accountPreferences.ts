@@ -28,6 +28,8 @@ export interface IdePrefs {
   soberColors: SoberColorSet;
   layout: DisposizioneIde;
   iconSize: MisuraIcone;
+  /** The status bar (phase 2c, 10-12-2026). */
+  statusBar: boolean;
   shortcuts: Personalizzate;
 }
 
@@ -66,6 +68,7 @@ export function raccogli(): IdePrefs {
     soberColors: st.soberColors,
     layout: st.disposizioneIde,
     iconSize: st.misuraIcone,
+    statusBar: st.barraStato,
     shortcuts: leggiPersonalizzate(),
   };
 }
@@ -93,6 +96,7 @@ export function applica(p: Record<string, unknown>): void {
   if (typeof p.iconSize === "number" && (MISURE_ICONE as readonly number[]).includes(p.iconSize) && p.iconSize !== st.misuraIcone) {
     st.setMisuraIcone(p.iconSize as MisuraIcone);
   }
+  if (typeof p.statusBar === "boolean" && p.statusBar !== st.barraStato) st.setBarraStato(p.statusBar);
   if (p.shortcuts && typeof p.shortcuts === "object" && !Array.isArray(p.shortcuts)) {
     const s = Object.fromEntries(Object.entries(p.shortcuts as Record<string, unknown>).filter(([, v]) => typeof v === "string")) as Personalizzate;
     if (JSON.stringify(s) !== JSON.stringify(leggiPersonalizzate())) salvaPersonalizzate(s);
@@ -160,7 +164,8 @@ export function avviaPreferenzeAccount(): void {
       return;
     }
     if (st.themeMode !== prima.themeMode || st.ideStyle !== prima.ideStyle || st.soberColors !== prima.soberColors
-      || st.disposizioneIde !== prima.disposizioneIde || st.misuraIcone !== prima.misuraIcone) cambiata();
+      || st.disposizioneIde !== prima.disposizioneIde || st.misuraIcone !== prima.misuraIcone
+      || st.barraStato !== prima.barraStato) cambiata();
     prima = st;
   });
   i18n.on("languageChanged", cambiata);

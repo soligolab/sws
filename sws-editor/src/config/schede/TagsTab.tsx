@@ -1,6 +1,6 @@
 import type { IdScheda } from "@/config/schede";
 import React, { useMemo, useRef, useState } from "react";
-import { AzioniTestata } from "@/config/slotTestata";
+import { AiutoTestata, AzioniTestata } from "@/config/slotTestata";
 import { Trans, useTranslation } from "react-i18next";
 import { api } from "@/api/client";
 import { Tenuta } from "@/components/Tenuta";
@@ -421,12 +421,12 @@ export function TagsTab({ scheda }: { scheda: IdScheda }) {
       {/* In the fixed header since 25-11-2026 (UI rule 4): the blue help text
           on the left, Export CSV and Import CSV on the right, next to the
           Save. The rows scroll under the header, not under the buttons. */}
+      {vista === "variabili" && (
+        <AiutoTestata>
+          <Trans i18nKey="cfgUi.variablesNotice" values={{ tab: t("config.tabs.protocols") }} components={TRANS_COMP} />
+        </AiutoTestata>
+      )}
       <AzioniTestata>
-        {vista === "variabili" && (
-          <div style={{ ...S.notice, marginBottom: 0, flex: 1, minWidth: 260 }}>
-            <Trans i18nKey="cfgUi.variablesNotice" values={{ tab: t("config.tabs.protocols") }} components={TRANS_COMP} />
-          </div>
-        )}
         <div style={{ display: "flex", gap: 8, marginLeft: "auto" }}>
           <button style={S.btn("ghost")} onClick={handleExportCsv} title={t("cfg.downloadTagsCsv")}>{t("cfgUi.exportCsv")}</button>
           <button style={S.btn("ghost")} onClick={() => setShowImport(true)} title={t("cfg.importTagsCsv")}>{t("cfgUi.importCsv")}</button>

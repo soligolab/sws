@@ -98,6 +98,13 @@
          and the IDE typeface (src/ui/fontIde.ts) stopped at their border. */
       button, input, select, textarea { font-family: inherit; }
       #root { height: 100%; }
+      /* The bar under the header while a deploy runs (phase 2c, 10-12-2026). */
+      @keyframes sws-deploy-progress { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+      .sws-deploy-progress { animation: sws-deploy-progress 1.2s ease-in-out infinite; }
+      @media (prefers-reduced-motion: reduce) { .sws-deploy-progress { animation: none; width: 100% !important; } }
+      /* A header button: surface2 under the pointer (phase 2c). */
+      [data-hdr-btn]:hover:not(:disabled) { background: var(--brand-surface-2, #334155) !important; }
+      [data-hdr-primary]:hover:not(:disabled) { background: var(--brand-primary-hover, #b34708) !important; }
       /* Niente gesture del browser sul trascinamento (27-10-2026): con
          `overflow: hidden` ogni trascinamento è overscroll, e Chromium lo
          legge come «pagina precedente». Il perché per esteso, e il motivo per
