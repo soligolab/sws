@@ -507,6 +507,12 @@ impl SourceSupervisor {
                     sws_plugin_http_probe::run(cfg, db, cancel_for_task).await;
                 })
             }
+            SourceDef::SshExec(cfg) => {
+                info!(source = %id_for_log, targets = cfg.targets.len(), "starting SSH command task");
+                motore.spawn(async move {
+                    sws_plugin_ssh_exec::run(cfg, db, bus, cancel_for_task).await;
+                })
+            }
         };
 
         let previous = self.sources.lock().await.insert(
@@ -592,6 +598,7 @@ pub(crate) fn source_id(s: &SourceDef) -> &str {
         SourceDef::Plx800Io(c) => &c.id,
         SourceDef::LogicLab(c) => &c.id,
         SourceDef::HttpProbe(c) => &c.id,
+        SourceDef::SshExec(c) => &c.id,
     }
 }
 
@@ -633,6 +640,10 @@ fn tags_of(s: &SourceDef) -> Vec<String> {
             .targets
             .iter()
             .flat_map(|t| t.output_tags().cloned())
+            .collect(),
+        SourceDef::SshExec(c) => std::iter::once(c.command_tag.clone())
+            .filter(|t| !t.is_empty())
+            .chain(c.targets.iter().flat_map(|t| t.output_tags().cloned()))
             .collect(),
     }
 }
@@ -1035,5 +1046,6 @@ fn nome_motore(def: &SourceDef) -> &'static str {
         SourceDef::Plx800Io(_) => "sws-plx800",
         SourceDef::LogicLab(_) => "sws-logiclab",
         SourceDef::HttpProbe(_) => "sws-httpprobe",
+        SourceDef::SshExec(_) => "sws-sshexec",
     }
 }

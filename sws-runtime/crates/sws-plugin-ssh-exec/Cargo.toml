@@ -1,0 +1,11 @@
+[package]
+name    = "sws-plugin-ssh-exec"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+tokio.workspace      = true
+tokio-util.workspace = true
+tracing.workspace    = true
+sws-core = { path = "../sws-core" }

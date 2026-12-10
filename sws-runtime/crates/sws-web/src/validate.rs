@@ -1521,6 +1521,7 @@ pub fn semantic(project: &Project, pages: &[SynopticPage]) -> Vec<Finding> {
         controlli_modbus(src, id, &mut porte_rtu, &mut out);
         controlli_disponibilita(src, id, &mut out);
         http_probe_checks(src, id, &mut out);
+        ssh_exec_checks(src, id, &project.tags, &mut out);
         if id.trim().is_empty() {
             out.push(Finding::err(
                 "project.sources[]",
@@ -3181,6 +3182,23 @@ fn mappature_tag(src: &SourceDef) -> Vec<(String, &str)> {
                 }
             }
         }
+        SourceDef::SshExec(c) => {
+            if !c.command_tag.is_empty() {
+                out.push(("command_tag".to_string(), c.command_tag.as_str()));
+            }
+            for (i, t) in c.targets.iter().enumerate() {
+                for (field, tag) in [
+                    ("host_tag", &t.host_tag),
+                    ("enabled_tag", &t.enabled_tag),
+                    ("ok_tag", &t.ok_tag),
+                    ("last_error_tag", &t.last_error_tag),
+                ] {
+                    if let Some(tag) = tag {
+                        out.push((format!("targets[{i}].{field}"), tag.as_str()));
+                    }
+                }
+            }
+        }
         SourceDef::Mqtt(_) => {}
     }
     out
@@ -3205,6 +3223,54 @@ fn http_probe_checks(src: &SourceDef, id: &str, out: &mut Vec<Finding>) {
                 format!("project.sources[{id}].targets[{i}]"),
                 "the target has no output tag: its answer goes nowhere".to_string(),
                 "set at least `online_tag`",
+            ));
+        }
+    }
+}
+
+/// The `ssh_exec` source (09-12-2026): without a command or a command tag it
+/// does nothing; a target without an address always fails; and the command
+/// tag runs a command on other machines, so a write needs a high role.
+fn ssh_exec_checks(src: &SourceDef, id: &str, tags: &[sws_core::TagDef], out: &mut Vec<Finding>) {
+    let SourceDef::SshExec(c) = src else { return };
+    let path = format!("project.sources[{id}]");
+    if c.command.trim().is_empty() {
+        out.push(Finding::warn(
+            path.clone(),
+            "the source has no `command`: it never runs anything".to_string(),
+            "write the command for the remote shell, for example `reboot`",
+        ));
+    }
+    if c.command_tag.trim().is_empty() {
+        out.push(Finding::warn(
+            path.clone(),
+            "the source has no `command_tag`: nothing can start the command".to_string(),
+            "set a bool tag; a write of true runs the command",
+        ));
+    } else {
+        let role = tags
+            .iter()
+            .find(|t| t.id == c.command_tag)
+            .and_then(|t| t.write_min_role.as_deref());
+        if !matches!(role, Some("Supervisor" | "Admin")) {
+            out.push(Finding::warn(
+                format!("{path}.command_tag"),
+                format!(
+                    "«{}» runs a command on other machines, and an Operator can write it",
+                    c.command_tag
+                ),
+                "give the tag `write_min_role: Supervisor` or `Admin`; scripts write it anyway",
+            ));
+        }
+    }
+    for (i, t) in c.targets.iter().enumerate() {
+        let no_host = t.host.as_deref().is_none_or(|h| h.trim().is_empty());
+        if no_host && t.host_tag.is_none() {
+            out.push(Finding::warn(
+                format!("{path}.targets[{i}]"),
+                "the target has no `host` and no `host_tag`: the command always fails there"
+                    .to_string(),
+                "write the address of the device, or the tag that holds it",
             ));
         }
     }
@@ -3326,6 +3392,37 @@ mod prove_disponibilita {
     }
 
     #[test]
+    fn ssh_exec_without_command_address_or_high_role() {
+        let y = "kind: ssh_exec\nid: s\nusername: root\ncommand: ''\ncommand_tag: bench.ssh\ntargets:\n\
+                 - {host: 10.0.0.1}\n\
+                 - {host_tag: d2.ip}\n\
+                 - {ok_tag: d3.ok}\n";
+        let src: SourceDef = serde_yaml::from_str(y).unwrap();
+        let tag = |role: Option<&str>| sws_core::TagDef {
+            id: "bench.ssh".into(),
+            write_min_role: role.map(str::to_string),
+            ..serde_yaml::from_str("id: x").unwrap()
+        };
+        let paths = |tags: &[sws_core::TagDef]| {
+            let mut out = Vec::new();
+            ssh_exec_checks(&src, "s", tags, &mut out);
+            out.into_iter().map(|f| f.path).collect::<Vec<_>>()
+        };
+        assert_eq!(
+            paths(&[tag(Some("Operator"))]),
+            [
+                "project.sources[s]",
+                "project.sources[s].command_tag",
+                "project.sources[s].targets[2]"
+            ]
+        );
+        assert_eq!(
+            paths(&[tag(Some("Admin"))]),
+            ["project.sources[s]", "project.sources[s].targets[2]"]
+        );
+    }
+
+    #[test]
     fn http_probe_targets_without_address_or_outputs() {
         let y = "kind: http_probe\nid: p\ntargets:\n\
                  - {url: 'https://10.0.0.1/', online_tag: d1.online}\n\
@@ -3391,6 +3488,7 @@ fn source_id(s: &SourceDef) -> &str {
         SourceDef::Plx800Io(c) => &c.id,
         SourceDef::LogicLab(c) => &c.id,
         SourceDef::HttpProbe(c) => &c.id,
+        SourceDef::SshExec(c) => &c.id,
     }
 }
 

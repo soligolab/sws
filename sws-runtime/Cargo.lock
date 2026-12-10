@@ -4235,6 +4235,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "sws-plugin-ssh-exec"
+version = "2.28.0"
+dependencies = [
+ "sws-core",
+ "tokio",
+ "tokio-util",
+ "tracing",
+]
+
+[[package]]
 name = "sws-pyscript"
 version = "2.28.0"
 dependencies = [
@@ -4327,6 +4337,7 @@ dependencies = [
  "sws-plugin-opcua",
  "sws-plugin-plx800",
  "sws-plugin-s7",
+ "sws-plugin-ssh-exec",
  "sws-pyscript",
  "sysinfo",
  "tempfile",

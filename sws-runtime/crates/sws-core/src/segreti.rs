@@ -66,7 +66,7 @@ fn chiave_datastore(id: &str, campo: &str) -> String {
 /// vuole curare: per questo un test verifica che sia lungo quanto i segreti
 /// che [`estrai`] tira fuori dal progetto di prova, che i sette campi li ha
 /// tutti pieni.
-pub const CAMPI_COPERTI: [&str; 10] = [
+pub const CAMPI_COPERTI: [&str; 11] = [
     "TelegramConfig.bot_token",
     "TwilioConfig.auth_token",     // P4, 26-10-2026
     "TwilioConfig.api_key_secret", // 28-10-2026: Twilio lo mostra una volta sola
@@ -77,6 +77,7 @@ pub const CAMPI_COPERTI: [&str; 10] = [
     "Postgres.password",         // variante di DatastoreBackendConfig
     "Odbc.connection_string",    // idem — può contenere `PWD=`
     "LdapConfig.bind_password",  // 22-11-2026, plan 2026-11-21-p6-2fa-e-ldap
+    "SshExecConfig.password",    // 09-12-2026, plan 2026-12-09-banco-cicli-alimentazione-plx800
 ];
 
 /// Toglie i sette valori-segreto dal progetto (campo vuoto / `None`) e li
@@ -199,6 +200,11 @@ pub fn estrai_sorgenti(sources: &mut [SourceDef]) -> Segreti {
                     out.insert(chiave_sorgente(&h.id, "token"), t);
                 }
             }
+            SourceDef::SshExec(x) => {
+                if let Some(p) = x.password.take() {
+                    out.insert(chiave_sorgente(&x.id, "password"), p);
+                }
+            }
             SourceDef::OpcUaClient(o) => {
                 let id = o.id.clone();
                 if let OpcUaAuth::UsernamePassword { password, .. } = &mut o.auth {
@@ -228,6 +234,13 @@ pub fn applica_sorgenti(sources: &mut [SourceDef], segreti: &Segreti) {
                 if h.token.is_none() {
                     if let Some(v) = segreti.get(&chiave_sorgente(&h.id, "token")) {
                         h.token = Some(v.clone());
+                    }
+                }
+            }
+            SourceDef::SshExec(x) => {
+                if x.password.is_none() {
+                    if let Some(v) = segreti.get(&chiave_sorgente(&x.id, "password")) {
+                        x.password = Some(v.clone());
                     }
                 }
             }
@@ -496,6 +509,7 @@ sources:
     endpoint_url: "opc.tcp://h"
     nodes: []
     auth: { kind: username_password, username: u, password: ua-secret }
+  - { kind: ssh_exec, id: ssh1, username: u, command: reboot, command_tag: c, targets: [], password: ssh-secret }
 alarms: []
 datastores:
   - id: pg1

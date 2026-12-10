@@ -79,6 +79,9 @@ export const HTTP_PROBE_TAG_FIELDS = [
   "url_tag", "enabled_tag", "online_tag", "last_ok_tag", "response_ms_tag", "http_status_tag",
 ] as const;
 
+/** The tag fields of an `ssh_exec` target. */
+export const SSH_EXEC_TAG_FIELDS = ["host_tag", "enabled_tag", "ok_tag", "last_error_tag"] as const;
+
 export function sourceTagIds(project: ProjectInfo | null | undefined): Map<string, string> {
   const out = new Map<string, string>();   // id → nome sorgente
   if (!project) return out;
@@ -98,6 +101,10 @@ export function sourceTagIds(project: ProjectInfo | null | undefined): Map<strin
     for (const p of s.points    ?? []) push(p?.tag);   // PLX800 I/O
     if (s.kind === "http_probe") for (const t of s.targets ?? []) {   // HTTP probe
       for (const k of HTTP_PROBE_TAG_FIELDS) push(t?.[k]);
+    }
+    if (s.kind === "ssh_exec") {                                      // SSH command
+      push(s.command_tag);
+      for (const t of s.targets ?? []) for (const k of SSH_EXEC_TAG_FIELDS) push(t?.[k]);
     }
     if (s.kind === "modbus_tcp") push(s.host_tag);   // Modbus TCP, address from a tag
   }

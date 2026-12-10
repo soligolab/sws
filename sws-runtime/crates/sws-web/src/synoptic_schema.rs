@@ -1259,6 +1259,7 @@ pub const SOURCE_KINDS: &[&str] = &[
     "plx800_io",
     "logiclab",
     "http_probe",
+    "ssh_exec",
 ];
 
 pub const SOURCE_FIELDS: &[(&str, &[Field])] = &[
@@ -1274,6 +1275,7 @@ pub const SOURCE_FIELDS: &[(&str, &[Field])] = &[
     ("plx800_io", SOURCE_PLX800_IO_FIELDS),
     ("logiclab", SOURCE_LOGICLAB_FIELDS),
     ("http_probe", SOURCE_HTTP_PROBE_FIELDS),
+    ("ssh_exec", SOURCE_SSH_EXEC_FIELDS),
 ];
 
 /// Campi della sorgente `modbus_tcp` (ModbusTcpConfig).
@@ -1704,6 +1706,59 @@ pub const SOURCE_HTTP_PROBE_HTTPPROBETARGET_FIELDS: &[Field] = &[
         required: false,
         group: "",
         doc: "HTTP status of the last answer; 0 = no answer (timeout, refused).",
+    },
+];
+
+/// Campi della sorgente `ssh_exec` (SshExecConfig).
+pub const SOURCE_SSH_EXEC_FIELDS: &[Field] = &[
+    Field { name: "id", ty: "string", required: true, group: "", doc: "" },
+    Field { name: "enabled", ty: "bool", required: false, group: "", doc: "`false` = kept in the project but not started (see `HostConfig`)." },
+    Field { name: "username", ty: "string", required: true, group: "", doc: "" },
+    Field { name: "password", ty: "string", required: false, group: "", doc: "Kept in `secrets.yaml` (see `segreti.rs`). Absent = key authentication." },
+    Field { name: "command", ty: "string", required: false, group: "", doc: "The command for the remote shell, the same for each target." },
+    Field { name: "port", ty: "number", required: false, group: "", doc: "" },
+    Field { name: "timeout_ms", ty: "number", required: false, group: "", doc: "Time limit of the command on one target, connection included, in ms." },
+    Field { name: "command_tag", ty: "string", required: false, group: "", doc: "Bool tag: a write of `true` runs the command." },
+    Field { name: "accept_any_host_key", ty: "bool", required: false, group: "", doc: "`true` = do not check the host key of the targets. For a test bench whose devices are installed again and change their key. Default `false`: a new key is accepted once, a changed key is refused." },
+    Field { name: "targets", ty: "SshExecTarget[]", required: false, group: "", doc: "" },
+];
+
+/// Campi di `SshExecTarget`, usato dentro la sorgente `ssh_exec`.
+pub const SOURCE_SSH_EXEC_SSHEXECTARGET_FIELDS: &[Field] = &[
+    Field {
+        name: "host",
+        ty: "string",
+        required: false,
+        group: "",
+        doc: "Fixed address (`192.168.0.10` or a name).",
+    },
+    Field {
+        name: "host_tag",
+        ty: "string",
+        required: false,
+        group: "",
+        doc: "String tag with the address. It wins over `host` when it has a text.",
+    },
+    Field {
+        name: "enabled_tag",
+        ty: "string",
+        required: false,
+        group: "",
+        doc: "Bool tag: `false` = skip this device. Without it, always included.",
+    },
+    Field {
+        name: "ok_tag",
+        ty: "string",
+        required: false,
+        group: "",
+        doc: "Bool: `true` when the last command ended with exit status 0.",
+    },
+    Field {
+        name: "last_error_tag",
+        ty: "string",
+        required: false,
+        group: "",
+        doc: "String: why the last command failed; empty after a success.",
     },
 ];
 

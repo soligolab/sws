@@ -15,6 +15,7 @@ import { HostSourceCard } from "@/config/sorgenti/HostSourceCard";
 import { Plx800IoSourceCard } from "@/config/sorgenti/Plx800IoSourceCard";
 import { LogicLabSourceCard, emptyLogicLab } from "@/config/sorgenti/LogicLabSourceCard";
 import { HttpProbeSourceCard, emptyHttpProbe } from "@/config/sorgenti/HttpProbeSourceCard";
+import { SshExecSourceCard, emptySshExec } from "@/config/sorgenti/SshExecSourceCard";
 import { emptyEnIp, EnIpSourceCard } from "@/config/sorgenti/EnIpSourceCard";
 import { HomeAssistantSourceCard } from "@/config/sorgenti/HomeAssistantSourceCard";
 import { OpcUaSourceCard } from "@/config/sorgenti/OpcUaSourceCard";
@@ -127,6 +128,7 @@ export function ProtocolsTab() {
   const addPlx800Io = () => aggiungi(emptyPlx800Io());
   const addLogicLab = () => aggiungi(emptyLogicLab());
   const addHttpProbe = () => aggiungi(emptyHttpProbe());
+  const addSshExec = () => aggiungi(emptySshExec());
 
   // Il secondo livello dell'albero ⚙ (24-09-2026): una foglia per sorgente.
   // Con una sorgente scelta si vede solo la sua card; dal primo livello, tutte.
@@ -342,6 +344,17 @@ export function ProtocolsTab() {
         />
       );
     }
+    if (src.kind === "ssh_exec") {
+      return (
+        <SshExecSourceCard
+          key={i}
+          source={src}
+          onChange={(updated) => updateSource(i, updated)}
+          onDelete={() => removeSource(i)}
+          onCreateTag={handleCreateTag}
+        />
+      );
+    }
     if (src.kind === "plx800_io") {
       return (
         <Plx800IoSourceCard
@@ -458,6 +471,9 @@ export function ProtocolsTab() {
         </button>
         <button style={S.btn("ghost")} onClick={addHttpProbe} data-testid="http-probe-add">
           {t("httpProbe.add")}
+        </button>
+        <button style={S.btn("ghost")} onClick={addSshExec} data-testid="ssh-exec-add">
+          {t("sshExec.add")}
         </button>
       </div>
 

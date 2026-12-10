@@ -531,6 +531,7 @@ fn mapping_json(kind: &str) -> Value {
         "plx800_io" => sch::SOURCE_PLX800_IO_PLX800POINTMAPPING_FIELDS,
         "logiclab" => sch::SOURCE_LOGICLAB_LOGICLABMAPPING_FIELDS,
         "http_probe" => sch::SOURCE_HTTP_PROBE_HTTPPROBETARGET_FIELDS,
+        "ssh_exec" => sch::SOURCE_SSH_EXEC_SSHEXECTARGET_FIELDS,
         _ => &[],
     };
     json!(campi.iter().map(campo_json).collect::<Vec<_>>())

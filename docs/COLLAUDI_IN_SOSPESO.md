@@ -48,12 +48,15 @@ Mergiati in `main` il 09-12-2026 senza il collaudo, per decisione del maintainer
 - [ ] **Le azioni dei progetti sulla riga**: rinomina, duplica, archivia, cestino (✕ per un progetto esterno), senza
   «Apri →» e senza «⋯»; un clic sulla riga apre il progetto.
 
-Rami ancora da mergiare (09-12-2026), annidati: `feat/template-descriptions-i18n` → `feat/bench-http-probe`.
+Rami ancora da mergiare (09-12-2026), annidati: `feat/template-descriptions-i18n` → `feat/bench-http-probe` →
+`feat/bench-ssh-exec`.
 
 - [ ] **Template nella lingua dell'IDE**: con l'IDE in inglese, «New project» mostra nome e descrizione dei template in
   inglese («PLX800 demo»); in italiano, in italiano («Demo PLX800»).
 - [ ] **Sonda HTTP**: i 7 controlli di «Communication ▸ HTTP probe» nel README di `sws-validator` (pagina `v_p12`), sul
   web e sull'LVGL.
+- [ ] **Comando SSH**: i 6 controlli di «Communication ▸ SSH command» nel README di `sws-validator` (pagina `v_p13`);
+  il 5 su un dispositivo vero, con la password.
 - [ ] **Modbus TCP, indirizzo da tag e attesa massima**: i 3 controlli di «Communication ▸ Modbus TCP address from a
   tag and reconnect wait» nel README di `sws-validator`, su una copia del progetto.
 

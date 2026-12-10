@@ -50,9 +50,9 @@ pub use project::{
     ParametroSetup, PeriodoReport, Plx800IoConfig, Plx800Point, Plx800PointMapping, Project,
     ProjectMeta, ProjectTarget, ProjectTargetKind, PubblicazioneMqtt, RandomClientId,
     RegisterMapping, Reperibile, ReportDef, RichiestaStato, S7Config, S7DataType, S7TagMapping,
-    ScriptTrigger, SmtpConfig, SourceDef, SparkplugConfig, SparkplugMetricMapping, TabellaEventi,
-    TagDef, TelegramConfig, TestiRegistro, TopicMapping, TrasportoTcp, TwilioConfig, TypeDef,
-    MAX_FUNCTION_CODE_BYTES,
+    ScriptTrigger, SmtpConfig, SourceDef, SparkplugConfig, SparkplugMetricMapping, SshExecConfig,
+    SshExecTarget, TabellaEventi, TagDef, TelegramConfig, TestiRegistro, TopicMapping,
+    TrasportoTcp, TwilioConfig, TypeDef, MAX_FUNCTION_CODE_BYTES,
 };
 pub use tag::{
     LinearScale, Tag, TagDb, TagId, TagQuality, TagState, TagUpdate, TagValue, TagWriteBus,

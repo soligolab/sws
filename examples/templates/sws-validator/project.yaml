@@ -23,6 +23,25 @@ sources:
     last_ok_tag: p12.b_last_ok
     response_ms_tag: p12.b_ms
     http_status_tag: p12.b_status
+- kind: ssh_exec
+  id: ssh
+  username: sws-validator
+  command: 'true'
+  port: 1
+  timeout_ms: 5000
+  command_tag: p13.run
+  accept_any_host_key: true
+  targets:
+  - host: 127.0.0.1
+    ok_tag: p13.a_ok
+    last_error_tag: p13.a_error
+  - host: bad host
+    ok_tag: p13.b_ok
+    last_error_tag: p13.b_error
+  - host: 127.0.0.1
+    enabled_tag: p13.c_on
+    ok_tag: p13.c_ok
+    last_error_tag: p13.c_error
 alarms: []
 functions:
 - id: v_fn_bump
@@ -85,6 +104,7 @@ page_layout:
   - id: v_comm
     children:
     - id: v_p12
+    - id: v_p13
   - id: v_pending
     children:
     - id: v_p6
@@ -1120,6 +1140,42 @@ languages:
     values:
       en: 'Online (answer 200)'
       it: 'Online (risposta 200)'
+  - key: t0013
+    values:
+      en: 'SSH command'
+      it: 'Comando SSH'
+  - key: t1300
+    values:
+      en: 'The SSH command (source ssh, kind ssh_exec) runs «true» on three targets when p13.run becomes true. The source has port 1 and no password, so no target can succeed: the page shows why each one fails. Correct if: the checks in the README of the template («Communication ▸ SSH command») are true.'
+      it: 'Il comando SSH (sorgente ssh, tipo ssh_exec) lancia «true» su tre destinazioni quando p13.run diventa vero. La sorgente ha la porta 1 e nessuna password, quindi nessuna destinazione può riuscire: la pagina mostra perché ognuna fallisce. Corretto se: i controlli nel README del template («Communication ▸ SSH command») sono veri.'
+  - key: t1301
+    values:
+      en: 'Run the command'
+      it: 'Lancia il comando'
+  - key: t1302
+    values:
+      en: 'Running (p13.run)'
+      it: 'In corso (p13.run)'
+  - key: t1303
+    values:
+      en: 'Target C on / off'
+      it: 'Destinazione C sì / no'
+  - key: t1304
+    values:
+      en: 'A, 127.0.0.1: {value}'
+      it: 'A, 127.0.0.1: {value}'
+  - key: t1305
+    values:
+      en: 'B, «bad host»: {value}'
+      it: 'B, «bad host»: {value}'
+  - key: t1306
+    values:
+      en: 'C, enabled by p13.c_on: {value}'
+      it: 'C, abilitata da p13.c_on: {value}'
+  - key: t1307
+    values:
+      en: 'Green LED = exit 0. The text is the reason of the last failure, empty after a success. With a real device (a copy of the project, port 22, a password), A shows a green LED and an empty text.'
+      it: 'LED verde = exit 0. Il testo è il motivo dell''ultimo errore, vuoto dopo un successo. Con un dispositivo vero (una copia del progetto, porta 22, una password), A mostra il LED verde e il testo vuoto.'
 tags:
 - id: p1.flow
   description: 'Moves by itself: -1 / +1 every 4 s (direction of the flow)'
@@ -1531,6 +1587,31 @@ tags:
   decimals: 0
 - id: p12.b_quality
   description: 'The quality of p12.b_status, from tags.quality (script p12_probe_sim, page v_p12).'
+  data_type: string
+- id: p13.run
+  description: 'SSH command source: a write of true runs the command; true while it runs (page v_p13).'
+  data_type: bool
+  write_min_role: Supervisor
+- id: p13.c_on
+  description: 'SSH command source: false or no value = target C is skipped (page v_p13).'
+  data_type: bool
+- id: p13.a_ok
+  description: 'SSH command, target A (127.0.0.1): true after an exit 0 (page v_p13).'
+  data_type: bool
+- id: p13.a_error
+  description: 'SSH command, target A (127.0.0.1): the reason of the last failure (page v_p13).'
+  data_type: string
+- id: p13.b_ok
+  description: 'SSH command, target B («bad host»): true after an exit 0 (page v_p13).'
+  data_type: bool
+- id: p13.b_error
+  description: 'SSH command, target B («bad host»): the reason of the last failure (page v_p13).'
+  data_type: string
+- id: p13.c_ok
+  description: 'SSH command, target C (127.0.0.1, enabled by p13.c_on): true after an exit 0 (page v_p13).'
+  data_type: bool
+- id: p13.c_error
+  description: 'SSH command, target C (127.0.0.1, enabled by p13.c_on): the reason of the last failure (page v_p13).'
   data_type: string
 types:
 - id: p3_meter
