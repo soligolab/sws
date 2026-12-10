@@ -17,6 +17,7 @@ venga riletto come vero.
 
 | Piano | Stato | Evidenza |
 |---|---|---|
+| [2026-12-10-fase-2c-implementazione.md](2026-12-10-fase-2c-implementazione.md) | fatto | **10-12-2026**: le aree 1-3 della fase 2c in `main` con la 2b, collaudate su IDE 8460 e un telefono (C1-C7); le voci rimaste (C7 punti 8, 10, 11 e C8) sono in `docs/COLLAUDI_IN_SOSPESO.md`, da provare con la dev |
 | [2026-12-07-dev36-registrazione-e-console.md](2026-12-07-dev36-registrazione-e-console.md) | fatto | **09-12-2026**: la dev.36 (approvazione, limite pannelli, rifiuto, promemoria, logo, console) sul gateway dall'08-12; journal a 12 mesi applicato; caselle `privacy@` e `security@` attive. Resta al maintainer il limite di pannelli degli spazi della dev.35, dalla console |
 | [2026-12-06-build-una-gamba-alla-volta.md](2026-12-06-build-una-gamba-alla-volta.md) | fatto | **09-12-2026**: provato dalle dev .37-.40, una gamba alla volta e il limite di memoria, nessuna build fermata dalla RAM |
 | [2026-12-06-cra-vulnerabilita-2.28.0-dev.31.md](2026-12-06-cra-vulnerabilita-2.28.0-dev.31.md) | chiuso | **09-12-2026**: V1-V3 fatti (TLS di MQTT e Sparkplug, base `2026.12.1`, motivo di `rsa`); V4-V6 non ci toccano e passano nel [seme](../plans/semi/2026-12-09-dipendenze-v4-v6.md) |

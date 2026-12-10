@@ -62,6 +62,7 @@ function DisposizioneSection() {
   const etichette: Record<DisposizioneIde, [string, string]> = {
     classica: [t("cfgUi.disposizioneClassica"), t("cfgUi.disposizioneClassicaNota")],
     vscode: [t("cfgUi.disposizioneVscode"), t("cfgUi.disposizioneVscodeNota")],
+    concentrata: [t("cfgUi.disposizioneConcentrata"), t("cfgUi.disposizioneConcentrataNota")],
   };
   return (
     <div style={{ background: "var(--brand-bg, #0f172a)", border: "1px solid var(--brand-surface, #1e293b)", borderRadius: 6, padding: "10px 14px", display: "flex", flexDirection: "column", gap: 8 }}>
@@ -85,6 +86,23 @@ function DisposizioneSection() {
         ))}
       </div>
     </div>
+  );
+}
+
+/** The status bar (phase 2c, 10-12-2026): on or off, saved with the other
+ *  preferences in the account. The same switch is in ☰ › View. */
+function BarraStatoSection() {
+  const { t } = useTranslation();
+  const on = useAppStore((s) => s.barraStato);
+  const set = useAppStore((s) => s.setBarraStato);
+  return (
+    <label style={{ background: "var(--brand-bg, #0f172a)", border: "1px solid var(--brand-surface, #1e293b)", borderRadius: 6, padding: "10px 14px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, cursor: "pointer" }}>
+      <div>
+        <div style={{ fontSize: 13, fontWeight: 600, color: "var(--brand-text, #e2e8f0)" }}>{t("menu.statusBar")}</div>
+        <div style={{ fontSize: 11, color: "var(--brand-text-subtle, #64748b)", marginTop: 2 }}>{t("cfgUi.statusBarNote")}</div>
+      </div>
+      <input type="checkbox" data-testid="preferenze-barra-stato" checked={on} onChange={(e) => set(e.target.checked)} />
+    </label>
   );
 }
 
@@ -199,6 +217,7 @@ export function IdePreferencesTab() {
       </div>
       <IdeStyleSection />
       <DisposizioneSection />
+      <BarraStatoSection />
       <MisuraIconeSection />
       <SezioneScorciatoie />
       <div style={{ fontSize: 11, color: "var(--brand-text-subtle, #64748b)", lineHeight: 1.5 }}>

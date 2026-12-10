@@ -46,6 +46,10 @@ pub struct SynopticPage {
     /// the same endpoint.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub auto_rotate_skip: Option<bool>,
+    /// A page drawn for a phone (phase 2c, 10-12-2026): under 600 px of
+    /// width the web viewer opens the phone pages and shows only those.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub phone: Option<bool>,
     /// When true, the page is read-only in the editor (no object/property edits).
     /// Does not block duplicate/delete (already confirm-gated separately).
     #[serde(skip_serializing_if = "Option::is_none")]

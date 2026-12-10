@@ -28,25 +28,40 @@ function monta() {
   return render(<LeftPanel />);
 }
 
+/** The panel on its «Configuration» view (phase 2c, 10-12-2026): the switch
+ *  «Pages | Configuration» shows one of the two trees. */
+function montaConfig() {
+  const r = render(<LeftPanel />);
+  const v = screen.queryByTestId("vista-config");
+  if (v) fireEvent.click(v);
+  return r;
+}
+
 describe("pannello sinistro — un albero solo", () => {
   beforeEach(() => {
     try { localStorage.clear(); } catch { /* jsdom senza storage */ }
     useAppStore.setState({ authRole: "Admin", appMode: "edit", configTab: "tags", configFocus: null, elenchiConfig: {}, pendingSections: {}, repoDisponibile: false });
   });
 
-  it("non c'è più la colonna di icone", () => {
+  it("non c'è più la colonna di icone: in cima la scelta «Pagine | Configurazione»", () => {
     monta();
-    expect(screen.queryAllByRole("tab")).toHaveLength(0);
+    // Phase 2c (10-12-2026): the same panel, two views, as two tabs.
+    expect(screen.queryAllByRole("tab")).toHaveLength(2);
+    expect(screen.getByTestId("vista-pagine").getAttribute("aria-selected")).toBe("true");
   });
 
-  it("tutti i rami stanno nello stesso albero, pagine comprese", () => {
+  it("la vista Pagine ha pagine, boot e strumenti; la vista Configurazione i rami", () => {
     monta();
     const albero = screen.getByTestId("albero-pannello");
-    for (const testo of [titolo("sectionPages"), i18n.t("leftPanel.bootPagesHeading"), i18n.t("leftPanel.strumenti"),
-                         i18n.t("config.rami.progetto"), i18n.t("config.rami.istanza")]) {
+    for (const testo of [titolo("sectionPages"), i18n.t("leftPanel.bootPagesHeading"), i18n.t("leftPanel.strumenti")]) {
       expect(albero.textContent).toContain(testo);
     }
     expect(screen.getByTestId("albero-pagine")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("vista-config"));
+    for (const testo of [i18n.t("config.rami.progetto"), i18n.t("config.rami.istanza")]) {
+      expect(screen.getByTestId("albero-pannello").textContent).toContain(testo);
+    }
+    expect(screen.queryByTestId("albero-pagine")).toBeNull();
   });
 
   it("le pagine si chiudono come ogni ramo, e lo ricordano", () => {
@@ -59,22 +74,26 @@ describe("pannello sinistro — un albero solo", () => {
     expect(screen.queryByText(i18n.t("leftPanel.newPage"))).toBeNull();
   });
 
-  it("l'albero è lo stesso in Configurazione", () => {
+  it("in Configurazione il pannello parte dalla vista Configurazione", () => {
     useAppStore.setState({ appMode: "config" });
     monta();
+    expect(screen.getByTestId("vista-config").getAttribute("aria-selected")).toBe("true");
+    expect(screen.queryByTestId("albero-pagine")).toBeNull();
+    fireEvent.click(screen.getByTestId("vista-pagine"));
     expect(screen.getByTestId("albero-pagine")).toBeTruthy();
-    expect(screen.getByText(i18n.t("leftPanel.strumenti"))).toBeTruthy();
+    expect(useAppStore.getState().appMode).toBe("config");
   });
 
   it("uno strumento cliccato in Configurazione riporta all'editor", () => {
     useAppStore.setState({ appMode: "config" });
     monta();
+    fireEvent.click(screen.getByTestId("vista-pagine"));
     fireEvent.click(screen.getAllByTestId(/^strumento-/)[0]);
     expect(useAppStore.getState().appMode).toBe("edit");
   });
 
   it("una foglia porta in Configurazione, sulla sua scheda", () => {
-    monta();
+    montaConfig();
     // Era «faceplates», scheda che dal 29-10-2026 non c'è più: i faceplate
     // sono pagine. Poi gli script, che dall'08-11-2026 stanno nella sezione
     // Logica. Le sorgenti sono una foglia con elementi come erano quelle.
@@ -84,7 +103,7 @@ describe("pannello sinistro — un albero solo", () => {
   });
 
   it("«Tipi» è una foglia sua", () => {
-    monta();
+    montaConfig();
     fireEvent.click(screen.getByTestId("foglia-config-types"));
     expect(useAppStore.getState().configTab).toBe("types");
   });
@@ -94,7 +113,7 @@ describe("pannello sinistro — un albero solo", () => {
    *  che non stanno in un sotto-ramo (Risorse, Backup) restano dirette e si
    *  disegnano **dopo**. */
   it("le schede del dispositivo stanno in un sotto-ramo, le altre restano dirette", () => {
-    monta();
+    montaConfig();
     expect(screen.getByTestId("sottoramo-config-device")).toBeTruthy();
     // Le foglie del sotto-ramo ci sono: Stato, le tre in cui «Runtime» si è
     // diviso il 25-09-2026, e «Aggiornamento» (04-12-2026). «Dispositivi» è
@@ -108,7 +127,7 @@ describe("pannello sinistro — un albero solo", () => {
   });
 
   it("chiudendo il sotto-ramo le sue foglie spariscono, le dirette no", () => {
-    monta();
+    montaConfig();
     fireEvent.click(screen.getByTestId("sottoramo-config-device"));
     expect(screen.queryByTestId("foglia-config-runtime")).toBeNull();
     expect(screen.getByTestId("foglia-config-resources")).toBeTruthy();
@@ -118,7 +137,7 @@ describe("pannello sinistro — un albero solo", () => {
    *  Supervisor «Device» esiste ancora, ma con la sola foglia Stato. */
   it("il sotto-ramo mostra solo le foglie che il ruolo può vedere", () => {
     useAppStore.setState({ authRole: "Supervisor" });
-    monta();
+    montaConfig();
     expect(screen.getByTestId("sottoramo-config-device")).toBeTruthy();
     expect(screen.getByTestId("foglia-config-system")).toBeTruthy();
     expect(screen.queryByTestId("foglia-config-devices")).toBeNull();
@@ -128,21 +147,21 @@ describe("pannello sinistro — un albero solo", () => {
    *  checkout del repo. Su un'installazione di un cliente il sotto-ramo non
    *  deve comparire affatto — non basta che la scheda dentro sia vuota. */
   it("il sotto-ramo Sviluppatore non c'è senza il repo", () => {
-    monta();
+    montaConfig();
     expect(screen.queryByTestId("sottoramo-config-sviluppatore")).toBeNull();
     expect(screen.queryByTestId("foglia-config-devpackage")).toBeNull();
   });
 
   it("con il repo il sotto-ramo Sviluppatore compare", () => {
     useAppStore.setState({ repoDisponibile: true });
-    monta();
+    montaConfig();
     expect(screen.getByTestId("sottoramo-config-sviluppatore")).toBeTruthy();
     expect(screen.getByTestId("foglia-config-devpackage")).toBeTruthy();
   });
 
   it("un non-admin non vede le foglie da admin", () => {
     useAppStore.setState({ authRole: "Supervisor" });
-    monta();
+    montaConfig();
     expect(screen.getByTestId("foglia-config-tags")).toBeTruthy();
     expect(screen.queryByTestId("foglia-config-users")).toBeNull();
     expect(screen.queryByTestId("foglia-config-runtime")).toBeNull();
@@ -155,7 +174,7 @@ describe("pannello sinistro — un albero solo", () => {
    *  quella foglia sola, e il clic apre i valori invece della scheda. */
   it("chi non può modificare né configurare vede solo le variabili", () => {
     useAppStore.setState({ authRole: "Operator" });
-    monta();
+    montaConfig();
     expect(screen.queryByTestId("albero-pagine")).toBeNull();
     expect(screen.queryByText(i18n.t("leftPanel.strumenti"))).toBeNull();
     // La foglia c'è, ma è l'unica: niente altre schede di configurazione.
@@ -179,7 +198,7 @@ describe("pannello sinistro — le foglie di secondo livello (24-09-2026)", () =
   });
 
   it("senza la scheda mai aperta, le sorgenti vengono dal progetto", () => {
-    monta();
+    montaConfig();
     fireEvent.click(screen.getByTestId("expand-config-protocols"));
     expect(screen.getByTestId("elemento-config-protocols-plc1")).toBeTruthy();
     expect(screen.getByTestId("elemento-config-protocols-mqtt1")).toBeTruthy();
@@ -187,14 +206,14 @@ describe("pannello sinistro — le foglie di secondo livello (24-09-2026)", () =
 
   it("la bozza pubblicata dalla scheda vince sul progetto", () => {
     useAppStore.getState().pubblicaElencoConfig("protocols", [{ id: "nuova", etichetta: "nuova" }]);
-    monta();
+    montaConfig();
     fireEvent.click(screen.getByTestId("expand-config-protocols"));
     expect(screen.getByTestId("elemento-config-protocols-nuova")).toBeTruthy();
     expect(screen.queryByTestId("elemento-config-protocols-plc1")).toBeNull();
   });
 
   it("un elemento porta alla scheda con quel focus; il primo livello lo toglie", () => {
-    monta();
+    montaConfig();
     fireEvent.click(screen.getByTestId("expand-config-protocols"));
     fireEvent.click(screen.getByTestId("elemento-config-protocols-mqtt1"));
     expect(useAppStore.getState()).toMatchObject({ appMode: "config", configTab: "protocols", configFocus: "mqtt1" });
@@ -206,7 +225,7 @@ describe("pannello sinistro — le foglie di secondo livello (24-09-2026)", () =
     useAppStore.setState({
       project: { sources: [{ id: "linea", kind: "modbus_rtu", devices: [{ unit_id: 1, registers: [] }, { unit_id: 3, nome: "inverter", registers: [] }] }] } as never,
     });
-    monta();
+    montaConfig();
     fireEvent.click(screen.getByTestId("expand-config-protocols"));
     expect(screen.getByTestId("elemento-config-protocols-linea/1").textContent).toContain("unit 1");
     fireEvent.click(screen.getByTestId("elemento-config-protocols-linea/3"));
@@ -224,7 +243,7 @@ describe("pannello sinistro — le foglie di secondo livello (24-09-2026)", () =
       project: { sources: [{ id: "linea", kind: "modbus_rtu", devices: [
         { unit_id: 1, nome: "io", modello: "pixsys/mcm260x-9ad@1", registers: [] }, { unit_id: 2 }] }] } as never,
     });
-    monta();
+    montaConfig();
     fireEvent.click(screen.getByTestId("expand-config-protocols"));
     const riga = screen.getByTestId("elemento-config-protocols-linea/1");
     await waitFor(() => expect(riga.textContent).toContain("MCM260X-9AD · unit 1"));
@@ -259,7 +278,7 @@ describe("pannello sinistro — i pallini «modificato» (25-09-2026)", () => {
       { id: "plc1", etichetta: "plc1", modificato: true },
       { id: "mqtt1", etichetta: "mqtt1" },
     ]);
-    monta();
+    montaConfig();
     fireEvent.click(screen.getByTestId("expand-config-protocols"));
     expect(screen.getByTestId("dirty-config-protocols-plc1")).toBeTruthy();
     expect(screen.queryByTestId("dirty-config-protocols-mqtt1")).toBeNull();
@@ -270,13 +289,13 @@ describe("pannello sinistro — i pallini «modificato» (25-09-2026)", () => {
 
   it("una scheda senza elementi prende il pallino dalla sua sezione pendente", () => {
     useAppStore.setState({ pendingSections: { alarms: async () => {} } });
-    monta();
+    montaConfig();
     expect(screen.getByTestId("dirty-config-alarms")).toBeTruthy();
     expect(screen.queryByTestId("dirty-config-tags")).toBeNull();
   });
 
   it("niente modifiche, niente pallini", () => {
-    monta();
+    montaConfig();
     expect(screen.queryAllByTestId(/^dirty-/)).toHaveLength(0);
   });
 });

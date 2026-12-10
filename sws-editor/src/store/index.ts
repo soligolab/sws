@@ -311,7 +311,7 @@ function misuraIconeSalvata(): MisuraIcone {
 /** Le disposizioni dell'IDE (31-10-2026, piano
  *  docs/archive/2026-10-31-ide-stile-vscode.md): come sono ordinati i pannelli.
  *  Un elenco e non un interruttore: le prossime ci entrano senza rifare niente. */
-export const DISPOSIZIONI_IDE = ["classica", "vscode"] as const;
+export const DISPOSIZIONI_IDE = ["classica", "vscode", "concentrata"] as const;
 export type DisposizioneIde = (typeof DISPOSIZIONI_IDE)[number];
 const CHIAVE_DISPOSIZIONE = "sws.ide.disposizione";
 /** «Classica» se non c'è una scelta salvata: è quella di sempre. */
@@ -321,6 +321,13 @@ function disposizioneSalvata(): DisposizioneIde {
     if ((DISPOSIZIONI_IDE as readonly string[]).includes(v ?? "")) return v as DisposizioneIde;
   } catch { /* storage non disponibile */ }
   return "classica";
+}
+
+/** The status bar at the bottom of the IDE (10-12-2026, phase 2c): on unless
+ *  the person turned it off from ☰ › View or from the IDE preferences. */
+const CHIAVE_BARRA_STATO = "sws.ide.barraStato";
+function barraStatoSalvata(): boolean {
+  try { return localStorage.getItem(CHIAVE_BARRA_STATO) !== "0"; } catch { return true; }
 }
 
 export type Role = "Viewer" | "Operator" | "Supervisor" | "Admin";
@@ -614,6 +621,20 @@ interface AppState {
    *  questo browser, per adattarsi a monitor diversi. */
   misuraIcone: MisuraIcone;
   setMisuraIcone: (px: MisuraIcone) => void;
+  /** The status bar is shown (phase 2c). */
+  barraStato: boolean;
+  setBarraStato: (on: boolean) => void;
+  /** When the last save ended well, for «Saved at 10:14». `null` = not in this session. */
+  ultimoSalvataggioMs: number | null;
+  /** The pointer on the sheet, in page pixels, for the status bar. `null` = outside. */
+  puntatoreFoglio: { x: number; y: number } | null;
+  setPuntatoreFoglio: (p: { x: number; y: number } | null) => void;
+  /** The panels that open over the sheet («Focused» layout, and «Automatic» under
+   *  1280 px). The two are independent: the tree on the left and the properties
+   *  on the right can stay open together (collaudo of phase 2c, 10-12-2026). */
+  overPanels: { tree: boolean; properties: boolean };
+  toggleOverPanel: (p: "tree" | "properties") => void;
+  closeOverPanels: () => void;
 
   /** La disposizione dei pannelli (31-10-2026): preferenza di questo browser. */
   disposizioneIde: DisposizioneIde;
@@ -723,7 +744,7 @@ interface AppState {
   duplicatePage: (id: string) => void;
   /** Più pagine in un colpo solo: un solo passo di cronologia. */
   updatePagesProps: (patches: { id: string; patch: Partial<SynopticPage> }[]) => void;
-  updatePageProps: (id: string, patch: Partial<Pick<SynopticPage, "name" | "background" | "background_dark" | "width" | "height" | "auto_rotate_skip" | "zones" | "locked" | "cornice" | "cornice_testata" | "cornice_piede" | "finestra" | "finestra_parametri" | "faceplate_parametri">>) => void;
+  updatePageProps: (id: string, patch: Partial<Pick<SynopticPage, "name" | "background" | "background_dark" | "width" | "height" | "auto_rotate_skip" | "phone" | "zones" | "locked" | "cornice" | "cornice_testata" | "cornice_piede" | "finestra" | "finestra_parametri" | "faceplate_parametri">>) => void;
   updateGridCell: (pageId: string, objectId: string, cell: GridCell) => void;
   setSelectedCellRange: (range: { objectId: string; r1: number; c1: number; r2: number; c2: number } | null) => void;
   setSelectedSubCell: (sub: { objectId: string; row: number; col: number; path: ("a" | "b")[] } | null) => void;
@@ -1147,6 +1168,14 @@ function spostaPunti(punti: PipePoint[] | undefined, d: number): PipePoint[] | u
   return punti && d !== 0 ? punti.map((p) => ({ x: p.x + d, y: p.y + d })) : punti;
 }
 
+/** How many parts wait for a save: the pages count as one, then each tab with
+ *  a draft, the page tree and the scripts. For «3 unsaved changes» (phase 2c). */
+export const selectDirtyCount = (s: AppState): number =>
+  (s.pagesRev !== s.savedPagesRev ? 1 : 0)
+  + Object.keys(s.pendingSections).length
+  + (alberoCambiato(s) ? 1 : 0)
+  + (scriptCambiati(s) ? 1 : 0);
+
 export const selectIsDirty = (s: AppState) =>
   s.pagesRev !== s.savedPagesRev
   || Object.keys(s.pendingSections).length > 0
@@ -1432,6 +1461,22 @@ export const useAppStore = create<AppState>((set, get) => {
       try { localStorage.setItem(CHIAVE_MISURA_ICONE, String(px)); } catch { /* storage non disponibile */ }
       set({ misuraIcone: px });
     },
+
+    barraStato: barraStatoSalvata(),
+    setBarraStato: (on) => {
+      try { localStorage.setItem(CHIAVE_BARRA_STATO, on ? "1" : "0"); } catch { /* storage non disponibile */ }
+      set({ barraStato: on });
+    },
+    ultimoSalvataggioMs: null,
+    puntatoreFoglio: null,
+    setPuntatoreFoglio: (p) => {
+      const q = get().puntatoreFoglio;
+      if (p === q || (p && q && p.x === q.x && p.y === q.y)) return;
+      set({ puntatoreFoglio: p });
+    },
+    overPanels: { tree: false, properties: false },
+    toggleOverPanel: (p) => set((s) => ({ overPanels: { ...s.overPanels, [p]: !s.overPanels[p] } })),
+    closeOverPanels: () => set({ overPanels: { tree: false, properties: false } }),
 
     disposizioneIde: disposizioneSalvata(),
     setDisposizioneIde: (d) => {
@@ -3319,7 +3364,7 @@ export const useAppStore = create<AppState>((set, get) => {
      *  saveOkTimer di saveAll() così i due non si pestano i piedi. */
     markSaveOk: () => {
       if (saveOkTimer !== null) { window.clearTimeout(saveOkTimer); saveOkTimer = null; }
-      set({ saveStatus: "ok" });
+      set({ saveStatus: "ok", ultimoSalvataggioMs: Date.now() });
       saveOkTimer = window.setTimeout(() => {
         saveOkTimer = null;
         if (get().saveStatus === "ok") set({ saveStatus: "idle" });

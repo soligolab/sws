@@ -29,6 +29,7 @@
 <!-- RIGHE-NUOVI-SEMI -->
 | Seme | Origine | Cosa resta |
 |---|---|---|
+| [2026-12-10-pin-inviato-o-saltato-nel-log.md](2026-12-10-pin-inviato-o-saltato-nel-log.md) | collaudo della fase 2c, 10-12-2026: il PIN arrivato in ritardo | **seme — decisione** — una riga di log per il PIN inviato e per ogni caso saltato (utente sconosciuto o bloccato, meno di 60 s); quanto dell'indirizzo scrivere |
 | [2026-12-09-logiclab-flotta-ty570-tc.md](2026-12-09-logiclab-flotta-ty570-tc.md) | fase 3 del piano LogicLab, 09-12-2026 | **seme — decisione**: il plugin sul TY570 (armhf, `/data/plcsys`) e su un TC con -L, la fase 4 (aggancio al ciclo) |
 | [2026-12-06-flusso-energia-stili-e-simbolo.md](2026-12-06-flusso-energia-stili-e-simbolo.md) | richiesta del maintainer, 06-12-2026, guardando il flusso dell'oggetto «Energia» | **seme — decisione** — un selettore di stili, la dimensione scelta dall'utente e un flusso disegnato come simbolo con l'assistente IA, passandogli i vincoli (nodi rete/produzione/accumulo/casa, ancoraggi). Oggi è un SVG fisso in `EnergyView.tsx`. Serve una sessione di plan dedicata |
 | [2026-12-06-valori-live-altri-protocolli.md](2026-12-06-valori-live-altri-protocolli.md) | il piano dei valori live, fine fase 3, 06-12-2026 | **seme — decisione** — la colonna «Valore» e il catalogo in bozza per OPC-UA, MQTT, S7/EtherNet-IP, host/LogicLab/PLX800/HA, una dev per gruppo. Serve una sessione di plan dedicata |

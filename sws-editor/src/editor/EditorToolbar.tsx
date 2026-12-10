@@ -40,7 +40,8 @@ export const BAR: React.CSSProperties = {
   display: "flex",
   alignItems: "center",
   gap: 10,
-  height: 32,
+  // 40 px: the toolbar of the dense areas (phase 2c, `DENSE_HEIGHT.toolbar`).
+  height: 40,
   flexShrink: 0,
   padding: "0 8px",
   background: "var(--brand-surface, #1e293b)",
@@ -97,12 +98,20 @@ export function EditorToolbar({
   viewApi,
   zoom,
   canFitPage,
+  properties,
+  tree,
 }: {
   viewApi: React.RefObject<CanvasViewApi | null>;
   /** Live zoom factor reported by the canvas. */
   zoom: number;
   /** False in fluid mode, where there is no page size to fit. */
   canFitPage: boolean;
+  /** «Properties» (phase 2c): present when the properties panel opens over
+   *  the sheet («Focused» layout, or a window under 1280 px). */
+  properties?: { open: boolean; onToggle: () => void };
+  /** «Tree» (phase 2c): present in the «Focused» layout, where the left panel
+   *  opens over the sheet. */
+  tree?: { open: boolean; onToggle: () => void };
 }) {
   const { t } = useTranslation();
   const sober = useSoberStyle();
@@ -243,6 +252,31 @@ export function EditorToolbar({
       >
         {Math.round(zoom * 100)}%
       </button>
+      {(properties || tree) && <div style={SEP} />}
+      {tree && (
+        <button
+          data-testid="toolbar-tree"
+          aria-pressed={tree.open}
+          onClick={tree.onToggle}
+          title={t("toolbar.treeTitle")}
+          style={{ ...BTN, ...toggled(tree.open) }}
+        >
+          {t("toolbar.tree")}
+        </button>
+      )}
+      {properties && (
+        <>
+          <button
+            data-testid="toolbar-properties"
+            aria-pressed={properties.open}
+            onClick={properties.onToggle}
+            title={t("toolbar.propertiesTitle")}
+            style={{ ...BTN, ...toggled(properties.open) }}
+          >
+            {t("toolbar.properties")}
+          </button>
+        </>
+      )}
     </div>
   );
 }

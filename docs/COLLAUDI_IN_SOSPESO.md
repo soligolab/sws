@@ -28,6 +28,29 @@
 
 ---
 
+## Collaudo della fase 2c (10-12-2026) — IDE 8460 e un telefono sul runtime locale 7443
+
+Le voci sono quelle del blocco «Il collaudo, cosa guardare (fase 2c)» di `STATUS.md` del 10-12-2026. Il telefono si
+prova col validatore: [README di `sws-validator`](../examples/templates/sws-validator/README.md), «Phone ▸ Operator on
+a phone». Il collaudo ha trovato sei anomalie, tutte corrette nel ramo prima dello squash (elenco in `STATUS.md`).
+
+- [x] C1 testata in quattro zone, menù senza doppioni, Deploy diviso, menù utente — confermato dal maintainer il 10-12-2026
+- [x] C2 barra di stato, spegnimento da Vista e da Preferenze IDE — confermato dal maintainer il 10-12-2026 (la barra
+  resta spenta dopo una ricarica; gli avvisi si aprono verso l'alto)
+- [x] C3 disposizione «Concentrata» e proprietà sopra il foglio sotto 1280 px — confermato dal maintainer il 10-12-2026,
+  dopo la correzione: albero e proprietà si aprono insieme
+- [x] C4 Configurazione: due viste, «Salva N», barra verde fino a ✕, tabella dei tag — confermato dal maintainer il
+  10-12-2026, con un controllo suo della GUI
+- [x] C5 tema chiaro: bordo dei campi `#8592a6` — confermato dal maintainer il 10-12-2026, con un controllo suo della GUI
+- [x] C6 segni ISA-18.2 nella campanella e nella fascia — confermato dal maintainer il 10-12-2026, con un controllo suo
+  della GUI
+- [x] C7 l'operatore sul telefono, punti 1-7 e 9 (Android, WiFi, viewer http://192.168.0.203:7443) — confermato dal
+  maintainer il 10-12-2026, dopo le correzioni: «Ruota», il setpoint che si cambia più volte, il tocco (anche tenuto)
+  su un comando disegnato che apre il suo foglio
+- [ ] C7 punto 8, la connessione persa (runtime fermo 30 s): da provare con la dev
+- [ ] C7 punti 10 (utente senza il ruolo) e 11 (pagina per telefono dall'IDE, su una copia): da provare con la dev
+- [ ] C8 la pagina iniziale del cloud, a 1280 e 390 px: dopo la dev, sul gateway
+
 ## Collaudo della dev.41 (da fare) — demo del PLX800, nuovo progetto con più aziende, pagina adattata
 
 Mergiati in `main` il 09-12-2026 senza il collaudo, per decisione del maintainer: il collaudo si fa sulla dev.41.

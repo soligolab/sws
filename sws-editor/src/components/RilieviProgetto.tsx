@@ -10,11 +10,9 @@ import { useAppStore } from "@/store";
 import { destinazioneRilievo, type Destinazione } from "./rilievoDestinazione";
 import { FONT_IDE_MONO } from "@/ui/fontIde";
 
-export function RilieviProgetto() {
+export function RilieviProgetto({ up = false }: { up?: boolean } = {}) {
   const { t } = useTranslation();
   const rilievi = useAppStore((s) => s.rilieviProgetto);
-  const aggiornaRilievi = useAppStore((s) => s.aggiornaRilievi);
-  const nomeProgetto = useAppStore((s) => s.project?.meta.name);
   const [aperto, setAperto] = useState(false);
   const pages = useAppStore((s) => s.pages);
   const navigateToConfig = useAppStore((s) => s.navigateToConfig);
@@ -43,9 +41,6 @@ export function RilieviProgetto() {
   };
   const ref = useRef<HTMLDivElement>(null);
 
-  // Alla prima apertura di un progetto: i rilievi di com'è, prima di toccarlo.
-  useEffect(() => { if (nomeProgetto) void aggiornaRilievi(); }, [nomeProgetto, aggiornaRilievi]);
-
   useEffect(() => {
     if (!aperto) return;
     const h = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setAperto(false); };
@@ -71,7 +66,8 @@ export function RilieviProgetto() {
       </button>
       {aperto && (
         <div style={{
-          position: "absolute", top: "100%", left: 0, zIndex: 9000, marginTop: 4, width: 460, maxHeight: 360, overflowY: "auto",
+          position: up ? "fixed" : "absolute", zIndex: 9000, width: 460, maxHeight: 360, overflowY: "auto",
+          ...(up ? { bottom: 28, right: 8 } : { top: "100%", left: 0, marginTop: 4 }),
           background: "var(--brand-surface, #1e293b)", border: "1px solid var(--brand-surface-2, #334155)", borderRadius: 6,
           boxShadow: "0 4px 16px rgba(0,0,0,0.5)", padding: 10, fontSize: 12,
         }}>

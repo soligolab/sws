@@ -92,6 +92,7 @@ import { rangoRuolo, sogliaEreditata } from "@/auth/permessoScrittura";
 import { CampoNumero } from "@/components/CampoNumero";
 import { PipeLabelsEditor } from "./proprieta/PipeLabelsEditor";
 import { FONT_IDE_MONO } from "@/ui/fontIde";
+import { useHeaderSize } from "@/components/headerStyles";
 
 // ── Shared styles ─────────────────────────────────────────────────────────────
 
@@ -608,6 +609,22 @@ function CanvasVivo({ pagina, ...props }: Omit<React.ComponentProps<typeof SvgCa
 export function EditorShell() {
   useImpostazioneIniziale();
   const { t } = useTranslation();
+  // Panels over the sheet (phase 2c, board «Specifiche dell'editor», section
+  // 4): «Focused» opens the tree and the properties over the sheet; «Automatic»
+  // does it for the properties under 1280 px, in every layout. Esc closes.
+  const layoutIde = useAppStore((s) => s.disposizioneIde);
+  const headerSize = useHeaderSize();
+  const panelsOver = layoutIde === "concentrata" || headerSize === "md" || headerSize === "sm";
+  const overPanels = useAppStore((s) => s.overPanels);
+  const toggleOverPanel = useAppStore((s) => s.toggleOverPanel);
+  const closeOverPanels = useAppStore((s) => s.closeOverPanels);
+  const anyOverPanel = overPanels.tree || overPanels.properties;
+  useEffect(() => {
+    if (!anyOverPanel) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") closeOverPanels(); };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [anyOverPanel, closeOverPanels]);
   useMaterializzaRatio(); // Q38 — vedi il commento sulla funzione
   // Una volta per montaggio, non per render: sposta le memorie delle sezioni
   // scritte prima del 2026-09-11 sotto il prefisso unico (T-56 passo 1). Dopo
@@ -1171,9 +1188,17 @@ export function EditorShell() {
     // the two strips.
     <div style={{ display: "flex", flexDirection: "column", flex: 1, minWidth: 0, overflow: "hidden" }}>
       <SymbolEditorHost />
-      <EditorToolbar viewApi={viewApi} zoom={zoom} canFitPage={fitPageSize !== null} />
+      <EditorToolbar viewApi={viewApi} zoom={zoom} canFitPage={fitPageSize !== null}
+        properties={panelsOver ? {
+          open: overPanels.properties,
+          onToggle: () => toggleOverPanel("properties"),
+        } : undefined}
+        tree={layoutIde === "concentrata" ? {
+          open: overPanels.tree,
+          onToggle: () => toggleOverPanel("tree"),
+        } : undefined} />
       <PageTabs />
-      <div style={{ display: "flex", flex: 1, overflow: "hidden" }}>
+      <div style={{ display: "flex", flex: 1, overflow: "hidden", position: "relative" }}>
       {droppedImages?.taken && (
         <UploadImage files={droppedImages.files} taken={droppedImages.taken}
           onCancel={() => setDroppedImages(null)}
@@ -1265,6 +1290,11 @@ export function EditorShell() {
             cell selected  → GridCellEditor for the cell
             grid selected  → ObjectProps for the grid
             nothing        → PageProps                   */}
+      {(!panelsOver || overPanels.properties) && (
+      <div data-testid={panelsOver ? "properties-over" : undefined} style={panelsOver ? {
+        position: "absolute", top: 0, right: 0, bottom: 0, zIndex: 20, display: "flex",
+        boxShadow: "var(--brand-ombra-livello, 0 8px 24px rgba(0,0,0,.45))",
+      } : { display: "contents" }}>
       <PannelloDestro
         larghezza={rightPanelWidth}
         onRidimensiona={onRightResizeStart}
@@ -1514,6 +1544,7 @@ export function EditorShell() {
               width={currentPage?.width}
               height={currentPage?.height}
               auto_rotate_skip={currentPage?.auto_rotate_skip}
+              phone={currentPage?.phone}
               zones={currentPage?.zones}
               locked={currentPage?.locked}
               sizeMode={paginaBoot || paginaFaceplate ? "fixed" : effectiveSizeMode(project?.page_layout)}
@@ -1554,6 +1585,8 @@ export function EditorShell() {
           </>
         )}
       </PannelloDestro>
+      </div>
+      )}
       {helpOpen && <ShortcutHelp onClose={() => setHelpOpen(false)} />}
       </div>
     </div>
@@ -2510,6 +2543,7 @@ export function PageProps({
   width,
   height,
   auto_rotate_skip,
+  phone,
   zones,
   locked,
   sizeMode,
@@ -2539,13 +2573,15 @@ export function PageProps({
   width?: number;
   height?: number;
   auto_rotate_skip?: boolean;
+  /** A page drawn for a phone (phase 2c). */
+  phone?: boolean;
   zones?: string[];
   locked?: boolean;
   sizeMode: PageSizeMode;
   /** T-52 — quanti oggetti di questa pagina stanno interamente fuori dal
    *  foglio, e quindi non verranno disegnati a runtime. */
   offPageCount: number;
-  onChange: (patch: Partial<{ name: string; background: string; background_dark: string | undefined; background_tag: string | undefined; sfondo_immagine: string | undefined; width: number | undefined; height: number | undefined; auto_rotate_skip: boolean | undefined; zones: string[] | undefined }>) => void;
+  onChange: (patch: Partial<{ name: string; background: string; background_dark: string | undefined; background_tag: string | undefined; sfondo_immagine: string | undefined; width: number | undefined; height: number | undefined; auto_rotate_skip: boolean | undefined; phone: boolean | undefined; zones: string[] | undefined }>) => void;
 }) {
   const { t } = useTranslation();
   const ro = !!locked; // read-only when the page is locked
@@ -2701,6 +2737,21 @@ export function PageProps({
         />
         <label htmlFor="auto-rotate-skip" style={{ fontSize: 11, color: "var(--brand-text-muted, #94a3b8)", cursor: "pointer" }}>
           {t("shell.escludiCiclo")}
+        </label>
+      </div>
+      {/* The phone page (phase 2c): under 600 px the viewer opens these. */}
+      <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8 }} title={t("editor.phonePageNote")}>
+        <input
+          type="checkbox"
+          id="page-phone"
+          data-testid="page-phone"
+          checked={phone ?? false}
+          disabled={ro}
+          onChange={(e) => onChange({ phone: e.target.checked || undefined })}
+          style={{ cursor: "pointer" }}
+        />
+        <label htmlFor="page-phone" style={{ fontSize: 11, color: "var(--brand-text-muted, #94a3b8)", cursor: "pointer" }}>
+          {t("editor.phonePage")}
         </label>
       </div>
       <div style={{ marginTop: 8 }}>

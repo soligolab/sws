@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { HDR_BTN } from "@/components/headerStyles";
+import { DROP_ITEM, HDR_GHOST } from "@/components/headerStyles";
+import type { HeaderButtonVariant } from "@/components/ViewerLink";
 import { apriChat, staccaChat, useComandiChat } from "@/ai/comandiChat";
 import { ICONE_ATTIVITA, varAttivita } from "@/editor/iconeAttivita";
 import { useAppStore } from "@/store";
@@ -9,7 +10,7 @@ import { useAppStore } from "@/store";
  *  chat in its own window, or brings that window to the front when it is
  *  already open. For the Admin only, like the «Assistant» tab; absent without
  *  an App that owns the chat (tests). */
-export function AssistantButton() {
+export function AssistantButton({ variant = "full" }: { variant?: HeaderButtonVariant }) {
   const { t } = useTranslation();
   const chat = useComandiChat();
   const admin = useAppStore((s) => s.authRole) === "Admin";
@@ -17,7 +18,9 @@ export function AssistantButton() {
   return (
     <button
       data-testid="header-assistant"
-      style={{ ...HDR_BTN, display: "flex", alignItems: "center", gap: 5,
+      data-hdr-btn={variant === "item" ? undefined : ""}
+      aria-label={t("header.assistant")}
+      style={{ ...(variant === "item" ? DROP_ITEM : HDR_GHOST), display: "flex", alignItems: "center", gap: 6,
                color: `var(${varAttivita("ia")}, var(--brand-text, #e2e8f0))` }}
       onClick={() => (chat.staccata ? apriChat() : staccaChat())}
       title={t("header.assistantTitle")}>
@@ -27,7 +30,7 @@ export function AssistantButton() {
         strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" style={{ pointerEvents: "none" }}
         // Our own constant content: no user data goes through here.
         dangerouslySetInnerHTML={{ __html: ICONE_ATTIVITA.ia }} />
-      <span style={{ color: "var(--brand-text-2, #cbd5e1)" }}>{t("header.assistant")}</span>
+      {variant !== "icon" && <span style={{ color: "var(--brand-text-2, #cbd5e1)" }}>{t("header.assistant")}</span>}
     </button>
   );
 }

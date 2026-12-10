@@ -94,7 +94,8 @@ describe("la barra di navigazione del viewer", () => {
     const src = readFileSync(resolve("src/runtime-view/RuntimeView.tsx"), "utf-8");
     // Dal 17-10-2026 `pagineNavigabili`: esclude le pagine di boot **e** le
     // pagine-finestra (P1), che si aprono solo da un bottone.
-    expect(src).toContain("pagineNavigabili(pages).map(");
+    // On a phone the bar lists the phone pages, which come from the same filter.
+    expect(src).toMatch(/pagineNavigabili\(pages\)\)?\.map\(/);
     // E non la versione senza filtro, che è com'era prima.
     expect(src).not.toMatch(/\n\s*\{pages\.map\(\(p\) => \(/);
   });

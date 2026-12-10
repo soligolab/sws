@@ -13,6 +13,47 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Cambiato e aggiunto — la fase 2c del canvas (10-12-2026, ramo `feat/fase-2c` su `feat/canvas-tokens`, da collaudare)
+
+Piano `docs/archive/2026-12-10-fase-2c-implementazione.md`, dalle tavole del canvas per Claude Design.
+
+- **Testata dell'IDE in quattro zone**: ☰ e marchio (`MainMenu`: Vista, Strumenti, Dispositivo), il progetto con lo
+  stato del salvataggio (`ProjectMenu`, nuovo: «N modifiche non salvate», «Salvato alle HH:MM»), il runtime in un
+  gruppo di segmenti (`RuntimeCtrl`: stato, avvisi, avvia/ferma, «Aggiorna progetto»), poi viewer, assistente,
+  `DeployButton` (pulsante diviso, nuovo) e il menù utente con le iniziali. Sotto 1024 px viewer e assistente vanno nel
+  menù «⋯» (`HeaderOverflow`). `DirtyIndicator` è tolto: il conto sta nel menù del progetto.
+- **Barra di stato** in basso (24 px, `StatusBar`): collegamento, pagina, puntatore sul foglio, selezione, avvisi,
+  motore, ruolo, versione. Si spegne da Vista o da Preferenze IDE (`statusBar`, segue l'account).
+- **Disposizione «Concentrata»** (era «Il canvas al centro») e, sotto 1280 px, proprietà e albero sopra il canvas:
+  due pulsanti nella barra degli strumenti, Esc li chiude.
+- **Configurazione**: briciole, titolo a 20 px, «Salva N» in alto a destra; la barra verde dice cosa è salvato e il
+  passo dopo, e resta fino a ✕. I testi d'aiuto delle schede stanno dietro «?» (`AiutoTestata`). Il pannello sinistro
+  classico ha un interruttore Pagine · Configurazione. Nella scheda Tags l'ID salvato è testo Mono, la descrizione si
+  modifica in linea (`InlineText`), il valore vivo dice la qualità (`LiveValue`: «non valido», «fermo alle HH:MM»).
+- **Bordo dei campi** nel tema chiaro `#8592a6` (3:1, `--brand-field-border`), solo per i campi.
+- **Allarmi ISA-18.2** (`AlarmMarker`, `ALARM_PRIORITY` in `alarmSeverity.ts`): ■ 1 rosso, ◆ 2 ambra, ● 3 grigio-blu;
+  pieno, bordato o tratteggiato secondo lo stato. Nella campanella e nella fascia allarmi.
+- **L'operatore sul telefono** (`src/operator/`): sotto 600 px il viewer web mette una cornice intorno alla pagina —
+  testata di 56 px con chip del collegamento e campanella, palco che non manda comandi (Adatta, 100 %, due dita da 50 a
+  400 %, doppio tocco; un tocco fermo, anche tenuto, su un comando disegnato apre il suo foglio di conferma), «In questa pagina» con valori e comandi letti dagli oggetti con un tag, sezioni Pagine,
+  Allarmi, Trend, Altro. Un comando apre un foglio e parte solo con «Tieni premuto» 1,5 s; se il dito esce o la
+  connessione cade non parte niente. Il chip legge la misura dei dati vecchi che c'era già: «Ricollego…» da 5 s,
+  «Non collegato» da 10 s, poi banner rosso con «Riprova ora» e, al ritorno, banner verde per 3 s. Col telefono in
+  orizzontale la pagina riempie lo schermo e la testata è di 32 px, con «In questa pagina» e la campanella che aprono
+  un pannello da destra (i comandi ci sono anche lì); «⤢ Ruota» mette lo schermo intero bloccato in orizzontale dove il
+  browser lo permette, «⤡ In verticale» lo chiude. Il viewer è alto `100dvh`: con `100vh` la barra delle sezioni finiva
+  sotto la barra dell'indirizzo di Chrome per Android. Niente cambio di pagina col dito sul telefono.
+- **Pagina per telefono**: campo nuovo `phone` della pagina (TS e mirror Rust), casella in Proprietà della pagina ›
+  Navigazione, formato «Telefono (390×844)». Sotto 600 px il viewer apre solo quelle, adattate alla larghezza.
+- `SvgCanvas` in modalità fissa accetta un fattore sopra 1 (lo zoom del palco); prima valeva solo fino a 1.
+- **Pagina iniziale del cloud** come nel canvas: apertura in due colonne con il disegno «editor → pannello», protocolli
+  in chip Mono, lo stato dei profili sopra il pulsante, licenza e «Pronto a provarlo?» affiancati.
+- Validatore: gruppo «Phone» con `v_p14`, due allarmi e sei tag nuovi.
+- Scostamenti dalle tavole: il segmento ambra «Aggiorna runtime» non ha uno stato nel codice e resta «Aggiorna
+  progetto» (`project_needs_update`); i tempi del collegamento seguono la misura che c'era (5 e 10 s, non 3 e 10) e i
+  tentativi restano 1, 2, 4… fino a 30 s; lo storico degli allarmi e le notifiche push sul telefono non ci sono; i
+  faceplate e le griglie non entrano in «In questa pagina».
+
 ### Cambiato — i token del canvas nell'IDE (10-12-2026, ramo `feat/canvas-tokens`, da collaudare)
 
 - Fase 2b del piano `docs/plans/2026-12-06-aspetto-grafico-unificato.md`, con le decisioni del maintainer del 10-12-2026

@@ -35,7 +35,7 @@ import { BackupsTab } from "@/config/schede/BackupsTab";
 import { GitTab } from "@/config/schede/GitTab";
 import { ImpostazioniProgettoTab } from "@/config/schede/ImpostazioniProgettoTab";
 import { Icona } from "@/components/Icona";
-import { BarraEsito, SlotTestata, StatoSalvataggio } from "@/config/testata";
+import { BarraEsito, SlotAiuto, SlotTestata, StatoSalvataggio } from "@/config/testata";
 
 /** Il componente di ogni scheda. Un `Record` e non un elenco: se una scheda
  *  entra in `SCHEDE` e non qui, è il compilatore a dirlo. Le schede ospitate
@@ -91,6 +91,8 @@ export function ConfigView() {
   // The place in the fixed header where the open tab puts its help text and
   // its buttons (`AzioniTestata`, 25-11-2026).
   const [slot, setSlot] = useState<HTMLElement | null>(null);
+  // Where the help text of the tab opens, under the header (`AiutoTestata`).
+  const [help, setHelp] = useState<HTMLElement | null>(null);
 
   const focus    = useAppStore((s) => s.configFocus);
   // Un figlio (il dispositivo di un bus Modbus, 04-10-2026) si legge «bus › dispositivo».
@@ -138,32 +140,47 @@ export function ConfigView() {
 
   return (
     <SlotTestata.Provider value={slot}>
+    <SlotAiuto.Provider value={help}>
     <div style={S.page}>
       {/* The fixed header (UI rule 4, 25-11-2026): title, the help text and
           the actions of the tab, the Save and its green bar. It does not
           scroll; only the body below does. */}
       <div style={S.testata}>
-      <div style={S.intestazione}>
+      {/* Phase 2c (board «Specifiche dell'editor», section 6): breadcrumbs of
+          12 px, the title of 20 px, the actions of the tab on the right, a
+          line, then the Save. The help text opens under it, from «?». */}
+      <div data-testid="config-breadcrumbs" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--brand-text-muted, #94a3b8)", minHeight: 16 }}>
         {/* Il nome del menù da cui si arriva, quello che si vede a sinistra
             («Device»), non il ramo interno del registro («Instance»), che
             nell'interfaccia non esiste (maintainer, 15-11-2026). Se è lo
             stesso nome della scheda («Tags › Tags») si scrive una volta. */}
         {voce !== null && (<>
-          <span style={{ color: "var(--brand-text-subtle, #64748b)" }}>{voce}</span>
-          <span aria-hidden="true" style={{ color: "var(--brand-text-subtle, #64748b)" }}>›</span>
+          <span>{voce}</span>
+          <span aria-hidden="true">›</span>
         </>)}
-        <span aria-hidden="true"><Icona emoji={corrente.icona} nome={"iconName" in corrente ? corrente.iconName : undefined} /></span>
-        <span style={{ color: "var(--brand-text, #e2e8f0)", fontWeight: 600 }}>{t(`config.tabs.${tab}`)}</span>
+        <span>{t(`config.tabs.${tab}`)}</span>
         {focus !== null && (<>
-          <span aria-hidden="true" style={{ color: "var(--brand-text-subtle, #64748b)" }}>›</span>
-          <span style={{ color: "var(--brand-text, #e2e8f0)" }}>{etichettaFocus}</span>
+          <span aria-hidden="true">›</span>
+          <span>{etichettaFocus}</span>
         </>)}
-        {project !== null && <StatoSalvataggio />}
       </div>
-      <style>{`.sws-header-actions:not(:empty) { margin-top: 8px; }
+      <div style={S.intestazione}>
+        <span aria-hidden="true" style={{ fontSize: 18 }}><Icona emoji={corrente.icona} nome={"iconName" in corrente ? corrente.iconName : undefined} /></span>
+        <h1 data-testid="config-title" style={{ margin: 0, fontSize: 20, fontWeight: 600, color: "var(--brand-text, #e2e8f0)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+          {focus !== null ? etichettaFocus : t(`config.tabs.${tab}`)}
+        </h1>
+        <span style={{ flex: 1 }} />
+        <div ref={setSlot} className="sws-header-actions" style={S.azioniTestata} />
+        {project !== null && (<>
+          <span aria-hidden="true" style={{ width: 1, alignSelf: "stretch", margin: "4px 0", background: "var(--brand-surface-2, #334155)" }} />
+          <StatoSalvataggio />
+        </>)}
+      </div>
+      <style>{`.sws-help:not(:empty) { margin-top: 10px; padding: 10px 12px; border-radius: 6px;
+          background: var(--brand-bg, #0f172a); border: 1px solid var(--brand-surface-2, #334155); }
         .sws-header-actions > * { margin-bottom: 0; }
-        .sws-save-result { margin-top: 8px; }`}</style>
-      <div ref={setSlot} className="sws-header-actions" style={S.azioniTestata} />
+        .sws-save-result { margin-top: 10px; }`}</style>
+      <div ref={setHelp} className="sws-help" />
       <BarraEsito />
       </div>
 
@@ -198,6 +215,7 @@ export function ConfigView() {
         )}
       </div>
     </div>
+    </SlotAiuto.Provider>
     </SlotTestata.Provider>
   );
 }

@@ -9,6 +9,7 @@ import {
 import { useAppStore } from "@/store";
 import { tokenDelViewer } from "@/auth/sessioneViewer";
 import { RuntimeView } from "@/runtime-view/RuntimeView";
+import { VIEWER_HEIGHT } from "@/operator/viewport";
 import { ordinaPagine } from "@/pageTree";
 import { pickInitialPageId } from "@/pageLayout";
 import { useProjectWatcher } from "@/ws/projectWatcher";
@@ -270,7 +271,7 @@ export function RuntimeViewer() {
 
   return (
     <div style={{
-      display: "flex", flexDirection: "column", height: "100vh",
+      display: "flex", flexDirection: "column", height: VIEWER_HEIGHT,
       fontFamily: "system-ui, sans-serif, 'SWS Emoji'", color: "var(--brand-text, #e2e8f0)", background: "var(--brand-bg, #0f172a)",
     }}>
       {updatedNotice && (

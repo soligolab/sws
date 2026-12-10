@@ -1,8 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useAppStore } from "@/store";
-import { HDR_BTN } from "@/components/headerStyles";
 import { usePannelloCollegato } from "@/pannelloCollegato";
-import { Icona } from "@/components/Icona";
 
 /** Il nome del pannello collegato, in barra accanto a «Deploy» (28-10-2026).
  *
@@ -32,17 +30,6 @@ export function DispositivoCollegato() {
   const autenticato = useAppStore((s) => s.remoteAutenticato);
   const nome = usePannelloCollegato();
   if (!nome) return null;
-  const colori = autenticato
-    ? {
-        background: "var(--brand-success-bg, #14532d)",
-        color: "var(--brand-success-soft, #4ade80)",
-        border: "1px solid var(--sws-success-border, #16a34a)",
-      }
-    : {
-        background: "var(--brand-danger-bg, #450a0a)",
-        color: "var(--brand-danger-soft, #fca5a5)",
-        border: "1px solid var(--brand-danger, #ef4444)",
-      };
   return (
     <button
       data-testid="dispositivo-collegato"
@@ -52,10 +39,14 @@ export function DispositivoCollegato() {
         ? t("header.dispositivoCollegatoTitle", { dispositivo: nome })
         : t("header.dispositivoScadutoTitle", { dispositivo: nome })}
       style={{
-        ...HDR_BTN,
-        ...colori,
-        maxWidth: 200, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+        display: "inline-flex", alignItems: "center", gap: 6, background: "transparent", border: "none",
+        padding: 0, cursor: "pointer", fontSize: 12,
+        color: autenticato ? "var(--brand-text-2, #cbd5e1)" : "var(--brand-danger-soft, #fca5a5)",
+        maxWidth: 240, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
       }}
-    >{autenticato ? <Icona emoji="🖳" /> : "\u26a0"} {nome}</button>
+    ><span aria-hidden style={{
+        width: 8, height: 8, borderRadius: "50%", flexShrink: 0,
+        background: autenticato ? "var(--brand-success, #16a34a)" : "var(--brand-danger, #ef4444)",
+      }} />{nome}</button>
   );
 }

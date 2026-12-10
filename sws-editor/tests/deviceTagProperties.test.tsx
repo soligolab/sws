@@ -109,7 +109,7 @@ describe("the buttons of a row", () => {
     render(tabella([reg({ tag: "temperatura", formato: "f32" })]));
     fireEvent.change(screen.getByTestId("modbus-row-description-0"), { target: { value: "Aria" } });
     const vista = render(<TagsTab scheda="tags" />);
-    expect(within(vista.container).getByDisplayValue("Aria")).toBeTruthy();
+    expect(within(vista.container).getByTestId("descrizione-0").textContent).toBe("Aria");
     expect(useAppStore.getState().tagsDraft?.rows[0].description).toBe("Aria");
   });
 });

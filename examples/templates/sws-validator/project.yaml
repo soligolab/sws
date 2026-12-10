@@ -42,7 +42,25 @@ sources:
     enabled_tag: p13.c_on
     ok_tag: p13.c_ok
     last_error_tag: p13.c_error
-alarms: []
+alarms:
+# The alarms of v_p14 (10-12-2026): the generators of the two tags cross the
+# threshold in each period, so both come and go by themselves.
+- id: p14_press_high
+  tag: p14.pressure
+  levels:
+  - condition:
+      kind: above
+      threshold: 25.0
+    severity: Critical
+    message: '{{t1415}}'
+- id: p14_temp_high
+  tag: p14.temp
+  levels:
+  - condition:
+      kind: above
+      threshold: 72.0
+    severity: Warning
+    message: '{{t1416}}'
 functions:
 - id: v_fn_bump
   name: v_fn_bump
@@ -105,6 +123,9 @@ page_layout:
     children:
     - id: v_p12
     - id: v_p13
+  - id: v_phone
+    children:
+    - id: v_p14
   - id: v_pending
     children:
     - id: v_p6
@@ -1092,6 +1113,82 @@ languages:
     values:
       en: 'Communication: the sources that read other devices. The HTTP probe asks the panel itself, so it runs without a plant.'
       it: 'Comunicazione: le sorgenti che leggono altri dispositivi. La sonda HTTP interroga il pannello stesso, quindi gira senza un impianto.'
+  - key: t0014
+    values:
+      en: 'Operator on a phone'
+      it: 'Operatore sul telefono'
+  - key: t0980
+    values:
+      en: 'Phone'
+      it: 'Telefono'
+  - key: t0981
+    values:
+      en: 'Phone: the web viewer under 600 px of width. The operator frame, «In this page», the confirmation with «Hold down», the alarms and the trends.'
+      it: 'Telefono: il viewer web sotto 600 px di larghezza. La cornice dell''operatore, «In questa pagina», la conferma con «Tieni premuto», gli allarmi e i trend.'
+  - key: t1400
+    values:
+      en: 'Open this page in the web viewer with a width under 600 px (a phone, or the device mode of the browser). The viewer puts the operator frame around the page. Correct if: the checks in the README of the template («Phone ▸ Operator on a phone») are true.'
+      it: 'Apri questa pagina nel viewer web con una larghezza sotto 600 px (un telefono, o la modalità dispositivo del browser). Il viewer mette la cornice dell''operatore intorno alla pagina. Corretto se: i controlli nel README del template («Phone ▸ Operator on a phone») sono veri.'
+  - key: t1401
+    values:
+      en: 'Flow'
+      it: 'Portata'
+  - key: t1402
+    values:
+      en: 'Base pressure'
+      it: 'Pressione base'
+  - key: t1403
+    values:
+      en: 'Inverter temperature'
+      it: 'Temperatura inverter'
+  - key: t1404
+    values:
+      en: 'Turbine run'
+      it: 'Marcia turbina'
+  - key: t1405
+    values:
+      en: 'Start'
+      it: 'Avvia'
+  - key: t1406
+    values:
+      en: 'Stop'
+      it: 'Ferma'
+  - key: t1407
+    values:
+      en: 'Flow setpoint'
+      it: 'Setpoint portata'
+  - key: t1408
+    values:
+      en: 'Mode'
+      it: 'Modo'
+  - key: t1409
+    values:
+      en: 'On a phone this page only shows: a touch on it does nothing. The commands go through «In this page», and each one asks «Hold down» for 1.5 s.'
+      it: 'Sul telefono questa pagina si guarda e basta: un tocco non fa niente. I comandi passano da «In questa pagina», e ognuno chiede «Tieni premuto» per 1,5 s.'
+  - key: t1411
+    values:
+      en: 'Off'
+      it: 'Spento'
+  - key: t1412
+    values:
+      en: 'Manual'
+      it: 'Manuale'
+  - key: t1413
+    values:
+      en: 'Auto'
+      it: 'Automatico'
+  - key: t1414
+    values:
+      en: 'Base pressure: {value:.1f} bar'
+      it: 'Pressione base: {value:.1f} bar'
+  - key: t1415
+    values:
+      en: 'Base pressure high'
+      it: 'Pressione base alta'
+  - key: t1416
+    values:
+      en: 'Inverter temperature high'
+      it: 'Temperatura inverter alta'
   - key: t1200
     values:
       en: 'The HTTP probe (source probe, kind http_probe) asks two targets every 500 ms. Only an answer 200 is online. A: the panel itself (url). B: the address in a tag (url_tag), enabled by a tag (enabled_tag); the script p12_probe_sim changes the two tags every 10 s. Correct if: the checks in the README of the template («Communication ▸ HTTP probe») are true.'
@@ -1613,6 +1710,52 @@ tags:
 - id: p13.c_error
   description: 'SSH command, target C (127.0.0.1, enabled by p13.c_on): the reason of the last failure (page v_p13).'
   data_type: string
+- id: p14.flow
+  description: 'Moves by itself between 30 and 50 l/s every 60 s (page v_p14).'
+  data_type: float
+  unit: l/s
+  decimals: 1
+  history: true
+  generator:
+    shape: triangle
+    period_ms: 60000
+    min: 30.0
+    max: 50.0
+    enabled: true
+- id: p14.pressure
+  description: 'Moves by itself from 20 to 27 bar every 90 s; above 25 the alarm p14_press_high is active (page v_p14).'
+  data_type: float
+  unit: bar
+  decimals: 1
+  history: true
+  generator:
+    shape: ramp
+    period_ms: 90000
+    min: 20.0
+    max: 27.0
+    enabled: true
+- id: p14.temp
+  description: 'Moves by itself from 60 to 75 °C every 120 s; above 72 the alarm p14_temp_high is active (page v_p14).'
+  data_type: float
+  unit: °C
+  decimals: 1
+  generator:
+    shape: triangle
+    period_ms: 120000
+    min: 60.0
+    max: 75.0
+    enabled: true
+- id: p14.run
+  description: 'Turbine run: Start writes true, Stop writes false (page v_p14).'
+  data_type: bool
+- id: p14.setpoint
+  description: 'Flow setpoint, 0 to 60 l/s (page v_p14).'
+  data_type: float
+  unit: l/s
+  decimals: 0
+- id: p14.mode
+  description: 'Mode: 0 off, 1 manual, 2 auto (page v_p14).'
+  data_type: int
 types:
 - id: p3_meter
   description: 'A meter: one power value, written by the slider of page 3.'

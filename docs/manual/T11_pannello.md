@@ -82,6 +82,35 @@ Supervisor o l'amministratore.
 
 ---
 
+## 4. Il viewer sul telefono (dal 10-12-2026)
+
+Il viewer web si apre anche da un telefono. Sotto **600 px** di larghezza la pagina dell'integratore non si ridispone:
+il viewer le mette intorno una **cornice dell'operatore**.
+
+- **Testata** di 56 px: impianto, «Pagina n di N» (un tocco apre l'elenco delle pagine), il **chip del collegamento**
+  e la campanella con il numero degli allarmi da riconoscere.
+- **Palco**: la pagina in scala. **Adatta** la mostra tutta in larghezza, **100 %** con i pixel veri. Due dita
+  ingrandiscono da 50 a 400 %, il doppio tocco ingrandisce 2× sul punto. Il palco **non manda mai un comando**: un tocco,
+  anche tenuto, su un comando disegnato (un pulsante, un setpoint, un selettore) apre il suo foglio di conferma quando il dito si alza, lo stesso di
+  «In questa pagina». Uno scorrimento o due dita non aprono niente.
+- **In questa pagina**: i valori e i comandi degli oggetti della pagina che hanno un tag. Un comando apre un foglio con
+  lo stato ora e dopo, e parte solo con **Tieni premuto** per 1,5 s. Se il dito esce dal pulsante, o la connessione
+  cade, non parte niente. Senza il ruolo giusto la riga dice quale ruolo serve.
+- **Sezioni**: Pagine, Allarmi (con «Riconosci» su ogni riga), Trend (i tag degli oggetti trend del progetto, su 1 h,
+  8 h, 24 h o 7 giorni), Altro (lingua, tema, accesso).
+- **Collegamento**: dopo 5 s senza dati il chip dice «Ricollego…»; dopo 10 s «Non collegato», con un banner rosso e
+  **Riprova ora**; il palco diventa grigio, i valori mostrano «—» con l'ultimo valore e la sua ora, e i comandi si
+  spengono. Al ritorno un banner verde resta 3 s.
+- Col telefono **in orizzontale** la pagina riempie lo schermo e la testata è una riga di 32 px. Nella testata,
+  «In questa pagina» e la campanella aprono un pannello da destra: i comandi e gli allarmi ci sono anche qui.
+- **«⤢ Ruota»**, accanto a «Fit» e «100 %», mette lo schermo intero bloccato in orizzontale. «⤡ In verticale», nella
+  testata, lo chiude. Il pulsante c'è solo dove il browser sa bloccare l'orientamento (Chrome su Android); su un
+  iPhone non compare, e basta girare il telefono.
+
+**Pagine per telefono.** Nell'editor una pagina col formato **Telefono (390×844)** e la casella **Pagina per telefono**
+(Proprietà della pagina → Navigazione) è disegnata per un telefono: sotto 600 px il viewer apre solo quelle pagine,
+adattate alla larghezza, e la cornice non c'è.
+
 ## Se qualcosa non va
 
 | Sintomo | Cosa guardare |

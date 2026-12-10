@@ -2366,6 +2366,11 @@ export function LeftPanel() {
 
   const conPagine = puoModificare;
   const [ricerca, setRicerca] = useState("");
+  // The view of the classic panel follows the mode (phase 2c).
+  const appMode = useAppStore((s) => s.appMode);
+  const [vista, setVista] = useState<"pagine" | "config">(appMode === "config" ? "config" : "pagine");
+  useEffect(() => { setVista(appMode === "config" ? "config" : "pagine"); }, [appMode]);
+  const sezioniPendenti = useAppStore((s) => Object.keys(s.pendingSections).length);
 
   const [panelWidth, setPanelWidth] = useState<number>(() => {
     const stored = Number(localStorage.getItem(LEFT_PANEL_WIDTH_KEY));
@@ -2409,16 +2414,40 @@ export function LeftPanel() {
               Con del testo dentro prende il posto dell'albero, perche' due
               elenchi insieme nella stessa colonna non si leggono. */}
           <CampoRicerca testo={ricerca} onTesto={setRicerca} />
+          {/* «Pages | Configuration» (phase 2c, board «Specifiche dell'editor»,
+              section 6): the same panel, two views. It follows the mode, and
+              a click changes only the view: a leaf opens its tab. */}
+          {conPagine && (
+            <div role="tablist" aria-label={t("leftPanel.viewSwitch")} data-testid="vista-pannello"
+              style={{ display: "flex", margin: "6px 8px 2px", border: "1px solid var(--brand-border, #475569)", borderRadius: 6, overflow: "hidden", flexShrink: 0 }}>
+              {(["pagine", "config"] as const).map((v, i) => (
+                <button key={v} type="button" role="tab" aria-selected={vista === v} data-testid={`vista-${v}`}
+                  onClick={() => setVista(v)}
+                  style={{
+                    flex: 1, height: 28, border: "none", cursor: "pointer", fontSize: 12,
+                    borderLeft: i === 0 ? "none" : "1px solid var(--brand-border, #475569)",
+                    background: vista === v ? "var(--brand-surface-2, #334155)" : "transparent",
+                    color: vista === v ? "var(--brand-text, #e2e8f0)" : "var(--brand-text-muted, #94a3b8)",
+                    fontWeight: vista === v ? 600 : 400,
+                  }}>
+                  {t(v === "pagine" ? "leftPanel.viewPages" : "leftPanel.viewConfig")}
+                  {v === "config" && sezioniPendenti > 0 && (
+                    <span aria-hidden style={{ display: "inline-block", width: 8, height: 8, borderRadius: "50%", marginLeft: 6, background: "var(--brand-warning, #f59e0b)" }} />
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
           <div data-testid="albero-pannello" style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "4px 0" }}>
             {ricerca.trim() ? <RisultatiRicerca testo={ricerca} onChiudi={() => setRicerca("")} /> : <>
-            {conPagine && <PagesSection />}
-            {conPagine && <RamoStrumenti />}
-            {conPagine && <ObjectsSection />}
-            {conPagine && <SezioneLogica onFunctionsChanged={persistiFunzioni} />}
+            {conPagine && vista === "pagine" && <PagesSection />}
+            {conPagine && vista === "pagine" && <RamoStrumenti />}
+            {conPagine && vista === "pagine" && <ObjectsSection />}
+            {conPagine && vista === "pagine" && <SezioneLogica onFunctionsChanged={persistiFunzioni} />}
             {/* Le variabili non hanno più un ramo loro: stanno sotto
                 «Progetto › Variabili», dove si modificano (25-09-2026). Chi
                 non può configurare vede quella foglia e basta. */}
-            <AlberoConfigurazione soloVariabili={!puoConfigurare} />
+            {(!conPagine || vista === "config") && <AlberoConfigurazione soloVariabili={!puoConfigurare} />}
             </>}
           </div>
         </InAlbero.Provider>

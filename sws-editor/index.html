@@ -119,6 +119,11 @@
         align-self: stretch;
         cursor: pointer;
       }
+      /* The number of the phone sheet has «−» and «+» of 44 px: no arrows
+         (collaudo of phase 2c, 10-12-2026). */
+      input[type="number"].op-no-spin { -moz-appearance: textfield; appearance: textfield; }
+      input[type="number"].op-no-spin::-webkit-inner-spin-button,
+      input[type="number"].op-no-spin::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
     </style>
     <link rel="stylesheet" href="/fonts/font.css" />
     <script src="/avvio-tema.js"></script>

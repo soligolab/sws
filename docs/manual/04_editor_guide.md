@@ -50,6 +50,12 @@ vale per il browser in cui la si fa, come il tema e la misura delle icone.
     frecce su e giù scorrono le icone.
 
   Le sezioni dentro le colonne sono le stesse della disposizione classica: cambia solo come sono messe.
+- **Concentrata** (dal 10-12-2026) — il canvas prende tutto lo spazio. Albero e proprietà si aprono **sopra** il
+  foglio con i due pulsanti a destra della barra dell'editor, e **Esc** li chiude.
+
+Nella disposizione classica, sotto 1280 px di larghezza, le proprietà si aprono sopra il foglio come nella
+concentrata. In cima all'albero classico c'è la scelta **Pagine · Configurazione**: un punto ambra dice che una
+scheda di configurazione ha modifiche non salvate.
 
 ---
 
@@ -58,19 +64,24 @@ vale per il browser in cui la si fa, come il tema e la misura delle icone.
 La barra in alto ha due parti: la **testata** dell'IDE, sempre presente, e la **barra dell'editor**, sopra il
 canvas.
 
-**Testata** (`App.tsx`, `components/RuntimeCtrl.tsx`, `MainMenu.tsx`):
+**Testata** (`App.tsx`; dal 10-12-2026, fase 2c, in quattro zone da sinistra a destra):
 
-| Elemento | Funzione |
-|----------|---------|
-| **🖥 Viewer ↗** | Apre il viewer degli operatori in una scheda nuova, dopo aver controllato che risponda; con il TLS non ancora accettato propone **Accetta cert ↗**. **Nel cloud**, con l'IDE collegato a un pannello, apre lo **schermo del pannello**: la sua pagina operatore attraverso il tunnel, coi valori veri ([capitolo 18](18_container_e_comunicazione.md), «Lo schermo del pannello dal cloud») |
-| **RUN / STOP** | Avvia o ferma l'acquisizione dal campo — vedi sotto |
-| **⚠ (contatore)** | Avvisi del runtime: compare solo se c'è qualcosa che non va |
-| **⚠ Aggiorna progetto** | Compare se il progetto è stato salvato da una versione di SWS più vecchia — vedi [sotto](#-aggiorna-progetto) |
-| **Impianto in servizio** | Compare quando l'istanza ha un viewer operatori: si sta modificando il progetto che l'impianto usa |
-| **Deploy** | Collegamento al runtime remoto: **Invia ora**, **al salvataggio** (invia a ogni salvataggio riuscito), **Utenti e segreti** (invia anche quelli, con conferma). Se sul pannello c'è un progetto con un **altro nome**, prima chiede conferma: il deploy lo cancella, storico compreso, e la domanda dice quale e quanto pesa |
-| **Assistente IA** | Solo per l'Admin, in ogni finestra dell'IDE. Apre la chat dell'assistente in una finestra a parte; se è già aperta, la porta davanti. La testata della chat dice il modello e chi lo ha scelto. Il pulsante **⤓** della chat scarica la conversazione come file JSON (`sws-chat-…json`), senza le immagini e senza le chiavi: si manda a chi sviluppa SWS quando una risposta sembra sbagliata |
-| **Utente** | Il menu dell'utente: tema, lingua dell'interfaccia, preferenze, Esci |
-| **☰ Menu** | Salva tutto, Salva come…, Rinomina, Chiudi progetto, copia sul PC, log, Reboot, Esci. Il pulsante fa anche da esito dell'ultimo salvataggio (⟳ / ✓ / ⚠) |
+| Zona | Elemento | Funzione |
+|------|----------|---------|
+| Menu | **☰ e marchio** (`MainMenu.tsx`) | Tre gruppi: **Vista** (disposizioni, barra di stato, log, log in una finestra), **Strumenti** (IDE, risorse), **Dispositivo** (runtime, sistema, aggiornamento; solo per l'Admin) |
+| Progetto | **Nome del progetto ▾** (`ProjectMenu.tsx`) | Sotto il nome lo stato del salvataggio: «N modifiche non salvate», «Salvato alle HH:MM» o «Non salvato: riprova». Il menù ha Salva tutto, Salva come…, Rinomina, copia sul PC e importazione, Impostazioni progetto, Chiudi progetto |
+| Runtime | **Gruppo del runtime** (`RuntimeCtrl.tsx`) | Un gruppo di segmenti: lo stato (punto e testo, apre il menù con le versioni e Riavvia), gli **⚠ avvisi**, **avvia / ferma** l'acquisizione (vedi sotto) e, se serve, **Aggiorna progetto** in ambra. Il marchio «Impianto in servizio» compare quando l'istanza ha un viewer operatori |
+| Azioni | **🖥 Viewer ↗** | Apre il viewer degli operatori in una scheda nuova, dopo aver controllato che risponda; con il TLS non ancora accettato propone **Accetta cert ↗**. **Nel cloud**, con l'IDE collegato a un pannello, apre lo **schermo del pannello** ([capitolo 18](18_container_e_comunicazione.md), «Lo schermo del pannello dal cloud») |
+| Azioni | **Assistente IA** | Solo per l'Admin. Apre la chat dell'assistente in una finestra a parte. Il pulsante **⤓** della chat scarica la conversazione come file JSON, senza le immagini e senza le chiavi |
+| Azioni | **Deploy** (`DeployButton.tsx`) | Un pulsante diviso. A sinistra **Deploy** (invia ora) o **Connetti** se non c'è un pannello collegato; ▾ apre **Utenti e segreti**, **al salvataggio**, il collegamento e **Scollega**. Durante l'invio una barra sottile corre sotto la testata. Se sul pannello c'è un progetto con un **altro nome**, prima chiede conferma |
+| Azioni | **Utente** (`UserMenu.tsx`) | Le iniziali. Il menù dice nome, ruolo e azienda; lingua e tema sono scelte a segmenti; poi le chiavi IA, l'autenticazione a due fattori ed Esci |
+
+Sotto 1024 px di larghezza Viewer e Assistente passano nel menù **⋯**.
+
+**Barra di stato** (`StatusBar.tsx`, 24 px in basso): collegamento al dispositivo, pagina, posizione del puntatore sul
+foglio, selezione, avvisi del progetto, motore (web o LVGL), ruolo e versione del runtime. Un clic sugli avvisi apre
+l'elenco, un clic sulla versione apre l'aggiornamento. Si spegne da **☰ → Vista** o da **Preferenze IDE**, e la scelta
+segue l'account.
 
 **Barra dell'editor** (`editor/EditorToolbar.tsx`): annulla e ripristina con la **cronologia** a tendina, zoom
 (100 % con `Ctrl+0`, **Adatta pagina** con `Ctrl+Shift+0`, adatta agli oggetti), **Griglia** (dimensione, colore,
@@ -125,6 +136,13 @@ anche qui (vedi sotto). In cima all'area un'intestazione dice dove si è: *Proge
 plc1*. La scheda **Variabili** mostra anche il *valore live* di ogni tag in tempo reale. L'interruttore accanto al titolo della colonna
 sceglie fra «grezzo» (il valore come arriva) e «formattato» (con i decimali e l'unità del tag, o del membro per una
 foglia). L'IDE ricorda la scelta in questo browser.
+
+**La testata della scheda** (dal 10-12-2026) non scorre: briciole, titolo, le azioni della scheda, **?** (apre il
+testo d'aiuto) e **Salva N**, dove N è il numero delle schede con modifiche. Senza modifiche il pulsante dice
+«Salvato» ed è spento. Dopo il salvataggio una **barra verde** dice cosa è stato salvato e il passo dopo (per esempio
+il deploy); resta finché la chiudi con ✕ o fai una modifica nuova. Nella scheda Variabili l'ID di un tag salvato è
+testo fisso, la **descrizione si modifica in linea** (un clic, Invio conferma, Esc annulla) e il valore live dice la
+qualità: «non valido» in rosso, oppure in corsivo «fermo alle HH:MM».
 
 **Energia** (dal 05-12-2026, Configurazione → Report → **Energia**). Il componente globale dell'energia: chi la porta
 (**Rete**, con il segno + prelievo / − immissione; **Produzione**, il fotovoltaico; **Accumulo**, la batteria, + carica /
@@ -624,11 +642,11 @@ pannello proprietà, con nessun oggetto selezionato, porta lì) → **«Cambia r
 
 ### Salva manuale
 
-**☰ Menu → Salva tutto** (o `Ctrl+S`): salva il progetto corrente sul runtime.
+**Menù del progetto → Salva tutto** (o `Ctrl+S`): salva il progetto corrente sul runtime.
 
 ### Salva come, Rinomina, Chiudi
 
-Nel **☰ Menu** (`components/MainMenu.tsx`):
+Nel **menù del progetto** (il nome del progetto nella testata, `components/ProjectMenu.tsx`):
 
 - **Salva come…** crea una copia del progetto con un nome nuovo e continua a lavorare **sulla copia**. Con modifiche
   non salvate avvisa: la copia parte dal progetto com'è sul disco.
@@ -672,7 +690,7 @@ progetto vecchio o aver aggiornato il runtime di un dispositivo.
 
 ### Export / Import
 
-- **☰ Menu → Salva copia sul PC…** → scarica un `.zip` con tutti i YAML
+- **Menù del progetto → Salva copia sul PC…** → scarica un `.zip` con tutti i YAML
 - **☰ Menu → Sostituisci da copia sul PC…** → carica un `.zip` e **sostituisce** il progetto corrente: le pagine
   che lo `.zip` non porta vengono eliminate
 - **Includi le credenziali (password, token)**: con la spunta lo `.zip` porta anche `secrets.yaml`, e all'import
