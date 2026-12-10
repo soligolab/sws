@@ -91,6 +91,7 @@ import { PermessoTagNota } from "@/editor/PermessoTagNota";
 import { rangoRuolo, sogliaEreditata } from "@/auth/permessoScrittura";
 import { CampoNumero } from "@/components/CampoNumero";
 import { PipeLabelsEditor } from "./proprieta/PipeLabelsEditor";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 // ── Shared styles ─────────────────────────────────────────────────────────────
 
@@ -1620,7 +1621,7 @@ function ShortcutHelp({ onClose }: { onClose: () => void }) {
                 </tr>
               ) : (
                 <tr key={key} style={{ borderBottom: "1px solid var(--brand-surface, #1e293b)" }}>
-                  <td style={{ padding: "5px 12px 5px 0", color: "var(--brand-text-muted, #94a3b8)", fontFamily: "monospace",
+                  <td style={{ padding: "5px 12px 5px 0", color: "var(--brand-text-muted, #94a3b8)", fontFamily: FONT_IDE_MONO,
                     whiteSpace: "nowrap", minWidth: 160 }}>
                     {key.startsWith("shortcut.gesto.") ? t(key) : key}
                   </td>
@@ -5987,7 +5988,7 @@ export function ObjectProps({
           <span style={{ background: "var(--brand-surface, #1e293b)", padding: "1px 6px", borderRadius: 3, color: "var(--brand-text-muted, #94a3b8)", fontWeight: 600 }}>
             {obj.type}
           </span>
-          <span style={{ fontFamily: "monospace" }}>{obj.id}</span>
+          <span style={{ fontFamily: FONT_IDE_MONO }}>{obj.id}</span>
         </div>
         {/* Due colonne: usa `RigaProprieta` a larghezza piena dentro ciascuna,
             per evitare overflow del pulsante BindableInput nelle celle strette. */}

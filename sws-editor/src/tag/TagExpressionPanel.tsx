@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { AiFieldButton } from "@/components/AiFieldButton";
 import { S } from "@/config/comuni";
 import type { TagDef } from "@/types";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 export function TagExpressionPanel({ tag, onChange, tagIds, liveValue, writtenBySource = false }: {
   tag: TagDef;
@@ -23,12 +24,12 @@ export function TagExpressionPanel({ tag, onChange, tagIds, liveValue, writtenBy
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <span style={{ fontSize: 11, color: "var(--sws-select-text, #818cf8)", minWidth: 70, fontFamily: "monospace" }}>
+        <span style={{ fontSize: 11, color: "var(--sws-select-text, #818cf8)", minWidth: 70, fontFamily: FONT_IDE_MONO }}>
           {t("cfgUi.lambdaEspressione")}
         </span>
         <input
           data-testid={`expr-${tag.id}`}
-          style={{ ...S.input, flex: 1, fontFamily: "monospace", fontSize: 12, color: "var(--sws-select-text, #c4b5fd)" }}
+          style={{ ...S.input, flex: 1, fontFamily: FONT_IDE_MONO, fontSize: 12, color: "var(--sws-select-text, #c4b5fd)" }}
           placeholder='es. tags["motor.v"] * tags["motor.i"]'
           value={tag.expression ?? ""}
           onChange={(e) => onChange({ expression: e.target.value || undefined })}

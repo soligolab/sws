@@ -128,6 +128,13 @@ nell'IDE.
    la loro ombra.
 4. Il primario SWS passa a `#c2500f`, con `#b34708` per il passaggio del mouse. I marchi delle aziende non cambiano.
 
+*La prova sulla pagina vera (10-12-2026).* Due IDE di prova affiancati, `main` e il ramo, con copie di tre progetti;
+le foto con Playwright in `sws/tmp/token-canvas/`. Il maintainer: «non vedo grandi differenze ma 8468 [`main`] mi piace
+di più». Poi ha scelto cosa tenere: **il font IBM Plex, l'arancio `#c2500f`, i 44 px e il titolo 28**. **I neutri del
+canvas non entrano** (scuro `surface #1b2639` e linea `#334155`, chiaro `bg #f5f7fa`, linea `#d8dee8`, `textMuted
+#475569`): restano quelli di oggi, perché erano l'unica differenza rimasta fra le due pagine. Il punto 3 qui sotto è
+quindi superato.
+
 *Il lavoro, in ordine (un ramo `feat/canvas-tokens` da `main`).*
 1. **Font**: `pnpm add` dei due pacchetti. Un modulo `ui/fontIde.ts` importa solo i file latini dei pesi usati (Sans
    400, 500, 600, 700; Mono 400, 500). Lo importano `admin-main.tsx` e `console-main.tsx`, **non** `main.tsx` (il viewer
@@ -146,11 +153,26 @@ nell'IDE.
 6. **Raggi** in `ui/base.ts`: 4 i campi, 6 i pulsanti, 8 i riquadri (avvisi ed errori passano da 4 a 8). Gli altri
    `borderRadius` non si toccano in questa fase.
 7. **Direzione A**: 44 px di altezza minima per pulsanti, campi e righe toccabili; la scala del testo 28/20/16/14/12 e
-   il mono 13 per versioni e misure. Due costanti in `ui/base.ts` (`TOCCO_MINIMO`, `SCALA_TESTO`) e le pagine che le
-   usano.
+   il mono 13 per versioni e misure. Due costanti in `ui/base.ts` (`TOUCH_MIN`, `TEXT_SCALE`, in inglese per la regola
+   del codice) e le pagine che le usano.
 8. **Prima/dopo** in `sws/tmp/token-canvas/`: progetti, accesso, console, presentazione, una scheda di Configurazione e
    l'editor, tema scuro e chiaro, fatti con Chrome sull'IDE di sviluppo. Il maintainer li guarda prima dello squash.
 9. **Documenti**: questo piano, `CHANGELOG.md`, `NOVITA.yaml` (it/en), il manuale dove descrive l'aspetto.
+
+*Stato a fine giornata (10-12-2026).* Fatti, sul ramo `feat/canvas-tokens`: i punti 1, 2, 4, 5, 6, 7 (il 3 è
+superato). Il passaggio dall'arancio `#DD5D21` al `#c2500f` cambia anche il testo sopra il primario: da scuro a
+chiaro. `pnpm build`, `check_static.sh`, type-check, lint e `vitest` sono verdi (un test aspettava l'inchiostro scuro:
+aggiornato). Restano il punto 8 (le foto prima/dopo delle altre pagine, che il maintainer guarda prima dello squash) e la
+revisione del maintainer. Le schermate del pacchetto nuovo per Claude Design (sotto) sono già fatte con questo ramo.
+
+**Fase 2c — Il secondo giro con Claude Design (pacchetto del 10-12-2026).** Il maintainer ha Claude Design anche in un
+altro posto, che non vede il canvas del 07-12. Il pacchetto nuovo è in `sws/tmp/pacchetto-claude-design/` (zip accanto;
+quello del 07-12 è `pacchetto-claude-design-vecchio-0712`). Dentro: il canvas precedente (`canvas-precedente/`, con la
+direzione A scelta e i token), le schermate di oggi col ramo dei token, i sorgenti aggiornati, e un `LEGGIMI.md` che dice
+cosa è fatto, cosa è deciso, cosa è stato respinto (i neutri) e cosa si chiede ora: (1) testata dell'editor, barra di
+stato, menù e Configurazione; (2) l'operatore sul telefono, dalle tavole `op-*` a specifiche costruibili; (3) la pagina
+iniziale allineata al canvas. **Da qui riprende il lavoro**: il maintainer porta il pacchetto a Claude Design, e la
+sessione dopo parte dal risultato.
 
 *Compatibilità CasaDomotica*: nessuna. Il lavoro tocca solo l'IDE: nessuna chiave di `project.yaml`, nessun sinottico,
 nessun pannello.

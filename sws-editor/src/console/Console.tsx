@@ -18,6 +18,7 @@ import { WaitingSignUps } from "./WaitingSignUps";
 import {
   GRUPPI, gruppiVisibili, schedaDaHash, schedeVisibiliConsole, type SchedaConsole,
 } from "./schedeConsole";
+import { RADIUS, TEXT_SCALE, TOUCH_MIN } from "@/ui/base";
 
 /**
  * La console di amministrazione della piattaforma.
@@ -126,12 +127,12 @@ export function Console() {
   if (!permesso) {
     return (
       <Centro>
-        <strong style={{ fontSize: 16 }}>{t("console.nonPermesso")}</strong>
-        <p style={{ color: "var(--brand-text-muted, #94a3b8)", fontSize: 13, maxWidth: 420, lineHeight: 1.5 }}>
+        <strong style={{ fontSize: TEXT_SCALE.sectionTitle }}>{t("console.nonPermesso")}</strong>
+        <p style={{ color: "var(--brand-text-muted, #94a3b8)", fontSize: TEXT_SCALE.text, maxWidth: 420, lineHeight: 1.5 }}>
           {t("console.nonPermessoSpiegazione")}
         </p>
         {errore && (
-          <code style={{ fontSize: 11, color: "var(--brand-text-subtle, #64748b)" }}>{errore}</code>
+          <code style={{ fontSize: TEXT_SCALE.detail, color: "var(--brand-text-subtle, #64748b)" }}>{errore}</code>
         )}
       </Centro>
     );
@@ -177,7 +178,7 @@ export function Console() {
                   when the list is a strip above the page. */}
               {g.gruppo && !stretto && (
                 <div style={{
-                  margin: "12px 0 2px", padding: "0 12px", fontSize: 11, textTransform: "uppercase",
+                  margin: "12px 0 2px", padding: "0 12px", fontSize: TEXT_SCALE.detail, textTransform: "uppercase",
                   letterSpacing: 0.6, color: "var(--brand-text-subtle, #64748b)",
                 }}>
                   {t(`console.gruppi.${g.gruppo}`)}
@@ -194,9 +195,9 @@ export function Console() {
                     // colour competed with the buttons of the page.
                     background: scheda === sc ? "var(--brand-surface-2, #334155)" : "transparent",
                     color: scheda === sc ? "var(--brand-text, #e2e8f0)" : "var(--brand-text-muted, #94a3b8)",
-                    border: "none", borderRadius: 6, padding: "8px 12px",
-                    boxShadow: scheda === sc ? "inset 3px 0 0 var(--brand-primary, #3b82f6)" : "none",
-                    cursor: "pointer", fontSize: 13, fontWeight: scheda === sc ? 600 : 400,
+                    border: "none", borderRadius: RADIUS.button, padding: "8px 12px", minHeight: TOUCH_MIN,
+                    boxShadow: scheda === sc ? "inset 3px 0 0 var(--brand-primary, #c2500f)" : "none",
+                    cursor: "pointer", fontSize: TEXT_SCALE.text, fontWeight: scheda === sc ? 600 : 400,
                   }}
                 >
                   {t(`console.scheda.${sc}`)}
@@ -210,7 +211,7 @@ export function Console() {
       <main style={{ flex: 1, overflowY: "auto", padding: "20px 24px", minWidth: 0 }}>
         {/* A readable width: on a wide screen a form field ran for 900 px. */}
         <div style={{ maxWidth: 1200, margin: "0 auto" }}>
-        <h1 style={{ fontSize: 20, fontWeight: 600, margin: "0 0 16px" }}>{t(`console.scheda.${scheda}`)}</h1>
+        <h1 style={{ fontSize: TEXT_SCALE.pageTitle, fontWeight: 600, margin: "0 0 16px" }}>{t(`console.scheda.${scheda}`)}</h1>
         {piattaforma && gateway && <WaitingSignUps onChanged={() => setRevision((n) => n + 1)} />}
         <div key={revision}>
         {scheda === "risorse" && <Risorse />}

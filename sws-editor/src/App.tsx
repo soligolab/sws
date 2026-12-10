@@ -76,6 +76,7 @@ import { Icona } from "@/components/Icona";
 import { useDeviceMemory } from "@/config/deviceMemory";
 import { useProjectLock, takeControl } from "@/projectLock/projectLock";
 import { setPanelTimeZone } from "@/canvas/panelTime";
+import { FONT_IDE } from "@/ui/fontIde";
 
 // Port 7444 — full IDE (canvas editor + ConfigView + project management).
 // Served via admin-main.tsx which calls setForceLocalApi(true) before render.
@@ -94,7 +95,7 @@ function AccessDenied({ role, onLogout }: { role: string; onLogout: () => void }
     <div style={{
       display: "flex", flexDirection: "column", alignItems: "center",
       justifyContent: "center", height: "100vh", background: "var(--brand-bg, #0f172a)",
-      color: "var(--brand-text, #e2e8f0)", gap: 16, fontFamily: "system-ui, 'SWS Emoji'",
+      color: "var(--brand-text, #e2e8f0)", gap: 16, fontFamily: FONT_IDE,
     }}>
       <div style={{ fontSize: 48 }}><Icona emoji="🔒" /></div>
       <div style={{ fontSize: 20, fontWeight: 600 }}>{t("accessDenied.title")}</div>
@@ -995,7 +996,7 @@ export function App() {
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100vh", fontFamily: "system-ui, sans-serif, 'SWS Emoji'", color: "var(--brand-text, #e2e8f0)", background: "var(--brand-bg, #0f172a)" }}>
+    <div style={{ display: "flex", flexDirection: "column", height: "100vh", fontFamily: FONT_IDE, color: "var(--brand-text, #e2e8f0)", background: "var(--brand-bg, #0f172a)" }}>
       {/* Header */}
       <header style={{
         height: 48,

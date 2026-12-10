@@ -22,6 +22,7 @@ import { testoValoreTag } from "../RigaTagLive";
 import { SPAZIO, TESTO } from "../stilePannelli";
 import { listeDiTag, slotDi, slotPresente, type CampoTag, type SlotTag, type Verso } from "./slotTag";
 import { Icona } from "@/components/Icona";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 /** Porta al campo `data-field={campo}`, aprendo il ramo che lo tiene. La
  *  fornisce `PannelloDestro`; fuori (un test, la selezione multipla) è `null`
@@ -253,7 +254,7 @@ function ValoreLive({ tag }: { tag: string }) {
   return (
     <span data-testid="valore-live" title={stato?.quality}
       style={{
-        fontSize: TESTO.nota, fontFamily: "monospace", maxWidth: 90, overflow: "hidden", textOverflow: "ellipsis",
+        fontSize: TESTO.nota, fontFamily: FONT_IDE_MONO, maxWidth: 90, overflow: "hidden", textOverflow: "ellipsis",
         whiteSpace: "nowrap", color: stato ? COLORE_QUALITA[stato.quality] ?? "inherit" : "var(--brand-text-subtle, #64748b)",
       }}>
       {stato ? testoValoreTag(stato.value) : "—"}

@@ -27,6 +27,7 @@ import { Icona } from "@/components/Icona";
 import { TagExpressionPanel } from "@/tag/TagExpressionPanel";
 import { TagMetaPanel, hasMeta } from "@/tag/TagMetaPanel";
 import { ingressiMancanti } from "@/tag/ingressiMancanti";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 /** The leaves listed under an open variable (01-12-2026): an array of a PLC
  *  can have thousands, and the tab must stay usable; the filter by name finds
@@ -394,7 +395,7 @@ export function TagsTab({ scheda }: { scheda: IdScheda }) {
               onChange={(e) => setImportText(e.target.value)}
               placeholder={t("cfgUi.idDataTypeDescriptionHistory")}
               rows={8}
-              style={{ ...S.input, fontFamily: "monospace", fontSize: 11, resize: "vertical" }}
+              style={{ ...S.input, fontFamily: FONT_IDE_MONO, fontSize: 11, resize: "vertical" }}
             />
             {importMsg && (
               <div style={{ fontSize: 12, color: importMsg.startsWith("✓") ? "var(--brand-success, #22c55e)" : "var(--brand-danger, #ef4444)" }}>
@@ -693,7 +694,7 @@ export function TagsTab({ scheda }: { scheda: IdScheda }) {
                   <button
                     data-testid={`dettaglio-expr-${i}`}
                     aria-pressed={showExpr}
-                    style={{ ...bottoneDettaglio(!!tag.expression, showExpr), fontFamily: "monospace" }}
+                    style={{ ...bottoneDettaglio(!!tag.expression, showExpr), fontFamily: FONT_IDE_MONO }}
                     title={t("cfg.computedExpr")}
                     onClick={() => toggleExpr(i)}
                   >
@@ -753,9 +754,9 @@ export function TagsTab({ scheda }: { scheda: IdScheda }) {
                 return (
                   <tr key={f.percorso} data-testid={`foglia-${f.percorso}`} style={{ fontSize: 12, color: "var(--brand-text-2, #cbd5e1)" }}>
                     <td style={S.td} />
-                    <td style={{ ...S.td, fontFamily: "monospace", paddingLeft: 30 }}>{f.percorso.slice(tag.id.length)}</td>
+                    <td style={{ ...S.td, fontFamily: FONT_IDE_MONO, paddingLeft: 30 }}>{f.percorso.slice(tag.id.length)}</td>
                     <td style={{ ...S.td, color: "var(--brand-text-subtle, #94a3b8)" }}>{m?.description ?? ""}</td>
-                    <td style={{ ...S.td, fontFamily: "monospace" }}>{f.tipo}</td>
+                    <td style={{ ...S.td, fontFamily: FONT_IDE_MONO }}>{f.tipo}</td>
                     <td style={{ ...S.td, textAlign: "center" }}>
                       {/* The history of this leaf, for this instance only (phase
                           C2): the member in the type gives the default. */}
@@ -854,7 +855,7 @@ export function TagsTab({ scheda }: { scheda: IdScheda }) {
                   {detailBar("gen")}
                   <td colSpan={7} style={{ ...detailTd("gen"), paddingTop: 6, paddingBottom: 8 }}>
                     <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end" }}>
-                      <span style={{ fontSize: 11, color: "var(--sws-success-text, #34d399)", width: 90, fontFamily: "monospace" }}>
+                      <span style={{ fontSize: 11, color: "var(--sws-success-text, #34d399)", width: 90, fontFamily: FONT_IDE_MONO }}>
                         ∿ {t("cfg.tagGenerator")}
                       </span>
                       <label style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 10, color: "var(--brand-text-subtle, #64748b)" }}>
@@ -943,7 +944,7 @@ export function TagsTab({ scheda }: { scheda: IdScheda }) {
               <div key={id} style={{ display: "flex", alignItems: "center", gap: 8,
                                      padding: "5px 8px", background: "var(--brand-bg, #0f172a)",
                                      border: "1px solid var(--brand-surface, #1e293b)", borderRadius: 4, marginBottom: 2 }}>
-                <span style={{ flex: 1, fontSize: 12, color: "var(--brand-text-muted, #94a3b8)", fontFamily: "monospace" }}>{id}</span>
+                <span style={{ flex: 1, fontSize: 12, color: "var(--brand-text-muted, #94a3b8)", fontFamily: FONT_IDE_MONO }}>{id}</span>
                 <span style={{ fontSize: 10, color: "var(--brand-surface-2, #334155)", padding: "1px 5px",
                                border: "1px solid var(--brand-surface, #1e293b)", borderRadius: 3 }}>{t("cfgUi.fromSource")}</span>
                 <button

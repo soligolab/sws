@@ -78,7 +78,7 @@ import { TRASCINA_FACEPLATE } from "@/faceplate/modello";
 import { oggettiNelleFasce } from "@/cornici/fasce";
 import { estremitaInnesto, larghezzaTubo, rientroInnesto, stileTubo, svgTubo } from "./stiliTubo";
 import { partsWithTagDefaults, useManifestoLib } from "@/symbols/lib/libreria";
-import { cssFamiglia } from "@/font/famiglie";
+import { cssFamiglia, SYNOPTIC_INHERITED_FONT } from "@/font/famiglie";
 import { SliderSvg, type EsitoScrittura } from "./slider/SliderSvg";
 import { MiniTendenza } from "./MiniTendenza";
 import { kpiMeanText } from "./kpiMean";
@@ -2049,6 +2049,10 @@ export function SvgCanvas({
                ["--synoptic-text" as string]: defaultObjectTextColor(background),
                // Il tono sottile (tubazioni senza colore), stessa regola.
                ["--synoptic-subtle" as string]: defaultObjectSubtleColor(background),
+               // The font a text without `font_family` inherits (10-12-2026):
+               // the one of the viewer page, not the IDE typeface around the
+               // editor. Same drawing in the editor and on the panel (WYSIWYG).
+               fontFamily: SYNOPTIC_INHERITED_FONT,
                // Senza questo, l'overflow:hidden implicito di <svg> taglia
                // l'ultimo pixel (bordo compreso) di qualunque oggetto
                // posizionato a filo con pageWidth/pageHeight.

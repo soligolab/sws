@@ -15,7 +15,9 @@ import {
   erroreAccesso,
   etichettaAccesso,
   pulsanteAccesso,
+  titoloAccesso,
 } from "@/components/schermataAccesso";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 export function AccessoPin({
   emailIniziale,
@@ -70,7 +72,7 @@ export function AccessoPin({
   if (!inviato) {
     return (
       <form onSubmit={manda} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-        <div style={{ fontSize: 15, fontWeight: 600 }}>{t("accesso.conPin")}</div>
+        <div style={titoloAccesso}>{t("accesso.conPin")}</div>
         <div style={avvisoAccesso}>{t("accesso.pinSpiegazione")}</div>
         <div>
           <label style={etichettaAccesso}>{t("auth.email")}</label>
@@ -89,13 +91,13 @@ export function AccessoPin({
 
   return (
     <form onSubmit={entra} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      <div style={{ fontSize: 15, fontWeight: 600 }}>{t("accesso.conPin")}</div>
+      <div style={titoloAccesso}>{t("accesso.conPin")}</div>
       <div style={avvisoAccesso}>{t("accesso.pinInviato", { email: email.trim() })}</div>
       <div>
         <label style={etichettaAccesso}>{t("accesso.pin")}</label>
         <input value={pin} onChange={(e) => setPin(e.target.value)} autoComplete="one-time-code"
           placeholder="XXXX-XXXX" autoFocus spellCheck={false}
-          style={{ ...campoAccesso, fontFamily: "ui-monospace, monospace", letterSpacing: 2, textTransform: "uppercase" }} />
+          style={{ ...campoAccesso, fontFamily: FONT_IDE_MONO, letterSpacing: 2, textTransform: "uppercase" }} />
       </div>
       <label style={casellaAccesso}>
         <input type="checkbox" checked={ricordami} onChange={(e) => setRicordami(e.target.checked)} />

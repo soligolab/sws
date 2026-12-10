@@ -14,6 +14,7 @@ import {
   type NodoPlc,
   type RispostaSimboli,
 } from "./discovery";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 // The discovery window of a LogicLab source (phase 2a, session 3, 01-12-2026):
 // the tree of the variables of the PLC, from the connected device (or this
@@ -181,9 +182,9 @@ export function DiscoveryLogicLab({
             title={troppoGrande(n.nodo) ? t("logiclab.tooBig") : undefined}
             onChange={() => alterna(n)}
           />
-          <span style={{ fontFamily: "monospace", minWidth: 180 }}>{livello === 0 ? nomeVisibile(n.nodo) : n.nodo.name}</span>
+          <span style={{ fontFamily: FONT_IDE_MONO, minWidth: 180 }}>{livello === 0 ? nomeVisibile(n.nodo) : n.nodo.name}</span>
           <span style={{ color: "var(--brand-text-subtle, #64748b)", minWidth: 160 }}>{n.nodo.iec}</span>
-          <span style={{ fontFamily: "monospace", color: "var(--brand-text-muted, #94a3b8)" }}>
+          <span style={{ fontFamily: FONT_IDE_MONO, color: "var(--brand-text-muted, #94a3b8)" }}>
             {etichetta ? `${etichetta} (${valore})` : valoreTesto(valore, n.nodo)}
           </span>
           {gia && <span style={{ color: "var(--brand-success, #22c55e)", fontSize: 11 }}>{t("logiclab.linked")}</span>}
@@ -279,7 +280,7 @@ export function DiscoveryLogicLab({
         {mancanti.length > 0 && (
           <div style={{ padding: "0 16px 8px", fontSize: 12 }} data-testid="llx-missing">
             <span style={{ color: "var(--brand-warning, #f59e0b)" }}>{t("logiclab.missing", { n: mancanti.length })}</span>{" "}
-            <span style={{ fontFamily: "monospace" }}>{mancanti.join(", ")}</span>{" "}
+            <span style={{ fontFamily: FONT_IDE_MONO }}>{mancanti.join(", ")}</span>{" "}
             <button
               style={S.btnXs}
               onClick={() => onChange({ ...source, points: source.points.filter((p) => !mancanti.includes(p.symbol)) })}
@@ -305,10 +306,10 @@ export function DiscoveryLogicLab({
           ) : (
             [...scelti.entries()].map(([path, v]) => (
               <div key={path} style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 4, fontSize: 12 }}>
-                <span style={{ fontFamily: "monospace", minWidth: 220 }}>{path}</span>
+                <span style={{ fontFamily: FONT_IDE_MONO, minWidth: 220 }}>{path}</span>
                 <span>→</span>
                 <input
-                  style={{ ...S.inputSm, width: 260, fontFamily: "monospace" }}
+                  style={{ ...S.inputSm, width: 260, fontFamily: FONT_IDE_MONO }}
                   value={v.id}
                   spellCheck={false}
                   onChange={(e) => setScelti((p) => new Map(p).set(path, { ...v, id: e.target.value.trim() }))}

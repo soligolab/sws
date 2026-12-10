@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { IconaUI } from "@/ui/IconaUI";
 import { filterColumns, formatSize, NO_FILTERS, screensOf, sortProjects, type ColumnFilters, type Sort, type SortKey } from "@/components/benvenuto/projectTable";
 import { AnteprimaProgetto } from "@/components/benvenuto/AnteprimaProgetto";
-import { MARGINE_PAGINA_BENVENUTO, campoAmpio, pulsantePrimario, pulsanteSecondario, schedaCliccabile } from "@/ui/base";
+import { MARGINE_PAGINA_BENVENUTO, TEXT_SCALE, TOUCH_MIN, campoAmpio, pulsantePrimario, pulsanteSecondario, schedaCliccabile } from "@/ui/base";
 import { VersioneRuntime } from "@/components/VersioneRuntime";
 import { NewProjectModal, type NewProjectTab } from "@/components/benvenuto/NuovoProgetto";
 import { InstallaRuntimeModal } from "@/components/benvenuto/InstallaRuntime";
@@ -14,6 +14,7 @@ import { BarraIdentita } from "@/components/BarraIdentita";
 import { PairPanel } from "@/components/PairPanel";
 import { takePairCode } from "@/pairLink";
 import { ChangePasswordScreen } from "@/components/ChangePasswordScreen";
+import { FONT_IDE, FONT_IDE_MONO } from "@/ui/fontIde";
 
 // ── styles ────────────────────────────────────────────────────────────────────
 //
@@ -42,7 +43,7 @@ type Sezione = "tutti" | "archiviati" | "cestino";
 
 const distintivo: React.CSSProperties = {
   fontSize: 11, color: "var(--brand-text-muted, #94a3b8)", border: "1px solid var(--brand-surface-2, #334155)",
-  borderRadius: 4, padding: "1px 6px", whiteSpace: "nowrap", fontFamily: "monospace",
+  borderRadius: 4, padding: "1px 6px", whiteSpace: "nowrap", fontFamily: FONT_IDE_MONO,
 };
 
 // ── WelcomeScreen ─────────────────────────────────────────────────────────────
@@ -179,7 +180,7 @@ function useMisuraFinestra(): { larghezza: number; altezza: number } {
 
 /** Below this width the sidebar becomes a row and the table loses its columns. */
 const LARGHEZZA_COLONNE = 1240;
-const COLONNE = "128px minmax(0,1fr) 120px 66px 58px 92px 46px 52px 68px 150px";
+const COLONNE = `128px minmax(0,1fr) 120px 66px 58px 92px 46px 52px 68px ${TOUCH_MIN * 4 + 6}px`;
 
 const RAGGRUPPA_SALVATO = "sws.welcome.raggruppa";
 const ORDINE_SALVATO = "sws.welcome.ordine";
@@ -431,7 +432,7 @@ export function WelcomeScreen({ onProjectOpened }: WelcomeScreenProps) {
   const voceVista = (id: Sezione, testo: string, n: number, testid?: string) => (
     <button type="button" data-testid={testid} aria-pressed={sezione === id} onClick={() => setSezione(id)}
       style={{
-        display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, minHeight: 40, padding: "0 12px",
+        display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, minHeight: TOUCH_MIN, padding: "0 12px",
         borderRadius: 6, border: "none", cursor: "pointer", fontSize: 14, textAlign: "left", color: "inherit",
         background: sezione === id ? "var(--brand-surface-2, #334155)" : "transparent", fontWeight: sezione === id ? 600 : 400,
       }}>
@@ -440,7 +441,7 @@ export function WelcomeScreen({ onProjectOpened }: WelcomeScreenProps) {
   );
   const voceAzione = (testo: string, onClick: () => void) => (
     <button type="button" onClick={onClick} style={{
-      minHeight: 40, padding: "0 12px", border: "none", background: "transparent", color: "inherit",
+      minHeight: TOUCH_MIN, padding: "0 12px", border: "none", background: "transparent", color: "inherit",
       cursor: "pointer", fontSize: 14, textAlign: "left", borderRadius: 6,
     }}>{testo}</button>
   );
@@ -471,7 +472,7 @@ export function WelcomeScreen({ onProjectOpened }: WelcomeScreenProps) {
         onClick={(e) => e.stopPropagation()} />
     ) : (
       <span style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
-        <span style={{ fontWeight: 600, fontSize: 15, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.name}</span>
+        <span style={{ fontWeight: 600, fontSize: TEXT_SCALE.row, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.name}</span>
         {p.external && <span style={distintivo}>{t("welcome.externalBadge")}</span>}
       </span>
     );
@@ -484,11 +485,11 @@ export function WelcomeScreen({ onProjectOpened }: WelcomeScreenProps) {
       <button type="button" data-testid={testid} onClick={onClick} disabled={!!openingName || !!actionBusy}
         title={testo} aria-label={`${testo}: ${p.name}`}
         style={{
-          width: 34, height: 34, display: "flex", alignItems: "center", justifyContent: "center", padding: 0,
+          width: TOUCH_MIN, height: TOUCH_MIN, display: "flex", alignItems: "center", justifyContent: "center", padding: 0,
           border: "none", borderRadius: 6, background: "transparent", cursor: "pointer",
           color: pericolo ? "var(--brand-danger-soft, #fca5a5)" : tenue,
         }}>
-        <IconaUI nome={icona} px={16} />
+        <IconaUI nome={icona} px={18} />
       </button>
     );
 
@@ -505,7 +506,7 @@ export function WelcomeScreen({ onProjectOpened }: WelcomeScreenProps) {
             <>
               {nome}
               <span style={{ color: tenue, fontSize: 13, fontVariantNumeric: "tabular-nums" }}>{salvato}</span>
-              <span style={{ fontFamily: "monospace", fontSize: 13 }}>{p.version ? `v${p.version}` : "—"}</span>
+              <span style={{ fontFamily: FONT_IDE_MONO, fontSize: TEXT_SCALE.mono }}>{p.version ? `v${p.version}` : "—"}</span>
               <span>{p.motore ? <span style={distintivo}>{p.motore.toUpperCase()}</span> : null}</span>
               <span style={{ color: tenue, fontSize: 13 }}>{p.risoluzione ?? "—"}</span>
               <span style={{ fontSize: 13, textAlign: "right" }}>{p.tag_count ?? "—"}</span>
@@ -567,7 +568,7 @@ export function WelcomeScreen({ onProjectOpened }: WelcomeScreenProps) {
       // sidebar stay in view whatever the number of projects.
       display: "flex", flexDirection: "column", height: "100vh", overflow: "hidden", boxSizing: "border-box",
       background: "var(--brand-bg, #0f172a)", color: "var(--brand-text, #e2e8f0)",
-      fontFamily: "system-ui, sans-serif, 'SWS Emoji'",
+      fontFamily: FONT_IDE,
     }}>
       {showNew && (
         <NewProjectModal onClose={() => setShowNew(false)} onCreate={handleCreated} initialTab={newTab} />
@@ -633,7 +634,7 @@ export function WelcomeScreen({ onProjectOpened }: WelcomeScreenProps) {
             flex: "none", display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8,
             padding: stretto ? "8px 12px" : "12px 24px", borderBottom: linea,
           }}>
-            {!basso && <h1 style={{ margin: 0, fontSize: 20, marginRight: "auto" }}>{t(sezione === "tutti" ? "welcome.titolo" : sezione === "archiviati" ? "welcome.vistaArchiviati" : "welcome.vistaCestino")}</h1>}
+            {!basso && <h1 style={{ margin: 0, fontSize: TEXT_SCALE.pageTitle, marginRight: "auto" }}>{t(sezione === "tutti" ? "welcome.titolo" : sezione === "archiviati" ? "welcome.vistaArchiviati" : "welcome.vistaCestino")}</h1>}
             {sezione === "tutti" && projects.length > 0 && !colonne && (
               <>
                 <input type="search" data-testid="cerca-progetti" value={query} onChange={(e) => setQuery(e.target.value)}
@@ -642,7 +643,7 @@ export function WelcomeScreen({ onProjectOpened }: WelcomeScreenProps) {
                 <div style={{ display: "flex", border: linea, borderRadius: 6, overflow: "hidden" }}>
                   {(["tutti", "web", "lvgl"] as const).map((m) => (
                     <button key={m} type="button" aria-pressed={filtroMotore === m} onClick={() => setFiltroMotore(m)}
-                      style={{ background: filtroMotore === m ? "var(--brand-surface-2, #334155)" : "transparent", color: "inherit", border: "none", minHeight: 34, padding: "0 12px", cursor: "pointer", fontSize: 13 }}>
+                      style={{ background: filtroMotore === m ? "var(--brand-surface-2, #334155)" : "transparent", color: "inherit", border: "none", minHeight: TOUCH_MIN, padding: "0 12px", cursor: "pointer", fontSize: 13 }}>
                       {m === "tutti" ? t("welcome.tutti") : m.toUpperCase()}
                     </button>
                   ))}
@@ -771,7 +772,7 @@ export function WelcomeScreen({ onProjectOpened }: WelcomeScreenProps) {
             {!loading && sezione === "archiviati" && archiviati.map((p) => (
               <div key={p.riferimento} data-testid={`archiviato-${p.riferimento}`} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, padding: "10px 14px", marginBottom: 8, border: linea, borderRadius: 8, background: "var(--brand-surface, #1e293b)" }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 15, fontWeight: 600 }}>{p.name}{p.azienda ? ` · ${p.azienda}` : ""}</div>
+                  <div style={{ fontSize: TEXT_SCALE.row, fontWeight: 600 }}>{p.name}{p.azienda ? ` · ${p.azienda}` : ""}</div>
                   <div style={{ fontSize: 12, color: tenue }}>
                     {t("welcome.archiviatoIl", { date: formatDate(p.archiviato?.quando_ms ?? null), da: p.archiviato?.da || "?" })}
                   </div>
@@ -806,7 +807,7 @@ export function WelcomeScreen({ onProjectOpened }: WelcomeScreenProps) {
                     <div style={{ fontSize: 10 }}>{t("welcome.cestinoGiorni", { count: giorni })}</div>
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: 15, fontWeight: 600 }}>{p.name}{p.azienda ? ` · ${p.azienda}` : ""}</div>
+                    <div style={{ fontSize: TEXT_SCALE.row, fontWeight: 600 }}>{p.name}{p.azienda ? ` · ${p.azienda}` : ""}</div>
                     <div style={{ fontSize: 12, color: tenue }}>
                       {t("welcome.cestinoIl", { date: formatDate(p.cestino!.quando_ms), da: p.cestino!.da || "?" })}
                     </div>

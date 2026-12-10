@@ -18,6 +18,7 @@ import { testoValoreTag } from "@/editor/RigaTagLive";
 import {
   addChild, counterFor, flatten, idFrom, indentNode, moveNode, outdentNode, removeNode, updateNode, usedIds,
 } from "@/config/energia/energyModel";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 const LABEL = { fontSize: 11, color: "var(--brand-text-subtle, #64748b)", display: "block", marginBottom: 3 } as const;
 const ROW = { display: "flex", gap: 6, alignItems: "flex-end", flexWrap: "wrap", marginBottom: 6 } as const;
@@ -35,7 +36,7 @@ function Live({ id }: { id: string }) {
   const today = useAppStore((s) => s.tagValues[`energy.${id}.today`]);
   if (!power && !today) return null;
   return (
-    <span data-testid={`energy-live-${id}`} style={{ fontSize: 12, color: "var(--sws-success-text, #34d399)", fontFamily: "monospace", marginLeft: 6 }}>
+    <span data-testid={`energy-live-${id}`} style={{ fontSize: 12, color: "var(--sws-success-text, #34d399)", fontFamily: FONT_IDE_MONO, marginLeft: 6 }}>
       {power ? `${testoValoreTag(power.value, 0)} W` : ""}{power && today ? " · " : ""}
       {today ? t("energyTab.today", { kwh: testoValoreTag(today.value, 2) }) : ""}
     </span>

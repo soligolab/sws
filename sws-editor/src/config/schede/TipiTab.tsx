@@ -26,6 +26,7 @@ import { BarraConflittoSezione, S } from "@/config/comuni";
 import { draftConflict } from "@/tag/tagsDraft";
 import { CampoNumero } from "@/components/CampoNumero";
 import { Icona } from "@/components/Icona";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 const IN: React.CSSProperties = {
   width: "100%", boxSizing: "border-box", background: "var(--brand-bg, #0f172a)",
@@ -214,7 +215,7 @@ export function TipiTab({ incorporata = false, onIstanzaCreata, variabiliToccate
                   borderLeft: `2px solid ${scelto === td.id ? "var(--brand-primary, #3b82f6)" : "transparent"}`,
                 }}
               >
-                <span style={{ fontSize: 12, fontFamily: "monospace", color: "var(--brand-text, #e2e8f0)", flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>
+                <span style={{ fontSize: 12, fontFamily: FONT_IDE_MONO, color: "var(--brand-text, #e2e8f0)", flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>
                   {td.id}
                 </span>
                 <span style={{ fontSize: 10, color: "var(--brand-text-subtle, #64748b)" }}>
@@ -242,7 +243,7 @@ export function TipiTab({ incorporata = false, onIstanzaCreata, variabiliToccate
               <div style={{ display: "flex", gap: 10, marginBottom: 10, flexWrap: "wrap" }}>
                 <label style={{ display: "flex", flexDirection: "column", gap: 3, width: 180 }}>
                   <span style={{ fontSize: 11, color: "var(--brand-text-muted, #94a3b8)" }}>{t("tipiTab.id")}</span>
-                  <input style={{ ...IN, fontFamily: "monospace" }} value={corrente.id} spellCheck={false}
+                  <input style={{ ...IN, fontFamily: FONT_IDE_MONO }} value={corrente.id} spellCheck={false}
                     onChange={(e) => {
                       const nuovo = e.target.value;
                       setTypes((prev) => prev.map((x) => (x.id === corrente.id ? { ...x, id: nuovo } : x)));
@@ -296,7 +297,7 @@ export function TipiTab({ incorporata = false, onIstanzaCreata, variabiliToccate
                     <>
                       <tr key={`m${i}`}>
                         <td style={TD}>
-                          <input style={{ ...IN, fontFamily: "monospace" }} value={m.name} spellCheck={false}
+                          <input style={{ ...IN, fontFamily: FONT_IDE_MONO }} value={m.name} spellCheck={false}
                             placeholder={t("tipiTab.nomePh")}
                             onChange={(e) => patchMembro(i, { name: e.target.value })} />
                         </td>
@@ -320,7 +321,7 @@ export function TipiTab({ incorporata = false, onIstanzaCreata, variabiliToccate
                           </select>
                         </td>
                         <td style={TD}>
-                          <input style={{ ...IN, fontFamily: "monospace" }} value={testoArray(m.array)}
+                          <input style={{ ...IN, fontFamily: FONT_IDE_MONO }} value={testoArray(m.array)}
                             placeholder={t("tipiTab.arrayPh")} spellCheck={false}
                             onChange={(e) => patchMembro(i, { array: leggiArray(e.target.value) })} />
                         </td>
@@ -363,14 +364,14 @@ export function TipiTab({ incorporata = false, onIstanzaCreata, variabiliToccate
                               {m.array && (
                                 <label style={{ display: "flex", flexDirection: "column", gap: 2, width: 96 }} title={t("cfg.tagArrayStartHint")}>
                                   <span style={{ color: "var(--brand-text-subtle, #64748b)" }}>{t("cfg.tagArrayStart")}</span>
-                                  <input style={{ ...IN, fontFamily: "monospace" }} value={testoInizi(m.array_start)} placeholder="0"
+                                  <input style={{ ...IN, fontFamily: FONT_IDE_MONO }} value={testoInizi(m.array_start)} placeholder="0"
                                     spellCheck={false}
                                     onChange={(e) => patchMembro(i, { array_start: leggiInizi(e.target.value) })} />
                                 </label>
                               )}
                               <label style={{ display: "flex", flexDirection: "column", gap: 2, width: 200 }} title={t("cfg.tagValueLabelsHint")}>
                                 <span style={{ color: "var(--brand-text-subtle, #64748b)" }}>{t("cfg.tagValueLabels")}</span>
-                                <CampoEtichette style={{ ...IN, fontFamily: "monospace" }} placeholder="0=OFF, 1=ON"
+                                <CampoEtichette style={{ ...IN, fontFamily: FONT_IDE_MONO }} placeholder="0=OFF, 1=ON"
                                   value={m.value_labels}
                                   onChange={(v) => patchMembro(i, { value_labels: v })} />
                               </label>
@@ -406,7 +407,7 @@ export function TipiTab({ incorporata = false, onIstanzaCreata, variabiliToccate
                 {anteprima.errore ? (
                   <div style={{ fontSize: 12, color: "var(--brand-danger-soft, #f87171)" }}>{anteprima.errore}</div>
                 ) : (
-                  <div style={{ fontSize: 11, fontFamily: "monospace", color: "var(--brand-text-muted, #94a3b8)", lineHeight: 1.6 }}>
+                  <div style={{ fontSize: 11, fontFamily: FONT_IDE_MONO, color: "var(--brand-text-muted, #94a3b8)", lineHeight: 1.6 }}>
                     {anteprima.foglie.length === 0
                       ? t("tipiTab.nessunaFoglia")
                       : anteprima.foglie.map((f) => <div key={f}>{f}</div>)}

@@ -14,6 +14,7 @@ import { maiRicevuto } from "@/canvas/maiRicevuto";
 import { bottoneDettaglio } from "@/config/schede/TagsTab";
 import { TagMetaPanel, hasMeta } from "@/tag/TagMetaPanel";
 import { TagExpressionPanel } from "@/tag/TagExpressionPanel";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 const AREE: AreaModbus[] = ["holding", "input", "coil", "discrete"];
 /** I formati sul filo (catalogo, 04-10-2026): «dal tipo» è il vuoto. */
@@ -296,7 +297,7 @@ function ValueCell({ path, row, shape, result }: {
 }) {
   const { t } = useTranslation();
   const tv = useAppStore((s) => (path ? s.tagValues[path] : undefined));
-  const base: React.CSSProperties = { ...S.td, fontFamily: "monospace", fontSize: 12, whiteSpace: "nowrap" };
+  const base: React.CSSProperties = { ...S.td, fontFamily: FONT_IDE_MONO, fontSize: 12, whiteSpace: "nowrap" };
   if (tv && !maiRicevuto(tv) && shape && !changesTheValue(row)) {
     return (
       <td data-testid="modbus-live-value" data-source="tag" style={{ ...base, color: QUALITY_COLOUR[tv.quality] }}

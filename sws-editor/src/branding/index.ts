@@ -114,8 +114,10 @@ export const SWS_FALLBACK: Brand = {
     text: "#e2e8f0",
     text2: "#cbd5e1",
     textMuted: "#94a3b8",
-    primary: "#DD5D21",
-    primaryHover: "#C2521D",
+    // The canvas of Claude Design (10-12-2026): #c2500f takes white text at
+    // 4.5:1; the orange of the logo (#DD5D21) made 3.6:1. The logo keeps it.
+    primary: "#c2500f",
+    primaryHover: "#b34708",
     onPrimary: "#ffffff",
     // Oro e azzurro del brief KATODO (docs/branding/BRAND_SWS.md) — Q11.
     secondary: "#D9B200",

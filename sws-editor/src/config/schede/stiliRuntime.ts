@@ -1,3 +1,4 @@
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 /** Gli stili delle schede del dispositivo — Connessione, Installazione,
  *  Container.
  *
@@ -52,7 +53,7 @@ export const LOG_BOX: React.CSSProperties = {
   maxHeight: 150,
   overflowY: "auto",
   marginTop: 8,
-  fontFamily: "monospace",
+  fontFamily: FONT_IDE_MONO,
   fontSize: 11,
 };
 

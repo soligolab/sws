@@ -4,6 +4,7 @@
 import { useTranslation } from "react-i18next";
 import type { EsitoControllo, SondaggioDispositivo } from "@/api/client";
 import { esitoComplessivo, etichettaDispositivo } from "./sondaggio";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 const COLORE: Record<EsitoControllo, string> = {
   ok: "var(--brand-success-soft, #4ade80)",
@@ -56,7 +57,7 @@ export function ListaControlli({ sondaggio }: { sondaggio: SondaggioDispositivo 
         </div>
       ))}
       {!sondaggio.ok_ssh && sondaggio.diagnostica.length > 0 && (
-        <div style={{ fontFamily: "monospace", fontSize: 11, color: "var(--brand-text-subtle, #64748b)", marginTop: 4 }}>
+        <div style={{ fontFamily: FONT_IDE_MONO, fontSize: 11, color: "var(--brand-text-subtle, #64748b)", marginTop: 4 }}>
           {sondaggio.diagnostica.slice(0, 4).map((r, i) => <div key={i}>{r}</div>)}
         </div>
       )}

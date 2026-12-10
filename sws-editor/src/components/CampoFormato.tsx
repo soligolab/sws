@@ -15,6 +15,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { formatValue } from "@/canvas/SvgCanvas";
 import type { TagState } from "@/types";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 /** I formati offerti, nell'ordine in cui compaiono. `campione` è il valore su
  *  cui si mostra l'anteprima quando il tag non ne ha ancora uno: un numero
@@ -177,8 +178,8 @@ export function CampoFormato({
                     onMouseLeave={(e) => { (e.currentTarget as HTMLDivElement).style.background = ""; }}
                     onMouseDown={() => { onChange(applicaFormato(value, v.spec)); setAperto(false); }}
                   >
-                    <span style={{ color: "var(--brand-text, #e2e8f0)", fontFamily: "monospace", fontSize: 11, flexShrink: 0 }}>{v.spec}</span>
-                    <span style={{ marginLeft: "auto", flexShrink: 0, fontSize: 11, color: "var(--brand-text-muted, #94a3b8)", fontFamily: "monospace", maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis" }}>
+                    <span style={{ color: "var(--brand-text, #e2e8f0)", fontFamily: FONT_IDE_MONO, fontSize: 11, flexShrink: 0 }}>{v.spec}</span>
+                    <span style={{ marginLeft: "auto", flexShrink: 0, fontSize: 11, color: "var(--brand-text-muted, #94a3b8)", fontFamily: FONT_IDE_MONO, maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis" }}>
                       {v.anteprima}
                     </span>
                   </div>

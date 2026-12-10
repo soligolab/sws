@@ -18,6 +18,7 @@ import { containerDeployPayload } from "@/containerDeploy";
 import { SceltaOpenplc } from "@/boot/OpenplcSulPannello";
 import { campoAmpio, pulsantePrimario, pulsanteSecondario } from "@/ui/base";
 import { CampoNumero } from "@/components/CampoNumero";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 // I nomi corti della schermata da cui questo file viene (`WelcomeScreen`),
 // tenuti apposta: lo spostamento resta leggibile riga per riga.
@@ -187,7 +188,7 @@ function DeploySection() {
           style={{
             background: "var(--sws-sunken, #0a0f1a)", border: "1px solid var(--brand-surface, #1e293b)", borderRadius: 6,
             padding: "8px 10px", maxHeight: 160, overflowY: "auto",
-            fontFamily: "monospace", fontSize: 11, lineHeight: 1.6,
+            fontFamily: FONT_IDE_MONO, fontSize: 11, lineHeight: 1.6,
           }}
         >
           {logs.map((line, i) => (

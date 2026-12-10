@@ -5,6 +5,7 @@ import { scheda, titoletto } from "@/ui/base";
 import { avviso, chiedi, conferma } from "@/finestraAvviso/finestraAvviso";
 import { scegliVersione } from "@/components/sceltaVersione";
 import { Icona } from "@/components/Icona";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 /**
  * I pannelli del gateway (11-10-2026, fetta D dell'abbinamento): chi è
@@ -228,7 +229,7 @@ export function Pannelli() {
                       </select>
                     ) : r.azienda}
                   </td>
-                  <td style={{ fontFamily: "ui-monospace, monospace", fontSize: 11 }}>{r.hw}</td>
+                  <td style={{ fontFamily: FONT_IDE_MONO, fontSize: 11 }}>{r.hw}</td>
                   <td style={{ fontSize: 11 }}>{quando(r.ultimo_ms)}</td>
                   <td>
                     <select value={r.stato} onChange={(e) => cambia(r.nome, e.target.value as Riga["stato"])}

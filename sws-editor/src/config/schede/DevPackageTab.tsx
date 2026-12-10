@@ -21,6 +21,7 @@ import type { PackageFile } from "@/types";
 import { ricorda, ricordato } from "@/config/campiDispositivo";
 import { BTN, BTN_PRIMARY, INPUT, LOG_BOX, coloreRigaLog } from "./stiliRuntime";
 import { CampoNumero } from "@/components/CampoNumero";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 // Il dispositivo su cui installare il binario: campi suoi, come le altre
 // schede del ramo Device, e ricordati perché la scheda si smonta.
@@ -157,7 +158,7 @@ export function DevPackageTab() {
                   background: selectedPkg === p.name ? "var(--sws-select-bg, #1e3a5f)" : "transparent",
                   border: `1px solid ${selectedPkg === p.name ? "var(--brand-primary, #3b82f6)" : "transparent"}`,
                 }}>
-                <span style={{ fontSize: 12, color: "var(--brand-text, #e2e8f0)", flex: 1, fontFamily: "monospace" }}>{p.name}</span>
+                <span style={{ fontSize: 12, color: "var(--brand-text, #e2e8f0)", flex: 1, fontFamily: FONT_IDE_MONO }}>{p.name}</span>
                 <span style={{ fontSize: 11, color: "var(--brand-text-subtle, #94a3b8)" }}>
                   {(p.size_bytes / 1024 / 1024).toFixed(1)} MB
                 </span>

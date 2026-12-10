@@ -137,7 +137,7 @@ export function BarraAttivita({ voci, attiva, aperta, lato, onScegli, etichetta 
             transform: "translateY(-50%)", width: "max-content",
             maxWidth: 260, padding: "6px 10px", borderRadius: 5,
             background: "var(--brand-surface-2, #334155)", color: "var(--brand-text, #e2e8f0)",
-            border: "1px solid var(--brand-border, #475569)", boxShadow: "var(--brand-ombra-card)",
+            border: "1px solid var(--brand-border, #475569)", boxShadow: "var(--brand-ombra-livello)",
           }}>
           <div style={{ fontSize: 12, fontWeight: 600 }}>{popup.voce.titolo}</div>
           <div style={{ fontSize: 11, color: "var(--brand-text-muted, #94a3b8)", marginTop: 2, lineHeight: 1.4 }}>

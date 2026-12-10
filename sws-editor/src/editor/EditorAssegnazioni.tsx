@@ -16,6 +16,7 @@ import { tagCatalog } from "@/tagCatalog";
 import { categoriaDi, normalizzaColore } from "@/tag/tipiScalari";
 import type { Assegnazione } from "@/types";
 import { CampoNumero } from "@/components/CampoNumero";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 const INPUT: React.CSSProperties = {
   background: "var(--brand-bg, #0f172a)",
@@ -99,7 +100,7 @@ function CampoValore({ categoria, valore, onChange }: {
         {/* `<input type="color">` vuole #rrggbb: la trasparenza si scrive nel testo. */}
         <SelettoreColore value={c.slice(0, 7)} onColore={(v) => onChange(v + c.slice(7))}
           style={{ width: 28, height: 24, padding: 0, border: "none", background: "transparent", cursor: "pointer" }} />
-        <input style={{ ...INPUT, flex: 1, fontFamily: "ui-monospace, monospace" }} value={String(valore)}
+        <input style={{ ...INPUT, flex: 1, fontFamily: FONT_IDE_MONO }} value={String(valore)}
           onChange={(e) => onChange(e.target.value)}
           onBlur={(e) => { const n = normalizzaColore(e.target.value); if (n) onChange(n); }} />
       </div>

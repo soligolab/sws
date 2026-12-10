@@ -132,8 +132,10 @@ const BUTTONS: { name: string; show: () => Promise<HTMLElement>; before: { text:
       expect(submit.disabled).toBe(true);
       return submit;
     },
-    // `--brand-on-primary`, as before: the dark ink the theme computes for the SWS blue.
-    before: { text: "#0f172a", background: "#1e3a8a" },
+    // `--brand-on-primary`, as before. Since 10-12-2026 the SWS primary is
+    // #c2500f, and the theme computes the light ink for it (the dark ink of the
+    // old #DD5D21 gave 1.7:1 on this blue).
+    before: { text: "#f8fafc", background: "#1e3a8a" },
   },
 ];
 

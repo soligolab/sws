@@ -119,6 +119,11 @@ export default defineConfig({
         // Stesso vincolo di log e chat sull'URL: `/index-console.html`
         // esatto, perché `/amministrazione` cadrebbe nel fallback SPA.
         console: "index-console.html",
+        // The presentation page of the cloud (07-12-2026), at `/` of the
+        // gateway. A Vite entry since 10-12-2026, only for its typeface: the
+        // IBM Plex files come from the bundle. The gateway looks for
+        // `dist/presentazione.html`, the same path as when it was in public/.
+        presentazione: "presentazione.html",
       },
       output: {
         manualChunks(id) {

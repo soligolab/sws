@@ -1,11 +1,11 @@
-/** The presentation page of the cloud (07-12-2026): a static file, outside the
- *  React bundle. These rules keep it honest: it sends nothing to a third party,
+/** The presentation page of the cloud (07-12-2026): a page outside the React
+ *  app. Since 10-12-2026 a Vite entry, only for its typeface. These rules keep it honest: it sends nothing to a third party,
  *  every way in leads to `/accedi`, and every text has its Italian version. */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const html = readFileSync(join(process.cwd(), "public/presentazione.html"), "utf8");
+const html = readFileSync(join(process.cwd(), "presentazione.html"), "utf8");
 const js = readFileSync(join(process.cwd(), "public/presentazione.js"), "utf8");
 
 describe("presentazione.html", () => {

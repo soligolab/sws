@@ -20,6 +20,12 @@ export interface Famiglia {
 
 export const FONT_PREDEFINITA = "sans";
 
+/** The font a synoptic text without `font_family` inherits: the stack of the
+ *  viewer page (`viewer/RuntimeViewer.tsx`). The canvas sets it on its `<svg>`
+ *  (10-12-2026), so the IDE typeface around the editor does not reach the
+ *  drawing. */
+export const SYNOPTIC_INHERITED_FONT = "system-ui, sans-serif, 'SWS Emoji'";
+
 export const FAMIGLIE: readonly Famiglia[] = [
   { id: "sans", css: "SWS Sans", file: { regolare: "DejaVuSans", grassetto: "DejaVuSans-Bold" }, sistema: true },
   { id: "mono", css: "SWS Mono", file: { regolare: "DejaVuSansMono", grassetto: "DejaVuSansMono-Bold" }, sistema: true },

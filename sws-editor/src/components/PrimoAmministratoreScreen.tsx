@@ -3,7 +3,16 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api/client";
-import { paginaCentrata, schedaModulo } from "@/components/schermataAccesso";
+import {
+  campoAccesso,
+  erroreAccesso,
+  etichettaAccesso,
+  paginaCentrata,
+  pulsanteAccesso,
+  schedaModulo,
+} from "@/components/schermataAccesso";
+import { TEXT_SCALE } from "@/ui/base";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 /**
  * Primo accesso di un'installazione: non c'è ancora nessun utente, quindi non
@@ -57,12 +66,12 @@ export function PrimoAmministratoreScreen({ onFatto }: { onFatto: () => void }) 
           {/* Il marchio, non «SWS» cablato (28-10-2026): stesso trattamento della
             schermata d'accesso. */}
           <BrandLogo />
-          <span style={{ color: "var(--brand-text-subtle, #64748b)", fontSize: 13 }}>
+          <span style={{ color: "var(--brand-text-subtle, #64748b)", fontSize: TEXT_SCALE.text }}>
             {t("primoAccesso.titolo")}
           </span>
         </div>
 
-        <p style={{ fontSize: 12, color: "var(--brand-text-muted, #94a3b8)", margin: 0, lineHeight: 1.5 }}>
+        <p style={{ fontSize: TEXT_SCALE.detail, color: "var(--brand-text-muted, #94a3b8)", margin: 0, lineHeight: 1.5 }}>
           {t("primoAccesso.spiegazione")}
         </p>
 
@@ -72,7 +81,7 @@ export function PrimoAmministratoreScreen({ onFatto }: { onFatto: () => void }) 
             onChange={(e) => setCodice(e.target.value)}
             autoFocus
             spellCheck={false}
-            style={{ ...input, fontFamily: "ui-monospace, monospace", letterSpacing: 0.5 }}
+            style={{ ...input, fontFamily: FONT_IDE_MONO, letterSpacing: 0.5 }}
           />
         </Campo>
 
@@ -109,16 +118,7 @@ export function PrimoAmministratoreScreen({ onFatto }: { onFatto: () => void }) 
         </Campo>
 
         {(passwordCorta || nonCombaciano || errore) && (
-          <div
-            style={{
-              color: "var(--brand-danger-soft, #fca5a5)",
-              fontSize: 12,
-              background: "var(--sws-danger-bg, #7f1d1d33)",
-              padding: "6px 10px",
-              borderRadius: 4,
-              lineHeight: 1.4,
-            }}
-          >
+          <div style={{ ...erroreAccesso, lineHeight: 1.4 }}>
             {errore ??
               (passwordCorta
                 ? t("primoAccesso.passwordCorta")
@@ -130,11 +130,12 @@ export function PrimoAmministratoreScreen({ onFatto }: { onFatto: () => void }) 
           type="submit"
           disabled={!pronto || inCorso}
           style={{
+            ...pulsanteAccesso(!pronto || inCorso),
             background: !pronto
               ? "var(--brand-surface-2, #334155)"
               : inCorso
                 ? "var(--sws-select-bg, #1e3a8a)"
-                : "var(--brand-primary, #3b82f6)",
+                : "var(--brand-primary, #c2500f)",
             // In progress the background is the selection tint, close to the
             // page: the ink. The colourful style does not set `--sws-text` and
             // keeps the text of before.
@@ -143,12 +144,6 @@ export function PrimoAmministratoreScreen({ onFatto }: { onFatto: () => void }) 
               : inCorso
                 ? "var(--sws-text, var(--brand-on-primary, #fff))"
                 : "var(--brand-on-primary, #fff)",
-            border: "none",
-            borderRadius: 4,
-            padding: "8px 12px",
-            cursor: !pronto || inCorso ? "default" : "pointer",
-            fontSize: 14,
-            fontWeight: 600,
           }}
         >
           {inCorso ? t("primoAccesso.creazione") : t("primoAccesso.crea")}
@@ -161,14 +156,7 @@ export function PrimoAmministratoreScreen({ onFatto }: { onFatto: () => void }) 
 function Campo({ etichetta, children }: { etichetta: string; children: React.ReactNode }) {
   return (
     <div>
-      <label
-        style={{
-          fontSize: 11,
-          color: "var(--brand-text-muted, #94a3b8)",
-          display: "block",
-          marginBottom: 4,
-        }}
-      >
+      <label style={etichettaAccesso}>
         {etichetta}
       </label>
       {children}
@@ -176,13 +164,4 @@ function Campo({ etichetta, children }: { etichetta: string; children: React.Rea
   );
 }
 
-const input: React.CSSProperties = {
-  width: "100%",
-  background: "var(--brand-bg, #0f172a)",
-  border: "1px solid var(--brand-surface-2, #334155)",
-  borderRadius: 4,
-  padding: "7px 10px",
-  color: "var(--brand-text, #e2e8f0)",
-  fontSize: 14,
-  boxSizing: "border-box",
-};
+const input: React.CSSProperties = campoAccesso;
