@@ -12,7 +12,36 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
-## ▶ Riprendere da qui — il tag dalla scheda del dispositivo Modbus, le azioni dei progetti (2026-12-09, `ufficio`)
+## ▶ Riprendere da qui — dalla fase Design: il pacchetto nuovo per Claude Design (2026-12-10, `ufficio`)
+
+- **Si riparte dalla fase Design** (richiesta del maintainer): fase 2c del piano
+  [aspetto grafico unificato](docs/plans/2026-12-06-aspetto-grafico-unificato.md). Il maintainer ha Claude Design anche
+  in un altro posto, che non vede il canvas del 07-12. Il pacchetto aggiornato è in `sws/tmp/pacchetto-claude-design/`
+  (zip accanto, 5,7 MB; quello del 07-12 è in `pacchetto-claude-design-vecchio-0712`). Dentro:
+  - `canvas-precedente/`: i 26 file del canvas del 07-12 (direzione A scelta, token, stati, sito, operatore `op-*`);
+  - `schermate/`: l'IDE di oggi **col ramo dei token**, chiaro e scuro (le `11-viewer-mobile-*` restano del 07-12);
+  - `sorgenti/` e i file di lingua aggiornati;
+  - `LEGGIMI.md`: cosa è fatto, cosa è deciso, cosa è respinto (i neutri del canvas) e le tre aree da disegnare:
+    testata dell'editor, barra di stato, menù e Configurazione; l'operatore sul telefono; la pagina iniziale.
+  - Il prossimo passo: il maintainer porta il pacchetto a Claude Design; la sessione dopo parte dal risultato.
+- **Ramo `feat/canvas-tokens`** (`5467f6e7`, da `main` `48679c9c`), pushato come
+  **`wip/ufficio-2026-12-10-canvas-tokens`**, non mergiato: la fase 2b, i token del canvas nell'IDE, con le scelte del
+  maintainer dopo il confronto sulla pagina vera (8466 ramo, 8468 `main`): font IBM Plex dal bundle, arancio
+  `#c2500f` (il testo sopra diventa chiaro), 44 px e scala del testo 28/20/16/14/12 su progetti, accesso, console e
+  presentazione; raggi 4/6/8; card senza ombra. **I neutri del canvas non entrano.** La presentazione è ora una entry di
+  Vite (`sws-editor/presentazione.html`), solo per il font. CHANGELOG e NOVITA sono nel ramo.
+  - Verdi sul ramo: type-check, lint, vitest (3578; aggiornato l'atteso di `soberButtons.test.tsx`: l'inchiostro del
+    primario ora è chiaro), `pnpm build`, `check_static` (59/59).
+  - Restano: le foto prima/dopo delle altre pagine (punto 8 della fase 2b) e la revisione del maintainer, poi lo squash.
+    Mai risposto: i due ritocchi facoltativi «filtri delle colonne a 36 px» e «bordi visibili nel tema chiaro».
+  - Per riprendere: `git checkout -b feat/canvas-tokens origin/wip/ufficio-2026-12-10-canvas-tokens`.
+- File di lavoro in `sws/tmp/token-canvas/` (foto, script Playwright, copie dei progetti, credenziali di prova). Gli
+  IDE di prova 8466 e 8468 sono fermati. L'ultimo `pnpm build` è su `main`: l'istanza 8462, che serve
+  `sws-editor/dist`, ha di nuovo le pagine di `main`.
+- **Il resto non cambia** (sezione sotto): il ramo del banco da chiudere su `main`, poi la dev.41 e il collaudo.
+- Scelte della skill di chiusura: nessuna oltre le risposte del passo 0. `main` pushato con tutti i controlli verdi.
+
+## Il tag dalla scheda del dispositivo Modbus, le azioni dei progetti (2026-12-09, `ufficio`)
 
 - **In `main` (`e10f9c7d`, squash del ramo `feat/device-tag-properties`, eliminato), non pushato, nessuna dev
   costruita** (scelta del maintainer: la dev.41 dopo, insieme al ramo del banco). La **fase 4** del piano
