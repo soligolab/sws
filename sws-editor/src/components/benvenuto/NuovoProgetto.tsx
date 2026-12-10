@@ -85,7 +85,8 @@ export function NewProjectModal({
 
   useEffect(() => {
     nameRef.current?.focus();
-    api.listTemplates()
+    // Name and description of each template in the IDE language (09-12-2026).
+    api.listTemplates(i18n.language)
       .then((list) => {
         setTemplates(list);
         if (list.length > 0) setSelectedTpl(list[0].id);

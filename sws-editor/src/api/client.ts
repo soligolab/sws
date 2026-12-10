@@ -2656,8 +2656,10 @@ export const api = {
     }),
 
   // Template gallery (pre-auth)
-  listTemplates: () =>
-    request<TemplateEntry[]>("/api/templates"),
+  /** The templates, with name and description in `lang` (the IDE language);
+   *  the server falls back to English, then Italian. */
+  listTemplates: (lang?: string) =>
+    request<TemplateEntry[]>(lang ? `/api/templates?lang=${encodeURIComponent(lang)}` : "/api/templates"),
 
   // Upload a project ZIP to create a new project (pre-auth).
   // `name` is optional — falls back to the name in manifest.json inside the ZIP.

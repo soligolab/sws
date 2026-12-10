@@ -13,6 +13,14 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Cambiato — nome e descrizione dei template nella lingua dell'IDE (09-12-2026, ramo `feat/template-descriptions-i18n`)
+
+- `template.yaml`: `label` e `description` sono una mappa `{en: …, it: …}`; una stringa sola resta valida.
+  `GET /api/templates?lang=` sceglie la lingua (ripiego: inglese, poi italiano), e la finestra «Nuovo progetto» manda
+  quella dell'IDE. Prima la descrizione era in italiano anche con l'IDE in inglese.
+- I 18 template hanno il testo inglese e quello italiano; `check_templates.sh` li vuole tutti e due.
+- Piano: `docs/plans/2026-12-09-descrizione-template-tradotta.md`.
+
 ### Aggiunto — il tag si modifica dalla scheda del dispositivo Modbus (09-12-2026, ramo `feat/device-tag-properties`)
 
 - Fase 4 del piano `docs/plans/2026-12-05-valori-live-dei-dispositivi.md`. Nelle mappature di un dispositivo Modbus
