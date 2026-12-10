@@ -4,6 +4,7 @@ import { EditorState, Compartment, type Extension } from "@codemirror/state";
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import { python } from "@codemirror/lang-python";
 import { oneDark } from "@codemirror/theme-one-dark";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 export interface PythonEditorHandle {
   /** Insert text at the current cursor position, replacing any selection. */
@@ -68,7 +69,7 @@ export const PythonEditor = forwardRef<PythonEditorHandle, PythonEditorProps>(
           EditorView.lineWrapping,
           EditorView.theme({
             "&": { height: "100%", fontSize: "13px" },
-            ".cm-scroller": { fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace" },
+            ".cm-scroller": { fontFamily: FONT_IDE_MONO },
             ".cm-content": { caretColor: "var(--brand-text, #e2e8f0)" },
           }),
           EditorView.updateListener.of((u) => {

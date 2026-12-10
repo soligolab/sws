@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api, type ProgettoAperto, type RisorseConsole } from "@/api/client";
-import { avviso, errore as stileErrore, scheda, titoletto } from "@/ui/base";
+import { avviso, errore as stileErrore, scheda, TEXT_SCALE, titoletto } from "@/ui/base";
 import { conferma } from "@/finestraAvviso/finestraAvviso";
 
 /**
@@ -112,7 +112,7 @@ export function Risorse() {
         return (
           <div key={a.id} style={scheda}>
             <div style={{ display: "flex", alignItems: "baseline", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
-              <strong style={{ fontSize: 15, overflowWrap: "anywhere" }}>
+              <strong style={{ fontSize: TEXT_SCALE.row, overflowWrap: "anywhere" }}>
                 {a.implicita ? t("console.persone.questaInstallazione") : a.nome}
               </strong>
               {/* Venti curiosi non sono venti clienti: con la registrazione

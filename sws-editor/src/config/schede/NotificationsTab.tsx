@@ -8,6 +8,7 @@ import { DestinatariEmail } from "@/config/DestinatariEmail";
 import { useAppStore } from "@/store";
 import { TRANS_COMP, S, MASKED, SaveBar } from "@/config/comuni";
 import { CampoNumero } from "@/components/CampoNumero";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 // ── Notifications tab ─────────────────────────────────────────────────────────
 
@@ -602,7 +603,7 @@ export function NotificationsTab() {
                   return (
                     <div key={c.id} style={{ display: "flex", alignItems: "center", gap: 10, padding: "6px 10px", borderBottom: "1px solid var(--brand-surface-2, #334155)" }}>
                       <span style={{ fontSize: 12, color: "var(--brand-text, #e2e8f0)", flex: 1 }}>
-                        {c.label} <span style={{ color: "var(--brand-text-subtle, #64748b)", fontFamily: "monospace" }}>· {c.id} · {c.type}</span>
+                        {c.label} <span style={{ color: "var(--brand-text-subtle, #64748b)", fontFamily: FONT_IDE_MONO }}>· {c.id} · {c.type}</span>
                       </span>
                       <button
                         style={{ ...S.btn("ghost"), padding: "2px 10px", fontSize: 12 }}
@@ -620,7 +621,7 @@ export function NotificationsTab() {
           <div>
             <div style={{ fontSize: 11, color: "var(--brand-text-muted, #94a3b8)", marginBottom: 4 }}>{t("cfgUi.chatIdOnePerLine")}</div>
             <textarea
-              style={{ ...S.input, minHeight: 60, fontFamily: "monospace", fontSize: 12, resize: "vertical" }}
+              style={{ ...S.input, minHeight: 60, fontFamily: FONT_IDE_MONO, fontSize: 12, resize: "vertical" }}
               placeholder={"-1001234567890\n123456789"}
               value={tg.chat_ids.join("\n")}
               onChange={(e) => patchTg({ chat_ids: e.target.value.split(/[\n,]+/).map((c) => c.trim()).filter(Boolean) })}

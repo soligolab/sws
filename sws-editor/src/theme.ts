@@ -71,6 +71,11 @@ const VAR_PRIMARY_TESTO = "--brand-primary-testo";
  *  questa dà il resto. Un token e non un valore scritto nelle card, perché
  *  l'ombra giusta è diversa nei due temi. */
 const VAR_OMBRA_CARD    = "--brand-ombra-card";
+/** The shadow of what floats over the content: a menu, a pop-up, the panel that
+ *  opens from the activity bar (10-12-2026). The canvas says «no shadow: the
+ *  levels are separated by the line», and the maintainer kept the shadow only
+ *  on the levels that float: a card lies on the page, a menu does not. */
+const VAR_OMBRA_LIVELLO = "--brand-ombra-livello";
 const VAR_ON_DANGER     = "--brand-on-danger";
 const VAR_ON_SUCCESS    = "--brand-on-success";
 const VAR_ON_WARNING    = "--brand-on-warning";
@@ -105,6 +110,11 @@ interface StatusColors {
 // `#5b6779`: il minimo sulle tre superfici passa da 3,68 a **4,69** in scuro e
 // da 4,07 a **5,24** in chiaro. `textMuted` e `text2` erano già a posto
 // (5,5 e 4,82 i minimi), e non si toccano.
+//
+// The neutrals of the canvas of Claude Design (dark surface #1b2639, line
+// #334155; light background #f5f7fa, line #d8dee8) were tried on 10-12-2026
+// and not kept: the maintainer preferred these, side by side on the projects
+// page. The font, the primary colour and the sizes of the canvas were kept.
 const DARK_NEUTRALS: Neutrals = {
   bg: "#0f172a", surface: "#1e293b", surface2: "#334155", border: "#475569",
   text: "#e2e8f0", text2: "#cbd5e1", textMuted: "#a3b2c9", textSubtle: "#9fb0c7",
@@ -537,9 +547,11 @@ export function applyAppearance(mode: ThemeMode): ResolvedTheme {
   s.setProperty(VAR_TEXT_SUBTLE,    neutrals.textSubtle);
   s.setProperty(VAR_CANVAS_DESK,    sober?.desk ?? (resolved === "light" ? LIGHT_DESK : DARK_DESK));
   s.setProperty(VAR_GUIDA_ALBERO,   sober?.guide ?? (resolved === "light" ? LIGHT_GUIDA : DARK_GUIDA));
-  s.setProperty(VAR_OMBRA_CARD, resolved === "light"
-    ? "0 1px 2px rgba(15,23,42,.08), 0 2px 8px rgba(15,23,42,.07)"
-    : "0 1px 2px rgba(0,0,0,.35), 0 2px 8px rgba(0,0,0,.25)");
+  // A card lies on the page: the line separates it (the canvas, 10-12-2026).
+  s.setProperty(VAR_OMBRA_CARD, "none");
+  s.setProperty(VAR_OMBRA_LIVELLO, resolved === "light"
+    ? "0 8px 24px rgba(15,23,42,.18)"
+    : "0 8px 24px rgba(0,0,0,.45)");
 
   // Le barre di attività della disposizione «Stile VS Code» (31-10-2026): un
   // colore per voce, nella variante del tema. Il fondo serve alle icone che

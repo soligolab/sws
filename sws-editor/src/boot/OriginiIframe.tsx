@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api/client";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 /** Le origini che possono mostrare il dispositivo collegato dentro un iframe
  *  (C6, 17-10-2026): diventano `frame-ancestors` nella CSP del runtime. Vuoto vuol
@@ -49,7 +50,7 @@ export function OriginiIframe() {
         disabled={testo === undefined}
         placeholder="https://casa.example:8123"
         onChange={(e) => setTesto(e.target.value)}
-        style={{ width: "100%", maxWidth: 480, fontFamily: "monospace", fontSize: 12 }}
+        style={{ width: "100%", maxWidth: 480, fontFamily: FONT_IDE_MONO, fontSize: 12 }}
       />
       <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 4 }}>
         <button type="button" onClick={() => void salva()} disabled={inCorso || testo === undefined}>

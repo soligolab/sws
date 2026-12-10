@@ -5,6 +5,7 @@ import type { OpcUaEuromapVariable, OpcUaSource, TagDef } from "@/types";
 import { S } from "@/config/comuni";
 import { EseguitoDa } from "@/config/sorgenti/EseguitoDa";
 import { Icona } from "@/components/Icona";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 // ── OPC-UA Euromap auto-detect modal (BL-005b) ──────────────────────────────
 //
@@ -163,17 +164,17 @@ export function OpcUaEuromapModal({
                         />
                       </td>
                       <td style={{ padding: "6px 12px",
-                        fontFamily: "monospace", color: v.spec === "77" ? "var(--brand-warning-soft, #fbbf24)" : "var(--sws-select-text, #a78bfa)" }}>
+                        fontFamily: FONT_IDE_MONO, color: v.spec === "77" ? "var(--brand-warning-soft, #fbbf24)" : "var(--sws-select-text, #a78bfa)" }}>
                         {v.spec}
                       </td>
                       <td style={{ padding: "6px 12px" }}>
                         <div style={{ fontWeight: 600 }}>{v.canonical_name}</div>
                         <div style={{ fontSize: 10, color: "var(--brand-text-subtle, #64748b)" }}>{v.description}</div>
                       </td>
-                      <td style={{ padding: "6px 12px", fontFamily: "monospace", color: "var(--sws-select-text, #5eead4)" }}>
+                      <td style={{ padding: "6px 12px", fontFamily: FONT_IDE_MONO, color: "var(--sws-select-text, #5eead4)" }}>
                         {source.id}.{v.suggested_tag_suffix}
                       </td>
-                      <td style={{ padding: "6px 12px", fontFamily: "monospace",
+                      <td style={{ padding: "6px 12px", fontFamily: FONT_IDE_MONO,
                         fontSize: 10, color: "var(--brand-text-subtle, #64748b)" }}>
                         {v.node_id}
                       </td>

@@ -16,6 +16,7 @@ import { salvaLayout } from "@/formatoProgettoAzioni";
 import { useAppStore } from "@/store";
 import type { BeepTocco, PannelloConfig } from "@/types";
 import { salvaPannello } from "./salvaPannello";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 const stileCampoPannello = { background: "var(--brand-bg, #0f172a)", color: "var(--brand-text, #e2e8f0)", border: "1px solid var(--brand-surface-2, #334155)", borderRadius: 4, padding: "4px 8px", fontSize: 12, width: 80 };
 const stileAiutoPannello = { fontSize: 11, color: "var(--brand-text-subtle, #64748b)", marginTop: 3, lineHeight: 1.45 };
@@ -293,7 +294,7 @@ function ControlPanelSettings({ onError }: { onError: (e: string | null) => void
             <CampoPassword value={pin} maxLength={6} autoComplete="new-password" data-testid="control-panel-pin"
               aria-label={t("shell.controlPanelPinLabel")} placeholder={t("shell.controlPanelPinLabel")}
               onChange={(e) => setPin(e.target.value.replace(/[^0-9a-fA-F]/g, "").toLowerCase())}
-              style={{ width: 140, fontFamily: "monospace" }} />
+              style={{ width: 140, fontFamily: FONT_IDE_MONO }} />
             <button type="button" style={smallButton} disabled={!valid} data-testid="control-panel-pin-save"
               onClick={() => void save({ enabled, pin })}>{t("shell.controlPanelPinSave")}</button>
             {editing && (

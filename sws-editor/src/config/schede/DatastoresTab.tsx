@@ -10,6 +10,7 @@ import { RitenzioneAutomatica } from "./RitenzioneAutomatica";
 import { CampoNumero } from "@/components/CampoNumero";
 import { conferma } from "@/finestraAvviso/finestraAvviso";
 import { Icona } from "@/components/Icona";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 // ── DATASTORES tab ────────────────────────────────────────────────────────────
 
@@ -331,7 +332,7 @@ export function DatastoresTab() {
                 value={ds.id}
                 onChange={(e) => patchDs(ds.id, { id: e.target.value })}
                 placeholder="id (slug)"
-                style={{ ...inputStyle, width: 140, fontFamily: "monospace" }}
+                style={{ ...inputStyle, width: 140, fontFamily: FONT_IDE_MONO }}
               />
               <select
                 value={ds.backend.kind}

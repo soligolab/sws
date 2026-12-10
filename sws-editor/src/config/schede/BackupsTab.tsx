@@ -5,6 +5,7 @@ import { useAppStore } from "@/store";
 import { TRANS_COMP } from "@/config/comuni";
 import { CampoNumero } from "@/components/CampoNumero";
 import { avviso, conferma } from "@/finestraAvviso/finestraAvviso";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 // ── Backups tab ──────────────────────────────────────────────────────────────
 //
@@ -104,7 +105,7 @@ function BackupSection({
           <tbody>
             {list.map((b) => (
               <tr key={b.name} style={{ borderBottom: "1px solid var(--brand-surface, #1e293b)" }}>
-                <td style={{ padding: "6px 8px", color: "var(--brand-text-2, #cbd5e1)", fontFamily: "monospace" }}>{b.name}</td>
+                <td style={{ padding: "6px 8px", color: "var(--brand-text-2, #cbd5e1)", fontFamily: FONT_IDE_MONO }}>{b.name}</td>
                 <td style={{ padding: "6px 8px", color: "var(--brand-text-muted, #94a3b8)" }}>{fmtBackupDate(b.created_at_ms)}</td>
                 <td style={{ padding: "6px 8px", color: "var(--brand-text-muted, #94a3b8)", textAlign: "right" }}>{fmtBackupSize(b.size_bytes)}</td>
                 <td style={{ padding: "6px 8px", textAlign: "right" }}>

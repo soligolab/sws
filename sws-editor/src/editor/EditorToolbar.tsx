@@ -5,6 +5,7 @@ import { useAppStore } from "@/store";
 import { SPAZIO, TESTO } from "./stilePannelli";
 import { SelettoreColore } from "./CampoColore";
 import { Icona, useSoberStyle } from "@/components/Icona";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 /**
  * Contextual toolbar for the editor: drawing tools only, no project-level
@@ -238,7 +239,7 @@ export function EditorToolbar({
       <button
         onClick={() => viewApi.current?.resetView()}
         title={t("toolbar.zoomResetTitle")}
-        style={{ ...BTN, width: 52, justifyContent: "flex-end", fontFamily: "monospace" }}
+        style={{ ...BTN, width: 52, justifyContent: "flex-end", fontFamily: FONT_IDE_MONO }}
       >
         {Math.round(zoom * 100)}%
       </button>

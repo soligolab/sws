@@ -3,11 +3,20 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { QrCode } from "@/components/QrCode";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { paginaCentrata, schedaModulo } from "@/components/schermataAccesso";
+import {
+  campoAccesso,
+  erroreAccesso,
+  etichettaAccesso,
+  paginaCentrata,
+  pulsanteAccesso,
+  schedaModulo,
+} from "@/components/schermataAccesso";
+import { RADIUS, TEXT_SCALE } from "@/ui/base";
 import { useAppStore, type Role } from "@/store";
 // Anche dallo schermo remoto (29-10-2026) le chiamate vanno al pannello.
 import { percorsoPubblico } from "@/api/prefisso";
 import { Icona } from "@/components/Icona";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 /**
  * Il pannello è **in attesa di abbinamento** (11-10-2026): non ha nessun
@@ -79,19 +88,19 @@ export function AbbinamentoScreen({
           {/* Il marchio, non «SWS» cablato (28-10-2026): stesso trattamento della
             schermata d'accesso. */}
           <BrandLogo />
-          <span style={{ color: "var(--brand-text-subtle, #64748b)", fontSize: 13 }}>
+          <span style={{ color: "var(--brand-text-subtle, #64748b)", fontSize: TEXT_SCALE.text }}>
             {t("abbinamento.titolo", { nome })}
           </span>
         </div>
 
-        <p style={{ fontSize: 12, color: "var(--brand-text-muted, #94a3b8)", margin: 0, lineHeight: 1.5 }}>
+        <p style={{ fontSize: TEXT_SCALE.detail, color: "var(--brand-text-muted, #94a3b8)", margin: 0, lineHeight: 1.5 }}>
           {t(codice ? "abbinamento.spiegazione" : "abbinamento.codiceSulloSchermo")}
         </p>
 
         {codice && <div
           data-testid="codice-abbinamento"
           style={{
-            fontFamily: "ui-monospace, monospace",
+            fontFamily: FONT_IDE_MONO,
             // One line (19-11-2026, WP630): at 26 px with a 2 px spacing the code
             // wrapped in the 420 px card. Never wider than the screen either.
             fontSize: "min(24px, 6vw)",
@@ -100,7 +109,7 @@ export function AbbinamentoScreen({
             whiteSpace: "nowrap",
             textAlign: "center",
             padding: "14px 8px",
-            borderRadius: 6,
+            borderRadius: RADIUS.box,
             background: "var(--brand-bg, #0f172a)",
             border: "1px solid var(--brand-surface-2, #334155)",
             userSelect: "all",
@@ -115,13 +124,13 @@ export function AbbinamentoScreen({
           // millimetres (19-11-2026, WP630).
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
             <QrCode text={link} size={200} label={t("abbinamento.qrEtichetta")} />
-            <p style={{ fontSize: 12, color: "var(--brand-text-muted, #94a3b8)", margin: 0, lineHeight: 1.5, textAlign: "center" }}>
+            <p style={{ fontSize: TEXT_SCALE.detail, color: "var(--brand-text-muted, #94a3b8)", margin: 0, lineHeight: 1.5, textAlign: "center" }}>
               {t("abbinamento.qrSpiega")}
             </p>
           </div>
         )}
 
-        {codice && <p style={{ fontSize: 12, color: "var(--brand-text-muted, #94a3b8)", margin: 0, lineHeight: 1.5 }}>
+        {codice && <p style={{ fontSize: TEXT_SCALE.detail, color: "var(--brand-text-muted, #94a3b8)", margin: 0, lineHeight: 1.5 }}>
           {t("abbinamento.oppureQui")}
         </p>}
 
@@ -129,7 +138,7 @@ export function AbbinamentoScreen({
           <Campo etichetta={t("abbinamento.codiceCampo")}>
             <input value={typedCode} onChange={(e) => setTypedCode(e.target.value)} autoComplete="off" autoFocus
               data-testid="codice-abbinamento-scritto" placeholder="XXXX-XXXX-XXXX-XXXX"
-              style={{ ...input, fontFamily: "ui-monospace, monospace", letterSpacing: 1 }} />
+              style={{ ...input, fontFamily: FONT_IDE_MONO, letterSpacing: 1 }} />
           </Campo>
         )}
 
@@ -155,16 +164,7 @@ export function AbbinamentoScreen({
         </Campo>
 
         {(passwordCorta || nonCombaciano || errore) && (
-          <div
-            style={{
-              color: "var(--brand-danger-soft, #fca5a5)",
-              fontSize: 12,
-              background: "var(--sws-danger-bg, #7f1d1d33)",
-              padding: "6px 10px",
-              borderRadius: 4,
-              lineHeight: 1.4,
-            }}
-          >
+          <div style={{ ...erroreAccesso, lineHeight: 1.4 }}>
             {errore ?? (passwordCorta ? t("abbinamento.passwordCorta") : t("abbinamento.nonCombaciano"))}
           </div>
         )}
@@ -173,14 +173,8 @@ export function AbbinamentoScreen({
           type="submit"
           disabled={!pronto || inCorso}
           style={{
-            background: !pronto ? "var(--brand-surface-2, #334155)" : "var(--brand-primary, #3b82f6)",
-            color: !pronto ? "var(--brand-text-subtle, #64748b)" : "var(--brand-on-primary, #fff)",
-            border: "none",
-            borderRadius: 4,
-            padding: "8px 12px",
+            ...pulsanteAccesso(!pronto),
             cursor: !pronto || inCorso ? "default" : "pointer",
-            fontSize: 14,
-            fontWeight: 600,
           }}
         >
           {inCorso ? t("abbinamento.creazione") : t("abbinamento.crea")}
@@ -308,8 +302,8 @@ function AttesaPrimoProgetto({ stato }: { stato: Stato }) {
     <div style={paginaCentrata}>
       <div data-testid="attesa-primo-progetto" style={{ ...schedaModulo(440), textAlign: "center" }}>
         <div style={{ fontSize: 34, lineHeight: 1 }}><Icona emoji="☁" /></div>
-        <strong style={{ fontSize: 19 }}>{t("abbinamento.attesaTitolo", { nome: stato.cloud ?? stato.nome })}</strong>
-        <p style={{ fontSize: 13, color: "var(--brand-text-muted, #94a3b8)", margin: 0, lineHeight: 1.5 }}>
+        <strong style={{ fontSize: TEXT_SCALE.sectionTitle }}>{t("abbinamento.attesaTitolo", { nome: stato.cloud ?? stato.nome })}</strong>
+        <p style={{ fontSize: TEXT_SCALE.text, color: "var(--brand-text-muted, #94a3b8)", margin: 0, lineHeight: 1.5 }}>
           {t("abbinamento.attesaSpiegazione")}
         </p>
       </div>
@@ -329,14 +323,11 @@ function AvvisoAbbinato({ stato, onContinua }: { stato: Stato; onContinua: () =>
     <div style={paginaCentrata}>
       <div data-testid="avviso-abbinato" style={{ ...schedaModulo(420), textAlign: "center" }}>
         <div style={{ fontSize: 40, lineHeight: 1 }}>✓</div>
-        <strong style={{ fontSize: 20 }}>{t("abbinamento.fattoTitolo")}</strong>
-        <p style={{ fontSize: 13, color: "var(--brand-text-muted, #94a3b8)", margin: 0, lineHeight: 1.5 }}>
+        <strong style={{ fontSize: TEXT_SCALE.sectionTitle }}>{t("abbinamento.fattoTitolo")}</strong>
+        <p style={{ fontSize: TEXT_SCALE.text, color: "var(--brand-text-muted, #94a3b8)", margin: 0, lineHeight: 1.5 }}>
           {stato.cloud ? t("abbinamento.fattoCloud", { nome: stato.cloud }) : t("abbinamento.fattoLocale", { nome: stato.nome })}
         </p>
-        <button onClick={onContinua} style={{
-          background: "var(--brand-primary, #3b82f6)", color: "var(--brand-on-primary, #fff)", border: "none",
-          borderRadius: 4, padding: "8px 12px", cursor: "pointer", fontSize: 14, fontWeight: 600,
-        }}>{t("abbinamento.continua")}</button>
+        <button onClick={onContinua} style={pulsanteAccesso(false)}>{t("abbinamento.continua")}</button>
       </div>
     </div>
   );
@@ -345,7 +336,7 @@ function AvvisoAbbinato({ stato, onContinua }: { stato: Stato; onContinua: () =>
 function Campo({ etichetta, children }: { etichetta: string; children: React.ReactNode }) {
   return (
     <div>
-      <label style={{ fontSize: 11, color: "var(--brand-text-muted, #94a3b8)", display: "block", marginBottom: 4 }}>
+      <label style={etichettaAccesso}>
         {etichetta}
       </label>
       {children}
@@ -353,13 +344,4 @@ function Campo({ etichetta, children }: { etichetta: string; children: React.Rea
   );
 }
 
-const input: React.CSSProperties = {
-  width: "100%",
-  background: "var(--brand-bg, #0f172a)",
-  border: "1px solid var(--brand-surface-2, #334155)",
-  borderRadius: 4,
-  padding: "7px 10px",
-  color: "var(--brand-text, #e2e8f0)",
-  fontSize: 14,
-  boxSizing: "border-box",
-};
+const input: React.CSSProperties = campoAccesso;

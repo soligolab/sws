@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { MqttSource, TagDataType, TagDef, TopicMapping } from "@/types";
 import { S } from "@/config/comuni";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 // ── MqttJsonExtractModal ──────────────────────────────────────────────────────
 // Incolla un payload JSON di esempio, appiattiscilo a variabili "foglia" (path
@@ -118,7 +119,7 @@ export function MqttJsonExtractModal({
         <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
           <label style={{ fontSize: 11, color: "var(--brand-text-subtle, #64748b)" }}>{t("cfgUi.sampleJsonTopicPayload")}</label>
           <textarea
-            style={{ ...S.input, minHeight: 90, fontFamily: "monospace", fontSize: 11, resize: "vertical" }}
+            style={{ ...S.input, minHeight: 90, fontFamily: FONT_IDE_MONO, fontSize: 11, resize: "vertical" }}
             placeholder={'{"energy":2284.4,"state":"ON","update":{"state":"idle"}}'}
             value={jsonText} onChange={(e) => setJsonText(e.target.value)} spellCheck={false}
           />
@@ -158,9 +159,9 @@ export function MqttJsonExtractModal({
                   {visible.map((l) => (
                     <tr key={l.path} style={{ background: selected.has(l.path) ? "var(--sws-select-bg, #172554)" : "transparent" }}>
                       <td style={S.td}><input type="checkbox" checked={selected.has(l.path)} onChange={() => toggle(l.path)} /></td>
-                      <td style={{ ...S.td, fontFamily: "monospace", fontSize: 11, wordBreak: "break-all" }}>{l.path}</td>
+                      <td style={{ ...S.td, fontFamily: FONT_IDE_MONO, fontSize: 11, wordBreak: "break-all" }}>{l.path}</td>
                       <td style={{ ...S.td, fontSize: 11, color: "var(--brand-text-muted, #94a3b8)" }}>{l.type}</td>
-                      <td style={{ ...S.td, fontFamily: "monospace", fontSize: 11, color: "var(--brand-text-muted, #94a3b8)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={l.sample}>{l.sample.length > 18 ? l.sample.slice(0, 18) + "…" : l.sample}</td>
+                      <td style={{ ...S.td, fontFamily: FONT_IDE_MONO, fontSize: 11, color: "var(--brand-text-muted, #94a3b8)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={l.sample}>{l.sample.length > 18 ? l.sample.slice(0, 18) + "…" : l.sample}</td>
                       <td style={S.td}>
                         <input style={S.inputSm} value={tagNames[l.path] ?? ""} onChange={(e) => setTagNames((prev) => ({ ...prev, [l.path]: e.target.value }))} spellCheck={false} />
                       </td>

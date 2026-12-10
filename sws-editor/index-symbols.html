@@ -24,9 +24,13 @@
          copia si disallineerebbe alla prima modifica del tema. Il prezzo è un
          lampo di scuro prima che il JS parta, su una finestra di servizio. */
       html, body { height: 100%; margin: 0; overflow: hidden; }
+      /* The controls take the typeface of the page around them (10-12-2026):
+         by default the browser gives buttons, fields and lists its own font,
+         and the IDE typeface (src/ui/fontIde.ts) stopped at their border. */
+      button, input, select, textarea { font-family: inherit; }
       body {
         background: var(--brand-bg, #0f172a);
-        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif, "SWS Emoji";
+        font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif, "SWS Emoji";
       }
       #root { height: 100%; }
       /* Niente gesture del browser sul trascinamento (27-10-2026): con

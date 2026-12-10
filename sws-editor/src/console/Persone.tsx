@@ -7,7 +7,7 @@ import { conferma } from "@/finestraAvviso/finestraAvviso";
 import { Icona } from "@/components/Icona";
 import {
   avviso, campo, elencoEDettaglio, errore as stileErrore,
-  pulsante, riga, rigaElenco, scheda, titoletto,
+  pulsante, riga, rigaElenco, scheda, TEXT_SCALE, titoletto,
 } from "@/ui/base";
 
 /**
@@ -208,7 +208,7 @@ export function Persone() {
         {scelta && bozza && (
           <div style={scheda}>
             <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 2 }}>
-              <div style={{ fontSize: 15, fontWeight: 600 }}>{scelta.email}</div>
+              <div style={{ fontSize: TEXT_SCALE.sectionTitle, fontWeight: 600 }}>{scelta.email}</div>
               {/* Il pallino dice che c'e qualcosa di non scritto. Senza, «Salva»
                   acceso e l'unico indizio, ed e in fondo al pannello. */}
               {sporca && (

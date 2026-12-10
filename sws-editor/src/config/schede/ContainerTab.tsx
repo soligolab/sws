@@ -36,6 +36,7 @@ import { BTN, BTN_RED, INPUT, LOG_BOX, coloreRigaLog } from "./stiliRuntime";
 import { CampoNumero } from "@/components/CampoNumero";
 import { prefissoGateway } from "@/api/prefisso";
 import { conferma } from "@/finestraAvviso/finestraAvviso";
+import { FONT_IDE } from "@/ui/fontIde";
 
 /** Le sezioni dello stato, come le stampa `packaging.rs` («== id ==», un id
  *  stabile e non una frase), con un nome che un utente legge. */
@@ -70,7 +71,7 @@ export function LogGestione({ righe }: { righe: string[] }) {
         if (sez) {
           const chiave = SEZIONI[sez[1]];
           return (
-            <div key={i} style={{ marginTop: i ? 8 : 0, fontWeight: 700, color: "var(--brand-text-2, #cbd5e1)", fontFamily: "system-ui, sans-serif" }}>
+            <div key={i} style={{ marginTop: i ? 8 : 0, fontWeight: 700, color: "var(--brand-text-2, #cbd5e1)", fontFamily: FONT_IDE }}>
               {chiave ? t(chiave) : sez[1]}
             </div>
           );

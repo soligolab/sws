@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { api } from "@/api/client";
 import { useAppStore } from "@/store";
 import type { LogEvent, LogFileEntry, LogLevel } from "@/types";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 const LEVELS: LogLevel[] = ["TRACE", "DEBUG", "INFO", "WARN", "ERROR"];
 
@@ -459,7 +460,7 @@ const headerStyle: React.CSSProperties = {
 const listStyle: React.CSSProperties = {
   flex: 1,
   overflowY: "auto",
-  fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+  fontFamily: FONT_IDE_MONO,
   fontSize: 12,
   lineHeight: 1.4,
   padding: "4px 0",

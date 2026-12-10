@@ -18,6 +18,7 @@ import { TRANS_COMP } from "@/config/comuni";
 import { DevicesTab, registraDispositivo, flushBeforeDeploy } from "@/config/schede/DevicesTab";
 import { prefissoGateway } from "@/api/prefisso";
 import { Icona } from "@/components/Icona";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 const CAMPO_PULL: React.CSSProperties = {
   background: "var(--brand-bg, #020617)", color: "var(--brand-text, #e2e8f0)", border: "1px solid var(--brand-surface-2, #334155)",
@@ -836,7 +837,7 @@ export function RuntimeConnectionTab() {
               </label>
               <input
                 data-testid="codice-abbinamento-connetti"
-                style={{ ...INPUT, width: "100%", boxSizing: "border-box", fontFamily: "ui-monospace, monospace", letterSpacing: 1 }}
+                style={{ ...INPUT, width: "100%", boxSizing: "border-box", fontFamily: FONT_IDE_MONO, letterSpacing: 1 }}
                 placeholder="XXXX-XXXX-XXXX-XXXX" value={codiceAbbinamento} spellCheck={false}
                 onChange={(e) => setCodiceAbbinamento(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleConnect()} />
@@ -918,7 +919,7 @@ export function RuntimeConnectionTab() {
         {status === "connected" && impronta && (
           <div style={{ marginTop: 10, fontSize: 12, lineHeight: 1.5 }}>
             <div style={{ color: "var(--brand-text-muted, #94a3b8)" }}>{t("cfgUi.improntaTitolo")}</div>
-            <code style={{ display: "block", fontFamily: "monospace", fontSize: 11, wordBreak: "break-all", color: "var(--brand-text, #e2e8f0)", margin: "2px 0 4px" }}>
+            <code style={{ display: "block", fontFamily: FONT_IDE_MONO, fontSize: 11, wordBreak: "break-all", color: "var(--brand-text, #e2e8f0)", margin: "2px 0 4px" }}>
               {impronta.valore}
             </code>
             <div style={{ color: impronta.nuova ? "var(--brand-warning-soft, #fcd34d)" : "var(--brand-text-subtle, #64748b)" }}>
@@ -958,7 +959,7 @@ export function RuntimeConnectionTab() {
             <div style={{
               marginTop: 10, background: "var(--brand-bg, #020617)", border: "1px solid var(--brand-surface, #1e293b)",
               borderRadius: 4, padding: "8px 10px", maxHeight: 180, overflowY: "auto",
-              fontFamily: "monospace", fontSize: 12,
+              fontFamily: FONT_IDE_MONO, fontSize: 12,
             }}>
               {deployLog.map((l, i) => (
                 <div key={i} style={{ color: l.startsWith("✗") ? "var(--brand-danger-soft, #f87171)" : l.startsWith("🚀") ? "var(--brand-success-soft, #4ade80)" : "var(--brand-text-muted, #94a3b8)" }}>{l}</div>
@@ -1015,7 +1016,7 @@ export function RuntimeConnectionTab() {
             <div style={{
               marginTop: 10, background: "var(--brand-bg, #020617)", border: "1px solid var(--brand-surface, #1e293b)",
               borderRadius: 4, padding: "8px 10px", maxHeight: 180, overflowY: "auto",
-              fontFamily: "monospace", fontSize: 12,
+              fontFamily: FONT_IDE_MONO, fontSize: 12,
             }}>
               {pullLog.map((l, i) => (
                 <div key={i} style={{ color: l.startsWith("✗") ? "var(--brand-danger-soft, #f87171)" : l.startsWith("⚠") ? "var(--brand-warning-soft, #fbbf24)" : l.startsWith("🚀") ? "var(--brand-success-soft, #4ade80)" : "var(--brand-text-muted, #94a3b8)" }}>{l}</div>
@@ -1082,7 +1083,7 @@ export function RuntimeConnectionTab() {
           <div style={{
             background: "var(--brand-bg, #020617)", border: "1px solid var(--brand-surface, #1e293b)", borderRadius: 4,
             padding: "6px 8px", maxHeight: 220, overflowY: "auto",
-            fontFamily: "monospace", fontSize: 11,
+            fontFamily: FONT_IDE_MONO, fontSize: 11,
           }}>
             {liveTags.size === 0
               ? <span style={{ color: "var(--brand-text-subtle, #94a3b8)" }}>{t("cfgUi.noVariablesReceived")}</span>

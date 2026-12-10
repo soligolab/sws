@@ -15,6 +15,7 @@ import {
   type Entry, type FirewallApi, type FirewallView, type Item, type Op, type Row, type RuleForm,
   type Verdict, type ZoneView,
 } from "./core";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 export interface FirewallSkin {
   text: string; muted: string; line: string; accent: string; ok: string; warn: string; bad: string;
@@ -320,7 +321,7 @@ export function FirewallEditor({ api, t, skin, onExpired }: {
         return (
           <div key={`${l.port}/${l.protocol}`} style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 34 }}>
             <span style={{ width: 9, height: 9, borderRadius: "50%", background: open ? s.ok : s.bad, display: "inline-block" }} />
-            <span style={{ fontFamily: "monospace" }}>{l.port}/{l.protocol}</span>
+            <span style={{ fontFamily: FONT_IDE_MONO }}>{l.port}/{l.protocol}</span>
             {l.sws && chip("SWS", s.accent)}
             <span style={small}>{open ? t("firewall.openIn", { zones: l.open_in.join(", ") }) : t("firewall.closed")}</span>
             <span style={{ flex: 1 }} />

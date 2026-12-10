@@ -8,6 +8,7 @@ import { QuickCreateTagModal } from "./QuickCreateTagModal";
 import type { TagDataType } from "@/types";
 import i18n from "i18next";
 import { Icona } from "@/components/Icona";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 interface TagInputProps {
   value: string;
@@ -288,12 +289,12 @@ export function TagInput({ value, onChange, placeholder, style, tipoSuggerito }:
               onMouseEnter={() => setEvidenziato(i)}
               onMouseDown={(e) => { e.preventDefault(); select(sg.id); }}
             >
-              <span style={{ color: "var(--brand-text, #e2e8f0)", fontFamily: "monospace", fontSize: 12, flexShrink: 0 }}>
+              <span style={{ color: "var(--brand-text, #e2e8f0)", fontFamily: FONT_IDE_MONO, fontSize: 12, flexShrink: 0 }}>
                 <span style={{ color: "var(--brand-text-subtle, #64748b)" }}>{sg.id.slice(0, value.trim().length)}</span>
                 {sg.id.slice(value.trim().length)}
               </span>
               {sg.tipo && (
-                <span style={{ marginLeft: "auto", flexShrink: 0, fontSize: 10, color: "var(--brand-text-subtle, #64748b)", fontFamily: "monospace" }}>
+                <span style={{ marginLeft: "auto", flexShrink: 0, fontSize: 10, color: "var(--brand-text-subtle, #64748b)", fontFamily: FONT_IDE_MONO }}>
                   {sg.tipo}
                 </span>
               )}
@@ -357,7 +358,7 @@ export function TagInput({ value, onChange, placeholder, style, tipoSuggerito }:
                   di larghezza, a cedere deve essere la descrizione — che ha i
                   puntini — e non l'identificativo, che e' quello che si sta
                   leggendo per scegliere. */}
-              <span style={{ color: "var(--brand-text, #e2e8f0)", fontFamily: "monospace", fontSize: 12, flexShrink: 0 }}>
+              <span style={{ color: "var(--brand-text, #e2e8f0)", fontFamily: FONT_IDE_MONO, fontSize: 12, flexShrink: 0 }}>
                 {t.radice ? t.id.slice(t.radice.length) : t.id}
               </span>
               {t.description && (
@@ -366,7 +367,7 @@ export function TagInput({ value, onChange, placeholder, style, tipoSuggerito }:
                 </span>
               )}
               {t.tipo && (
-                <span style={{ marginLeft: t.description ? 0 : "auto", flexShrink: 0, fontSize: 10, color: "var(--brand-text-subtle, #64748b)", fontFamily: "monospace" }}>
+                <span style={{ marginLeft: t.description ? 0 : "auto", flexShrink: 0, fontSize: 10, color: "var(--brand-text-subtle, #64748b)", fontFamily: FONT_IDE_MONO }}>
                   {t.tipo}
                 </span>
               )}

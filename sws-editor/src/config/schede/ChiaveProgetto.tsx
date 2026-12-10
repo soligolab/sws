@@ -7,6 +7,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api/client";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 export const CHIAVE_PROGETTO = "@sws";
 
@@ -57,7 +58,7 @@ export function ChiaveProgetto({ inUso, onUsa, onGenerata, disabled }: {
         <>
           <textarea readOnly value={pubblica} rows={3} data-testid="chiave-pubblica"
             onFocus={(e) => e.currentTarget.select()}
-            style={{ width: "100%", boxSizing: "border-box", resize: "vertical", fontFamily: "monospace", fontSize: 11, background: "var(--brand-bg, #020617)", color: "var(--brand-text, #e2e8f0)", border: "1px solid var(--brand-surface-2, #334155)", borderRadius: 4, padding: 6 }} />
+            style={{ width: "100%", boxSizing: "border-box", resize: "vertical", fontFamily: FONT_IDE_MONO, fontSize: 11, background: "var(--brand-bg, #020617)", color: "var(--brand-text, #e2e8f0)", border: "1px solid var(--brand-surface-2, #334155)", borderRadius: 4, padding: 6 }} />
           <span style={{ lineHeight: 1.4 }}>{t("cfgUi.chiaveProgettoDeployKey")}</span>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
             <button style={bottone} onClick={copia}>{copiata ? t("cfgUi.chiaveProgettoCopiata") : t("cfgUi.chiaveProgettoCopia")}</button>

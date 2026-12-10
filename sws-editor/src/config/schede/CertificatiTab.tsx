@@ -23,6 +23,7 @@ import { useAppStore } from "@/store";
 import { TlsSection } from "@/config/schede/SystemTab";
 import { etichettaDispositivo } from "@/ws/remoteLogStream";
 import { conferma } from "@/finestraAvviso/finestraAvviso";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 const SCATOLA: CSSProperties = {
   background: "var(--brand-bg, #0f172a)", border: "1px solid var(--brand-surface, #1e293b)",
@@ -118,7 +119,7 @@ function ColonnaCertificati({ remoto, titolo }: { remoto: boolean; titolo: strin
             <div style={NOTA}>{t("certificati.sshChiave")}: {inv.ssh.chiave_progetto ?? "—"}</div>
             <div style={{ ...NOTA, marginTop: 4 }}>known_hosts: {inv.ssh.known_hosts.length === 0 ? "—" : ""}</div>
             {inv.ssh.known_hosts.map((h) => (
-              <div key={h} style={{ fontSize: 11, fontFamily: "monospace", color: "var(--brand-text-muted, #94a3b8)" }}>{h}</div>
+              <div key={h} style={{ fontSize: 11, fontFamily: FONT_IDE_MONO, color: "var(--brand-text-muted, #94a3b8)" }}>{h}</div>
             ))}
           </Sezione>
         </>
@@ -147,7 +148,7 @@ function Dettagli({ d }: { d: DettagliCertificato }) {
       <div style={{ color: scaduto ? "var(--brand-danger-soft, #f87171)" : undefined }}>
         {t("certificati.valido", { dal: data(d.valido_dal_ms), al: data(d.valido_al_ms) })}
       </div>
-      <div style={{ fontFamily: "monospace" }}>{impronteBreve(d.impronta)}</div>
+      <div style={{ fontFamily: FONT_IDE_MONO }}>{impronteBreve(d.impronta)}</div>
     </div>
   );
 }
@@ -172,8 +173,8 @@ function Impronte({ titolo, spiega, a, dimentica }: {
             <tbody>
               {a.righe.map((r) => (
                 <tr key={r.chiave}>
-                  <td style={{ ...S.td, fontFamily: "monospace" }}>{r.chiave}</td>
-                  <td style={{ ...S.td, fontFamily: "monospace" }}>{impronteBreve(r.impronta)}</td>
+                  <td style={{ ...S.td, fontFamily: FONT_IDE_MONO }}>{r.chiave}</td>
+                  <td style={{ ...S.td, fontFamily: FONT_IDE_MONO }}>{impronteBreve(r.impronta)}</td>
                   <td style={S.td}>{data(r.visto_il_ms)}</td>
                   {dimentica && (
                     <td style={{ ...S.td, textAlign: "right" }}>
@@ -206,7 +207,7 @@ function TabellaPki({ righe, fidati, elimina }: {
       <tbody>
         {righe.map((c) => (
           <tr key={`${c.stato}/${c.file}`}>
-            <td style={{ ...S.td, fontFamily: "monospace", wordBreak: "break-all" }}>{c.file}</td>
+            <td style={{ ...S.td, fontFamily: FONT_IDE_MONO, wordBreak: "break-all" }}>{c.file}</td>
             <td style={S.td}>{c.stato === "trusted" ? "TRUSTED" : c.stato === "rejected" ? "REJECTED" : t("certificati.proprio")}</td>
             <td style={S.td}>{c.dettagli?.soggetto ?? "—"}</td>
             <td style={S.td}>{c.dettagli ? data(c.dettagli.valido_al_ms) : "—"}</td>

@@ -5,7 +5,7 @@ import { api, type Azienda, type Marchio } from "@/api/client";
 import { conferma } from "@/finestraAvviso/finestraAvviso";
 import {
   avviso, campo, coloreStato, elencoEDettaglio, errore as stileErrore,
-  pulsante, riga, rigaElenco, scheda, titoletto,
+  pulsante, riga, rigaElenco, scheda, TEXT_SCALE, titoletto,
 } from "@/ui/base";
 import { CampoNumero } from "@/components/CampoNumero";
 import { MASCHERA_SERVER } from "@/components/CampoPassword";
@@ -291,7 +291,7 @@ export function Aziende({ piattaforma = true }: { piattaforma?: boolean }) {
         {scelta && bozza && (
           <div style={scheda}>
             <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 14 }}>
-              <div style={{ fontSize: 15, fontWeight: 600 }}>{scelta.nome}</div>
+              <div style={{ fontSize: TEXT_SCALE.sectionTitle, fontWeight: 600 }}>{scelta.nome}</div>
               {sporca && (
                 <span style={{ fontSize: 11, color: "var(--brand-warning-soft, #fbbf24)" }}>
                   ● {t("console.aziende.nonSalvate")}

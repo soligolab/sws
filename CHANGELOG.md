@@ -13,6 +13,25 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Cambiato — i token del canvas nell'IDE (10-12-2026, ramo `feat/canvas-tokens`, da collaudare)
+
+- Fase 2b del piano `docs/plans/2026-12-06-aspetto-grafico-unificato.md`, con le decisioni del maintainer del 10-12-2026
+  dopo il confronto sulla pagina vera.
+- **Font**: IBM Plex Sans e Mono dai pacchetti `@fontsource` (OFL-1.1), dentro il bundle; `ui/fontIde.ts` registra 6
+  file woff2 con l'API `FontFace` (`FONT_IDE`, `FONT_IDE_MONO`). Lo caricano le pagine dell'IDE, non il viewer del
+  pannello. I sinottici non lo prendono: il canvas fissa `SYNOPTIC_INHERITED_FONT` (WYSIWYG). Le pagine HTML dell'IDE
+  fanno ereditare il font a pulsanti e campi. I 119 stili `monospace` delle viste dell'IDE passano a `FONT_IDE_MONO`.
+- **Primario SWS** `#c2500f` (hover `#b34708`) in `SWS_FALLBACK`, `brand.json`, `index*.html` e nei ripieghi toccati;
+  il testo sopra diventa chiaro (4,7:1). Il logo resta `#DD5D21`.
+- **Direzione A** (progetti, accesso, console, presentazione): `TOUCH_MIN` 44 px e `TEXT_SCALE` 28/20/16/14/12, mono
+  13, in `ui/base.ts`; titolo della pagina a 28. I pezzi dell'accesso stanno tutti in `schermataAccesso.ts`
+  (`titoloAccesso` nuovo; primo amministratore e abbinamento non hanno più copie locali). La console non è più «densa».
+- **Raggi** 4/6/8 (`RADIUS`). **Ombre**: `--brand-ombra-card` a `none`, `--brand-ombra-livello` nuovo per ciò che
+  galleggia.
+- **Presentazione**: `presentazione.html` passa da `public/` alla radice ed è una entry di Vite, solo per il font
+  (`src/presentazione/fonts.css`); il gateway la trova in `dist/` come prima.
+- I neutri del canvas sono stati provati e **non** entrano: restano quelli di `theme.ts`.
+
 ### Aggiunto — comando SSH (09-12-2026, ramo `feat/bench-ssh-exec`)
 
 Fase 2 del piano `docs/plans/2026-12-09-banco-cicli-alimentazione-plx800.md`.

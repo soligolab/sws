@@ -4,6 +4,7 @@ import { validateExpr } from "@/expr/engine";
 import type { BindingSpec, SynopticObject } from "@/types";
 import { CampoNumero } from "@/components/CampoNumero";
 import { Icona } from "@/components/Icona";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 const BTN: React.CSSProperties = {
   background: "var(--brand-bg, #0f172a)",
@@ -128,7 +129,7 @@ export function BindableInput({ obj, propName, onChange, children }: Props) {
             {mode === "expr" && (
               <>
                 <input
-                  style={{ ...INPUT, fontFamily: "monospace", fontSize: 12,
+                  style={{ ...INPUT, fontFamily: FONT_IDE_MONO, fontSize: 12,
                            borderColor: exprError ? "var(--brand-danger, #ef4444)" : "var(--brand-primary, #3b82f6)" }}
                   placeholder={"{tank.level} * 100 / {tank.cap}"}
                   value={spec.expr ?? ""}

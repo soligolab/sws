@@ -4,6 +4,7 @@ import {
   AZIONI, RISERVATE, combinazione, combinazioneDi, conflittiDi, leggiPersonalizzate, mostra, salvaPersonalizzate,
   type Personalizzate,
 } from "./registro";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 /** Le scorciatoie da tastiera nelle Preferenze IDE (18-10-2026, gruppo 4 del
  *  programma delle funzioni utente). Vedere e cambiare le combinazioni del
@@ -77,7 +78,7 @@ export function SezioneScorciatoie() {
                 <td style={{ padding: "4px 8px 4px 0", color: "var(--brand-text-2, #cbd5e1)" }}>
                   {t(a.testo)}{a.id.endsWith("Alt") ? ` (${t("scorciatoie.alternativa")})` : ""}
                 </td>
-                <td style={{ padding: "4px 8px", fontFamily: "monospace", whiteSpace: "nowrap", color: personale ? "var(--brand-primary, #3b82f6)" : "var(--brand-text-muted, #94a3b8)" }}>
+                <td style={{ padding: "4px 8px", fontFamily: FONT_IDE_MONO, whiteSpace: "nowrap", color: personale ? "var(--brand-primary, #3b82f6)" : "var(--brand-text-muted, #94a3b8)" }}>
                   {cattura === a.id ? t("scorciatoie.premi") : mostra(combinazione(a.id, p))}
                 </td>
                 <td style={{ padding: "4px 0", whiteSpace: "nowrap", textAlign: "right" }}>

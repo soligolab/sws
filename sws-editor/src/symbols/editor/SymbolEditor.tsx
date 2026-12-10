@@ -52,6 +52,7 @@ import { symbolPhotos } from "@/images/usage";
 import { PhotoPickerHost, pickPhoto } from "./photoPicker";
 import { uploadEmbeddedPhotos } from "./photoUpload";
 import { saveToLibrary, useCompanyLibrary } from "@/symbols/library/companyLibrary";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 interface Catalog {
   materials: { name: string; color: string }[];
@@ -1303,7 +1304,7 @@ function SymbolEditor({ target }: { target: SymbolEditorTarget }) {
               title={`${t("symbolEditor.redo")} (Ctrl+Y)`} aria-label={t("symbolEditor.redo")}>↷</button>
             <div style={SEP} />
             <button type="button" style={BTN} title={t("symbolEditor.zoomOut")} onClick={() => zoomAt(1 / 1.25)}>−</button>
-            <span style={{ color: C.muted, minWidth: 44, textAlign: "center", fontFamily: "monospace" }} data-testid="symbol-zoom">{Math.round(view.z * 100)}%</span>
+            <span style={{ color: C.muted, minWidth: 44, textAlign: "center", fontFamily: FONT_IDE_MONO }} data-testid="symbol-zoom">{Math.round(view.z * 100)}%</span>
             <button type="button" style={BTN} title={t("symbolEditor.zoomIn")} onClick={() => zoomAt(1.25)}>+</button>
             <button type="button" style={BTN} onClick={fit}><span aria-hidden="true">⊡</span> {t("symbolEditor.fit")}</button>
             <div style={SEP} />
@@ -1917,7 +1918,7 @@ function PathField({ value, onChange }: { value: string; onChange: (v: string) =
   return (
     <>
       <span style={{ color: C.muted }}>{t("symbolEditor.pathD")}</span>
-      <textarea style={{ ...input, fontFamily: "ui-monospace, monospace", minHeight: 56, borderColor: ok ? undefined : C.danger }}
+      <textarea style={{ ...input, fontFamily: FONT_IDE_MONO, minHeight: 56, borderColor: ok ? undefined : C.danger }}
         value={v} onChange={(e) => setV(e.target.value)} data-testid="symbol-path-d"
         onBlur={() => { if (ok && one !== value) onChange(one); else if (!ok) setV(value); }} />
       {!ok && <span style={{ color: C.danger, fontSize: 11 }}>{t("symbolEditor.pathDRule")}</span>}

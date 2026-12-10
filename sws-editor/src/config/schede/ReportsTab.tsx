@@ -17,6 +17,7 @@ import { useAppStore } from "@/store";
 import { TagInput } from "@/components/TagInput";
 import { DestinatariEmail } from "@/config/DestinatariEmail";
 import { CampoNumero } from "@/components/CampoNumero";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 const PERIODI = ["turno", "giorno", "settimana", "mese"] as const;
 const CRON_PREDEFINITO: Record<(typeof PERIODI)[number], string> = {
@@ -210,7 +211,7 @@ export function ReportsTab() {
                   <tbody>
                     {fileDi(cur.id).map((f) => (
                       <tr key={f.nome}>
-                        <td style={{ ...S.td, fontFamily: "monospace" }}>{f.nome}</td>
+                        <td style={{ ...S.td, fontFamily: FONT_IDE_MONO }}>{f.nome}</td>
                         <td style={S.td}>{Math.max(1, Math.round(f.dimensione / 1024))} KB</td>
                         <td style={{ ...S.td, textAlign: "right" }}>
                           <button style={S.btnXs} onClick={() => scarica(cur.id, f.nome)}>{t("reportTab.scarica")}</button>

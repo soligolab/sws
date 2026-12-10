@@ -28,6 +28,7 @@ import { sorgentiLogica, tagNonScrivibili, vociTag, type ContestoLogica } from "
 import { avvisiSandbox, avvisiTag, RITARDO_AVVISI_MS } from "@/logica/avvisi";
 import { ProssimeCron } from "@/logica/ProssimeCron";
 import type { FunctionDef, GlobalScriptDef, ScriptTriggerKind } from "@/types";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 export type VoceLogica = { tipo: "funzione"; fn: FunctionDef } | { tipo: "script"; script: GlobalScriptDef };
 
@@ -403,7 +404,7 @@ function PannelloEsito({ esito, onRiga, onChiudi }: { esito: Esito; onRiga: (r: 
         </>
       )}
       {esito.tipo === "prova" && (
-        <pre style={{ margin: 0, whiteSpace: "pre-wrap", fontFamily: "ui-monospace, monospace" }}>
+        <pre style={{ margin: 0, whiteSpace: "pre-wrap", fontFamily: FONT_IDE_MONO }}>
           {[esito.stdout, esito.stderr, esito.errore].filter(Boolean).join("\n") || t("logica.nessunaUscita")}
         </pre>
       )}

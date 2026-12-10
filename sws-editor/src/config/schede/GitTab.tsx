@@ -6,6 +6,7 @@ import { GitStoria, type OpenUncommitted } from "./GitStoria";
 import { CHIAVE_PROGETTO, ChiaveProgetto } from "./ChiaveProgetto";
 import { conferma } from "@/finestraAvviso/finestraAvviso";
 import { Icona } from "@/components/Icona";
+import { FONT_IDE_MONO } from "@/ui/fontIde";
 
 /** Il versionamento git del **progetto**, foglia «Git» del ramo Progetto
  *  (26-09-2026: prima stava in fondo a Istanza → Device → Stato, fra CPU e
@@ -435,7 +436,7 @@ export function GitTab() {
             ✓ {t("gitFlusso.riassunto", { sha: risultato.summary.sha, a: risultato.summary.added.length, m: risultato.summary.modified.length, d: risultato.summary.deleted.length })}
             <details style={{ color: "var(--brand-text-muted, #94a3b8)", marginTop: 4 }}>
               <summary style={{ cursor: "pointer", userSelect: "none" }}>{t("gitFlusso.fileDelCommit")}</summary>
-              <div style={{ fontFamily: "monospace", fontSize: 11, maxHeight: 160, overflow: "auto", marginTop: 4 }}>
+              <div style={{ fontFamily: FONT_IDE_MONO, fontSize: 11, maxHeight: 160, overflow: "auto", marginTop: 4 }}>
                 {risultato.summary.added.map((f) => <div key={"a" + f}>A {f}</div>)}
                 {risultato.summary.modified.map((f) => <div key={"m" + f}>M {f}</div>)}
                 {risultato.summary.deleted.map((f) => <div key={"d" + f}>D {f}</div>)}
@@ -577,7 +578,7 @@ export function GitTab() {
               onChange={(e) => setRemoteDraft(e.target.value)}
               placeholder={t("cfgUi.repositoryUrlOptionalEmptyFor")}
               title={t("gitAiuto.url")}
-              style={{ ...campoTesto, flex: 1, width: "auto", fontFamily: "monospace", fontSize: 11 }}
+              style={{ ...campoTesto, flex: 1, width: "auto", fontFamily: FONT_IDE_MONO, fontSize: 11 }}
             />
             <button type="button" disabled={busy || !remoteDraft.trim() || remoteDraft.trim() === (gitStatus.remote_url ?? "")} onClick={cambiaRemote} style={pulsanteSobrio}>
               {t("cfgUi.gitSetRemote")}

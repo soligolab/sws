@@ -2,8 +2,11 @@
 // `chat-main.tsx`: the order of the calls matters, see `setForceLocalApi`.
 
 import { avvia } from "@/avvio";
+import { addIdeFonts } from "@/ui/fontIde";
 import { segnaFinestraSimboli } from "@/symbols/editor/ponteSimboli";
 import { FinestraSimboli } from "@/symbols/editor/FinestraSimboli";
 
 segnaFinestraSimboli();
+// The IDE typeface (not on the viewer of the panel): see ui/fontIde.ts.
+addIdeFonts();
 void avvia(FinestraSimboli, { apiLocale: true });
