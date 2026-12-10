@@ -22,15 +22,16 @@ On 02-12-2026 the maintainer made it the validator of SWS.
 
 ## What is in it
 
-- **Six groups of pages** at the root of `page_tree`. Each group has a group page and its sub-pages (see «Groups and
+- **Seven groups of pages** at the root of `page_tree`. Each group has a group page and its sub-pages (see «Groups and
   navigators»):
   - «Pipes» (`v_pipes`, the home page): `v_p1`, `v_p2`, `v_p3`, `v_p4` and `v_p7`.
   - «Tags» (`v_tags`): `v_p5` and `v_p10`.
   - «Energy» (`v_energy`): `v_p11`.
   - «Navigation and time» (`v_nav`): `v_p8` and `v_p9`.
   - «Communication» (`v_comm`): `v_p12` and `v_p13`.
+  - «Phone» (`v_phone`): `v_p14`.
   - «Pending checks» (`v_pending`): `v_p6`.
-- **Nineteen pages** in total: 6 group pages and 13 sub-pages. Each sub-page has captions that say what to look at
+- **Twenty-one pages** in total: 7 group pages and 14 sub-pages. Each sub-page has captions that say what to look at
   and what is correct.
 - **Languages**: `en` (the default) and `it`. The home page has a language selector (`v_pipes_lang`), and `v_p3` has
   one more (`o_p3_lang`).
@@ -44,6 +45,8 @@ On 02-12-2026 the maintainer made it the validator of SWS.
 - **Two sources**: `probe` (kind `http_probe`, `v_p12`) asks the panel itself, so it needs no plant. `ssh` (kind
   `ssh_exec`, `v_p13`) has port 1 and no password: it fails on purpose, and the page shows why.
 - **One function**: `v_fn_bump` (`v_p6`, block G), for the 🧪 «Test functions» button.
+- **Two alarms**, both on `v_p14`: `p14_press_high` (Critical) and `p14_temp_high` (Warning). The generators of
+  their tags cross the threshold in each period, so the alarms come and go by themselves.
 - **Two wanted warnings** of the validator of the project: `p10.missing_get` and `p10.missing_index` read a tag that
   does not exist (`v_p10`).
 - **Two types** with their instances: `p3_meter` (`p3_meter1`) and `p5_pump` (`p5_pump1`, `p5_pump2`, `p5_pump3`),
@@ -1238,6 +1241,60 @@ project and two Modbus TCP simulators on the PC that runs the runtime (for examp
    «address changed: «127.0.0.1» → «127.0.0.2»».
 3. **IDE** — «Max reconnect wait (s)» = 2. Save. Stop the second simulator for 1 minute, then start it again.
    Correct if: `mb.value` comes back within 3 s after the start. Without the field (empty), it can take up to 30 s.
+
+## Phone ▸ Operator on a phone (v_p14, 10-12-2026)
+
+Under 600 px of width the web viewer puts the operator frame around the page of the integrator. Plan
+[`docs/plans/2026-12-10-fase-2c-implementazione.md`](../../../docs/plans/2026-12-10-fase-2c-implementazione.md),
+area 2. The LVGL viewer does not change.
+
+Use a phone, or the device mode of the browser (F12, «Toggle device toolbar», 390 × 844). Open the viewer at
+`https://<panel>:7443/`, then the page «Operator on a phone» (`v_p14`). The checks 1 to 9 are on the web viewer only.
+
+1. **web, 390 px** — the frame
+   Correct if: the header is 56 px high, with the plant name, «Page n of 21 · Operator on a phone», the chip «Online»
+   with a green dot, and the bell. At the bottom there are four sections: Pages, Alarms, Trend, More. The page bar of
+   the wide viewer is not there, and a swipe to the side does not change the page.
+2. **web, 390 px** — the stage
+   Push «100 %», then «Fit». Pinch with two fingers. Double tap on the gauge.
+   Correct if: «Fit» shows the full width of the page; «100 %» shows the real pixels and scrolls with a finger. Two
+   fingers zoom between 50 % and 400 %. A double tap zooms 2× on the point, and a second double tap goes back to
+   «Fit». A tap on the page never pushes a button of the page.
+3. **web, 390 px** — «In this page»
+   Correct if: the rows are Flow (l/s), Base pressure (bar), Inverter temperature (°C), then the commands Turbine run
+   («Start…» and «Stop…»), Flow setpoint («Set…») and Mode («Set…»). The values are in Mono and move.
+4. **web, 390 px** — `o_p14_start`
+   Push «Start…». In the sheet, hold «Hold down» for 1 s and lift the finger. Then hold it until the bar is full.
+   Correct if: the sheet shows «State now» Off and «After the command» On, and who commands. Lifting the finger at
+   1 s empties the bar and sends nothing. When the bar is full (1.5 s), a green bar says «Command sent at HH:MM» and
+   the LED of the page turns green.
+5. **web, 390 px** — `o_p14_sp` and `o_p14_mode`
+   Push «Set…» on Flow setpoint, write 40, hold. Push «Set…» on Mode, choose Auto, hold.
+   Correct if: the setpoint of the page shows 40, and the radio of the page shows Auto. A value above 60 keeps
+   «Hold down» off.
+6. **web, 390 px** — the alarms
+   Wait until the base pressure goes above 25 bar.
+   Correct if: the row Base pressure has a red square with «1» on the left. The bell shows 1. The section Alarms shows
+   «Base pressure high», title bold, «Active, to acknowledge», and «Acknowledge». After «Acknowledge» the square has
+   only the outline. When the pressure falls (the ramp starts again at 20), the row is dashed: «Back to normal at
+   HH:MM, to acknowledge». Nothing blinks. The temperature alarm has an amber diamond with «2».
+7. **web, 390 px** — the section Trend
+   Correct if: the chips are Flow and Base pressure. The ranges 1 h, 8 h, 24 h and 7 d change the chart.
+8. **web, 390 px** — the connection
+   Stop the runtime on the panel for 30 s (`systemctl --user stop sws-runtime`), then start it again.
+   Correct if: after about 5 s the chip says «Reconnecting…» with an amber dot, and each value has «at HH:MM» under
+   it. From 10 s the chip says «Not connected» with an empty red circle; the red banner says «Connection lost at
+   HH:MM» and has «Try again now»; the stage is grey with «Values stopped at HH:MM»; the values show «—» with «last …
+   at HH:MM»; the commands are dashed and off. An open sheet closes. When the runtime answers, a green banner says
+   «Online again at HH:MM» for 3 s.
+9. **web, a phone turned** — landscape, height under 500 px
+   Correct if: the page fills the screen, and the header is one row of 32 px with the chip of the connection.
+10. **web, 390 px, a user without the role** — `v_p5`, the command of `p5_pump3`
+    Correct if: the row shows «Needs the role Supervisor» in place of the button, and a push opens the sign-in.
+11. **IDE** — a copy of the project: add a page with the format «Telefono (390×844)», tick «Page for phone» in the
+    page properties (Navigation), add one object, and deploy.
+    Correct if: under 600 px the viewer opens only that page, fitted to the width, without the frame. At 1280 px the
+    viewer shows every page as before. The copy is not a template: the rules R1 and R6 do not allow a phone page here.
 
 ## Known defects found while preparing the template
 

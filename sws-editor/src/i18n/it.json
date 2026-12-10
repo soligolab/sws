@@ -170,7 +170,7 @@
     "runtimeState_stopped": "Fermo",
     "runtimeState_error": "Errore",
     "runtimeState_unreachable": "Non collegato",
-    "runtimeState_unknown": "Stato non noto",
+    "runtimeState_unknown": "Stato sconosciuto",
     "runtimeGroup": "Runtime",
     "runtimeVersions": "Versioni",
     "runtimeVersionRow": "Runtime: {{v}}",

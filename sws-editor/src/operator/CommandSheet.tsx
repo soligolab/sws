@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TagState } from "@/types";
+import { CampoNumero } from "@/components/CampoNumero";
 import type { ConnectionState } from "./connection";
 import { clock } from "./connection";
 import { formatRowValue, type CommandRow } from "./pageValues";
@@ -110,9 +111,9 @@ export function CommandSheet({ row, title, current, connection, user, role, miss
         <div style={{ fontSize: 20, fontWeight: 600 }}>{question}</div>
 
         {row.action.type === "number" && (
-          <input data-testid="op-sheet-number" type="number" inputMode="decimal" value={typed}
+          <CampoNumero data-testid="op-sheet-number" inputMode="decimal" value={typed}
             min={row.action.min} max={row.action.max} step={row.action.step ?? "any"}
-            onChange={(e) => setTyped(e.target.value)} style={{
+            onTesto={setTyped} style={{
               height: 44, fontSize: 18, padding: "0 12px", borderRadius: 4, boxSizing: "border-box",
               fontFamily: "'IBM Plex Mono', ui-monospace, monospace",
               border: "1px solid var(--brand-field-border, var(--brand-border, #475569))",

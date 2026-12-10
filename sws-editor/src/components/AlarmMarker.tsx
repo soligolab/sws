@@ -21,7 +21,7 @@ export function AlarmMarker({ severity, isa, size = 18 }: { severity: AlarmSever
       {shape === "diamond" && <path d="M10 1.5 L18.5 10 L10 18.5 L1.5 10 Z" {...body} />}
       {shape === "circle" && <circle cx={10} cy={10} r={8} {...body} />}
       <text x={10} y={14} textAnchor="middle" fontSize={11} fontWeight={700}
-        fill={fill === "filled" ? "#fff" : color} fontFamily="'IBM Plex Mono', ui-monospace, monospace">{priority}</text>
+        fill={fill === "filled" ? "var(--brand-on-danger, #fff)" : color} fontFamily="'IBM Plex Mono', ui-monospace, monospace">{priority}</text>
     </svg>
   );
 }

@@ -28,6 +28,20 @@
 
 ---
 
+## Collaudo della fase 2c (da fare) — ramo `wip/ut1-HP-EliteBook-850-G6-20261210-fase-2c`, IDE 8460 e un telefono
+
+Le voci sono in `STATUS.md`, «Il collaudo, cosa guardare (fase 2c)». Il telefono si prova col validatore:
+[README di `sws-validator`](../examples/templates/sws-validator/README.md), «Phone ▸ Operator on a phone».
+
+- [ ] C1 testata in quattro zone, menù senza doppioni, Deploy diviso, menù utente
+- [ ] C2 barra di stato, spegnimento da Vista e da Preferenze IDE
+- [ ] C3 disposizione «Concentrata» e proprietà sopra il foglio sotto 1280 px
+- [ ] C4 Configurazione: due viste, «Salva N», barra verde fino a ✕, tabella dei tag (ID Mono, descrizione in linea, qualità)
+- [ ] C5 tema chiaro: bordo dei campi `#8592a6`
+- [ ] C6 segni ISA-18.2 nella campanella e nella fascia
+- [ ] C7 l'operatore sul telefono: validatore, `v_p14`, punti 1-11
+- [ ] C8 la pagina iniziale del cloud, a 1280 e 390 px
+
 ## Collaudo della dev.41 (da fare) — demo del PLX800, nuovo progetto con più aziende, pagina adattata
 
 Mergiati in `main` il 09-12-2026 senza il collaudo, per decisione del maintainer: il collaudo si fa sulla dev.41.

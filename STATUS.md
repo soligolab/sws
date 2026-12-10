@@ -12,7 +12,45 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
-## ▶ Riprendere da qui — il banco è in `main`, pronta la dev.41 (2026-12-10, `ut1-HP-EliteBook-850-G6`)
+## ▶ Riprendere da qui — fase 2c implementata, da collaudare (2026-12-10, `ut1-HP-EliteBook-850-G6`)
+
+- **Rami annidati** (decisione del maintainer): `feat/canvas-tokens` (la 2b, ribasata su `main`) e sopra
+  `feat/fase-2c`. Pushati come **`wip/ut1-HP-EliteBook-850-G6-20261210-fase-2c`** (contiene anche la 2b). `main` non
+  cambia: lo squash viene dopo il collaudo. `main` locale ha 5 commit non pushati (fino a `ebacfc62`).
+- Commit della 2c: `e4ed332c` testata in quattro zone, barra di stato, menù; `8de3e128` Configurazione (albero con due
+  viste, testo in linea, valori vivi); `672a42e6` segni ISA-18.2; `c31574ba` operatore sul telefono e pagina per
+  telefono; `bb4b07f2` pagina iniziale; poi il commit dei documenti. Piano:
+  [`docs/plans/2026-12-10-fase-2c-implementazione.md`](docs/plans/2026-12-10-fase-2c-implementazione.md).
+- Le risposte del maintainer del 10-12: annidare sulla 2b; il palco del telefono si guarda e basta (i comandi passano
+  da «In questa pagina» con «Tieni premuto» 1,5 s); bordo dei campi nel tema chiaro `#8592a6`; push del ramo wip.
+- Scostamenti dalle tavole (detti anche nel CHANGELOG): «Aggiorna runtime» resta «Aggiorna progetto», perché nel
+  codice non c'è lo stato; i tempi del collegamento sono quelli della misura che c'era (5 e 10 s) e i tentativi
+  restano 1, 2, 4… 30 s; niente storico allarmi né notifiche sul telefono; faceplate e griglie fuori da «In questa
+  pagina»; il validatore non può avere una pagina 390×844 (R1 e R6): la prova della pagina per telefono si fa su una
+  copia (README, «Phone ▸ Operator on a phone», punto 11).
+- Le foto: solo la pagina iniziale (`sws/tmp/fase-2c/landing-1280.png`, `landing-390.png`). L'IDE di sviluppo 8460
+  chiede l'accesso e la sessione non ha le credenziali: testata, barra di stato, menù e Configurazione si guardano
+  nel collaudo.
+- **Prossimo passo**: `/test-changes` sull'IDE (http://localhost:8460, `./scripts/start_editor_develop.sh`) e sul
+  viewer di un pannello con un telefono, con le voci qui sotto; poi squash della 2b e della 2c in `main` e la dev.
+
+### Il collaudo, cosa guardare (fase 2c)
+
+- **C1 testata**: quattro zone; ☰ con Vista/Strumenti/Dispositivo e nessuna voce doppia; il menù del progetto con lo
+  stato del salvataggio; il gruppo del runtime (stato, avvisi, avvia/ferma, «Aggiorna progetto»); Deploy diviso e la
+  barra sottile durante l'invio; menù utente con iniziali, lingua e tema a segmenti; sotto 1024 px il menù «⋯».
+- **C2 barra di stato**: i segmenti, il puntatore sul foglio, gli avvisi che si aprono verso l'alto; si spegne da Vista
+  e da Preferenze IDE, e segue l'account.
+- **C3 disposizioni**: «Concentrata» e, nella classica sotto 1280 px, le proprietà sopra il foglio; Esc chiude.
+- **C4 Configurazione**: interruttore Pagine · Configurazione col punto ambra; briciole, titolo, «?», «Salva N»; la
+  barra verde che resta fino a ✕; nella scheda Tags l'ID Mono, la descrizione in linea, il valore con la qualità; la
+  testata della tabella che resta ferma scorrendo (offset `top: -24` da verificare a occhio).
+- **C5 tema chiaro**: i bordi dei campi `#8592a6` si vedono.
+- **C6 allarmi**: i segni ■ ◆ ● nella campanella e nella fascia.
+- **C7 telefono**: il validatore, «Phone ▸ Operator on a phone», punti 1-11.
+- **C8 pagina iniziale** del cloud (dopo una dev): due colonne, chip Mono, profili, chiusura affiancata, 390 px.
+
+## Il banco è in `main`, pronta la dev.41 (2026-12-10, `ut1-HP-EliteBook-850-G6`)
 
 - I tre rami del banco sono riportati sul `main` di `ufficio` (`599029b8`) e squashati in ordine, uno per ramo:
   `b0b4e6a0` template tradotti, `d57625b0` sonda HTTP con `host_tag` e qualità negli script, `f2ae85d9` comando SSH.

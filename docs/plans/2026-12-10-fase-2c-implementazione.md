@@ -54,3 +54,11 @@ profili con lo stato sopra il pulsante, licenza e «Pronto a provarlo?» affianc
 
 CHANGELOG, NOVITA (italiano e inglese), validatore (README e la pagina per telefono), manuale, voci di collaudo in
 `STATUS.md`. Definition of done completa tranne la conferma del maintainer, che passa da `/test-changes`.
+
+## Stato (10-12-2026, sera)
+
+Aree 1, 2 e 3 fatte sul ramo `feat/fase-2c`: `e4ed332c`, `8de3e128`, `672a42e6`, `c31574ba`, `bb4b07f2` e il commit
+dei documenti. Scostamenti: «Aggiorna runtime» resta «Aggiorna progetto» (lo stato non c'è nel codice); i tempi del
+collegamento seguono la misura dei dati vecchi (5 e 10 s), i tentativi restano 1, 2, 4… 30 s; niente storico allarmi
+e notifiche sul telefono; faceplate e griglie fuori da «In questa pagina»; la pagina per telefono si prova su una
+copia del validatore (R1 e R6). Resta il collaudo, voci C1-C8 in `STATUS.md` e in `docs/COLLAUDI_IN_SOSPESO.md`.

@@ -228,6 +228,21 @@ vecchia, e la scheda chiede di convertirla.
 
 ---
 
+### Il segno della priorità (dal 10-12-2026)
+
+Nella campanella, nella fascia allarmi e sul telefono ogni allarme ha un **segno**: forma, colore e numero dicono la
+priorità, così si legge anche senza distinguere i colori.
+
+| Severità | Segno |
+|---|---|
+| Critical | ■ 1, rosso |
+| Warning | ◆ 2, ambra |
+| Info | ● 3, grigio-blu |
+
+Il riempimento dice lo stato ISA-18.2: **pieno** = attivo da riconoscere, **bordato** = attivo e riconosciuto,
+**tratteggiato** = rientrato e da riconoscere. Sul telefono non lampeggia niente: lo stato si legge dal segno e dal
+testo.
+
 ## Alarm Banner
 
 La barra allarmi (`alarm_banner`) è un oggetto da mettere nelle pagine, come la campanella (`alarm_bell`) e il

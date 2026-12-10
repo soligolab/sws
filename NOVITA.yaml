@@ -79,6 +79,19 @@ versioni:
       # I token del canvas nell'IDE (10-12-2026, piano dell'aspetto grafico, fase 2b).
       - it: "IDE: carattere IBM Plex e arancio #c2500f, che si legge meglio col testo bianco. Accesso, progetti e console hanno pulsanti e campi da 44 px."
         en: "IDE: IBM Plex typeface and orange #c2500f, easier to read with white text. Login, projects and console have 44 px buttons and fields."
+      # La fase 2c del canvas (10-12-2026).
+      - it: "IDE: testata in quattro zone (progetto, runtime, deploy, utente) e una barra di stato in basso, che si spegne dal menù Vista."
+        en: "IDE: a header in four zones (project, runtime, deploy, user) and a status bar at the bottom, which you turn off from the View menu."
+      - it: "Configurazione: «Salva N» in alto a destra; la barra verde dice cosa è salvato e resta fino a ✕. Nei Tags la descrizione si modifica in linea."
+        en: "Configuration: «Save N» at the top right; the green bar tells what is saved and stays until ✕. In Tags you edit the description in line."
+      - it: "Allarmi: forma, colore e numero dicono la priorità (■ 1, ◆ 2, ● 3); pieno, bordato o tratteggiato dicono lo stato."
+        en: "Alarms: shape, colour and number tell the priority (■ 1, ◆ 2, ● 3); filled, outlined or dashed tell the state."
+      - it: "Viewer sul telefono: sotto 600 px una cornice con la pagina in scala, «In questa pagina», allarmi e trend. I comandi partono con «Tieni premuto»."
+        en: "Viewer on a phone: under 600 px a frame with the page in scale, «In this page», alarms and trends. Commands leave with «Hold down»."
+      - it: "Viewer sul telefono: il chip del collegamento dice «Ricollego…» e «Non collegato», con «Riprova ora»."
+        en: "Viewer on a phone: the connection chip says «Reconnecting…» and «Not connected», with «Try again now»."
+      - it: "Pagine: la casella «Pagina per telefono» e il formato 390×844. Sotto 600 px il viewer apre solo quelle pagine."
+        en: "Pages: the «Page for phone» box and the 390×844 format. Under 600 px the viewer opens only those pages."
       # Registrazione con approvazione (07-12-2026).
       - it: "Cloud: la console mostra in testa le iscrizioni in attesa, con Approva e Rifiuta. Chi si registra da sé abbina 1 pannello."
         en: "Cloud: the console shows the waiting sign-ups on top, with Approve and Refuse. A self-registered user can pair 1 panel."

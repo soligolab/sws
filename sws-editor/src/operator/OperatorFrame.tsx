@@ -88,7 +88,7 @@ export function OperatorFrame({ pages, currentPage, onPage, customSymbols, facep
       {unacked > 0 && (
         <span style={{
           position: "absolute", top: 4, right: 2, minWidth: 18, height: 18, padding: "0 4px", boxSizing: "border-box",
-          borderRadius: 4, background: "var(--brand-danger, #dc2626)", color: "#fff", fontSize: 11, fontWeight: 700,
+          borderRadius: 4, background: "var(--brand-danger, #dc2626)", color: "var(--brand-on-danger, #fff)", fontSize: 11, fontWeight: 700,
           display: "grid", placeItems: "center",
         }}>{unacked}</span>
       )}

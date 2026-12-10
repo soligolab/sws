@@ -26,7 +26,7 @@ export const ALARM_PRIORITY: Record<AlarmSeverity, 1 | 2 | 3> = {
 export const PRIORITY_MARK: Record<1 | 2 | 3, { shape: "square" | "diamond" | "circle"; color: string }> = {
   1: { shape: "square", color: "var(--brand-danger, #ef4444)" },
   2: { shape: "diamond", color: "var(--brand-warning, #f59e0b)" },
-  3: { shape: "circle", color: "#64748b" },
+  3: { shape: "circle", color: "var(--brand-text-subtle, #64748b)" },
 };
 
 /** How the mark is drawn for an ISA state: filled to acknowledge, outlined
