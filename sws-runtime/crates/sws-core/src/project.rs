@@ -634,6 +634,8 @@ pub enum SourceDef {
     Plx800Io(Plx800IoConfig),
     #[serde(rename = "logiclab")]
     LogicLab(LogicLabConfig),
+    #[serde(rename = "http_probe")]
+    HttpProbe(HttpProbeConfig),
 }
 
 /// Home Assistant integration source.
@@ -734,6 +736,15 @@ pub struct ModbusTcpConfig {
     /// zoppica e per le prove di durata.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub diagnostica: bool,
+    /// String tag with the address of the device (09-12-2026, power-cycle
+    /// bench): when it has a text, it wins over `host`, and the session
+    /// starts again when the text changes. A page can then change the device.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub host_tag: Option<String>,
+    /// Ceiling of the wait between two connection attempts, in s. Default
+    /// 30 s; a test bench that powers devices off and on wants 1-2 s.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reconnect_max_s: Option<u64>,
 }
 
 /// Il trasporto di una sorgente Modbus su TCP (01-11-2026).
@@ -2003,6 +2014,80 @@ pub struct LogicLabConfig {
     pub writes: bool,
     #[serde(default)]
     pub points: Vec<LogicLabMapping>,
+}
+
+// ── HTTP probe (plan 2026-12-09-banco-cicli-alimentazione-plx800) ────────────
+
+fn default_http_probe_poll_ms() -> u64 {
+    500
+}
+
+fn default_http_probe_timeout_ms() -> u64 {
+    2000
+}
+
+/// One device that the `http_probe` source asks with an HTTP GET. The URL is
+/// `url`, or the text of the tag `url_tag` (read at each request): a page can
+/// then change the address. All the output tags are optional.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct HttpProbeTarget {
+    /// Fixed URL (`https://192.168.0.10/`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+    /// String tag with the URL. It wins over `url` when it has a text.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url_tag: Option<String>,
+    /// Bool tag: `false` = do not ask this device. Without it, always ask.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub enabled_tag: Option<String>,
+    /// Bool: `true` while the device answers 200.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub online_tag: Option<String>,
+    /// `datetime` (ms from the epoch) of the last answer 200.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_ok_tag: Option<String>,
+    /// Duration of the last answer 200, in ms.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub response_ms_tag: Option<String>,
+    /// HTTP status of the last answer; 0 = no answer (timeout, refused).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub http_status_tag: Option<String>,
+}
+
+impl HttpProbeTarget {
+    /// The tags that the source writes for this target.
+    pub fn output_tags(&self) -> impl Iterator<Item = &String> {
+        [
+            &self.online_tag,
+            &self.last_ok_tag,
+            &self.response_ms_tag,
+            &self.http_status_tag,
+        ]
+        .into_iter()
+        .flatten()
+    }
+}
+
+/// Source `http_probe`: an HTTP GET to each target, in parallel, to know if
+/// the device answers. Only the status 200 is a good answer. Read only.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct HttpProbeConfig {
+    pub id: String,
+    /// `false` = kept in the project but not started (see `HostConfig`).
+    #[serde(default = "bool_true", skip_serializing_if = "is_true")]
+    pub enabled: bool,
+    /// Time between two requests to the same target, in ms.
+    #[serde(default = "default_http_probe_poll_ms")]
+    pub poll_interval_ms: u64,
+    /// Time limit of one request, in ms.
+    #[serde(default = "default_http_probe_timeout_ms")]
+    pub timeout_ms: u64,
+    /// `true` = refuse a certificate that is not valid. Default `false`: the
+    /// devices of a test bench have self-signed certificates (`curl -k`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub verify_tls: bool,
+    #[serde(default)]
+    pub targets: Vec<HttpProbeTarget>,
 }
 
 // ── EtherNet/IP (Allen-Bradley / CIP) config ─────────────────────────────────
@@ -3980,6 +4065,7 @@ impl SourceDef {
             SourceDef::Host(c) => c.enabled,
             SourceDef::Plx800Io(c) => c.enabled,
             SourceDef::LogicLab(c) => c.enabled,
+            SourceDef::HttpProbe(c) => c.enabled,
         }
     }
 
@@ -4017,6 +4103,8 @@ impl SourceDef {
             // does not even take the writer lock.
             SourceDef::Plx800Io(c) => c.writes = false,
             SourceDef::LogicLab(c) => c.writes = false,
+            // HTTP probe: read only by construction, like Host.
+            SourceDef::HttpProbe(_) => {}
             // Modbus e OPC-UA: la scrittura non passa da un campo della
             // sorgente ma dal registro/nodo mappato, e il divieto vero sta a
             // valle in `write_tag`. Dichiarato qui perché un `_ => {}` muto

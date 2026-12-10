@@ -26,7 +26,7 @@ import { plx800Point } from "@/config/sourcePlx800";
 import { dispositiviDi, eBusModbus } from "@/config/sorgenti/modbusDispositivi";
 import { tipoSuggeritoModbus } from "@/config/sorgenti/modbusRegistri";
 import type {
-  EnIpDataType, FaceplateDef, HostMetric, Plx800Point, ProjectInfo, S7DataType, SynopticObject, SynopticPage, TagDataType, TagDef,
+  EnIpDataType, FaceplateDef, HostMetric, HttpProbeTarget, Plx800Point, ProjectInfo, S7DataType, SynopticObject, SynopticPage, TagDataType, TagDef,
 } from "@/types";
 
 /** Un segnaposto di faceplate (`{tag_prefix}.temp`) non è un tag: si risolve
@@ -127,6 +127,15 @@ export function deduciTipo(id: string, project: ProjectInfo, pages: readonly Syn
         if (r) return tipoSuggeritoModbus(r.area, r);
       }
     }
+    if (s.kind === "http_probe") {
+      for (const t of (s.targets as HttpProbeTarget[] | undefined) ?? []) {
+        if (t.url_tag === id) return "string";
+        if (t.enabled_tag === id || t.online_tag === id) return "bool";
+        if (t.last_ok_tag === id) return "datetime";
+        if (t.response_ms_tag === id || t.http_status_tag === id) return "i64";
+      }
+    }
+    if (s.kind === "modbus_tcp" && s.host_tag === id) return "string";
   }
   for (const pg of pages) {
     const o = pg.objects.find((x) => x.tag === id);

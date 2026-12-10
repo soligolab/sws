@@ -74,6 +74,11 @@ export function confrontaPercorsi(a: string, b: string): number {
  * `as any` è deliberato — i tipi delle sorgenti sono union discriminate e qui
  * interessa solo pescare `tag` dove c'è.
  */
+/** The tag fields of an `http_probe` target, inputs and outputs. */
+export const HTTP_PROBE_TAG_FIELDS = [
+  "url_tag", "enabled_tag", "online_tag", "last_ok_tag", "response_ms_tag", "http_status_tag",
+] as const;
+
 export function sourceTagIds(project: ProjectInfo | null | undefined): Map<string, string> {
   const out = new Map<string, string>();   // id → nome sorgente
   if (!project) return out;
@@ -91,6 +96,10 @@ export function sourceTagIds(project: ProjectInfo | null | undefined): Map<strin
     for (const t of s.topics    ?? []) push(t?.tag);   // MQTT
     for (const m of s.metrics   ?? []) push(m?.tag);   // Sparkplug B
     for (const p of s.points    ?? []) push(p?.tag);   // PLX800 I/O
+    if (s.kind === "http_probe") for (const t of s.targets ?? []) {   // HTTP probe
+      for (const k of HTTP_PROBE_TAG_FIELDS) push(t?.[k]);
+    }
+    if (s.kind === "modbus_tcp") push(s.host_tag);   // Modbus TCP, address from a tag
   }
   return out;
 }

@@ -1,6 +1,7 @@
 # Banco di prova dei cicli di alimentazione su PLX800 (porting di PowerSupplyCycleTool)
 
-> Piano approvato dal maintainer il 09-12-2026. Stato: **da fare**, si comincia dalla fase 1.
+> Piano approvato dal maintainer il 09-12-2026. Stato: **fase 1 fatta** sul ramo `feat/bench-http-probe` (09-12-2026),
+> da collaudare; poi la fase 2.
 
 ## Contesto
 
@@ -45,6 +46,12 @@ Decisioni del maintainer (09-12-2026):
 Tre rami da `main`, uno alla volta, ognuno con la sua dev. Codice e commenti in inglese.
 
 ### Fase 1 — sonda HTTP e qualità negli script (bloccante)
+
+**Fatta il 09-12-2026** (ramo `feat/bench-http-probe`, annidato su `feat/template-descriptions-i18n`). Provata in
+locale: un runtime con una copia del validatore, la pagina `v_p12` interroga il runtime stesso; i tre passi dello
+script danno 200, 0 (porta senza server) e destinazione spenta, con qualità `Good` e l'età dell'ultimo 200 che cresce.
+Una scelta in più: `tags.timestamp_ms` dà None anche per un tag che non ha mai avuto un valore (timestamp 0).
+Il collaudo vero si fa sul PLX800 con la dev.
 
 1. Sorgente `http_probe`, crate nuovo `sws-plugin-http-probe`, copiato da `sws-plugin-host` (ciclo) e da
    `sws-plugin-homeassistant/src/lib.rs:73-97` (`reqwest`).

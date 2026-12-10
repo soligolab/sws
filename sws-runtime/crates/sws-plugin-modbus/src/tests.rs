@@ -1422,3 +1422,124 @@ async fn a_test_read_goes_through_the_running_session() {
     );
     assert!(db.get("c").await.is_none(), "a test read writes no tag");
 }
+
+// ── host_tag and reconnect_max_s (09-12-2026, power-cycle bench) ─────────────
+
+/// A Modbus TCP slave on `ip:port` that answers each «read holding registers»
+/// with `value` in every register.
+async fn slave_on(ip: &str, port: u16, value: u16) -> u16 {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let l = tokio::net::TcpListener::bind((ip, port)).await.unwrap();
+    let port = l.local_addr().unwrap().port();
+    tokio::spawn(async move {
+        loop {
+            let Ok((mut c, _)) = l.accept().await else {
+                return;
+            };
+            tokio::spawn(async move {
+                let mut h = [0u8; 12];
+                while c.read_exact(&mut h).await.is_ok() {
+                    let (unit, fc) = (h[6], h[7]);
+                    let qty = u16::from_be_bytes([h[10], h[11]]);
+                    let mut out = vec![h[0], h[1], 0, 0];
+                    out.extend_from_slice(&(3 + 2 * qty).to_be_bytes());
+                    out.extend_from_slice(&[unit, fc, (2 * qty) as u8]);
+                    for _ in 0..qty {
+                        out.extend_from_slice(&value.to_be_bytes());
+                    }
+                    if c.write_all(&out).await.is_err() {
+                        return;
+                    }
+                }
+            });
+        }
+    });
+    port
+}
+
+async fn wait_for(db: &TagDb, id: &str, want: f64) -> bool {
+    for _ in 0..80 {
+        if let Some(s) = db.get(id).await {
+            if s.quality == TagQuality::Good && matches!(s.value, TagValue::Float(v) if v == want) {
+                return true;
+            }
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    false
+}
+
+#[tokio::test]
+async fn host_tag_moves_the_session_to_another_device() {
+    let port = slave_on("127.0.0.1", 0, 111).await;
+    // The same port on another loopback address: only the host changes.
+    slave_on("127.0.0.2", port, 222).await;
+    let cfg: ModbusTcpConfig = serde_json::from_value(serde_json::json!({
+        "id": "dut", "host": "", "port": port, "host_tag": "dut.ip",
+        "reconnect_max_s": 1, "poll_interval_ms": 100,
+        "registers": [{ "tag": "dut.counter", "address": 0 }],
+    }))
+    .unwrap();
+    let db = Arc::new(TagDb::new(256));
+    db.ingest(
+        "dut.ip".into(),
+        TagValue::Str("127.0.0.1".into()),
+        TagQuality::Good,
+    )
+    .await;
+    let cancel = CancellationToken::new();
+    let task = tokio::spawn(run(
+        cfg,
+        db.clone(),
+        Arc::new(TagWriteBus::new()),
+        Arc::new(StatoSorgenti::new()),
+        cancel.clone(),
+    ));
+    assert!(
+        wait_for(&db, "dut.counter", 111.0).await,
+        "the first device is read"
+    );
+    db.ingest(
+        "dut.ip".into(),
+        TagValue::Str("127.0.0.2".into()),
+        TagQuality::Good,
+    )
+    .await;
+    assert!(
+        wait_for(&db, "dut.counter", 222.0).await,
+        "the new address is read"
+    );
+    cancel.cancel();
+    task.await.unwrap();
+}
+
+#[tokio::test]
+async fn an_empty_address_waits_for_host_tag() {
+    let port = slave_on("127.0.0.1", 0, 7).await;
+    let cfg: ModbusTcpConfig = serde_json::from_value(serde_json::json!({
+        "id": "dut", "host": "", "port": port, "host_tag": "dut.ip",
+        "reconnect_max_s": 1, "poll_interval_ms": 100,
+        "registers": [{ "tag": "dut.counter", "address": 0 }],
+    }))
+    .unwrap();
+    let db = Arc::new(TagDb::new(256));
+    let cancel = CancellationToken::new();
+    let task = tokio::spawn(run(
+        cfg,
+        db.clone(),
+        Arc::new(TagWriteBus::new()),
+        Arc::new(StatoSorgenti::new()),
+        cancel.clone(),
+    ));
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    db.ingest(
+        "dut.ip".into(),
+        TagValue::Str("127.0.0.1".into()),
+        TagQuality::Good,
+    )
+    .await;
+    // With the ceiling of 1 s the source tries again soon, and reads.
+    assert!(wait_for(&db, "dut.counter", 7.0).await);
+    cancel.cancel();
+    task.await.unwrap();
+}

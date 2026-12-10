@@ -642,6 +642,7 @@ MAPPINGS = {
     "EnIpConfig":       ["EnIpTagMapping"],
     "Plx800IoConfig":   ["Plx800PointMapping"],
     "LogicLabConfig":   ["LogicLabMapping"],
+    "HttpProbeConfig":  ["HttpProbeTarget"],
 }
 
 

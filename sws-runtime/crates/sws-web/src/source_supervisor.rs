@@ -501,6 +501,12 @@ impl SourceSupervisor {
                     sws_plugin_logiclab::run(cfg, db, bus, cancel_for_task).await;
                 })
             }
+            SourceDef::HttpProbe(cfg) => {
+                info!(source = %id_for_log, targets = cfg.targets.len(), "starting HTTP probe task");
+                motore.spawn(async move {
+                    sws_plugin_http_probe::run(cfg, db, cancel_for_task).await;
+                })
+            }
         };
 
         let previous = self.sources.lock().await.insert(
@@ -585,6 +591,7 @@ pub(crate) fn source_id(s: &SourceDef) -> &str {
         SourceDef::Host(c) => &c.id,
         SourceDef::Plx800Io(c) => &c.id,
         SourceDef::LogicLab(c) => &c.id,
+        SourceDef::HttpProbe(c) => &c.id,
     }
 }
 
@@ -622,6 +629,11 @@ fn tags_of(s: &SourceDef) -> Vec<String> {
         SourceDef::Host(c) => c.metrics.iter().map(|m| m.tag.clone()).collect(),
         SourceDef::Plx800Io(c) => c.points.iter().map(|m| m.tag.clone()).collect(),
         SourceDef::LogicLab(c) => c.points.iter().map(|m| m.tag.clone()).collect(),
+        SourceDef::HttpProbe(c) => c
+            .targets
+            .iter()
+            .flat_map(|t| t.output_tags().cloned())
+            .collect(),
     }
 }
 
@@ -1022,5 +1034,6 @@ fn nome_motore(def: &SourceDef) -> &'static str {
         SourceDef::Host(_) => "sws-host",
         SourceDef::Plx800Io(_) => "sws-plx800",
         SourceDef::LogicLab(_) => "sws-logiclab",
+        SourceDef::HttpProbe(_) => "sws-httpprobe",
     }
 }

@@ -1173,7 +1173,6 @@ pub async fn run(
     stato.registra(&cfg.id, dispositivi.iter().map(|d| d.unit_id.to_string()));
     let rx = registra(&bus, &registri).await;
     let prove = test_read::register(&cfg.id, test_read::endpoint_tcp(&cfg));
-    let indirizzo = format!("{}:{}", cfg.host, cfg.port);
     if cfg.trasporto == TrasportoTcp::SolarmanV5 && cfg.seriale_logger.is_none() {
         warn!(source = %cfg.id, "Modbus: Solarman V5 senza il numero di serie della chiavetta — ferma finché non si corregge la configurazione");
         stato.caduta(
@@ -1193,13 +1192,24 @@ pub async fn run(
         .collect();
     let primo = unita.first().map(|u| u.unit_id).unwrap_or(cfg.unit_id);
     let unita = Mutex::new(&mut unita);
-    sws_core::riconnessione::con_attesa(
+    let cap = cfg
+        .reconnect_max_s
+        .map(Duration::from_secs)
+        .unwrap_or(sws_core::riconnessione::ATTESA_MAX);
+    sws_core::riconnessione::con_attesa_max(
         &cfg.id,
+        cap,
         cancel.clone(),
         || async {
+            // The address of this session: the text of `host_tag`, else `host`.
+            let host = host_now(&db, cfg.host_tag.as_deref(), &cfg.host).await;
+            let indirizzo = format!("{host}:{}", cfg.port);
             let quieto = unita.lock().await.iter().all(|x| x.assente());
             racconta!(quieto, source = %cfg.id, %indirizzo, trasporto = ?cfg.trasporto, dispositivi = dispositivi.len(), "Modbus TCP: connessione");
-            let r = async {
+            let session = async {
+                if host.is_empty() {
+                    anyhow::bail!("no address: `host` and `host_tag` are empty");
+                }
                 let addr = tokio::net::lookup_host(&indirizzo)
                     .await
                     .map_err(|e| anyhow::anyhow!("indirizzo «{indirizzo}»: {e}"))?
@@ -1244,8 +1254,13 @@ pub async fn run(
                         sessione(trasporti::Ritmato::nuovo(client, pausa, tentativi), &cfg.id, u.as_mut_slice(), &db, &stato, &rx, Some(&prove.rx), &cancel).await
                     }
                 }
-            }
-            .await;
+            };
+            // A new address in `host_tag` ends the session: the next one
+            // connects to the new device.
+            let r = tokio::select! {
+                r = session => r,
+                e = host_changed(&db, cfg.host_tag.as_deref(), &cfg.host, &host) => Err(e),
+            };
             con_stato(&stato, &cfg.id, r).await
         },
         || async {
@@ -1254,6 +1269,42 @@ pub async fn run(
         },
     )
     .await;
+}
+
+/// The address to use now: the text of `host_tag` when it has one, else
+/// `host` (09-12-2026).
+pub async fn host_now(db: &TagDb, host_tag: Option<&str>, host: &str) -> String {
+    if let Some(tag) = host_tag {
+        if let Some(st) = db.get(tag).await {
+            if let TagValue::Str(t) = st.value {
+                let t = t.trim();
+                if !t.is_empty() {
+                    return t.to_string();
+                }
+            }
+        }
+    }
+    host.trim().to_string()
+}
+
+/// Returns when the address of `host_tag` is no longer `used`; never without
+/// a `host_tag`. Checked every 500 ms: a change of device is rare.
+pub async fn host_changed(
+    db: &TagDb,
+    host_tag: Option<&str>,
+    host: &str,
+    used: &str,
+) -> anyhow::Error {
+    if host_tag.is_none() {
+        return std::future::pending().await;
+    }
+    loop {
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        let now = host_now(db, host_tag, host).await;
+        if now != used {
+            return anyhow::anyhow!("address changed: «{used}» → «{now}»");
+        }
+    }
 }
 
 /// The line settings of a serial bus: parity, data bits, stop bits.

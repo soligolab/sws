@@ -4907,7 +4907,11 @@
       "tentativiHint": "Quante volte si rifà una lettura la cui risposta arriva rovinata; le scritture non si ripetono mai",
       "riepilogoAvanzate": "pausa {{pausa}} ms · {{tentativi}} tentativi",
       "diagnostica": "Pubblica i contatori di diagnostica",
-      "diagnosticaHint": "I tag {{id}}.diagnostics.timeouts, .bad_replies e .implausible: per gli allarmi su un collegamento che zoppica e per le prove di durata"
+      "diagnosticaHint": "I tag {{id}}.diagnostics.timeouts, .bad_replies e .implausible: per gli allarmi su un collegamento che zoppica e per le prove di durata",
+      "hostTag": "Indirizzo da tag",
+      "hostTagHint": "Un tag stringa con l'indirizzo del dispositivo. Quando il tag ha un valore, vince sull'indirizzo qui accanto. Quando il valore cambia, la sorgente chiude la connessione e si collega al nuovo indirizzo.",
+      "reconnectMax": "Attesa massima fra i tentativi (s)",
+      "reconnectMaxHint": "L'attesa più lunga fra due tentativi di riconnessione. Vuoto = il default (cresce fino a 30 s). Per un dispositivo che si spegne e si riaccende, 1-2 s."
     },
     "pubblica": {
       "nota": "Lo stato dei tag che SWS mette sul broker: per far leggere un dispositivo ad altri (Home Assistant) senza che lo interroghino anche loro. In JSON le chiavi sono le foglie relative al tag scelto; un valore non buono esce come null.",
@@ -6392,6 +6396,24 @@
     "writes": "Scritture",
     "writesHint": "SWS può scrivere le variabili del programma (aree DATA e RETAIN; mai I/O e variabili di sistema). Serve anche il permesso sul dispositivo: chi gestisce il PLC lancia install.sh --writes. Senza tutti e due, la sorgente resta in sola lettura. Una struttura o un array si scrivono una foglia alla volta.",
     "summaryWrites": "{{n}} variabili · lettura e scrittura"
+  },
+  "httpProbe": {
+    "add": "+ Aggiungi sonda HTTP",
+    "intro": "Manda una GET HTTP a ogni destinazione a intervallo fisso. Il dispositivo è online solo quando risponde 200. Serve a vedere quando un dispositivo torna su dopo un ciclo di alimentazione. La sorgente non scrive sul dispositivo.",
+    "summary": "{{n}} destinazioni · sola lettura",
+    "poll": "Intervallo (ms)",
+    "timeout": "Timeout (ms)",
+    "verifyTls": "Verifica il certificato TLS",
+    "verifyTlsHint": "Spento: un certificato autofirmato va bene, come con curl -k. I pannelli di SWS usano un certificato autofirmato.",
+    "targets": "Destinazioni",
+    "url": "Indirizzo (URL)",
+    "urlTag": "Indirizzo da tag (stringa)",
+    "enabledTag": "Tag di abilitazione (bool)",
+    "onlineTag": "Tag online (bool)",
+    "lastOkTag": "Ultima risposta 200 (datetime)",
+    "responseMsTag": "Tempo di risposta, ms (intero)",
+    "httpStatusTag": "Stato HTTP (intero, 0 = nessuna risposta)",
+    "addTarget": "+ Aggiungi destinazione"
   },
   "plx800": {
     "add": "+ Aggiungi modulo I/O PLX800",

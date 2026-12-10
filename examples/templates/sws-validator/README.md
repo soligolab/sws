@@ -22,14 +22,15 @@ On 02-12-2026 the maintainer made it the validator of SWS.
 
 ## What is in it
 
-- **Five groups of pages** at the root of `page_tree`. Each group has a group page and its sub-pages (see «Groups and
+- **Six groups of pages** at the root of `page_tree`. Each group has a group page and its sub-pages (see «Groups and
   navigators»):
   - «Pipes» (`v_pipes`, the home page): `v_p1`, `v_p2`, `v_p3`, `v_p4` and `v_p7`.
   - «Tags» (`v_tags`): `v_p5` and `v_p10`.
   - «Energy» (`v_energy`): `v_p11`.
   - «Navigation and time» (`v_nav`): `v_p8` and `v_p9`.
+  - «Communication» (`v_comm`): `v_p12`.
   - «Pending checks» (`v_pending`): `v_p6`.
-- **Sixteen pages** in total: 5 group pages and 11 sub-pages. Each sub-page has captions that say what to look at
+- **Eighteen pages** in total: 6 group pages and 12 sub-pages. Each sub-page has captions that say what to look at
   and what is correct.
 - **Languages**: `en` (the default) and `it`. The home page has a language selector (`v_pipes_lang`), and `v_p3` has
   one more (`o_p3_lang`).
@@ -38,7 +39,9 @@ On 02-12-2026 the maintainer made it the validator of SWS.
   `v_p6`.
 - **Library symbols with nozzles** on `v_p2` and `v_p7`: tanks, valves, pumps, a filter, a tee. On `v_p7` each symbol
   keeps the size of its viewBox, so each nozzle is d 10.
-- **Three global scripts**: `p5_pumps_sim` (`v_p5`), `p6_sim` (`v_p6`) and `p9_time_sim` (`v_p9`).
+- **Five global scripts**: `p5_pumps_sim` (`v_p5`), `p6_sim` (`v_p6`), `p9_time_sim` (`v_p9`),
+  `p10_persistent_count` (`v_p10`) and `p12_probe_sim` (`v_p12`).
+- **One source**: `probe` (kind `http_probe`, `v_p12`). It asks the panel itself, so it needs no plant.
 - **One function**: `v_fn_bump` (`v_p6`, block G), for the 🧪 «Test functions» button.
 - **Two wanted warnings** of the validator of the project: `p10.missing_get` and `p10.missing_index` read a tag that
   does not exist (`v_p10`).
@@ -78,7 +81,7 @@ default language of the project.
 
 ## Groups and navigators
 
-The root of `page_tree` has 5 group pages. Each group page has a short text and a navigator of its sub-pages
+The root of `page_tree` has 6 group pages. Each group page has a short text and a navigator of its sub-pages
 (`nav_source: children_of_current`). The frame `cornice` adds one navigator to each page, in the footer:
 `navigatore`, with `nav_source: levels`, `nav_lines: 2` and `nav_lines_reversed: true` (since 04-12-2026). Line 1
 has one button for each group, and line 2 has the pages of the group that is lit. `nav_lines_reversed` draws line 1
@@ -94,24 +97,25 @@ the top row of the footer show it, with no other change.
 | «Tags» | `v_tags` | `v_tags_pages` | `v_p5`, `v_p10` |
 | «Energy» | `v_energy` | `v_energy_pages` | `v_p11` |
 | «Navigation and time» | `v_nav` | `v_nav_pages` | `v_p8`, `v_p9` |
+| «Communication» | `v_comm` | `v_comm_pages` | `v_p12` |
 | «Pending checks» | `v_pending` | `v_pending_pages` | `v_p6` |
 
 1. **web and LVGL** — `navigatore` (footer of the frame), the bottom row
    Look at the footer. Push each button of the bottom row.
-   Correct if: the bottom row has 5 buttons, «Pipes», «Tags», «Energy», «Navigation and time» and «Pending checks», in this order. Each
+   Correct if: the bottom row has 6 buttons, «Pipes», «Tags», «Energy», «Navigation and time», «Communication» and «Pending checks», in this order. Each
    button opens its group page. On a group page and on each of its sub-pages, the button of that group is blue
    (`#2563eb`). The group stays lit on its sub-pages (decision of the maintainer, 02-12-2026).
 2. **web and LVGL** — `navigatore`, the top row
    Open each group page, then each of its sub-pages.
    Correct if: the top row has the sub-pages of the group that is lit, and only those. On a sub-page, the button of that
-   sub-page is blue. Each row divides the width among its own buttons: 5 groups in the bottom row, 5 pages in the top
+   sub-page is blue. Each row divides the width among its own buttons: 6 groups in the bottom row, 5 pages in the top
    row for «Pipes». The buttons of the groups do not move when the page changes.
-3. **web and LVGL** — `v_pipes_pages`, `v_tags_pages`, `v_energy_pages`, `v_nav_pages`, `v_pending_pages`
+3. **web and LVGL** — `v_pipes_pages`, `v_tags_pages`, `v_energy_pages`, `v_nav_pages`, `v_comm_pages`, `v_pending_pages`
    Open each group page. Read its text and its navigator.
-   Correct if: each group page shows a text (`v_pipes_text1`, `v_pipes_text2`, `v_tags_text1`, `v_energy_text1`, `v_nav_text1`,
+   Correct if: each group page shows a text (`v_pipes_text1`, `v_pipes_text2`, `v_tags_text1`, `v_energy_text1`, `v_nav_text1`, `v_comm_text1`,
    `v_pending_text1`) and a button for each sub-page of its group. «Pipes» lists «Stroke width», «Points and
    segments», «Values on the pipe», «Branches» and «Connections and fittings». «Tags» lists «Leaves of an instance»
-   and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators» and «Panel time». «Pending checks»
+   and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators» and «Panel time». «Communication» lists «HTTP probe». «Pending checks»
    lists «Symbols and quality». The title on the left of the header (`titolo`) is the name of the current page.
 4. **web and LVGL** — `v_pipes_lang`, all the texts of the frame and of the group pages
    On the home page, switch the language en ↔ it.
@@ -1138,6 +1142,64 @@ column shows the tag, or a preview in italics before the tag exists. Use the sam
    Push λ. Write an expression.
    Correct if: a warning says that the driver and the expression write the same value. The Tags tab shows the same
    warning under its λ.
+
+## Communication ▸ HTTP probe (v_p12, 09-12-2026)
+
+The source `probe` (kind `http_probe`) sends an HTTP GET to two targets every 500 ms. Only an answer 200 is online.
+Script functions `tags.quality(id)` and `tags.timestamp_ms(id)` are new in the same dev. Plan
+[`docs/plans/2026-12-09-banco-cicli-alimentazione-plx800.md`](../../../docs/plans/2026-12-09-banco-cicli-alimentazione-plx800.md),
+phase 1.
+
+- Target A: `url: https://127.0.0.1:7443/health`, the panel itself. Its outputs are `p12.a_*`.
+- Target B: the address in `p12.b_url` (`url_tag`), enabled by `p12.b_on` (`enabled_tag`). Its outputs are `p12.b_*`.
+- The script `p12_probe_sim` moves target B through three steps of 10 s (`p12.step`): 0 = the panel itself, 1 =
+  `https://127.0.0.1:1/` (a port with no server), 2 = disabled. It also writes `p12.b_quality` (from
+  `tags.quality`) and `p12.b_age_s` (from `tags.timestamp_ms` of `p12.b_last_ok`).
+
+A project made from a template does not start its sources until a person looks at them (Q58). Before the checks,
+open Comunicazione → Protocolli / Communication → Protocols in the IDE, look at the card «HTTP PROBE», and push Save.
+
+1. **web and LVGL** — `o_p12_a_online`, `r_p12_a_status`, `r_p12_a_ms`, `r_p12_a_last`
+   Open the page «HTTP probe». Look at column A for 10 s.
+   Correct if: the LED is green, the status is 200, the response time is a few ms (less than 100 on a panel), and
+   «Last 200» shows the time of the panel and moves each second.
+2. **web and LVGL** — column B, step 0
+   Wait until «Step 0 of 0-2».
+   Correct if: the URL ends with `:7443/health`, the two LEDs are green, the status is 200, and «Seconds since the
+   last 200» is 0 or 1. Just after a start of the runtime, before the first 200, it shows -1.
+3. **web and LVGL** — column B, step 1
+   Wait until «Step 1 of 0-2».
+   Correct if: the URL is `https://127.0.0.1:1/`. Within 1 s the LED «Online» is grey and the status is 0. «Last 200»
+   stops. «Seconds since the last 200» goes up by 1 each second.
+4. **web and LVGL** — column B, step 2
+   Wait until «Step 2 of 0-2».
+   Correct if: the LED «Enabled» is grey, the LED «Online» stays grey, and the status stays 0. «Seconds since the last
+   200» goes on up to approximately 20. At the next step 0 it falls back to 0 or 1.
+5. **web and LVGL** — `r_p12_b_quality`
+   Correct if: «Quality of p12.b_status» shows `Good`.
+6. **runtime log** — the panel, `journalctl --user -u sws-runtime` or `podman logs sws-runtime`
+   Correct if: target 1 logs «HTTP probe: the target does not answer» once at each step 1, and «the target answers»
+   once at each step 0. There is no line for each round.
+7. **IDE** — a copy of the project, Communication → Protocols, the card «HTTP PROBE»
+   Remove the URL of target A and leave the field «Address from tag» empty. Save.
+   Correct if: the validator of the project gives a warning: the target has no address. Undo.
+
+## Communication ▸ Modbus TCP address from a tag and reconnect wait (IDE, 09-12-2026)
+
+Two fields of a Modbus TCP bus, for a test bench that changes the device or powers it off: «Indirizzo da tag» /
+«Address from tag» (`host_tag`, a string tag) and «Attesa massima fra i tentativi (s)» / «Max reconnect wait (s)»
+(`reconnect_max_s`, in AVANZATE / ADVANCED). The template has no Modbus source. The checks use a **copy** of the
+project and two Modbus TCP simulators on the PC that runs the runtime (for example `pymodbus`), on 127.0.0.1:5020 and
+127.0.0.2:5020, with a different value in holding register 0.
+
+1. **IDE** — a new Modbus TCP bus, address 127.0.0.1, port 5020, one row: holding 0 `u16` to the tag `mb.value`. In
+   «Address from tag», write `mb.host`. Save.
+   Correct if: the Tags tab has `mb.host` of type `string`. `mb.value` shows the value of the first simulator.
+2. **IDE or viewer** — write `127.0.0.2` to `mb.host`.
+   Correct if: within 1 s `mb.value` shows the value of the second simulator. The log of the runtime has the line
+   «address changed: «127.0.0.1» → «127.0.0.2»».
+3. **IDE** — «Max reconnect wait (s)» = 2. Save. Stop the second simulator for 1 minute, then start it again.
+   Correct if: `mb.value` comes back within 3 s after the start. Without the field (empty), it can take up to 30 s.
 
 ## Known defects found while preparing the template
 

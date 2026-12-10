@@ -51,7 +51,8 @@ export interface ContestoLogica {
 /** I membri dei nomi forniti che sono oggetti: dopo il punto si propongono
  *  questi, non tutto. Sono la forma di `NOMI_FORNITI.uso` nel runtime. */
 const MEMBRI: Record<string, { label: string; detail: string }[]> = {
-  tags: [{ label: "read", detail: "(id)" }, { label: "write", detail: "logica.firmaWrite" }],
+  tags: [{ label: "read", detail: "(id)" }, { label: "write", detail: "logica.firmaWrite" },
+         { label: "quality", detail: "(id)" }, { label: "timestamp_ms", detail: "(id)" }],
   state: [{ label: "get", detail: "logica.firmaGet" }, { label: "set", detail: "logica.firmaSet" }],
   functions: [{ label: "run", detail: "logica.firmaRun" }],
 };
@@ -126,19 +127,21 @@ function opzioneTag(v: VoceTag): Completion {
   };
 }
 
-/** Dentro le virgolette di `tags.read(`, `tags.write(`, `functions.run(`, `tr(`. */
+/** Dentro le virgolette di `tags.read(`, `tags.write(`, `tags.quality(`, `tags.timestamp_ms(`,
+ *  `functions.run(`, `tr(`. */
 export function sorgenteStringhe(contesto: () => ContestoLogica): CompletionSource {
   return (ctx: CompletionContext): CompletionResult | null => {
-    const m = ctx.matchBefore(/(tags\.read|tags\.write|functions\.run|tr)\(\s*['"][^'"\n]*$/);
+    const m = ctx.matchBefore(/(tags\.read|tags\.write|tags\.quality|tags\.timestamp_ms|functions\.run|tr)\(\s*['"][^'"\n]*$/);
     if (!m) return null;
-    const chiamata = /^(tags\.read|tags\.write|functions\.run|tr)/.exec(m.text)![1];
+    const chiamata = /^(tags\.read|tags\.write|tags\.quality|tags\.timestamp_ms|functions\.run|tr)/.exec(m.text)![1];
     // `tr(` non deve combaciare dentro `str(`, né `tags.read` dentro `xtags.read`.
     const prima = ctx.state.sliceDoc(Math.max(0, m.from - 1), m.from);
     if (/[\w.]/.test(prima)) return null;
     const c = contesto();
     const from = m.from + m.text.search(/['"]/) + 1;
     let options: Completion[];
-    if (chiamata === "tags.read") options = c.tag.map(opzioneTag);
+    if (chiamata === "tags.read" || chiamata === "tags.quality" || chiamata === "tags.timestamp_ms")
+      options = c.tag.map(opzioneTag);
     else if (chiamata === "tags.write") options = c.tag.filter((v) => v.scrivibile).map(opzioneTag);
     else if (chiamata === "functions.run") {
       if (c.tipo !== "script") return null;
