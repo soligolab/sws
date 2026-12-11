@@ -185,7 +185,14 @@ resta 404: così un bundle che manca non torna come HTML con stato 200.
 (`10.89.0.x`): il limite di 20 richieste/s vale per tutti insieme finché non c'è l'indirizzo vero (seme «indirizzo vero
 dietro Traefik»). Si aggiorna con `scripts/manuale/pubblica.sh`.
 
-**Versione in esecuzione: `5f9b195c-amd64` (2.28.0-dev.42)** dall'11-12-2026, su richiesta del maintainer («Aspetta
+**Versione in esecuzione: `5b7e1398-amd64` (2.28.0-dev.43)** dall'11-12-2026, ore 08:20, su scelta del maintainer in
+`/finalizza-giornata` («Sì, tutti e due»: gateway e Tiny TY dopo la build): le correzioni del collaudo del trend (A1-A3).
+`podman pull`, copia `~/sws-vps/sws-gateway.container.prima-2.28dev43`, `sed` del commit in `Image=` e
+`--gateway-immagine`, `daemon-reload`, `restart`. Verificato: gateway `healthy` dopo circa 30 s, `SWS_VERSION` =
+2.28.0-dev.43, `/health` 200 da dentro il container (in chiaro sulla 8444: è la porta che risponde dietro Traefik; le
+altre porte del controllo dell'immagine danno 000), radice 200 da fuori. Ripiego la dev.42 (`5f9b195c`).
+
+Prima: **Versione in esecuzione: `5f9b195c-amd64` (2.28.0-dev.42)** dall'11-12-2026, su richiesta del maintainer («Aspetta
 la dev.42»): le fasi T1 e T2 del trend, la fase 4 dei valori Modbus dal vivo, il banco PLX800 fasi 1-2, le fasi 2b e
 2c del canvas. La dev.41 (`91675300`) non è andata sul gateway: il primo cambio è stato fermato dal classificatore dei
 permessi. `podman pull`, copia `~/sws-vps/sws-gateway.container.prima-2.28dev42`, `sed` del commit in `Image=` e

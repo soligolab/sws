@@ -12,7 +12,40 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
-## ▶ Riprendere da qui — trend, fasi T1 e T2 in `main`, dev.41 e dev.42 (2026-12-11, `ufficio`)
+## ▶ Riprendere da qui — dev.43 con le correzioni del collaudo del trend; il collaudo riprende dal test 3 (2026-12-11, `ufficio`)
+
+Chiusa con `/finalizza-giornata`: `main` e i tag `2.28.0-dev.41..43` sono **su origin** (push alle 08:00, poi questo
+commit). Il maintainer riprende in ufficio.
+
+- **Collaudo di T1+T2 sulla dev.42** (TC620, web col dito, CasaDomotica pagina Energy), fermato dopo il test 2 perché
+  il maintainer doveva andare. Passate T1-1 e T1-2; T1-4 passa per lo zoom; il primo ↶ di T2-1 funziona. Tre
+  anomalie (`docs/COLLAUDI_IN_SOSPESO.md`, «Collaudo della fase T1 del trend»):
+  - **A1** i pulsanti del trend erano troppo piccoli per il dito (16-18 px);
+  - **A2** lo zoom col dito prendeva i valori appena il dito si spostava di 8 px in verticale;
+  - **A3** il tocco sulla linea della finestra fissa doveva stare entro 10 px.
+- **La correzione** `17f80f7c` (ramo `fix/trend-touch-targets`, squashato ed eliminato), con le decisioni del
+  maintainer:
+  - A1: il lato dei pulsanti è `trend_button_pct` % del lato minore (default 10), fra 28 e 48 px. È un campo nuovo
+    nella sezione Scala. Sul web ⤢ passa nella fila dei pulsanti (prima stava in SVG sopra «⬇ CSV»);
+  - A2: col dito lo zoom prende i valori solo oltre un quarto dell'altezza del grafico; il mouse resta a 8 px;
+  - A3: col dito il margine sulla linea è il lato dei pulsanti; il mouse resta a 10 px.
+- **dev.43** (`5b7e1398`): amd64 (14 min), arm64 (16 min) e il pacchetto del Tiny TY (13 min), immagini su ghcr.
+- **Gateway del cloud** sulla **dev.43** dalle 08:20, verificato `healthy` (`deploy/vps/STATO.md`, copia
+  `prima-2.28dev43`). `/health` risponde 200 in chiaro sulla 8444.
+- **Tiny TY del garage** (`ty570-1ad-p1-…`, raggiunto da `ufficio`) sulla **dev.43**, installato con `install.sh`
+  sopra la dev.40. Progetti e configurazione restano; runtime e viewer attivi; nessun errore nel log. La chiave
+  `root@debian` non è tornata.
+- Verdi prima dello squash: `cargo check`, `cargo test` (runtime 1271, core 257, viewer 516), vitest (3666), lint,
+  type-check, build della SPA, `cargo fmt --check`, `clippy -D warnings`, `cargo audit` (24 avvisi ammessi),
+  `check_static` 59/59 dopo il push dei tag.
+- **Prossimo passo**: il collaudo con `/test-changes` sulla dev.43, dal **test 3** (T1-3), più F-1..F-3 (i controlli
+  2, 4 e 13 del validatore). In ufficio c'è il WP630: lì si provano anche le voci LVGL (T2-5, F-1 su LVGL). Il TC620
+  di casa va aggiornato alla dev.43 con «Aggiorna ora». Poi T3 da `main` (`feat/trend-measures-api`).
+- In coda (osservazione dell'11-12): il riquadro dei «Value» nell'editor dei simboli, nel blocco qui sotto.
+- Cosa ha deciso la skill da sola: niente. Push di `main` e dei tag, gateway e TY sono scelte del maintainer al passo
+  0.
+
+## trend, fasi T1 e T2 in `main`, dev.41 e dev.42 (2026-12-11, `ufficio`)
 
 Piano [`docs/plans/2026-12-10-grafici-trend-e-barre.md`](docs/plans/2026-12-10-grafici-trend-e-barre.md), 12 fasi
 (`b0f1aa5a`). Fatte T1 e T2; la prossima è **T3** (le misure sul server, unità e decimali nelle letture).
@@ -26,8 +59,7 @@ Piano [`docs/plans/2026-12-10-grafici-trend-e-barre.md`](docs/plans/2026-12-10-g
 - **Validatore**: gruppo nuovo «Charts» con la pagina `v_p15` «Trend»; 12 controlli nel README, «Charts ▸ Trend».
   Il README contava 6 gruppi e non conosceva «Phone»: ora 8 gruppi e 23 pagine.
 - **dev.41** (`91675300`, T1) e **dev.42** (`5f9b195c`, T1+T2): immagini amd64 e arm64 su ghcr, tag mobili `dev-*`
-  spostati. I tag git `2.28.0-dev.41` e `2.28.0-dev.42` sono **solo locali**: `check_release_coerente` è rosso finché
-  non si pushano (nessun push in questa sessione).
+  spostati. I tag git `2.28.0-dev.41` e `2.28.0-dev.42` sono su origin dall'11-12 (`/finalizza-giornata`).
 - **Gateway del cloud**: sulla **dev.42** (`5f9b195c-amd64`) dall'11-12-2026, verificato `healthy`
   (`deploy/vps/STATO.md`, copia `prima-2.28dev42`). La dev.41 non ci è andata: il classificatore dei permessi ha
   fermato il primo cambio del quadlet («Destructive or Unwanted Actions»). Col sì del maintainer in sessione e tre
