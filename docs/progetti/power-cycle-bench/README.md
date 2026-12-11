@@ -1,0 +1,104 @@
+# PowerCycleBench — il banco dei cicli di alimentazione su PLX800
+
+Il progetto SWS che sostituisce il programma Python `PowerSupplyCycleTool`. Un PLX800 comanda con l'**uscita 0** il
+teleruttore dei dispositivi in prova (fino a 16). A ogni ciclo il banco accende, aspetta che tutti rispondano in HTTP,
+controlla in Modbus il contatore delle accensioni di ognuno, poi spegne (oppure riavvia via SSH) e ricomincia.
+
+Piano: [`docs/plans/2026-12-09-banco-cicli-alimentazione-plx800.md`](../../plans/2026-12-09-banco-cicli-alimentazione-plx800.md).
+Prima versione dell'11-12-2026. Non è un template: va nel cloud, per l'utente del maintainer.
+
+## I file
+
+| File | Cosa contiene |
+|---|---|
+| `build.py` | Il generatore: tag, sorgenti, pagine, cornice, lingue (it, en). **Si modifica questo**, non `project/`. |
+| `bench_tick.py` | Lo script della macchina a stati. `build.py` lo copia in `project.yaml` (`global_scripts`). |
+| `project/` | Il progetto generato: `project.yaml`, `cornici/`, `synoptics/`. |
+| `fake_devices.py` | Tre (o più) dispositivi finti per la prova sul PC: HTTP e Modbus TCP. |
+
+Comandi:
+
+1. `python3 docs/progetti/power-cycle-bench/build.py` rigenera `project/`.
+2. `python3 docs/progetti/power-cycle-bench/build.py --zip sws/tmp/PowerCycleBench.zip` fa anche lo ZIP per il cloud.
+3. `python3 docs/progetti/power-cycle-bench/build.py --local <cartella>` fa la variante per il PC (vedi «Prova sul PC»).
+
+## Mettere il progetto nel cloud e sul PLX800
+
+1. Nell'IDE del cloud: «Nuovo progetto» → «Da ZIP» con `PowerCycleBench.zip`.
+2. Configurazione → Protocolli → sorgente **ssh**: controlla utente (`pixsys`) e comando (`sudo /sbin/reboot`), e
+   scrivi la **password**. La password non sta nello ZIP e non sta in git.
+3. Aggiorna il PLX800 alla **2.28.0-dev.41 o dopo**: le sorgenti `http_probe` e `ssh_exec` non ci sono prima.
+   L'11-12-2026 il PLX800 di prova aveva la dev.22.
+4. Fai il deploy sul PLX800 abbinato.
+5. Al primo avvio lo script scrive le impostazioni predefinite: gli 11 indirizzi del programma Python
+   (192.168.60.5 … .15), i tempi 120 / 150 / 30 / 5 s, il controllo Modbus acceso, «fermati alla prima anomalia»
+   acceso. Le cambi dalle pagine «Dispositivi» e «Impostazioni».
+
+**Avvertenza**: un deploy che cambia la sorgente `io` apre il teleruttore. Il PLX800 del banco non deve stare sotto il
+suo teleruttore.
+
+## Le pagine
+
+- **Banco**: i comandi, lo stato del test, i contatori, il teleruttore, e una riga per dispositivo (abilitato, HTTP,
+  stato, tempo di avvio, contatore, errore SSH).
+- **Dispositivi**: l'indirizzo IP di ogni posto (si scrive nella cella e si conferma con Invio), «Nel test»,
+  «Modbus», e l'URL che ne nasce.
+- **Impostazioni**: i tempi, il conteggio di partenza, le tre opzioni, il modello dell'URL (`{ip}` = indirizzo).
+- **Report**: la riga di ogni ciclo e il registro, con «⬇ CSV».
+
+La riga del report: `ciclo; primo; ultimo; ritardo s; avvio max s; mancanti`. Il primo e l'ultimo sono gli indirizzi
+che hanno risposto per primo e per ultimo; il ritardo è fra le due risposte, come nel programma Python.
+
+## Come gira un ciclo
+
+1. **Accensione**: il conteggio sale di 1, l'uscita 0 si chiude. Attesa `Attesa dopo l'accensione`.
+2. **Controllo HTTP**: ogni dispositivo abilitato deve rispondere 200. Il tempo di avvio è dall'accensione alla
+   prima risposta. Il tempo limite è `Tempo massimo per rispondere tutti`, dalla prima risposta.
+3. **Controllo Modbus** (se acceso): il registro 0 di ogni dispositivo con «Modbus» deve valere il numero del ciclo,
+   con qualità buona. Il banco aspetta al più 10 s.
+4. Senza SSH: **spegnimento**, attesa `Attesa a spento`, poi il ciclo successivo.
+5. Con SSH: il comando su tutti, poi l'attesa che il Modbus taccia e che l'HTTP taccia (al più 120 s ciascuno),
+   poi il ciclo successivo. L'uscita 0 resta chiusa.
+
+Fra due fasi c'è `Attesa fra le fasi`. **Avvia**, con l'alimentazione già accesa, prima spegne (o riavvia via SSH):
+altrimenti i contatori restano indietro di uno.
+
+Un dispositivo che non risponde, un contatore errato, un dispositivo che non si spegne sono **anomalie**. Con
+«Fermati alla prima anomalia» il test si ferma con lo stato «GUASTO»; senza, l'anomalia si conta e il test continua
+senza quel dispositivo per quel ciclo. «Accensioni con anomalia» conta i dispositivi, come nel programma Python.
+
+Lo stop e il guasto copiano le accensioni eseguite in «Conteggio di partenza»: il test successivo riparte da lì.
+Dopo un riavvio del runtime il test è fermo.
+
+## Differenze dal programma Python
+
+- Il controllo HTTP ha un tempo limite; nel Python aspettava per sempre.
+- Il tempo di avvio per dispositivo è nuovo.
+- «Modbus» per dispositivo è rispettato; nel Python era ignorato.
+- Il controllo Modbus aspetta fino a 10 s il valore nuovo; nel Python leggeva una volta sola.
+- L'esito del comando SSH è solo un avviso nel registro: un riavvio chiude la sessione prima dello stato di uscita.
+  Decidono i controlli dopo (Modbus e HTTP muti).
+- La password SSH sta in `secrets.yaml`, non in chiaro in un file di configurazione.
+
+## Prova sul PC (11-12-2026)
+
+Con un runtime locale e tre dispositivi finti su 127.0.0.11-13:
+
+1. `python3 docs/progetti/power-cycle-bench/build.py --local sws/tmp/pcb-run/projects/pcb-local`
+   (niente modulo I/O, l'uscita 0 è un tag; Modbus sulla porta 1502).
+2. Un runtime con quel progetto, `--senza-autenticazione`, e RestrictedPython nel `PYTHONPATH` (la sandbox vera).
+3. `python3 docs/progetti/power-cycle-bench/fake_devices.py --runtime http://127.0.0.1:<porta admin> --count 3 --faults <cartella>`.
+4. Impostazioni: modello `http://{ip}:8081/`, indirizzi 127.0.0.11-13, gli altri posti fuori, tempi brevi.
+
+Esiti: cicli completi con il contatore giusto; «fermati» con un dispositivo guasto (`broken-3`); «continua» con lo
+stesso guasto e con un contatore bloccato (`stuck-2`); pausa, ripresa e stop; azzeramento dei contatori in Modbus;
+import dello ZIP. Nessun errore dello script nel log.
+
+## Limiti noti della prima versione
+
+- L'indirizzo si scrive in una tabella con una cella scrivibile: è la sola casella di testo del motore web. Col tema
+  chiaro del browser la casella è bianca e il testo si legge male; un posto senza indirizzo mostra `0`. Un oggetto
+  «campo di testo» vero è la fase 3 del piano.
+- I tag persistenti si salvano al più ogni 10 s.
+- I simboli (dispositivo, teleruttore, alimentatore) arriveranno con l'assistente IA, dopo l'import.
+- Non è ancora provato su un PLX800 con il teleruttore: è il collaudo con `/test-changes`.

@@ -12,6 +12,23 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
+## ▶ Riprendere da qui — banco cicli su PLX800, prima versione del progetto (2026-12-11, `ut1-HP-EliteBook-850-G6`)
+
+- **`PowerCycleBench`** in [`docs/progetti/power-cycle-bench/`](docs/progetti/power-cycle-bench/README.md)
+  (decisione del maintainer: «committalo in docs»): generatore `build.py`, script `bench_tick.py`, progetto in
+  `project/`, dispositivi finti `fake_devices.py`. 16 posti, 19 sorgenti (`io`, `probe`, `ssh`, 16 Modbus con
+  `host_tag`), 4 pagine 1920×1080 (Banco, Dispositivi, Impostazioni, Report), italiano e inglese.
+- Provato sul PC con un runtime locale (sandbox RestrictedPython vera) e tre dispositivi finti: cicli completi,
+  «fermati» e «continua» su un dispositivo guasto e su un contatore bloccato, pausa e stop, azzeramento in Modbus,
+  import dello ZIP. Un difetto trovato e corretto nella prova: «Avvia» con l'alimentazione già accesa ora spegne prima.
+- ZIP per il cloud: `sws/tmp/PowerCycleBench.zip` (si rifà con `build.py --zip`). Senza la password SSH.
+- **Il PLX800 di prova ha la dev.22** (letto via SSH l'11-12): va portato alla dev.41 o dopo prima del deploy. Il
+  maintainer lo stava aggiornando.
+- Visti nella prova, del prodotto: la cella scrivibile della tabella è bianca col tema chiaro e mostra `0` per una
+  stringa vuota (la fase 3 del piano, il «campo di testo»).
+- **Prossimo passo**: import nel cloud, password SSH nella sorgente `ssh`, deploy sul PLX800, collaudo col
+  teleruttore; poi i simboli con l'assistente IA.
+
 ## ▶ Riprendere da qui — dev.43 con le correzioni del collaudo del trend; il collaudo riprende dal test 3 (2026-12-11, `ufficio`)
 
 Chiusa con `/finalizza-giornata`: `main` e i tag `2.28.0-dev.41..43` sono **su origin** (push alle 08:00, poi questo

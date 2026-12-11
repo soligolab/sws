@@ -1,0 +1,4 @@
+# Written by a runtime that opens the project (validation, tests): not part of it.
+project/history/
+project/persistent_values.json
+.active-project

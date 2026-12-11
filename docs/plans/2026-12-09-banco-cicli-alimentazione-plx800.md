@@ -1,7 +1,9 @@
 # Banco di prova dei cicli di alimentazione su PLX800 (porting di PowerSupplyCycleTool)
 
-> Piano approvato dal maintainer il 09-12-2026. Stato: **fasi 1 e 2 fatte** (09-12-2026), sui rami annidati
-> `feat/bench-http-probe` e `feat/bench-ssh-exec`, da collaudare; poi il progetto `PowerCycleBench`.
+> Piano approvato dal maintainer il 09-12-2026. Stato: **fasi 1 e 2 fatte** (09-12-2026, in `main` dal 10-12, nella
+> dev.41 e dopo); **prima versione del progetto `PowerCycleBench` fatta l'11-12-2026** in
+> [`docs/progetti/power-cycle-bench/`](../progetti/power-cycle-bench/README.md), provata sul PC. Restano l'import nel
+> cloud, il deploy sul PLX800 (aggiornato alla dev.41 o dopo), il collaudo con il teleruttore e i simboli.
 
 ## Contesto
 
@@ -94,7 +96,11 @@ PLX800). Un oggetto «campo di testo» vero, sui due motori, nasce come seme in 
 
 ## Il progetto `PowerCycleBench`
 
-Motore web, 1920×1080, come `plx800-io`. Si costruisce in `sws/tmp/PowerCycleBench/`.
+Motore web, 1920×1080, come `plx800-io`. Sta in `docs/progetti/power-cycle-bench/` (decisione del maintainer,
+11-12-2026: «committalo in docs»), generato da `build.py`. Le scelte della prima versione, diverse da qui sotto:
+tag piatti `dutNN.*` invece del tipo `Dut` (un'istanza di tipo si salva intera, con lo stato insieme alle
+impostazioni); comandi dai pulsanti con le assegnazioni su `bench.cmd`, senza funzioni; la riga di ogni dispositivo
+nella pagina «Banco» invece di 16 faceplate.
 
 - **Tipo `Dut`**, array di 16 posti, persistente dove serve: `ip`, `enabled`, `modbus_enabled`; e di stato:
   `online`, `first_ok` (ms), `boot_s`, `counter`, `state`.
