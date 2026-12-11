@@ -1305,6 +1305,20 @@ async fn risorse(State(s): State<AppState>, Extension(chi): Extension<AuthUser>)
         None => usize::from(s.project_dir.read().await.is_some()),
     };
 
+    // How many members each company has (11-12-2026): the Companies table
+    // shows it, and the delete confirmation will. One query, out of the cache.
+    let members = id.count_members().await.unwrap_or_default();
+    for a in aziende.iter_mut() {
+        let n = a
+            .get("id")
+            .and_then(|x| x.as_i64())
+            .and_then(|x| members.get(&x).copied())
+            .unwrap_or(0);
+        if let Some(o) = a.as_object_mut() {
+            o.insert("utenti".into(), serde_json::json!(n));
+        }
+    }
+
     // Quanti pannelli ha ogni azienda, e quanti sono accesi adesso (21-10-2026).
     // Fuori dalla cache dei 60 secondi come i progetti aperti: sono due `filter`
     // su una lista in memoria. Il numero c'era già nel file del gateway e non lo

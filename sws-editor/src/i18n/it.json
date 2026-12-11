@@ -4155,7 +4155,13 @@
       "colonnaNome": "Azienda",
       "colonnaStato": "Stato",
       "colonnaMarchio": "Marchio",
-      "colonnaVersione": "Versione",
+      "colonnaUtenti": "Utenti",
+      "colonnaProgetti": "Progetti",
+      "colonnaPannelli": "Pannelli",
+      "colonnaSpazio": "Spazio",
+      "tornaElenco": "Aziende",
+      "salvato": "Azienda salvata.",
+      "scheda": {"general": "Generale", "limits": "Limiti", "mail": "Posta"},
       "spazio": "Spazio concordato (GB)",
       "progettiAperti": "Progetti aperti contemporaneamente",
       "senzaLimite": "nessun limite",
@@ -4177,6 +4183,7 @@
       "panels": "Pannelli abbinabili"
     },
     "persone": {
+      "tornaElenco": "Persone",
       "email": "Email",
       "nome": "Nome",
       "passwordIniziale": "Password iniziale",

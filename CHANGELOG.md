@@ -13,6 +13,22 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Aggiunto — console: i numeri delle aziende, la scheda in tre parti, lo schermo stretto (11-12-2026, ramo `feat/company-delete-trash`)
+
+Fasi A e B del piano [console aziende](docs/plans/2026-12-11-console-aziende-numeri-schede-cestino.md).
+
+- La tabella «Companies» mostra utenti, progetti, pannelli abbinati e spazio usato di ogni azienda. I numeri vengono
+  dalla misura della pagina «Resources» (`GET /api/amministrazione/risorse`), che ora porta anche `utenti`
+  (`Identita::count_members`). Un numero non ancora arrivato è «…», un numero che l'installazione non ha è «—». La
+  colonna «Version» è tolta: il campo non ha effetto e mostrava sempre «—».
+- La scheda dell'azienda ha tre parti: Generale, Limiti, Posta. La testata è fissa, con il nome, le schede e un solo
+  Save in alto a destra; scorre solo il contenuto. Una scheda con modifiche non salvate porta un segno. Dopo il
+  salvataggio compare una barra verde.
+- Sotto 900 px di larghezza le pagine «Companies» e «People» mostrano solo l'elenco; un tocco apre la scheda a tutta
+  larghezza, con il pulsante per tornare (`console/ElencoEScheda.tsx`).
+
+Test: `tests/aziendeNumeriESchede.test.tsx`, `tests/aziendeSmtp.test.tsx` adeguato.
+
 ### Corretto — un tag tipizzato persistente dopo il riavvio, e il menù utente sotto i filtri (11-12-2026, ramo `fix/table-input-dark`)
 
 Visto con PowerCycleBench sul PLX800: dopo un riavvio il maintainer ha cambiato l'indirizzo del dispositivo 1, e la

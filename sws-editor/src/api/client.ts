@@ -1317,6 +1317,8 @@ export type RisorseConsole = {
      *  conta in un altro si contraddicono. */
     max_progetti_totali?: number | null;
     progetti?: number;
+    /** How many members the company has (11-12-2026). */
+    utenti?: number;
     /** L'azienda di una persona sola: serve a non confondere venti curiosi
      *  con venti clienti. */
     personale?: boolean;

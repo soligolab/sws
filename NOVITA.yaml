@@ -61,6 +61,10 @@ versioni:
         en: "Pipes: the label of a pipe is now in the «Labels» list (pipe_labels). A pipe with the old label (pipe_label) loses it: write it again there."
     voci:
       # PowerCycleBench sul PLX800, 11-12-2026.
+      - it: "Console del cloud: la tabella delle aziende mostra utenti, progetti, pannelli e spazio; la scheda è in tre parti."
+        en: "Cloud console: the companies table shows users, projects, panels and space; the form has three tabs."
+      - it: "Console del cloud: su uno schermo stretto Aziende e Persone mostrano prima l'elenco, poi la scheda."
+        en: "Cloud console: on a narrow screen Companies and People show the list first, then the form."
       - it: "Tag tipizzati persistenti: dopo un riavvio, scrivere un campo non rende più «incerti» gli altri campi."
         en: "Persistent typed tags: after a restart, a write to one member no longer makes the other members «uncertain»."
       - it: "Pagina dei progetti: il menù dell'utente non finisce più sotto i campi dei filtri."

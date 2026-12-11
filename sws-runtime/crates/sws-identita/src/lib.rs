@@ -2292,6 +2292,24 @@ impl Identita {
         .await?
     }
 
+    /// How many members each company has: company id → number. A company
+    /// with no member is not in the map.
+    pub async fn count_members(&self) -> anyhow::Result<std::collections::HashMap<i64, i64>> {
+        let conn = self.conn.clone();
+        task::spawn_blocking(
+            move || -> anyhow::Result<std::collections::HashMap<i64, i64>> {
+                let c = conn.lock().unwrap();
+                let mut q =
+                    c.prepare("SELECT azienda_id, COUNT(*) FROM membri GROUP BY azienda_id")?;
+                let rows = q
+                    .query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?)))?
+                    .collect::<Result<_, _>>()?;
+                Ok(rows)
+            },
+        )
+        .await?
+    }
+
     /// Promuove o toglie l'amministratore di piattaforma.
     pub async fn imposta_amministratore_piattaforma(
         &self,
@@ -2693,6 +2711,10 @@ mod test {
             .crea_azienda_personale("mario@caio.it", b.id, Some(3))
             .await
             .unwrap();
+        // Each personal company has its one member (the console shows the number).
+        let members = id.count_members().await.unwrap();
+        assert_eq!(members.get(&aa.id), Some(&1));
+        assert_eq!(members.get(&bb.id), Some(&1));
         assert_ne!(aa.cartella, bb.cartella);
         assert_ne!(aa.cartella, "");
         assert_ne!(

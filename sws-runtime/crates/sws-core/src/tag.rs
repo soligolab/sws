@@ -1031,7 +1031,8 @@ mod percorsi_tests {
         db.set("off".into(), initial.clone(), TagQuality::Uncertain)
             .await;
         db.set_forme(HashMap::from([("off".to_string(), f)])).await;
-        db.restore("off".into(), initial, TagQuality::Good, 1234).await;
+        db.restore("off".into(), initial, TagQuality::Good, 1234)
+            .await;
         db.set("off[1]".into(), TagValue::Int(7), TagQuality::Good)
             .await;
         let other = db.get("off[0]").await.unwrap();

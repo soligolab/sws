@@ -6,9 +6,10 @@ import { api, type Azienda, type UtenteInstallazione } from "@/api/client";
 import { conferma } from "@/finestraAvviso/finestraAvviso";
 import { Icona } from "@/components/Icona";
 import {
-  avviso, campo, elencoEDettaglio, errore as stileErrore,
+  avviso, campo, errore as stileErrore,
   pulsante, riga, rigaElenco, scheda, TEXT_SCALE, titoletto,
 } from "@/ui/base";
+import { ElencoEScheda } from "./ElencoEScheda";
 
 /**
  * Le persone che possono aprire l'IDE.
@@ -57,6 +58,8 @@ export function Persone() {
   const [utenti, setUtenti] = useState<UtenteInstallazione[]>([]);
   const [aziende, setAziende] = useState<Azienda[]>([]);
   const [sceltaId, setSceltaId] = useState<number | null>(null);
+  // Narrow window: the form shows only after a tap on a row.
+  const [open, setOpen] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [nuovo, setNuovo] = useState({ email: "", nome: "", password: "" });
   const [daAggiungere, setDaAggiungere] = useState("");
@@ -98,9 +101,10 @@ export function Persone() {
 
   /** Cambiare utente con modifiche non salvate le butterebbe via in silenzio. */
   const scegli = async (id: number) => {
-    if (id === sceltaId) return;
+    if (id === sceltaId) { setOpen(true); return; }
     if (sporca && !(await conferma({ testo: t("console.persone.abbandona"), pericolo: true, si: t("unsaved.discard") }))) return;
     setSceltaId(id);
+    setOpen(true);
   };
 
   const salva = async () => {
@@ -182,7 +186,11 @@ export function Persone() {
 
       {err && <div style={stileErrore}>{err}</div>}
 
-      <div style={elencoEDettaglio}>
+      <ElencoEScheda
+        open={open}
+        onBack={() => setOpen(false)}
+        backLabel={t("console.persone.tornaElenco")}
+        list={(
         <div style={{ ...scheda, padding: 0, overflow: "hidden" }}>
           {utenti.map((u) => (
             <div key={u.id} style={rigaElenco(u.id === sceltaId)} onClick={() => scegli(u.id)}>
@@ -204,8 +212,8 @@ export function Persone() {
             </div>
           ))}
         </div>
-
-        {scelta && bozza && (
+        )}
+        detail={scelta && bozza ? (
           <div style={scheda}>
             <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 2 }}>
               <div style={{ fontSize: TEXT_SCALE.sectionTitle, fontWeight: 600 }}>{scelta.email}</div>
@@ -407,8 +415,8 @@ export function Persone() {
               </p>
             )}
           </div>
-        )}
-      </div>
+        ) : null}
+      />
     </div>
   );
 }

@@ -1826,3 +1826,17 @@ se un impianto vero parla come la specifica dice.**
 31. [ ] Generare, caricare e togliere un certificato, e fidarsi/eliminare un certificato OPC-UA:
         ognuna delle operazioni deve lasciare una voce nel **registro di audit**, **con il nome**
         di chi l'ha fatta.
+
+## Console: numeri delle aziende, scheda in tre parti, schermo stretto (11-12-2026)
+
+Dal [piano](plans/2026-12-11-console-aziende-numeri-schede-cestino.md), fasi A e B, ramo `feat/company-delete-trash`.
+Su `sws.soligo.net`, dopo la dev che le porta e l'aggiornamento del gateway.
+
+1. [ ] **«Companies», la tabella**: ogni riga mostra utenti, progetti, pannelli e spazio. Pixsys ha almeno 2 utenti e
+       il progetto PowerCycleBench_Rev1. La colonna «Version» non c'è.
+2. [ ] **La scheda**: tre parti (General, Limits, Mail). Cambia il nome in «General» e un limite in «Limits»: tutte e
+       due le schede hanno il segno, il Save in alto a destra salva tutto, compare la barra verde.
+3. [ ] **La testata resta ferma**: nella scheda «Limits» il contenuto scorre, il nome e il Save no.
+4. [ ] **Finestra stretta** (sotto 900 px, o dal telefono): «Companies» e «People» mostrano l'elenco; un tocco apre la
+       scheda a tutta larghezza; «← Companies» torna all'elenco.
+

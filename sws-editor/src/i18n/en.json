@@ -4155,7 +4155,13 @@
       "colonnaNome": "Company",
       "colonnaStato": "Status",
       "colonnaMarchio": "Brand",
-      "colonnaVersione": "Version",
+      "colonnaUtenti": "Users",
+      "colonnaProgetti": "Projects",
+      "colonnaPannelli": "Panels",
+      "colonnaSpazio": "Space",
+      "tornaElenco": "Companies",
+      "salvato": "Company saved.",
+      "scheda": {"general": "General", "limits": "Limits", "mail": "Mail"},
       "spazio": "Agreed space (GB)",
       "progettiAperti": "Simultaneously open projects",
       "senzaLimite": "no limit",
@@ -4177,6 +4183,7 @@
       "panels": "Panels that can be paired"
     },
     "persone": {
+      "tornaElenco": "People",
       "email": "Email",
       "nome": "Name",
       "passwordIniziale": "Initial password",
