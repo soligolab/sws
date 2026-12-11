@@ -10606,6 +10606,45 @@ mod trend_quality_tests {
             "no number in the current-value badge"
         );
     }
+
+    /// The pan of T2 moves only the plot zone of the cached background: the
+    /// columns that come from outside get the background colour.
+    #[test]
+    fn the_pan_moves_only_the_plot_zone() {
+        use resvg::tiny_skia::Pixmap;
+        let (w, h) = (20u32, 6u32);
+        let mut fondo = Pixmap::new(w, h).unwrap();
+        // Each column has its own red value, the green is 1.
+        for y in 0..h as usize {
+            for x in 0..w as usize {
+                let i = (y * w as usize + x) * 4;
+                fondo.data_mut()[i..i + 4].copy_from_slice(&[x as u8, 1, 0, 255]);
+            }
+        }
+        let zona = (4, 1, 14, 5);
+        for dx in [3isize, -3, 0, 40] {
+            let mut px = fondo.clone();
+            super::sposta_zona(&fondo, &mut px, zona, dx, (9, 9, 9));
+            for y in 0..h as usize {
+                for x in 0..w as usize {
+                    let i = (y * w as usize + x) * 4;
+                    let got = &px.data()[i..i + 4];
+                    let dentro = (4..14).contains(&x) && (1..5).contains(&y);
+                    let atteso: [u8; 4] = if !dentro {
+                        [x as u8, 1, 0, 255]
+                    } else {
+                        let s = x as isize - dx;
+                        if (4..14).contains(&s) {
+                            [s as u8, 1, 0, 255]
+                        } else {
+                            [9, 9, 9, 255]
+                        }
+                    };
+                    assert_eq!(got, atteso, "dx {dx}, ({x},{y})");
+                }
+            }
+        }
+    }
 }
 
 /// Un frame del trend: tocchi, dati nuovi, e il ridisegno solo se qualcosa è
@@ -10693,6 +10732,34 @@ fn aggiorna_trend(t: &mut TrendVivo, tags: &TagSnapshot, lingua: &str, table: &L
                 copia_zona(fondo, &mut t.pixmap, z);
             }
             t.scena.testi.truncate(t.testi_fondo);
+            // The pan inside a zoom (T2): the plot of the cached background
+            // moves under the finger, the rest stays. The release asks for
+            // the new range and redraws everything.
+            if let (Some(dx), Some(d)) = (t.stato.pan_px, t.scena.dominio) {
+                let piano = crate::trend::Rett {
+                    x: d.sx,
+                    y: d.alto,
+                    w: d.plot_w,
+                    h: d.plot_h,
+                };
+                if let Some(z) = zona_trend(piano, w, h) {
+                    let bg = t.cfg.sfondo;
+                    crate::tempi::misura("canvas.trend.pan", || {
+                        sposta_zona(fondo, &mut t.pixmap, z, dx.round() as isize, bg)
+                    });
+                }
+                let unione = match prima {
+                    Some(a) => a.unione(piano),
+                    None => piano,
+                };
+                if let Some(z) = zona_trend(unione, w, h) {
+                    in_rgb565(&t.pixmap, &mut t.buf, z);
+                    invalida_zona(t.canvas, z);
+                }
+                t.dito = Some(piano);
+                scrivi_testi(t.canvas, &mut t.etichette, &t.scena.testi);
+                return;
+            }
             let dito = crate::tempi::misura("canvas.trend", || {
                 crate::trend::disegna_dito(
                     &t.cfg,
@@ -10770,6 +10837,35 @@ fn zona_trend(r: crate::trend::Rett, w: u32, h: u32) -> Option<(usize, usize, us
     let x1 = ((r.x + r.w).ceil().max(0.0) as usize).min(w as usize);
     let y1 = ((r.y + r.h).ceil().max(0.0) as usize).min(h as usize);
     (x1 > x0 && y1 > y0).then_some((x0, y0, x1, y1))
+}
+
+/// Copies the zone `z` from `da` to `a` (same size) moved `dx` pixels to the
+/// right; the columns that come from outside the zone get the colour `bg`.
+fn sposta_zona(
+    da: &resvg::tiny_skia::Pixmap,
+    a: &mut resvg::tiny_skia::Pixmap,
+    (x0, y0, x1, y1): (usize, usize, usize, usize),
+    dx: isize,
+    bg: crate::trend::Rgb,
+) {
+    let w = a.width() as usize;
+    let fill = [bg.0, bg.1, bg.2, 255];
+    let (src, dst) = (da.data(), a.data_mut());
+    // The columns that keep a pixel of the zone: [c0, c1) in the target.
+    let c0 = (x0 as isize + dx).clamp(x0 as isize, x1 as isize) as usize;
+    let c1 = (x1 as isize + dx).clamp(x0 as isize, x1 as isize) as usize;
+    for y in y0..y1 {
+        let riga = y * w;
+        for x in (x0..c0).chain(c1..x1) {
+            dst[(riga + x) * 4..(riga + x) * 4 + 4].copy_from_slice(&fill);
+        }
+        if c1 > c0 {
+            let s0 = (c0 as isize - dx) as usize;
+            let n = c1 - c0;
+            dst[(riga + c0) * 4..(riga + c0 + n) * 4]
+                .copy_from_slice(&src[(riga + s0) * 4..(riga + s0 + n) * 4]);
+        }
+    }
 }
 
 /// Ricopia da `da` ad `a` (stessa misura) la zona `z`.

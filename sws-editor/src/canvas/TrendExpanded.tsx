@@ -4,6 +4,7 @@ import { TrendCanvas, resolveSeriesColor, type TrendDateTimeConfig } from "./Tre
 import { api } from "@/api/client";
 import type { TagQuality, TrendSeriesStyle } from "@/types";
 import { panelFieldToMs, panelParts } from "@/canvas/panelTime";
+import { LIVE_VIEW, applyView, viewRange, type TrendView } from "@/canvas/trendGesture";
 
 interface TrendExpandedProps {
   tags: string[];
@@ -93,11 +94,10 @@ export function TrendExpandedModal({
 }: TrendExpandedProps) {
   const { t } = useTranslation();
   const [preset, setPreset] = useState<RangePreset>("live");
-  // Historical range anchor: pan shifts this offset (ms before now).
-  const [offsetMs, setOffsetMs] = useState(0);
-  // Drag-to-zoom range, set via onRangeSelect on the canvas below (T-48).
-  // Lives alongside the preset system as its own pseudo-preset ("custom").
-  const [customRange, setCustomRange] = useState<{ fromMs: number; toMs: number; yLo?: number; yHi?: number } | null>(null);
+  // What the canvas shows (plan 2026-12-10, T2): the preset gives the window;
+  // the view gives the base (live, moved with ◀/▶, or the fixed range of «all»
+  // and of «from … to») and the zooms, with ↶ and ⟲ in the canvas.
+  const [view, setView] = useState<TrendView>(LIVE_VIEW);
   // Seeded from the persisted per-trace `hidden` flags; toggled at runtime by
   // both the toolbar buttons and legend clicks (single source of truth here).
   const [hiddenIndices, setHiddenIndices] = useState<Set<number>>(
@@ -114,11 +114,11 @@ export function TrendExpandedModal({
   // "Tutto": resolved once per selection from the earliest sample across all
   // series (via GET /api/history/:tag/stats), not a fixed span like the other
   // presets — so it needs an async lookup instead of pure now-anchored math.
-  const [allRange, setAllRange] = useState<{ fromMs: number; toMs: number } | null>(null);
+  // Until it arrives the view stays live.
   const [allLoading, setAllLoading] = useState(false);
 
   useEffect(() => {
-    if (preset !== "all") { setAllRange(null); return; }
+    if (preset !== "all") return;
     let cancelled = false;
     setAllLoading(true);
     Promise.all(tags.filter(Boolean).map((tag) => api.getHistoryStats(tag).catch(() => null)))
@@ -127,8 +127,9 @@ export function TrendExpandedModal({
         const firstTimestamps = stats
           .map((s) => s?.first_ts)
           .filter((v): v is number => v != null);
-        const fromMs = firstTimestamps.length > 0 ? Math.min(...firstTimestamps) : Date.now();
-        setAllRange({ fromMs, toMs: Date.now() });
+        const now = Date.now();
+        const fromMs = firstTimestamps.length > 0 ? Math.min(...firstTimestamps) : now;
+        setView(applyView(LIVE_VIEW, { op: "fixed", fromMs, toMs: now }, 0, now));
       })
       .finally(() => { if (!cancelled) setAllLoading(false); });
     return () => { cancelled = true; };
@@ -154,36 +155,32 @@ export function TrendExpandedModal({
   }, [onClose]);
 
   const activePreset = PRESETS.find((p) => p.id === preset);
-  const isLive   = preset === "live";
-  const isAll    = preset === "all";
-  const isCustom = preset === "custom";
-  const spanMs = isLive ? windowS * 1000 : (isAll || isCustom) ? 0 : activePreset!.seconds! * 1000;
+  const isAll = preset === "all";
+  // The window of the canvas: the preset's, or the project's for «Live».
+  const canvasWindowS = activePreset?.seconds ?? windowS;
+  const canvasWindowMs = canvasWindowS * 1000;
+  // What the canvas shows now: the CSV and the «from … to» start from it.
+  const shown = viewRange(view, canvasWindowMs, Date.now());
 
-  // Compute explicit historical range (undefined when live).
-  let fromMs: number | undefined;
-  let toMs: number | undefined;
-  if (isCustom && customRange) {
-    fromMs = customRange.fromMs;
-    toMs   = customRange.toMs;
-  } else if (isAll) {
-    fromMs = allRange?.fromMs;
-    toMs   = allRange?.toMs;
-  } else if (!isLive) {
-    const now = Date.now();
-    toMs   = now - offsetMs;
-    fromMs = toMs - spanMs;
-  }
-
-  const panDisabled = isLive || isAll || isCustom;
-  const panStep = Math.round(spanMs * 0.25);
+  // ◀/▶ move the window, not a zoom and not a fixed range.
+  const backDisabled = view.zooms.length > 0 || view.base.kind === "fixed";
+  const forwardDisabled = backDisabled || view.base.kind !== "back";
+  const panStep = Math.round(canvasWindowMs * 0.25);
 
   const panBack = useCallback(() => {
-    if (!panDisabled) setOffsetMs((o) => o + panStep);
-  }, [panDisabled, panStep]);
+    setView((v) => applyView(v, { op: "stepBack", stepMs: panStep }, canvasWindowMs, Date.now()));
+  }, [panStep, canvasWindowMs]);
 
   const panForward = useCallback(() => {
-    if (!panDisabled) setOffsetMs((o) => Math.max(0, o - panStep));
-  }, [panDisabled, panStep]);
+    setView((v) => applyView(v, { op: "stepForward", stepMs: panStep }, canvasWindowMs, Date.now()));
+  }, [panStep, canvasWindowMs]);
+
+  // A change from the canvas: a zoom, ↶, ⟲ or a pan. ⟲ leaves «all» and
+  // «from … to», so the presets say «Live» again.
+  const onViewChange = (v: TrendView) => {
+    setView(v);
+    if (v.base.kind !== "fixed" && (preset === "all" || preset === "custom")) setPreset("live");
+  };
 
   const toggleSeries = (idx: number) => {
     setHiddenIndices((prev) => {
@@ -223,7 +220,7 @@ export function TrendExpandedModal({
             {PRESETS.map((p) => (
               <button
                 key={p.id}
-                onClick={() => { setPreset(p.id); setOffsetMs(0); setCustomRange(null); }}
+                onClick={() => { setPreset(p.id); setView(LIVE_VIEW); }}
                 style={{
                   padding: "2px 8px", fontSize: 11, borderRadius: 4, cursor: "pointer",
                   border: "1px solid",
@@ -235,7 +232,7 @@ export function TrendExpandedModal({
                 {p.labelKey ? t(p.labelKey) : p.label}
               </button>
             ))}
-            {isCustom && (
+            {(preset === "custom" || view.zooms.length > 0) && (
               <span style={{
                 padding: "2px 8px", fontSize: 11, borderRadius: 4,
                 border: "1px solid #3b82f6", background: "#1e3a5f", color: "#93c5fd",
@@ -245,26 +242,26 @@ export function TrendExpandedModal({
             )}
           </div>
 
-          {/* Pan buttons (disabled in live/all/custom mode) */}
+          {/* Pan buttons (disabled with a zoom or a fixed range) */}
           <button
             onClick={panBack}
-            disabled={panDisabled}
+            disabled={backDisabled}
             title={t("trendExpanded.back")}
             style={{
-              padding: "2px 8px", fontSize: 12, borderRadius: 4, cursor: panDisabled ? "default" : "pointer",
+              padding: "2px 8px", fontSize: 12, borderRadius: 4, cursor: backDisabled ? "default" : "pointer",
               border: "1px solid #334155", background: "#1e293b",
-              color: panDisabled ? "#334155" : "#94a3b8",
+              color: backDisabled ? "#334155" : "#94a3b8",
             }}
           >◀</button>
           <button
             onClick={panForward}
-            disabled={panDisabled || offsetMs === 0}
+            disabled={forwardDisabled}
             title={t("trendExpanded.forward")}
             style={{
               padding: "2px 8px", fontSize: 12, borderRadius: 4,
-              cursor: (panDisabled || offsetMs === 0) ? "default" : "pointer",
+              cursor: forwardDisabled ? "default" : "pointer",
               border: "1px solid #334155", background: "#1e293b",
-              color: (panDisabled || offsetMs === 0) ? "#334155" : "#94a3b8",
+              color: forwardDisabled ? "#334155" : "#94a3b8",
             }}
           >▶</button>
 
@@ -320,9 +317,7 @@ export function TrendExpandedModal({
                 const due = (n: number) => String(n).padStart(2, "0");
                 return `${p.anno}-${due(p.mese)}-${due(p.giorno)}T${due(p.ore)}:${due(p.minuti)}`;
               };
-              const end = toMs ?? Date.now();
-              const start = fromMs ?? end - windowS * 1000;
-              setPickFrom(toLocal(start)); setPickTo(toLocal(end));
+              setPickFrom(toLocal(shown.fromMs)); setPickTo(toLocal(shown.toMs));
               setPickerOpen((o) => !o);
             }}
             title={t("trendExpanded.absoluteRangeTitle")}
@@ -334,9 +329,7 @@ export function TrendExpandedModal({
           >📅</button>
           <button
             onClick={() => {
-              const end = toMs ?? Date.now();
-              const start = fromMs ?? end - windowS * 1000;
-              api.exportHistoryCsv(tags.filter(Boolean), start, end);
+              api.exportHistoryCsv(tags.filter(Boolean), shown.fromMs, shown.toMs);
             }}
             title={t("trendExpanded.exportCsvTitle")}
             style={{
@@ -384,7 +377,7 @@ export function TrendExpandedModal({
                 const f = panelFieldToMs(pickFrom);
                 const t2 = panelFieldToMs(pickTo);
                 if (!Number.isFinite(f) || !Number.isFinite(t2) || t2 <= f) return;
-                setCustomRange({ fromMs: f, toMs: t2 });
+                setView(applyView(LIVE_VIEW, { op: "fixed", fromMs: f, toMs: t2 }, 0, 0));
                 setPreset("custom");
                 setPickerOpen(false);
               }}
@@ -399,16 +392,16 @@ export function TrendExpandedModal({
           <TrendCanvas
             tags={tags}
             liveQualities={liveQualities}
-            windowS={windowS}
+            windowS={canvasWindowS}
             width={canvasSize.w}
             height={canvasSize.h}
             lineColor={lineColor}
-            yMin={isCustom && customRange?.yLo !== undefined ? customRange.yLo : yMin}
-            yMax={isCustom && customRange?.yHi !== undefined ? customRange.yHi : yMax}
+            yMin={yMin}
+            yMax={yMax}
             pollMs={pollMs}
             opcuaBackfill={opcuaBackfill}
-            fromMs={fromMs}
-            toMs={toMs}
+            view={view}
+            onViewChange={onViewChange}
             hiddenIndices={hiddenIndices}
             onLegendToggle={toggleSeries}
             seriesStyles={seriesStyles}
@@ -434,9 +427,6 @@ export function TrendExpandedModal({
             bgImage={bgImage}
             axisColor={axisColor}
             gridColor={gridColor}
-            onRangeSelect={(rFromMs, rToMs, rYLo, rYHi) => { setCustomRange({ fromMs: rFromMs, toMs: rToMs, yLo: rYLo, yHi: rYHi }); setPreset("custom"); }}
-            zoomed={isCustom}
-            onResetZoom={() => { setPreset("live"); setOffsetMs(0); setCustomRange(null); }}
           />
         </div>
       </div>

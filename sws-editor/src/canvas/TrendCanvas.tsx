@@ -10,8 +10,9 @@ import { testoSistema } from "@/i18n/testiSistema";
 import { useDitoTrattenuto } from "@/canvas/puntatore";
 import { panelParts } from "@/canvas/panelTime";
 import {
-  HOLD_MS, IDLE, MOVE_THRESHOLD_PX, step,
+  HOLD_MS, IDLE, LIVE_VIEW, MOVE_THRESHOLD_PX, applyView, isLive, panDeltaMs, step, viewRange,
   type GestureContext, type GestureEffect, type GestureEvent, type GestureState, type Rect,
+  type TrendView, type ViewOp,
 } from "@/canvas/trendGesture";
 
 /**
@@ -170,10 +171,17 @@ interface TrendCanvasProps {
   /** When true, the first poll request includes backfill=true to seed the chart
    *  with data from the OPC-UA server's historian (if the tag has an OPC-UA source). */
   opcuaBackfill?: boolean;
-  /** Explicit time range. When both are set, overrides the rolling windowS window.
-   *  Polling is disabled in this mode (data is fetched once on mount/change). */
-  fromMs?: number;
-  toMs?: number;
+  /** What the trend shows (plan 2026-12-10, T2): the live window of `windowS`,
+   *  the window moved with ◀/▶, a fixed range, and the zooms on top of them.
+   *  When given, the caller owns it (the expanded view, with its presets): the
+   *  canvas draws no ◀/▶ of its own and reports each change to `onViewChange`.
+   *  When absent, the canvas keeps its own view. Only the live view polls. */
+  view?: TrendView;
+  onViewChange?: (v: TrendView) => void;
+  /** Zoom with a drag, and pan with a drag inside a zoom. Off where the trend
+   *  is only read (the trend sections of the phone). `onRangeSelect` or
+   *  `onViewChange` turn it on too. */
+  zoomable?: boolean;
   /** Indices of series to hide (0-based, parallel to tags). When provided,
    *  visibility is CONTROLLED by the caller: legend clicks report through
    *  `onLegendToggle` and this prop stays the single source of truth (the
@@ -191,18 +199,12 @@ interface TrendCanvasProps {
    *  La cornice — messaggio «nessun dato», filigrana d'anteprima, lettere dei
    *  cursori — non lo segue: non e' testo dell'utente. */
   corpo?: number;
-  /** Drag-select a region on the plot to zoom into that time range. Fires on
-   *  mouse-up when the drag exceeds a small pixel threshold (below it, it's
-   *  treated as a plain hover click, preserving today's behaviour).
-   *  When the drag also has a meaningful vertical extent, `yLo`/`yHi` carry
-   *  the selected value range on the SHARED scale (own-scale traces keep
-   *  their autofit — zooming a per-trace axis has no single answer, so it's
-   *  deliberately out of scope); undefined for a mostly-horizontal drag. */
+  /** Told of each new zoom, after the view took it. When the drag also has a
+   *  meaningful vertical extent, `yLo`/`yHi` carry the selected value range on
+   *  the SHARED scale (own-scale traces keep their autofit — zooming a
+   *  per-trace axis has no single answer, so it's deliberately out of scope);
+   *  undefined for a mostly-horizontal drag. */
   onRangeSelect?: (fromMs: number, toMs: number, yLo?: number, yHi?: number) => void;
-  /** Shows a "reset zoom" button (same corner as the CSV download button)
-   *  when the caller is currently displaying a range set via onRangeSelect. */
-  zoomed?: boolean;
-  onResetZoom?: () => void;
   /** Seconds moved per ◀/▶ click. Defaults to 25% of windowS when omitted. */
   panStepS?: number;
   /** Date/time display config for axis ticks + hover tooltip. Unset fields
@@ -378,15 +380,14 @@ export function TrendCanvas({
   yMax,
   pollMs = 2000,
   opcuaBackfill = false,
-  fromMs: explicitFromMs,
-  toMs: explicitToMs,
+  view: controlledView,
+  onViewChange,
+  zoomable = false,
   hiddenIndices,
   onLegendToggle,
   seriesStyles,
   corpo = 10,
   onRangeSelect,
-  zoomed = false,
-  onResetZoom,
   panStepS,
   dtDateOrder,
   dtSeparator,
@@ -485,12 +486,35 @@ export function TrendCanvas({
   // screen-Y → value without re-deriving the whole domain outside the effect.
   const sharedScaleRef = useRef<{ yLo: number; yHi: number; plotH: number; padTop: number; hasShared: boolean } | null>(null);
 
-  const isHistorical = explicitFromMs !== undefined && explicitToMs !== undefined;
-  // Pan (◀/▶) only makes sense for this widget's own rolling window — when the
-  // caller (TrendExpandedModal, or a drag-to-zoom selection) already drives an
-  // explicit range, isHistorical is true and the pan buttons stay hidden.
-  const panEnabled = !isHistorical;
-  const [offsetMs, setOffsetMs] = useState(0);
+  // The view (plan 2026-12-10, T2): the caller's, or the canvas's own. The ref
+  // is for the event handlers, which can run before a render.
+  const windowMs = windowS * 1000;
+  const [ownView, setOwnView] = useState<TrendView>(LIVE_VIEW);
+  const view = controlledView ?? ownView;
+  const viewRef = useRef<TrendView>(view);
+  viewRef.current = view;
+  const changeView = (op: ViewOp) => {
+    const next = applyView(viewRef.current, op, windowMs, Date.now());
+    if (next === viewRef.current) return;
+    viewRef.current = next;
+    if (onViewChange) onViewChange(next); else setOwnView(next);
+  };
+  const live = isLive(view);
+  // The range of the view without the pan in progress: a new one fetches.
+  const committed = viewRange(view, windowMs, 0);
+  const rangeKey = live ? "live" : `${committed.fromMs}:${committed.toMs}`;
+  // The pan in progress, in ms: drawn at once, fetched at the release.
+  const [panPreviewMs, setPanPreviewMsState] = useState<number | null>(null);
+  const panPreviewRef = useRef<number | null>(null);
+  const setPanPreviewMs = (ms: number | null) => { panPreviewRef.current = ms; setPanPreviewMsState(ms); };
+  const canZoom = zoomable || onRangeSelect !== undefined || onViewChange !== undefined;
+  const topZoom = view.zooms[view.zooms.length - 1];
+  const effYMin = topZoom?.yLo ?? yMin;
+  const effYMax = topZoom?.yHi ?? yMax;
+  // ◀/▶ of the canvas: only on its own view and without a zoom (the expanded
+  // view has them in its toolbar; inside a zoom a drag pans).
+  const panEnabled = controlledView === undefined && view.zooms.length === 0;
+  const backMs = view.base.kind === "back" ? view.base.backMs : 0;
   const panStep = Math.round((panStepS ?? windowS * 0.25) * 1000);
 
   const colors = useMemo(
@@ -508,12 +532,12 @@ export function TrendCanvas({
 
   useEffect(() => {
     setSeries(tags.map(() => []));
-    setOffsetMs(0);
+    if (controlledView === undefined) setOwnView(LIVE_VIEW);
     setPinTs(null);
   }, [tags.join(",")]);
 
-  // In historical mode (explicit range) or while panned: fetch once when the
-  // range changes. Live (offsetMs === 0, no explicit range): poll.
+  // A view in the past (moved, fixed or zoomed): fetch once when the range
+  // changes. The live view: poll.
   useEffect(() => {
     if (tags.length === 0 || tags.every((t) => !t)) return;
     let cancelled = false;
@@ -572,9 +596,8 @@ export function TrendCanvas({
       }
     };
 
-    if (isHistorical || offsetMs !== 0) {
-      const { tMin, tSpan } = getXDomain();
-      fetch(tMin, tMin + tSpan, false);
+    if (!live) {
+      fetch(committed.fromMs, committed.toMs, false);
       return () => { cancelled = true; };
     }
 
@@ -602,7 +625,7 @@ export function TrendCanvas({
       clearInterval(id);
       document.removeEventListener("visibilitychange", alRitorno);
     };
-  }, [tags.join(","), windowS, pollMs, width, opcuaBackfill, isHistorical, explicitFromMs, explicitToMs, offsetMs, showAlarmMarkers, editPreview]);
+  }, [tags.join(","), windowS, pollMs, width, opcuaBackfill, rangeKey, showAlarmMarkers, editPreview]);
 
   // Layout constants for the plot area
   const PAD_TOP    = 6 + (tags.length > 1 ? 14 : 0); // legend space when multi-tag
@@ -617,14 +640,14 @@ export function TrendCanvas({
 
   // X domain (same math as the draw effect below) — exposed at component
   // scope so the drag-to-zoom handler can convert screen-x → timestamp
-  // without duplicating/desyncing the logic. `offsetMs` shifts the rolling
-  // live window back in time (pan ◀/▶); ignored once isHistorical (explicit
-  // range from the caller, e.g. a drag-to-zoom selection) takes over.
+  // without duplicating/desyncing the logic. The view gives the range; a pan
+  // in progress moves it before the release.
   const getXDomain = () => {
     const now = Date.now();
-    const tMin = isHistorical ? explicitFromMs! : now - offsetMs - windowS * 1000;
-    const tMax = isHistorical ? explicitToMs!   : now - offsetMs;
-    return { tMin, tSpan: Math.max(1, tMax - tMin) };
+    let v = viewRef.current;
+    if (panPreviewRef.current !== null) v = applyView(v, { op: "pan", deltaMs: panPreviewRef.current }, windowMs, now);
+    const r = viewRange(v, windowMs, now);
+    return { tMin: r.fromMs, tSpan: Math.max(1, r.toMs - r.fromMs) };
   };
 
   const DRAG_THRESHOLD_PX = MOVE_THRESHOLD_PX;
@@ -686,9 +709,9 @@ export function TrendCanvas({
   };
 
   const zoomTo = (x0: number, y0: number, x1: number, y1: number, withY: boolean) => {
-    if (!onRangeSelect) return;
-    const a = xToTs(x0);
-    const b = xToTs(x1);
+    if (!canZoom) return;
+    const a = Math.round(xToTs(x0));
+    const b = Math.round(xToTs(x1));
     // Y zoom applies to the shared scale only (own-scale traces keep their
     // autofit): the selection box's vertical extent is inverted through the
     // shared mapping captured at the last draw. A mostly-horizontal drag
@@ -704,7 +727,16 @@ export function TrendCanvas({
       selYLo = Math.min(v1, v2);
       selYHi = Math.max(v1, v2);
     }
-    onRangeSelect(Math.min(a, b), Math.max(a, b), selYLo, selYHi);
+    const range = { fromMs: Math.min(a, b), toMs: Math.max(a, b), yLo: selYLo, yHi: selYHi };
+    changeView({ op: "zoom", range });
+    onRangeSelect?.(range.fromMs, range.toMs, selYLo, selYHi);
+  };
+
+  // The span of the view without the pan in progress: the pixels of a pan
+  // become milliseconds of it.
+  const panMs = (dx: number) => {
+    const r = viewRange(viewRef.current, windowMs, Date.now());
+    return panDeltaMs(dx, plotRectRef.current.w, r.toMs - r.fromMs);
   };
 
   const applyEffects = (effects: GestureEffect[]) => {
@@ -726,7 +758,16 @@ export function TrendCanvas({
           break;
         }
         case "markerRemove": setCursors((prev) => prev.filter((_, j) => j !== f.index)); break;
-        // Buttons are DOM buttons here; the pan comes with phase T2.
+        // The pan inside a zoom (T2): drawn at once, fetched at the release.
+        case "panPreview": setPanPreviewMs(panMs(f.dx)); break;
+        case "panCommit": {
+          const d = panMs(f.dx);
+          setPanPreviewMs(null);
+          changeView({ op: "pan", deltaMs: d });
+          break;
+        }
+        case "panCancel": setPanPreviewMs(null); break;
+        // Buttons are DOM buttons here.
         default: break;
       }
     }
@@ -743,8 +784,8 @@ export function TrendCanvas({
       pinX: pinX !== null && pinX >= plot.x && pinX <= plot.x + plot.w ? pinX : null,
       markerXs: measureMode ? cursors.map(tsToX) : [],
       markersMode: measureMode,
-      zoomed,
-      panEnabled: false,
+      zoomed: viewRef.current.zooms.length > 0,
+      panEnabled: canZoom,
     };
   };
 
@@ -799,7 +840,7 @@ export function TrendCanvas({
     // prolongs a Bad sample to now.
     // A window in the past (historical, or panned back) is judged by its own
     // samples, not by how the tag is now (review of the rc.30).
-    const inThePast = isHistorical || offsetMs !== 0;
+    const inThePast = !live;
     const badTrace = tags.map((_, i) => traceIsBad(series[i], inThePast ? undefined : liveQualities?.[i]));
     const badText = testoSistema("trend_bad_quality", lingua.lang);
 
@@ -819,7 +860,7 @@ export function TrendCanvas({
       return;
     }
 
-    // X domain: explicit historical range or rolling live window.
+    // X domain: the view, with the pan in progress.
     const { tMin, tSpan } = getXDomain();
 
     // Y domain: shared scale, computed only from series NOT using their own
@@ -846,9 +887,9 @@ export function TrendCanvas({
         if (b.max > vMax) vMax = b.max;
       }
     });
-    const autoFit = !(yMin !== undefined && yMax !== undefined && (yMin !== 0 || yMax !== 0));
-    let yLo = autoFit ? vMin : yMin!;
-    let yHi = autoFit ? vMax : yMax!;
+    const autoFit = !(effYMin !== undefined && effYMax !== undefined && (effYMin !== 0 || effYMax !== 0));
+    let yLo = autoFit ? vMin : effYMin!;
+    let yHi = autoFit ? vMax : effYMax!;
     if (!Number.isFinite(yLo) || !Number.isFinite(yHi)) { yLo = 0; yHi = 1; }
     if (yLo === yHi) { yLo -= 0.5; yHi += 0.5; }
     const ySpan = Math.max(1e-9, yHi - yLo);
@@ -1330,7 +1371,7 @@ export function TrendCanvas({
         ctx.fillText(badTrace[0] ? badText : fmtValue(lastN!), PAD_LEFT + plotW - 4, PAD_TOP + 4);
       }
     }
-  }, [series, envelopes, width, height, colors, yMin, yMax, hoverX, pinTs, tags.join(","), windowS, isHistorical, explicitFromMs, explicitToMs, offsetMs, effHidden, seriesStyles, dragStartX, dragCurX, dtDateOrder, dtSeparator, dtTimeFormat, dtShowSeconds, dtShowYear, dtTwoLines, dtAlwaysShowDate, showThresholds, warnLow, warnHigh, alarmLow, alarmHigh, showAlarmMarkers, alarmEvents, bgColor, bgImage, bgImgTick, axisColor, gridColor, logScale, yUnit, cursors, measureMode, seriesLabels, editPreview, liveQualities, lingua, t]);
+  }, [series, envelopes, width, height, colors, effYMin, effYMax, hoverX, pinTs, tags.join(","), windowS, view, panPreviewMs, effHidden, seriesStyles, dragStartX, dragCurX, dtDateOrder, dtSeparator, dtTimeFormat, dtShowSeconds, dtShowYear, dtTwoLines, dtAlwaysShowDate, showThresholds, warnLow, warnHigh, alarmLow, alarmHigh, showAlarmMarkers, alarmEvents, bgColor, bgImage, bgImgTick, axisColor, gridColor, logScale, yUnit, cursors, measureMode, seriesLabels, editPreview, liveQualities, lingua, t]);
 
   const hasSeries = series.some((s) => s.length > 0);
 
@@ -1390,10 +1431,23 @@ export function TrendCanvas({
       />
       {hasSeries && (
         <div style={{ position: "absolute", top: 4, right: 4, display: "flex", gap: 4 }}>
-          {zoomed && onResetZoom && (
+          {/* ↶ goes back to the zoom before; ⟲ goes back to the live window,
+              and clears ◀/▶ too (plan 2026-12-10, T2). */}
+          {view.zooms.length > 0 && (
             <button
-              title="Reset zoom"
-              onClick={onResetZoom}
+              title={t("trendCanvas.zoomBack")}
+              onClick={() => changeView({ op: "zoomBack" })}
+              style={SMALL_BTN}
+              onMouseEnter={(e) => (e.currentTarget.style.opacity = "1")}
+              onMouseLeave={(e) => (e.currentTarget.style.opacity = "0.7")}
+            >
+              ↶
+            </button>
+          )}
+          {!live && (
+            <button
+              title={t("trendCanvas.resetView")}
+              onClick={() => changeView({ op: "reset" })}
               style={SMALL_BTN}
               onMouseEnter={(e) => (e.currentTarget.style.opacity = "1")}
               onMouseLeave={(e) => (e.currentTarget.style.opacity = "0.7")}
@@ -1419,7 +1473,7 @@ export function TrendCanvas({
         <>
           <button
             title={t("trendCanvas.panBack")}
-            onClick={() => setOffsetMs((o) => o + panStep)}
+            onClick={() => changeView({ op: "stepBack", stepMs: panStep })}
             style={{
               position: "absolute", bottom: 4, left: 4,
               background: "#1e293b", border: "1px solid #334155",
@@ -1432,7 +1486,7 @@ export function TrendCanvas({
           >
             ◀
           </button>
-          {offsetMs !== 0 && (
+          {backMs !== 0 && (
             <span
               style={{
                 position: "absolute", bottom: 4, left: "50%", transform: "translateX(-50%)",
@@ -1440,23 +1494,23 @@ export function TrendCanvas({
                 borderRadius: 3, padding: "2px 5px", lineHeight: 1.4, pointerEvents: "none",
               }}
             >
-              -{fmtOffset(offsetMs)}
+              -{fmtOffset(backMs)}
             </span>
           )}
           <button
             title={t("trendCanvas.panForward")}
-            onClick={() => setOffsetMs((o) => Math.max(0, o - panStep))}
-            disabled={offsetMs === 0}
+            onClick={() => changeView({ op: "stepForward", stepMs: panStep })}
+            disabled={backMs === 0}
             style={{
               position: "absolute", bottom: 4, right: 4,
               background: "#1e293b", border: "1px solid #334155",
-              color: offsetMs === 0 ? "#334155" : "#64748b", borderRadius: 3,
-              cursor: offsetMs === 0 ? "default" : "pointer",
+              color: backMs === 0 ? "#334155" : "#64748b", borderRadius: 3,
+              cursor: backMs === 0 ? "default" : "pointer",
               fontSize: 10, padding: "2px 5px", lineHeight: 1.4,
-              opacity: offsetMs === 0 ? 0.4 : 0.7,
+              opacity: backMs === 0 ? 0.4 : 0.7,
             }}
-            onMouseEnter={(e) => { if (offsetMs !== 0) e.currentTarget.style.opacity = "1"; }}
-            onMouseLeave={(e) => { if (offsetMs !== 0) e.currentTarget.style.opacity = "0.7"; }}
+            onMouseEnter={(e) => { if (backMs !== 0) e.currentTarget.style.opacity = "1"; }}
+            onMouseLeave={(e) => { if (backMs !== 0) e.currentTarget.style.opacity = "0.7"; }}
           >
             ▶
           </button>

@@ -162,7 +162,10 @@ Il widget **Trend** visualizza la storia di uno o più tag in un grafico Canvas 
 | **Tocco o clic** | Ferma la finestra dei valori in quell'istante. Un tocco sulla sua linea la chiude, uno lontano la sposta |
 | **Trascina col dito** | Legge i valori; al rilascio la finestra resta dove si alza il dito |
 | **Tieni il dito 500 ms e trascina**, o **trascina col mouse** | Seleziona un intervallo e lo ingrandisce; la finestra fissa resta |
-| **Reimposta zoom** | Il pulsante nell'angolo torna alla finestra di prima |
+| **Trascina dentro uno zoom** | Sposta il grafico nel tempo, mai oltre l'adesso. Col mouse, **Shift+trascina** fa un altro zoom; col dito, tieni 500 ms e trascina |
+| **↶** | Torna allo zoom prima: dopo due zoom, due ↶ tornano alla finestra di partenza |
+| **⟲** | Torna alla diretta: toglie tutti gli zoom e anche lo spostamento di ◀/▶. Si vede quando la vista non è in diretta |
+| **◀/▶** | Spostano la finestra nel passato e indietro, solo senza zoom |
 | **⤢** | Apre la vista espansa |
 | **CSV** | Scarica i dati della finestra visibile |
 
@@ -174,7 +177,10 @@ La vista espansa offre:
 - Asse Y con range auto o configurato
 - Multi-serie (tag principale + tag extra in overlay)
 - Legenda interattiva (click per nascondere/mostrare serie)
-- Preset di tempo: Diretta, 1 h, 8 h, 24 h, 7 giorni, Tutto, e un intervallo «dal … al …» (`TrendExpanded.tsx`)
+- Preset di tempo: Diretta, 1 h, 8 h, 24 h, 7 giorni, Tutto, e un intervallo «dal … al …» (`TrendExpanded.tsx`).
+  Dall'11-12-2026 un preset come «1 h» resta in diretta e si aggiorna da solo, come sul pannello; ◀/▶ della barra
+  spostano la sua finestra. Uno zoom, ↶ e ⟲ funzionano come nel riquadro; ⟲ tiene il preset scelto, tranne «Tutto» e
+  «dal … al …», che tornano a «Diretta»
 
 **Sul pannello LVGL** (dal 18-10-2026) il trend ha lo stesso ⤢ nell'angolo in alto a destra: il grafico copre tutto
 lo schermo e in basso compaiono i preset di tempo — Diretta (la finestra del progetto), 1 h, 8 h, 24 h, 7 giorni. Un

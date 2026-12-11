@@ -1346,6 +1346,27 @@ a page «Energy»).
    Open the expanded view and tap the plot two times.
    Correct if: the taps still put the cursors A and B, as before. Markers come in phase T4 of the plan.
 
+The checks 9 to 12 are for phase T2: the zooms, ↶, ⟲ and the pan. With a finger, a zoom is «hold 0.5 s, then drag».
+With the mouse, the first zoom is a drag, and a zoom inside a zoom is Shift+drag.
+
+9. **web and LVGL** — `o_p15_trend`, two zooms and two ↶
+   Make a zoom on the middle half of the plot. Then make a second zoom inside it. Push ↶, then ↶ again.
+   Correct if: after the first zoom, ↶ and ⟲ show at the top right, and ◀/▶ go away. The second zoom shows a part of
+   the first. The first ↶ shows the first zoom again. The second ↶ shows the live window, and ↶ and ⟲ go away.
+10. **web and LVGL** — `o_p15_trend`, the pan in a zoom
+   Make a zoom on the left half. Drag the plot to the left, then to the right. Then drag to the left 5 times.
+   Correct if: during the drag the lines follow the finger (on LVGL the numbers of the axes move only at the release).
+   At the release, the data of the new range come in. The drags to the left stop when the right edge is now: the time
+   axis ends at the time of the clock, and one more drag does not move it.
+11. **web and LVGL** — `o_p15_trend`, ◀ ◀, zoom, ⟲
+   Push ◀ two times. Then make a zoom. Then push ⟲.
+   Correct if: after ◀, ⟲ shows too (new). During the zoom ◀/▶ are not there. ⟲ goes back to the live window: no
+   «-Nm» label, ◀/▶ are back, and the line moves with the time again.
+12. **web** — `o_p15_trend`, ⤢ (expanded view)
+   Choose «1h». Wait 10 s. Push ◀ in the toolbar, then make a zoom, then push ⟲.
+   Correct if: in «1h» the line moves with the time (before, a preset loaded the data once). ◀ moves the window back.
+   The zoom shows «Selection». ⟲ goes back to «1h» in live. After «all», ⟲ goes back to «Live».
+
 ## Known defects found while preparing the template
 
 These are defects of the product, not of the template. The pages show them, and the checks above tell what you see

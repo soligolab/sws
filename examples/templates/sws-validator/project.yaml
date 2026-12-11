@@ -1206,8 +1206,8 @@ languages:
       it: 'Grafici: il trend e il grafico a barre. Ogni pagina mostra come leggere i valori, zoomare e confrontare, sul web e sul pannello LVGL.'
   - key: t1500
     values:
-      en: 'The values window. Wait 2 minutes for the history. Tap the trend, tap far from the line, tap on the line, drag, then hold 0.5 s and drag. Correct if: the checks in the README of the template («Charts ▸ Trend») are true.'
-      it: 'La finestra dei valori. Aspetta 2 minuti per lo storico. Tocca il trend, tocca lontano dalla linea, tocca sulla linea, trascina, poi tieni 0,5 s e trascina. Corretto se: i controlli nel README del template («Charts ▸ Trend») sono veri.'
+      en: 'The values window. Wait 2 minutes for the history. Tap the trend, tap far from the line, tap on the line, drag, then hold 0.5 s and drag. Then the zooms: ↶, ⟲ and a drag inside a zoom. Correct if: the checks in the README of the template («Charts ▸ Trend») are true.'
+      it: 'La finestra dei valori. Aspetta 2 minuti per lo storico. Tocca il trend, tocca lontano dalla linea, tocca sulla linea, trascina, poi tieni 0,5 s e trascina. Poi gli zoom: ↶, ⟲ e il trascinamento dentro uno zoom. Corretto se: i controlli nel README del template («Charts ▸ Trend») sono veri.'
   - key: t1501
     values:
       en: 'Wave'

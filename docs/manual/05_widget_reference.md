@@ -508,7 +508,9 @@ passato.
 - un tocco lontano dalla sua linea la sposta lì; un tocco sulla linea (entro 10 px) la chiude;
 - trascinare il dito legge i valori, con una linea tratteggiata; al rilascio la finestra resta dove si alza il dito;
 - per lo zoom si tiene il dito fermo mezzo secondo e poi si trascina: la finestra fissa resta. Col mouse basta
-  trascinare (⟲ annulla lo zoom);
+  trascinare;
+- dentro uno zoom trascinare sposta il grafico nel tempo, mai oltre l'adesso; col mouse **Shift+trascina** fa un altro
+  zoom. **↶** torna allo zoom prima, **⟲** torna alla diretta e toglie anche lo spostamento di ◀/▶ (dall'11-12-2026);
 - col mouse il passaggio legge i valori solo quando non c'è una finestra fissa.
 
 Solo web: scarico CSV, vista espansa, cursori di misura (nella vista espansa il tocco mette i cursori A/B).

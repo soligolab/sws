@@ -1,5 +1,5 @@
 {
-  "_comment": "The finger and the mouse on the trend (plan 2026-12-10-grafici-trend-e-barre, T1). Read by sws-editor/src/canvas/trendGesture.ts (tests/trendGesture.test.ts) and sws-core/src/trend_gesture.rs. Each case: the context (base + overrides), the events, the effects of each event, the final phase.",
+  "_comment": "The finger and the mouse on the trend (plan 2026-12-10-grafici-trend-e-barre, T1). Read by sws-editor/src/canvas/trendGesture.ts (tests/trendGesture.test.ts) and sws-core/src/trend_gesture.rs. Each case: the context (base + overrides), the events, the effects of each event, the final phase. The view stack (T2): `views` starts each case from the live view and applies one op per step, at its `now`; after each step, the range, live and the number of zooms. `panDelta`: pixels to milliseconds.",
   "base": {
     "plot": { "x": 40, "y": 10, "w": 400, "h": 200 },
     "legend": [{ "rect": { "x": 44, "y": 12, "w": 60, "h": 14 }, "index": 0 }],
@@ -336,5 +336,114 @@
       ],
       "final": "idle"
     }
+  ],
+  "views": {
+    "windowMs": 600000,
+    "cases": [
+      {
+        "name": "two zooms and two backs, then a back with nothing to undo",
+        "steps": [
+          { "now": 1000000000, "op": { "op": "zoom", "range": { "fromMs": 999500000, "toMs": 999700000 } },
+            "range": { "fromMs": 999500000, "toMs": 999700000 }, "live": false, "zooms": 1 },
+          { "now": 1000000000, "op": { "op": "zoom", "range": { "fromMs": 999550000, "toMs": 999600000, "yLo": 1.5, "yHi": 4 } },
+            "range": { "fromMs": 999550000, "toMs": 999600000, "yLo": 1.5, "yHi": 4 }, "live": false, "zooms": 2 },
+          { "now": 1000000000, "op": { "op": "zoomBack" },
+            "range": { "fromMs": 999500000, "toMs": 999700000 }, "live": false, "zooms": 1 },
+          { "now": 1000000000, "op": { "op": "zoomBack" },
+            "range": { "fromMs": 999400000, "toMs": 1000000000 }, "live": true, "zooms": 0 },
+          { "now": 1000000000, "op": { "op": "zoomBack" },
+            "range": { "fromMs": 999400000, "toMs": 1000000000 }, "live": true, "zooms": 0 }
+        ]
+      },
+      {
+        "name": "back, back, forward, forward: live again",
+        "steps": [
+          { "now": 1000000000, "op": { "op": "stepBack", "stepMs": 150000 },
+            "range": { "fromMs": 999250000, "toMs": 999850000 }, "live": false, "zooms": 0 },
+          { "now": 1000001000, "op": { "op": "stepBack", "stepMs": 150000 },
+            "range": { "fromMs": 999101000, "toMs": 999701000 }, "live": false, "zooms": 0 },
+          { "now": 1000002000, "op": { "op": "stepForward", "stepMs": 150000 },
+            "range": { "fromMs": 999252000, "toMs": 999852000 }, "live": false, "zooms": 0 },
+          { "now": 1000003000, "op": { "op": "stepForward", "stepMs": 150000 },
+            "range": { "fromMs": 999403000, "toMs": 1000003000 }, "live": true, "zooms": 0 },
+          { "now": 1000003000, "op": { "op": "stepForward", "stepMs": 150000 },
+            "range": { "fromMs": 999403000, "toMs": 1000003000 }, "live": true, "zooms": 0 }
+        ]
+      },
+      {
+        "name": "back, zoom, reset: the present, without the back step",
+        "steps": [
+          { "now": 1000000000, "op": { "op": "stepBack", "stepMs": 150000 },
+            "range": { "fromMs": 999250000, "toMs": 999850000 }, "live": false, "zooms": 0 },
+          { "now": 1000000000, "op": { "op": "zoom", "range": { "fromMs": 999300000, "toMs": 999400000 } },
+            "range": { "fromMs": 999300000, "toMs": 999400000 }, "live": false, "zooms": 1 },
+          { "now": 1000000000, "op": { "op": "stepBack", "stepMs": 150000 },
+            "range": { "fromMs": 999300000, "toMs": 999400000 }, "live": false, "zooms": 1 },
+          { "now": 1000005000, "op": { "op": "reset" },
+            "range": { "fromMs": 999405000, "toMs": 1000005000 }, "live": true, "zooms": 0 }
+        ]
+      },
+      {
+        "name": "a drag moves the top zoom, never past now",
+        "steps": [
+          { "now": 1000000000, "op": { "op": "zoom", "range": { "fromMs": 999000000, "toMs": 999100000 } },
+            "range": { "fromMs": 999000000, "toMs": 999100000 }, "live": false, "zooms": 1 },
+          { "now": 1000000000, "op": { "op": "pan", "deltaMs": -50000 },
+            "range": { "fromMs": 998950000, "toMs": 999050000 }, "live": false, "zooms": 1 },
+          { "now": 1000000000, "op": { "op": "pan", "deltaMs": 2000000 },
+            "range": { "fromMs": 999900000, "toMs": 1000000000 }, "live": false, "zooms": 1 },
+          { "now": 1000000000, "op": { "op": "pan", "deltaMs": 1 },
+            "range": { "fromMs": 999900000, "toMs": 1000000000 }, "live": false, "zooms": 1 },
+          { "now": 1000000000, "op": { "op": "pan", "deltaMs": -1 },
+            "range": { "fromMs": 999899999, "toMs": 999999999 }, "live": false, "zooms": 1 }
+        ]
+      },
+      {
+        "name": "a drag without a zoom does nothing",
+        "steps": [
+          { "now": 1000000000, "op": { "op": "pan", "deltaMs": -50000 },
+            "range": { "fromMs": 999400000, "toMs": 1000000000 }, "live": true, "zooms": 0 }
+        ]
+      },
+      {
+        "name": "a fixed range: back and forward do nothing, a back comes to it",
+        "steps": [
+          { "now": 1000000000, "op": { "op": "fixed", "fromMs": 990000000, "toMs": 995000000 },
+            "range": { "fromMs": 990000000, "toMs": 995000000 }, "live": false, "zooms": 0 },
+          { "now": 1000000000, "op": { "op": "stepBack", "stepMs": 150000 },
+            "range": { "fromMs": 990000000, "toMs": 995000000 }, "live": false, "zooms": 0 },
+          { "now": 1000000000, "op": { "op": "zoom", "range": { "fromMs": 991000000, "toMs": 992000000 } },
+            "range": { "fromMs": 991000000, "toMs": 992000000 }, "live": false, "zooms": 1 },
+          { "now": 1000000000, "op": { "op": "zoomBack" },
+            "range": { "fromMs": 990000000, "toMs": 995000000 }, "live": false, "zooms": 0 },
+          { "now": 1000000000, "op": { "op": "reset" },
+            "range": { "fromMs": 999400000, "toMs": 1000000000 }, "live": true, "zooms": 0 }
+        ]
+      },
+      {
+        "name": "a moved base keeps its range when the time goes on",
+        "steps": [
+          { "now": 1000000000, "op": { "op": "stepBack", "stepMs": 60000 },
+            "range": { "fromMs": 999340000, "toMs": 999940000 }, "live": false, "zooms": 0 },
+          { "now": 1000030000, "op": { "op": "zoomBack" },
+            "range": { "fromMs": 999340000, "toMs": 999940000 }, "live": false, "zooms": 0 }
+        ]
+      },
+      {
+        "name": "an empty or reversed zoom is ignored",
+        "steps": [
+          { "now": 1000000000, "op": { "op": "zoom", "range": { "fromMs": 999500000, "toMs": 999500000 } },
+            "range": { "fromMs": 999400000, "toMs": 1000000000 }, "live": true, "zooms": 0 },
+          { "now": 1000000000, "op": { "op": "zoom", "range": { "fromMs": 999600000, "toMs": 999500000 } },
+            "range": { "fromMs": 999400000, "toMs": 1000000000 }, "live": true, "zooms": 0 }
+        ]
+      }
+    ]
+  },
+  "panDelta": [
+    { "dx": 100, "plotW": 400, "spanMs": 600000, "deltaMs": -150000 },
+    { "dx": -37, "plotW": 333, "spanMs": 600000, "deltaMs": 66666 },
+    { "dx": 1, "plotW": 3, "spanMs": 1000, "deltaMs": -333 },
+    { "dx": 5, "plotW": 0, "spanMs": 600000, "deltaMs": 0 }
   ]
 }

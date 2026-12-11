@@ -231,25 +231,16 @@ impl Dati {
 
 // ── Stato dell'operatore ────────────────────────────────────────────────────
 
-/// Quale intervallo si guarda.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum Vista {
-    /// La finestra che scorre con l'ora.
-    Diretta,
-    /// Spostata indietro coi pulsanti ◀/▶: l'intervallo è fisso.
-    Spostata { indietro_ms: u64, da: u64, a: u64 },
-    /// Selezionata col dito: tempo, e se la selezione era alta anche Y.
-    Zoom {
-        da: u64,
-        a: u64,
-        y: Option<(f64, f64)>,
-    },
-}
-
 #[derive(Debug, Clone, PartialEq)]
 pub struct Stato {
     pub nascoste: HashSet<usize>,
-    pub vista: Vista,
+    /// What the trend shows: the live window, the window moved with ◀/▶, and
+    /// the zooms on top (`sws_core::trend_gesture::View`, the same stack as the
+    /// web; plan 2026-12-10, T2).
+    pub vista: gesture::View,
+    /// The pan in progress, in pixels: the viewer moves the cached background
+    /// by this much, and asks for the new range at the release.
+    pub pan_px: Option<f32>,
     /// Il gesto in corso: la macchina comune col web
     /// (`sws_core::trend_gesture`, piano 2026-12-10, T1).
     pub gesto: gesture::State,
@@ -302,7 +293,8 @@ impl Stato {
                 .filter(|(_, t)| t.nascosta)
                 .map(|(i, _)| i)
                 .collect(),
-            vista: Vista::Diretta,
+            vista: gesture::View::default(),
+            pan_px: None,
             gesto: gesture::State::default(),
             lettura: None,
             selezione: None,
@@ -319,14 +311,20 @@ impl Stato {
 
     /// L'intervallo di tempo da mostrare e da chiedere allo storico.
     pub fn intervallo(&self, cfg: &Config, ora_ms: u64) -> (u64, u64) {
-        match self.vista {
-            Vista::Diretta => (ora_ms.saturating_sub(self.finestra_ms(cfg)), ora_ms),
-            Vista::Spostata { da, a, .. } | Vista::Zoom { da, a, .. } => (da, a),
-        }
+        let r = self.vista.range(self.finestra_ms(cfg), ora_ms);
+        (r.from_ms, r.to_ms)
     }
 
     pub fn in_diretta(&self) -> bool {
-        self.vista == Vista::Diretta
+        self.vista.is_live()
+    }
+
+    /// One operation on the view: `true` if the range changed.
+    fn cambia_vista(&mut self, op: gesture::ViewOp, cfg: &Config, ora_ms: u64) -> bool {
+        let v = self.vista.apply(&op, self.finestra_ms(cfg), ora_ms);
+        let cambiata = v != self.vista;
+        self.vista = v;
+        cambiata
     }
 
     /// Il dito è appoggiato.
@@ -338,7 +336,8 @@ impl Stato {
     /// rilascio anche il grafico, la legenda e i pulsanti della scena.
     fn contesto(&self, scena: Option<&Scena>) -> gesture::Context {
         let mut c = gesture::Context {
-            zoomed: matches!(self.vista, Vista::Zoom { .. }),
+            zoomed: !self.vista.zooms.is_empty(),
+            pan_enabled: true,
             ..Default::default()
         };
         let Some(sc) = scena else {
@@ -448,7 +447,30 @@ impl Stato {
                         }
                     }
                 }
-                // Lo spostamento arriva con la fase T2, i marker con la T5.
+                // The pan inside a zoom (T2): the viewer moves the cached
+                // background while the finger is down, and the release asks
+                // for the new range.
+                gesture::Effect::PanPreview { dx } => {
+                    self.pan_px = Some(dx as f32);
+                    dito = true;
+                }
+                gesture::Effect::PanCommit { dx } => {
+                    self.pan_px = None;
+                    dito = true;
+                    if let (Some(d), Some(cfg)) = (scena.and_then(|sc| sc.dominio), cfg) {
+                        let r = self.vista.range(self.finestra_ms(cfg), ora_ms);
+                        let delta_ms =
+                            gesture::pan_delta_ms(dx, d.plot_w as f64, r.to_ms - r.from_ms);
+                        if self.cambia_vista(gesture::ViewOp::Pan { delta_ms }, cfg, ora_ms) {
+                            esito = piu_forte(esito, Esito::NuovoIntervallo);
+                        }
+                    }
+                }
+                gesture::Effect::PanCancel => {
+                    self.pan_px = None;
+                    dito = true;
+                }
+                // I marker arrivano con la fase T5.
                 _ => {}
             }
         }
@@ -525,55 +547,44 @@ impl Stato {
         } else {
             None
         };
-        self.vista = Vista::Zoom { da, a: a_, y };
+        let range = gesture::TimeRange::new(da, a_, y);
+        self.vista = self.vista.apply(&gesture::ViewOp::Zoom { range }, 0, 0);
         Esito::NuovoIntervallo
     }
 
     fn pulsante(&mut self, cfg: &Config, p: Pulsante, ora_ms: u64) -> Esito {
-        let finestra = self.finestra_ms(cfg);
         // Il passo dei ◀/▶ segue la finestra del preset (un quarto, come
         // `passo_pan_ms`), a meno che il progetto non ne dichiari uno.
         let passo = match (cfg.passo_pan_s, self.preset_s) {
             (None, Some(s)) => ((s * 250.0).round() as u64).max(1000),
             _ => cfg.passo_pan_ms(),
         };
-        let indietro = match (self.vista, p) {
-            (_, Pulsante::Espandi) => {
+        let op = match p {
+            Pulsante::Espandi => {
                 self.espanso = !self.espanso;
                 if !self.espanso && self.preset_s.is_some() {
                     // Tornando al riquadro si torna alla finestra del progetto.
                     self.preset_s = None;
-                    self.vista = Vista::Diretta;
+                    self.vista = gesture::View::default();
                 }
                 return Esito::Espandi;
             }
-            (_, Pulsante::Preset(s)) => {
+            Pulsante::Preset(s) => {
+                // A preset clears the zooms and ◀/▶.
                 self.preset_s = (s > 0).then_some(s as f64);
-                self.vista = Vista::Diretta;
+                self.vista = gesture::View::default();
                 return Esito::NuovoIntervallo;
             }
-            (_, Pulsante::Ripristina) => {
-                self.vista = Vista::Diretta;
-                return Esito::NuovoIntervallo;
-            }
-            (Vista::Diretta, Pulsante::Indietro) => passo,
-            (Vista::Spostata { indietro_ms, .. }, Pulsante::Indietro) => indietro_ms + passo,
-            (Vista::Spostata { indietro_ms, .. }, Pulsante::Avanti) => {
-                indietro_ms.saturating_sub(passo)
-            }
-            _ => return Esito::Niente,
+            Pulsante::Ripristina => gesture::ViewOp::Reset,
+            Pulsante::ZoomBack => gesture::ViewOp::ZoomBack,
+            Pulsante::Indietro => gesture::ViewOp::StepBack { step_ms: passo },
+            Pulsante::Avanti => gesture::ViewOp::StepForward { step_ms: passo },
         };
-        self.vista = if indietro == 0 {
-            Vista::Diretta
+        if self.cambia_vista(op, cfg, ora_ms) {
+            Esito::NuovoIntervallo
         } else {
-            let a = ora_ms.saturating_sub(indietro);
-            Vista::Spostata {
-                indietro_ms: indietro,
-                da: a.saturating_sub(finestra),
-                a,
-            }
-        };
-        Esito::NuovoIntervallo
+            Esito::Niente
+        }
     }
 }
 
@@ -629,6 +640,8 @@ pub enum Pulsante {
     Indietro,
     Avanti,
     Ripristina,
+    /// ↶: back to the zoom before (T2).
+    ZoomBack,
     /// ⤢ / ⤡: schermo intero e ritorno.
     Espandi,
     /// Un preset di tempo della vista espansa (secondi, `0` = del progetto).
@@ -1055,7 +1068,7 @@ pub fn disegna_fondo(
         1.0,
     );
 
-    let pan = !matches!(stato.vista, Vista::Zoom { .. });
+    let pan = stato.vista.zooms.is_empty();
     let n = cfg.n();
     let alto = 6.0 + if n > 1 { 14.0 } else { 0.0 };
     let basso_base = 18.0 + if pan { 14.0 } else { 0.0 };
@@ -1107,10 +1120,7 @@ pub fn disegna_fondo(
     let condivise: Vec<usize> = (0..n)
         .filter(|i| !proprie.contains(i) && !stato.nascoste.contains(i))
         .collect();
-    let zoom_y = match stato.vista {
-        Vista::Zoom { y, .. } => y,
-        _ => None,
-    };
+    let zoom_y = stato.vista.top().and_then(|z| z.y());
     let (y_lo, y_hi) = match cfg.range_fisso(zoom_y) {
         Some((lo, hi)) => Scala::da_estremi(lo, hi),
         None => {
@@ -1852,7 +1862,7 @@ fn pulsanti(
             let scelto = match stato.preset_s {
                 None => *s == 0,
                 Some(p) => (p - *s as f64).abs() < 0.5,
-            } && stato.vista == Vista::Diretta;
+            } && stato.vista.is_live();
             if scelto {
                 rett_pieno(px, r, (0x1e, 0x3a, 0x5f), 1.0);
                 rett_bordo(
@@ -1893,8 +1903,8 @@ fn pulsanti(
         tasto(px, indietro, true);
         freccia(px, indietro, 1.0, fg, 1.0);
         sc.pulsanti.push((indietro, Pulsante::Indietro));
-        let spostato = match stato.vista {
-            Vista::Spostata { indietro_ms, .. } => Some(indietro_ms),
+        let spostato = match stato.vista.base {
+            gesture::ViewBase::Back { back_ms, .. } => Some(back_ms),
             _ => None,
         };
         let avanti = Rett {
@@ -1923,7 +1933,9 @@ fn pulsanti(
                 vert: Vert::Mezzo,
             });
         }
-    } else {
+    }
+    // ⟲ when the view is not live (also after ◀, T2): back to the present.
+    if !stato.vista.is_live() {
         // ⟲: un arco con la punta, disegnato — il glifo non è in tutti i font.
         // A sinistra di ⤢, che sta sempre nell'angolo.
         let r = Rett {
@@ -1970,6 +1982,43 @@ fn pulsanti(
             );
         }
         sc.pulsanti.push((r, Pulsante::Ripristina));
+    }
+    // ↶ with a zoom (T2): back to the zoom before. Left of ⟲; drawn, as ⟲: an
+    // arch over the top with the head down on the left.
+    if !stato.vista.zooms.is_empty() {
+        let r = Rett {
+            x: w - 12.0 - 3.0 * bw,
+            y: 4.0,
+            w: bw,
+            h: bh,
+        };
+        tasto(px, r, true);
+        let (cx, cy, rr) = (r.x + r.w / 2.0, r.y + r.h / 2.0 + 1.0, 4.5);
+        let mut pb = PathBuilder::new();
+        let passi = 12;
+        for k in 0..=passi {
+            let a = std::f32::consts::PI * (-0.25 + 1.25 * k as f32 / passi as f32);
+            let (x, y) = (cx + rr * a.cos(), cy - rr * a.sin());
+            if k == 0 {
+                pb.move_to(x, y);
+            } else {
+                pb.line_to(x, y);
+            }
+        }
+        let (x, y) = (cx - rr, cy);
+        pb.move_to(x - 2.5, y - 0.5);
+        pb.line_to(x, y + 2.5);
+        pb.line_to(x + 2.5, y - 0.5);
+        if let Some(p) = pb.finish() {
+            px.stroke_path(
+                &p,
+                &colore(fg, 1.0),
+                &tratto(1.4, None),
+                Transform::identity(),
+                None,
+            );
+        }
+        sc.pulsanti.push((r, Pulsante::ZoomBack));
     }
     let _ = cfg;
 }
@@ -2118,17 +2167,12 @@ mod tests {
         let mut px = Pixmap::new(360, 180).unwrap();
         let c = cfg(vec![traccia("a", BLU)]);
         let mut st = Stato::nuovo(&c);
-        let tocca = |st: &mut Stato, sc: &Scena, p: Pulsante| {
-            let (r, _) = *sc.pulsanti.iter().find(|(_, q)| *q == p).expect("pulsante");
-            st.premi(r.x + r.w / 2.0, r.y + r.h / 2.0, ORA);
-            st.rilascia(&c, sc, ORA)
-        };
         let sc = disegna(&c, &Dati::default(), &st, ORA, None, &mut px, &misura, &utc);
         assert!(!sc
             .pulsanti
             .iter()
             .any(|(_, p)| matches!(p, Pulsante::Preset(_))));
-        assert_eq!(tocca(&mut st, &sc, Pulsante::Espandi), Esito::Espandi);
+        assert_eq!(tocca(&mut st, &c, &sc, Pulsante::Espandi), Esito::Espandi);
         assert!(st.espanso);
 
         let sc = disegna(&c, &Dati::default(), &st, ORA, None, &mut px, &misura, &utc);
@@ -2140,13 +2184,13 @@ mod tests {
             PRESET_S.len()
         );
         assert_eq!(
-            tocca(&mut st, &sc, Pulsante::Preset(8 * 3_600)),
+            tocca(&mut st, &c, &sc, Pulsante::Preset(8 * 3_600)),
             Esito::NuovoIntervallo
         );
         assert_eq!(st.intervallo(&c, ORA), (ORA - 8 * 3_600_000, ORA));
 
         let sc = disegna(&c, &Dati::default(), &st, ORA, None, &mut px, &misura, &utc);
-        assert_eq!(tocca(&mut st, &sc, Pulsante::Espandi), Esito::Espandi);
+        assert_eq!(tocca(&mut st, &c, &sc, Pulsante::Espandi), Esito::Espandi);
         assert!(!st.espanso);
         assert_eq!(st.preset_s, None);
         assert_eq!(
@@ -2742,23 +2786,163 @@ mod tests {
         st.trascina(d.sx + d.plot_w * 0.25, 80.0, ORA + gesture::HOLD_MS);
         st.trascina(d.sx + d.plot_w * 0.75, 82.0, ORA + gesture::HOLD_MS + 100);
         assert_eq!(st.rilascia(&c, &sc, ORA), Esito::NuovoIntervallo);
-        match st.vista {
-            Vista::Zoom { da, a, y } => {
-                assert_eq!((da, a), (ORA - 45_000, ORA - 15_000));
-                assert_eq!(y, None);
-            }
-            v => panic!("{v:?}"),
-        }
+        let z = *st.vista.top().unwrap();
+        assert_eq!((z.from_ms, z.to_ms), (ORA - 45_000, ORA - 15_000));
+        assert_eq!(z.y(), None);
         // Con lo zoom: niente ◀/▶, c'è ⟲ che torna in diretta.
         let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
-        let (r, _) = sc
+        assert!(!sc.pulsanti.iter().any(|(_, p)| *p == Pulsante::Indietro));
+        tocca(&mut st, &c, &sc, Pulsante::Ripristina);
+        assert!(st.in_diretta());
+    }
+
+    /// Tap the button `p` of the scene.
+    fn tocca(st: &mut Stato, c: &Config, sc: &Scena, p: Pulsante) -> Esito {
+        let (r, _) = *sc.pulsanti.iter().find(|(_, q)| *q == p).expect("pulsante");
+        st.premi(r.x + r.w / 2.0, r.y + r.h / 2.0, ORA);
+        st.rilascia(c, sc, ORA)
+    }
+
+    /// Hold the finger 500 ms at `x0`, then drag to `x1`: a zoom box.
+    fn zoom_col_dito(st: &mut Stato, c: &Config, sc: &Scena, x0: f32, x1: f32) -> Esito {
+        st.premi(x0, 80.0, ORA);
+        st.tieni(ORA + gesture::HOLD_MS);
+        st.trascina(x1, 82.0, ORA + gesture::HOLD_MS + 100);
+        st.rilascia(c, sc, ORA + gesture::HOLD_MS + 150)
+    }
+
+    #[test]
+    fn two_zooms_and_two_backs_come_back_to_live() {
+        let c = cfg(vec![traccia("a", BLU)]);
+        let mut st = Stato::nuovo(&c);
+        let dati = Dati {
+            serie: vec![rampa(ORA - 55_000, 12, 5000, 0.0)],
+            ..Default::default()
+        };
+        let mut px = Pixmap::new(360, 180).unwrap();
+        let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
+        let d = sc.dominio.unwrap();
+        assert!(!sc.pulsanti.iter().any(|(_, p)| *p == Pulsante::ZoomBack));
+        let (x0, x1) = (d.sx + d.plot_w * 0.25, d.sx + d.plot_w * 0.75);
+        assert_eq!(
+            zoom_col_dito(&mut st, &c, &sc, x0, x1),
+            Esito::NuovoIntervallo
+        );
+        let primo = st.intervallo(&c, ORA);
+        // Inside the zoom, the hold still makes a zoom box (a plain drag pans).
+        let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
+        assert!(sc.pulsanti.iter().any(|(_, p)| *p == Pulsante::ZoomBack));
+        assert_eq!(
+            zoom_col_dito(&mut st, &c, &sc, x0, x1),
+            Esito::NuovoIntervallo
+        );
+        let secondo = st.intervallo(&c, ORA);
+        assert!(secondo.0 > primo.0 && secondo.1 < primo.1);
+        assert_eq!(st.vista.zooms.len(), 2);
+        // ↶ ↶: the first zoom, then live.
+        let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
+        assert_eq!(
+            tocca(&mut st, &c, &sc, Pulsante::ZoomBack),
+            Esito::NuovoIntervallo
+        );
+        assert_eq!(st.intervallo(&c, ORA), primo);
+        let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
+        assert_eq!(
+            tocca(&mut st, &c, &sc, Pulsante::ZoomBack),
+            Esito::NuovoIntervallo
+        );
+        assert!(st.in_diretta());
+        let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
+        assert!(!sc
             .pulsanti
             .iter()
-            .find(|(_, p)| *p == Pulsante::Ripristina)
-            .unwrap();
-        st.premi(r.x + 1.0, r.y + 1.0, ORA);
-        assert_eq!(st.rilascia(&c, &sc, ORA), Esito::NuovoIntervallo);
+            .any(|(_, p)| matches!(p, Pulsante::ZoomBack | Pulsante::Ripristina)));
+    }
+
+    #[test]
+    fn a_drag_in_a_zoom_pans_and_stops_at_now() {
+        let c = cfg(vec![traccia("a", BLU)]);
+        let mut st = Stato::nuovo(&c);
+        let dati = Dati {
+            serie: vec![rampa(ORA - 55_000, 12, 5000, 0.0)],
+            ..Default::default()
+        };
+        let mut px = Pixmap::new(360, 180).unwrap();
+        let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
+        let d = sc.dominio.unwrap();
+        let (x0, x1) = (d.sx + d.plot_w * 0.25, d.sx + d.plot_w * 0.5);
+        zoom_col_dito(&mut st, &c, &sc, x0, x1);
+        let zoom = st.intervallo(&c, ORA);
+        let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
+        // A drag to the left: the preview in pixels, then a later range.
+        st.premi(d.sx + d.plot_w * 0.6, 80.0, ORA);
+        assert!(st.trascina(d.sx + d.plot_w * 0.4, 80.0, ORA + 50));
+        assert!((st.pan_px.unwrap() + d.plot_w * 0.2).abs() < 0.01);
+        assert_eq!(st.lettura, None);
+        assert_eq!(st.rilascia(&c, &sc, ORA + 100), Esito::NuovoIntervallo);
+        assert_eq!(st.pan_px, None);
+        let mosso = st.intervallo(&c, ORA);
+        assert!(mosso.0 > zoom.0);
+        assert_eq!(mosso.1 - mosso.0, zoom.1 - zoom.0);
+        // Far to the left: it stops at now, with the same span.
+        for _ in 0..3 {
+            let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
+            st.premi(d.sx + d.plot_w, 80.0, ORA);
+            st.trascina(d.sx, 80.0, ORA + 50);
+            st.rilascia(&c, &sc, ORA + 100);
+        }
+        let fine = st.intervallo(&c, ORA + 100);
+        assert_eq!(fine.1, ORA + 100);
+        assert_eq!(fine.1 - fine.0, zoom.1 - zoom.0);
+        // A cancelled pan leaves the range as it was.
+        let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
+        st.premi(d.sx + d.plot_w * 0.3, 80.0, ORA);
+        st.trascina(d.sx + d.plot_w * 0.6, 80.0, ORA + 50);
+        st.annulla();
+        assert_eq!(st.pan_px, None);
+        assert_eq!(st.intervallo(&c, ORA + 100), fine);
+        let _ = sc;
+    }
+
+    #[test]
+    fn back_back_zoom_reset_goes_to_the_present() {
+        let c = cfg(vec![traccia("a", BLU)]);
+        let mut st = Stato::nuovo(&c);
+        let dati = Dati {
+            serie: vec![rampa(ORA - 55_000, 12, 5000, 0.0)],
+            ..Default::default()
+        };
+        let mut px = Pixmap::new(360, 180).unwrap();
+        for _ in 0..2 {
+            let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
+            assert_eq!(
+                tocca(&mut st, &c, &sc, Pulsante::Indietro),
+                Esito::NuovoIntervallo
+            );
+        }
+        assert!(!st.in_diretta());
+        // ⟲ shows after ◀ too.
+        let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
+        assert!(sc.pulsanti.iter().any(|(_, p)| *p == Pulsante::Ripristina));
+        let d = sc.dominio.unwrap();
+        zoom_col_dito(
+            &mut st,
+            &c,
+            &sc,
+            d.sx + d.plot_w * 0.2,
+            d.sx + d.plot_w * 0.6,
+        );
+        assert_eq!(st.vista.zooms.len(), 1);
+        let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
+        assert_eq!(
+            tocca(&mut st, &c, &sc, Pulsante::Ripristina),
+            Esito::NuovoIntervallo
+        );
         assert!(st.in_diretta());
+        assert_eq!(
+            st.intervallo(&c, ORA),
+            (ORA - (c.finestra_s * 1000.0) as u64, ORA)
+        );
     }
 
     #[test]

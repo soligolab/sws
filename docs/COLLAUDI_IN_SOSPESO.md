@@ -43,6 +43,15 @@ controlli). Il web si prova col dito (TC620 o telefono) e col mouse; LVGL su un 
 - [ ] T1-7 lo stesso sul trend piccolo da 1 h (controllo 7)
 - [ ] T1-8 vista estesa: il tocco mette ancora i cursori A/B (controllo 8)
 
+**Fase T2** (ramo `feat/trend-view-stack`), stesso README, controlli 9-12:
+
+- [ ] T2-1 due zoom e due ↶: il primo zoom, poi la diretta; ↶ e ⟲ spariscono (controllo 9)
+- [ ] T2-2 trascinare dentro uno zoom sposta il grafico e si ferma all'adesso; Shift+trascina col mouse zooma (controllo 10)
+- [ ] T2-3 ◀ ◀, zoom, ⟲: si torna al presente, senza «-Nm» (controllo 11)
+- [ ] T2-4 vista estesa: «1h» si aggiorna da solo, ◀ della barra, ⟲ torna a «1h» (controllo 12)
+- [ ] T2-5 LVGL: lo spostamento è fluido sul pannello. Durante lo spostamento, nella vista delle misure del viewer, la
+  voce `canvas.trend.pan` (sul WP630 e sul TC620)
+
 ---
 
 ## Collaudo della fase 2c (10-12-2026) — IDE 8460 e un telefono sul runtime locale 7443

@@ -2492,7 +2492,9 @@
   "trendCanvas": {
     "downloadCsv": "Scarica CSV",
     "panBack": "Indietro nel tempo",
-    "panForward": "Avanti nel tempo"
+    "panForward": "Avanti nel tempo",
+    "zoomBack": "Torna allo zoom prima",
+    "resetView": "Torna alla diretta"
   },
   "xyPlot": {
     "waiting": "in attesa di dati…"

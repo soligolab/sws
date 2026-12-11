@@ -99,6 +99,11 @@ versioni:
         en: "Trend: a tap stops the values window at that point and keeps it open. A tap far away moves it, a tap on the line closes it."
       - it: "Trend: dopo un trascinamento la finestra dei valori resta dove alzi il dito, anche quando tieni premuto per lo zoom."
         en: "Trend: after a drag the values window stays where you lift the finger, also when you hold down to zoom."
+      # Trend, fase T2 (11-12-2026).
+      - it: "Trend: ↶ torna allo zoom prima, ⟲ torna alla diretta e toglie anche ◀/▶. Dentro uno zoom trascinare sposta il grafico."
+        en: "Trend: ↶ goes back to the zoom before, ⟲ goes back to live and clears ◀/▶ too. Inside a zoom, a drag moves the chart."
+      - it: "Trend a schermo intero: un preset come «1h» ora si aggiorna da solo, e ◀/▶ ne spostano la finestra."
+        en: "Trend on the full screen: a preset as «1h» now updates by itself, and ◀/▶ move its window."
       # Registrazione con approvazione (07-12-2026).
       - it: "Cloud: la console mostra in testa le iscrizioni in attesa, con Approva e Rifiuta. Chi si registra da sé abbina 1 pannello."
         en: "Cloud: the console shows the waiting sign-ups on top, with Approve and Refuse. A self-registered user can pair 1 panel."

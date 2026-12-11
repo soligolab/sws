@@ -13,6 +13,9 @@
 //! - hold the finger still 500 ms, then drag: a zoom box;
 //! - with a zoom, a drag pans (the mouse with Shift draws a zoom box);
 //! - in markers mode a tap adds a marker, or removes the one under it.
+//!
+//! The view stack (phase T2) is after the machine: what the trend shows, and
+//! how the zooms, ↶, ⟲, ◀/▶ and the pan change it.
 
 use serde::Deserialize;
 
@@ -393,6 +396,195 @@ pub fn step(s: &State, e: &Event, c: &Context) -> (State, Vec<Effect>) {
     }
 }
 
+// ── The view stack (phase T2) ───────────────────────────────────────────────
+//
+// What the trend shows: a base and a list of zooms. The top zoom wins; without
+// zooms, the base. ↶ removes the top zoom, ⟲ goes back to the live window and
+// clears ◀/▶ too. A drag with a zoom moves the top zoom, never past now. ◀/▶
+// move the base, only without zooms. A preset clears the zooms.
+
+/// A time range in ms, with the value range of a zoom on the shared scale.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TimeRange {
+    pub from_ms: u64,
+    pub to_ms: u64,
+    #[serde(default)]
+    pub y_lo: Option<f64>,
+    #[serde(default)]
+    pub y_hi: Option<f64>,
+}
+
+impl TimeRange {
+    pub fn new(from_ms: u64, to_ms: u64, y: Option<(f64, f64)>) -> TimeRange {
+        TimeRange {
+            from_ms,
+            to_ms,
+            y_lo: y.map(|y| y.0),
+            y_hi: y.map(|y| y.1),
+        }
+    }
+
+    /// The value range of the zoom, when the box was tall enough.
+    pub fn y(&self) -> Option<(f64, f64)> {
+        Some((self.y_lo?, self.y_hi?))
+    }
+}
+
+/// What the zooms rest on: the live window; the live window moved back with
+/// ◀/▶ (fixed at the push, `back_ms` before now); a fixed range.
+#[derive(Debug, Clone, Copy, PartialEq, Default, Deserialize)]
+#[serde(
+    tag = "kind",
+    rename_all = "lowercase",
+    rename_all_fields = "camelCase"
+)]
+pub enum ViewBase {
+    #[default]
+    Live,
+    Back {
+        back_ms: u64,
+        from_ms: u64,
+        to_ms: u64,
+    },
+    Fixed {
+        from_ms: u64,
+        to_ms: u64,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Default, Deserialize)]
+pub struct View {
+    pub base: ViewBase,
+    pub zooms: Vec<TimeRange>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(tag = "op", rename_all = "camelCase", rename_all_fields = "camelCase")]
+pub enum ViewOp {
+    Zoom { range: TimeRange },
+    ZoomBack,
+    Reset,
+    Pan { delta_ms: i64 },
+    StepBack { step_ms: u64 },
+    StepForward { step_ms: u64 },
+    Fixed { from_ms: u64, to_ms: u64 },
+}
+
+/// The base moved `back_ms` before now, or live at 0.
+fn back_base(back_ms: u64, window_ms: u64, now: u64) -> ViewBase {
+    if back_ms == 0 {
+        return ViewBase::Live;
+    }
+    let to_ms = now.saturating_sub(back_ms);
+    ViewBase::Back {
+        back_ms,
+        from_ms: to_ms.saturating_sub(window_ms),
+        to_ms,
+    }
+}
+
+impl View {
+    /// The live window: no zoom, and the base is live. Only this view polls.
+    pub fn is_live(&self) -> bool {
+        self.zooms.is_empty() && self.base == ViewBase::Live
+    }
+
+    pub fn top(&self) -> Option<&TimeRange> {
+        self.zooms.last()
+    }
+
+    /// The range to draw and to ask the history for.
+    pub fn range(&self, window_ms: u64, now: u64) -> TimeRange {
+        if let Some(top) = self.top() {
+            return *top;
+        }
+        match self.base {
+            ViewBase::Live => TimeRange::new(now.saturating_sub(window_ms), now, None),
+            ViewBase::Back { from_ms, to_ms, .. } | ViewBase::Fixed { from_ms, to_ms } => {
+                TimeRange::new(from_ms, to_ms, None)
+            }
+        }
+    }
+
+    /// One operation on the view. An operation that does not apply gives the
+    /// same view.
+    pub fn apply(&self, o: &ViewOp, window_ms: u64, now: u64) -> View {
+        let same = || self.clone();
+        match *o {
+            ViewOp::Zoom { range } => {
+                if range.to_ms <= range.from_ms {
+                    return same();
+                }
+                let mut v = self.clone();
+                v.zooms.push(range);
+                v
+            }
+            ViewOp::ZoomBack => {
+                let mut v = self.clone();
+                v.zooms.pop();
+                v
+            }
+            ViewOp::Reset => View::default(),
+            ViewOp::Pan { delta_ms } => {
+                let Some(top) = self.top().copied() else {
+                    return same();
+                };
+                // Never past now: a zoom that already ends after now does not
+                // move forward.
+                let d = delta_ms.min(now.saturating_sub(top.to_ms) as i64);
+                if d == 0 {
+                    return same();
+                }
+                let mut v = self.clone();
+                if let Some(t) = v.zooms.last_mut() {
+                    t.from_ms = t.from_ms.saturating_add_signed(d);
+                    t.to_ms = t.to_ms.saturating_add_signed(d);
+                }
+                v
+            }
+            ViewOp::StepBack { step_ms } => {
+                if !self.zooms.is_empty() || matches!(self.base, ViewBase::Fixed { .. }) {
+                    return same();
+                }
+                let back = match self.base {
+                    ViewBase::Back { back_ms, .. } => back_ms,
+                    _ => 0,
+                };
+                View {
+                    base: back_base(back + step_ms, window_ms, now),
+                    zooms: Vec::new(),
+                }
+            }
+            ViewOp::StepForward { step_ms } => match self.base {
+                ViewBase::Back { back_ms, .. } if self.zooms.is_empty() => View {
+                    base: back_base(back_ms.saturating_sub(step_ms), window_ms, now),
+                    zooms: Vec::new(),
+                },
+                _ => same(),
+            },
+            ViewOp::Fixed { from_ms, to_ms } => {
+                if to_ms <= from_ms {
+                    return same();
+                }
+                View {
+                    base: ViewBase::Fixed { from_ms, to_ms },
+                    zooms: Vec::new(),
+                }
+            }
+        }
+    }
+}
+
+/// A pan of `dx` pixels on a plot `plot_w` wide that shows `span_ms`: a drag to
+/// the right shows an earlier time. Whole milliseconds, toward zero.
+pub fn pan_delta_ms(dx: f64, plot_w: f64, span_ms: u64) -> i64 {
+    if plot_w <= 0.0 {
+        return 0;
+    }
+    (-dx * span_ms as f64 / plot_w) as i64
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -412,14 +604,70 @@ mod tests {
     struct Fixture {
         base: serde_json::Value,
         cases: Vec<Case>,
+        views: Views,
+        #[serde(rename = "panDelta")]
+        pan_delta: Vec<PanDelta>,
+    }
+
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Views {
+        window_ms: u64,
+        cases: Vec<ViewCase>,
+    }
+
+    #[derive(Deserialize)]
+    struct ViewCase {
+        name: String,
+        steps: Vec<ViewStep>,
+    }
+
+    #[derive(Deserialize)]
+    struct ViewStep {
+        now: u64,
+        op: ViewOp,
+        range: TimeRange,
+        live: bool,
+        zooms: usize,
+    }
+
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct PanDelta {
+        dx: f64,
+        plot_w: f64,
+        span_ms: u64,
+        delta_ms: i64,
+    }
+
+    fn fixture() -> Fixture {
+        serde_json::from_str(include_str!(
+            "../../../../tests/fixtures/trend-gestures.json"
+        ))
+        .unwrap()
+    }
+
+    #[test]
+    fn the_view_cases_of_the_fixture() {
+        let fx = fixture();
+        let w = fx.views.window_ms;
+        for k in fx.views.cases {
+            let mut v = View::default();
+            for (i, s) in k.steps.iter().enumerate() {
+                v = v.apply(&s.op, w, s.now);
+                assert_eq!(v.range(w, s.now), s.range, "{} step {i}", k.name);
+                assert_eq!(v.is_live(), s.live, "{} step {i}", k.name);
+                assert_eq!(v.zooms.len(), s.zooms, "{} step {i}", k.name);
+            }
+        }
+        for c in fx.pan_delta {
+            assert_eq!(pan_delta_ms(c.dx, c.plot_w, c.span_ms), c.delta_ms);
+        }
     }
 
     #[test]
     fn the_cases_of_the_fixture() {
-        let fx: Fixture = serde_json::from_str(include_str!(
-            "../../../../tests/fixtures/trend-gestures.json"
-        ))
-        .unwrap();
+        let fx = fixture();
         for k in fx.cases {
             let mut ctx = fx.base.clone();
             if let (Some(serde_json::Value::Object(over)), serde_json::Value::Object(base)) =

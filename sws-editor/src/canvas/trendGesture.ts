@@ -11,7 +11,10 @@
  *  - a finger drag reads the values; on release the window stays pinned;
  *  - hold the finger still 500 ms, then drag: a zoom box;
  *  - with a zoom, a drag pans (the mouse with Shift draws a zoom box);
- *  - in markers mode a tap adds a marker, or removes the one under it. */
+ *  - in markers mode a tap adds a marker, or removes the one under it.
+ *
+ *  The view stack (phase T2) is at the end of the file: what the trend shows,
+ *  and how the zooms, ↶, ⟲, ◀/▶ and the pan change it. */
 
 /** A move up to this distance on each axis is still a tap. */
 export const MOVE_THRESHOLD_PX = 8;
@@ -210,3 +213,85 @@ export function step(s: GestureState, e: GestureEvent, c: GestureContext): { sta
     }
   }
 }
+
+// ── The view stack (phase T2) ──────────────────────────────────────────────
+//
+// What the trend shows: a base and a list of zooms. The top zoom wins; without
+// zooms, the base. ↶ removes the top zoom, ⟲ goes back to the live window and
+// clears ◀/▶ too. A drag with a zoom moves the top zoom, never past now.
+// ◀/▶ move the base, only without zooms. A preset clears the zooms.
+
+/** A time range in ms, with the value range of a zoom on the shared scale. */
+export interface TimeRange { fromMs: number; toMs: number; yLo?: number; yHi?: number }
+
+/** What the zooms rest on: the live window; the live window moved back with
+ *  ◀/▶ (fixed at the push, `backMs` before now); a fixed range (the «all» and
+ *  the «from … to» of the expanded view). */
+export type ViewBase =
+  | { kind: "live" }
+  | { kind: "back"; backMs: number; fromMs: number; toMs: number }
+  | { kind: "fixed"; fromMs: number; toMs: number };
+
+export interface TrendView { base: ViewBase; zooms: TimeRange[] }
+
+export const LIVE_VIEW: TrendView = { base: { kind: "live" }, zooms: [] };
+
+export type ViewOp =
+  | { op: "zoom"; range: TimeRange }
+  | { op: "zoomBack" }
+  | { op: "reset" }
+  | { op: "pan"; deltaMs: number }
+  | { op: "stepBack"; stepMs: number }
+  | { op: "stepForward"; stepMs: number }
+  | { op: "fixed"; fromMs: number; toMs: number };
+
+/** The live window: no zoom, and the base is live. Only this view polls. */
+export const isLive = (v: TrendView) => v.zooms.length === 0 && v.base.kind === "live";
+
+/** The range to draw and to ask the history for. */
+export function viewRange(v: TrendView, windowMs: number, now: number): TimeRange {
+  const top = v.zooms[v.zooms.length - 1];
+  if (top) return top;
+  if (v.base.kind === "live") return { fromMs: now - windowMs, toMs: now };
+  return { fromMs: v.base.fromMs, toMs: v.base.toMs };
+}
+
+/** The base moved `backMs` before now, or live at 0. */
+const backBase = (backMs: number, windowMs: number, now: number): ViewBase =>
+  backMs <= 0 ? { kind: "live" } : { kind: "back", backMs, fromMs: now - backMs - windowMs, toMs: now - backMs };
+
+/** One operation on the view. An operation that does not apply gives the same view. */
+export function applyView(v: TrendView, o: ViewOp, windowMs: number, now: number): TrendView {
+  switch (o.op) {
+    case "zoom":
+      if (o.range.toMs <= o.range.fromMs) return v;
+      return { base: v.base, zooms: [...v.zooms, o.range] };
+    case "zoomBack":
+      return v.zooms.length === 0 ? v : { base: v.base, zooms: v.zooms.slice(0, -1) };
+    case "reset":
+      return LIVE_VIEW;
+    case "pan": {
+      const top = v.zooms[v.zooms.length - 1];
+      if (!top) return v;
+      // Never past now: a zoom that already ends after now does not move forward.
+      const d = Math.min(o.deltaMs, Math.max(0, now - top.toMs));
+      if (d === 0) return v;
+      return { base: v.base, zooms: [...v.zooms.slice(0, -1), { ...top, fromMs: top.fromMs + d, toMs: top.toMs + d }] };
+    }
+    case "stepBack":
+      if (v.zooms.length > 0 || v.base.kind === "fixed") return v;
+      return { base: backBase((v.base.kind === "back" ? v.base.backMs : 0) + o.stepMs, windowMs, now), zooms: [] };
+    case "stepForward":
+      if (v.zooms.length > 0 || v.base.kind !== "back") return v;
+      return { base: backBase(v.base.backMs - o.stepMs, windowMs, now), zooms: [] };
+    case "fixed":
+      if (o.toMs <= o.fromMs) return v;
+      return { base: { kind: "fixed", fromMs: o.fromMs, toMs: o.toMs }, zooms: [] };
+  }
+}
+
+/** A pan of `dx` pixels on a plot `plotW` wide that shows `spanMs`: a drag to
+ *  the right shows an earlier time. Whole milliseconds, toward zero (`|| 0`
+ *  turns -0 into 0). */
+export const panDeltaMs = (dx: number, plotW: number, spanMs: number) =>
+  plotW <= 0 ? 0 : Math.trunc((-dx * spanMs) / plotW) || 0;

@@ -4175,15 +4175,11 @@ function SvgObjectCorpo(p: ObjProps) {
     () => (traceQualityKey ? traceQualityKey.split("|").map((q) => (q || undefined) as TagState["quality"] | undefined) : undefined),
     [traceQualityKey],
   );
-  // Drag-to-zoom range for the "trend" object type (T-48). Declared
-  // unconditionally (rules of hooks) even though only the trend branch uses
-  // it — this component instance is keyed by obj.id, so the state persists
-  // correctly across re-renders of the same object, isolated per object.
-  const [trendZoom, setTrendZoom] = useState<{ fromMs: number; toMs: number; yLo?: number; yHi?: number } | null>(null);
   // Draft text for the "setpoint" object type (T-46+ widget audit): null while
   // showing the live tag value, a string while the operator is typing a new
   // one — write only fires on explicit confirm (Enter/button), never on every
-  // keystroke. Same unconditional-hooks reasoning as trendZoom above.
+  // keystroke. Declared unconditionally (rules of hooks): this component
+  // instance is keyed by obj.id, so the state stays with its object.
   const [setpointDraft, setSetpointDraft] = useState<string | null>(null);
   // F3.4: tastierino numerico touch del setpoint. Hook incondizionato.
   const [keypadOpen, setKeypadOpen] = useState(false);
@@ -6097,8 +6093,8 @@ function SvgObjectCorpo(p: ObjProps) {
                 width={w}
                 height={h}
                 lineColor={obj.line_color}
-                yMin={trendZoom?.yLo !== undefined ? trendZoom.yLo : obj.y_min}
-                yMax={trendZoom?.yHi !== undefined ? trendZoom.yHi : obj.y_max}
+                yMin={obj.y_min}
+                yMax={obj.y_max}
                 opcuaBackfill={obj.opcua_backfill}
                 seriesStyles={serieTrend.stili}
                 corpo={obj.font_size ?? 10}
@@ -6121,11 +6117,8 @@ function SvgObjectCorpo(p: ObjProps) {
                 bgImage={obj.bg_image}
                 axisColor={obj.axis_color}
                 gridColor={obj.grid_color}
-                fromMs={trendZoom?.fromMs}
-                toMs={trendZoom?.toMs}
-                onRangeSelect={(fromMs, toMs, yLo, yHi) => setTrendZoom({ fromMs, toMs, yLo, yHi })}
-                zoomed={trendZoom !== null}
-                onResetZoom={() => setTrendZoom(null)}
+                // The zooms, ↶, ⟲ and the pan live in the canvas (T2).
+                zoomable
                 panStepS={obj.pan_step_s}
                 editPreview={isEditMode}
                 // Also in edit: quality is data, like the quality dot, not a

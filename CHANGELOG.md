@@ -13,6 +13,29 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Cambiato — trend: pila degli zoom, ↶, ⟲ e spostamento (11-12-2026, ramo `feat/trend-view-stack`)
+
+Piano `docs/plans/2026-12-10-grafici-trend-e-barre.md`, fase T2. Web e LVGL usano la stessa pila.
+
+- **La pila delle viste** sta in `canvas/trendGesture.ts` e in `sws-core/src/trend_gesture.rs` (`View`, `ViewOp`,
+  `pan_delta_ms`), con 8 casi nuovi in `tests/fixtures/trend-gestures.json`. Una base (diretta, spostata con ◀/▶ e
+  fissata al tocco, o un intervallo fisso) e una lista di zoom; vince lo zoom in cima.
+- **↶** toglie lo zoom in cima. **⟲** torna alla diretta e toglie anche lo spostamento di ◀/▶; si vede quando la vista
+  non è in diretta, quindi anche dopo ◀. Prima ⟲ c'era solo con lo zoom e lasciava ◀/▶ dov'erano.
+- **Trascinare dentro uno zoom** sposta lo zoom in cima, mai oltre l'adesso; la richiesta parte al rilascio. Col mouse
+  **Shift+trascina** fa un altro zoom; col dito si tiene 500 ms e si trascina.
+- **Web**: la vista sta in `TrendCanvas` (prop `view`/`onViewChange` per chi la comanda, `zoomable` per accendere lo
+  zoom); `trendZoom` in `SvgCanvas` e `offsetMs`/`customRange` in `TrendExpanded` sono tolti. Le prop `fromMs`, `toMs`,
+  `zoomed` e `onResetZoom` di `TrendCanvas` non esistono più; `onRangeSelect` resta come avviso dello zoom.
+- **Vista estesa**: un preset come «1h» resta in diretta e si aggiorna da solo, come sul pannello (prima caricava i
+  dati una volta). ◀/▶ della barra spostano la finestra del preset; ⟲ tiene il preset, tranne «Tutto» e «dal … al …».
+- **LVGL**: `trend::Vista` è tolta, `Stato.vista` è la pila condivisa; `Pulsante::ZoomBack` (↶ disegnato a sinistra di
+  ⟲). Durante lo spostamento il viewer sposta i pixel del grafico nello sfondo in cache (`sposta_zona`, misura
+  `canvas.trend.pan`); al rilascio il ridisegno pieno.
+- Manuale: la riga «Reimposta zoom» di `08_historian.md` diceva «torna alla finestra di prima»; ora dice ↶ e ⟲.
+- Test: il fixture in vitest e in Rust; `trendView.test.tsx` (3); tre test nuovi in `trend.rs`; un test a pixel di
+  `sposta_zona`.
+
 ### Cambiato — trend: la finestra dei valori resta (11-12-2026, ramo `feat/trend-pinned-reading`)
 
 Piano `docs/plans/2026-12-10-grafici-trend-e-barre.md`, fase T1. Il web e LVGL usano la stessa macchina dei gesti.
