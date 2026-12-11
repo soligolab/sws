@@ -36,6 +36,10 @@ pub struct Trashed {
     /// Computed when read, so the 30 days live in one place only.
     #[serde(default)]
     pub scade_ms: u64,
+    /// The project went in the trash with its company (11-12-2026): it comes
+    /// back when the company comes back, and only then.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub with_company: bool,
 }
 
 /// The mark of a project folder, if any. An unreadable mark still counts as
@@ -46,6 +50,7 @@ pub fn read(dir: &Path) -> Option<Trashed> {
         quando_ms: 0,
         da: String::new(),
         scade_ms: 0,
+        with_company: false,
     });
     t.scade_ms = t.quando_ms + RETENTION_MS;
     Some(t)
@@ -107,6 +112,7 @@ async fn trash_or_restore(
         quando_ms: sws_core::now_ms(),
         da: who.clone().unwrap_or_default(),
         scade_ms: 0,
+        with_company: false,
     };
     let text = serde_json::json!({ "quando_ms": mark.quando_ms, "da": mark.da }).to_string();
     if let Err(e) = tokio::fs::write(p.dir.join(MARK), text).await {
@@ -140,6 +146,156 @@ pub async fn untrash(
     UrlPath((azienda, nome)): UrlPath<(String, String)>,
 ) -> Response {
     trash_or_restore(&s, who.as_ref().map(|e| &e.0), &azienda, &nome, false).await
+}
+
+// ── The projects of a company in the trash (11-12-2026) ──────────────────────
+//
+// Plan docs/plans/2026-12-11-console-aziende-numeri-schede-cestino.md, phases
+// C and D. A company in the trash puts the same mark in each of its projects:
+// hidden, not to open, deleted after 30 days by the same purge. The mark says
+// `with_company`, so a restore of the company takes back only those marks,
+// not the ones of a project that was in the trash already.
+
+/// The project folders of a company folder: the folders with a `project.yaml`.
+pub fn projects_in(company_dir: &Path) -> Vec<String> {
+    let Ok(rd) = std::fs::read_dir(company_dir) else {
+        return vec![];
+    };
+    let mut names: Vec<String> = rd
+        .flatten()
+        .filter(|e| e.path().join("project.yaml").is_file())
+        .filter_map(|e| e.file_name().to_str().map(str::to_string))
+        .filter(|n| !n.starts_with('.'))
+        .collect();
+    names.sort();
+    names
+}
+
+/// Marks each project of the company that is not in the trash yet. Returns
+/// how many.
+pub fn mark_company_projects(company_dir: &Path, by: &str, now: u64) -> usize {
+    let text = serde_json::json!({ "quando_ms": now, "da": by, "with_company": true }).to_string();
+    let mut n = 0;
+    for name in projects_in(company_dir) {
+        let dir = company_dir.join(&name);
+        if is_trashed(&dir) {
+            continue;
+        }
+        match std::fs::write(dir.join(MARK), &text) {
+            Ok(()) => n += 1,
+            Err(e) => warn!(project = %name, "not marked with its company: {e}"),
+        }
+    }
+    n
+}
+
+/// Takes away the marks that came with the company. Returns how many.
+pub fn unmark_company_projects(company_dir: &Path) -> usize {
+    let mut n = 0;
+    for name in projects_in(company_dir) {
+        let dir = company_dir.join(&name);
+        if read(&dir).is_some_and(|t| t.with_company)
+            && std::fs::remove_file(dir.join(MARK)).is_ok()
+        {
+            n += 1;
+        }
+    }
+    n
+}
+
+/// Why the projects cannot move.
+#[derive(Debug, PartialEq)]
+pub enum MoveRefusal {
+    /// These names are in the target already (or are the folder of a company,
+    /// when the target is the root): nothing moved.
+    Taken(Vec<String>),
+    Io(String),
+}
+
+/// Moves every project folder of `from` into `to`, the trashed ones too. All
+/// or nothing for the names: a name taken in the target stops everything
+/// before the first move. `reserved` are the names that cannot be used in
+/// `to` (the company folders, when `to` is the root).
+pub fn move_projects(
+    from: &Path,
+    to: &Path,
+    reserved: &[String],
+) -> Result<Vec<String>, MoveRefusal> {
+    let names = projects_in(from);
+    let taken: Vec<String> = names
+        .iter()
+        .filter(|n| to.join(n).exists() || reserved.contains(n))
+        .cloned()
+        .collect();
+    if !taken.is_empty() {
+        return Err(MoveRefusal::Taken(taken));
+    }
+    std::fs::create_dir_all(to).map_err(|e| MoveRefusal::Io(e.to_string()))?;
+    let mut moved = Vec::new();
+    for n in &names {
+        if let Err(e) = std::fs::rename(from.join(n), to.join(n)) {
+            return Err(MoveRefusal::Io(format!(
+                "{n}: {e} (moved before the error: {})",
+                moved.join(", ")
+            )));
+        }
+        moved.push(n.clone());
+    }
+    Ok(moved)
+}
+
+/// The companies and the users whose 30 days are over. The projects marked
+/// with their company went already, in the same pass: here go the company
+/// rows, their folders, their panels and the accounts that belonged to
+/// nothing else.
+async fn purge_companies_and_users(s: &AppState, now_ms: u64) {
+    let Some(id) = s.identita.as_ref() else {
+        return;
+    };
+    for c in id.expired_companies(now_ms).await.unwrap_or_default() {
+        if let Some(regia) = s.regia.as_ref() {
+            for open in regia.elenco().await {
+                if open.azienda == c.folder {
+                    let _ = regia.chiudi(&open.riferimento).await;
+                }
+            }
+        }
+        let emails = match id.delete_trashed_company(c.id).await {
+            Ok(Some(e)) => e,
+            Ok(None) => continue,
+            Err(e) => {
+                warn!(company = %c.name, "trashed company not deleted: {e:#}");
+                continue;
+            }
+        };
+        crate::ciclo_account::togli_cartella(&s.projects_root, &c.folder).await;
+        let panels = s
+            .pannelli_abbinati
+            .as_ref()
+            .map(|a| a.remove_company(&c.folder))
+            .unwrap_or_default();
+        info!(company = %c.name, panels = panels.len(), "trashed company deleted after {RETENTION_DAYS} days");
+        s.audit.log(
+            "amministrazione.azienda_eliminata",
+            None,
+            serde_json::json!({ "id": c.id, "nome": c.name, "pannelli": panels, "account": emails.len() }),
+        );
+    }
+    for (uid, email) in id.expired_users(now_ms).await.unwrap_or_default() {
+        match id.delete_trashed_user(uid).await {
+            Ok(true) => {
+                info!(user = %email, "trashed user deleted after {RETENTION_DAYS} days");
+                // The id, not the address: the account is gone.
+                s.audit.log(
+                    "amministrazione.utente_eliminato",
+                    None,
+                    serde_json::json!({ "id": uid }),
+                );
+            }
+            Ok(false) => {}
+            Err(e) => warn!(user = %email, "trashed user not deleted: {e:#}"),
+        }
+    }
 }
 
 fn now_ms() -> u64 {
@@ -229,6 +385,7 @@ pub async fn purge(s: &AppState, now_ms: u64) {
             Err(e) => warn!(progetto = %key, "trashed project not deleted: {e}"),
         }
     }
+    purge_companies_and_users(s, now_ms).await;
 }
 
 #[cfg(test)]
@@ -246,7 +403,8 @@ mod tests {
             Some(Trashed {
                 quando_ms: 5,
                 da: "mauro".into(),
-                scade_ms: 5 + RETENTION_MS
+                scade_ms: 5 + RETENTION_MS,
+                with_company: false
             })
         );
         std::fs::write(d.join(MARK), "damaged").unwrap();

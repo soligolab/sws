@@ -11,6 +11,7 @@ import { ElencoEScheda, useNarrow } from "./ElencoEScheda";
 import { CampoNumero } from "@/components/CampoNumero";
 import { MASCHERA_SERVER } from "@/components/CampoPassword";
 import { CampiSmtp, type ValoreSmtp } from "./CampiSmtp";
+import { daysLeft, EliminaAzienda } from "./Cestino";
 
 /**
  * Le aziende: approvarle, dar loro un marchio, fissare la versione predefinita.
@@ -56,7 +57,7 @@ const COLUMNS = "minmax(0, 1fr) 84px 84px 52px 60px 60px 72px";
 const COLUMNS_NARROW = "minmax(0, 1fr) 76px 40px 44px 44px 64px";
 
 type Numbers = RisorseConsole["aziende"][number];
-type Tab = "general" | "limits" | "mail";
+type Tab = "general" | "limits" | "mail" | "delete";
 const TABS: Tab[] = ["general", "limits", "mail"];
 
 /** Bytes as a short text: «242 KB», «1.3 GB». */
@@ -196,6 +197,14 @@ export function Aziende({ piattaforma = true }: { piattaforma?: boolean }) {
     setBozza(scelta ? bozzaDa(scelta) : null);
     setEsitoProva(null);
   }, [scelta]);
+
+  // The «Delete» tab: only the platform deletes a company (maintainer,
+  // 11-12-2026), and the implicit company is the root of the projects.
+  const canDelete = piattaforma && !!scelta && !scelta.implicita;
+  const tabs: Tab[] = canDelete ? [...TABS, "delete"] : TABS;
+  useEffect(() => {
+    if (tab === "delete" && !canDelete) setTab("general");
+  }, [tab, canDelete]);
 
   const originale = scelta ? bozzaDa(scelta) : null;
   const sporca =
@@ -340,7 +349,13 @@ export function Aziende({ piattaforma = true }: { piattaforma?: boolean }) {
                   </span>
                 )}
               </span>
-              <span style={{ color: coloreStato(a.stato) }}>{t(`console.stato.${a.stato}`)}</span>
+              {a.cestino ? (
+                <span style={{ color: "var(--brand-danger-soft, #fca5a5)" }} data-testid={`company-trash-${a.id}`}>
+                  {t("console.cestino.breve", { giorni: daysLeft(a.cestino) })}
+                </span>
+              ) : (
+                <span style={{ color: coloreStato(a.stato) }}>{t(`console.stato.${a.stato}`)}</span>
+              )}
               {!narrow && <span style={{ color: "var(--brand-text-muted, #94a3b8)" }}>{a.marchio ?? "—"}</span>}
               <span style={numberCell} data-testid={`company-users-${a.id}`}>{cell(a.id, (n) => n.utenti)}</span>
               <span style={numberCell} data-testid={`company-projects-${a.id}`}>{cell(a.id, (n) => n.progetti)}</span>
@@ -386,7 +401,7 @@ export function Aziende({ piattaforma = true }: { piattaforma?: boolean }) {
               </button>
             </div>
             <div role="tablist" style={{ display: "flex", gap: 4, marginTop: 10 }}>
-              {TABS.map((k) => (
+              {tabs.map((k) => (
                 <button
                   key={k}
                   type="button"
@@ -396,7 +411,9 @@ export function Aziende({ piattaforma = true }: { piattaforma?: boolean }) {
                   onClick={() => setTab(k)}
                   style={{
                     background: "none", border: "none", cursor: "pointer", padding: "6px 10px", fontSize: 13,
-                    color: tab === k ? "var(--brand-text, #e2e8f0)" : "var(--brand-text-muted, #94a3b8)",
+                    color: k === "delete"
+                      ? "var(--brand-danger-soft, #fca5a5)"
+                      : tab === k ? "var(--brand-text, #e2e8f0)" : "var(--brand-text-muted, #94a3b8)",
                     borderBottom: `2px solid ${tab === k ? "var(--brand-accent, #f97316)" : "transparent"}`,
                     fontWeight: tab === k ? 600 : 400,
                   }}
@@ -607,6 +624,9 @@ export function Aziende({ piattaforma = true }: { piattaforma?: boolean }) {
             )}
 
             </>)}
+            {tab === "delete" && canDelete && (
+              <EliminaAzienda azienda={scelta} aziende={aziende} onChanged={ricarica} />
+            )}
           </div>
         </div>
         ) : null}

@@ -10,6 +10,7 @@ import {
   pulsante, riga, rigaElenco, scheda, TEXT_SCALE, titoletto,
 } from "@/ui/base";
 import { ElencoEScheda } from "./ElencoEScheda";
+import { daysLeft, EliminaUtente } from "./Cestino";
 
 /**
  * Le persone che possono aprire l'IDE.
@@ -53,7 +54,8 @@ function bozzaDa(u: UtenteInstallazione): Bozza {
   };
 }
 
-export function Persone() {
+/** `piattaforma`: the platform administrator also sees the deletion (the trash). */
+export function Persone({ piattaforma = false }: { piattaforma?: boolean }) {
   const { t } = useTranslation();
   const [utenti, setUtenti] = useState<UtenteInstallazione[]>([]);
   const [aziende, setAziende] = useState<Azienda[]>([]);
@@ -196,7 +198,11 @@ export function Persone() {
             <div key={u.id} style={rigaElenco(u.id === sceltaId)} onClick={() => scegli(u.id)}>
               <span style={{ opacity: u.attivo ? 1 : 0.45 }}>
                 {u.email}
-                {!u.attivo && (
+                {u.cestino ? (
+                  <span data-testid={`user-trash-${u.id}`} style={{ fontSize: 11, marginLeft: 6, color: "var(--brand-danger-soft, #fca5a5)" }}>
+                    {t("console.cestino.breve", { giorni: daysLeft(u.cestino) })}
+                  </span>
+                ) : !u.attivo && (
                   <span style={{ fontSize: 11, marginLeft: 6, color: "var(--brand-text-subtle, #64748b)" }}>
                     {t("console.persone.disattivato")}
                   </span>
@@ -414,6 +420,7 @@ export function Persone() {
                 {t("console.persone.passwordCorta")}
               </p>
             )}
+            {piattaforma && <EliminaUtente id={scelta.id} email={scelta.email} onChanged={ricarica} />}
           </div>
         ) : null}
       />

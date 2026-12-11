@@ -224,6 +224,19 @@ async fn elenca_aziende(
                 None => v,
                 Some(ids) => v.into_iter().filter(|a| ids.contains(&a.id)).collect(),
             };
+            // The trash state of each company (11-12-2026), `null` if none.
+            let trashed = id.trashed_companies().await.unwrap_or_default();
+            let v: Vec<serde_json::Value> = v
+                .into_iter()
+                .map(|a| {
+                    let t = trashed.get(&a.id).cloned();
+                    let mut j = serde_json::to_value(a).unwrap_or_default();
+                    if let Some(o) = j.as_object_mut() {
+                        o.insert("cestino".into(), serde_json::json!(t));
+                    }
+                    j
+                })
+                .collect();
             Json(v).into_response()
         }
         Err(e) => errore(e),
@@ -493,6 +506,7 @@ async fn elenca_utenti(State(s): State<AppState>, Extension(chi): Extension<Auth
     };
     let mie = confine(&s, &chi).await;
     let aziende = id.elenca_aziende().await.unwrap_or_default();
+    let trashed = id.trashed_users().await.unwrap_or_default();
     let mut fuori = Vec::new();
     for u in utenti {
         let appartenenze = id.aziende_di(u.id).await.unwrap_or_default();
@@ -527,6 +541,7 @@ async fn elenca_utenti(State(s): State<AppState>, Extension(chi): Extension<Auth
         let mut v = serde_json::to_value(&u).unwrap_or_default();
         if let Some(o) = v.as_object_mut() {
             o.insert("aziende".into(), serde_json::Value::Array(elenco));
+            o.insert("cestino".into(), serde_json::json!(trashed.get(&u.id)));
         }
         fuori.push(v);
     }
@@ -1029,6 +1044,8 @@ pub fn rotte_di_azienda() -> Router<AppState> {
 /// un'azienda sta in [`rotte_di_azienda`] (10-11-2026).
 pub fn rotte_di_piattaforma() -> Router<AppState> {
     Router::new()
+        // The trash of companies and users (11-12-2026): only the platform.
+        .merge(crate::admin_trash::routes())
         .route(
             "/api/amministrazione/aziende",
             axum::routing::post(crea_azienda),

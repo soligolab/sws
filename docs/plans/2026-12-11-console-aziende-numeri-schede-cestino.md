@@ -64,40 +64,39 @@ console di `sws.soligo.net`. Le sue richieste:
   `Persone.tsx`. Un componente comune `console/ElencoEScheda.tsx` fa la scelta per le due pagine.
 - Test: vitest per le schede, per il Save unico e per il passaggio elenco → scheda.
 
-## Fase C — l'azienda nel cestino
+## Fase C — l'azienda nel cestino (fatta l'11-12-2026)
 
-- Schema 10: `aziende.cestino_ms INTEGER`, `aziende.cestino_da TEXT`. Lo `stato` non cambia, così il ripristino
-  riporta l'azienda com'era.
-- `sws-identita`: `cestina_azienda`, `ripristina_azienda`, `aziende_scadute(ora)`, `elimina_azienda`. Mai l'azienda
-  implicita.
-- `appartenenze_di` salta le aziende nel cestino: i membri non le vedono e i loro progetti non si aprono.
-- `DELETE /api/amministrazione/aziende/:id` (solo piattaforma):
-  - senza conferma risponde 409 con utenti, progetti e pannelli: è il controllo chiesto;
-  - con `conferma: "<nome>"` e `progetti: "cestino"` mette l'azienda nel cestino e spegne i suoi container aperti;
-  - con `progetti: {"sposta_in": <id>}` prima sposta le cartelle dei progetti nell'altra azienda. Un nome già
-    presente là ferma tutto con 409 e l'elenco dei nomi: niente si sposta a metà.
-- `POST /api/amministrazione/aziende/:id/ripristina`.
-- `trash::purge`: un'azienda nel cestino da 30 giorni si elimina con la sua cartella. Gli utenti che si erano
-  registrati da sé e non hanno altre aziende vanno con lei, come in `reject_sign_up`. Gli abbinamenti dei pannelli si
-  tolgono qui, non prima.
-- Console: scheda «Eliminazione» con i numeri, la scelta cestino o sposta, e il nome da scrivere. La tabella mostra
-  «nel cestino, ancora N giorni» e «Ripristina».
-- Audit: `amministrazione.azienda_cestinata`, `…_ripristinata`, `…_eliminata`, `…_progetti_spostati`.
-- **Da misurare all'inizio della fase**: come il registro dei progetti e gli abbinamenti dei pannelli nominano un
-  progetto (`project_registry::riferimento`), perché lo spostamento cambia quel nome.
-- Test: Rust per cestino, ripristino, scadenza, spostamento con e senza collisione; vitest per la conferma.
+Come è stata fatta (il testo di prima proponeva colonne in `aziende` e `DELETE`; l'implementazione ha preso tabelle a
+parte e rotte `/trash`):
 
-## Fase D — l'utente nel cestino
+- Schema 10 di `identita.db`: tabella `company_trash (company_id, since_ms, by_user, with_user)`. Lo `stato` non
+  cambia, così il ripristino riporta l'azienda com'era. Codice in `sws-identita/src/trash.rs`.
+- `appartenenze_di` salta le aziende nel cestino: i membri non le vedono. Il gateway (`assicura_aperto`) risponde 410
+  per un'azienda nel cestino e 409 per un progetto nel cestino.
+- Rotte, solo piattaforma (`sws-web/src/admin_trash.rs`):
+  - `GET /api/amministrazione/aziende/:id/trash`: utenti, progetti, pannelli abbinati, progetti aperti;
+  - `POST` la stessa rotta con `{conferma: "<nome>", sposta_in?: <id>}`: chiude i progetti aperti, poi (se chiesto)
+    sposta le cartelle dei progetti e gli abbinamenti dei pannelli nell'altra azienda, poi mette l'azienda e i suoi
+    progetti nel cestino (il segno `.cestino` di ogni progetto, con `with_company`). Un nome già presente nella
+    destinazione ferma tutto con 409 `names_taken` e i nomi: niente si sposta a metà;
+  - `POST …/aziende/:id/restore`.
+- I pannelli restano abbinati per 30 giorni. Lo spostamento li porta con i progetti.
+- `trash::purge`, ogni ora: un'azienda nel cestino da 30 giorni si elimina con la sua cartella, gli abbinamenti dei
+  pannelli e gli utenti registrati da sé senza altre aziende.
+- Console: scheda «Delete», solo per la piattaforma e mai sull'azienda implicita (`console/Cestino.tsx`). La tabella
+  mostra «cestino · N gg» al posto dello stato.
+- Audit: `amministrazione.azienda_cestinata`, `…_ripristinata`, `…_eliminata`, `amministrazione.progetti_spostati`.
+- Test: Rust in `admin_trash.rs`, `trash.rs` (web e identità); vitest `tests/cestinoConsole.test.tsx`.
 
-- Schema 10 (con la fase C): `utenti.cestino_ms`, `utenti.cestino_da`. Separati da `chiuso_ms`, che è la scelta
-  dell'interessato e ha le sue regole (`da_se`).
-- `DELETE /api/amministrazione/utenti/:id`: l'utente è disattivato subito e perde le sessioni. Mai l'ultimo
-  amministratore di piattaforma, mai sé stessi.
-- Le aziende in cui è il solo membro vanno nel cestino con lui (fase C), e tornano con lui.
-- `POST …/utenti/:id/ripristina`. Dopo 30 giorni la `purge` lo elimina.
-- Console «People»: «Elimina» con la conferma che dice quali aziende e quanti progetti vanno nel cestino; riga «nel
-  cestino, ancora N giorni» e «Ripristina».
-- Test: Rust e vitest come per la fase C.
+## Fase D — l'utente nel cestino (fatta l'11-12-2026)
+
+- Schema 10: tabella `user_trash (user_id, since_ms, by_user)`, separata da `chiuso_ms` (la scelta dell'interessato).
+- `GET` e `POST /api/amministrazione/utenti/:id/trash` (`{conferma: "<mail>"}`, maiuscole indifferenti): l'utente è
+  disattivato subito e perde le sessioni. Mai un amministratore di piattaforma, mai sé stessi.
+- Le aziende in cui è il solo membro vanno nel cestino con lui (`with_user`), con i loro progetti, e tornano con lui.
+- `POST …/utenti/:id/restore`. Dopo 30 giorni la `purge` lo elimina.
+- Console «People»: in fondo alla scheda «Delete the user», con le aziende che vanno con lui e la mail da scrivere;
+  la riga dice «cestino · N gg».
 
 ## Chiusura
 

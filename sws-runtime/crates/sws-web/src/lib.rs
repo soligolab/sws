@@ -1,4 +1,5 @@
 pub mod abbinamento;
+pub mod admin_trash;
 pub mod aggiornamento;
 pub mod aggiornamento_esito;
 pub mod aggiornamento_finestra;

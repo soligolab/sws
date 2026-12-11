@@ -29,6 +29,27 @@ Fasi A e B del piano [console aziende](docs/plans/2026-12-11-console-aziende-num
 
 Test: `tests/aziendeNumeriESchede.test.tsx`, `tests/aziendeSmtp.test.tsx` adeguato.
 
+### Aggiunto — console: aziende e utenti nel cestino per 30 giorni (11-12-2026, ramo `feat/company-delete-trash`)
+
+Fasi C e D del piano [console aziende](docs/plans/2026-12-11-console-aziende-numeri-schede-cestino.md). Richiesta del
+maintainer: «se elimino una azienda o un utente che ha progetti fai un passaggio per il cestino + 30gg di retention».
+
+- La scheda dell'azienda ha una quarta parte, «Delete», solo per l'amministratore di piattaforma e mai sull'azienda
+  implicita. Mostra utenti, progetti, pannelli abbinati e progetti aperti; chiede il nome dell'azienda; offre di
+  spostare prima i progetti (e i pannelli abbinati) in un'altra azienda. Un nome già usato nella destinazione ferma
+  tutto, senza spostamenti a metà.
+- Un'azienda nel cestino non si apre (gateway: 410 per l'azienda, 409 per il progetto) e i suoi membri non la vedono.
+  I pannelli restano abbinati. «Restore» la riporta com'era. Dopo 30 giorni `trash::purge` la elimina con la cartella,
+  gli abbinamenti e gli utenti registrati da sé senza altre aziende.
+- La scheda di una persona ha in fondo «Delete the user»: l'utente si disattiva, perde le sessioni e va nel cestino
+  con le aziende in cui è il solo membro. Mai sé stessi, mai un amministratore di piattaforma.
+- Schema 10 di `identita.db` (`company_trash`, `user_trash`, in `sws-identita/src/trash.rs`); rotte
+  `/api/amministrazione/{aziende,utenti}/:id/{trash,restore}` in `sws-web/src/admin_trash.rs`; console in
+  `console/Cestino.tsx`. Audit `amministrazione.azienda_cestinata`, `…_ripristinata`, `…_eliminata`,
+  `amministrazione.utente_cestinato`, `…_ripristinato`, `…_eliminato`, `amministrazione.progetti_spostati`.
+
+Test: Rust in `admin_trash.rs` e `trash.rs`; vitest `tests/cestinoConsole.test.tsx`.
+
 ### Corretto — un tag tipizzato persistente dopo il riavvio, e il menù utente sotto i filtri (11-12-2026, ramo `fix/table-input-dark`)
 
 Visto con PowerCycleBench sul PLX800: dopo un riavvio il maintainer ha cambiato l'indirizzo del dispositivo 1, e la

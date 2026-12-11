@@ -349,7 +349,9 @@ pub use two_factor::{ChallengeKind, TwoFactorSetup, TwoFactorStatus};
 mod registrazione;
 pub use registrazione::{Registrato, Scopo, VERSIONE_CONDIZIONI};
 mod ciclo_di_vita;
+pub mod trash;
 pub use ciclo_di_vita::{Cancellato, DaAvvisare, Motivo, INATTIVITA, PREAVVISO};
+pub use trash::{TrashRefusal, Trashed, TrashedCompany};
 
 fn ora_ms() -> u64 {
     SystemTime::now()
@@ -777,7 +779,9 @@ impl Identita {
                     conn.execute(sql, [])?;
                 }
             }
-            conn.pragma_update(None, "user_version", 9)?;
+            // Schema 10 (11-12-2026): the trash of companies and users.
+            conn.execute_batch(trash::TABLES_V10)?;
+            conn.pragma_update(None, "user_version", 10)?;
             // Il file contiene hash di password e sessioni: non deve essere leggibile da altri.
             #[cfg(unix)]
             {
@@ -2599,8 +2603,8 @@ mod test {
                 .unwrap()
         };
         assert_eq!(
-            versione, 9,
-            "schema 9: two-factor authentication (22-11-2026); 8 the user's AI keys, 7 the company's mail"
+            versione, 10,
+            "schema 10: the trash of companies and users (11-12-2026); 9 two-factor authentication; 8 the user's AI keys, 7 the company's mail"
         );
         // Lo schema 7 aggiunge la posta dell'azienda anche a un archivio v2,
         // vuota: l'azienda continua a usare la posta dell'installazione.

@@ -866,8 +866,15 @@ pub async fn appartenenze_di(s: &AppState, chi: Option<&crate::router::AuthUser>
         return fuori;
     };
     let tutte = identita.elenca_aziende().await.unwrap_or_default();
+    // A company in the trash is not one of the user's any more (11-12-2026):
+    // its projects, panels and console are out of reach for its members. The
+    // platform still sees it, as it sees every company.
+    let trashed = identita.trashed_companies().await.unwrap_or_default();
     let mut a = Appartenenze::default();
     for (aid, ruolo) in identita.aziende_di(io.id).await.unwrap_or_default() {
+        if trashed.contains_key(&aid) {
+            continue;
+        }
         if let Some(az) = tutte.iter().find(|x| x.id == aid) {
             if az.cartella.is_empty() {
                 a.implicita = true;
