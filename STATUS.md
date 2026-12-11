@@ -41,6 +41,14 @@ Piano [`docs/plans/2026-12-10-grafici-trend-e-barre.md`](docs/plans/2026-12-10-g
   dev.42, con il validatore (`v_p15`). Il web col dito (TC620 o telefono) e col mouse; LVGL su un pannello aggiornato
   con «Aggiorna ora».
 - **Prossimo passo**: il collaudo con `/test-changes`, poi T3 da `main` (`feat/trend-measures-api`).
+- **In coda, dopo il lavoro in corso** (osservazione del maintainer, 11-12-2026, sul simbolo «Asciugatrice» di
+  CasaDomotica): nell'editor dei simboli il riquadro di un ingresso «Value» (`potenza`, `energia`) non si seleziona,
+  non si sposta e non si ridimensiona col mouse. Si cambia solo coi numeri x, y, width, height del pannello. Il
+  riquadro è una geometria della parte (`partDefaults`, `kind === "value"`, `symbols/editor/model.ts`), non una
+  forma; il suo livello resta vuoto («Empty: new shapes go here»). Il canvas ha già i trascinamenti `anchor` (perno
+  del rotore), `slide` (contorno tratteggiato) e `port` (`Drag`, `SymbolEditor.tsx:85`), ma nessuno per i riquadri.
+  Idea: un contorno tratteggiato con le quattro maniglie, come `slide`, per `value` e per gli altri riquadri
+  (`bubbles`, `smoke`, `flame`, `level`). Da chiedere prima: le maniglie solo con l'ingresso scelto, o sempre.
 
 ## fasi 2b e 2c in `main`, collaudate (2026-12-10, `ut1-HP-EliteBook-850-G6`)
 
