@@ -159,7 +159,9 @@ Il widget **Trend** visualizza la storia di uno o più tag in un grafico Canvas 
 
 | Azione | Risultato |
 |--------|-----------|
-| **Trascina sul grafico** | Seleziona un intervallo e lo ingrandisce |
+| **Tocco o clic** | Ferma la finestra dei valori in quell'istante. Un tocco sulla sua linea la chiude, uno lontano la sposta |
+| **Trascina col dito** | Legge i valori; al rilascio la finestra resta dove si alza il dito |
+| **Tieni il dito 500 ms e trascina**, o **trascina col mouse** | Seleziona un intervallo e lo ingrandisce; la finestra fissa resta |
 | **Reimposta zoom** | Il pulsante nell'angolo torna alla finestra di prima |
 | **⤢** | Apre la vista espansa |
 | **CSV** | Scarica i dati della finestra visibile |

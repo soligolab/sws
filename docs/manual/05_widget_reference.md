@@ -501,9 +501,17 @@ Grafico storico multi-traccia. Stesso disegno sul web e sul pannello LVGL (dal 3
 | `opcua_backfill` | Backfill dallo storico OPC-UA al primo caricamento |
 
 Uso: toccare/cliccare una voce della legenda la nasconde o la mostra; ◀/▶ spostano la finestra nel
-passato. Sul web il passaggio del mouse legge i valori e il trascinamento seleziona uno zoom (⟲ lo
-annulla). **Sul pannello** trascinare il dito legge i valori; per lo zoom si tiene il dito fermo mezzo
-secondo e poi si trascina. Solo web: scarico CSV, vista espansa, cursori di misura.
+passato.
+
+**La finestra dei valori** (web e pannello, dall'11-12-2026) si comanda così:
+- un tocco o un clic la ferma in quell'istante e la lascia aperta, con una linea piena. Scorre coi dati;
+- un tocco lontano dalla sua linea la sposta lì; un tocco sulla linea (entro 10 px) la chiude;
+- trascinare il dito legge i valori, con una linea tratteggiata; al rilascio la finestra resta dove si alza il dito;
+- per lo zoom si tiene il dito fermo mezzo secondo e poi si trascina: la finestra fissa resta. Col mouse basta
+  trascinare (⟲ annulla lo zoom);
+- col mouse il passaggio legge i valori solo quando non c'è una finestra fissa.
+
+Solo web: scarico CSV, vista espansa, cursori di misura (nella vista espansa il tocco mette i cursori A/B).
 
 ---
 

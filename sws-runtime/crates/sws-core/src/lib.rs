@@ -23,6 +23,7 @@ pub mod tag;
 pub mod testi_sistema;
 pub mod tipo;
 pub mod traduzione;
+pub mod trend_gesture;
 pub mod tubazioni;
 
 pub use alarm::{

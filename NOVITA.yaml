@@ -94,6 +94,11 @@ versioni:
         en: "Viewer on a phone: the connection chip says «Reconnecting…» and «Not connected», with «Try again now»."
       - it: "Pagine: la casella «Pagina per telefono» e il formato 390×844. Sotto 600 px il viewer apre solo quelle pagine."
         en: "Pages: the «Page for phone» box and the 390×844 format. Under 600 px the viewer opens only those pages."
+      # Trend, fase T1 del piano docs/plans/2026-12-10-grafici-trend-e-barre.md (11-12-2026).
+      - it: "Trend: un tocco ferma la finestra dei valori in quel punto e la lascia aperta. Un tocco lontano la sposta, un tocco sulla linea la chiude."
+        en: "Trend: a tap stops the values window at that point and keeps it open. A tap far away moves it, a tap on the line closes it."
+      - it: "Trend: dopo un trascinamento la finestra dei valori resta dove alzi il dito, anche quando tieni premuto per lo zoom."
+        en: "Trend: after a drag the values window stays where you lift the finger, also when you hold down to zoom."
       # Registrazione con approvazione (07-12-2026).
       - it: "Cloud: la console mostra in testa le iscrizioni in attesa, con Approva e Rifiuta. Chi si registra da sé abbina 1 pannello."
         en: "Cloud: the console shows the waiting sign-ups on top, with Approve and Refuse. A self-registered user can pair 1 panel."

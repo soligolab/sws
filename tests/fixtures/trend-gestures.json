@@ -1,0 +1,340 @@
+{
+  "_comment": "The finger and the mouse on the trend (plan 2026-12-10-grafici-trend-e-barre, T1). Read by sws-editor/src/canvas/trendGesture.ts (tests/trendGesture.test.ts) and sws-core/src/trend_gesture.rs. Each case: the context (base + overrides), the events, the effects of each event, the final phase.",
+  "base": {
+    "plot": { "x": 40, "y": 10, "w": 400, "h": 200 },
+    "legend": [{ "rect": { "x": 44, "y": 12, "w": 60, "h": 14 }, "index": 0 }],
+    "buttons": [],
+    "pinX": null,
+    "markerXs": [],
+    "markersMode": false,
+    "zoomed": false,
+    "panEnabled": false
+  },
+  "cases": [
+    {
+      "name": "a tap pins the values window",
+      "events": [
+        { "type": "down", "x": 200, "y": 100, "t": 0, "kind": "finger" },
+        { "type": "up", "x": 201, "y": 100, "t": 120 }
+      ],
+      "effects": [
+        [{ "type": "read", "x": 200 }],
+        [{ "type": "readEnd" }, { "type": "pin", "x": 200 }]
+      ],
+      "final": "idle"
+    },
+    {
+      "name": "a tap far from the pinned line moves it",
+      "context": { "pinX": 300 },
+      "events": [
+        { "type": "down", "x": 150, "y": 100, "t": 0, "kind": "finger" },
+        { "type": "up", "x": 150, "y": 100, "t": 100 }
+      ],
+      "effects": [
+        [{ "type": "read", "x": 150 }],
+        [{ "type": "readEnd" }, { "type": "pin", "x": 150 }]
+      ],
+      "final": "idle"
+    },
+    {
+      "name": "a tap on the pinned line closes it",
+      "context": { "pinX": 300 },
+      "events": [
+        { "type": "down", "x": 306, "y": 100, "t": 0, "kind": "finger" },
+        { "type": "up", "x": 306, "y": 100, "t": 80 }
+      ],
+      "effects": [
+        [{ "type": "read", "x": 306 }],
+        [{ "type": "readEnd" }, { "type": "unpin" }]
+      ],
+      "final": "idle"
+    },
+    {
+      "name": "a tap on the legend toggles the trace",
+      "events": [
+        { "type": "down", "x": 50, "y": 18, "t": 0, "kind": "finger" },
+        { "type": "up", "x": 50, "y": 18, "t": 60 }
+      ],
+      "effects": [
+        [{ "type": "read", "x": 50 }],
+        [{ "type": "readEnd" }, { "type": "legend", "index": 0 }]
+      ],
+      "final": "idle"
+    },
+    {
+      "name": "a tap outside the plot does nothing",
+      "events": [
+        { "type": "down", "x": 20, "y": 100, "t": 0, "kind": "finger" },
+        { "type": "up", "x": 20, "y": 100, "t": 60 }
+      ],
+      "effects": [
+        [{ "type": "read", "x": 20 }],
+        [{ "type": "readEnd" }]
+      ],
+      "final": "idle"
+    },
+    {
+      "name": "a drag reads, and the window stays where the finger lifts",
+      "events": [
+        { "type": "down", "x": 100, "y": 100, "t": 0, "kind": "finger" },
+        { "type": "move", "x": 130, "y": 100, "t": 50 },
+        { "type": "move", "x": 180, "y": 105, "t": 90 },
+        { "type": "up", "x": 180, "y": 105, "t": 120 }
+      ],
+      "effects": [
+        [{ "type": "read", "x": 100 }],
+        [{ "type": "read", "x": 130 }],
+        [{ "type": "read", "x": 180 }],
+        [{ "type": "readEnd" }, { "type": "pin", "x": 180 }]
+      ],
+      "final": "idle"
+    },
+    {
+      "name": "a drag that ends past the plot pins at its edge",
+      "events": [
+        { "type": "down", "x": 400, "y": 100, "t": 0, "kind": "finger" },
+        { "type": "move", "x": 470, "y": 100, "t": 40 },
+        { "type": "up", "x": 470, "y": 100, "t": 80 }
+      ],
+      "effects": [
+        [{ "type": "read", "x": 400 }],
+        [{ "type": "read", "x": 470 }],
+        [{ "type": "readEnd" }, { "type": "pin", "x": 440 }]
+      ],
+      "final": "idle"
+    },
+    {
+      "name": "an up away from the last move is a drag too",
+      "events": [
+        { "type": "down", "x": 100, "y": 100, "t": 0, "kind": "finger" },
+        { "type": "up", "x": 150, "y": 100, "t": 50 }
+      ],
+      "effects": [
+        [{ "type": "read", "x": 100 }],
+        [{ "type": "readEnd" }, { "type": "pin", "x": 150 }]
+      ],
+      "final": "idle"
+    },
+    {
+      "name": "hold still, then drag: a zoom in time only",
+      "events": [
+        { "type": "down", "x": 100, "y": 100, "t": 0, "kind": "finger" },
+        { "type": "tick", "t": 500 },
+        { "type": "move", "x": 200, "y": 104, "t": 700 },
+        { "type": "up", "x": 200, "y": 104, "t": 800 }
+      ],
+      "effects": [
+        [{ "type": "read", "x": 100 }],
+        [{ "type": "readEnd" }, { "type": "selectBox", "x0": 100, "y0": 100, "x1": 100, "y1": 100 }],
+        [{ "type": "selectBox", "x0": 100, "y0": 100, "x1": 200, "y1": 104 }],
+        [{ "type": "selectEnd" }, { "type": "zoom", "x0": 100, "y0": 100, "x1": 200, "y1": 104, "withY": false }]
+      ],
+      "final": "idle"
+    },
+    {
+      "name": "hold still, then drag a tall box: a zoom with Y",
+      "events": [
+        { "type": "down", "x": 100, "y": 60, "t": 0, "kind": "finger" },
+        { "type": "tick", "t": 520 },
+        { "type": "move", "x": 200, "y": 160, "t": 700 },
+        { "type": "up", "x": 200, "y": 160, "t": 800 }
+      ],
+      "effects": [
+        [{ "type": "read", "x": 100 }],
+        [{ "type": "readEnd" }, { "type": "selectBox", "x0": 100, "y0": 60, "x1": 100, "y1": 60 }],
+        [{ "type": "selectBox", "x0": 100, "y0": 60, "x1": 200, "y1": 160 }],
+        [{ "type": "selectEnd" }, { "type": "zoom", "x0": 100, "y0": 60, "x1": 200, "y1": 160, "withY": true }]
+      ],
+      "final": "idle"
+    },
+    {
+      "name": "a long press without a drag is a tap",
+      "events": [
+        { "type": "down", "x": 100, "y": 100, "t": 0, "kind": "finger" },
+        { "type": "tick", "t": 600 },
+        { "type": "up", "x": 102, "y": 100, "t": 900 }
+      ],
+      "effects": [
+        [{ "type": "read", "x": 100 }],
+        [{ "type": "readEnd" }, { "type": "selectBox", "x0": 100, "y0": 100, "x1": 100, "y1": 100 }],
+        [{ "type": "selectEnd" }, { "type": "pin", "x": 100 }]
+      ],
+      "final": "idle"
+    },
+    {
+      "name": "a move before the hold keeps it a reading",
+      "events": [
+        { "type": "down", "x": 100, "y": 100, "t": 0, "kind": "finger" },
+        { "type": "move", "x": 120, "y": 100, "t": 100 },
+        { "type": "tick", "t": 600 },
+        { "type": "move", "x": 121, "y": 100, "t": 700 },
+        { "type": "up", "x": 121, "y": 100, "t": 750 }
+      ],
+      "effects": [
+        [{ "type": "read", "x": 100 }],
+        [{ "type": "read", "x": 120 }],
+        [],
+        [{ "type": "read", "x": 121 }],
+        [{ "type": "readEnd" }, { "type": "pin", "x": 121 }]
+      ],
+      "final": "idle"
+    },
+    {
+      "name": "the hold is seen on a small move too",
+      "events": [
+        { "type": "down", "x": 100, "y": 100, "t": 0, "kind": "finger" },
+        { "type": "move", "x": 103, "y": 100, "t": 200 },
+        { "type": "move", "x": 104, "y": 101, "t": 550 }
+      ],
+      "effects": [
+        [{ "type": "read", "x": 100 }],
+        [{ "type": "read", "x": 103 }],
+        [{ "type": "readEnd" }, { "type": "selectBox", "x0": 100, "y0": 100, "x1": 104, "y1": 101 }]
+      ],
+      "final": "selecting"
+    },
+    {
+      "name": "the mouse drag selects a zoom at once",
+      "events": [
+        { "type": "down", "x": 100, "y": 100, "t": 0, "kind": "mouse" },
+        { "type": "move", "x": 105, "y": 100, "t": 10 },
+        { "type": "move", "x": 150, "y": 120, "t": 20 },
+        { "type": "up", "x": 150, "y": 120, "t": 30 }
+      ],
+      "effects": [
+        [],
+        [],
+        [{ "type": "selectBox", "x0": 100, "y0": 100, "x1": 150, "y1": 120 }],
+        [{ "type": "selectEnd" }, { "type": "zoom", "x0": 100, "y0": 100, "x1": 150, "y1": 120, "withY": true }]
+      ],
+      "final": "idle"
+    },
+    {
+      "name": "a mouse click pins the values window",
+      "events": [
+        { "type": "down", "x": 200, "y": 100, "t": 0, "kind": "mouse" },
+        { "type": "up", "x": 200, "y": 100, "t": 50 }
+      ],
+      "effects": [
+        [],
+        [{ "type": "pin", "x": 200 }]
+      ],
+      "final": "idle"
+    },
+    {
+      "name": "a cancel ends the reading and pins nothing",
+      "events": [
+        { "type": "down", "x": 100, "y": 100, "t": 0, "kind": "finger" },
+        { "type": "move", "x": 130, "y": 100, "t": 30 },
+        { "type": "cancel" }
+      ],
+      "effects": [
+        [{ "type": "read", "x": 100 }],
+        [{ "type": "read", "x": 130 }],
+        [{ "type": "readEnd" }]
+      ],
+      "final": "idle"
+    },
+    {
+      "name": "markers mode: a tap adds a marker",
+      "context": { "markersMode": true },
+      "events": [
+        { "type": "down", "x": 200, "y": 100, "t": 0, "kind": "finger" },
+        { "type": "up", "x": 200, "y": 100, "t": 60 }
+      ],
+      "effects": [
+        [{ "type": "read", "x": 200 }],
+        [{ "type": "readEnd" }, { "type": "marker", "x": 200 }]
+      ],
+      "final": "idle"
+    },
+    {
+      "name": "markers mode: a tap on a marker removes the nearest one",
+      "context": { "markersMode": true, "markerXs": [150, 260, 268] },
+      "events": [
+        { "type": "down", "x": 265, "y": 100, "t": 0, "kind": "finger" },
+        { "type": "up", "x": 265, "y": 100, "t": 60 }
+      ],
+      "effects": [
+        [{ "type": "read", "x": 265 }],
+        [{ "type": "readEnd" }, { "type": "markerRemove", "index": 2 }]
+      ],
+      "final": "idle"
+    },
+    {
+      "name": "markers mode: a drag reads and pins nothing",
+      "context": { "markersMode": true },
+      "events": [
+        { "type": "down", "x": 100, "y": 100, "t": 0, "kind": "finger" },
+        { "type": "move", "x": 150, "y": 100, "t": 30 },
+        { "type": "up", "x": 150, "y": 100, "t": 60 }
+      ],
+      "effects": [
+        [{ "type": "read", "x": 100 }],
+        [{ "type": "read", "x": 150 }],
+        [{ "type": "readEnd" }]
+      ],
+      "final": "idle"
+    },
+    {
+      "name": "a drawn button takes the tap, with the finger margin",
+      "context": { "buttons": [{ "rect": { "x": 420, "y": 12, "w": 16, "h": 14 }, "id": 2 }] },
+      "events": [
+        { "type": "down", "x": 432, "y": 34, "t": 0, "kind": "finger" },
+        { "type": "up", "x": 432, "y": 34, "t": 60 }
+      ],
+      "effects": [
+        [{ "type": "read", "x": 432 }],
+        [{ "type": "readEnd" }, { "type": "button", "id": 2 }]
+      ],
+      "final": "idle"
+    },
+    {
+      "name": "with a zoom and pan on, a finger drag pans",
+      "context": { "zoomed": true, "panEnabled": true },
+      "events": [
+        { "type": "down", "x": 100, "y": 100, "t": 0, "kind": "finger" },
+        { "type": "move", "x": 160, "y": 100, "t": 30 },
+        { "type": "move", "x": 140, "y": 100, "t": 40 },
+        { "type": "up", "x": 140, "y": 100, "t": 50 }
+      ],
+      "effects": [
+        [{ "type": "read", "x": 100 }],
+        [{ "type": "readEnd" }, { "type": "panPreview", "dx": 60 }],
+        [{ "type": "panPreview", "dx": 40 }],
+        [{ "type": "panCommit", "dx": 40 }]
+      ],
+      "final": "idle"
+    },
+    {
+      "name": "with a zoom, the mouse with Shift draws a zoom box",
+      "context": { "zoomed": true, "panEnabled": true },
+      "events": [
+        { "type": "down", "x": 100, "y": 100, "t": 0, "kind": "mouse", "shift": true },
+        { "type": "move", "x": 150, "y": 100, "t": 20 },
+        { "type": "up", "x": 150, "y": 100, "t": 30 }
+      ],
+      "effects": [
+        [],
+        [{ "type": "selectBox", "x0": 100, "y0": 100, "x1": 150, "y1": 100 }],
+        [{ "type": "selectEnd" }, { "type": "zoom", "x0": 100, "y0": 100, "x1": 150, "y1": 100, "withY": false }]
+      ],
+      "final": "idle"
+    },
+    {
+      "name": "a cancel during a pan undoes it",
+      "context": { "zoomed": true, "panEnabled": true },
+      "events": [
+        { "type": "down", "x": 100, "y": 100, "t": 0, "kind": "mouse" },
+        { "type": "move", "x": 130, "y": 100, "t": 20 },
+        { "type": "cancel" }
+      ],
+      "effects": [
+        [],
+        [{ "type": "panPreview", "dx": 30 }],
+        [{ "type": "panCancel" }]
+      ],
+      "final": "idle"
+    }
+  ]
+}

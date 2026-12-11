@@ -25,6 +25,8 @@
 
 use std::collections::HashSet;
 
+use sws_core::trend_gesture as gesture;
+
 use resvg::tiny_skia::{
     self, FillRule, LineJoin, Paint, PathBuilder, Pixmap, PixmapPaint, Rect, Stroke, StrokeDash,
     Transform,
@@ -244,23 +246,21 @@ pub enum Vista {
     },
 }
 
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Pressione {
-    pub x0: f32,
-    pub y0: f32,
-    pub x: f32,
-    pub y: f32,
-    pub dal_ms: u64,
-    /// Tenuto fermo abbastanza: il trascinamento seleziona uno zoom invece di
-    /// leggere i valori. Vedi [`Stato::premi`].
-    pub seleziona: bool,
-}
-
 #[derive(Debug, Clone, PartialEq)]
 pub struct Stato {
     pub nascoste: HashSet<usize>,
     pub vista: Vista,
-    pub pressione: Option<Pressione>,
+    /// Il gesto in corso: la macchina comune col web
+    /// (`sws_core::trend_gesture`, piano 2026-12-10, T1).
+    pub gesto: gesture::State,
+    /// La lettura di passaggio: la x del dito che legge.
+    pub lettura: Option<f32>,
+    /// Il riquadro dello zoom mentre si seleziona: x0, y0, x1, y1.
+    pub selezione: Option<(f32, f32, f32, f32)>,
+    /// La finestra dei valori fissata (10-12-2026, il maintainer: «se premo in
+    /// un punto si mostra la finestra e rimane in quel punto»): un istante, così
+    /// scorre coi dati.
+    pub pin: Option<u64>,
     /// A schermo intero (18-10-2026): il trend copre tutto il display, e in
     /// basso compaiono i preset di tempo, come nella vista espansa del web.
     pub espanso: bool,
@@ -274,14 +274,23 @@ pub struct Stato {
 /// finestra del progetto.
 pub const PRESET_S: [u32; 5] = [0, 3_600, 8 * 3_600, 24 * 3_600, 7 * 86_400];
 
-/// Soglia di trascinamento di `TrendCanvas.tsx` (`DRAG_THRESHOLD_PX`).
-const SOGLIA_PX: f32 = 8.0;
-/// Quanto tenere fermo il dito prima che il trascinamento diventi una
-/// selezione di zoom.
-pub const TENUTA_MS: u64 = 500;
-/// I pulsanti disegnati sono quelli del web, piccoli; il bersaglio del dito è
-/// più largo di così da ogni lato.
-const MARGINE_DITO: f32 = 10.0;
+/// Soglia di trascinamento, comune col web.
+const SOGLIA_PX: f32 = gesture::MOVE_THRESHOLD_PX as f32;
+
+/// Il più forte di due esiti: un rilascio può fare più cose insieme.
+fn piu_forte(a: Esito, b: Esito) -> Esito {
+    let peso = |e: Esito| match e {
+        Esito::Niente => 0,
+        Esito::Ridisegna => 1,
+        Esito::NuovoIntervallo => 2,
+        Esito::Espandi => 3,
+    };
+    if peso(b) > peso(a) {
+        b
+    } else {
+        a
+    }
+}
 
 impl Stato {
     pub fn nuovo(cfg: &Config) -> Stato {
@@ -294,7 +303,10 @@ impl Stato {
                 .map(|(i, _)| i)
                 .collect(),
             vista: Vista::Diretta,
-            pressione: None,
+            gesto: gesture::State::default(),
+            lettura: None,
+            selezione: None,
+            pin: None,
             espanso: false,
             preset_s: None,
         }
@@ -317,68 +329,198 @@ impl Stato {
         self.vista == Vista::Diretta
     }
 
+    /// Il dito è appoggiato.
+    pub fn dito_giu(&self) -> bool {
+        self.gesto.down()
+    }
+
+    /// Il contesto del gesto. Il movimento usa solo zoom e spostamento; il
+    /// rilascio anche il grafico, la legenda e i pulsanti della scena.
+    fn contesto(&self, scena: Option<&Scena>) -> gesture::Context {
+        let mut c = gesture::Context {
+            zoomed: matches!(self.vista, Vista::Zoom { .. }),
+            ..Default::default()
+        };
+        let Some(sc) = scena else {
+            return c;
+        };
+        let r = |r: &Rett| gesture::Rect {
+            x: r.x as f64,
+            y: r.y as f64,
+            w: r.w as f64,
+            h: r.h as f64,
+        };
+        c.legend = sc
+            .legenda
+            .iter()
+            .map(|(rt, i)| gesture::LegendEntry {
+                rect: r(rt),
+                index: *i,
+            })
+            .collect();
+        c.buttons = sc
+            .pulsanti
+            .iter()
+            .enumerate()
+            .map(|(id, (rt, _))| gesture::Button {
+                rect: r(rt),
+                id: id as u32,
+            })
+            .collect();
+        if let Some(d) = sc.dominio {
+            c.plot = gesture::Rect {
+                x: d.sx as f64,
+                y: d.alto as f64,
+                w: d.plot_w as f64,
+                h: d.plot_h as f64,
+            };
+            c.pin_x = self
+                .pin
+                .map(|ts| d.x_di(ts) as f64)
+                .filter(|x| *x >= c.plot.x && *x <= c.plot.x + c.plot.w);
+        }
+        c
+    }
+
+    fn passo(
+        &mut self,
+        e: gesture::Event,
+        scena: Option<&Scena>,
+        cfg: Option<&Config>,
+        ora_ms: u64,
+    ) -> (bool, Esito) {
+        let (stato, effetti) = gesture::step(&self.gesto, &e, &self.contesto(scena));
+        self.gesto = stato;
+        let mut dito = false;
+        let mut esito = Esito::Niente;
+        for f in effetti {
+            match f {
+                gesture::Effect::Read { x } => {
+                    dito |= self.lettura != Some(x as f32);
+                    self.lettura = Some(x as f32);
+                }
+                gesture::Effect::ReadEnd => {
+                    dito |= self.lettura.is_some();
+                    self.lettura = None;
+                }
+                gesture::Effect::SelectBox { x0, y0, x1, y1 } => {
+                    self.selezione = Some((x0 as f32, y0 as f32, x1 as f32, y1 as f32));
+                    dito = true;
+                }
+                gesture::Effect::SelectEnd => {
+                    dito |= self.selezione.is_some();
+                    self.selezione = None;
+                }
+                gesture::Effect::Zoom {
+                    x0,
+                    y0,
+                    x1,
+                    y1,
+                    with_y,
+                } => {
+                    if let Some(sc) = scena {
+                        esito = piu_forte(
+                            esito,
+                            self.zoom(sc, x0 as f32, y0 as f32, x1 as f32, y1 as f32, with_y),
+                        );
+                    }
+                }
+                gesture::Effect::Pin { x } => {
+                    if let Some(d) = scena.and_then(|sc| sc.dominio) {
+                        self.pin = Some(d.ts_di(x as f32));
+                        esito = piu_forte(esito, Esito::Ridisegna);
+                    }
+                }
+                gesture::Effect::Unpin => {
+                    self.pin = None;
+                    esito = piu_forte(esito, Esito::Ridisegna);
+                }
+                gesture::Effect::Legend { index } => {
+                    if !self.nascoste.remove(&index) {
+                        self.nascoste.insert(index);
+                    }
+                    esito = piu_forte(esito, Esito::Ridisegna);
+                }
+                gesture::Effect::Button { id } => {
+                    if let (Some(sc), Some(cfg)) = (scena, cfg) {
+                        if let Some((_, p)) = sc.pulsanti.get(id as usize) {
+                            esito = piu_forte(esito, self.pulsante(cfg, *p, ora_ms));
+                        }
+                    }
+                }
+                // Lo spostamento arriva con la fase T2, i marker con la T5.
+                _ => {}
+            }
+        }
+        if dito && esito == Esito::Niente {
+            esito = Esito::Ridisegna;
+        }
+        (dito, esito)
+    }
+
     /// Il dito si appoggia.
     ///
     /// Sul web il mouse ha due gesti — passarci sopra legge i valori,
     /// trascinare seleziona uno zoom — e il dito ne ha uno solo. Qui:
     /// **trascinare legge** (il gesto che serve di più su un pannello), e
-    /// **tenere fermo mezzo secondo e poi trascinare seleziona uno zoom**.
+    /// **tenere fermo mezzo secondo e poi trascinare seleziona uno zoom**. Un
+    /// tocco ferma la finestra dei valori (10-12-2026).
     pub fn premi(&mut self, x: f32, y: f32, ora_ms: u64) {
-        self.pressione = Some(Pressione {
-            x0: x,
-            y0: y,
-            x,
-            y,
-            dal_ms: ora_ms,
-            seleziona: false,
-        });
+        let e = gesture::Event::Down {
+            x: x as f64,
+            y: y as f64,
+            t: ora_ms,
+            kind: gesture::PointerKind::Finger,
+            shift: false,
+        };
+        self.passo(e, None, None, ora_ms);
     }
 
-    /// Il dito si muove. `true` se c'è da ridisegnare.
+    /// Il dito si muove. `true` se c'è da ridisegnare il dito.
     pub fn trascina(&mut self, x: f32, y: f32, ora_ms: u64) -> bool {
-        let Some(p) = self.pressione.as_mut() else {
-            return false;
+        let e = gesture::Event::Move {
+            x: x as f64,
+            y: y as f64,
+            t: ora_ms,
         };
-        let fermo = (x - p.x0).abs() <= SOGLIA_PX && (y - p.y0).abs() <= SOGLIA_PX;
-        if !p.seleziona && fermo && ora_ms.saturating_sub(p.dal_ms) >= TENUTA_MS {
-            p.seleziona = true;
-        }
-        let cambiato = p.x != x || p.y != y;
-        p.x = x;
-        p.y = y;
-        cambiato
+        self.passo(e, None, None, ora_ms).0
+    }
+
+    /// Il tempo passa col dito fermo: dopo mezzo secondo diventa una selezione.
+    /// `true` se c'è da ridisegnare il dito.
+    pub fn tieni(&mut self, ora_ms: u64) -> bool {
+        self.passo(gesture::Event::Tick { t: ora_ms }, None, None, ora_ms)
+            .0
+    }
+
+    /// Il dito scivola via o il gesto si perde: niente zoom e niente finestra.
+    pub fn annulla(&mut self) {
+        self.passo(gesture::Event::Cancel, None, None, 0);
     }
 
     /// Il dito si alza. Dice cosa è cambiato.
     pub fn rilascia(&mut self, cfg: &Config, scena: &Scena, ora_ms: u64) -> Esito {
-        let Some(p) = self.pressione.take() else {
-            return Esito::Niente;
+        let e = gesture::Event::Up {
+            x: self.gesto.x,
+            y: self.gesto.y,
+            t: ora_ms,
         };
-        let dx = (p.x - p.x0).abs();
-        let dy = (p.y - p.y0).abs();
-        if dx <= SOGLIA_PX && dy <= SOGLIA_PX {
-            return self.tocco(cfg, scena, p.x0, p.y0, ora_ms);
-        }
-        if !p.seleziona {
-            // Era una lettura dei valori: finisce col dito.
-            return Esito::Ridisegna;
-        }
+        self.passo(e, Some(scena), Some(cfg), ora_ms).1
+    }
+
+    fn zoom(&mut self, scena: &Scena, x0: f32, y0: f32, x1: f32, y1: f32, con_y: bool) -> Esito {
         let Some(d) = scena.dominio else {
             return Esito::Ridisegna;
         };
-        let ts = |x: f32| {
-            let f = ((x - d.sx) / d.plot_w).clamp(0.0, 1.0) as f64;
-            d.t_min as f64 + f * d.t_span as f64
-        };
-        let (a, b) = (ts(p.x0), ts(p.x));
-        let (da, a_) = (a.min(b) as u64, a.max(b) as u64);
+        let (a, b) = (d.ts_di(x0), d.ts_di(x1));
+        let (da, a_) = (a.min(b), a.max(b));
         if a_ <= da + 100 {
             return Esito::Ridisegna;
         }
-        let y = if dy > SOGLIA_PX && d.y_invertibile {
+        let y = if con_y && d.y_invertibile {
             let inv =
                 |py: f32| d.y_lo + ((d.alto + d.plot_h - py) / d.plot_h) as f64 * (d.y_hi - d.y_lo);
-            let (v1, v2) = (inv(p.y0), inv(p.y));
+            let (v1, v2) = (inv(y0), inv(y1));
             Some((v1.min(v2), v1.max(v2)))
         } else {
             None
@@ -387,65 +529,51 @@ impl Stato {
         Esito::NuovoIntervallo
     }
 
-    fn tocco(&mut self, cfg: &Config, scena: &Scena, x: f32, y: f32, ora_ms: u64) -> Esito {
-        for (r, i) in &scena.legenda {
-            if r.contiene(x, y, 2.0) {
-                if !self.nascoste.remove(i) {
-                    self.nascoste.insert(*i);
-                }
-                return Esito::Ridisegna;
-            }
-        }
-        for (r, p) in &scena.pulsanti {
-            if !r.contiene(x, y, MARGINE_DITO) {
-                continue;
-            }
-            let finestra = self.finestra_ms(cfg);
-            // Il passo dei ◀/▶ segue la finestra del preset (un quarto, come
-            // `passo_pan_ms`), a meno che il progetto non ne dichiari uno.
-            let passo = match (cfg.passo_pan_s, self.preset_s) {
-                (None, Some(s)) => ((s * 250.0).round() as u64).max(1000),
-                _ => cfg.passo_pan_ms(),
-            };
-            let indietro = match (self.vista, p) {
-                (_, Pulsante::Espandi) => {
-                    self.espanso = !self.espanso;
-                    if !self.espanso && self.preset_s.is_some() {
-                        // Tornando al riquadro si torna alla finestra del progetto.
-                        self.preset_s = None;
-                        self.vista = Vista::Diretta;
-                    }
-                    return Esito::Espandi;
-                }
-                (_, Pulsante::Preset(s)) => {
-                    self.preset_s = (*s > 0).then_some(*s as f64);
+    fn pulsante(&mut self, cfg: &Config, p: Pulsante, ora_ms: u64) -> Esito {
+        let finestra = self.finestra_ms(cfg);
+        // Il passo dei ◀/▶ segue la finestra del preset (un quarto, come
+        // `passo_pan_ms`), a meno che il progetto non ne dichiari uno.
+        let passo = match (cfg.passo_pan_s, self.preset_s) {
+            (None, Some(s)) => ((s * 250.0).round() as u64).max(1000),
+            _ => cfg.passo_pan_ms(),
+        };
+        let indietro = match (self.vista, p) {
+            (_, Pulsante::Espandi) => {
+                self.espanso = !self.espanso;
+                if !self.espanso && self.preset_s.is_some() {
+                    // Tornando al riquadro si torna alla finestra del progetto.
+                    self.preset_s = None;
                     self.vista = Vista::Diretta;
-                    return Esito::NuovoIntervallo;
                 }
-                (_, Pulsante::Ripristina) => {
-                    self.vista = Vista::Diretta;
-                    return Esito::NuovoIntervallo;
-                }
-                (Vista::Diretta, Pulsante::Indietro) => passo,
-                (Vista::Spostata { indietro_ms, .. }, Pulsante::Indietro) => indietro_ms + passo,
-                (Vista::Spostata { indietro_ms, .. }, Pulsante::Avanti) => {
-                    indietro_ms.saturating_sub(passo)
-                }
-                _ => return Esito::Niente,
-            };
-            self.vista = if indietro == 0 {
-                Vista::Diretta
-            } else {
-                let a = ora_ms.saturating_sub(indietro);
-                Vista::Spostata {
-                    indietro_ms: indietro,
-                    da: a.saturating_sub(finestra),
-                    a,
-                }
-            };
-            return Esito::NuovoIntervallo;
-        }
-        Esito::Niente
+                return Esito::Espandi;
+            }
+            (_, Pulsante::Preset(s)) => {
+                self.preset_s = (s > 0).then_some(s as f64);
+                self.vista = Vista::Diretta;
+                return Esito::NuovoIntervallo;
+            }
+            (_, Pulsante::Ripristina) => {
+                self.vista = Vista::Diretta;
+                return Esito::NuovoIntervallo;
+            }
+            (Vista::Diretta, Pulsante::Indietro) => passo,
+            (Vista::Spostata { indietro_ms, .. }, Pulsante::Indietro) => indietro_ms + passo,
+            (Vista::Spostata { indietro_ms, .. }, Pulsante::Avanti) => {
+                indietro_ms.saturating_sub(passo)
+            }
+            _ => return Esito::Niente,
+        };
+        self.vista = if indietro == 0 {
+            Vista::Diretta
+        } else {
+            let a = ora_ms.saturating_sub(indietro);
+            Vista::Spostata {
+                indietro_ms: indietro,
+                da: a.saturating_sub(finestra),
+                a,
+            }
+        };
+        Esito::NuovoIntervallo
     }
 }
 
@@ -493,13 +621,6 @@ impl Rett {
             w: self.w + 2.0 * m,
             h: self.h + 2.0 * m,
         }
-    }
-
-    fn contiene(&self, x: f32, y: f32, margine: f32) -> bool {
-        x >= self.x - margine
-            && x <= self.x + self.w + margine
-            && y >= self.y - margine
-            && y <= self.y + self.h + margine
     }
 }
 
@@ -554,6 +675,19 @@ pub struct Dominio {
     pub y_hi: f64,
     /// Lo zoom in verticale vale solo sulla scala condivisa lineare.
     pub y_invertibile: bool,
+}
+
+impl Dominio {
+    /// La x di un istante.
+    pub fn x_di(&self, ts: u64) -> f32 {
+        self.sx + ((ts as f64 - self.t_min as f64) / self.t_span as f64) as f32 * self.plot_w
+    }
+
+    /// L'istante di una x, dentro il grafico.
+    pub fn ts_di(&self, x: f32) -> u64 {
+        let f = ((x - self.sx) / self.plot_w).clamp(0.0, 1.0) as f64;
+        (self.t_min as f64 + f * self.t_span as f64) as u64
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -1367,11 +1501,10 @@ pub fn disegna_dito(
     let n = cfg.n();
 
     let mut toccato = None;
-    let lettura = stato.pressione.filter(|p| !p.seleziona);
-    if let Some(p) = stato.pressione.filter(|p| p.seleziona) {
-        let x0 = sx.max(p.x0.min(p.x));
-        let x1 = (sx + plot_w).min(p.x0.max(p.x));
-        let (ry0, ry1) = (p.y0.min(p.y), p.y0.max(p.y));
+    if let Some((sx0, sy0, sx1, sy1)) = stato.selezione {
+        let x0 = sx.max(sx0.min(sx1));
+        let x1 = (sx + plot_w).min(sx0.max(sx1));
+        let (ry0, ry1) = (sy0.min(sy1), sy0.max(sy1));
         let alta = ry1 - ry0 > SOGLIA_PX;
         let y0 = if alta { alto.max(ry0) } else { alto };
         let y1 = if alta {
@@ -1401,11 +1534,22 @@ pub fn disegna_dito(
             toccato = Some(r);
         }
     }
-    if let Some(p) = lettura.filter(|p| p.x >= sx && p.x <= sx + plot_w) {
-        toccato = leggi(
-            cfg, dati, stato, px, sc, p.x, t_min, t_span, x_at, &scala_di, y_con, misura, fuso,
+    // La lettura di passaggio vince; senza, la finestra fissata, con la linea
+    // piena perché si legga come ferma.
+    let lettura = match (stato.lettura, stato.pin) {
+        (Some(x), _) => Some((x, None)),
+        (None, Some(ts)) => Some((x_at(ts), Some(ts))),
+        _ => None,
+    };
+    if let Some((x, fissa)) = lettura.filter(|(x, _)| *x >= sx && *x <= sx + plot_w) {
+        let r = leggi(
+            cfg, dati, stato, px, sc, x, fissa, t_min, t_span, x_at, &scala_di, y_con, misura, fuso,
         );
-    } else if stato.pressione.is_none() && n == 1 {
+        toccato = match (toccato, r) {
+            (Some(a), Some(b)) => Some(a.unione(b)),
+            (a, b) => a.or(b),
+        };
+    } else if !stato.dito_giu() && n == 1 {
         // Il valore corrente in alto a destra, con una traccia sola. A Bad
         // trace shows the warning in place of its number (test of the rc.29,
         // 23-11-2026): with buckets the line is still drawn, and this is the sign.
@@ -1451,6 +1595,7 @@ fn leggi<Y: Fn(f64) -> f32>(
     px: &mut Pixmap,
     sc: &mut Scena,
     x: f32,
+    fissa: Option<u64>,
     t_min: u64,
     t_span: u64,
     x_at: impl Fn(u64) -> f32,
@@ -1466,17 +1611,24 @@ fn leggi<Y: Fn(f64) -> f32>(
         w: 2.0,
         h: d.plot_h,
     };
+    let (colore_linea, trattini) = match fissa {
+        Some(_) => ((0x94, 0xa3, 0xb8), None),
+        None => ((0x47, 0x55, 0x69), Some(vec![3.0, 3.0])),
+    };
     linea(
         px,
         x,
         d.alto,
         x,
         d.alto + d.plot_h,
-        (0x47, 0x55, 0x69),
+        colore_linea,
         1.0,
-        &tratto(1.0, Some(vec![3.0, 3.0])),
+        &tratto(1.0, trattini),
     );
-    let ts = t_min as f64 + ((x - d.sx) / d.plot_w) as f64 * t_span as f64;
+    let ts = match fissa {
+        Some(ts) => ts as f64,
+        None => t_min as f64 + ((x - d.sx) / d.plot_w) as f64 * t_span as f64,
+    };
     let mut righe: Vec<(String, Rgb)> = Vec::new();
     let (r1, r2) = fmt_data_ora(fuso(ts.max(0.0) as u64), t_span, &cfg.formato);
     righe.push((r1, (0x94, 0xa3, 0xb8)));
@@ -2468,6 +2620,74 @@ mod tests {
         );
         assert_eq!(st.rilascia(&c, &sc, ORA), Esito::Ridisegna);
         assert!(st.in_diretta());
+        // The window stays where the finger lifts (10-12-2026).
+        assert!(st.pin.is_some());
+        let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
+        assert!(sc.testi.iter().any(|t| t.testo.starts_with("a: ")));
+    }
+
+    #[test]
+    fn a_tap_pins_the_window_and_a_tap_on_the_line_closes_it() {
+        let c = cfg(vec![traccia("a", BLU)]);
+        let mut st = Stato::nuovo(&c);
+        let dati = Dati {
+            serie: vec![rampa(ORA - 55_000, 12, 5000, 0.0)],
+            ..Default::default()
+        };
+        let mut px = Pixmap::new(360, 180).unwrap();
+        let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
+        let d = sc.dominio.unwrap();
+        let x = d.sx + d.plot_w * 0.5;
+        st.premi(x, 80.0, ORA);
+        assert_eq!(st.rilascia(&c, &sc, ORA + 100), Esito::Ridisegna);
+        assert!(st.pin.is_some());
+        let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
+        assert!(sc.testi.iter().any(|t| t.testo.starts_with("a: ")));
+        // A tap far away moves it.
+        let prima = st.pin;
+        st.premi(d.sx + d.plot_w * 0.2, 80.0, ORA + 200);
+        st.rilascia(&c, &sc, ORA + 250);
+        assert!(st.pin.is_some() && st.pin != prima);
+        // A tap on the line (within 10 px) closes it.
+        let lx = d.x_di(st.pin.unwrap());
+        st.premi(lx + 6.0, 80.0, ORA + 300);
+        assert_eq!(st.rilascia(&c, &sc, ORA + 350), Esito::Ridisegna);
+        assert_eq!(st.pin, None);
+        let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
+        assert!(!sc.testi.iter().any(|t| t.testo.starts_with("a: ")));
+    }
+
+    #[test]
+    fn the_pinned_window_touches_only_its_zone() {
+        // With a pinned window and no finger, the viewer redraws the window over
+        // a copy of the background, as it does for the finger.
+        let c = cfg(vec![traccia("a", BLU)]);
+        let mut st = Stato::nuovo(&c);
+        let dati = Dati {
+            serie: vec![rampa(ORA - 55_000, 12, 5000, 0.0)],
+            ..Default::default()
+        };
+        st.pin = Some(ORA - 20_000);
+        let mut px = Pixmap::new(360, 180).unwrap();
+        let mut sc = disegna_fondo(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
+        let fondo = px.clone();
+        let n = sc.testi.len();
+        let r = disegna_dito(&c, &dati, &st, &mut sc, &mut px, &misura, &utc).unwrap();
+        assert!(sc.testi[n..].iter().any(|t| t.testo.starts_with("a: ")));
+        for y in 0..180u32 {
+            for x in 0..360u32 {
+                if pixel(&px, x, y) != pixel(&fondo, x, y) {
+                    let (xf, yf) = (x as f32, y as f32);
+                    assert!(
+                        xf >= r.x && xf < r.x + r.w && yf >= r.y && yf < r.y + r.h,
+                        "({x},{y}) outside {r:?}"
+                    );
+                }
+            }
+        }
+        let mut intero = Pixmap::new(360, 180).unwrap();
+        disegna(&c, &dati, &st, ORA, None, &mut intero, &misura, &utc);
+        assert_eq!(intero.data(), px.data());
     }
 
     #[test]
@@ -2519,8 +2739,8 @@ mod tests {
         let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
         let d = sc.dominio.unwrap();
         st.premi(d.sx + d.plot_w * 0.25, 80.0, ORA);
-        st.trascina(d.sx + d.plot_w * 0.25, 80.0, ORA + TENUTA_MS);
-        st.trascina(d.sx + d.plot_w * 0.75, 82.0, ORA + TENUTA_MS + 100);
+        st.trascina(d.sx + d.plot_w * 0.25, 80.0, ORA + gesture::HOLD_MS);
+        st.trascina(d.sx + d.plot_w * 0.75, 82.0, ORA + gesture::HOLD_MS + 100);
         assert_eq!(st.rilascia(&c, &sc, ORA), Esito::NuovoIntervallo);
         match st.vista {
             Vista::Zoom { da, a, y } => {

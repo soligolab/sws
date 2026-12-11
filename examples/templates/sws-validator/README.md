@@ -22,7 +22,7 @@ On 02-12-2026 the maintainer made it the validator of SWS.
 
 ## What is in it
 
-- **Seven groups of pages** at the root of `page_tree`. Each group has a group page and its sub-pages (see «Groups and
+- **Eight groups of pages** at the root of `page_tree`. Each group has a group page and its sub-pages (see «Groups and
   navigators»):
   - «Pipes» (`v_pipes`, the home page): `v_p1`, `v_p2`, `v_p3`, `v_p4` and `v_p7`.
   - «Tags» (`v_tags`): `v_p5` and `v_p10`.
@@ -30,8 +30,9 @@ On 02-12-2026 the maintainer made it the validator of SWS.
   - «Navigation and time» (`v_nav`): `v_p8` and `v_p9`.
   - «Communication» (`v_comm`): `v_p12` and `v_p13`.
   - «Phone» (`v_phone`): `v_p14`.
+  - «Charts» (`v_charts`): `v_p15`.
   - «Pending checks» (`v_pending`): `v_p6`.
-- **Twenty-one pages** in total: 7 group pages and 14 sub-pages. Each sub-page has captions that say what to look at
+- **Twenty-three pages** in total: 8 group pages and 15 sub-pages. Each sub-page has captions that say what to look at
   and what is correct.
 - **Languages**: `en` (the default) and `it`. The home page has a language selector (`v_pipes_lang`), and `v_p3` has
   one more (`o_p3_lang`).
@@ -85,7 +86,7 @@ default language of the project.
 
 ## Groups and navigators
 
-The root of `page_tree` has 6 group pages. Each group page has a short text and a navigator of its sub-pages
+The root of `page_tree` has 8 group pages. Each group page has a short text and a navigator of its sub-pages
 (`nav_source: children_of_current`). The frame `cornice` adds one navigator to each page, in the footer:
 `navigatore`, with `nav_source: levels`, `nav_lines: 2` and `nav_lines_reversed: true` (since 04-12-2026). Line 1
 has one button for each group, and line 2 has the pages of the group that is lit. `nav_lines_reversed` draws line 1
@@ -102,24 +103,26 @@ the top row of the footer show it, with no other change.
 | «Energy» | `v_energy` | `v_energy_pages` | `v_p11` |
 | «Navigation and time» | `v_nav` | `v_nav_pages` | `v_p8`, `v_p9` |
 | «Communication» | `v_comm` | `v_comm_pages` | `v_p12`, `v_p13` |
+| «Phone» | `v_phone` | `v_phone_pages` | `v_p14` |
+| «Charts» | `v_charts` | `v_charts_pages` | `v_p15` |
 | «Pending checks» | `v_pending` | `v_pending_pages` | `v_p6` |
 
 1. **web and LVGL** — `navigatore` (footer of the frame), the bottom row
    Look at the footer. Push each button of the bottom row.
-   Correct if: the bottom row has 6 buttons, «Pipes», «Tags», «Energy», «Navigation and time», «Communication» and «Pending checks», in this order. Each
+   Correct if: the bottom row has 8 buttons, «Pipes», «Tags», «Energy», «Navigation and time», «Communication», «Phone», «Charts» and «Pending checks», in this order. Each
    button opens its group page. On a group page and on each of its sub-pages, the button of that group is blue
    (`#2563eb`). The group stays lit on its sub-pages (decision of the maintainer, 02-12-2026).
 2. **web and LVGL** — `navigatore`, the top row
    Open each group page, then each of its sub-pages.
    Correct if: the top row has the sub-pages of the group that is lit, and only those. On a sub-page, the button of that
-   sub-page is blue. Each row divides the width among its own buttons: 6 groups in the bottom row, 5 pages in the top
+   sub-page is blue. Each row divides the width among its own buttons: 8 groups in the bottom row, 5 pages in the top
    row for «Pipes». The buttons of the groups do not move when the page changes.
-3. **web and LVGL** — `v_pipes_pages`, `v_tags_pages`, `v_energy_pages`, `v_nav_pages`, `v_comm_pages`, `v_pending_pages`
+3. **web and LVGL** — `v_pipes_pages`, `v_tags_pages`, `v_energy_pages`, `v_nav_pages`, `v_comm_pages`, `v_phone_pages`, `v_charts_pages`, `v_pending_pages`
    Open each group page. Read its text and its navigator.
    Correct if: each group page shows a text (`v_pipes_text1`, `v_pipes_text2`, `v_tags_text1`, `v_energy_text1`, `v_nav_text1`, `v_comm_text1`,
-   `v_pending_text1`) and a button for each sub-page of its group. «Pipes» lists «Stroke width», «Points and
+   `v_phone_text1`, `v_charts_text1`, `v_pending_text1`) and a button for each sub-page of its group. «Pipes» lists «Stroke width», «Points and
    segments», «Values on the pipe», «Branches» and «Connections and fittings». «Tags» lists «Leaves of an instance»
-   and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators» and «Panel time». «Communication» lists «HTTP probe» and «SSH command». «Pending checks»
+   and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators» and «Panel time». «Communication» lists «HTTP probe» and «SSH command». «Phone» lists «Operator on a phone». «Charts» lists «Trend». «Pending checks»
    lists «Symbols and quality». The title on the left of the header (`titolo`) is the name of the current page.
 4. **web and LVGL** — `v_pipes_lang`, all the texts of the frame and of the group pages
    On the home page, switch the language en ↔ it.
@@ -1252,7 +1255,7 @@ Use a phone, or the device mode of the browser (F12, «Toggle device toolbar», 
 `https://<panel>:7443/`, then the page «Operator on a phone» (`v_p14`). The checks 1 to 9 are on the web viewer only.
 
 1. **web, 390 px** — the frame
-   Correct if: the header is 56 px high, with the plant name, «Page n of 21 · Operator on a phone», the chip «Online»
+   Correct if: the header is 56 px high, with the plant name, «Page n of 23 · Operator on a phone», the chip «Online»
    with a green dot, and the bell. At the bottom there are four sections: Pages, Alarms, Trend, More. The page bar of
    the wide viewer is not there, and a swipe to the side does not change the page.
 2. **web, 390 px** — the stage
@@ -1300,6 +1303,48 @@ Use a phone, or the device mode of the browser (F12, «Toggle device toolbar», 
     page properties (Navigation), add one object, and deploy.
     Correct if: under 600 px the viewer opens only that page, fitted to the width, without the frame. At 1280 px the
     viewer shows every page as before. The copy is not a template: the rules R1 and R6 do not allow a phone page here.
+
+## Charts ▸ Trend (v_p15, phase T1, 11-12-2026)
+
+The values window of the trend stays open after a tap or a drag. Plan
+[`docs/plans/2026-12-10-grafici-trend-e-barre.md`](../../../docs/plans/2026-12-10-grafici-trend-e-barre.md), phase T1.
+The web and the LVGL panel use the same gestures: 8 px for a drag, 500 ms for a hold, 10 px around the line for a tap
+on it. The tags `p15.wave` (triangle, 0 to 100 %, 120 s) and `p15.level` (ramp, 10 to 30 m, 300 s) move by themselves
+and have history.
+
+After the deploy, wait 2 minutes. Then reload the page (on the panel, go to a different page and come back). Do the
+checks on `o_p15_trend` (10 min, raw samples), then again on `o_p15_trend_small` (1 h, buckets, the size of the trends of
+a page «Energy»).
+
+1. **web (finger) and LVGL** — `o_p15_trend`
+   Tap the middle of the plot, then lift the finger.
+   Correct if: a solid grey line (`#94a3b8`) and the values window stay at that point after the finger lifts. The
+   window shows the time and the two values. When new samples come in, the line moves to the left with its instant.
+2. **web (finger) and LVGL** — `o_p15_trend`, the window of check 1
+   Tap 100 px to the left of the line. Then tap on the line (less than 10 px from it).
+   Correct if: the first tap moves the window to the new point. The second tap closes it.
+3. **web (finger) and LVGL** — `o_p15_trend`
+   Drag the finger along the plot, then lift it.
+   Correct if: during the drag a dashed line follows the finger and reads the values; there is no zoom box. When the
+   finger lifts, the window stays at that point, with a solid line.
+4. **web (finger) and LVGL** — `o_p15_trend`, with a window stopped
+   Hold the finger still for 0.5 s on a different point, then drag 200 px.
+   Correct if: a zoom box shows, and the stopped window stays where it was. When the finger lifts, the trend zooms on
+   the box. If the stopped instant is outside the zoom, the window is not shown. After ⟲ it shows again, if its
+   instant is still in the time window of the trend.
+5. **web (mouse)** — `o_p15_trend`
+   Move the mouse on the plot. Click once. Move the mouse again. Then drag with the mouse.
+   Correct if: before the click the mouse reads the values with a dashed line. The click stops the window as a tap
+   does, and after the click the mouse no longer moves it. The drag makes a zoom box, as before.
+6. **web and LVGL** — `o_p15_trend`, the legend
+   Tap «Wave» in the legend, then tap it again.
+   Correct if: the tap hides and shows the line of «Wave», and it does not stop or move the window.
+7. **web and LVGL** — `o_p15_trend_small`
+   Do the checks 1 to 4 again on the small trend.
+   Correct if: the results are the same. A tap on the small plot is never taken for a drag.
+8. **web** — `o_p15_trend`, ⤢ (expanded view)
+   Open the expanded view and tap the plot two times.
+   Correct if: the taps still put the cursors A and B, as before. Markers come in phase T4 of the plan.
 
 ## Known defects found while preparing the template
 

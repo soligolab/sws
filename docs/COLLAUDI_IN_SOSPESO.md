@@ -28,6 +28,23 @@
 
 ---
 
+## Collaudo della fase T1 del trend (da fare) — la finestra dei valori resta, web e pannello LVGL
+
+Piano `docs/plans/2026-12-10-grafici-trend-e-barre.md`, fase T1, ramo `feat/trend-pinned-reading`. Le voci sono nel
+[README di `sws-validator`](../examples/templates/sws-validator/README.md), «Charts ▸ Trend» (pagina `v_p15`, 8
+controlli). Il web si prova col dito (TC620 o telefono) e col mouse; LVGL su un pannello.
+
+- [ ] T1-1 tocco: la finestra si ferma con la linea piena e resta; scorre coi dati (controllo 1)
+- [ ] T1-2 tocco lontano la sposta, tocco sulla linea la chiude (controllo 2)
+- [ ] T1-3 trascinare legge con la linea tratteggiata, al rilascio la finestra resta (controllo 3)
+- [ ] T1-4 tenere 0,5 s e trascinare zooma, la finestra fissa resta (controllo 4)
+- [ ] T1-5 mouse: il clic ferma, il passaggio non la sposta più, il trascinamento zooma (controllo 5)
+- [ ] T1-6 la legenda nasconde e mostra senza toccare la finestra (controllo 6)
+- [ ] T1-7 lo stesso sul trend piccolo da 1 h (controllo 7)
+- [ ] T1-8 vista estesa: il tocco mette ancora i cursori A/B (controllo 8)
+
+---
+
 ## Collaudo della fase 2c (10-12-2026) — IDE 8460 e un telefono sul runtime locale 7443
 
 Le voci sono quelle del blocco «Il collaudo, cosa guardare (fase 2c)» di `STATUS.md` del 10-12-2026. Il telefono si

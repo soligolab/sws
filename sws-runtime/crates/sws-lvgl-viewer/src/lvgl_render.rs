@@ -10642,16 +10642,13 @@ fn aggiorna_trend(t: &mut TrendVivo, tags: &TagSnapshot, lingua: &str, table: &L
                 }
             },
             ToccoTrend::Perso => {
-                t.stato.pressione = None;
+                t.stato.annulla();
                 t.sporco = true;
             }
         }
     }
     // Il dito tenuto fermo diventa una selezione anche senza muoversi.
-    if let Some(p) = t.stato.pressione.filter(|p| !p.seleziona) {
-        t.stato.trascina(p.x, p.y, ora);
-        solo_dito |= t.stato.pressione.is_some_and(|p| p.seleziona);
-    }
+    solo_dito |= t.stato.tieni(ora);
     if nuovo_intervallo {
         let (da, a) = t.stato.intervallo(&t.cfg, ora);
         {
@@ -10734,9 +10731,9 @@ fn aggiorna_trend(t: &mut TrendVivo, tags: &TagSnapshot, lingua: &str, table: &L
             &crate::trend::ora_locale,
         )
     });
-    // Il fondo si tiene solo col dito appoggiato, e nello stesso buffer
-    // finché la misura non cambia.
-    if t.stato.pressione.is_some() {
+    // Il fondo si tiene col dito appoggiato o con la finestra fissata (che il
+    // dito rifà sopra di lui), e nello stesso buffer finché la misura non cambia.
+    if t.stato.dito_giu() || t.stato.pin.is_some() {
         match t.fondo.as_mut() {
             Some(f) if f.width() == w && f.height() == h => {
                 f.data_mut().copy_from_slice(t.pixmap.data())

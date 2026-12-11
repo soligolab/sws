@@ -9,6 +9,10 @@ import { resolveMsg } from "@/i18n/projectI18n";
 import { testoSistema } from "@/i18n/testiSistema";
 import { useDitoTrattenuto } from "@/canvas/puntatore";
 import { panelParts } from "@/canvas/panelTime";
+import {
+  HOLD_MS, IDLE, MOVE_THRESHOLD_PX, step,
+  type GestureContext, type GestureEffect, type GestureEvent, type GestureState, type Rect,
+} from "@/canvas/trendGesture";
 
 /**
  * Multi-tag trend chart on a 2D canvas. Polls GET /api/history/:tag for each
@@ -427,14 +431,15 @@ export function TrendCanvas({
   // The pointer that holds the drag, so the gesture survives a redraw and a
   // finger that leaves the canvas (pointer capture).
   const dragPointerRef = useRef<number | null>(null);
-  // The finger as on the LVGL panel (29-11-2026, collaudo of the dev.10: «se
-  // tocco il grafico per vedere le misure parte lo zoom»): dragging reads the
-  // values, and holding still for half a second then dragging selects a zoom.
-  // `dito` is the finger down: where it started, and whether it now selects.
-  const ditoRef = useRef<{ x0: number; y0: number; seleziona: boolean } | null>(null);
-  const tenutaRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const fermaTenuta = () => { if (tenutaRef.current) { clearTimeout(tenutaRef.current); tenutaRef.current = null; } };
-  useEffect(() => fermaTenuta, []);
+  // The gesture: one state machine with the LVGL panel (`canvas/trendGesture.ts`,
+  // plan 2026-12-10, T1). Dragging reads the values, holding still for half a
+  // second then dragging selects a zoom, a tap pins the values window.
+  const gestureRef = useRef<GestureState>(IDLE);
+  const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stopHoldTimer = () => { if (holdTimerRef.current) { clearTimeout(holdTimerRef.current); holdTimerRef.current = null; } };
+  useEffect(() => stopHoldTimer, []);
+  // The plot area of the last draw: where a tap pins, and where a pin is clamped.
+  const plotRectRef = useRef<Rect>({ x: 0, y: 0, w: 0, h: 0 });
   const [series, setSeries] = useState<Sample[][]>(() => tags.map(() => []));
   // F5.2: banda min/max per serie quando i dati arrivano aggregati a bucket
   // (finestre lunghe). Vuoto = dati raw, nessuna banda.
@@ -443,7 +448,14 @@ export function TrendCanvas({
   // Background image cache: one Image() per URL, a tick to redraw on load.
   const bgImgRef = useRef<{ url: string; img: HTMLImageElement | null }>({ url: "", img: null });
   const [bgImgTick, setBgImgTick] = useState(0);
+  // The passing reading: the finger that reads, or the mouse hover.
   const [hoverX, setHoverX] = useState<number | null>(null);
+  // The pinned values window (10-12-2026, the maintainer: «se premo in un punto
+  // si mostra la finestra e rimane in quel punto»): a time, so it moves with
+  // the data. The ref is for the event handlers, which run before a render.
+  const [pinTs, setPinTsState] = useState<number | null>(null);
+  const pinTsRef = useRef<number | null>(null);
+  const setPinTs = (ts: number | null) => { pinTsRef.current = ts; setPinTsState(ts); };
   const [dragStartX, setDragStartX] = useState<number | null>(null);
   // F5.2x: timestamp dei cursori di misura (max 2), attivi solo in measureMode.
   const [cursors, setCursors] = useState<number[]>([]);
@@ -497,6 +509,7 @@ export function TrendCanvas({
   useEffect(() => {
     setSeries(tags.map(() => []));
     setOffsetMs(0);
+    setPinTs(null);
   }, [tags.join(",")]);
 
   // In historical mode (explicit range) or while panned: fetch once when the
@@ -614,10 +627,7 @@ export function TrendCanvas({
     return { tMin, tSpan: Math.max(1, tMax - tMin) };
   };
 
-  const DRAG_THRESHOLD_PX = 8;
-  /** Hold the finger still this long and the drag selects a zoom
-   *  (`TENUTA_MS` of `sws-lvgl-viewer/src/trend.rs`). */
-  const HOLD_TO_SELECT_MS = 500;
+  const DRAG_THRESHOLD_PX = MOVE_THRESHOLD_PX;
 
   // The canvas is drawn in its own nominal `width`/`height` coordinate space
   // (PAD_LEFT, plotW, xAt(...) are all in that space), but when the synoptic
@@ -646,78 +656,102 @@ export function TrendCanvas({
 
   useEffect(() => { if (!measureMode) setCursors([]); }, [measureMode]);
 
-  const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    // Even without onRangeSelect the down-point is tracked, so a click on the
-    // legend can be told apart from a drag on mouse-up.
-    const x = toCanvasX(e);
-    const y = toCanvasY(e);
-    setDragStartX(x);
-    setDragCurX(x);
-    dragStartXRef.current = x;
-    dragCurXRef.current = x;
-    dragStartYRef.current = y;
-    dragCurYRef.current = y;
+  const xToTs = (x: number) => {
+    const { tMin, tSpan } = getXDomain();
+    return tMin + ((x - PAD_LEFT) / plotW) * tSpan;
+  };
+  const tsToX = (ts: number) => {
+    const { tMin, tSpan } = getXDomain();
+    return PAD_LEFT + ((ts - tMin) / tSpan) * plotW;
   };
 
-  const handleMouseUp = () => {
-    const dragStartX = dragStartXRef.current;
-    const dragCurX = dragCurXRef.current;
-    dragStartXRef.current = null;
-    dragCurXRef.current = null;
-    if (dragStartX === null || dragCurX === null) {
-      return;
+  const toggleLegend = (idx: number) => {
+    if (onLegendToggle) {
+      onLegendToggle(idx);
+    } else {
+      setLocalHidden((prev) => {
+        const next = new Set(prev);
+        if (next.has(idx)) next.delete(idx); else next.add(idx);
+        return next;
+      });
     }
-    const dx = Math.abs(dragCurX - dragStartX);
-    const dy = Math.abs(dragCurYRef.current - dragStartYRef.current);
+  };
 
-    if (dx <= DRAG_THRESHOLD_PX && dy <= DRAG_THRESHOLD_PX) {
-      // F5.2x: in modalità misura il click piazza i cursori (la legenda
-      // resta cliccabile: ha priorità se il click la colpisce).
-      const legendIdx = hitLegend(dragStartX, dragStartYRef.current);
-      if (measureMode && legendIdx === null) {
-        const { tMin, tSpan } = getXDomain();
-        const ts = tMin + ((dragStartX - PAD_LEFT) / plotW) * tSpan;
-        setCursors((prev) => (prev.length >= 2 ? [ts] : [...prev, ts].sort((a, b) => a - b)));
-        setDragStartX(null); setDragCurX(null);
-        return;
-      }
-      // Plain click: legend toggle if it landed on a legend entry.
-      const idx = legendIdx;
-      if (idx !== null) {
-        if (onLegendToggle) {
-          onLegendToggle(idx);
-        } else {
-          setLocalHidden((prev) => {
-            const next = new Set(prev);
-            if (next.has(idx)) next.delete(idx); else next.add(idx);
-            return next;
-          });
-        }
-      }
-    } else if (onRangeSelect) {
-      const { tMin, tSpan } = getXDomain();
-      const toTs = (x: number) => tMin + ((x - PAD_LEFT) / plotW) * tSpan;
-      const a = toTs(dragStartX);
-      const b = toTs(dragCurX);
-      // Y zoom applies to the shared scale only (own-scale traces keep their
-      // autofit): the selection box's vertical extent is inverted through the
-      // shared mapping captured at the last draw. A mostly-horizontal drag
-      // (small dy) keeps today's time-only zoom.
-      let selYLo: number | undefined;
-      let selYHi: number | undefined;
-      const shared = sharedScaleRef.current;
-      if (dy > DRAG_THRESHOLD_PX && shared && shared.hasShared) {
-        const invY = (py: number) =>
-          shared.yLo + ((shared.padTop + shared.plotH - py) / shared.plotH) * (shared.yHi - shared.yLo);
-        const v1 = invY(dragStartYRef.current);
-        const v2 = invY(dragCurYRef.current);
-        selYLo = Math.min(v1, v2);
-        selYHi = Math.max(v1, v2);
-      }
-      onRangeSelect(Math.min(a, b), Math.max(a, b), selYLo, selYHi);
+  const setSelectBox = (box: { x0: number; y0: number; x1: number; y1: number } | null) => {
+    dragStartXRef.current = box?.x0 ?? null;
+    dragCurXRef.current = box?.x1 ?? null;
+    if (box) { dragStartYRef.current = box.y0; dragCurYRef.current = box.y1; }
+    setDragStartX(box?.x0 ?? null);
+    setDragCurX(box?.x1 ?? null);
+  };
+
+  const zoomTo = (x0: number, y0: number, x1: number, y1: number, withY: boolean) => {
+    if (!onRangeSelect) return;
+    const a = xToTs(x0);
+    const b = xToTs(x1);
+    // Y zoom applies to the shared scale only (own-scale traces keep their
+    // autofit): the selection box's vertical extent is inverted through the
+    // shared mapping captured at the last draw. A mostly-horizontal drag
+    // keeps the time-only zoom.
+    let selYLo: number | undefined;
+    let selYHi: number | undefined;
+    const shared = sharedScaleRef.current;
+    if (withY && shared && shared.hasShared) {
+      const invY = (py: number) =>
+        shared.yLo + ((shared.padTop + shared.plotH - py) / shared.plotH) * (shared.yHi - shared.yLo);
+      const v1 = invY(y0);
+      const v2 = invY(y1);
+      selYLo = Math.min(v1, v2);
+      selYHi = Math.max(v1, v2);
     }
-    setDragStartX(null);
-    setDragCurX(null);
+    onRangeSelect(Math.min(a, b), Math.max(a, b), selYLo, selYHi);
+  };
+
+  const applyEffects = (effects: GestureEffect[]) => {
+    for (const f of effects) {
+      switch (f.type) {
+        case "read": setHoverX(f.x); break;
+        case "readEnd": setHoverX(null); break;
+        case "selectBox": setSelectBox(f); break;
+        case "selectEnd": setSelectBox(null); break;
+        case "zoom": zoomTo(f.x0, f.y0, f.x1, f.y1, f.withY); break;
+        case "pin": setPinTs(xToTs(f.x)); setHoverX(null); break;
+        case "unpin": setPinTs(null); break;
+        case "legend": toggleLegend(f.index); break;
+        // The measure cursors A/B of the expanded view (until the markers of
+        // phase T4): the third starts again, a tap on one removes it.
+        case "marker": {
+          const ts = xToTs(f.x);
+          setCursors((prev) => (prev.length >= 2 ? [ts] : [...prev, ts].sort((a, b) => a - b)));
+          break;
+        }
+        case "markerRemove": setCursors((prev) => prev.filter((_, j) => j !== f.index)); break;
+        // Buttons are DOM buttons here; the pan comes with phase T2.
+        default: break;
+      }
+    }
+  };
+
+  const gestureContext = (): GestureContext => {
+    const plot = plotRectRef.current;
+    const pin = pinTsRef.current;
+    const pinX = pin === null ? null : tsToX(pin);
+    return {
+      plot,
+      legend: legendBoxesRef.current.map((b) => ({ rect: { x: b.x0, y: b.y0, w: b.x1 - b.x0, h: b.y1 - b.y0 }, index: b.idx })),
+      buttons: [],
+      pinX: pinX !== null && pinX >= plot.x && pinX <= plot.x + plot.w ? pinX : null,
+      markerXs: measureMode ? cursors.map(tsToX) : [],
+      markersMode: measureMode,
+      zoomed,
+      panEnabled: false,
+    };
+  };
+
+  const dispatch = (e: GestureEvent) => {
+    const r = step(gestureRef.current, e, gestureContext());
+    gestureRef.current = r.state;
+    applyEffects(r.effects);
   };
 
   // Drawing pass — runs on every state change.
@@ -862,6 +896,7 @@ export function TrendCanvas({
     // Expose the shared mapping to the mouse-up handler (Y zoom inversion) —
     // l'inversione è lineare, quindi con la scala log lo zoom Y è disattivato.
     sharedScaleRef.current = { yLo, yHi, plotH, padTop: PAD_TOP, hasShared: hasSharedSeries && !useLog };
+    plotRectRef.current = { x: PAD_LEFT, y: PAD_TOP, w: plotW, h: plotH };
     // Per-series Y mapper: an own-scale trace maps through its own domain,
     // everything else shares `yAt` above.
     const yAtFor = (idx: number) => {
@@ -1201,18 +1236,25 @@ export function TrendCanvas({
       }
     }
 
-    // ── Hover crosshair + per-series tooltip ──
-    if (hoverX !== null && hoverX >= PAD_LEFT && hoverX <= PAD_LEFT + plotW) {
+    // ── Reading: crosshair + per-series values ──
+    // The passing reading (finger or hover) wins; without it, the pinned
+    // window, with a solid line so it reads as fixed.
+    const pinX = pinTs !== null ? xAt(pinTs) : null;
+    const readX = hoverX ?? pinX;
+    const pinned = hoverX === null && pinX !== null;
+    const readingShown = readX !== null && readX >= PAD_LEFT && readX <= PAD_LEFT + plotW;
+    if (readingShown) {
+      const hoverX = readX;
       // Vertical crosshair
-      ctx.strokeStyle = "#475569";
-      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = pinned ? "#94a3b8" : "#475569";
+      ctx.setLineDash(pinned ? [] : [3, 3]);
       ctx.beginPath();
       ctx.moveTo(hoverX, PAD_TOP);
       ctx.lineTo(hoverX, PAD_TOP + plotH);
       ctx.stroke();
       ctx.setLineDash([]);
 
-      const tsAtHover = tMin + ((hoverX - PAD_LEFT) / plotW) * tSpan;
+      const tsAtHover = pinned ? pinTs! : tMin + ((hoverX - PAD_LEFT) / plotW) * tSpan;
 
       // For each series, snap to the nearest sample
       const hits: { tag: string; color: string; value: number; y: number }[] = [];
@@ -1277,7 +1319,7 @@ export function TrendCanvas({
     // ── Current-value badge (top-right corner of plot area) ──
     // A Bad trace shows the warning in place of its number (test of the rc.29,
     // 23-11-2026): with buckets the line is still drawn, and this is the sign.
-    if (hoverX === null) {
+    if (!readingShown) {
       const last = series.map((s) => s[s.length - 1]).filter(Boolean);
       const lastN = last.length === 1 ? drawableNumber(last[0]) : null;
       if (tags.length === 1 && (badTrace[0] || lastN !== null)) {
@@ -1288,7 +1330,7 @@ export function TrendCanvas({
         ctx.fillText(badTrace[0] ? badText : fmtValue(lastN!), PAD_LEFT + plotW - 4, PAD_TOP + 4);
       }
     }
-  }, [series, envelopes, width, height, colors, yMin, yMax, hoverX, tags.join(","), windowS, isHistorical, explicitFromMs, explicitToMs, offsetMs, effHidden, seriesStyles, dragStartX, dragCurX, dtDateOrder, dtSeparator, dtTimeFormat, dtShowSeconds, dtShowYear, dtTwoLines, dtAlwaysShowDate, showThresholds, warnLow, warnHigh, alarmLow, alarmHigh, showAlarmMarkers, alarmEvents, bgColor, bgImage, bgImgTick, axisColor, gridColor, logScale, yUnit, cursors, measureMode, seriesLabels, editPreview, liveQualities, lingua, t]);
+  }, [series, envelopes, width, height, colors, yMin, yMax, hoverX, pinTs, tags.join(","), windowS, isHistorical, explicitFromMs, explicitToMs, offsetMs, effHidden, seriesStyles, dragStartX, dragCurX, dtDateOrder, dtSeparator, dtTimeFormat, dtShowSeconds, dtShowYear, dtTwoLines, dtAlwaysShowDate, showThresholds, warnLow, warnHigh, alarmLow, alarmHigh, showAlarmMarkers, alarmEvents, bgColor, bgImage, bgImgTick, axisColor, gridColor, logScale, yUnit, cursors, measureMode, seriesLabels, editPreview, liveQualities, lingua, t]);
 
   const hasSeries = series.some((s) => s.length > 0);
 
@@ -1306,79 +1348,44 @@ export function TrendCanvas({
           e.stopPropagation();
           dragPointerRef.current = e.pointerId;
           try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* jsdom */ }
-          if (e.pointerType === "mouse") { handleMouseDown(e); return; }
-          // A finger or a pen: first it reads; held still, it selects.
-          const x = toCanvasX(e);
-          const y = toCanvasY(e);
-          ditoRef.current = { x0: x, y0: y, seleziona: false };
-          setHoverX(x);
-          fermaTenuta();
-          tenutaRef.current = setTimeout(() => {
-            tenutaRef.current = null;
-            const d = ditoRef.current;
-            if (!d) return;
-            d.seleziona = true;
-            setHoverX(null);
-            setDragStartX(d.x0); setDragCurX(d.x0);
-            dragStartXRef.current = d.x0; dragCurXRef.current = d.x0;
-            dragStartYRef.current = d.y0; dragCurYRef.current = d.y0;
-          }, HOLD_TO_SELECT_MS);
+          const kind = e.pointerType === "mouse" ? "mouse" : "finger";
+          const t0 = Date.now();
+          dispatch({ type: "down", x: toCanvasX(e), y: toCanvasY(e), t: t0, kind, shift: e.shiftKey });
+          // A finger held still for half a second selects a zoom, even
+          // without moving: the machine hears the time from this timer.
+          stopHoldTimer();
+          if (kind === "finger") {
+            holdTimerRef.current = setTimeout(() => {
+              holdTimerRef.current = null;
+              dispatch({ type: "tick", t: Math.max(Date.now(), t0 + HOLD_MS) });
+            }, HOLD_MS);
+          }
         }}
         onPointerMove={(e) => {
           const x = toCanvasX(e);
           const y = toCanvasY(e);
-          const d = dragPointerRef.current === e.pointerId ? ditoRef.current : null;
-          if (d && !d.seleziona) {
-            // Reading: the line follows the finger. A move before the hold
-            // keeps it a reading.
-            if (Math.abs(x - d.x0) > DRAG_THRESHOLD_PX || Math.abs(y - d.y0) > DRAG_THRESHOLD_PX) fermaTenuta();
-            setHoverX(x);
-            return;
-          }
-          if (!d) setHoverX(x);
-          if (dragStartXRef.current !== null && dragPointerRef.current === e.pointerId) {
-            setDragCurX(x);
-            dragCurXRef.current = x;
-            dragCurYRef.current = y;
-          }
+          if (dragPointerRef.current === e.pointerId) dispatch({ type: "move", x, y, t: Date.now() });
+          // The mouse hover reads too, but not over a pinned window: the
+          // window stays where it was pinned until the next click.
+          if (e.pointerType === "mouse") setHoverX(pinTsRef.current === null ? x : null);
           setOverLegend(hitLegend(x, y) !== null);
         }}
         onPointerUp={(e) => {
           if (dragPointerRef.current !== e.pointerId) return;
           dragPointerRef.current = null;
-          fermaTenuta();
-          const d = ditoRef.current;
-          ditoRef.current = null;
-          if (d && !d.seleziona) {
-            // A reading ends with the finger. A short tap is a click (legend,
-            // measure cursors): the gesture of zero length.
-            const x = toCanvasX(e);
-            const y = toCanvasY(e);
-            if (Math.abs(x - d.x0) <= DRAG_THRESHOLD_PX && Math.abs(y - d.y0) <= DRAG_THRESHOLD_PX) {
-              dragStartXRef.current = d.x0; dragCurXRef.current = d.x0;
-              dragStartYRef.current = d.y0; dragCurYRef.current = d.y0;
-              handleMouseUp();
-            }
-            setHoverX(null);
-            return;
-          }
-          handleMouseUp();
-          // A finger has no hover: the reading line goes with it.
-          if (e.pointerType !== "mouse") setHoverX(null);
+          stopHoldTimer();
+          dispatch({ type: "up", x: toCanvasX(e), y: toCanvasY(e), t: Date.now() });
         }}
         onPointerCancel={(e) => {
           if (dragPointerRef.current !== e.pointerId) return;
           dragPointerRef.current = null;
-          fermaTenuta();
-          ditoRef.current = null;
-          dragStartXRef.current = null; dragCurXRef.current = null;
-          setHoverX(null); setDragStartX(null); setDragCurX(null);
+          stopHoldTimer();
+          dispatch({ type: "cancel" });
         }}
         onPointerLeave={() => {
           // With the capture a drag in progress does not leave: only the hover goes.
           if (dragPointerRef.current !== null) return;
-          dragStartXRef.current = null; dragCurXRef.current = null;
-          setHoverX(null); setDragStartX(null); setDragCurX(null); setOverLegend(false);
+          setHoverX(null); setOverLegend(false);
         }}
       />
       {hasSeries && (

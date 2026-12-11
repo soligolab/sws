@@ -126,6 +126,9 @@ page_layout:
   - id: v_phone
     children:
     - id: v_p14
+  - id: v_charts
+    children:
+    - id: v_p15
   - id: v_pending
     children:
     - id: v_p6
@@ -1189,6 +1192,34 @@ languages:
     values:
       en: 'Inverter temperature high'
       it: 'Temperatura inverter alta'
+  - key: t0015
+    values:
+      en: 'Trend'
+      it: 'Trend'
+  - key: t0990
+    values:
+      en: 'Charts'
+      it: 'Grafici'
+  - key: t0991
+    values:
+      en: 'Charts: the trend and the bar chart. Each page shows how to read the values, zoom and compare, on the web and on the LVGL panel.'
+      it: 'Grafici: il trend e il grafico a barre. Ogni pagina mostra come leggere i valori, zoomare e confrontare, sul web e sul pannello LVGL.'
+  - key: t1500
+    values:
+      en: 'The values window. Wait 2 minutes for the history. Tap the trend, tap far from the line, tap on the line, drag, then hold 0.5 s and drag. Correct if: the checks in the README of the template («Charts ▸ Trend») are true.'
+      it: 'La finestra dei valori. Aspetta 2 minuti per lo storico. Tocca il trend, tocca lontano dalla linea, tocca sulla linea, trascina, poi tieni 0,5 s e trascina. Corretto se: i controlli nel README del template («Charts ▸ Trend») sono veri.'
+  - key: t1501
+    values:
+      en: 'Wave'
+      it: 'Onda'
+  - key: t1502
+    values:
+      en: 'Level'
+      it: 'Livello'
+  - key: t1503
+    values:
+      en: 'Tap: the window stops at that point, with a solid line, and stays. Tap far from the line: the window moves there. Tap on the line: the window closes. Drag: a dashed line reads the values; the window stays where you lift the finger. Hold 0.5 s, then drag: a zoom box; the stopped window stays.'
+      it: 'Tocco: la finestra si ferma in quel punto, con una linea piena, e resta. Tocco lontano dalla linea: la finestra si sposta lì. Tocco sulla linea: la finestra si chiude. Trascinamento: una linea tratteggiata legge i valori; la finestra resta dove alzi il dito. Tieni 0,5 s, poi trascina: un riquadro di zoom; la finestra ferma resta.'
   - key: t1200
     values:
       en: 'The HTTP probe (source probe, kind http_probe) asks two targets every 500 ms. Only an answer 200 is online. A: the panel itself (url). B: the address in a tag (url_tag), enabled by a tag (enabled_tag); the script p12_probe_sim changes the two tags every 10 s. Correct if: the checks in the README of the template («Communication ▸ HTTP probe») are true.'
@@ -1756,6 +1787,30 @@ tags:
 - id: p14.mode
   description: 'Mode: 0 off, 1 manual, 2 auto (page v_p14).'
   data_type: int
+- id: p15.wave
+  description: 'Moves by itself from 0 to 100 % and back every 120 s, with history (page v_p15).'
+  data_type: float
+  unit: '%'
+  decimals: 1
+  history: true
+  generator:
+    shape: triangle
+    period_ms: 120000
+    min: 0.0
+    max: 100.0
+    enabled: true
+- id: p15.level
+  description: 'Moves by itself from 10 to 30 m every 300 s, then drops to 10, with history (page v_p15).'
+  data_type: float
+  unit: m
+  decimals: 2
+  history: true
+  generator:
+    shape: ramp
+    period_ms: 300000
+    min: 10.0
+    max: 30.0
+    enabled: true
 types:
 - id: p3_meter
   description: 'A meter: one power value, written by the slider of page 3.'

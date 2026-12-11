@@ -13,6 +13,27 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Cambiato — trend: la finestra dei valori resta (11-12-2026, ramo `feat/trend-pinned-reading`)
+
+Piano `docs/plans/2026-12-10-grafici-trend-e-barre.md`, fase T1. Il web e LVGL usano la stessa macchina dei gesti.
+
+- **La macchina dei gesti** sta una volta in TS (`canvas/trendGesture.ts`) e una in Rust
+  (`sws-core/src/trend_gesture.rs`). Le due leggono lo stesso fixture, `tests/fixtures/trend-gestures.json` (23 casi).
+  Soglie di prima: 8 px per il trascinamento, 500 ms per la tenuta, 10 px di margine per il dito.
+- **Tocco breve**: la finestra dei valori si ferma in quell'istante e resta; scorre coi dati. Un tocco lontano più di
+  10 px la sposta; un tocco sulla linea la chiude. La linea della finestra fissa è piena (`#94a3b8`), quella della
+  lettura col dito è tratteggiata.
+- **Trascinamento senza zoom**: legge i valori come prima. Al rilascio la finestra resta dove si alza il dito, entro il
+  grafico.
+- **Tenuta di 500 ms e trascinamento**: il riquadro di zoom di prima; la finestra fissa non sparisce.
+- **Mouse**: il clic ferma la finestra come il tocco; il trascinamento zooma come prima. Con la finestra fissa il
+  passaggio del mouse non la sostituisce.
+- **Vista estesa**: il tocco mette ancora i cursori A/B (fino alla fase T4, quella dei marker).
+- **LVGL**: `trend::Stato` passa dalla macchina dei gesti (`gesto`, `lettura`, `selezione`, `pin`); il viewer tiene
+  lo sfondo in cache anche con la finestra fissa, e ridisegna solo la zona della finestra.
+- Test: `trendGesture.test.ts` e `trend_gesture::tests` sul fixture, `trendPinned.test.tsx` (4), due test nuovi in
+  `trend.rs` (tocco, spostamento e chiusura; la finestra fissa tocca solo la sua zona).
+
 ### Sicurezza — `lettre` 0.11.26 (10-12-2026)
 
 - `lettre` passa da 0.11.24 a 0.11.26 (e `email-encoding` a 0.4.4): corregge RUSTSEC-2026-0665..0669, pubblicati il
