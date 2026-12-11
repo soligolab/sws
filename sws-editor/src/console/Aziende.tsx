@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
 import { CompanyRequires2fa } from "./TwoFactorConsole";
 import { useTranslation } from "react-i18next";
-import { api, type Azienda, type Marchio } from "@/api/client";
+import { api, type Azienda, type Marchio, type RisorseConsole } from "@/api/client";
 import { conferma } from "@/finestraAvviso/finestraAvviso";
 import {
-  avviso, campo, coloreStato, elencoEDettaglio, errore as stileErrore,
+  avviso, campo, coloreStato, errore as stileErrore,
   pulsante, riga, rigaElenco, scheda, TEXT_SCALE, titoletto,
 } from "@/ui/base";
+import { ElencoEScheda, useNarrow } from "./ElencoEScheda";
 import { CampoNumero } from "@/components/CampoNumero";
 import { MASCHERA_SERVER } from "@/components/CampoPassword";
 import { CampiSmtp, type ValoreSmtp } from "./CampiSmtp";
+import { daysLeft, EliminaAzienda } from "./Cestino";
 
 /**
  * Le aziende: approvarle, dar loro un marchio, fissare la versione predefinita.
@@ -50,7 +52,35 @@ const GB = 1_073_741_824;
 
 /** The same widths for the header and every row: each row is a grid of its
  *  own, and `auto` columns did not line up. */
-const COLUMNS = "minmax(0, 1fr) 84px 84px 72px";
+const COLUMNS = "minmax(0, 1fr) 84px 84px 52px 60px 60px 72px";
+/** A narrow window has no room for the brand. */
+const COLUMNS_NARROW = "minmax(0, 1fr) 76px 40px 44px 44px 64px";
+
+type Numbers = RisorseConsole["aziende"][number];
+type Tab = "general" | "limits" | "mail" | "delete";
+const TABS: Tab[] = ["general", "limits", "mail"];
+
+/** Bytes as a short text: «242 KB», «1.3 GB». */
+export function shortBytes(n: number): string {
+  if (n < 1024) return `${n} B`;
+  const units = ["KB", "MB", "GB", "TB"];
+  let v = n / 1024;
+  let i = 0;
+  while (v >= 1024 && i < units.length - 1) { v /= 1024; i += 1; }
+  return `${v >= 100 ? Math.round(v) : v.toFixed(1)} ${units[i]}`;
+}
+
+/** Which tabs hold a change that is not saved. */
+function dirtyTabs(b: Bozza, o: Bozza): Set<Tab> {
+  const d = new Set<Tab>();
+  if (b.nome !== o.nome || b.stato !== o.stato || b.marchio !== o.marchio) d.add("general");
+  if (b.versione_predefinita !== o.versione_predefinita || b.spazio_gb !== o.spazio_gb
+    || b.progetti_aperti !== o.progetti_aperti || b.progetti_totali !== o.progetti_totali || b.panels !== o.panels) d.add("limits");
+  if (JSON.stringify(b.smtp) !== JSON.stringify(o.smtp)) d.add("mail");
+  return d;
+}
+
+const numberCell: React.CSSProperties = { color: "var(--brand-text-muted, #94a3b8)", textAlign: "right", fontVariantNumeric: "tabular-nums" };
 
 function bozzaDa(a: Azienda): Bozza {
   return {
@@ -107,6 +137,15 @@ export function Aziende({ piattaforma = true }: { piattaforma?: boolean }) {
   // — segnalato dal maintainer l'08-10-2026, che il pulsante lo cercava.
   const [bozza, setBozza] = useState<Bozza | null>(null);
   const [salvando, setSalvando] = useState(false);
+  // The numbers of each company (users, projects, panels, space), from the
+  // same measure as the Resources page. `null` = not arrived yet: the table
+  // shows «…», never a false «0».
+  const [numbers, setNumbers] = useState<Map<number, Numbers> | null>(null);
+  const [tab, setTab] = useState<Tab>("general");
+  // Narrow window: the form shows only after a tap on a row.
+  const [open, setOpen] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const narrow = useNarrow();
 
   const ricarica = useCallback(async () => {
     try {
@@ -115,6 +154,12 @@ export function Aziende({ piattaforma = true }: { piattaforma?: boolean }) {
       setSceltaId((attuale) => attuale ?? v[0]?.id ?? null);
     } catch (e: unknown) {
       setErr(e instanceof Error ? e.message : String(e));
+    }
+    try {
+      const r = await api.amministrazioneRisorse();
+      setNumbers(new Map(r.aziende.map((a) => [a.id, a])));
+    } catch {
+      // The table stays without numbers: the page works all the same.
     }
   }, []);
 
@@ -153,6 +198,14 @@ export function Aziende({ piattaforma = true }: { piattaforma?: boolean }) {
     setEsitoProva(null);
   }, [scelta]);
 
+  // The «Delete» tab: only the platform deletes a company (maintainer,
+  // 11-12-2026), and the implicit company is the root of the projects.
+  const canDelete = piattaforma && !!scelta && !scelta.implicita;
+  const tabs: Tab[] = canDelete ? [...TABS, "delete"] : TABS;
+  useEffect(() => {
+    if (tab === "delete" && !canDelete) setTab("general");
+  }, [tab, canDelete]);
+
   const originale = scelta ? bozzaDa(scelta) : null;
   const sporca =
     !!bozza && !!originale && JSON.stringify(bozza) !== JSON.stringify(originale);
@@ -173,9 +226,11 @@ export function Aziende({ piattaforma = true }: { piattaforma?: boolean }) {
 
   /** Cambiare azienda con modifiche non salvate le butterebbe via in silenzio. */
   const scegli = async (id: number) => {
-    if (id === sceltaId) return;
+    if (id === sceltaId) { setOpen(true); return; }
     if (sporca && !(await conferma({ testo: t("console.aziende.abbandona"), pericolo: true, si: t("unsaved.discard") }))) return;
     setSceltaId(id);
+    setOpen(true);
+    setSaved(false);
   };
 
   // Campo assente = non toccare, `null` = svuota. La distinzione vive nel
@@ -185,6 +240,7 @@ export function Aziende({ piattaforma = true }: { piattaforma?: boolean }) {
   const salva = async () => {
     if (!scelta || !bozza || salvando) return;
     setErr(null);
+    setSaved(false);
     setSalvando(true);
     try {
       const gb = bozza.spazio_gb.trim();
@@ -216,6 +272,7 @@ export function Aziende({ piattaforma = true }: { piattaforma?: boolean }) {
           : {}),
       });
       await ricarica();
+      setSaved(true);
     } catch (e: unknown) {
       // Qui arriva anche il rifiuto «il marchio e gia di un'altra azienda»:
       // va mostrato parola per parola, perche spiega da solo cosa fare.
@@ -223,6 +280,17 @@ export function Aziende({ piattaforma = true }: { piattaforma?: boolean }) {
     } finally {
       setSalvando(false);
     }
+  };
+
+  const columns = narrow ? COLUMNS_NARROW : COLUMNS;
+  const dirty = bozza && originale ? dirtyTabs(bozza, originale) : new Set<Tab>();
+  /** One number of a company: «…» while the measure is on its way, «—» when
+   *  this installation does not have it (no gateway = no panels). */
+  const cell = (id: number, pick: (n: Numbers) => number | string | undefined): string => {
+    if (!numbers) return "…";
+    const n = numbers.get(id);
+    const v = n ? pick(n) : undefined;
+    return v === undefined ? "—" : String(v);
   };
 
   return (
@@ -245,12 +313,16 @@ export function Aziende({ piattaforma = true }: { piattaforma?: boolean }) {
 
       {err && <div style={stileErrore}>{err}</div>}
 
-      <div style={elencoEDettaglio}>
+      <ElencoEScheda
+        open={open}
+        onBack={() => setOpen(false)}
+        backLabel={t("console.aziende.tornaElenco")}
+        list={(<>
         <div style={{ ...scheda, padding: 0, overflow: "hidden" }}>
           <div
             style={{
               ...rigaElenco(false),
-              gridTemplateColumns: COLUMNS,
+              gridTemplateColumns: columns,
               cursor: "default",
               color: "var(--brand-text-muted, #94a3b8)",
               fontSize: 11,
@@ -261,11 +333,14 @@ export function Aziende({ piattaforma = true }: { piattaforma?: boolean }) {
           >
             <span>{t("console.aziende.colonnaNome")}</span>
             <span>{t("console.aziende.colonnaStato")}</span>
-            <span>{t("console.aziende.colonnaMarchio")}</span>
-            <span>{t("console.aziende.colonnaVersione")}</span>
+            {!narrow && <span>{t("console.aziende.colonnaMarchio")}</span>}
+            <span style={{ textAlign: "right" }}>{t("console.aziende.colonnaUtenti")}</span>
+            <span style={{ textAlign: "right" }}>{t("console.aziende.colonnaProgetti")}</span>
+            <span style={{ textAlign: "right" }}>{t("console.aziende.colonnaPannelli")}</span>
+            <span style={{ textAlign: "right" }}>{t("console.aziende.colonnaSpazio")}</span>
           </div>
           {aziende.map((a) => (
-            <div key={a.id} style={{ ...rigaElenco(a.id === sceltaId), gridTemplateColumns: COLUMNS }} onClick={() => scegli(a.id)}>
+            <div key={a.id} data-testid={`company-row-${a.id}`} style={{ ...rigaElenco(a.id === sceltaId), gridTemplateColumns: columns }} onClick={() => scegli(a.id)}>
               <span style={{ overflowWrap: "anywhere" }}>
                 {a.nome}
                 {a.implicita && (
@@ -274,10 +349,19 @@ export function Aziende({ piattaforma = true }: { piattaforma?: boolean }) {
                   </span>
                 )}
               </span>
-              <span style={{ color: coloreStato(a.stato) }}>{t(`console.stato.${a.stato}`)}</span>
-              <span style={{ color: "var(--brand-text-muted, #94a3b8)" }}>{a.marchio ?? "—"}</span>
-              <span style={{ color: "var(--brand-text-muted, #94a3b8)" }}>
-                {a.versione_predefinita ?? "—"}
+              {a.cestino ? (
+                <span style={{ color: "var(--brand-danger-soft, #fca5a5)" }} data-testid={`company-trash-${a.id}`}>
+                  {t("console.cestino.breve", { giorni: daysLeft(a.cestino) })}
+                </span>
+              ) : (
+                <span style={{ color: coloreStato(a.stato) }}>{t(`console.stato.${a.stato}`)}</span>
+              )}
+              {!narrow && <span style={{ color: "var(--brand-text-muted, #94a3b8)" }}>{a.marchio ?? "—"}</span>}
+              <span style={numberCell} data-testid={`company-users-${a.id}`}>{cell(a.id, (n) => n.utenti)}</span>
+              <span style={numberCell} data-testid={`company-projects-${a.id}`}>{cell(a.id, (n) => n.progetti)}</span>
+              <span style={numberCell} data-testid={`company-panels-${a.id}`}>{cell(a.id, (n) => n.pannelli)}</span>
+              <span style={numberCell} data-testid={`company-space-${a.id}`}>
+                {cell(a.id, (n) => shortBytes(n.progetti_byte + n.storico_byte))}
               </span>
             </div>
           ))}
@@ -287,18 +371,69 @@ export function Aziende({ piattaforma = true }: { piattaforma?: boolean }) {
             </div>
           )}
         </div>
-
-        {scelta && bozza && (
-          <div style={scheda}>
-            <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 14 }}>
-              <div style={{ fontSize: TEXT_SCALE.sectionTitle, fontWeight: 600 }}>{scelta.nome}</div>
+        </>)}
+        detail={scelta && bozza ? (
+        <div style={{ ...scheda, padding: 0, display: "flex", flexDirection: "column", maxHeight: narrow ? undefined : "calc(100vh - 150px)" }} data-testid="company-form">
+          {/* The fixed header (UI rule 4): the name, the one Save at top
+              right, and the tabs. Only the content below scrolls. */}
+          <div style={{ padding: "12px 14px 0", borderBottom: "1px solid var(--brand-surface-2, #334155)" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <div style={{ fontSize: TEXT_SCALE.sectionTitle, fontWeight: 600, overflowWrap: "anywhere", flex: 1, minWidth: 120 }}>{scelta.nome}</div>
               {sporca && (
                 <span style={{ fontSize: 11, color: "var(--brand-warning-soft, #fbbf24)" }}>
                   ● {t("console.aziende.nonSalvate")}
                 </span>
               )}
+              <button
+                disabled={!sporca || salvando}
+                onClick={() => setBozza(originale)}
+                style={pulsante(sporca && !salvando)}
+              >
+                {t("console.aziende.annulla")}
+              </button>
+              <button
+                data-testid="company-save"
+                disabled={!sporca || salvando}
+                onClick={salva}
+                style={pulsante(sporca && !salvando)}
+              >
+                {salvando ? t("console.aziende.salvataggio") : t("console.aziende.salva")}
+              </button>
             </div>
-
+            <div role="tablist" style={{ display: "flex", gap: 4, marginTop: 10 }}>
+              {tabs.map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === k}
+                  data-testid={`company-tab-${k}`}
+                  onClick={() => setTab(k)}
+                  style={{
+                    background: "none", border: "none", cursor: "pointer", padding: "6px 10px", fontSize: 13,
+                    color: k === "delete"
+                      ? "var(--brand-danger-soft, #fca5a5)"
+                      : tab === k ? "var(--brand-text, #e2e8f0)" : "var(--brand-text-muted, #94a3b8)",
+                    borderBottom: `2px solid ${tab === k ? "var(--brand-accent, #f97316)" : "transparent"}`,
+                    fontWeight: tab === k ? 600 : 400,
+                  }}
+                >
+                  {t(`console.aziende.scheda.${k}`)}
+                  {dirty.has(k) && <span style={{ color: "var(--brand-warning-soft, #fbbf24)", marginLeft: 4 }}>●</span>}
+                </button>
+              ))}
+            </div>
+          </div>
+          {saved && !sporca && (
+            <div role="status" data-testid="company-saved" style={{ background: "var(--sws-success-bg, #14532d)", color: "var(--brand-success-soft, #86efac)", padding: "8px 14px", fontSize: 13, fontWeight: 600 }}>
+              ✓ {t("console.aziende.salvato")}
+            </div>
+          )}
+          <div style={{ padding: 14, overflowY: "auto", minHeight: 0 }}>
+            {!piattaforma && (
+              <div style={{ ...avviso, marginBottom: 10 }}>{t("console.aziende.soloLettura")}</div>
+            )}
+            {tab === "general" && (<>
             {!scelta.implicita && (
               <div style={riga}>
                 <label style={titoletto}>{t("console.aziende.nome")}</label>
@@ -357,6 +492,25 @@ export function Aziende({ piattaforma = true }: { piattaforma?: boolean }) {
               </p>
             </div>
 
+
+              {/* The numbers of the company, as in the table. */}
+              {numbers?.get(scelta.id) && (
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: 8, marginTop: 14 }} data-testid="company-numbers">
+                  {([
+                    ["colonnaUtenti", cell(scelta.id, (n) => n.utenti)],
+                    ["colonnaProgetti", cell(scelta.id, (n) => n.progetti)],
+                    ["colonnaPannelli", cell(scelta.id, (n) => n.pannelli)],
+                    ["colonnaSpazio", cell(scelta.id, (n) => shortBytes(n.progetti_byte + n.storico_byte))],
+                  ] as const).map(([k, v]) => (
+                    <div key={k} style={{ border: "1px solid var(--brand-surface-2, #334155)", borderRadius: 6, padding: "8px 10px" }}>
+                      <div style={{ fontSize: 11, color: "var(--brand-text-muted, #94a3b8)", textTransform: "uppercase", letterSpacing: 0.5 }}>{t(`console.aziende.${k}`)}</div>
+                      <div style={{ fontSize: 18, fontWeight: 600 }}>{v}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>)}
+            {tab === "limits" && (<>
             <div style={riga}>
               <label style={titoletto}>{t("console.aziende.versione")}</label>
               <input
@@ -431,6 +585,8 @@ export function Aziende({ piattaforma = true }: { piattaforma?: boolean }) {
               />
             </div>
 
+            </>)}
+            {tab === "mail" && (<>
             {/* La posta dell'azienda (10-11-2026). Al contrario di stato,
                 marchio e quote la cambia anche chi amministra l'azienda: e
                 sua, non una cosa concordata con la piattaforma. Si salva col
@@ -467,29 +623,14 @@ export function Aziende({ piattaforma = true }: { piattaforma?: boolean }) {
               <div style={{ ...avviso, color: "var(--brand-success-soft, #86efac)", background: "var(--sws-success-bg, #14532d33)" }}>{esitoProva}</div>
             )}
 
-            {!piattaforma && (
-              <div style={{ ...avviso, marginTop: 8 }}>{t("console.aziende.soloLettura")}</div>
+            </>)}
+            {tab === "delete" && canDelete && (
+              <EliminaAzienda azienda={scelta} aziende={aziende} onChanged={ricarica} />
             )}
-
-            <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
-              <button
-                disabled={!sporca || salvando}
-                onClick={salva}
-                style={{ ...pulsante(sporca && !salvando), flex: 1 }}
-              >
-                {salvando ? t("console.aziende.salvataggio") : t("console.aziende.salva")}
-              </button>
-              <button
-                disabled={!sporca || salvando}
-                onClick={() => setBozza(originale)}
-                style={pulsante(sporca && !salvando)}
-              >
-                {t("console.aziende.annulla")}
-              </button>
-            </div>
           </div>
-        )}
-      </div>
+        </div>
+        ) : null}
+      />
     </div>
   );
 }

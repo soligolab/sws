@@ -185,7 +185,17 @@ resta 404: così un bundle che manca non torna come HTML con stato 200.
 (`10.89.0.x`): il limite di 20 richieste/s vale per tutti insieme finché non c'è l'indirizzo vero (seme «indirizzo vero
 dietro Traefik»). Si aggiorna con `scripts/manuale/pubblica.sh`.
 
-**Versione in esecuzione: `5b7e1398-amd64` (2.28.0-dev.43)** dall'11-12-2026, ore 08:20, su scelta del maintainer in
+**Versione in esecuzione: `aa54db52-amd64` (2.28.0-dev.45)** dall'11-12-2026, ore 20:45, su richiesta del maintainer
+(«aggiorna il gateway»): la console aziende (numeri nella tabella, scheda in tre parti, schermo stretto, cestino di
+aziende e utenti per 30 giorni), costruita dal ramo `feat/company-delete-trash` con `SWS_BUILD_FUORI_RAMO=1`. La dev.44
+non è andata sul gateway. **Lo schema di `identita.db` passa alla revisione 10** (tabelle `company_trash` e
+`user_trash`, solo aggiunte): prima del cambio, copia con l'API di backup di SQLite in
+`gateway-config/identita.db.prima-2.28dev45` (permessi 600, revisione 9). `podman pull`, copia
+`~/sws-vps/sws-gateway.container.prima-2.28dev45`, `sed` del commit in `Image=` e `--gateway-immagine`,
+`daemon-reload`, `restart`. Verificato: gateway `healthy` dopo circa 30 s, `SWS_VERSION` = 2.28.0-dev.45, `/health`
+200 da dentro il container, radice 200 da fuori, `user_version` 10 con le due tabelle. Ripiego la dev.43 (`5b7e1398`).
+
+Prima: **Versione in esecuzione: `5b7e1398-amd64` (2.28.0-dev.43)** dall'11-12-2026, ore 08:20, su scelta del maintainer in
 `/finalizza-giornata` («Sì, tutti e due»: gateway e Tiny TY dopo la build): le correzioni del collaudo del trend (A1-A3).
 `podman pull`, copia `~/sws-vps/sws-gateway.container.prima-2.28dev43`, `sed` del commit in `Image=` e
 `--gateway-immagine`, `daemon-reload`, `restart`. Verificato: gateway `healthy` dopo circa 30 s, `SWS_VERSION` =

@@ -1218,6 +1218,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 // questo file nella guardia).
 const URL_CONFIG_TRADUZIONE = "/api/traduzione/config";
 const URL_TAG_RENAMES = "/api/project/tag-renames";
+const URL_AZIENDE = "/api/amministrazione/aziende";
+const URL_UTENTI = "/api/amministrazione/utenti";
 
 /** Un rilievo di `validate::semantic` (Rust): `path` è per la macchina,
  *  `message` e `hint` per chi legge. */
@@ -1294,6 +1296,34 @@ export type Azienda = {
   smtp_utente: string | null;
   smtp_password_impostata: boolean;
   smtp_starttls: boolean | null;
+  /** In the trash since `since_ms`, deleted for good at `expires_ms` (30 days). */
+  cestino?: InCestino;
+};
+
+/** A company or a user in the trash. `with_user`: the company went with that user. */
+export type InCestino = { since_ms: number; by: string; expires_ms: number; with_user?: number } | null;
+
+/** What goes with a company to the trash: shown before the confirmation. */
+export type RiepilogoCestinoAzienda = {
+  id: number;
+  nome: string;
+  implicita: boolean;
+  utenti: string[];
+  progetti: { nome: string; cestino: boolean }[];
+  /** `null`: this installation pairs no panels (no gateway). */
+  pannelli: number | null;
+  aperti: number | null;
+  cestino: InCestino;
+};
+
+/** What goes with a user to the trash: the companies where the user is alone. */
+export type RiepilogoCestinoUtente = {
+  id: number;
+  email: string;
+  amministratore_piattaforma: boolean;
+  aziende_con_lui: { id: number; nome: string; progetti: number; pannelli: number | null }[];
+  altre_aziende: number;
+  cestino: InCestino;
 };
 
 /** Un utente **dell'installazione**: chi apre l'IDE. Distinto dagli utenti del
@@ -1317,6 +1347,8 @@ export type RisorseConsole = {
      *  conta in un altro si contraddicono. */
     max_progetti_totali?: number | null;
     progetti?: number;
+    /** How many members the company has (11-12-2026). */
+    utenti?: number;
     /** L'azienda di una persona sola: serve a non confondere venti curiosi
      *  con venti clienti. */
     personale?: boolean;
@@ -1381,6 +1413,7 @@ export type UtenteInstallazione = {
   deve_cambiare_password: boolean;
   amministratore_piattaforma: boolean;
   creato_ms: number;
+  cestino?: InCestino;
 };
 
 /** Un marchio del catalogo. `dispositivi` dice quanti pannelli porta con se:
@@ -1645,6 +1678,32 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(m),
     }),
+
+  /** Trash (11-12-2026): a company or a user waits 30 days before it goes for good. */
+  aziendaCestinoRiepilogo: (id: number) =>
+    request<RiepilogoCestinoAzienda>(`${URL_AZIENDE}/${id}/trash`),
+
+  /** `conferma` is the name typed again; `spostaIn` moves the projects and the panels first. */
+  aziendaNelCestino: (id: number, conferma: string, spostaIn?: number) =>
+    request<{ cestino: InCestino; progetti_nel_cestino: number; progetti_spostati: string[]; pannelli_spostati: string[] }>(
+      `${URL_AZIENDE}/${id}/trash`,
+      { method: "POST", body: JSON.stringify({ conferma, sposta_in: spostaIn ?? null }) },
+    ),
+
+  aziendaRipristina: (id: number) =>
+    request<{ progetti_ripristinati: number }>(`${URL_AZIENDE}/${id}/restore`, { method: "POST" }),
+
+  utenteCestinoRiepilogo: (id: number) =>
+    request<RiepilogoCestinoUtente>(`${URL_UTENTI}/${id}/trash`),
+
+  utenteNelCestino: (id: number, conferma: string) =>
+    request<{ aziende: { id: number; nome: string }[]; progetti_nel_cestino: number }>(
+      `${URL_UTENTI}/${id}/trash`,
+      { method: "POST", body: JSON.stringify({ conferma }) },
+    ),
+
+  utenteRipristina: (id: number) =>
+    request<{ aziende: number; progetti_ripristinati: number }>(`${URL_UTENTI}/${id}/restore`, { method: "POST" }),
 
   amministrazioneUtenti: () =>
     request<UtenteInstallazione[]>("/api/amministrazione/utenti"),

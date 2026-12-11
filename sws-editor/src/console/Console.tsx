@@ -217,7 +217,7 @@ export function Console() {
         {scheda === "risorse" && <Risorse />}
         {scheda === "aziende" && <Aziende piattaforma={piattaforma} />}
         {scheda === "marchi" && <Marchi piattaforma={piattaforma} />}
-        {scheda === "persone" && <Persone />}
+        {scheda === "persone" && <Persone piattaforma={piattaforma} />}
         {scheda === "posta" && <Posta />}
         {scheda === "pannelli" && <Pannelli />}
         {scheda === "prezzi-ia" && <AiPrices />}

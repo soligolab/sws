@@ -10,9 +10,10 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { amministrazioneAziende, amministrazioneMarchi, amministrazioneModificaAzienda, amministrazioneProvaSmtpAzienda } =
+const { amministrazioneAziende, amministrazioneMarchi, amministrazioneModificaAzienda, amministrazioneProvaSmtpAzienda, amministrazioneRisorse } =
   vi.hoisted(() => ({
     amministrazioneAziende: vi.fn(),
+    amministrazioneRisorse: vi.fn().mockRejectedValue(new Error("no numbers in this test")),
     amministrazioneMarchi: vi.fn().mockResolvedValue([]),
     amministrazioneModificaAzienda: vi.fn().mockResolvedValue(undefined),
     amministrazioneProvaSmtpAzienda: vi.fn().mockResolvedValue(undefined),
@@ -24,6 +25,7 @@ vi.mock("@/api/client", async () => {
     api: {
       ...actual.api,
       amministrazioneAziende,
+      amministrazioneRisorse,
       amministrazioneMarchi,
       amministrazioneModificaAzienda,
       amministrazioneProvaSmtpAzienda,
@@ -42,6 +44,13 @@ const azienda = (extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
+/** The mail fields are in the «Mail» tab (11-12-2026). */
+const mail = async () => {
+  await waitFor(() => expect(screen.getByTestId("company-tab-mail")).toBeTruthy());
+  fireEvent.click(screen.getByTestId("company-tab-mail"));
+  await waitFor(() => expect(screen.getByTestId("smtp-host")).toBeTruthy());
+};
+
 const corpoSalvato = () => amministrazioneModificaAzienda.mock.calls.at(-1)?.[1] as Record<string, unknown>;
 
 beforeEach(() => {
@@ -53,15 +62,16 @@ describe("Console → Aziende: la posta dell'azienda", () => {
   it("chi amministra l'azienda la può scrivere, lo stato no", async () => {
     amministrazioneAziende.mockResolvedValue([azienda()]);
     const { container } = render(<Aziende piattaforma={false} />);
-    await waitFor(() => expect(screen.getByTestId("smtp-host")).toBeTruthy());
+    await mail();
     expect((screen.getByTestId("smtp-host") as HTMLInputElement).disabled).toBe(false);
+    fireEvent.click(screen.getByTestId("company-tab-general"));
     expect((container.querySelector("select") as HTMLSelectElement).disabled).toBe(true);
   });
 
   it("al Salva manda la posta e non i campi della piattaforma", async () => {
     amministrazioneAziende.mockResolvedValue([azienda()]);
     render(<Aziende piattaforma={false} />);
-    await waitFor(() => expect(screen.getByTestId("smtp-host")).toBeTruthy());
+    await mail();
     fireEvent.change(screen.getByTestId("smtp-host"), { target: { value: "mail.acme.it" } });
     fireEvent.change(screen.getByTestId("smtp-da"), { target: { value: "allarmi@acme.it" } });
     fireEvent.click(screen.getByText("console.aziende.salva"));
@@ -78,6 +88,7 @@ describe("Console → Aziende: la posta dell'azienda", () => {
   it("la password salvata resta il segnaposto e non parte; svuotata, parte null", async () => {
     amministrazioneAziende.mockResolvedValue([azienda({ smtp_host: "mail.acme.it", smtp_da: "a@acme.it", smtp_password_impostata: true })]);
     render(<Aziende piattaforma={false} />);
+    await mail();
     await waitFor(() => expect(screen.getByDisplayValue("********")).toBeTruthy());
 
     fireEvent.change(screen.getByTestId("smtp-host"), { target: { value: "altro.acme.it" } });
@@ -95,7 +106,7 @@ describe("Console → Aziende: la posta dell'azienda", () => {
   it("la piattaforma manda quote e posta insieme", async () => {
     amministrazioneAziende.mockResolvedValue([azienda()]);
     render(<Aziende piattaforma={true} />);
-    await waitFor(() => expect(screen.getByTestId("smtp-host")).toBeTruthy());
+    await mail();
     fireEvent.change(screen.getByTestId("smtp-host"), { target: { value: "mail.acme.it" } });
     fireEvent.click(screen.getByText("console.aziende.salva"));
     await waitFor(() => expect(amministrazioneModificaAzienda).toHaveBeenCalled());
@@ -107,7 +118,8 @@ describe("Console → Aziende: la posta dell'azienda", () => {
   it("senza modifiche alla posta il PATCH non la tocca", async () => {
     amministrazioneAziende.mockResolvedValue([azienda({ smtp_host: "mail.acme.it", smtp_da: "a@acme.it" })]);
     render(<Aziende piattaforma={true} />);
-    await waitFor(() => expect(screen.getByTestId("smtp-host")).toBeTruthy());
+    await mail();
+    fireEvent.click(screen.getByTestId("company-tab-general"));
     fireEvent.change(screen.getByDisplayValue("Acme"), { target: { value: "Acme Srl" } });
     fireEvent.click(screen.getByText("console.aziende.salva"));
     await waitFor(() => expect(amministrazioneModificaAzienda).toHaveBeenCalled());
@@ -117,7 +129,7 @@ describe("Console → Aziende: la posta dell'azienda", () => {
   it("la prova si accende solo con una posta salvata e la scheda pulita", async () => {
     amministrazioneAziende.mockResolvedValue([azienda({ smtp_host: "mail.acme.it", smtp_da: "a@acme.it" })]);
     render(<Aziende piattaforma={false} />);
-    await waitFor(() => expect(screen.getByTestId("smtp-host")).toBeTruthy());
+    await mail();
     const indirizzo = screen.getByPlaceholderText("console.posta.indirizzo");
     fireEvent.change(indirizzo, { target: { value: "anna@acme.it" } });
     const invia = screen.getByText("console.posta.invia") as HTMLButtonElement;
@@ -136,7 +148,7 @@ describe("Console → Aziende: la posta dell'azienda", () => {
   it("un'azienda senza posta non si prova", async () => {
     amministrazioneAziende.mockResolvedValue([azienda()]);
     render(<Aziende piattaforma={false} />);
-    await waitFor(() => expect(screen.getByTestId("smtp-host")).toBeTruthy());
+    await mail();
     fireEvent.change(screen.getByPlaceholderText("console.posta.indirizzo"), { target: { value: "anna@acme.it" } });
     expect((screen.getByText("console.posta.invia") as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText("console.aziende.postaNessuna")).toBeTruthy();

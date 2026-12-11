@@ -110,8 +110,10 @@ declare -A TETTO=(
     [sws-runtime/crates/sws-web/src/backups.rs]=1         # BACKED_UP: il nome del file, non una scrittura
     [sws-runtime/crates/sws-web/src/istantanea.rs]=3      # copia sterilizzata del banco di prova; il terzo è `ritocca`, che ci aggiunge le bozze di simbolo DOPO la sterilizzazione
     [sws-runtime/crates/sws-web/src/project_registry.rs]=1 # esiste? (sola lettura)
-    [sws-runtime/crates/sws-web/src/trash.rs]=2           # la pulizia del cestino (13-11-2026): guarda se project.yaml ESISTE per
+    [sws-runtime/crates/sws-web/src/trash.rs]=3           # la pulizia del cestino (13-11-2026): guarda se project.yaml ESISTE per
                                                          # riconoscere un progetto nei due livelli della radice; non lo apre.
+                                                         # Il terzo (11-12-2026): `projects_in`, i progetti di un'azienda
+                                                         # che va nel cestino o si sposta; anche lui guarda solo se c'è.
     [sws-runtime/crates/sws-runtime/src/main.rs]=1        # esiste? (sola lettura)
     [sws-runtime/crates/sws-web/src/control_panel/about.rs]=1 # the About section of the control panel (15-11-2026): reads the file's
                                                          # modification time as the project's load date. It never opens it.

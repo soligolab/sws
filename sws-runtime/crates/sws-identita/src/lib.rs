@@ -349,7 +349,9 @@ pub use two_factor::{ChallengeKind, TwoFactorSetup, TwoFactorStatus};
 mod registrazione;
 pub use registrazione::{Registrato, Scopo, VERSIONE_CONDIZIONI};
 mod ciclo_di_vita;
+pub mod trash;
 pub use ciclo_di_vita::{Cancellato, DaAvvisare, Motivo, INATTIVITA, PREAVVISO};
+pub use trash::{TrashRefusal, Trashed, TrashedCompany};
 
 fn ora_ms() -> u64 {
     SystemTime::now()
@@ -777,7 +779,9 @@ impl Identita {
                     conn.execute(sql, [])?;
                 }
             }
-            conn.pragma_update(None, "user_version", 9)?;
+            // Schema 10 (11-12-2026): the trash of companies and users.
+            conn.execute_batch(trash::TABLES_V10)?;
+            conn.pragma_update(None, "user_version", 10)?;
             // Il file contiene hash di password e sessioni: non deve essere leggibile da altri.
             #[cfg(unix)]
             {
@@ -2292,6 +2296,24 @@ impl Identita {
         .await?
     }
 
+    /// How many members each company has: company id → number. A company
+    /// with no member is not in the map.
+    pub async fn count_members(&self) -> anyhow::Result<std::collections::HashMap<i64, i64>> {
+        let conn = self.conn.clone();
+        task::spawn_blocking(
+            move || -> anyhow::Result<std::collections::HashMap<i64, i64>> {
+                let c = conn.lock().unwrap();
+                let mut q =
+                    c.prepare("SELECT azienda_id, COUNT(*) FROM membri GROUP BY azienda_id")?;
+                let rows = q
+                    .query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?)))?
+                    .collect::<Result<_, _>>()?;
+                Ok(rows)
+            },
+        )
+        .await?
+    }
+
     /// Promuove o toglie l'amministratore di piattaforma.
     pub async fn imposta_amministratore_piattaforma(
         &self,
@@ -2581,8 +2603,8 @@ mod test {
                 .unwrap()
         };
         assert_eq!(
-            versione, 9,
-            "schema 9: two-factor authentication (22-11-2026); 8 the user's AI keys, 7 the company's mail"
+            versione, 10,
+            "schema 10: the trash of companies and users (11-12-2026); 9 two-factor authentication; 8 the user's AI keys, 7 the company's mail"
         );
         // Lo schema 7 aggiunge la posta dell'azienda anche a un archivio v2,
         // vuota: l'azienda continua a usare la posta dell'installazione.
@@ -2693,6 +2715,10 @@ mod test {
             .crea_azienda_personale("mario@caio.it", b.id, Some(3))
             .await
             .unwrap();
+        // Each personal company has its one member (the console shows the number).
+        let members = id.count_members().await.unwrap();
+        assert_eq!(members.get(&aa.id), Some(&1));
+        assert_eq!(members.get(&bb.id), Some(&1));
         assert_ne!(aa.cartella, bb.cartella);
         assert_ne!(aa.cartella, "");
         assert_ne!(

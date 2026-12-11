@@ -269,6 +269,40 @@ impl Abbinati {
         Ok(true)
     }
 
+    /// Moves every panel of a company to another one (11-12-2026: the
+    /// projects of a company in the trash moved elsewhere take their panels
+    /// with them). Returns the names.
+    pub fn move_company(&self, from: &str, to: &str) -> anyhow::Result<Vec<String>> {
+        let mut rows = self.g();
+        let mut moved = Vec::new();
+        for p in rows.iter_mut().filter(|p| p.azienda == from) {
+            p.azienda = to.to_string();
+            moved.push(p.nome.clone());
+        }
+        if !moved.is_empty() {
+            self.scrivi(&rows)?;
+        }
+        Ok(moved)
+    }
+
+    /// Takes away the panels of a company deleted for good. Returns the names.
+    pub fn remove_company(&self, segment: &str) -> Vec<String> {
+        let mut rows = self.g();
+        let gone: Vec<String> = rows
+            .iter()
+            .filter(|p| p.azienda == segment)
+            .map(|p| p.nome.clone())
+            .collect();
+        if gone.is_empty() {
+            return gone;
+        }
+        rows.retain(|p| p.azienda != segment);
+        if let Err(e) = self.scrivi(&rows) {
+            tracing::warn!("pannelli_abbinati.json not written: {e:#}");
+        }
+        gone
+    }
+
     /// Quanti pannelli ha un'azienda, e quanti di quelli sono collegati adesso.
     /// Il segmento è quello dell'URL del gateway (`-` per l'implicita), lo
     /// stesso che la riga tiene in `azienda`.

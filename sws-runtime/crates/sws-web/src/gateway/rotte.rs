@@ -139,7 +139,15 @@ async fn assicura_aperto(s: &AppState, azienda: &str, progetto: &str) -> Result<
             Some(i) => i.elenca_aziende().await.unwrap_or_default(),
             None => vec![],
         };
+        let trashed = match s.identita.as_ref() {
+            Some(i) => i.trashed_companies().await.unwrap_or_default(),
+            None => Default::default(),
+        };
         match aziende.into_iter().find(|a| a.cartella == azienda) {
+            // A company in the trash opens nothing (11-12-2026).
+            Some(a) if trashed.contains_key(&a.id) => {
+                return Err((StatusCode::GONE, "the company is in the trash").into_response());
+            }
             Some(a) => (a.cartella.clone(), a.max_progetti_aperti, Some(a)),
             // L'azienda non c'è più ma la cartella sì: non si inventa un
             // tetto, si rifiuta. Aprire un container per un'azienda che non
@@ -175,6 +183,15 @@ async fn assicura_aperto(s: &AppState, azienda: &str, progetto: &str) -> Result<
             None => crate::amministrazione::leggi_smtp(s).await,
         }
     };
+    // A project in the trash does not open from its address either: the
+    // container would open it, because it gets the folder and not the list.
+    if crate::trash::is_trashed(&s.projects_root.join(&cartella).join(progetto)) {
+        return Err((
+            StatusCode::CONFLICT,
+            "the project is in the trash: restore it to open it",
+        )
+            .into_response());
+    }
     match regia.apri(azienda, progetto, &cartella, tetto, posta).await {
         Ok(a) => Ok(a),
         // Il messaggio del tetto si legge: dice quanti sono e quanti ne

@@ -54,6 +54,7 @@
 34. [Il pannello non risponde dalla rete locale: il firewall](#34-il-pannello-non-risponde-dalla-rete-locale-il-firewall)
 35. [Una copia del progetto e il pannello](#35-una-copia-del-progetto-e-il-pannello)
 36. [Aggiornare il sistema operativo dei pannelli (l'immagine base)](#36-aggiornare-il-sistema-operativo-dei-pannelli-limmagine-base)
+37. [Eliminare un'azienda o un utente dal cloud](#37-eliminare-unazienda-o-un-utente-dal-cloud)
 
 ---
 
@@ -2577,3 +2578,42 @@ La storia del sistema dei pannelli: `git log --grep 'chore(base)'`.
 - **La prima base**, `2026.11.1`, non è stata costruita con `build_base.sh`. È fatta con
   `scripts/base_from_image.py` dagli strati del sistema della 2.28.0-dev.5, senza cambiarli: i pannelli li avevano
   già.
+
+## 37. Eliminare un'azienda o un utente dal cloud
+
+Dalla 2.28.0 (piano [console aziende](plans/2026-12-11-console-aziende-numeri-schede-cestino.md)). Solo
+l'amministratore di piattaforma elimina. Niente si elimina subito: un'azienda o un utente va nel **cestino per 30
+giorni**, e in quel tempo si ripristina.
+
+### Un'azienda
+
+1. Apri la console del cloud → **Companies** → l'azienda → scheda **Delete**.
+2. Leggi cosa contiene: utenti, progetti, pannelli abbinati, progetti aperti.
+3. Scegli dove vanno i progetti:
+   - **nel cestino con l'azienda**: i pannelli restano abbinati per 30 giorni;
+   - **in un'altra azienda**: i progetti e i pannelli abbinati passano là, e l'azienda vuota va nel cestino.
+4. Scrivi il nome dell'azienda e premi il pulsante rosso.
+
+L'azienda dell'installazione (implicita) non si elimina. Se un progetto ha lo stesso nome di uno dell'azienda di
+destinazione, niente si sposta: rinomina il progetto e riprova.
+
+### Un utente
+
+1. Console → **People** → l'utente.
+2. In fondo alla scheda, **Delete the user…**: la scheda dice quali aziende vanno nel cestino con lui (quelle in cui
+   è l'unico utente).
+3. Scrivi la mail dell'utente e premi il pulsante rosso.
+
+L'utente si disattiva subito e perde le sessioni. Non puoi eliminare te stesso, né un amministratore di piattaforma:
+togli prima quel ruolo.
+
+### Ripristinare
+
+Un'azienda o un utente nel cestino mostra «cestino · N gg» nell'elenco. Apri la scheda (per l'azienda, la scheda
+**Delete**) e premi **Restore**. Un utente ripristinato riporta le aziende andate nel cestino con lui.
+
+### Dopo 30 giorni
+
+Il runtime controlla il cestino ogni ora. Un'azienda scaduta si elimina con la sua cartella dei progetti, lo storico,
+gli abbinamenti dei pannelli e gli utenti registrati da sé che non hanno altre aziende. Un utente scaduto si elimina.
+Il registro di audit tiene le righe `amministrazione.azienda_eliminata` e `amministrazione.utente_eliminato`.
