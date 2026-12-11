@@ -58,13 +58,13 @@ enabled = []
 mb_enabled = []
 online_n = 0
 for d in ids:
-    ip = (tags.read(d + ".ip") or "").strip()
+    ip = (tags.read(d + "_cfg.ip") or "").strip()
     url = tmpl.replace("{ip}", ip) if ip else ""
     if (tags.read(d + ".url") or "") != url:
         tags.write(d + ".url", url)
-    if ip and tags.read(d + ".enabled") is True:
+    if ip and tags.read(d + "_cfg.enabled") is True:
         enabled.append(d)
-        if tags.read(d + ".modbus") is True:
+        if tags.read(d + "_cfg.modbus") is True:
             mb_enabled.append(d)
         if tags.read(d + ".online") is True:
             online_n += 1
@@ -204,8 +204,8 @@ elif st == "ping":
     if not missing or now >= state.get("deadline", now):
         seen = sorted(seen)
         if seen:
-            ip_first = tags.read(seen[0][1] + ".ip")
-            ip_last = tags.read(seen[-1][1] + ".ip")
+            ip_first = tags.read(seen[0][1] + "_cfg.ip")
+            ip_last = tags.read(seen[-1][1] + "_cfg.ip")
             delay = (seen[-1][0] - seen[0][0]) / 1000.0
             boot = max([float(tags.read(x[1] + ".boot_s") or 0) for x in seen])
         else:
@@ -213,7 +213,7 @@ elif st == "ping":
             ip_last = "-"
             delay = 0.0
             boot = 0.0
-        miss = " ".join([tags.read(d + ".ip") or d for d in missing])
+        miss = " ".join([tags.read(d + "_cfg.ip") or d for d in missing])
         tags.write("bench.last_report", "%d; %s; %s; %.3f; %.1f; %s"
                    % (cycle, ip_first, ip_last, delay, boot, miss))
         if missing:
@@ -246,7 +246,7 @@ elif st == "modbus":
             bad.append(d)
     if not bad or now >= state.get("deadline", now):
         if bad:
-            txt = " ".join(["%s=%s" % (tags.read(d + ".ip"), tags.read(d + ".counter")) for d in bad])
+            txt = " ".join(["%s=%s" % (tags.read(d + "_cfg.ip"), tags.read(d + ".counter")) for d in bad])
             for d in bad:
                 tags.write(d + ".state", "counter_ko")
             tags.write("bench.anomaly_count", int(tags.read("bench.anomaly_count") or 0) + len(bad))
@@ -270,7 +270,7 @@ elif st == "ssh":
             # A reboot can close the session before the exit status: only a warning.
             # The checks after it say if the device really went down.
             log.append("Cycle %d: SSH status not 0 on %s" % (cycle, " ".join(
-                [str(tags.read(d + ".ip")) for d in bad])))
+                [str(tags.read(d + "_cfg.ip")) for d in bad])))
         else:
             log.append("Cycle %d: SSH command sent" % cycle)
         nxt = "rev_modbus" if (mb_check and mb_enabled) else "rev_ping"

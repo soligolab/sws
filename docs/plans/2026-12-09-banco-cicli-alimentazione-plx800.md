@@ -98,8 +98,10 @@ PLX800). Un oggetto «campo di testo» vero, sui due motori, nasce come seme in 
 
 Motore web, 1920×1080, come `plx800-io`. Sta in `docs/progetti/power-cycle-bench/` (decisione del maintainer,
 11-12-2026: «committalo in docs»), generato da `build.py`. Le scelte della prima versione, diverse da qui sotto:
-tag piatti `dutNN.*` invece del tipo `Dut` (un'istanza di tipo si salva intera, con lo stato insieme alle
-impostazioni); comandi dai pulsanti con le assegnazioni su `bench.cmd`, senza funzioni; la riga di ogni dispositivo
+due tipi per dispositivo invece del solo `Dut`: `DutConfig` (`dutNN_cfg`: `ip`, `enabled`, `modbus`,
+persistente) e `Dut` (`dutNN`: i valori vivi, non persistente), perché un'istanza di tipo si salva intera e lo stato
+cambia ogni secondo (richiesta del maintainer dell'11-12-2026: «risci a modificarlo usando i Types?»; fino ad allora
+erano tag piatti `dutNN.*`); comandi dai pulsanti con le assegnazioni su `bench.cmd`, senza funzioni; la riga di ogni dispositivo
 nella pagina «Banco» invece di 16 faceplate.
 
 - **Tipo `Dut`**, array di 16 posti, persistente dove serve: `ip`, `enabled`, `modbus_enabled`; e di stato:

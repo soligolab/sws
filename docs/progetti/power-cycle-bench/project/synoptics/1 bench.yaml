@@ -440,7 +440,7 @@ objects:
   y: 152.0
   width: 230
   height: 48.0
-  tag: dut01.ip
+  tag: dut01_cfg.ip
   format: '{value}'
   font_size: 20
   text_anchor: start
@@ -454,7 +454,7 @@ objects:
   y: 161.0
   width: 30
   height: 30
-  tag: dut01.enabled
+  tag: dut01_cfg.enabled
   on_color: '#2563eb'
   off_color: '#475569'
   font_size: 11
@@ -559,7 +559,7 @@ objects:
   y: 206.0
   width: 230
   height: 48.0
-  tag: dut02.ip
+  tag: dut02_cfg.ip
   format: '{value}'
   font_size: 20
   text_anchor: start
@@ -573,7 +573,7 @@ objects:
   y: 215.0
   width: 30
   height: 30
-  tag: dut02.enabled
+  tag: dut02_cfg.enabled
   on_color: '#2563eb'
   off_color: '#475569'
   font_size: 11
@@ -678,7 +678,7 @@ objects:
   y: 260.0
   width: 230
   height: 48.0
-  tag: dut03.ip
+  tag: dut03_cfg.ip
   format: '{value}'
   font_size: 20
   text_anchor: start
@@ -692,7 +692,7 @@ objects:
   y: 269.0
   width: 30
   height: 30
-  tag: dut03.enabled
+  tag: dut03_cfg.enabled
   on_color: '#2563eb'
   off_color: '#475569'
   font_size: 11
@@ -797,7 +797,7 @@ objects:
   y: 314.0
   width: 230
   height: 48.0
-  tag: dut04.ip
+  tag: dut04_cfg.ip
   format: '{value}'
   font_size: 20
   text_anchor: start
@@ -811,7 +811,7 @@ objects:
   y: 323.0
   width: 30
   height: 30
-  tag: dut04.enabled
+  tag: dut04_cfg.enabled
   on_color: '#2563eb'
   off_color: '#475569'
   font_size: 11
@@ -916,7 +916,7 @@ objects:
   y: 368.0
   width: 230
   height: 48.0
-  tag: dut05.ip
+  tag: dut05_cfg.ip
   format: '{value}'
   font_size: 20
   text_anchor: start
@@ -930,7 +930,7 @@ objects:
   y: 377.0
   width: 30
   height: 30
-  tag: dut05.enabled
+  tag: dut05_cfg.enabled
   on_color: '#2563eb'
   off_color: '#475569'
   font_size: 11
@@ -1035,7 +1035,7 @@ objects:
   y: 422.0
   width: 230
   height: 48.0
-  tag: dut06.ip
+  tag: dut06_cfg.ip
   format: '{value}'
   font_size: 20
   text_anchor: start
@@ -1049,7 +1049,7 @@ objects:
   y: 431.0
   width: 30
   height: 30
-  tag: dut06.enabled
+  tag: dut06_cfg.enabled
   on_color: '#2563eb'
   off_color: '#475569'
   font_size: 11
@@ -1154,7 +1154,7 @@ objects:
   y: 476.0
   width: 230
   height: 48.0
-  tag: dut07.ip
+  tag: dut07_cfg.ip
   format: '{value}'
   font_size: 20
   text_anchor: start
@@ -1168,7 +1168,7 @@ objects:
   y: 485.0
   width: 30
   height: 30
-  tag: dut07.enabled
+  tag: dut07_cfg.enabled
   on_color: '#2563eb'
   off_color: '#475569'
   font_size: 11
@@ -1273,7 +1273,7 @@ objects:
   y: 530.0
   width: 230
   height: 48.0
-  tag: dut08.ip
+  tag: dut08_cfg.ip
   format: '{value}'
   font_size: 20
   text_anchor: start
@@ -1287,7 +1287,7 @@ objects:
   y: 539.0
   width: 30
   height: 30
-  tag: dut08.enabled
+  tag: dut08_cfg.enabled
   on_color: '#2563eb'
   off_color: '#475569'
   font_size: 11
@@ -1392,7 +1392,7 @@ objects:
   y: 584.0
   width: 230
   height: 48.0
-  tag: dut09.ip
+  tag: dut09_cfg.ip
   format: '{value}'
   font_size: 20
   text_anchor: start
@@ -1406,7 +1406,7 @@ objects:
   y: 593.0
   width: 30
   height: 30
-  tag: dut09.enabled
+  tag: dut09_cfg.enabled
   on_color: '#2563eb'
   off_color: '#475569'
   font_size: 11
@@ -1511,7 +1511,7 @@ objects:
   y: 638.0
   width: 230
   height: 48.0
-  tag: dut10.ip
+  tag: dut10_cfg.ip
   format: '{value}'
   font_size: 20
   text_anchor: start
@@ -1525,7 +1525,7 @@ objects:
   y: 647.0
   width: 30
   height: 30
-  tag: dut10.enabled
+  tag: dut10_cfg.enabled
   on_color: '#2563eb'
   off_color: '#475569'
   font_size: 11
@@ -1630,7 +1630,7 @@ objects:
   y: 692.0
   width: 230
   height: 48.0
-  tag: dut11.ip
+  tag: dut11_cfg.ip
   format: '{value}'
   font_size: 20
   text_anchor: start
@@ -1644,7 +1644,7 @@ objects:
   y: 701.0
   width: 30
   height: 30
-  tag: dut11.enabled
+  tag: dut11_cfg.enabled
   on_color: '#2563eb'
   off_color: '#475569'
   font_size: 11
@@ -1749,7 +1749,7 @@ objects:
   y: 746.0
   width: 230
   height: 48.0
-  tag: dut12.ip
+  tag: dut12_cfg.ip
   format: '{value}'
   font_size: 20
   text_anchor: start
@@ -1763,7 +1763,7 @@ objects:
   y: 755.0
   width: 30
   height: 30
-  tag: dut12.enabled
+  tag: dut12_cfg.enabled
   on_color: '#2563eb'
   off_color: '#475569'
   font_size: 11
@@ -1868,7 +1868,7 @@ objects:
   y: 800.0
   width: 230
   height: 48.0
-  tag: dut13.ip
+  tag: dut13_cfg.ip
   format: '{value}'
   font_size: 20
   text_anchor: start
@@ -1882,7 +1882,7 @@ objects:
   y: 809.0
   width: 30
   height: 30
-  tag: dut13.enabled
+  tag: dut13_cfg.enabled
   on_color: '#2563eb'
   off_color: '#475569'
   font_size: 11
@@ -1987,7 +1987,7 @@ objects:
   y: 854.0
   width: 230
   height: 48.0
-  tag: dut14.ip
+  tag: dut14_cfg.ip
   format: '{value}'
   font_size: 20
   text_anchor: start
@@ -2001,7 +2001,7 @@ objects:
   y: 863.0
   width: 30
   height: 30
-  tag: dut14.enabled
+  tag: dut14_cfg.enabled
   on_color: '#2563eb'
   off_color: '#475569'
   font_size: 11
@@ -2106,7 +2106,7 @@ objects:
   y: 908.0
   width: 230
   height: 48.0
-  tag: dut15.ip
+  tag: dut15_cfg.ip
   format: '{value}'
   font_size: 20
   text_anchor: start
@@ -2120,7 +2120,7 @@ objects:
   y: 917.0
   width: 30
   height: 30
-  tag: dut15.enabled
+  tag: dut15_cfg.enabled
   on_color: '#2563eb'
   off_color: '#475569'
   font_size: 11
@@ -2225,7 +2225,7 @@ objects:
   y: 962.0
   width: 230
   height: 48.0
-  tag: dut16.ip
+  tag: dut16_cfg.ip
   format: '{value}'
   font_size: 20
   text_anchor: start
@@ -2239,7 +2239,7 @@ objects:
   y: 971.0
   width: 30
   height: 30
-  tag: dut16.enabled
+  tag: dut16_cfg.enabled
   on_color: '#2563eb'
   off_color: '#475569'
   font_size: 11

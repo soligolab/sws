@@ -37,6 +37,19 @@ Comandi:
 **Avvertenza**: un deploy che cambia la sorgente `io` apre il teleruttore. Il PLX800 del banco non deve stare sotto il
 suo teleruttore.
 
+## I tag
+
+- `bench.*`: tag semplici. I tempi, le opzioni e i contatori sono persistenti; lo stato no.
+- Due tipi per dispositivo, in «Configurazione → Types»:
+  - `DutConfig`, istanze `dut01_cfg` … `dut16_cfg`: `ip`, `enabled`, `modbus`. Persistente: cambia solo quando
+    qualcuno lo modifica;
+  - `Dut`, istanze `dut01` … `dut16`: `url`, `online`, `last_ok`, `response_ms`, `http_status`, `first_ok`,
+    `boot_s`, `counter`, `time_count`, `state`, `ssh_ok`, `ssh_error`. Non persistente.
+
+  Sono due perché un'istanza persistente si salva intera: con un tipo solo, lo stato che cambia ogni secondo
+  riscriverebbe il file dei valori salvati ogni 10 s, e dopo un riavvio tornerebbe uno stato vecchio.
+- `io.out0` (il teleruttore) e `ssh.run`.
+
 ## Le pagine
 
 - **Banco**: i comandi, lo stato del test, i contatori, il teleruttore, e una riga per dispositivo (abilitato, HTTP,

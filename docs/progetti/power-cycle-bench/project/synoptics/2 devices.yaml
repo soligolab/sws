@@ -63,7 +63,7 @@ objects:
   - value
   table_rows:
   - label: ''
-    tag: dut01.ip
+    tag: dut01_cfg.ip
     writable: true
   bg_color: '#1e293b'
   font_size: 18
@@ -74,7 +74,7 @@ objects:
   width: 150
   height: 40
   label: '{{t0039}}'
-  tag: dut01.enabled
+  tag: dut01_cfg.enabled
   fill: '#2563eb'
   font_size: 18
 - id: dmb_dut01
@@ -84,7 +84,7 @@ objects:
   width: 120
   height: 40
   label: Modbus
-  tag: dut01.modbus
+  tag: dut01_cfg.modbus
   fill: '#2563eb'
   font_size: 18
 - id: durl_dut01
@@ -137,7 +137,7 @@ objects:
   - value
   table_rows:
   - label: ''
-    tag: dut02.ip
+    tag: dut02_cfg.ip
     writable: true
   bg_color: '#1e293b'
   font_size: 18
@@ -148,7 +148,7 @@ objects:
   width: 150
   height: 40
   label: '{{t0039}}'
-  tag: dut02.enabled
+  tag: dut02_cfg.enabled
   fill: '#2563eb'
   font_size: 18
 - id: dmb_dut02
@@ -158,7 +158,7 @@ objects:
   width: 120
   height: 40
   label: Modbus
-  tag: dut02.modbus
+  tag: dut02_cfg.modbus
   fill: '#2563eb'
   font_size: 18
 - id: durl_dut02
@@ -211,7 +211,7 @@ objects:
   - value
   table_rows:
   - label: ''
-    tag: dut03.ip
+    tag: dut03_cfg.ip
     writable: true
   bg_color: '#1e293b'
   font_size: 18
@@ -222,7 +222,7 @@ objects:
   width: 150
   height: 40
   label: '{{t0039}}'
-  tag: dut03.enabled
+  tag: dut03_cfg.enabled
   fill: '#2563eb'
   font_size: 18
 - id: dmb_dut03
@@ -232,7 +232,7 @@ objects:
   width: 120
   height: 40
   label: Modbus
-  tag: dut03.modbus
+  tag: dut03_cfg.modbus
   fill: '#2563eb'
   font_size: 18
 - id: durl_dut03
@@ -285,7 +285,7 @@ objects:
   - value
   table_rows:
   - label: ''
-    tag: dut04.ip
+    tag: dut04_cfg.ip
     writable: true
   bg_color: '#1e293b'
   font_size: 18
@@ -296,7 +296,7 @@ objects:
   width: 150
   height: 40
   label: '{{t0039}}'
-  tag: dut04.enabled
+  tag: dut04_cfg.enabled
   fill: '#2563eb'
   font_size: 18
 - id: dmb_dut04
@@ -306,7 +306,7 @@ objects:
   width: 120
   height: 40
   label: Modbus
-  tag: dut04.modbus
+  tag: dut04_cfg.modbus
   fill: '#2563eb'
   font_size: 18
 - id: durl_dut04
@@ -359,7 +359,7 @@ objects:
   - value
   table_rows:
   - label: ''
-    tag: dut05.ip
+    tag: dut05_cfg.ip
     writable: true
   bg_color: '#1e293b'
   font_size: 18
@@ -370,7 +370,7 @@ objects:
   width: 150
   height: 40
   label: '{{t0039}}'
-  tag: dut05.enabled
+  tag: dut05_cfg.enabled
   fill: '#2563eb'
   font_size: 18
 - id: dmb_dut05
@@ -380,7 +380,7 @@ objects:
   width: 120
   height: 40
   label: Modbus
-  tag: dut05.modbus
+  tag: dut05_cfg.modbus
   fill: '#2563eb'
   font_size: 18
 - id: durl_dut05
@@ -433,7 +433,7 @@ objects:
   - value
   table_rows:
   - label: ''
-    tag: dut06.ip
+    tag: dut06_cfg.ip
     writable: true
   bg_color: '#1e293b'
   font_size: 18
@@ -444,7 +444,7 @@ objects:
   width: 150
   height: 40
   label: '{{t0039}}'
-  tag: dut06.enabled
+  tag: dut06_cfg.enabled
   fill: '#2563eb'
   font_size: 18
 - id: dmb_dut06
@@ -454,7 +454,7 @@ objects:
   width: 120
   height: 40
   label: Modbus
-  tag: dut06.modbus
+  tag: dut06_cfg.modbus
   fill: '#2563eb'
   font_size: 18
 - id: durl_dut06
@@ -507,7 +507,7 @@ objects:
   - value
   table_rows:
   - label: ''
-    tag: dut07.ip
+    tag: dut07_cfg.ip
     writable: true
   bg_color: '#1e293b'
   font_size: 18
@@ -518,7 +518,7 @@ objects:
   width: 150
   height: 40
   label: '{{t0039}}'
-  tag: dut07.enabled
+  tag: dut07_cfg.enabled
   fill: '#2563eb'
   font_size: 18
 - id: dmb_dut07
@@ -528,7 +528,7 @@ objects:
   width: 120
   height: 40
   label: Modbus
-  tag: dut07.modbus
+  tag: dut07_cfg.modbus
   fill: '#2563eb'
   font_size: 18
 - id: durl_dut07
@@ -581,7 +581,7 @@ objects:
   - value
   table_rows:
   - label: ''
-    tag: dut08.ip
+    tag: dut08_cfg.ip
     writable: true
   bg_color: '#1e293b'
   font_size: 18
@@ -592,7 +592,7 @@ objects:
   width: 150
   height: 40
   label: '{{t0039}}'
-  tag: dut08.enabled
+  tag: dut08_cfg.enabled
   fill: '#2563eb'
   font_size: 18
 - id: dmb_dut08
@@ -602,7 +602,7 @@ objects:
   width: 120
   height: 40
   label: Modbus
-  tag: dut08.modbus
+  tag: dut08_cfg.modbus
   fill: '#2563eb'
   font_size: 18
 - id: durl_dut08
@@ -679,7 +679,7 @@ objects:
   - value
   table_rows:
   - label: ''
-    tag: dut09.ip
+    tag: dut09_cfg.ip
     writable: true
   bg_color: '#1e293b'
   font_size: 18
@@ -690,7 +690,7 @@ objects:
   width: 150
   height: 40
   label: '{{t0039}}'
-  tag: dut09.enabled
+  tag: dut09_cfg.enabled
   fill: '#2563eb'
   font_size: 18
 - id: dmb_dut09
@@ -700,7 +700,7 @@ objects:
   width: 120
   height: 40
   label: Modbus
-  tag: dut09.modbus
+  tag: dut09_cfg.modbus
   fill: '#2563eb'
   font_size: 18
 - id: durl_dut09
@@ -753,7 +753,7 @@ objects:
   - value
   table_rows:
   - label: ''
-    tag: dut10.ip
+    tag: dut10_cfg.ip
     writable: true
   bg_color: '#1e293b'
   font_size: 18
@@ -764,7 +764,7 @@ objects:
   width: 150
   height: 40
   label: '{{t0039}}'
-  tag: dut10.enabled
+  tag: dut10_cfg.enabled
   fill: '#2563eb'
   font_size: 18
 - id: dmb_dut10
@@ -774,7 +774,7 @@ objects:
   width: 120
   height: 40
   label: Modbus
-  tag: dut10.modbus
+  tag: dut10_cfg.modbus
   fill: '#2563eb'
   font_size: 18
 - id: durl_dut10
@@ -827,7 +827,7 @@ objects:
   - value
   table_rows:
   - label: ''
-    tag: dut11.ip
+    tag: dut11_cfg.ip
     writable: true
   bg_color: '#1e293b'
   font_size: 18
@@ -838,7 +838,7 @@ objects:
   width: 150
   height: 40
   label: '{{t0039}}'
-  tag: dut11.enabled
+  tag: dut11_cfg.enabled
   fill: '#2563eb'
   font_size: 18
 - id: dmb_dut11
@@ -848,7 +848,7 @@ objects:
   width: 120
   height: 40
   label: Modbus
-  tag: dut11.modbus
+  tag: dut11_cfg.modbus
   fill: '#2563eb'
   font_size: 18
 - id: durl_dut11
@@ -901,7 +901,7 @@ objects:
   - value
   table_rows:
   - label: ''
-    tag: dut12.ip
+    tag: dut12_cfg.ip
     writable: true
   bg_color: '#1e293b'
   font_size: 18
@@ -912,7 +912,7 @@ objects:
   width: 150
   height: 40
   label: '{{t0039}}'
-  tag: dut12.enabled
+  tag: dut12_cfg.enabled
   fill: '#2563eb'
   font_size: 18
 - id: dmb_dut12
@@ -922,7 +922,7 @@ objects:
   width: 120
   height: 40
   label: Modbus
-  tag: dut12.modbus
+  tag: dut12_cfg.modbus
   fill: '#2563eb'
   font_size: 18
 - id: durl_dut12
@@ -975,7 +975,7 @@ objects:
   - value
   table_rows:
   - label: ''
-    tag: dut13.ip
+    tag: dut13_cfg.ip
     writable: true
   bg_color: '#1e293b'
   font_size: 18
@@ -986,7 +986,7 @@ objects:
   width: 150
   height: 40
   label: '{{t0039}}'
-  tag: dut13.enabled
+  tag: dut13_cfg.enabled
   fill: '#2563eb'
   font_size: 18
 - id: dmb_dut13
@@ -996,7 +996,7 @@ objects:
   width: 120
   height: 40
   label: Modbus
-  tag: dut13.modbus
+  tag: dut13_cfg.modbus
   fill: '#2563eb'
   font_size: 18
 - id: durl_dut13
@@ -1049,7 +1049,7 @@ objects:
   - value
   table_rows:
   - label: ''
-    tag: dut14.ip
+    tag: dut14_cfg.ip
     writable: true
   bg_color: '#1e293b'
   font_size: 18
@@ -1060,7 +1060,7 @@ objects:
   width: 150
   height: 40
   label: '{{t0039}}'
-  tag: dut14.enabled
+  tag: dut14_cfg.enabled
   fill: '#2563eb'
   font_size: 18
 - id: dmb_dut14
@@ -1070,7 +1070,7 @@ objects:
   width: 120
   height: 40
   label: Modbus
-  tag: dut14.modbus
+  tag: dut14_cfg.modbus
   fill: '#2563eb'
   font_size: 18
 - id: durl_dut14
@@ -1123,7 +1123,7 @@ objects:
   - value
   table_rows:
   - label: ''
-    tag: dut15.ip
+    tag: dut15_cfg.ip
     writable: true
   bg_color: '#1e293b'
   font_size: 18
@@ -1134,7 +1134,7 @@ objects:
   width: 150
   height: 40
   label: '{{t0039}}'
-  tag: dut15.enabled
+  tag: dut15_cfg.enabled
   fill: '#2563eb'
   font_size: 18
 - id: dmb_dut15
@@ -1144,7 +1144,7 @@ objects:
   width: 120
   height: 40
   label: Modbus
-  tag: dut15.modbus
+  tag: dut15_cfg.modbus
   fill: '#2563eb'
   font_size: 18
 - id: durl_dut15
@@ -1197,7 +1197,7 @@ objects:
   - value
   table_rows:
   - label: ''
-    tag: dut16.ip
+    tag: dut16_cfg.ip
     writable: true
   bg_color: '#1e293b'
   font_size: 18
@@ -1208,7 +1208,7 @@ objects:
   width: 150
   height: 40
   label: '{{t0039}}'
-  tag: dut16.enabled
+  tag: dut16_cfg.enabled
   fill: '#2563eb'
   font_size: 18
 - id: dmb_dut16
@@ -1218,7 +1218,7 @@ objects:
   width: 120
   height: 40
   label: Modbus
-  tag: dut16.modbus
+  tag: dut16_cfg.modbus
   fill: '#2563eb'
   font_size: 18
 - id: durl_dut16

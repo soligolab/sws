@@ -119,29 +119,45 @@ def build_tags() -> list[dict]:
     for i in range(N_DUT):
         d = dut(i)
         n = i + 1
+        # Two instances per device: the settings are persistent and change only
+        # when somebody edits them; the live values change every second and
+        # must not be written to the panel storage.
         tags += [
-            tag(f"{d}.ip", "string", f"Device {n}: IP address", persistent=True, write_min_role="Operator"),
-            tag(f"{d}.enabled", "bool", f"Device {n}: in the test", persistent=True, write_min_role="Operator"),
-            tag(f"{d}.modbus", "bool", f"Device {n}: check its power-on counter over Modbus", persistent=True,
-                write_min_role="Operator"),
-            tag(f"{d}.url", "string", f"Device {n}: URL asked by the HTTP probe (from the template)"),
-            tag(f"{d}.online", "bool", f"Device {n}: answers HTTP 200"),
-            tag(f"{d}.last_ok", "datetime", f"Device {n}: time of the last answer 200"),
-            tag(f"{d}.response_ms", "float", f"Device {n}: duration of the last answer 200", unit="ms",
-                decimals=0),
-            tag(f"{d}.http_status", "int", f"Device {n}: last HTTP status, 0 = no answer"),
-            tag(f"{d}.first_ok", "datetime", f"Device {n}: first answer 200 in this cycle"),
-            tag(f"{d}.boot_s", "float", f"Device {n}: time from power-on to the first answer, s", unit="s",
-                decimals=1),
-            tag(f"{d}.counter", "int", f"Device {n}: power-on counter (holding register 0)",
-                write_min_role="Operator"),
-            tag(f"{d}.time_count", "int", f"Device {n}: time counter (holding register 1)",
-                write_min_role="Operator"),
-            tag(f"{d}.state", "string", f"Device {n}: off, waiting, online, missing, counter_ko, down"),
-            tag(f"{d}.ssh_ok", "bool", f"Device {n}: the last SSH command ended with status 0"),
-            tag(f"{d}.ssh_error", "string", f"Device {n}: why the last SSH command failed"),
+            {"id": f"{d}_cfg", "description": f"Device {n}: settings", "type_ref": "DutConfig",
+             "persistent": True, "write_min_role": "Operator"},
+            {"id": d, "description": f"Device {n}: live values", "type_ref": "Dut"},
         ]
     return tags
+
+
+def member(name: str, data_type: str, desc: str, **kw) -> dict:
+    m = {"name": name, "description": desc, "data_type": data_type}
+    m.update(kw)
+    return m
+
+
+def build_types() -> list[dict]:
+    return [
+        {"id": "DutConfig", "description": "Settings of a device under test (persistent)", "members": [
+            member("ip", "string", "IP address", write_min_role="Operator"),
+            member("enabled", "bool", "In the test", write_min_role="Operator"),
+            member("modbus", "bool", "Check its power-on counter over Modbus", write_min_role="Operator"),
+        ]},
+        {"id": "Dut", "description": "Live values of a device under test", "members": [
+            member("url", "string", "URL asked by the HTTP probe (from the template)"),
+            member("online", "bool", "Answers HTTP 200"),
+            member("last_ok", "datetime", "Time of the last answer 200"),
+            member("response_ms", "float", "Duration of the last answer 200", unit="ms", decimals=0),
+            member("http_status", "int", "Last HTTP status, 0 = no answer"),
+            member("first_ok", "datetime", "First answer 200 in this cycle"),
+            member("boot_s", "float", "Time from power-on to the first answer, s", unit="s", decimals=1),
+            member("counter", "int", "Power-on counter (holding register 0)", write_min_role="Operator"),
+            member("time_count", "int", "Time counter (holding register 1)", write_min_role="Operator"),
+            member("state", "string", "off, waiting, online, missing, counter_ko, down"),
+            member("ssh_ok", "bool", "The last SSH command ended with status 0"),
+            member("ssh_error", "string", "Why the last SSH command failed"),
+        ]},
+    ]
 
 
 # ── Sources ──────────────────────────────────────────────────────────────────
@@ -163,7 +179,7 @@ def build_sources() -> list[dict]:
             "targets": [
                 {
                     "url_tag": f"{dut(i)}.url",
-                    "enabled_tag": f"{dut(i)}.enabled",
+                    "enabled_tag": f"{dut(i)}_cfg.enabled",
                     "online_tag": f"{dut(i)}.online",
                     "last_ok_tag": f"{dut(i)}.last_ok",
                     "response_ms_tag": f"{dut(i)}.response_ms",
@@ -183,8 +199,8 @@ def build_sources() -> list[dict]:
             "accept_any_host_key": True,
             "targets": [
                 {
-                    "host_tag": f"{dut(i)}.ip",
-                    "enabled_tag": f"{dut(i)}.enabled",
+                    "host_tag": f"{dut(i)}_cfg.ip",
+                    "enabled_tag": f"{dut(i)}_cfg.enabled",
                     "ok_tag": f"{dut(i)}.ssh_ok",
                     "last_error_tag": f"{dut(i)}.ssh_error",
                 }
@@ -199,7 +215,7 @@ def build_sources() -> list[dict]:
             "kind": "modbus_tcp",
             "id": f"mb{i + 1:02d}",
             "host": host,
-            "host_tag": f"{d}.ip",
+            "host_tag": f"{d}_cfg.ip",
             "port": 502,
             "unit_id": 1,
             "poll_interval_ms": 1000,
@@ -219,9 +235,9 @@ SCRIPT = (HERE / "bench_tick.py").read_text(encoding="utf-8")
 
 def build_script() -> dict:
     defaults = "\n".join(
-        f"        tags.write('{dut(i)}.ip', '{DEFAULT_IPS[i] if i < len(DEFAULT_IPS) else ''}')\n"
-        f"        tags.write('{dut(i)}.enabled', {i < len(DEFAULT_IPS)})\n"
-        f"        tags.write('{dut(i)}.modbus', {i < len(DEFAULT_IPS)})"
+        f"        tags.write('{dut(i)}_cfg.ip', '{DEFAULT_IPS[i] if i < len(DEFAULT_IPS) else ''}')\n"
+        f"        tags.write('{dut(i)}_cfg.enabled', {i < len(DEFAULT_IPS)})\n"
+        f"        tags.write('{dut(i)}_cfg.modbus', {i < len(DEFAULT_IPS)})"
         for i in range(N_DUT)
     )
     code = SCRIPT.replace("        # @DEFAULT_DEVICES@", defaults).replace("@N_DUT@", str(N_DUT))
@@ -371,8 +387,8 @@ def page_bench() -> dict:
         d = dut(i)
         ry = HEAD + 76 + i * row_h
         o.append(text(f"n_{d}", x0 + 20, ry, 70, row_h - 6, f"{i + 1:02d}", size=20, color=MUTED))
-        o.append(value(f"ip_{d}", x0 + 90, ry, 230, row_h - 6, f"{d}.ip", "{value}", size=20))
-        o.append(led(f"en_{d}", x0 + 330, ry + 9, 30, f"{d}.enabled", on=BLUE))
+        o.append(value(f"ip_{d}", x0 + 90, ry, 230, row_h - 6, f"{d}_cfg.ip", "{value}", size=20))
+        o.append(led(f"en_{d}", x0 + 330, ry + 9, 30, f"{d}_cfg.enabled", on=BLUE))
         o.append(led(f"on_{d}", x0 + 390, ry + 9, 30, f"{d}.online"))
         o.append(dut_state_lamp(f"st_{d}", x0 + 440, ry + 4, 220, row_h - 14, f"{d}.state"))
         o.append(value(f"bt_{d}", x0 + 680, ry, 150, row_h - 6, f"{d}.boot_s", "{value:.1f} s", size=20))
@@ -400,10 +416,10 @@ def page_devices() -> dict:
             d = dut(i)
             ry = HEAD + 116 + k * (row_h + 46)
             o.append(text(f"dn_{d}", x0, ry, 70, row_h, f"{i + 1:02d}", size=22, color=MUTED))
-            o.append(text_field(f"dip_{d}", x0 + 80, ry - 8, 260, 70, f"{d}.ip"))
+            o.append(text_field(f"dip_{d}", x0 + 80, ry - 8, 260, 70, f"{d}_cfg.ip"))
             o.append(checkbox(f"den_{d}", x0 + 360, ry + 8, 150, 40, tr("Nel test", "In the test"),
-                              f"{d}.enabled"))
-            o.append(checkbox(f"dmb_{d}", x0 + 510, ry + 8, 120, 40, "Modbus", f"{d}.modbus"))
+                              f"{d}_cfg.enabled"))
+            o.append(checkbox(f"dmb_{d}", x0 + 510, ry + 8, 120, 40, "Modbus", f"{d}_cfg.modbus"))
             o.append(value(f"durl_{d}", x0 + 640, ry, 260, row_h, f"{d}.url", "{value}", size=14,
                            color=MUTED))
             o.append(value(f"dhs_{d}", x0 + 80, ry + 64, 820, 30, f"{d}.http_status",
@@ -512,6 +528,7 @@ def main() -> None:
         "sources": [s for s in build_sources() if not (local and s["kind"] == "plx800_io")],
         "functions": [],
         "global_scripts": [build_script()],
+        "types": build_types(),
         "tags": build_tags(),
         "page_layout": {
             "size_mode": "fixed",
