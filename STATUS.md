@@ -12,21 +12,26 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
-## ▶ Riprendere da qui — console: numeri, schede, cestino di aziende e utenti; dev.45 dal ramo (2026-12-11, `ut1-HP-EliteBook-850-G6`)
+## ▶ Riprendere da qui — console aziende in `main` con la dev.45 sul gateway; collaudo da fare (2026-12-11, `ut1-HP-EliteBook-850-G6`)
 
-- **Ramo aperto `feat/company-delete-trash`**, pushato con il tag `2.28.0-dev.45` (build `SWS_BUILD_FUORI_RAMO=1`,
-  amd64 e arm64). Piano [console aziende](docs/plans/2026-12-11-console-aziende-numeri-schede-cestino.md), quattro
-  fasi fatte:
-  - A e B (`ae79aa5d`): utenti, progetti, pannelli e spazio nella tabella «Companies»; scheda in tre parti con il Save
-    in testata; elenco prima della scheda sotto 900 px, anche in «People»;
-  - C e D (`9326a307`): azienda e utente nel cestino per 30 giorni, con ripristino e spostamento dei progetti
+Chiusa con `/finalizza-giornata`: `main` è **su origin** (`1d3d7b9f` e il commit di questo riepilogo).
+
+- **Console aziende**, piano [console aziende](docs/plans/2026-12-11-console-aziende-numeri-schede-cestino.md), quattro
+  fasi, squash `1d3d7b9f` (ramo `feat/company-delete-trash` eliminato in locale; su origin resta il ramo, che si può
+  cancellare):
+  - A e B: utenti, progetti, pannelli e spazio nella tabella «Companies»; scheda in tre parti con il Save in testata;
+    elenco prima della scheda sotto 900 px, anche in «People»;
+  - C e D: azienda e utente nel cestino per 30 giorni, con ripristino e spostamento dei progetti e dei pannelli
     (schema 10 di `identita.db`, `sws-web/src/admin_trash.rs`, `console/Cestino.tsx`, HOWTO §37).
-- Già in `main` e pushati oggi: `f2bca8d8` (cella scrivibile scura, tag tipizzati persistenti, menù utente sopra i
-  filtri) e la dev.44. Lo squash è entrato senza il `cargo fmt` di `sws-core/src/tag.rs`: la CI «Rust lint» di `main`
-  può essere rossa; la correzione è sul ramo e arriva in `main` con lo squash.
-- **Prossimo passo**: il maintainer aggiorna il gateway di `sws.soligo.net` alla dev.45; collaudo con `/test-changes`
-  delle voci «Console: numeri delle aziende…» e «Console: aziende e utenti nel cestino…» di
-  `docs/COLLAUDI_IN_SOSPESO.md`, su aziende di prova; poi squash in `main` ed eliminazione del ramo.
+- **Dev.45** (`aa54db52`, tag su origin, immagini amd64 e arm64) costruita dal ramo; **il gateway di
+  `sws.soligo.net` gira la dev.45** dalle 20:45. `identita.db` è alla revisione 10; la copia della revisione 9 è in
+  `gateway-config/identita.db.prima-2.28dev45` sul VPS (`deploy/vps/STATO.md`).
+- **Lo squash è entrato in `main` prima del collaudo**, su scelta del maintainer. Il piano resta «in corso» finché il
+  collaudo non passa.
+- **Prossimo passo**: collaudo con `/test-changes` delle voci «Console: numeri delle aziende…» (4) e «Console: aziende
+  e utenti nel cestino…» (5) di `docs/COLLAUDI_IN_SOSPESO.md`, su aziende di prova create apposta, mai su Pixsys. Se
+  passa, il piano va in `docs/archive/`.
+- Il `cargo fmt` di `sws-core/src/tag.rs` è entrato con lo squash: la CI «Rust lint» di `main` torna verde.
 - PowerCycleBench (blocco qui sotto): il maintainer crea l'utente Operatore e fa il deploy sul PLX800; il Modbus del
   dispositivo 192.168.1.98 ha la porta 502 chiusa.
 
