@@ -10,7 +10,7 @@ import { testoSistema } from "@/i18n/testiSistema";
 import { useDitoTrattenuto } from "@/canvas/puntatore";
 import { panelParts } from "@/canvas/panelTime";
 import {
-  HOLD_MS, IDLE, LIVE_VIEW, MOVE_THRESHOLD_PX, applyView, isLive, panDeltaMs, step, viewRange,
+  HOLD_MS, IDLE, LIVE_VIEW, applyView, buttonSide, isLive, panDeltaMs, step, viewRange,
   type GestureContext, type GestureEffect, type GestureEvent, type GestureState, type Rect,
   type TrendView, type ViewOp,
 } from "@/canvas/trendGesture";
@@ -207,6 +207,11 @@ interface TrendCanvasProps {
   onRangeSelect?: (fromMs: number, toMs: number, yLo?: number, yHi?: number) => void;
   /** Seconds moved per ◀/▶ click. Defaults to 25% of windowS when omitted. */
   panStepS?: number;
+  /** `trend_button_pct`: the side of the buttons in % of the shorter side
+   *  (`buttonSide`, 28-48 px). It is also the finger margin on the pinned line. */
+  buttonPct?: number;
+  /** ⤢ at the right of the buttons: the page opens the expanded view. */
+  onExpand?: () => void;
   /** Date/time display config for axis ticks + hover tooltip. Unset fields
    *  fall back to DEFAULT_DT_CONFIG. */
   dtDateOrder?: TrendDateTimeConfig["dateOrder"];
@@ -267,6 +272,15 @@ const SMALL_BTN: React.CSSProperties = {
   fontSize: 10, padding: "2px 5px", lineHeight: 1.4,
   opacity: 0.7,
 };
+
+/** A button of the trend with the side `side` (`buttonSide`): square, or
+ *  wider for a text such as «⬇ CSV». The glyph is half the side. */
+const sizedBtn = (side: number): React.CSSProperties => ({
+  ...SMALL_BTN,
+  minWidth: side, height: side, boxSizing: "border-box",
+  fontSize: Math.round(side * 0.5), lineHeight: 1, padding: `0 ${Math.round(side * 0.2)}px`,
+  display: "inline-flex", alignItems: "center", justifyContent: "center",
+});
 
 function sampleToNumber(v: Sample["value"]): number | null {
   if (typeof v === "number")  return Number.isFinite(v) ? v : null;
@@ -389,6 +403,8 @@ export function TrendCanvas({
   corpo = 10,
   onRangeSelect,
   panStepS,
+  buttonPct,
+  onExpand,
   dtDateOrder,
   dtSeparator,
   dtTimeFormat,
@@ -477,6 +493,9 @@ export function TrendCanvas({
   // selection box redraws are already driven by dragCurX's state updates).
   const dragStartYRef = useRef(0);
   const dragCurYRef = useRef(0);
+  /** The box takes the values too (`withY` of the machine): without it the
+   *  box is as tall as the plot, as the zoom will be. */
+  const dragWithYRef = useRef(false);
   // The X of the drag too, for the pointer-up (29-11-2026): a pointer-up that
   // came before the render of the last move read the old state, and the drag
   // became a tap. The states drive the drawing, the refs the gesture.
@@ -514,6 +533,10 @@ export function TrendCanvas({
   // ◀/▶ of the canvas: only on its own view and without a zoom (the expanded
   // view has them in its toolbar; inside a zoom a drag pans).
   const panEnabled = controlledView === undefined && view.zooms.length === 0;
+  /** The side of the buttons: it grows with the trend, for a finger
+   *  (collaudo of the dev.42, 11-12-2026; LVGL `pulsanti` the same). */
+  const btnSide = buttonSide(width, height, buttonPct);
+  const btn = sizedBtn(btnSide);
   const backMs = view.base.kind === "back" ? view.base.backMs : 0;
   const panStep = Math.round((panStepS ?? windowS * 0.25) * 1000);
 
@@ -650,8 +673,6 @@ export function TrendCanvas({
     return { tMin: r.fromMs, tSpan: Math.max(1, r.toMs - r.fromMs) };
   };
 
-  const DRAG_THRESHOLD_PX = MOVE_THRESHOLD_PX;
-
   // The canvas is drawn in its own nominal `width`/`height` coordinate space
   // (PAD_LEFT, plotW, xAt(...) are all in that space), but when the synoptic
   // page is rendered at a zoom/fitScale other than 100% (auto-fit, editor
@@ -700,7 +721,8 @@ export function TrendCanvas({
     }
   };
 
-  const setSelectBox = (box: { x0: number; y0: number; x1: number; y1: number } | null) => {
+  const setSelectBox = (box: { x0: number; y0: number; x1: number; y1: number; withY: boolean } | null) => {
+    dragWithYRef.current = box?.withY ?? false;
     dragStartXRef.current = box?.x0 ?? null;
     dragCurXRef.current = box?.x1 ?? null;
     if (box) { dragStartYRef.current = box.y0; dragCurYRef.current = box.y1; }
@@ -786,6 +808,9 @@ export function TrendCanvas({
       markersMode: measureMode,
       zoomed: viewRef.current.zooms.length > 0,
       panEnabled: canZoom,
+      // A finger hits the pinned line within the side of the buttons
+      // (collaudo of the dev.42, 11-12-2026); the mouse keeps 10 px.
+      fingerMarginPx: btnSide,
     };
   };
 
@@ -1260,13 +1285,13 @@ export function TrendCanvas({
     if (dragStartX !== null && dragCurX !== null) {
       const x0 = Math.max(PAD_LEFT, Math.min(dragStartX, dragCurX));
       const x1 = Math.min(PAD_LEFT + plotW, Math.max(dragStartX, dragCurX));
-      // The vertical extent collapses to the full plot height while the drag
-      // is still mostly horizontal — same threshold the mouse-up handler uses
-      // to decide whether to zoom Y at all, so the preview never promises a
-      // Y zoom that won't happen.
+      // The vertical extent collapses to the full plot height while the box
+      // is not tall enough: the machine says so (`withY`), with the same rule
+      // as the zoom at the release, so the preview never promises a Y zoom
+      // that won't happen (for a finger: a quarter of the plot).
       const rawY0 = Math.min(dragStartYRef.current, dragCurYRef.current);
       const rawY1 = Math.max(dragStartYRef.current, dragCurYRef.current);
-      const dyBigEnough = rawY1 - rawY0 > DRAG_THRESHOLD_PX;
+      const dyBigEnough = dragWithYRef.current;
       const y0 = dyBigEnough ? Math.max(PAD_TOP, rawY0) : PAD_TOP;
       const y1 = dyBigEnough ? Math.min(PAD_TOP + plotH, rawY1) : PAD_TOP + plotH;
       if (x1 > x0 && y1 > y0) {
@@ -1429,44 +1454,59 @@ export function TrendCanvas({
           setHoverX(null); setOverLegend(false);
         }}
       />
-      {hasSeries && (
+      {(hasSeries || onExpand) && (
         <div style={{ position: "absolute", top: 4, right: 4, display: "flex", gap: 4 }}>
           {/* ↶ goes back to the zoom before; ⟲ goes back to the live window,
               and clears ◀/▶ too (plan 2026-12-10, T2). */}
-          {view.zooms.length > 0 && (
+          {hasSeries && view.zooms.length > 0 && (
             <button
               title={t("trendCanvas.zoomBack")}
               onClick={() => changeView({ op: "zoomBack" })}
-              style={SMALL_BTN}
+              style={btn}
               onMouseEnter={(e) => (e.currentTarget.style.opacity = "1")}
               onMouseLeave={(e) => (e.currentTarget.style.opacity = "0.7")}
             >
               ↶
             </button>
           )}
-          {!live && (
+          {hasSeries && !live && (
             <button
               title={t("trendCanvas.resetView")}
               onClick={() => changeView({ op: "reset" })}
-              style={SMALL_BTN}
+              style={btn}
               onMouseEnter={(e) => (e.currentTarget.style.opacity = "1")}
               onMouseLeave={(e) => (e.currentTarget.style.opacity = "0.7")}
             >
               ⟲
             </button>
           )}
-          <button
-            title={t("trendCanvas.downloadCsv")}
-            onClick={() => {
-              const { tMin, tSpan } = getXDomain();
-              api.exportHistoryCsv(tags.filter(Boolean), tMin, tMin + tSpan);
-            }}
-            style={SMALL_BTN}
-            onMouseEnter={(e) => (e.currentTarget.style.opacity = "1")}
-            onMouseLeave={(e) => (e.currentTarget.style.opacity = "0.7")}
-          >
-            ⬇ CSV
-          </button>
+          {hasSeries && (
+            <button
+              title={t("trendCanvas.downloadCsv")}
+              onClick={() => {
+                const { tMin, tSpan } = getXDomain();
+                api.exportHistoryCsv(tags.filter(Boolean), tMin, tMin + tSpan);
+              }}
+              style={{ ...btn, fontSize: Math.round(btnSide * 0.4) }}
+              onMouseEnter={(e) => (e.currentTarget.style.opacity = "1")}
+              onMouseLeave={(e) => (e.currentTarget.style.opacity = "0.7")}
+            >
+              ⬇ CSV
+            </button>
+          )}
+          {/* ⤢ in the same row, as on LVGL: until the dev.42 the page drew it
+              in SVG over the corner, on top of «⬇ CSV». */}
+          {onExpand && (
+            <button
+              title={t("canvas.espandiTrend")}
+              onClick={(e) => { e.stopPropagation(); onExpand(); }}
+              style={btn}
+              onMouseEnter={(e) => (e.currentTarget.style.opacity = "1")}
+              onMouseLeave={(e) => (e.currentTarget.style.opacity = "0.7")}
+            >
+              ⤢
+            </button>
+          )}
         </div>
       )}
       {panEnabled && (
@@ -1474,13 +1514,7 @@ export function TrendCanvas({
           <button
             title={t("trendCanvas.panBack")}
             onClick={() => changeView({ op: "stepBack", stepMs: panStep })}
-            style={{
-              position: "absolute", bottom: 4, left: 4,
-              background: "#1e293b", border: "1px solid #334155",
-              color: "#64748b", borderRadius: 3, cursor: "pointer",
-              fontSize: 10, padding: "2px 5px", lineHeight: 1.4,
-              opacity: 0.7,
-            }}
+            style={{ ...btn, position: "absolute", bottom: 4, left: 4 }}
             onMouseEnter={(e) => (e.currentTarget.style.opacity = "1")}
             onMouseLeave={(e) => (e.currentTarget.style.opacity = "0.7")}
           >
@@ -1491,7 +1525,7 @@ export function TrendCanvas({
               style={{
                 position: "absolute", bottom: 4, left: "50%", transform: "translateX(-50%)",
                 color: "#64748b", fontSize: 10, background: "#1e293bcc",
-                borderRadius: 3, padding: "2px 5px", lineHeight: 1.4, pointerEvents: "none",
+                borderRadius: 3, padding: "0 5px", lineHeight: `${btnSide}px`, pointerEvents: "none",
               }}
             >
               -{fmtOffset(backMs)}
@@ -1502,11 +1536,9 @@ export function TrendCanvas({
             onClick={() => changeView({ op: "stepForward", stepMs: panStep })}
             disabled={backMs === 0}
             style={{
-              position: "absolute", bottom: 4, right: 4,
-              background: "#1e293b", border: "1px solid #334155",
-              color: backMs === 0 ? "#334155" : "#64748b", borderRadius: 3,
+              ...btn, position: "absolute", bottom: 4, right: 4,
+              color: backMs === 0 ? "#334155" : "#64748b",
               cursor: backMs === 0 ? "default" : "pointer",
-              fontSize: 10, padding: "2px 5px", lineHeight: 1.4,
               opacity: backMs === 0 ? 0.4 : 0.7,
             }}
             onMouseEnter={(e) => { if (backMs !== 0) e.currentTarget.style.opacity = "1"; }}

@@ -1989,6 +1989,7 @@ export function SvgCanvas({
         bgImage={expandedTrendObj.bg_image}
         axisColor={expandedTrendObj.axis_color}
         gridColor={expandedTrendObj.grid_color}
+        buttonPct={expandedTrendObj.trend_button_pct}
         liveQualities={expandedLiveQualities}
         onClose={() => setExpandedTrendObj(null)}
       />
@@ -6120,32 +6121,14 @@ function SvgObjectCorpo(p: ObjProps) {
                 // The zooms, ↶, ⟲ and the pan live in the canvas (T2).
                 zoomable
                 panStepS={obj.pan_step_s}
+                buttonPct={obj.trend_button_pct}
+                onExpand={onExpandTrend ? () => onExpandTrend(obj) : undefined}
                 editPreview={isEditMode}
                 // Also in edit: quality is data, like the quality dot, not a
                 // runtime effect behind «Anteprima effetti» (rc.30, B).
                 liveQualities={traceLiveQualities}
               />
             </foreignObject>
-            {onExpandTrend && (
-              <g
-                style={{ cursor: "pointer" }}
-                onClick={(e) => { e.stopPropagation(); onExpandTrend(obj); }}
-              >
-                <title>{t("canvas.espandiTrend")}</title>
-                <rect
-                  x={obj.x + w - 20} y={obj.y + 2}
-                  width={17} height={14} rx={3}
-                  fill="#1e293b" fillOpacity={0.85}
-                  stroke="#334155" strokeWidth={0.5}
-                />
-                <text
-                  x={obj.x + w - 11.5} y={obj.y + 9}
-                  textAnchor="middle" dominantBaseline="middle"
-                  fill="#64748b" fontSize={9}
-                  style={{ pointerEvents: "none", userSelect: "none" }}
-                >⤢</text>
-              </g>
-            )}
           </>
           </g>
         )}

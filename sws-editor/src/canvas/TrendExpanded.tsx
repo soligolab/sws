@@ -39,6 +39,8 @@ interface TrendExpandedProps {
   bgImage?: string;
   axisColor?: string;
   gridColor?: string;
+  /** `trend_button_pct` of the trend: the buttons of the big canvas grow too. */
+  buttonPct?: number;
   /** The live quality of each trace, as the trend in the page has it: a Bad
    *  tag says «Dato non valido» here too, in every range (rc.30). */
   liveQualities?: (TagQuality | undefined)[];
@@ -89,6 +91,7 @@ export function TrendExpandedModal({
   bgImage,
   axisColor,
   gridColor,
+  buttonPct,
   liveQualities,
   onClose,
 }: TrendExpandedProps) {
@@ -427,6 +430,7 @@ export function TrendExpandedModal({
             bgImage={bgImage}
             axisColor={axisColor}
             gridColor={gridColor}
+            buttonPct={buttonPct}
           />
         </div>
       </div>

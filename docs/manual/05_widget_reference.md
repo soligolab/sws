@@ -498,6 +498,7 @@ Grafico storico multi-traccia. Stesso disegno sul web e sul pannello LVGL (dal 3
 | `trend_dt_*` | Formato di data e ora dell'asse dei tempi |
 | `bg_color`, `bg_image`, `axis_color`, `grid_color` | Aspetto (su LVGL `bg_image` solo SVG) |
 | `pan_step_s` | Passo di ◀/▶ (default un quarto della finestra) |
+| `trend_button_pct` | Lato dei pulsanti (↶ ⟲ ⬇ CSV ⤢ ◀ ▶) in % del lato minore del trend, fra 28 e 48 px (default 10). È anche il margine del dito intorno alla linea dei valori |
 | `opcua_backfill` | Backfill dallo storico OPC-UA al primo caricamento |
 
 Uso: toccare/cliccare una voce della legenda la nasconde o la mostra; ◀/▶ spostano la finestra nel
@@ -505,10 +506,12 @@ passato.
 
 **La finestra dei valori** (web e pannello, dall'11-12-2026) si comanda così:
 - un tocco o un clic la ferma in quell'istante e la lascia aperta, con una linea piena. Scorre coi dati;
-- un tocco lontano dalla sua linea la sposta lì; un tocco sulla linea (entro 10 px) la chiude;
+- un tocco lontano dalla sua linea la sposta lì; un tocco sulla linea la chiude. Col dito «sulla linea» vuol dire
+  entro il lato dei pulsanti (`trend_button_pct`, almeno 28 px); col mouse entro 10 px;
 - trascinare il dito legge i valori, con una linea tratteggiata; al rilascio la finestra resta dove si alza il dito;
-- per lo zoom si tiene il dito fermo mezzo secondo e poi si trascina: la finestra fissa resta. Col mouse basta
-  trascinare;
+- per lo zoom si tiene il dito fermo mezzo secondo e poi si trascina: la finestra fissa resta. Lo zoom è solo nel
+  tempo finché il riquadro è più basso di un quarto del grafico; più alto, prende anche i valori. Col mouse basta
+  trascinare, e il riquadro prende i valori oltre gli 8 px;
 - dentro uno zoom trascinare sposta il grafico nel tempo, mai oltre l'adesso; col mouse **Shift+trascina** fa un altro
   zoom. **↶** torna allo zoom prima, **⟲** torna alla diretta e toglie anche lo spostamento di ◀/▶ (dall'11-12-2026);
 - col mouse il passaggio legge i valori solo quando non c'è una finestra fissa.

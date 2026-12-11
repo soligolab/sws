@@ -7,9 +7,11 @@
  *  The machine knows only pixels. The caller converts x to a time, draws the
  *  reading and the zoom box, and changes the view. The rules:
  *  - a tap pins the values window at that point; a tap far from the pinned
- *    line moves it there; a tap on the line (10 px) closes it;
+ *    line moves it there; a tap on the line closes it (the finger margin is
+ *    the side of the buttons, `fingerMarginPx`; the mouse has 10 px);
  *  - a finger drag reads the values; on release the window stays pinned;
- *  - hold the finger still 500 ms, then drag: a zoom box;
+ *  - hold the finger still 500 ms, then drag: a zoom box, in time only
+ *    until the box is taller than a quarter of the plot;
  *  - with a zoom, a drag pans (the mouse with Shift draws a zoom box);
  *  - in markers mode a tap adds a marker, or removes the one under it.
  *
@@ -20,8 +22,12 @@
 export const MOVE_THRESHOLD_PX = 8;
 /** Hold the finger still this long and the drag selects a zoom. */
 export const HOLD_MS = 500;
-/** The target of the finger is this much larger than the drawn line or button. */
-export const FINGER_MARGIN_PX = 10;
+/** The margin of a tap around a drawn button, and around the pinned line
+ *  and the markers for the mouse. The finger uses `fingerMarginPx`. */
+export const TAP_MARGIN_PX = 10;
+/** A finger zoom box takes the values (Y) too only when it is taller than
+ *  this part of the plot: a finger never drags in a perfect line. */
+export const FINGER_Y_ZOOM_FRACTION = 0.25;
 /** The legend entries are text: a small margin only. */
 const LEGEND_MARGIN_PX = 2;
 
@@ -39,6 +45,9 @@ export interface GestureContext {
   markersMode: boolean;
   zoomed: boolean;
   panEnabled: boolean;
+  /** The margin of the finger around the pinned line and the markers: the
+   *  side of the buttons of the trend. Absent: `TAP_MARGIN_PX`. */
+  fingerMarginPx?: number;
 }
 
 export type PointerKind = "finger" | "mouse";
@@ -65,7 +74,9 @@ export type GestureEvent =
 export type GestureEffect =
   | { type: "read"; x: number }
   | { type: "readEnd" }
-  | { type: "selectBox"; x0: number; y0: number; x1: number; y1: number }
+  /** `withY`: the box takes the values too; without it the caller draws the
+   *  box as tall as the plot, as the zoom will be. */
+  | { type: "selectBox"; x0: number; y0: number; x1: number; y1: number; withY: boolean }
   | { type: "selectEnd" }
   | { type: "zoom"; x0: number; y0: number; x1: number; y1: number; withY: boolean }
   | { type: "panPreview"; dx: number }
@@ -86,14 +97,24 @@ const inside = (r: Rect, x: number, y: number, m: number) =>
 const beyond = (s: GestureState, x: number, y: number) =>
   Math.abs(x - s.x0) > MOVE_THRESHOLD_PX || Math.abs(y - s.y0) > MOVE_THRESHOLD_PX;
 
+/** A zoom box from the start of `s` to y takes the values too: for the
+ *  finger past a quarter of the plot height, for the mouse past the drag
+ *  threshold. */
+const boxWithY = (s: GestureState, y: number, c: GestureContext) =>
+  Math.abs(y - s.y0) > (s.kind === "finger" ? c.plot.h * FINGER_Y_ZOOM_FRACTION : MOVE_THRESHOLD_PX);
+
+const selectBox = (s: GestureState, x: number, y: number, c: GestureContext): GestureEffect =>
+  ({ type: "selectBox", x0: s.x0, y0: s.y0, x1: x, y1: y, withY: boxWithY(s, y, c) });
+
 /** What a tap at (x, y) does, in this order: legend, button, outside the plot,
  *  marker, the pinned line, a new pin. */
-export function tapAt(x: number, y: number, c: GestureContext): GestureEffect[] {
+export function tapAt(x: number, y: number, c: GestureContext, kind: PointerKind): GestureEffect[] {
+  const margin = kind === "finger" ? c.fingerMarginPx ?? TAP_MARGIN_PX : TAP_MARGIN_PX;
   for (const l of c.legend) {
     if (inside(l.rect, x, y, LEGEND_MARGIN_PX)) return [{ type: "legend", index: l.index }];
   }
   for (const b of c.buttons) {
-    if (inside(b.rect, x, y, FINGER_MARGIN_PX)) return [{ type: "button", id: b.id }];
+    if (inside(b.rect, x, y, TAP_MARGIN_PX)) return [{ type: "button", id: b.id }];
   }
   if (!inside(c.plot, x, y, 0)) return [];
   if (c.markersMode) {
@@ -101,11 +122,11 @@ export function tapAt(x: number, y: number, c: GestureContext): GestureEffect[] 
     let bestD = Infinity;
     c.markerXs.forEach((mx, i) => {
       const d = Math.abs(mx - x);
-      if (d <= FINGER_MARGIN_PX && d < bestD) { best = i; bestD = d; }
+      if (d <= margin && d < bestD) { best = i; bestD = d; }
     });
     return best >= 0 ? [{ type: "markerRemove", index: best }] : [{ type: "marker", x }];
   }
-  if (c.pinX !== null && Math.abs(x - c.pinX) <= FINGER_MARGIN_PX) return [{ type: "unpin" }];
+  if (c.pinX !== null && Math.abs(x - c.pinX) <= margin) return [{ type: "unpin" }];
   return [{ type: "pin", x }];
 }
 
@@ -126,7 +147,7 @@ function move(s: GestureState, x: number, y: number, t: number, c: GestureContex
           fx.push({ type: "panPreview", dx: x - s.x0 });
         } else if (s.kind === "mouse") {
           n.phase = "selecting";
-          fx.push({ type: "selectBox", x0: s.x0, y0: s.y0, x1: x, y1: y });
+          fx.push(selectBox(s, x, y, c));
         } else {
           n.phase = "reading";
           fx.push({ type: "read", x });
@@ -134,7 +155,7 @@ function move(s: GestureState, x: number, y: number, t: number, c: GestureContex
       } else if (s.kind === "finger") {
         if (t - s.t0 >= HOLD_MS) {
           n.phase = "selecting";
-          fx.push({ type: "readEnd" }, { type: "selectBox", x0: s.x0, y0: s.y0, x1: x, y1: y });
+          fx.push({ type: "readEnd" }, selectBox(s, x, y, c));
         } else {
           fx.push({ type: "read", x });
         }
@@ -147,7 +168,7 @@ function move(s: GestureState, x: number, y: number, t: number, c: GestureContex
       fx.push({ type: "panPreview", dx: x - s.x0 });
       break;
     case "selecting":
-      fx.push({ type: "selectBox", x0: s.x0, y0: s.y0, x1: x, y1: y });
+      fx.push(selectBox(s, x, y, c));
       break;
   }
   return { state: n, effects: fx };
@@ -168,7 +189,7 @@ export function step(s: GestureState, e: GestureEvent, c: GestureContext): { sta
       if (s.phase === "pressed" && s.kind === "finger" && e.t - s.t0 >= HOLD_MS) {
         return {
           state: { ...s, phase: "selecting" },
-          effects: [{ type: "readEnd" }, { type: "selectBox", x0: s.x0, y0: s.y0, x1: s.x, y1: s.y }],
+          effects: [{ type: "readEnd" }, selectBox(s, s.x, s.y, c)],
         };
       }
       return { state: s, effects: [] };
@@ -181,7 +202,7 @@ export function step(s: GestureState, e: GestureEvent, c: GestureContext): { sta
       switch (m.phase) {
         case "pressed":
           if (m.kind === "finger") fx.push({ type: "readEnd" });
-          fx.push(...tapAt(m.x0, m.y0, c));
+          fx.push(...tapAt(m.x0, m.y0, c, m.kind));
           break;
         case "reading":
           fx.push({ type: "readEnd" });
@@ -195,10 +216,10 @@ export function step(s: GestureState, e: GestureEvent, c: GestureContext): { sta
           if (beyond(m, m.x, m.y)) {
             fx.push({
               type: "zoom", x0: m.x0, y0: m.y0, x1: m.x, y1: m.y,
-              withY: Math.abs(m.y - m.y0) > MOVE_THRESHOLD_PX,
+              withY: boxWithY(m, m.y, c),
             });
           } else {
-            fx.push(...tapAt(m.x0, m.y0, c));
+            fx.push(...tapAt(m.x0, m.y0, c, m.kind));
           }
           break;
       }
@@ -212,6 +233,23 @@ export function step(s: GestureState, e: GestureEvent, c: GestureContext): { sta
       return { state: IDLE, effects: fx };
     }
   }
+}
+
+// ── The side of the buttons (collaudo of the dev.42, 11-12-2026) ──────────
+//
+// ↶, ⟲, ⬇ CSV, ⤢, ◀ and ▶ grow with the trend, and a finger can hit them.
+
+/** `trend_button_pct` when the object has none. */
+export const BUTTON_PCT_DEFAULT = 10;
+export const BUTTON_SIDE_MIN_PX = 28;
+export const BUTTON_SIDE_MAX_PX = 48;
+
+/** The side of the buttons of a trend `w` × `h`: `pct` % of the shorter side,
+ *  from 28 to 48 px. It is also the margin of a finger tap on the pinned
+ *  line (`fingerMarginPx`). */
+export function buttonSide(w: number, h: number, pct?: number): number {
+  const p = pct !== undefined && Number.isFinite(pct) && pct > 0 ? pct : BUTTON_PCT_DEFAULT;
+  return Math.min(BUTTON_SIDE_MAX_PX, Math.max(BUTTON_SIDE_MIN_PX, Math.round((Math.min(w, h) * p) / 100)));
 }
 
 // ── The view stack (phase T2) ──────────────────────────────────────────────

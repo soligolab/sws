@@ -156,6 +156,9 @@ pub struct Config {
     pub assi_predefinito: Rgb,
     pub griglia: Rgb,
     pub passo_pan_s: Option<f64>,
+    /// `trend_button_pct`: the side of the buttons in % of the shorter side
+    /// ([`gesture::button_side`]). `None`: 10 %.
+    pub pulsanti_pct: Option<f64>,
     pub lingua: String,
     /// Il corpo del testo del grafico (21-10-2026): numeri degli assi,
     /// etichette del tempo, legenda; il riquadro di lettura e il tooltip
@@ -246,8 +249,12 @@ pub struct Stato {
     pub gesto: gesture::State,
     /// La lettura di passaggio: la x del dito che legge.
     pub lettura: Option<f32>,
-    /// Il riquadro dello zoom mentre si seleziona: x0, y0, x1, y1.
-    pub selezione: Option<(f32, f32, f32, f32)>,
+    /// Il riquadro dello zoom mentre si seleziona: x0, y0, x1, y1, and whether
+    /// it takes the values too (`with_y` of the machine).
+    pub selezione: Option<(f32, f32, f32, f32, bool)>,
+    /// The context of the gesture taken when the finger goes down: the moves
+    /// have no scene, but the machine needs the plot (the zoom box with Y).
+    contesto_giu: gesture::Context,
     /// La finestra dei valori fissata (10-12-2026, il maintainer: «se premo in
     /// un punto si mostra la finestra e rimane in quel punto»): un istante, così
     /// scorre coi dati.
@@ -264,9 +271,6 @@ pub struct Stato {
 /// tranne «tutto» e «personalizzato», che vogliono un calendario. `0` = la
 /// finestra del progetto.
 pub const PRESET_S: [u32; 5] = [0, 3_600, 8 * 3_600, 24 * 3_600, 7 * 86_400];
-
-/// Soglia di trascinamento, comune col web.
-const SOGLIA_PX: f32 = gesture::MOVE_THRESHOLD_PX as f32;
 
 /// Il più forte di due esiti: un rilascio può fare più cose insieme.
 fn piu_forte(a: Esito, b: Esito) -> Esito {
@@ -298,6 +302,7 @@ impl Stato {
             gesto: gesture::State::default(),
             lettura: None,
             selezione: None,
+            contesto_giu: gesture::Context::default(),
             pin: None,
             espanso: false,
             preset_s: None,
@@ -332,8 +337,9 @@ impl Stato {
         self.gesto.down()
     }
 
-    /// Il contesto del gesto. Il movimento usa solo zoom e spostamento; il
-    /// rilascio anche il grafico, la legenda e i pulsanti della scena.
+    /// Il contesto del gesto. Without a scene (the moves) it is the one taken
+    /// when the finger went down; the release takes it again from the scene:
+    /// the plot, the legend, the buttons and the finger margin.
     fn contesto(&self, scena: Option<&Scena>) -> gesture::Context {
         let mut c = gesture::Context {
             zoomed: !self.vista.zooms.is_empty(),
@@ -341,8 +347,15 @@ impl Stato {
             ..Default::default()
         };
         let Some(sc) = scena else {
-            return c;
+            return gesture::Context {
+                zoomed: c.zoomed,
+                pan_enabled: c.pan_enabled,
+                ..self.contesto_giu.clone()
+            };
         };
+        // The finger margin around the pinned line is the side of the buttons
+        // (collaudo of the dev.42, 11-12-2026).
+        c.finger_margin_px = Some(sc.lato as f64);
         let r = |r: &Rett| gesture::Rect {
             x: r.x as f64,
             y: r.y as f64,
@@ -402,8 +415,14 @@ impl Stato {
                     dito |= self.lettura.is_some();
                     self.lettura = None;
                 }
-                gesture::Effect::SelectBox { x0, y0, x1, y1 } => {
-                    self.selezione = Some((x0 as f32, y0 as f32, x1 as f32, y1 as f32));
+                gesture::Effect::SelectBox {
+                    x0,
+                    y0,
+                    x1,
+                    y1,
+                    with_y,
+                } => {
+                    self.selezione = Some((x0 as f32, y0 as f32, x1 as f32, y1 as f32, with_y));
                     dito = true;
                 }
                 gesture::Effect::SelectEnd => {
@@ -487,7 +506,7 @@ impl Stato {
     /// **trascinare legge** (il gesto che serve di più su un pannello), e
     /// **tenere fermo mezzo secondo e poi trascinare seleziona uno zoom**. Un
     /// tocco ferma la finestra dei valori (10-12-2026).
-    pub fn premi(&mut self, x: f32, y: f32, ora_ms: u64) {
+    pub fn premi(&mut self, x: f32, y: f32, scena: &Scena, ora_ms: u64) {
         let e = gesture::Event::Down {
             x: x as f64,
             y: y as f64,
@@ -495,6 +514,7 @@ impl Stato {
             kind: gesture::PointerKind::Finger,
             shift: false,
         };
+        self.contesto_giu = self.contesto(Some(scena));
         self.passo(e, None, None, ora_ms);
     }
 
@@ -708,6 +728,9 @@ pub struct Scena {
     pub testi: Vec<Testo>,
     pub legenda: Vec<(Rett, usize)>,
     pub pulsanti: Vec<(Rett, Pulsante)>,
+    /// The side of the buttons ([`gesture::button_side`]): also the finger
+    /// margin around the pinned line.
+    pub lato: f32,
     pub dominio: Option<Dominio>,
     /// Le scale dell'ultimo fondo: servono a [`disegna_dito`], che non lo rifà.
     scale: Vec<(usize, Scala)>,
@@ -1511,11 +1534,10 @@ pub fn disegna_dito(
     let n = cfg.n();
 
     let mut toccato = None;
-    if let Some((sx0, sy0, sx1, sy1)) = stato.selezione {
+    if let Some((sx0, sy0, sx1, sy1, alta)) = stato.selezione {
         let x0 = sx.max(sx0.min(sx1));
         let x1 = (sx + plot_w).min(sx0.max(sx1));
         let (ry0, ry1) = (sy0.min(sy1), sy0.max(sy1));
-        let alta = ry1 - ry0 > SOGLIA_PX;
         let y0 = if alta { alto.max(ry0) } else { alto };
         let y1 = if alta {
             (alto + plot_h).min(ry1)
@@ -1757,7 +1779,14 @@ fn pulsanti(
     pan: bool,
 ) {
     let (bg, bordo, fg) = ((0x1e, 0x29, 0x3b), CORNICE, (0x64, 0x74, 0x8b));
-    let (bw, bh) = (18.0, 16.0);
+    // The side grows with the trend (collaudo of the dev.42, 11-12-2026: the
+    // buttons of 18 × 16 px were too small for a finger). The drawn icons
+    // grow with it: `k` is 1 at the old side.
+    let lato = gesture::button_side(w as f64, h as f64, cfg.pulsanti_pct) as f32;
+    sc.lato = lato;
+    let (bw, bh) = (lato, lato);
+    let k = lato / 18.0;
+    let segno = 1.4 * k;
     let tasto = |px: &mut Pixmap, r: Rett, attivo: bool| {
         let a = if attivo { 0.7 } else { 0.4 };
         rett_pieno(px, r, bg, a);
@@ -1776,9 +1805,9 @@ fn pulsanti(
     let freccia = |px: &mut Pixmap, r: Rett, verso: f32, c: Rgb, a: f32| {
         let (cx, cy) = (r.x + r.w / 2.0, r.y + r.h / 2.0);
         let mut pb = PathBuilder::new();
-        pb.move_to(cx - 3.0 * verso, cy);
-        pb.line_to(cx + 3.0 * verso, cy - 4.0);
-        pb.line_to(cx + 3.0 * verso, cy + 4.0);
+        pb.move_to(cx - 3.0 * k * verso, cy);
+        pb.line_to(cx + 3.0 * k * verso, cy - 4.0 * k);
+        pb.line_to(cx + 3.0 * k * verso, cy + 4.0 * k);
         pb.close();
         if let Some(p) = pb.finish() {
             px.fill_path(
@@ -1801,12 +1830,12 @@ fn pulsanti(
     tasto(px, espandi, true);
     {
         let (x0, y0, x1, y1) = (
-            espandi.x + 4.0,
-            espandi.y + 3.5,
-            espandi.x + espandi.w - 4.0,
-            espandi.y + espandi.h - 3.5,
+            espandi.x + 4.0 * k,
+            espandi.y + 4.0 * k,
+            espandi.x + espandi.w - 4.0 * k,
+            espandi.y + espandi.h - 4.0 * k,
         );
-        let l = 3.5;
+        let l = 3.5 * k;
         let dentro = stato.espanso;
         let mut pb = PathBuilder::new();
         for (cx, cy, sx, sy) in [
@@ -1833,7 +1862,7 @@ fn pulsanti(
             px.stroke_path(
                 &p,
                 &colore(fg, 1.0),
-                &tratto(1.4, None),
+                &tratto(segno, None),
                 Transform::identity(),
                 None,
             );
@@ -1849,7 +1878,7 @@ fn pulsanti(
         } else {
             ["Diretta", "1h", "8h", "24h", "7g"]
         };
-        let (pw, gap) = (44.0, 4.0);
+        let (pw, gap) = (44.0f32.max(lato * 1.6), 4.0);
         let tot = PRESET_S.len() as f32 * pw + (PRESET_S.len() - 1) as f32 * gap;
         let mut x = (w - tot) / 2.0;
         for (i, s) in PRESET_S.iter().enumerate() {
@@ -1945,7 +1974,7 @@ fn pulsanti(
             h: bh,
         };
         tasto(px, r, true);
-        let (cx, cy, rr) = (r.x + r.w / 2.0, r.y + r.h / 2.0, 4.5);
+        let (cx, cy, rr) = (r.x + r.w / 2.0, r.y + r.h / 2.0, 4.5 * k);
         let mut pb = PathBuilder::new();
         let passi = 12;
         for k in 0..=passi {
@@ -1961,7 +1990,7 @@ fn pulsanti(
             px.stroke_path(
                 &p,
                 &colore(fg, 1.0),
-                &tratto(1.4, None),
+                &tratto(segno, None),
                 Transform::identity(),
                 None,
             );
@@ -1969,14 +1998,14 @@ fn pulsanti(
         let a = std::f32::consts::PI * 0.35;
         let (x, y) = (cx + rr * a.cos(), cy - rr * a.sin());
         let mut pb = PathBuilder::new();
-        pb.move_to(x + 2.5, y - 1.5);
+        pb.move_to(x + 2.5 * k, y - 1.5 * k);
         pb.line_to(x, y);
-        pb.line_to(x - 2.5, y - 2.5);
+        pb.line_to(x - 2.5 * k, y - 2.5 * k);
         if let Some(p) = pb.finish() {
             px.stroke_path(
                 &p,
                 &colore(fg, 1.0),
-                &tratto(1.4, None),
+                &tratto(segno, None),
                 Transform::identity(),
                 None,
             );
@@ -1993,7 +2022,7 @@ fn pulsanti(
             h: bh,
         };
         tasto(px, r, true);
-        let (cx, cy, rr) = (r.x + r.w / 2.0, r.y + r.h / 2.0 + 1.0, 4.5);
+        let (cx, cy, rr) = (r.x + r.w / 2.0, r.y + r.h / 2.0 + k, 4.5 * k);
         let mut pb = PathBuilder::new();
         let passi = 12;
         for k in 0..=passi {
@@ -2006,21 +2035,20 @@ fn pulsanti(
             }
         }
         let (x, y) = (cx - rr, cy);
-        pb.move_to(x - 2.5, y - 0.5);
-        pb.line_to(x, y + 2.5);
-        pb.line_to(x + 2.5, y - 0.5);
+        pb.move_to(x - 2.5 * k, y - 0.5 * k);
+        pb.line_to(x, y + 2.5 * k);
+        pb.line_to(x + 2.5 * k, y - 0.5 * k);
         if let Some(p) = pb.finish() {
             px.stroke_path(
                 &p,
                 &colore(fg, 1.0),
-                &tratto(1.4, None),
+                &tratto(segno, None),
                 Transform::identity(),
                 None,
             );
         }
         sc.pulsanti.push((r, Pulsante::ZoomBack));
     }
-    let _ = cfg;
 }
 
 #[cfg(test)]
@@ -2064,6 +2092,7 @@ mod tests {
             assi_predefinito: (0x64, 0x74, 0x8b),
             griglia: (0x1e, 0x29, 0x3b),
             passo_pan_s: None,
+            pulsanti_pct: None,
             lingua: "it".into(),
             corpo: 10,
         }
@@ -2595,7 +2624,7 @@ mod tests {
         let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
         let (r, i) = sc.legenda[1];
         assert_eq!(i, 1);
-        st.premi(r.x + 3.0, r.y + 5.0, ORA);
+        st.premi(r.x + 3.0, r.y + 5.0, &sc, ORA);
         assert_eq!(st.rilascia(&c, &sc, ORA), Esito::Ridisegna);
         assert!(st.nascoste.contains(&1));
         // Nascosta, non conta più per la scala condivisa.
@@ -2626,7 +2655,7 @@ mod tests {
             .iter()
             .find(|(_, p)| *p == Pulsante::Indietro)
             .unwrap();
-        st.premi(ind.x + 2.0, ind.y + 2.0, ORA);
+        st.premi(ind.x + 2.0, ind.y + 2.0, &sc, ORA);
         assert_eq!(st.rilascia(&c, &sc, ORA), Esito::NuovoIntervallo);
         // Il passo di default è un quarto della finestra.
         assert_eq!(
@@ -2640,7 +2669,7 @@ mod tests {
             .iter()
             .find(|(_, p)| *p == Pulsante::Avanti)
             .unwrap();
-        st.premi(av.x + 2.0, av.y + 2.0, ORA);
+        st.premi(av.x + 2.0, av.y + 2.0, &sc, ORA);
         st.rilascia(&c, &sc, ORA);
         assert!(st.in_diretta());
     }
@@ -2654,7 +2683,7 @@ mod tests {
             ..Default::default()
         };
         let mut px = Pixmap::new(360, 180).unwrap();
-        st.premi(100.0, 80.0, ORA);
+        st.premi(100.0, 80.0, &Scena::default(), ORA);
         st.trascina(160.0, 80.0, ORA + 50);
         let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
         assert!(
@@ -2682,19 +2711,19 @@ mod tests {
         let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
         let d = sc.dominio.unwrap();
         let x = d.sx + d.plot_w * 0.5;
-        st.premi(x, 80.0, ORA);
+        st.premi(x, 80.0, &sc, ORA);
         assert_eq!(st.rilascia(&c, &sc, ORA + 100), Esito::Ridisegna);
         assert!(st.pin.is_some());
         let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
         assert!(sc.testi.iter().any(|t| t.testo.starts_with("a: ")));
         // A tap far away moves it.
         let prima = st.pin;
-        st.premi(d.sx + d.plot_w * 0.2, 80.0, ORA + 200);
+        st.premi(d.sx + d.plot_w * 0.2, 80.0, &sc, ORA + 200);
         st.rilascia(&c, &sc, ORA + 250);
         assert!(st.pin.is_some() && st.pin != prima);
         // A tap on the line (within 10 px) closes it.
         let lx = d.x_di(st.pin.unwrap());
-        st.premi(lx + 6.0, 80.0, ORA + 300);
+        st.premi(lx + 6.0, 80.0, &sc, ORA + 300);
         assert_eq!(st.rilascia(&c, &sc, ORA + 350), Esito::Ridisegna);
         assert_eq!(st.pin, None);
         let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
@@ -2745,7 +2774,7 @@ mod tests {
             ..Default::default()
         };
         let mut px = Pixmap::new(360, 180).unwrap();
-        st.premi(160.0, 80.0, ORA);
+        st.premi(160.0, 80.0, &Scena::default(), ORA);
         let mut sc = disegna_fondo(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
         let fondo = px.clone();
         let n = sc.testi.len();
@@ -2782,7 +2811,7 @@ mod tests {
         let mut px = Pixmap::new(360, 180).unwrap();
         let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
         let d = sc.dominio.unwrap();
-        st.premi(d.sx + d.plot_w * 0.25, 80.0, ORA);
+        st.premi(d.sx + d.plot_w * 0.25, 80.0, &sc, ORA);
         st.trascina(d.sx + d.plot_w * 0.25, 80.0, ORA + gesture::HOLD_MS);
         st.trascina(d.sx + d.plot_w * 0.75, 82.0, ORA + gesture::HOLD_MS + 100);
         assert_eq!(st.rilascia(&c, &sc, ORA), Esito::NuovoIntervallo);
@@ -2796,16 +2825,106 @@ mod tests {
         assert!(st.in_diretta());
     }
 
+    #[test]
+    fn the_buttons_grow_with_the_trend_and_with_its_percent() {
+        // Collaudo of the dev.42 (11-12-2026): 18 × 16 px were too small for a
+        // finger. 360 × 180 at 10 %: 18 px, so the minimum, 28 px.
+        let mut c = cfg(vec![traccia("a", BLU)]);
+        let mut st = Stato::nuovo(&c);
+        let dati = Dati {
+            serie: vec![rampa(ORA - 55_000, 12, 5000, 0.0)],
+            ..Default::default()
+        };
+        let mut px = Pixmap::new(360, 180).unwrap();
+        let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
+        let lato = |sc: &Scena, p: Pulsante| {
+            let (r, _) = *sc.pulsanti.iter().find(|(_, q)| *q == p).expect("pulsante");
+            (r.w, r.h)
+        };
+        assert_eq!(sc.lato, 28.0);
+        assert_eq!(lato(&sc, Pulsante::Espandi), (28.0, 28.0));
+        assert_eq!(lato(&sc, Pulsante::Indietro), (28.0, 28.0));
+        // 20 % of 180 is 36 px; ⟲ and ↶ after a zoom have the same side.
+        c.pulsanti_pct = Some(20.0);
+        let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
+        assert_eq!(lato(&sc, Pulsante::Espandi), (36.0, 36.0));
+        let d = sc.dominio.unwrap();
+        zoom_col_dito(
+            &mut st,
+            &c,
+            &sc,
+            d.sx + d.plot_w * 0.25,
+            d.sx + d.plot_w * 0.75,
+        );
+        let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
+        assert_eq!(lato(&sc, Pulsante::ZoomBack), (36.0, 36.0));
+        assert_eq!(lato(&sc, Pulsante::Ripristina), (36.0, 36.0));
+        // The three in a row, from the right, without overlap.
+        let x = |p: Pulsante| sc.pulsanti.iter().find(|(_, q)| *q == p).unwrap().0.x;
+        assert!(x(Pulsante::ZoomBack) + 36.0 <= x(Pulsante::Ripristina));
+        assert!(x(Pulsante::Ripristina) + 36.0 <= x(Pulsante::Espandi));
+    }
+
+    #[test]
+    fn a_finger_closes_the_window_within_the_side_of_the_buttons() {
+        let c = cfg(vec![traccia("a", BLU)]);
+        let mut st = Stato::nuovo(&c);
+        let dati = Dati {
+            serie: vec![rampa(ORA - 55_000, 12, 5000, 0.0)],
+            ..Default::default()
+        };
+        let mut px = Pixmap::new(360, 180).unwrap();
+        let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
+        let d = sc.dominio.unwrap();
+        st.premi(d.sx + d.plot_w * 0.5, 80.0, &sc, ORA);
+        st.rilascia(&c, &sc, ORA + 100);
+        let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
+        // 20 px away: until the dev.42 (10 px) this moved the window.
+        let lx = d.x_di(st.pin.unwrap());
+        st.premi(lx + 20.0, 80.0, &sc, ORA + 200);
+        st.rilascia(&c, &sc, ORA + 250);
+        assert_eq!(st.pin, None);
+    }
+
+    #[test]
+    fn a_finger_zoom_takes_y_only_past_a_quarter_of_the_plot() {
+        let c = cfg(vec![traccia("a", BLU)]);
+        let mut st = Stato::nuovo(&c);
+        let dati = Dati {
+            serie: vec![rampa(ORA - 55_000, 12, 5000, 0.0)],
+            ..Default::default()
+        };
+        let mut px = Pixmap::new(360, 180).unwrap();
+        let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
+        let d = sc.dominio.unwrap();
+        let (x0, x1) = (d.sx + d.plot_w * 0.25, d.sx + d.plot_w * 0.75);
+        let y0 = d.alto + d.plot_h * 0.3;
+        // A box a fifth of the plot high: in time only, and drawn as tall as
+        // the plot.
+        st.premi(x0, y0, &sc, ORA);
+        st.tieni(ORA + gesture::HOLD_MS);
+        st.trascina(x1, y0 + d.plot_h * 0.2, ORA + gesture::HOLD_MS + 100);
+        assert_eq!(st.selezione.map(|s| s.4), Some(false));
+        st.rilascia(&c, &sc, ORA + gesture::HOLD_MS + 150);
+        assert_eq!(st.vista.top().unwrap().y(), None);
+        // Past a quarter: the box takes the values too.
+        let mut st = Stato::nuovo(&c);
+        st.premi(x0, y0, &sc, ORA);
+        st.tieni(ORA + gesture::HOLD_MS);
+        st.trascina(x1, y0 + d.plot_h * 0.4, ORA + gesture::HOLD_MS + 100);
+        assert_eq!(st.selezione.map(|s| s.4), Some(true));
+    }
+
     /// Tap the button `p` of the scene.
     fn tocca(st: &mut Stato, c: &Config, sc: &Scena, p: Pulsante) -> Esito {
         let (r, _) = *sc.pulsanti.iter().find(|(_, q)| *q == p).expect("pulsante");
-        st.premi(r.x + r.w / 2.0, r.y + r.h / 2.0, ORA);
+        st.premi(r.x + r.w / 2.0, r.y + r.h / 2.0, sc, ORA);
         st.rilascia(c, sc, ORA)
     }
 
     /// Hold the finger 500 ms at `x0`, then drag to `x1`: a zoom box.
     fn zoom_col_dito(st: &mut Stato, c: &Config, sc: &Scena, x0: f32, x1: f32) -> Esito {
-        st.premi(x0, 80.0, ORA);
+        st.premi(x0, 80.0, sc, ORA);
         st.tieni(ORA + gesture::HOLD_MS);
         st.trascina(x1, 82.0, ORA + gesture::HOLD_MS + 100);
         st.rilascia(c, sc, ORA + gesture::HOLD_MS + 150)
@@ -2875,7 +2994,7 @@ mod tests {
         let zoom = st.intervallo(&c, ORA);
         let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
         // A drag to the left: the preview in pixels, then a later range.
-        st.premi(d.sx + d.plot_w * 0.6, 80.0, ORA);
+        st.premi(d.sx + d.plot_w * 0.6, 80.0, &sc, ORA);
         assert!(st.trascina(d.sx + d.plot_w * 0.4, 80.0, ORA + 50));
         assert!((st.pan_px.unwrap() + d.plot_w * 0.2).abs() < 0.01);
         assert_eq!(st.lettura, None);
@@ -2887,7 +3006,7 @@ mod tests {
         // Far to the left: it stops at now, with the same span.
         for _ in 0..3 {
             let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
-            st.premi(d.sx + d.plot_w, 80.0, ORA);
+            st.premi(d.sx + d.plot_w, 80.0, &sc, ORA);
             st.trascina(d.sx, 80.0, ORA + 50);
             st.rilascia(&c, &sc, ORA + 100);
         }
@@ -2896,7 +3015,7 @@ mod tests {
         assert_eq!(fine.1 - fine.0, zoom.1 - zoom.0);
         // A cancelled pan leaves the range as it was.
         let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
-        st.premi(d.sx + d.plot_w * 0.3, 80.0, ORA);
+        st.premi(d.sx + d.plot_w * 0.3, 80.0, &sc, ORA);
         st.trascina(d.sx + d.plot_w * 0.6, 80.0, ORA + 50);
         st.annulla();
         assert_eq!(st.pan_px, None);

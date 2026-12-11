@@ -1321,16 +1321,19 @@ a page «Energy»).
    Correct if: a solid grey line (`#94a3b8`) and the values window stay at that point after the finger lifts. The
    window shows the time and the two values. When new samples come in, the line moves to the left with its instant.
 2. **web (finger) and LVGL** — `o_p15_trend`, the window of check 1
-   Tap 100 px to the left of the line. Then tap on the line (less than 10 px from it).
-   Correct if: the first tap moves the window to the new point. The second tap closes it.
+   Tap 100 px to the left of the line. Then tap about 20 px from the line.
+   Correct if: the first tap moves the window to the new point. The second tap closes it: for a finger, the line
+   takes the taps within the side of the buttons (39 px here, 28 px on the small trend). With the mouse, a click
+   20 px from the line moves the window: the mouse keeps 10 px.
 3. **web (finger) and LVGL** — `o_p15_trend`
    Drag the finger along the plot, then lift it.
    Correct if: during the drag a dashed line follows the finger and reads the values; there is no zoom box. When the
    finger lifts, the window stays at that point, with a solid line.
 4. **web (finger) and LVGL** — `o_p15_trend`, with a window stopped
    Hold the finger still for 0.5 s on a different point, then drag 200 px.
-   Correct if: a zoom box shows, and the stopped window stays where it was. When the finger lifts, the trend zooms on
-   the box. If the stopped instant is outside the zoom, the window is not shown. After ⟲ it shows again, if its
+   Correct if: a zoom box shows, and the stopped window stays where it was. The box is as tall as the plot while the
+   finger stays within a quarter of the plot height: a finger that is not perfectly horizontal still makes a zoom in
+   time only. When the finger lifts, the trend zooms on the box. If the stopped instant is outside the zoom, the window is not shown. After ⟲ it shows again, if its
    instant is still in the time window of the trend.
 5. **web (mouse)** — `o_p15_trend`
    Move the mouse on the plot. Click once. Move the mouse again. Then drag with the mouse.
@@ -1366,6 +1369,15 @@ With the mouse, the first zoom is a drag, and a zoom inside a zoom is Shift+drag
    Choose «1h». Wait 10 s. Push ◀ in the toolbar, then make a zoom, then push ⟲.
    Correct if: in «1h» the line moves with the time (before, a preset loaded the data once). ◀ moves the window back.
    The zoom shows «Selection». ⟲ goes back to «1h» in live. After «all», ⟲ goes back to «Live».
+
+Check 13 is for the fix after the collaudo of the dev.42 (11-12-2026): the buttons were too small for a finger.
+
+13. **web and LVGL** — `o_p15_trend` and `o_p15_trend_small`, the buttons
+   Make a zoom on each trend. Look at ↶, ⟲, ⬇ CSV (web only), ⤢ at the top right, and ◀/▶ at the bottom before
+   the zoom. Then, in the IDE, set «Buttons (% of the shorter side)» of `o_p15_trend_small` to 20 and deploy.
+   Correct if: the buttons are squares of 39 px on `o_p15_trend` (10 % of 390) and of 28 px on `o_p15_trend_small`
+   (the minimum). ⤢ is the last button of the row, at the right, and does not cover «⬇ CSV». With 20 % the
+   buttons of the small trend are 38 px. The icons grow with the buttons.
 
 ## Known defects found while preparing the template
 

@@ -582,6 +582,10 @@ export interface SynopticObject {
   /** Seconds moved per ◀/▶ pan click on the compact widget. Defaults to 25%
    *  of window_s when unset. Not used by the "Espandi" modal (its own pan). */
   pan_step_s?: number;
+  /** Side of the buttons of the trend (↶ ⟲ ⬇ CSV ⤢ ◀ ▶), in % of the shorter
+   *  side of the object, from 28 to 48 px (`buttonSide`, trendGesture.ts). It
+   *  is also the margin of a finger tap on the pinned values line. Default 10. */
+  trend_button_pct?: number;
   // ── Trend date/time format (axis labels + hover tooltip) ──────────────────
   /** Field order for the date portion. "ymd" only shows a year when
    *  `trend_dt_show_year` is also true — otherwise it degrades to "mdy".

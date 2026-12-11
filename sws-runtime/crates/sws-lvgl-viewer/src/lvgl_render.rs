@@ -1919,6 +1919,7 @@ pub fn config_trend(obj: &SynopticObject, w: u32, h: u32) -> crate::trend::Confi
             parse_hex_color(predefinito_lvgl("trend", "grid_color")).unwrap_or((0x1e, 0x29, 0x3b))
         }),
         passo_pan_s: obj.pan_step_s,
+        pulsanti_pct: obj.trend_button_pct,
         lingua: "it".into(),
         // Un campo solo per tutto il testo del grafico (21-10-2026).
         corpo: obj.font_size.unwrap_or(10.0).round().clamp(6.0, 200.0) as u16,
@@ -10664,7 +10665,7 @@ fn aggiorna_trend(t: &mut TrendVivo, tags: &TagSnapshot, lingua: &str, table: &L
     for e in eventi {
         match e {
             ToccoTrend::Premi(x, y) => {
-                t.stato.premi(x, y, ora);
+                t.stato.premi(x, y, &t.scena, ora);
                 solo_dito = true;
             }
             ToccoTrend::Trascina(x, y) => solo_dito |= t.stato.trascina(x, y, ora),

@@ -664,6 +664,7 @@ pub struct SynopticObject {
     pub orientation: Option<String>,
     pub options: Option<Vec<RadioOption>>,
     pub pan_step_s: Option<f64>,
+    pub trend_button_pct: Option<f64>,
     pub corner_radius: Option<f64>,
     pub image_fit: Option<String>,
     pub line_height: Option<f64>,

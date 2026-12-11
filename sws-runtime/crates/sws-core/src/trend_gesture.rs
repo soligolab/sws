@@ -8,9 +8,11 @@
 //! The machine knows only pixels. The caller converts x to a time, draws the
 //! reading and the zoom box, and changes the view. The rules:
 //! - a tap pins the values window at that point; a tap far from the pinned line
-//!   moves it there; a tap on the line (10 px) closes it;
+//!   moves it there; a tap on the line closes it (the finger margin is the side
+//!   of the buttons, `finger_margin_px`; the mouse has 10 px);
 //! - a finger drag reads the values; on release the window stays pinned;
-//! - hold the finger still 500 ms, then drag: a zoom box;
+//! - hold the finger still 500 ms, then drag: a zoom box, in time only until
+//!   the box is taller than a quarter of the plot;
 //! - with a zoom, a drag pans (the mouse with Shift draws a zoom box);
 //! - in markers mode a tap adds a marker, or removes the one under it.
 //!
@@ -23,8 +25,12 @@ use serde::Deserialize;
 pub const MOVE_THRESHOLD_PX: f64 = 8.0;
 /// Hold the finger still this long and the drag selects a zoom.
 pub const HOLD_MS: u64 = 500;
-/// The target of the finger is this much larger than the drawn line or button.
-pub const FINGER_MARGIN_PX: f64 = 10.0;
+/// The margin of a tap around a drawn button, and around the pinned line and
+/// the markers for the mouse. The finger uses `finger_margin_px`.
+pub const TAP_MARGIN_PX: f64 = 10.0;
+/// A finger zoom box takes the values (Y) too only when it is taller than this
+/// part of the plot: a finger never drags in a perfect line.
+pub const FINGER_Y_ZOOM_FRACTION: f64 = 0.25;
 /// The legend entries are text: a small margin only.
 const LEGEND_MARGIN_PX: f64 = 2.0;
 
@@ -68,6 +74,9 @@ pub struct Context {
     pub markers_mode: bool,
     pub zoomed: bool,
     pub pan_enabled: bool,
+    /// The margin of the finger around the pinned line and the markers: the side
+    /// of the buttons of the trend. `None`: `TAP_MARGIN_PX`.
+    pub finger_margin_px: Option<f64>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
@@ -110,6 +119,26 @@ impl State {
     fn beyond(&self, x: f64, y: f64) -> bool {
         (x - self.x0).abs() > MOVE_THRESHOLD_PX || (y - self.y0).abs() > MOVE_THRESHOLD_PX
     }
+
+    /// A zoom box from the start to y takes the values too: for the finger past
+    /// a quarter of the plot height, for the mouse past the drag threshold.
+    fn box_with_y(&self, y: f64, c: &Context) -> bool {
+        let limit = match self.kind {
+            PointerKind::Finger => c.plot.h * FINGER_Y_ZOOM_FRACTION,
+            PointerKind::Mouse => MOVE_THRESHOLD_PX,
+        };
+        (y - self.y0).abs() > limit
+    }
+
+    fn select_box(&self, x: f64, y: f64, c: &Context) -> Effect {
+        Effect::SelectBox {
+            x0: self.x0,
+            y0: self.y0,
+            x1: x,
+            y1: y,
+            with_y: self.box_with_y(y, c),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
@@ -150,11 +179,14 @@ pub enum Effect {
         x: f64,
     },
     ReadEnd,
+    /// `with_y`: the box takes the values too; without it the caller draws the
+    /// box as tall as the plot, as the zoom will be.
     SelectBox {
         x0: f64,
         y0: f64,
         x1: f64,
         y1: f64,
+        with_y: bool,
     },
     SelectEnd,
     Zoom {
@@ -191,7 +223,11 @@ pub enum Effect {
 
 /// What a tap at (x, y) does, in this order: legend, button, outside the plot,
 /// marker, the pinned line, a new pin.
-pub fn tap_at(x: f64, y: f64, c: &Context) -> Vec<Effect> {
+pub fn tap_at(x: f64, y: f64, c: &Context, kind: PointerKind) -> Vec<Effect> {
+    let margin = match kind {
+        PointerKind::Finger => c.finger_margin_px.unwrap_or(TAP_MARGIN_PX),
+        PointerKind::Mouse => TAP_MARGIN_PX,
+    };
     if let Some(l) = c
         .legend
         .iter()
@@ -202,7 +238,7 @@ pub fn tap_at(x: f64, y: f64, c: &Context) -> Vec<Effect> {
     if let Some(b) = c
         .buttons
         .iter()
-        .find(|b| b.rect.contains(x, y, FINGER_MARGIN_PX))
+        .find(|b| b.rect.contains(x, y, TAP_MARGIN_PX))
     {
         return vec![Effect::Button { id: b.id }];
     }
@@ -213,7 +249,7 @@ pub fn tap_at(x: f64, y: f64, c: &Context) -> Vec<Effect> {
         let mut best: Option<(usize, f64)> = None;
         for (i, mx) in c.marker_xs.iter().enumerate() {
             let d = (mx - x).abs();
-            if d <= FINGER_MARGIN_PX && best.is_none_or(|(_, bd)| d < bd) {
+            if d <= margin && best.is_none_or(|(_, bd)| d < bd) {
                 best = Some((i, d));
             }
         }
@@ -222,7 +258,7 @@ pub fn tap_at(x: f64, y: f64, c: &Context) -> Vec<Effect> {
             None => vec![Effect::Marker { x }],
         };
     }
-    if c.pin_x.is_some_and(|p| (x - p).abs() <= FINGER_MARGIN_PX) {
+    if c.pin_x.is_some_and(|p| (x - p).abs() <= margin) {
         return vec![Effect::Unpin];
     }
     vec![Effect::Pin { x }]
@@ -248,12 +284,7 @@ fn on_move(s: &State, x: f64, y: f64, t: u64, c: &Context) -> (State, Vec<Effect
                     fx.push(Effect::PanPreview { dx: x - s.x0 });
                 } else if s.kind == PointerKind::Mouse {
                     n.phase = Phase::Selecting;
-                    fx.push(Effect::SelectBox {
-                        x0: s.x0,
-                        y0: s.y0,
-                        x1: x,
-                        y1: y,
-                    });
+                    fx.push(s.select_box(x, y, c));
                 } else {
                     n.phase = Phase::Reading;
                     fx.push(Effect::Read { x });
@@ -262,12 +293,7 @@ fn on_move(s: &State, x: f64, y: f64, t: u64, c: &Context) -> (State, Vec<Effect
                 if t.saturating_sub(s.t0) >= HOLD_MS {
                     n.phase = Phase::Selecting;
                     fx.push(Effect::ReadEnd);
-                    fx.push(Effect::SelectBox {
-                        x0: s.x0,
-                        y0: s.y0,
-                        x1: x,
-                        y1: y,
-                    });
+                    fx.push(s.select_box(x, y, c));
                 } else {
                     fx.push(Effect::Read { x });
                 }
@@ -275,12 +301,7 @@ fn on_move(s: &State, x: f64, y: f64, t: u64, c: &Context) -> (State, Vec<Effect
         }
         Phase::Reading => fx.push(Effect::Read { x }),
         Phase::Panning => fx.push(Effect::PanPreview { dx: x - s.x0 }),
-        Phase::Selecting => fx.push(Effect::SelectBox {
-            x0: s.x0,
-            y0: s.y0,
-            x1: x,
-            y1: y,
-        }),
+        Phase::Selecting => fx.push(s.select_box(x, y, c)),
     }
     (n, fx)
 }
@@ -322,15 +343,7 @@ pub fn step(s: &State, e: &Event, c: &Context) -> (State, Vec<Effect>) {
                     phase: Phase::Selecting,
                     ..*s
                 };
-                let fx = vec![
-                    Effect::ReadEnd,
-                    Effect::SelectBox {
-                        x0: s.x0,
-                        y0: s.y0,
-                        x1: s.x,
-                        y1: s.y,
-                    },
-                ];
+                let fx = vec![Effect::ReadEnd, s.select_box(s.x, s.y, c)];
                 (n, fx)
             } else {
                 (*s, Vec::new())
@@ -354,7 +367,7 @@ pub fn step(s: &State, e: &Event, c: &Context) -> (State, Vec<Effect>) {
                     if m.kind == PointerKind::Finger {
                         fx.push(Effect::ReadEnd);
                     }
-                    fx.extend(tap_at(m.x0, m.y0, c));
+                    fx.extend(tap_at(m.x0, m.y0, c, m.kind));
                 }
                 Phase::Reading => {
                     fx.push(Effect::ReadEnd);
@@ -373,10 +386,10 @@ pub fn step(s: &State, e: &Event, c: &Context) -> (State, Vec<Effect>) {
                             y0: m.y0,
                             x1: m.x,
                             y1: m.y,
-                            with_y: (m.y - m.y0).abs() > MOVE_THRESHOLD_PX,
+                            with_y: m.box_with_y(m.y, c),
                         });
                     } else {
-                        fx.extend(tap_at(m.x0, m.y0, c));
+                        fx.extend(tap_at(m.x0, m.y0, c, m.kind));
                     }
                 }
             }
@@ -394,6 +407,27 @@ pub fn step(s: &State, e: &Event, c: &Context) -> (State, Vec<Effect>) {
             (State::default(), fx)
         }
     }
+}
+
+// ── The side of the buttons (collaudo of the dev.42, 11-12-2026) ──────────
+//
+// ↶, ⟲, ⤢, ◀ and ▶ grow with the trend, and a finger can hit them.
+
+/// `trend_button_pct` when the object has none.
+pub const BUTTON_PCT_DEFAULT: f64 = 10.0;
+pub const BUTTON_SIDE_MIN_PX: f64 = 28.0;
+pub const BUTTON_SIDE_MAX_PX: f64 = 48.0;
+
+/// The side of the buttons of a trend `w` × `h`: `pct` % of the shorter side,
+/// from 28 to 48 px. It is also the margin of a finger tap on the pinned line
+/// (`finger_margin_px`).
+pub fn button_side(w: f64, h: f64, pct: Option<f64>) -> f64 {
+    let p = pct
+        .filter(|p| p.is_finite() && *p > 0.0)
+        .unwrap_or(BUTTON_PCT_DEFAULT);
+    (w.min(h) * p / 100.0)
+        .round()
+        .clamp(BUTTON_SIDE_MIN_PX, BUTTON_SIDE_MAX_PX)
 }
 
 // ── The view stack (phase T2) ───────────────────────────────────────────────
@@ -607,6 +641,16 @@ mod tests {
         views: Views,
         #[serde(rename = "panDelta")]
         pan_delta: Vec<PanDelta>,
+        #[serde(rename = "buttonSide")]
+        button_side: Vec<ButtonSide>,
+    }
+
+    #[derive(Deserialize)]
+    struct ButtonSide {
+        w: f64,
+        h: f64,
+        pct: Option<f64>,
+        side: f64,
     }
 
     #[derive(Deserialize)]
@@ -662,6 +706,20 @@ mod tests {
         }
         for c in fx.pan_delta {
             assert_eq!(pan_delta_ms(c.dx, c.plot_w, c.span_ms), c.delta_ms);
+        }
+    }
+
+    #[test]
+    fn the_button_sides_of_the_fixture() {
+        for c in fixture().button_side {
+            assert_eq!(
+                button_side(c.w, c.h, c.pct),
+                c.side,
+                "{} x {} at {:?}",
+                c.w,
+                c.h,
+                c.pct
+            );
         }
     }
 

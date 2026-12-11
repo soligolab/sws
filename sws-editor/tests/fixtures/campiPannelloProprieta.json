@@ -856,6 +856,7 @@
       "Background image (URL)",
       "Blink",
       "Brightness (−100…+100 %)",
+      "Buttons (% of the shorter side)",
       "Critical command (password)",
       "Date order",
       "Font size",

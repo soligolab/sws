@@ -959,6 +959,8 @@
     "windowS": "Finestra (s)",
     "panStepS": "Passo pan ◀/▶ (s)",
     "panStepSHint": "Quanto si sposta ogni click. Vuoto = 25% della finestra.",
+    "trendButtonPct": "Pulsanti (% del lato minore)",
+    "trendButtonPctHint": "Lato di ↶ ⟲ ⤢ ◀ ▶, fra 28 e 48 px. È anche il margine del dito sulla linea dei valori. Vuoto = 10 %.",
     "xTag": "Tag asse X",
     "yTag": "Tag asse Y",
     "trailS": "Durata scia (s)",

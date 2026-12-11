@@ -159,15 +159,18 @@ Il widget **Trend** visualizza la storia di uno o più tag in un grafico Canvas 
 
 | Azione | Risultato |
 |--------|-----------|
-| **Tocco o clic** | Ferma la finestra dei valori in quell'istante. Un tocco sulla sua linea la chiude, uno lontano la sposta |
+| **Tocco o clic** | Ferma la finestra dei valori in quell'istante. Un tocco sulla sua linea la chiude, uno lontano la sposta. Col dito la linea si prende entro il lato dei pulsanti |
 | **Trascina col dito** | Legge i valori; al rilascio la finestra resta dove si alza il dito |
-| **Tieni il dito 500 ms e trascina**, o **trascina col mouse** | Seleziona un intervallo e lo ingrandisce; la finestra fissa resta |
+| **Tieni il dito 500 ms e trascina**, o **trascina col mouse** | Seleziona un intervallo e lo ingrandisce; la finestra fissa resta. Col dito lo zoom è solo nel tempo finché il riquadro è più basso di un quarto del grafico |
 | **Trascina dentro uno zoom** | Sposta il grafico nel tempo, mai oltre l'adesso. Col mouse, **Shift+trascina** fa un altro zoom; col dito, tieni 500 ms e trascina |
 | **↶** | Torna allo zoom prima: dopo due zoom, due ↶ tornano alla finestra di partenza |
 | **⟲** | Torna alla diretta: toglie tutti gli zoom e anche lo spostamento di ◀/▶. Si vede quando la vista non è in diretta |
 | **◀/▶** | Spostano la finestra nel passato e indietro, solo senza zoom |
 | **⤢** | Apre la vista espansa |
 | **CSV** | Scarica i dati della finestra visibile |
+
+I pulsanti crescono col trend: il lato è il 10 % del lato minore, fra 28 e 48 px, e si cambia col campo
+`trend_button_pct` («Pulsanti (% del lato minore)» nella sezione Scala). ⤢ sta nella stessa fila, a destra.
 
 ### Vista espansa
 

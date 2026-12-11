@@ -13,6 +13,27 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Corretto — trend: pulsanti e gesti per il dito, dal collaudo della dev.42 (11-12-2026, ramo `fix/trend-touch-targets`)
+
+Il collaudo di T1 e T2 sul TC620 (web col dito, CasaDomotica, pagina Energy) ha trovato tre anomalie. Web e LVGL
+cambiano insieme.
+
+- **A1, pulsanti troppo piccoli** (↶, ⟲, ⬇ CSV, ⤢, ◀, ▶: circa 16-18 px). Il lato ora è `buttonSide` /
+  `button_side` (`trendGesture.ts`, `sws-core/src/trend_gesture.rs`): `trend_button_pct` % del lato minore
+  dell'oggetto (default 10), fra 28 e 48 px. Il campo nuovo è nella sezione Scala del pannello («Pulsanti (% del lato
+  minore)»), in `CAMPI_FISSI`, nello schema e nel modello LVGL. Sul web ⤢ passa nella fila dei pulsanti di
+  `TrendCanvas` (prop `onExpand`): prima `SvgCanvas` lo disegnava in SVG sopra l'angolo, sopra «⬇ CSV». Su LVGL le
+  icone disegnate crescono col lato (`Scena.lato`).
+- **A2, lo zoom col dito prendeva anche i valori** appena il dito si spostava di 8 px in verticale. Col dito il riquadro
+  prende i valori solo oltre un quarto dell'altezza del grafico (`FINGER_Y_ZOOM_FRACTION`); fino a lì si disegna alto
+  quanto il grafico. Il mouse resta a 8 px. L'effetto `selectBox` porta `withY`, così l'anteprima e lo zoom usano la
+  stessa regola. Su LVGL `Stato::premi` riceve la scena e ne tiene il contesto per tutto il gesto.
+- **A3, il tocco sulla linea della finestra fissa** doveva stare entro 10 px, e col dito spostava la finestra invece di
+  chiuderla. Il margine del dito è il lato dei pulsanti (`fingerMarginPx` / `finger_margin_px` nel contesto della
+  macchina); il mouse resta a 10 px (`TAP_MARGIN_PX`, che prende il posto di `FINGER_MARGIN_PX`).
+- Test: 6 casi nuovi nel fixture `trend-gestures.json` e la sezione `buttonSide`; tre test nuovi in `trend.rs`.
+  Validatore: controlli 2 e 4 aggiornati, controllo 13 nuovo.
+
 ### Cambiato — trend: pila degli zoom, ↶, ⟲ e spostamento (11-12-2026, ramo `feat/trend-view-stack`)
 
 Piano `docs/plans/2026-12-10-grafici-trend-e-barre.md`, fase T2. Web e LVGL usano la stessa pila.

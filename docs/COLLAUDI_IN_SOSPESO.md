@@ -28,16 +28,25 @@
 
 ---
 
-## Collaudo della fase T1 del trend (da fare) — la finestra dei valori resta, web e pannello LVGL
+## Collaudo della fase T1 del trend (in corso) — la finestra dei valori resta, web e pannello LVGL
 
 Piano `docs/plans/2026-12-10-grafici-trend-e-barre.md`, fase T1, ramo `feat/trend-pinned-reading`. Le voci sono nel
 [README di `sws-validator`](../examples/templates/sws-validator/README.md), «Charts ▸ Trend» (pagina `v_p15`, 8
 controlli). Il web si prova col dito (TC620 o telefono) e col mouse; LVGL su un pannello.
 
-- [ ] T1-1 tocco: la finestra si ferma con la linea piena e resta; scorre coi dati (controllo 1)
-- [ ] T1-2 tocco lontano la sposta, tocco sulla linea la chiude (controllo 2)
+**Collaudo dell'11-12-2026** sulla dev.42: TC620, viewer web col dito, CasaDomotica pagina Energy (i due trend da
+24 h). Fermato dopo il test 2 (il maintainer doveva andare). Tre anomalie, corrette nel ramo
+`fix/trend-touch-targets` (dev.43): **A1** pulsanti troppo piccoli per il dito, **A2** lo zoom col dito prendeva i
+valori appena il dito si spostava di 8 px in verticale, **A3** il tocco sulla linea doveva stare entro 10 px. Si
+riprende sulla dev.43 dal test 3 (T1-3), con le voci F-1..F-3 qui sotto.
+
+- [x] T1-1 tocco: la finestra si ferma con la linea piena e resta; scorre coi dati (controllo 1) — confermato dal
+  maintainer l'11-12-2026 (TC620, web col dito)
+- [x] T1-2 tocco lontano la sposta, tocco sulla linea la chiude (controllo 2) — confermato dal maintainer
+  l'11-12-2026, con l'anomalia A3 (il margine di 10 px era stretto per il dito)
 - [ ] T1-3 trascinare legge con la linea tratteggiata, al rilascio la finestra resta (controllo 3)
-- [ ] T1-4 tenere 0,5 s e trascinare zooma, la finestra fissa resta (controllo 4)
+- [ ] T1-4 tenere 0,5 s e trascinare zooma, la finestra fissa resta (controllo 4) — 11-12-2026: lo zoom col dito
+  passa, con l'anomalia A2; da confermare che la finestra fissa resti durante lo zoom
 - [ ] T1-5 mouse: il clic ferma, il passaggio non la sposta più, il trascinamento zooma (controllo 5)
 - [ ] T1-6 la legenda nasconde e mostra senza toccare la finestra (controllo 6)
 - [ ] T1-7 lo stesso sul trend piccolo da 1 h (controllo 7)
@@ -45,12 +54,21 @@ controlli). Il web si prova col dito (TC620 o telefono) e col mouse; LVGL su un 
 
 **Fase T2** (ramo `feat/trend-view-stack`), stesso README, controlli 9-12:
 
-- [ ] T2-1 due zoom e due ↶: il primo zoom, poi la diretta; ↶ e ⟲ spariscono (controllo 9)
+- [ ] T2-1 due zoom e due ↶: il primo zoom, poi la diretta; ↶ e ⟲ spariscono (controllo 9) — 11-12-2026: ↶ torna
+  allo zoom prima (confermato dal maintainer), con l'anomalia A1; da vedere il ritorno alla diretta
 - [ ] T2-2 trascinare dentro uno zoom sposta il grafico e si ferma all'adesso; Shift+trascina col mouse zooma (controllo 10)
 - [ ] T2-3 ◀ ◀, zoom, ⟲: si torna al presente, senza «-Nm» (controllo 11)
 - [ ] T2-4 vista estesa: «1h» si aggiorna da solo, ◀ della barra, ⟲ torna a «1h» (controllo 12)
 - [ ] T2-5 LVGL: lo spostamento è fluido sul pannello. Durante lo spostamento, nella vista delle misure del viewer, la
   voce `canvas.trend.pan` (sul WP630 e sul TC620)
+
+**Le correzioni del collaudo** (ramo `fix/trend-touch-targets`, dev.43), stesso README, controlli 2, 4 e 13:
+
+- [ ] F-1 (A1) i pulsanti ↶ ⟲ ⬇ CSV ⤢ ◀ ▶ sono quadrati di almeno 28 px, ⤢ è l'ultimo della fila e non copre «⬇ CSV»;
+  il campo «Pulsanti (% del lato minore)» li ingrandisce (controllo 13), web e LVGL
+- [ ] F-2 (A2) col dito un trascinamento quasi orizzontale fa lo zoom solo nel tempo; oltre un quarto dell'altezza del
+  grafico prende anche i valori (controllo 4)
+- [ ] F-3 (A3) col dito un tocco a circa 20 px dalla linea chiude la finestra; col mouse a 20 px la sposta (controllo 2)
 
 ---
 

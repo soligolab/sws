@@ -959,6 +959,8 @@
     "windowS": "Window (s)",
     "panStepS": "Pan ◀/▶ step (s)",
     "panStepSHint": "How far each click moves. Empty = 25% of the window.",
+    "trendButtonPct": "Buttons (% of the shorter side)",
+    "trendButtonPctHint": "Side of ↶ ⟲ ⤢ ◀ ▶, from 28 to 48 px. It is also the margin of a finger on the values line. Empty = 10 %.",
     "xTag": "X-axis tag",
     "yTag": "Y-axis tag",
     "trailS": "Trail duration (s)",

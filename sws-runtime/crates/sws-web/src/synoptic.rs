@@ -360,6 +360,11 @@ pub struct SynopticObject {
     /// to 25% of window_s when unset.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pan_step_s: Option<f64>,
+    /// Side of the buttons of the trend (↶ ⟲ ⬇ CSV ⤢ ◀ ▶), in % of the shorter
+    /// side of the object, from 28 to 48 px. It is also the margin of a finger
+    /// tap on the pinned values line. Default 10.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub trend_button_pct: Option<f64>,
     // Trend date/time format (axis labels + hover tooltip)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub trend_dt_date_order: Option<String>,

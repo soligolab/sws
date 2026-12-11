@@ -4750,6 +4750,12 @@ export function ObjectProps({
         <p style={{ fontSize: 10, color: "var(--brand-text-subtle, #94a3b8)", margin: "-4px 0 0" }}>
           {t("props.panStepSHint")}
         </p>
+        {/* Collaudo of the dev.42 (11-12-2026): the buttons grow with the
+            trend, for a finger. Same rule on LVGL (`buttonSide`). */}
+        {field(t("props.trendButtonPct"), numInput("trend_button_pct", 10))}
+        <p style={{ fontSize: 10, color: "var(--brand-text-subtle, #94a3b8)", margin: "-4px 0 0" }}>
+          {t("props.trendButtonPctHint")}
+        </p>
         <div style={{ ...GRIGLIA_NUMERICA, marginTop: 8 }}>
           <div><div style={LABEL}>Y min</div><BindableInput obj={obj} propName="y_min" onChange={onChange}>{numInput("y_min", 0)}</BindableInput></div>
           <div><div style={LABEL}>Y max</div><BindableInput obj={obj} propName="y_max" onChange={onChange}>{numInput("y_max", 100)}</BindableInput></div>
