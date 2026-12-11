@@ -185,7 +185,15 @@ resta 404: così un bundle che manca non torna come HTML con stato 200.
 (`10.89.0.x`): il limite di 20 richieste/s vale per tutti insieme finché non c'è l'indirizzo vero (seme «indirizzo vero
 dietro Traefik»). Si aggiorna con `scripts/manuale/pubblica.sh`.
 
-**Versione in esecuzione: `cb81e16e-amd64` (2.28.0-dev.40)** dal 09-12-2026, su richiesta del maintainer («Puoi
+**Versione in esecuzione: `5f9b195c-amd64` (2.28.0-dev.42)** dall'11-12-2026, su richiesta del maintainer («Aspetta
+la dev.42»): le fasi T1 e T2 del trend, la fase 4 dei valori Modbus dal vivo, il banco PLX800 fasi 1-2, le fasi 2b e
+2c del canvas. La dev.41 (`91675300`) non è andata sul gateway: il primo cambio è stato fermato dal classificatore dei
+permessi. `podman pull`, copia `~/sws-vps/sws-gateway.container.prima-2.28dev42`, `sed` del commit in `Image=` e
+`--gateway-immagine`, `daemon-reload`, `restart`. Verificato: gateway `healthy` dopo circa 30 s, `SWS_VERSION` =
+2.28.0-dev.42, `/health` 200 da dentro il container, radice 200 da fuori. Il container di CasaDomotica (chiuso dal
+maintainer) si è fermato col restart e si ricrea sulla dev.42 alla prossima apertura. Ripiego la dev.40 (`cb81e16e`).
+
+Prima: **Versione in esecuzione: `cb81e16e-amd64` (2.28.0-dev.40)** dal 09-12-2026, su richiesta del maintainer («Puoi
 aggiornare il gateway»): copia `~/sws-vps/sws-gateway.container.prima-2.28dev40`, `sed` del commit, `daemon-reload`,
 `restart`. L'immagine si chiama `sws-runtime`, non `sws`. Verificato: gateway healthy dopo 40 s, `/health` ok da fuori e da
 dentro il container (`podman exec sws-gateway curl https://sws.soligo.net/health`), il progetto `tiny-ty` riparte

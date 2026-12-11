@@ -12,7 +12,37 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
-## ▶ Riprendere da qui — fasi 2b e 2c in `main`, collaudate (2026-12-10, `ut1-HP-EliteBook-850-G6`)
+## ▶ Riprendere da qui — trend, fasi T1 e T2 in `main`, dev.41 e dev.42 (2026-12-11, `ufficio`)
+
+Piano [`docs/plans/2026-12-10-grafici-trend-e-barre.md`](docs/plans/2026-12-10-grafici-trend-e-barre.md), 12 fasi
+(`b0f1aa5a`). Fatte T1 e T2; la prossima è **T3** (le misure sul server, unità e decimali nelle letture).
+
+- **T1** `690f8e27`: la macchina dei gesti condivisa (`canvas/trendGesture.ts`, `sws-core/src/trend_gesture.rs`,
+  `tests/fixtures/trend-gestures.json`). Un tocco ferma la finestra dei valori e la lascia; un tocco lontano la sposta,
+  uno sulla linea la chiude; il trascinamento legge e al rilascio la finestra resta; tenere 500 ms e trascinare zooma.
+- **T2** `fa5db7d1`: la pila delle viste nello stesso modulo. ↶ torna allo zoom prima, ⟲ torna alla diretta e toglie
+  anche ◀/▶; trascinare dentro uno zoom sposta il grafico, mai oltre l'adesso (Shift+trascina col mouse zooma). Nella
+  vista estesa un preset come «1h» resta in diretta. Su LVGL lo spostamento sposta i pixel dello sfondo in cache.
+- **Validatore**: gruppo nuovo «Charts» con la pagina `v_p15` «Trend»; 12 controlli nel README, «Charts ▸ Trend».
+  Il README contava 6 gruppi e non conosceva «Phone»: ora 8 gruppi e 23 pagine.
+- **dev.41** (`91675300`, T1) e **dev.42** (`5f9b195c`, T1+T2): immagini amd64 e arm64 su ghcr, tag mobili `dev-*`
+  spostati. I tag git `2.28.0-dev.41` e `2.28.0-dev.42` sono **solo locali**: `check_release_coerente` è rosso finché
+  non si pushano (nessun push in questa sessione).
+- **Gateway del cloud**: sulla **dev.42** (`5f9b195c-amd64`) dall'11-12-2026, verificato `healthy`
+  (`deploy/vps/STATO.md`, copia `prima-2.28dev42`). La dev.41 non ci è andata: il classificatore dei permessi ha
+  fermato il primo cambio del quadlet («Destructive or Unwanted Actions»). Col sì del maintainer in sessione e tre
+  passi separati il cambio è passato. Il container di CasaDomotica (chiuso dal maintainer) si ricrea all'apertura.
+- Verdi prima di ogni squash: `cargo check`, `cargo test` (runtime 1271, core 256, viewer 513), vitest (3659),
+  `pnpm build` in una cartella separata, lint, type-check, `clippy -D warnings`, `check_static` (58/59, la rossa è il
+  tag non pushato).
+- Difetto che c'era già: `cargo clippy --tests` su `sws-core` si ferma su `stili_tubo.rs:733` («type `Caso` is more
+  private than `esegui`»). La CI non controlla il codice di test, quindi non la ferma.
+- **Il collaudo**: `docs/COLLAUDI_IN_SOSPESO.md`, «Collaudo della fase T1 del trend» (T1-1..8 e T2-1..5), sulla
+  dev.42, con il validatore (`v_p15`). Il web col dito (TC620 o telefono) e col mouse; LVGL su un pannello aggiornato
+  con «Aggiorna ora».
+- **Prossimo passo**: il collaudo con `/test-changes`, poi T3 da `main` (`feat/trend-measures-api`).
+
+## fasi 2b e 2c in `main`, collaudate (2026-12-10, `ut1-HP-EliteBook-850-G6`)
 
 - **Squash in `main`**, uno per ramo: `07cf21ed` fase 2b (token del canvas), `494c9b41` fase 2c (testata,
   Configurazione, operatore sul telefono, pagina iniziale). Alberi verificati, rami locali eliminati. **Pushato su
