@@ -13,6 +13,31 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Corretto — un tag tipizzato persistente dopo il riavvio, e il menù utente sotto i filtri (11-12-2026, ramo `fix/table-input-dark`)
+
+Visto con PowerCycleBench sul PLX800: dopo un riavvio il maintainer ha cambiato l'indirizzo del dispositivo 1, e la
+sonda HTTP ha smesso di interrogarlo. Un tag tipizzato `persistent` torna intero, senza la mappa delle qualità delle
+foglie; la prima scrittura su una foglia (`dut01_cfg.ip`) creava la mappa con quella sola foglia, e le sorelle
+(`dut01_cfg.enabled`) diventavano `Uncertain`, «mai ricevute». La sonda HTTP e la sorgente SSH leggono `enabled_tag`
+solo se è `Good`. Ora `TagDb::restore` dà a ogni foglia la qualità salvata (`sws-core/src/tag.rs`, test
+`a_leaf_write_after_a_restore_keeps_the_other_leaves`).
+
+Nella pagina dei progetti il menù dell'utente finiva sotto i campi dei filtri: la barra aveva `zIndex` 5, la testata
+fissa dell'elenco 10. Ora la barra ha 20 (`BarraIdentita.tsx`).
+
+Il progetto del banco (`docs/progetti/power-cycle-bench/`): `boot_s` conta dall'accensione e si ferma alla prima
+risposta HTTP, anche durante l'attesa prima del controllo (prima valeva circa l'attesa stessa); lo script riscrive le
+impostazioni dei dispositivi all'avvio, così funziona anche sulla dev.43; la cornice ha i pulsanti Login e Logout.
+
+### Corretto — la cella scrivibile della tabella sul monitor del pannello (11-12-2026, ramo `fix/table-input-dark`)
+
+Visto con PowerCycleBench sul PLX800: nel browser del PC le caselle dell'indirizzo IP erano scure e leggibili, sul
+monitor del pannello erano bianche con il testo grigio chiaro. Il pannello non dà al browser il segnale del tema
+scuro, quindi il tema dell'app è chiaro, e la casella prendeva `--brand-bg` (bianco) sotto il colore del testo della
+pagina scura. La tabella intorno usava già i colori scuri letterali (`dark` di `DataTable`, 13-09-2026); ora anche la
+casella (`SvgCanvas.tsx`). Nella stessa riga: un tag stringa vuoto mostrava «0», perché `Number("")` vale 0; ora la
+casella resta vuota. Test: `tests/tabellaCellaScrivibile.test.tsx`.
+
 ### Corretto — trend: pulsanti e gesti per il dito, dal collaudo della dev.42 (11-12-2026, ramo `fix/trend-touch-targets`)
 
 Il collaudo di T1 e T2 sul TC620 (web col dito, CasaDomotica, pagina Energy) ha trovato tre anomalie. Web e LVGL

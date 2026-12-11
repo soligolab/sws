@@ -13,7 +13,7 @@ oggetti:
   type: text
   x: 30.0
   y: 0.0
-  width: 700.0
+  width: 510.0
   height: 76.0
   text_wrap: true
   text_valign: middle
@@ -23,14 +23,40 @@ oggetti:
   color: '#e2e8f0'
 - id: data_ora
   type: clock
-  x: 740.0
+  x: 550.0
   y: 12.0
-  width: 300.0
+  width: 290.0
   height: 52.0
   font_size: 24.0
   text_anchor: end
   color: '#e2e8f0'
   clock_formato: data_ora
+- id: b_login
+  type: button
+  x: 856.0
+  y: 12.0
+  width: 104.0
+  height: 52.0
+  fill: '#334155'
+  font_size: 18.0
+  color: '#e2e8f0'
+  corner_radius: 10.0
+  label: Login
+  button_action:
+    type: login
+- id: b_logout
+  type: button
+  x: 966.0
+  y: 12.0
+  width: 104.0
+  height: 52.0
+  fill: '#334155'
+  font_size: 18.0
+  color: '#e2e8f0'
+  corner_radius: 10.0
+  label: Logout
+  button_action:
+    type: logout
 - id: nav
   type: page_navigator
   x: 1080.0

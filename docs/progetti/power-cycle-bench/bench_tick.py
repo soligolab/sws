@@ -7,8 +7,8 @@
 #   -> with SSH:    wait step_s -> ssh -> [wait step_s -> rev_modbus] -> wait step_s -> rev_ping -> setup
 # Differences from the Python tool: the HTTP check has a time limit
 # (max_startup_s from the first answer), a device that does not answer stops the
-# test or is counted and skipped (stop_on_anomaly), boot_s is measured for each
-# device, modbus is checked only on the devices with «Modbus» on, and after a
+# test or is counted and skipped (stop_on_anomaly), boot_s counts from the power
+# on and stops at the first HTTP answer of each device, modbus is checked only on the devices with «Modbus» on, and after a
 # runtime start the test is stopped.
 #
 # The runtime runs this in RestrictedPython: no import, no str.format. The
@@ -35,6 +35,13 @@ if not state.get("init", False):
         # @DEFAULT_DEVICES@
         tags.write("bench.defaults_done", True)
         log.append("Default settings written")
+    # A persistent instance comes back as one value. Write each setting again:
+    # then each leaf has its own good quality, and the sources that read
+    # enabled_tag and host_tag accept it.
+    for d in ids:
+        tags.write(d + "_cfg.ip", tags.read(d + "_cfg.ip") or "")
+        tags.write(d + "_cfg.enabled", tags.read(d + "_cfg.enabled") is True)
+        tags.write(d + "_cfg.modbus", tags.read(d + "_cfg.modbus") is True)
     state.set("st", "stopped")
     state.set("entered", "")
     tags.write("bench.running", False)
@@ -139,6 +146,27 @@ if cmd:
             log.append("%s reset on %d devices, %d failed %s"
                        % (what, len(mb_enabled), len(bad), " ".join(bad)))
 
+# ── Boot time: from the power on to the first HTTP answer ───────────────────
+# It runs during the wait before the HTTP check too: boot_s counts the seconds
+# while the device starts, and stops at the first good answer.
+first_ok = {}
+if st in ("wait", "ping") and state.get("armed", False):
+    t_on = state.get("t_on", now)
+    for d in enabled:
+        f = int(tags.read(d + ".first_ok") or 0)
+        if f == 0:
+            lok = int(tags.read(d + ".last_ok") or 0)
+            if tags.read(d + ".online") is True and lok >= t_on:
+                f = lok
+                tags.write(d + ".first_ok", f)
+                tags.write(d + ".boot_s", round((f - t_on) / 1000.0, 1))
+                tags.write(d + ".state", "online")
+            else:
+                live = float(int((now - t_on) / 1000))
+                if tags.read(d + ".boot_s") != live:
+                    tags.write(d + ".boot_s", live)
+        first_ok[d] = f
+
 # ── The state machine ────────────────────────────────────────────────────────
 delta = delta_ms()
 nxt = None       # next phase
@@ -170,38 +198,26 @@ elif st == "setup":
     if not use_ssh or tags.read("io.out0") is not True:
         tags.write("io.out0", True)
     state.set("t_on", now)
+    state.set("armed", True)
     log.append("Cycle %d: power on, HTTP check in %d s" % (cycle, pre_s))
     nxt = "ping"
     nxt_wait = pre_s
 
 elif st == "ping":
-    t_on = state.get("t_on", now)
     if first:
-        state.set("t0", 0)
         state.set("deadline", now + max_s * 1000)
         if not use_ssh and tags.read("io.out0") is not True:
             log.append("Warning: output 0 is not on")
-    t0 = state.get("t0", 0)
     missing = []
     seen = []
     for d in enabled:
-        f = int(tags.read(d + ".first_ok") or 0)
-        if f == 0:
-            lok = int(tags.read(d + ".last_ok") or 0)
-            if tags.read(d + ".online") is True and lok >= t_on:
-                f = lok
-                tags.write(d + ".first_ok", f)
-                tags.write(d + ".boot_s", round((f - t_on) / 1000.0, 1))
-                tags.write(d + ".state", "online")
-                if t0 == 0 or f < t0:
-                    t0 = f
-                    state.set("t0", t0)
-                    state.set("deadline", t0 + max_s * 1000)
+        f = first_ok.get(d, 0)
         if f:
             seen.append((f, d))
         else:
             missing.append(d)
     if not missing or now >= state.get("deadline", now):
+        state.set("armed", False)
         seen = sorted(seen)
         if seen:
             ip_first = tags.read(seen[0][1] + "_cfg.ip")

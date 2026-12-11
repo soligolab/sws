@@ -60,6 +60,13 @@ versioni:
       - it: "Tubi: l'etichetta di un tubo ora sta nella lista «Etichette» (pipe_labels). Un tubo con la vecchia etichetta (pipe_label) la perde: riscrivila lì."
         en: "Pipes: the label of a pipe is now in the «Labels» list (pipe_labels). A pipe with the old label (pipe_label) loses it: write it again there."
     voci:
+      # PowerCycleBench sul PLX800, 11-12-2026.
+      - it: "Tag tipizzati persistenti: dopo un riavvio, scrivere un campo non rende più «incerti» gli altri campi."
+        en: "Persistent typed tags: after a restart, a write to one member no longer makes the other members «uncertain»."
+      - it: "Pagina dei progetti: il menù dell'utente non finisce più sotto i campi dei filtri."
+        en: "Projects page: the user menu no longer goes below the filter fields."
+      - it: "Tabella: la cella scrivibile resta scura e leggibile anche sul monitor del pannello, e un testo vuoto non mostra più «0»."
+        en: "Table: the writable cell stays dark and easy to read also on the panel monitor, and an empty text no longer shows «0»."
       - it: "Tiny TY: SWS parte anche se all'accensione hai aperto il setup Pixsys, dopo il logout e 30 s senza tocchi."
         en: "Tiny TY: SWS also starts after you opened the Pixsys setup at power-on: log out, then 30 s with no touch."
       - it: "Viewer LVGL: all'accensione resta il logo di avvio, senza il messaggio «il pannello si sta riavviando»."

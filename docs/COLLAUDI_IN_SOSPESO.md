@@ -1110,9 +1110,12 @@ l'immagine della rc.20 e il gateway aggiornato, con chiavi vere.
 Dalla [sessione 3](archive/2026-11-18-cra-3-accesso-pannello-di-controllo.md), ramo `fix/cra-3-control-panel-access`,
 annidato sulla 2. Tutte dopo il rilascio delle tre sessioni.
 
-1. [ ] **Dal PC, su un pannello senza PIN del progetto** (per esempio il TY570): `curl -k -X POST
+1. [x] **Dal PC, su un pannello senza PIN del progetto** (per esempio il TY570): `curl -k -X POST
        https://<pannello>:7443/api/control-panel/session -H 'Content-Type: application/json' -d '{"pin":"<ultime 6
        cifre del MAC>"}'` risponde **401**; il viewer web aperto dal PC dice «Da qui serve il PIN del progetto».
+       **Confermato dal maintainer l'11-12-2026** sul PLX800 senza PIN del progetto, dallo schermo remoto del cloud
+       (`/schermo/…`): il PIN del MAC è rifiutato, e il log del pannello porta quattro «wrong PIN». Il testo
+       dell'avviso non è stato guardato.
 2. [ ] **Dallo schermo dello stesso pannello**: il gesto nell'angolo apre il pannello di controllo col PIN del MAC,
        come prima; WP630 (kiosk), TC620 (LVGL), TY570 (LVGL).
 3. [ ] **Cinque PIN sbagliati dal PC**: il PC aspetta 60 s, lo schermo del pannello no. Nel registro di audit ci sono

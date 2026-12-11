@@ -509,7 +509,29 @@ impl TagDb {
         quality: TagQuality,
         timestamp_ms: u64,
     ) {
-        self.set_alle(id, value, quality, timestamp_ms).await
+        let forma = self.forme.read().await.get(&id).cloned();
+        self.set_alle(id.clone(), value, quality.clone(), timestamp_ms)
+            .await;
+        // A composite root comes back as one value: each leaf gets the saved
+        // quality. Without this, the first write to one leaf made the map of
+        // the leaves, and the other leaves became «never received»
+        // (11-12-2026: on the power-cycle bench a new address made the
+        // «enabled» leaf Uncertain, and the HTTP probe stopped).
+        if let Some(forma) = forma {
+            let foglie: QualitaFoglie = forma
+                .foglie(&id, &[])
+                .iter()
+                .filter_map(|f| {
+                    let rel = f.percorso.strip_prefix(id.as_str())?;
+                    let segmenti = forma.interni(&parse_segmenti(rel)?);
+                    Some((
+                        crate::percorso::testo_segmenti(&segmenti),
+                        (quality.clone(), timestamp_ms),
+                    ))
+                })
+                .collect();
+            self.qualita_foglie.write().await.insert(id, foglie);
+        }
     }
 
     async fn set_alle(&self, id: TagId, value: TagValue, quality: TagQuality, ts: u64) {
@@ -996,6 +1018,26 @@ mod percorsi_tests {
         );
         // e non ha creato nessuna radice «pv1»
         assert!(db.get("pv1").await.is_none());
+    }
+
+    /// A restored composite root, then a write to one leaf: the other leaves
+    /// keep the restored quality (11-12-2026).
+    #[tokio::test]
+    async fn a_leaf_write_after_a_restore_keeps_the_other_leaves() {
+        let db = TagDb::new(16);
+        let t: TagDef = serde_yaml::from_str("{ id: off, data_type: i32, array: [3] }").unwrap();
+        let f = Forma::da_tag(&t, &[]).unwrap().unwrap();
+        let initial = f.valore_iniziale();
+        db.set("off".into(), initial.clone(), TagQuality::Uncertain)
+            .await;
+        db.set_forme(HashMap::from([("off".to_string(), f)])).await;
+        db.restore("off".into(), initial, TagQuality::Good, 1234).await;
+        db.set("off[1]".into(), TagValue::Int(7), TagQuality::Good)
+            .await;
+        let other = db.get("off[0]").await.unwrap();
+        assert_eq!(other.quality, TagQuality::Good);
+        assert_eq!(other.timestamp_ms, 1234);
+        assert_eq!(db.get("off").await.unwrap().quality, TagQuality::Good);
     }
 
     /// A PLC array `ARRAY[5..9] OF DINT` (01-12-2026): the leaves are named

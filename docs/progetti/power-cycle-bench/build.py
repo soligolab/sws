@@ -491,12 +491,20 @@ def build_frame() -> dict:
         "testata": {"altezza": HEAD, "sfondo": PANEL},
         "piede": {"altezza": 0.0},
         "oggetti": [
-            {"id": "titolo", "type": "text", "x": 30.0, "y": 0.0, "width": 700.0, "height": HEAD,
+            {"id": "titolo", "type": "text", "x": 30.0, "y": 0.0, "width": 510.0, "height": HEAD,
              "text_wrap": True, "text_valign": "middle",
              "text": tr("Banco cicli di alimentazione", "Power-cycle bench"),
              "font_size": 28.0, "text_anchor": "start", "color": TEXT},
-            {"id": "data_ora", "type": "clock", "x": 740.0, "y": 12.0, "width": 300.0, "height": 52.0,
+            {"id": "data_ora", "type": "clock", "x": 550.0, "y": 12.0, "width": 290.0, "height": 52.0,
              "font_size": 24.0, "text_anchor": "end", "color": TEXT, "clock_formato": "data_ora"},
+            # The viewer chrome is hidden: these two buttons are the only way to
+            # log in from a browser on the network (web engine only).
+            {"id": "b_login", "type": "button", "x": 856.0, "y": 12.0, "width": 104.0, "height": 52.0,
+             "fill": "#334155", "font_size": 18.0, "color": TEXT, "corner_radius": 10.0,
+             "label": "Login", "button_action": {"type": "login"}},
+            {"id": "b_logout", "type": "button", "x": 966.0, "y": 12.0, "width": 104.0, "height": 52.0,
+             "fill": "#334155", "font_size": 18.0, "color": TEXT, "corner_radius": 10.0,
+             "label": "Logout", "button_action": {"type": "logout"}},
             {"id": "nav", "type": "page_navigator", "x": 1080.0, "y": 12.0, "width": 820.0, "height": 52.0,
              "nav_orientation": "horizontal", "nav_fill": True, "nav_gap": 6.0, "nav_source": "roots",
              "corner_radius": 10.0, "font_size": 20.0},

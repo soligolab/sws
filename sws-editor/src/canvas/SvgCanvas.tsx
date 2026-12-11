@@ -5934,6 +5934,9 @@ function SvgObjectCorpo(p: ObjProps) {
     /** Valore numerico della riga, quando è un numero. */
     const rowNum = (r: TableRow): number | undefined => {
       const v = tagValues[r.tag]?.value;
+      // An empty string is not 0: `Number("")` is 0, and a slot with no
+      // address showed «0» (PLX800, 11-12-2026).
+      if (typeof v === "string" && v.trim() === "") return undefined;
       const n = Number(v);
       return typeof v === "boolean" || v === undefined || !Number.isFinite(n) ? undefined : n;
     };
@@ -6014,10 +6017,15 @@ function SvgObjectCorpo(p: ObjProps) {
                   const num = Number(raw);
                   guardedWrite(r.tag, Number.isFinite(num) && raw !== "" ? num : raw);
                 }}
+                // Literal dark colours, as the table around it (`dark` of
+                // DataTable): the app theme of a panel whose OS gives no dark
+                // signal is light, and `--brand-bg` made the box white under
+                // the light text of a dark page (PLX800, 11-12-2026).
+                data-table-input="1"
                 style={{
                   width: "100%", boxSizing: "border-box", textAlign: "right",
-                  background: "var(--brand-bg, #0f172a)", color,
-                  border: "1px solid var(--brand-surface-2, #334155)", borderRadius: 3,
+                  background: "#0f172a", color,
+                  border: "1px solid #334155", borderRadius: 3,
                   padding: "1px 4px", fontSize,
                 }}
                 title={t("canvas.setpointEnterToWrite")}

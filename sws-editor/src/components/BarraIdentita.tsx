@@ -125,7 +125,9 @@ export function BarraIdentita({
         margin: dove === "console" ? 0 : `-${MARGINE_PAGINA_BENVENUTO}px 0 28px`,
         position: dove === "console" ? "static" : "sticky",
         top: dove === "console" ? undefined : -MARGINE_PAGINA_BENVENUTO,
-        zIndex: 5,
+        // Above the sticky header of the project list (zIndex 10): at 5 the
+        // filter fields covered the open user menu (11-12-2026).
+        zIndex: 20,
         // Il contenitore e una colonna flex con `align-items: center`: senza
         // `stretch` la barra sarebbe larga quanto il suo contenuto e centrata.
         alignSelf: "stretch", flexShrink: 0, boxSizing: "border-box",

@@ -440,92 +440,100 @@ global_scripts:
     \ pre_check_s -> ping -> [wait step_s -> modbus]\n#   -> without SSH: wait step_s -> power_off -> wait poweroff_s -> setup\n\
     #   -> with SSH:    wait step_s -> ssh -> [wait step_s -> rev_modbus] -> wait step_s -> rev_ping -> setup\n# Differences\
     \ from the Python tool: the HTTP check has a time limit\n# (max_startup_s from the first answer), a device that does not\
-    \ answer stops the\n# test or is counted and skipped (stop_on_anomaly), boot_s is measured for each\n# device, modbus\
-    \ is checked only on the devices with «Modbus» on, and after a\n# runtime start the test is stopped.\n#\n# The runtime\
-    \ runs this in RestrictedPython: no import, no str.format. The\n# script keeps all its steps at the top level, in order,\
-    \ with no def.\n\nN = 16\nnow = now_ms()\nids = [\"dut%02d\" % (i + 1) for i in range(N)]\nlog = []\n\n# ── First step\
-    \ after a runtime start ─────────────────────────────────────────\nif not state.get(\"init\", False):\n    state.set(\"\
-    init\", True)\n    if tags.read(\"bench.defaults_done\") is not True:\n        tags.write(\"bench.pre_check_s\", 120.0)\n\
-    \        tags.write(\"bench.poweroff_s\", 150.0)\n        tags.write(\"bench.max_startup_s\", 30.0)\n        tags.write(\"\
-    bench.step_s\", 5.0)\n        tags.write(\"bench.cycle_start\", 0)\n        tags.write(\"bench.use_ssh\", False)\n   \
-    \     tags.write(\"bench.modbus_check\", True)\n        tags.write(\"bench.stop_on_anomaly\", True)\n        tags.write(\"\
-    bench.url_template\", \"http://{ip}/webvisu.htm\")\n        tags.write('dut01_cfg.ip', '192.168.60.5')\n        tags.write('dut01_cfg.enabled',\
-    \ True)\n        tags.write('dut01_cfg.modbus', True)\n        tags.write('dut02_cfg.ip', '192.168.60.6')\n        tags.write('dut02_cfg.enabled',\
-    \ True)\n        tags.write('dut02_cfg.modbus', True)\n        tags.write('dut03_cfg.ip', '192.168.60.7')\n        tags.write('dut03_cfg.enabled',\
-    \ True)\n        tags.write('dut03_cfg.modbus', True)\n        tags.write('dut04_cfg.ip', '192.168.60.8')\n        tags.write('dut04_cfg.enabled',\
-    \ True)\n        tags.write('dut04_cfg.modbus', True)\n        tags.write('dut05_cfg.ip', '192.168.60.9')\n        tags.write('dut05_cfg.enabled',\
-    \ True)\n        tags.write('dut05_cfg.modbus', True)\n        tags.write('dut06_cfg.ip', '192.168.60.10')\n        tags.write('dut06_cfg.enabled',\
-    \ True)\n        tags.write('dut06_cfg.modbus', True)\n        tags.write('dut07_cfg.ip', '192.168.60.11')\n        tags.write('dut07_cfg.enabled',\
-    \ True)\n        tags.write('dut07_cfg.modbus', True)\n        tags.write('dut08_cfg.ip', '192.168.60.12')\n        tags.write('dut08_cfg.enabled',\
-    \ True)\n        tags.write('dut08_cfg.modbus', True)\n        tags.write('dut09_cfg.ip', '192.168.60.13')\n        tags.write('dut09_cfg.enabled',\
-    \ True)\n        tags.write('dut09_cfg.modbus', True)\n        tags.write('dut10_cfg.ip', '192.168.60.14')\n        tags.write('dut10_cfg.enabled',\
-    \ True)\n        tags.write('dut10_cfg.modbus', True)\n        tags.write('dut11_cfg.ip', '192.168.60.15')\n        tags.write('dut11_cfg.enabled',\
-    \ True)\n        tags.write('dut11_cfg.modbus', True)\n        tags.write('dut12_cfg.ip', '')\n        tags.write('dut12_cfg.enabled',\
-    \ False)\n        tags.write('dut12_cfg.modbus', False)\n        tags.write('dut13_cfg.ip', '')\n        tags.write('dut13_cfg.enabled',\
-    \ False)\n        tags.write('dut13_cfg.modbus', False)\n        tags.write('dut14_cfg.ip', '')\n        tags.write('dut14_cfg.enabled',\
-    \ False)\n        tags.write('dut14_cfg.modbus', False)\n        tags.write('dut15_cfg.ip', '')\n        tags.write('dut15_cfg.enabled',\
-    \ False)\n        tags.write('dut15_cfg.modbus', False)\n        tags.write('dut16_cfg.ip', '')\n        tags.write('dut16_cfg.enabled',\
-    \ False)\n        tags.write('dut16_cfg.modbus', False)\n        tags.write(\"bench.defaults_done\", True)\n        log.append(\"\
-    Default settings written\")\n    state.set(\"st\", \"stopped\")\n    state.set(\"entered\", \"\")\n    tags.write(\"bench.running\"\
-    , False)\n    tags.write(\"bench.paused\", False)\n    tags.write(\"bench.cmd\", 0)\n    log.append(\"Runtime started:\
-    \ test stopped\")\n\n# ── Settings ─────────────────────────────────────────────────────────────────\npre_s = float(tags.read(\"\
-    bench.pre_check_s\") or 0)\noff_s = float(tags.read(\"bench.poweroff_s\") or 0)\nmax_s = float(tags.read(\"bench.max_startup_s\"\
-    ) or 30)\nstep_s = float(tags.read(\"bench.step_s\") or 0)\nuse_ssh = tags.read(\"bench.use_ssh\") is True\nmb_check =\
-    \ tags.read(\"bench.modbus_check\") is True\nstop_on = tags.read(\"bench.stop_on_anomaly\") is True\ntmpl = tags.read(\"\
-    bench.url_template\") or \"http://{ip}/\"\ncycle = int(tags.read(\"bench.cycle_count\") or 0)\n\n# The URL of each device,\
-    \ from the template.\nenabled = []\nmb_enabled = []\nonline_n = 0\nfor d in ids:\n    ip = (tags.read(d + \"_cfg.ip\"\
-    ) or \"\").strip()\n    url = tmpl.replace(\"{ip}\", ip) if ip else \"\"\n    if (tags.read(d + \".url\") or \"\") !=\
-    \ url:\n        tags.write(d + \".url\", url)\n    if ip and tags.read(d + \"_cfg.enabled\") is True:\n        enabled.append(d)\n\
-    \        if tags.read(d + \"_cfg.modbus\") is True:\n            mb_enabled.append(d)\n        if tags.read(d + \".online\"\
-    ) is True:\n            online_n += 1\nif tags.read(\"bench.enabled_count\") != len(enabled):\n    tags.write(\"bench.enabled_count\"\
-    , len(enabled))\nif tags.read(\"bench.online_count\") != online_n:\n    tags.write(\"bench.online_count\", online_n)\n\
-    \nst = state.get(\"st\", \"stopped\")\nrunning = st not in (\"stopped\", \"failed\")\npaused = tags.read(\"bench.paused\"\
-    ) is True\n\n# ── Commands from the page ───────────────────────────────────────────────────\ncmd = int(tags.read(\"bench.cmd\"\
-    ) or 0)\nif cmd:\n    tags.write(\"bench.cmd\", 0)\n    if cmd == 1:\n        if running:\n            log.append(\"Start\
-    \ refused: the test runs already\")\n        elif not enabled:\n            log.append(\"Start refused: no device enabled\
-    \ with an address\")\n        else:\n            cycle = int(tags.read(\"bench.cycle_start\") or 0)\n            tags.write(\"\
-    bench.cycle_count\", cycle)\n            tags.write(\"bench.anomaly_count\", 0)\n            tags.write(\"bench.paused\"\
-    , False)\n            paused = False\n            state.set(\"t_start\", now)\n            st = \"setup\"\n          \
-    \  if tags.read(\"io.out0\") is True:\n                # The devices are on already: they must start again before\n  \
-    \              # cycle 1, or their counters stay one behind.\n                st = \"ssh\" if use_ssh else \"power_off\"\
-    \n                log.append(\"Power is on: the devices start again before the first cycle\")\n            state.set(\"\
-    st\", st)\n            running = True\n            tags.write(\"bench.last_report\", \"### Test started, cycle count \"\
-    \ + str(cycle))\n            log.append(\"Test started with %d devices\" % len(enabled))\n    elif cmd == 2:\n       \
-    \ if running:\n            st = \"stopped\"\n            state.set(\"st\", st)\n            running = False\n        \
-    \    tags.write(\"bench.cycle_start\", cycle)\n            log.append(\"Test stopped at cycle %d\" % cycle)\n    elif\
-    \ cmd == 3:\n        if running:\n            paused = not paused\n            tags.write(\"bench.paused\", paused)\n\
-    \            log.append(\"Test paused\" if paused else \"Test resumed\")\n    elif cmd in (4, 5, 6, 7, 8):\n        if\
-    \ running and not paused:\n            log.append(\"Manual command refused: pause or stop the test first\")\n        elif\
-    \ cmd == 4:\n            tags.write(\"io.out0\", True)\n            log.append(\"Manual power on\")\n        elif cmd\
-    \ == 5:\n            tags.write(\"io.out0\", False)\n            log.append(\"Manual power off\")\n        elif cmd ==\
-    \ 6:\n            tags.write(\"ssh.run\", True)\n            log.append(\"Manual SSH command\")\n        else:\n     \
-    \       leaf = \".counter\" if cmd == 7 else \".time_count\"\n            bad = []\n            for d in mb_enabled:\n\
-    \                try:\n                    tags.write(d + leaf, 0)\n                except:\n                    bad.append(d)\n\
-    \            what = \"Power-on counter\" if cmd == 7 else \"Time counter\"\n            log.append(\"%s reset on %d devices,\
-    \ %d failed %s\"\n                       % (what, len(mb_enabled), len(bad), \" \".join(bad)))\n\n# ── The state machine\
-    \ ────────────────────────────────────────────────────────\ndelta = delta_ms()\nnxt = None       # next phase\nnxt_wait\
-    \ = 0.0   # wait before it, s\nfail = \"\"        # reason of a failure\nfirst = state.get(\"entered\", \"\") != st\n\
-    if first:\n    state.set(\"entered\", st)\n\nif running and paused:\n    # Frozen: the timers move forward with the pause.\n\
-    \    state.set(\"until\", state.get(\"until\", now) + delta)\n    state.set(\"deadline\", state.get(\"deadline\", now)\
-    \ + delta)\n\nelif st == \"wait\":\n    if now >= state.get(\"until\", now):\n        st = state.get(\"next\", \"setup\"\
-    )\n        state.set(\"st\", st)\n        state.set(\"entered\", \"\")\n\nelif st == \"setup\":\n    cycle += 1\n    tags.write(\"\
-    bench.cycle_count\", cycle)\n    for d in ids:\n        on = d in enabled\n        tags.write(d + \".first_ok\", 0)\n\
-    \        tags.write(d + \".boot_s\", 0.0)\n        tags.write(d + \".state\", \"waiting\" if on else \"off\")\n    if\
-    \ not use_ssh or tags.read(\"io.out0\") is not True:\n        tags.write(\"io.out0\", True)\n    state.set(\"t_on\", now)\n\
-    \    log.append(\"Cycle %d: power on, HTTP check in %d s\" % (cycle, pre_s))\n    nxt = \"ping\"\n    nxt_wait = pre_s\n\
-    \nelif st == \"ping\":\n    t_on = state.get(\"t_on\", now)\n    if first:\n        state.set(\"t0\", 0)\n        state.set(\"\
-    deadline\", now + max_s * 1000)\n        if not use_ssh and tags.read(\"io.out0\") is not True:\n            log.append(\"\
-    Warning: output 0 is not on\")\n    t0 = state.get(\"t0\", 0)\n    missing = []\n    seen = []\n    for d in enabled:\n\
-    \        f = int(tags.read(d + \".first_ok\") or 0)\n        if f == 0:\n            lok = int(tags.read(d + \".last_ok\"\
-    ) or 0)\n            if tags.read(d + \".online\") is True and lok >= t_on:\n                f = lok\n               \
-    \ tags.write(d + \".first_ok\", f)\n                tags.write(d + \".boot_s\", round((f - t_on) / 1000.0, 1))\n     \
-    \           tags.write(d + \".state\", \"online\")\n                if t0 == 0 or f < t0:\n                    t0 = f\n\
-    \                    state.set(\"t0\", t0)\n                    state.set(\"deadline\", t0 + max_s * 1000)\n        if\
-    \ f:\n            seen.append((f, d))\n        else:\n            missing.append(d)\n    if not missing or now >= state.get(\"\
-    deadline\", now):\n        seen = sorted(seen)\n        if seen:\n            ip_first = tags.read(seen[0][1] + \"_cfg.ip\"\
-    )\n            ip_last = tags.read(seen[-1][1] + \"_cfg.ip\")\n            delay = (seen[-1][0] - seen[0][0]) / 1000.0\n\
-    \            boot = max([float(tags.read(x[1] + \".boot_s\") or 0) for x in seen])\n        else:\n            ip_first\
-    \ = \"-\"\n            ip_last = \"-\"\n            delay = 0.0\n            boot = 0.0\n        miss = \" \".join([tags.read(d\
+    \ answer stops the\n# test or is counted and skipped (stop_on_anomaly), boot_s counts from the power\n# on and stops at\
+    \ the first HTTP answer of each device, modbus is checked only on the devices with «Modbus» on, and after a\n# runtime\
+    \ start the test is stopped.\n#\n# The runtime runs this in RestrictedPython: no import, no str.format. The\n# script\
+    \ keeps all its steps at the top level, in order, with no def.\n\nN = 16\nnow = now_ms()\nids = [\"dut%02d\" % (i + 1)\
+    \ for i in range(N)]\nlog = []\n\n# ── First step after a runtime start ─────────────────────────────────────────\nif\
+    \ not state.get(\"init\", False):\n    state.set(\"init\", True)\n    if tags.read(\"bench.defaults_done\") is not True:\n\
+    \        tags.write(\"bench.pre_check_s\", 120.0)\n        tags.write(\"bench.poweroff_s\", 150.0)\n        tags.write(\"\
+    bench.max_startup_s\", 30.0)\n        tags.write(\"bench.step_s\", 5.0)\n        tags.write(\"bench.cycle_start\", 0)\n\
+    \        tags.write(\"bench.use_ssh\", False)\n        tags.write(\"bench.modbus_check\", True)\n        tags.write(\"\
+    bench.stop_on_anomaly\", True)\n        tags.write(\"bench.url_template\", \"http://{ip}/webvisu.htm\")\n        tags.write('dut01_cfg.ip',\
+    \ '192.168.60.5')\n        tags.write('dut01_cfg.enabled', True)\n        tags.write('dut01_cfg.modbus', True)\n     \
+    \   tags.write('dut02_cfg.ip', '192.168.60.6')\n        tags.write('dut02_cfg.enabled', True)\n        tags.write('dut02_cfg.modbus',\
+    \ True)\n        tags.write('dut03_cfg.ip', '192.168.60.7')\n        tags.write('dut03_cfg.enabled', True)\n        tags.write('dut03_cfg.modbus',\
+    \ True)\n        tags.write('dut04_cfg.ip', '192.168.60.8')\n        tags.write('dut04_cfg.enabled', True)\n        tags.write('dut04_cfg.modbus',\
+    \ True)\n        tags.write('dut05_cfg.ip', '192.168.60.9')\n        tags.write('dut05_cfg.enabled', True)\n        tags.write('dut05_cfg.modbus',\
+    \ True)\n        tags.write('dut06_cfg.ip', '192.168.60.10')\n        tags.write('dut06_cfg.enabled', True)\n        tags.write('dut06_cfg.modbus',\
+    \ True)\n        tags.write('dut07_cfg.ip', '192.168.60.11')\n        tags.write('dut07_cfg.enabled', True)\n        tags.write('dut07_cfg.modbus',\
+    \ True)\n        tags.write('dut08_cfg.ip', '192.168.60.12')\n        tags.write('dut08_cfg.enabled', True)\n        tags.write('dut08_cfg.modbus',\
+    \ True)\n        tags.write('dut09_cfg.ip', '192.168.60.13')\n        tags.write('dut09_cfg.enabled', True)\n        tags.write('dut09_cfg.modbus',\
+    \ True)\n        tags.write('dut10_cfg.ip', '192.168.60.14')\n        tags.write('dut10_cfg.enabled', True)\n        tags.write('dut10_cfg.modbus',\
+    \ True)\n        tags.write('dut11_cfg.ip', '192.168.60.15')\n        tags.write('dut11_cfg.enabled', True)\n        tags.write('dut11_cfg.modbus',\
+    \ True)\n        tags.write('dut12_cfg.ip', '')\n        tags.write('dut12_cfg.enabled', False)\n        tags.write('dut12_cfg.modbus',\
+    \ False)\n        tags.write('dut13_cfg.ip', '')\n        tags.write('dut13_cfg.enabled', False)\n        tags.write('dut13_cfg.modbus',\
+    \ False)\n        tags.write('dut14_cfg.ip', '')\n        tags.write('dut14_cfg.enabled', False)\n        tags.write('dut14_cfg.modbus',\
+    \ False)\n        tags.write('dut15_cfg.ip', '')\n        tags.write('dut15_cfg.enabled', False)\n        tags.write('dut15_cfg.modbus',\
+    \ False)\n        tags.write('dut16_cfg.ip', '')\n        tags.write('dut16_cfg.enabled', False)\n        tags.write('dut16_cfg.modbus',\
+    \ False)\n        tags.write(\"bench.defaults_done\", True)\n        log.append(\"Default settings written\")\n    # A\
+    \ persistent instance comes back as one value. Write each setting again:\n    # then each leaf has its own good quality,\
+    \ and the sources that read\n    # enabled_tag and host_tag accept it.\n    for d in ids:\n        tags.write(d + \"_cfg.ip\"\
+    , tags.read(d + \"_cfg.ip\") or \"\")\n        tags.write(d + \"_cfg.enabled\", tags.read(d + \"_cfg.enabled\") is True)\n\
+    \        tags.write(d + \"_cfg.modbus\", tags.read(d + \"_cfg.modbus\") is True)\n    state.set(\"st\", \"stopped\")\n\
+    \    state.set(\"entered\", \"\")\n    tags.write(\"bench.running\", False)\n    tags.write(\"bench.paused\", False)\n\
+    \    tags.write(\"bench.cmd\", 0)\n    log.append(\"Runtime started: test stopped\")\n\n# ── Settings ─────────────────────────────────────────────────────────────────\n\
+    pre_s = float(tags.read(\"bench.pre_check_s\") or 0)\noff_s = float(tags.read(\"bench.poweroff_s\") or 0)\nmax_s = float(tags.read(\"\
+    bench.max_startup_s\") or 30)\nstep_s = float(tags.read(\"bench.step_s\") or 0)\nuse_ssh = tags.read(\"bench.use_ssh\"\
+    ) is True\nmb_check = tags.read(\"bench.modbus_check\") is True\nstop_on = tags.read(\"bench.stop_on_anomaly\") is True\n\
+    tmpl = tags.read(\"bench.url_template\") or \"http://{ip}/\"\ncycle = int(tags.read(\"bench.cycle_count\") or 0)\n\n#\
+    \ The URL of each device, from the template.\nenabled = []\nmb_enabled = []\nonline_n = 0\nfor d in ids:\n    ip = (tags.read(d\
+    \ + \"_cfg.ip\") or \"\").strip()\n    url = tmpl.replace(\"{ip}\", ip) if ip else \"\"\n    if (tags.read(d + \".url\"\
+    ) or \"\") != url:\n        tags.write(d + \".url\", url)\n    if ip and tags.read(d + \"_cfg.enabled\") is True:\n  \
+    \      enabled.append(d)\n        if tags.read(d + \"_cfg.modbus\") is True:\n            mb_enabled.append(d)\n     \
+    \   if tags.read(d + \".online\") is True:\n            online_n += 1\nif tags.read(\"bench.enabled_count\") != len(enabled):\n\
+    \    tags.write(\"bench.enabled_count\", len(enabled))\nif tags.read(\"bench.online_count\") != online_n:\n    tags.write(\"\
+    bench.online_count\", online_n)\n\nst = state.get(\"st\", \"stopped\")\nrunning = st not in (\"stopped\", \"failed\")\n\
+    paused = tags.read(\"bench.paused\") is True\n\n# ── Commands from the page ───────────────────────────────────────────────────\n\
+    cmd = int(tags.read(\"bench.cmd\") or 0)\nif cmd:\n    tags.write(\"bench.cmd\", 0)\n    if cmd == 1:\n        if running:\n\
+    \            log.append(\"Start refused: the test runs already\")\n        elif not enabled:\n            log.append(\"\
+    Start refused: no device enabled with an address\")\n        else:\n            cycle = int(tags.read(\"bench.cycle_start\"\
+    ) or 0)\n            tags.write(\"bench.cycle_count\", cycle)\n            tags.write(\"bench.anomaly_count\", 0)\n  \
+    \          tags.write(\"bench.paused\", False)\n            paused = False\n            state.set(\"t_start\", now)\n\
+    \            st = \"setup\"\n            if tags.read(\"io.out0\") is True:\n                # The devices are on already:\
+    \ they must start again before\n                # cycle 1, or their counters stay one behind.\n                st = \"\
+    ssh\" if use_ssh else \"power_off\"\n                log.append(\"Power is on: the devices start again before the first\
+    \ cycle\")\n            state.set(\"st\", st)\n            running = True\n            tags.write(\"bench.last_report\"\
+    , \"### Test started, cycle count \" + str(cycle))\n            log.append(\"Test started with %d devices\" % len(enabled))\n\
+    \    elif cmd == 2:\n        if running:\n            st = \"stopped\"\n            state.set(\"st\", st)\n          \
+    \  running = False\n            tags.write(\"bench.cycle_start\", cycle)\n            log.append(\"Test stopped at cycle\
+    \ %d\" % cycle)\n    elif cmd == 3:\n        if running:\n            paused = not paused\n            tags.write(\"bench.paused\"\
+    , paused)\n            log.append(\"Test paused\" if paused else \"Test resumed\")\n    elif cmd in (4, 5, 6, 7, 8):\n\
+    \        if running and not paused:\n            log.append(\"Manual command refused: pause or stop the test first\")\n\
+    \        elif cmd == 4:\n            tags.write(\"io.out0\", True)\n            log.append(\"Manual power on\")\n    \
+    \    elif cmd == 5:\n            tags.write(\"io.out0\", False)\n            log.append(\"Manual power off\")\n      \
+    \  elif cmd == 6:\n            tags.write(\"ssh.run\", True)\n            log.append(\"Manual SSH command\")\n       \
+    \ else:\n            leaf = \".counter\" if cmd == 7 else \".time_count\"\n            bad = []\n            for d in\
+    \ mb_enabled:\n                try:\n                    tags.write(d + leaf, 0)\n                except:\n          \
+    \          bad.append(d)\n            what = \"Power-on counter\" if cmd == 7 else \"Time counter\"\n            log.append(\"\
+    %s reset on %d devices, %d failed %s\"\n                       % (what, len(mb_enabled), len(bad), \" \".join(bad)))\n\
+    \n# ── Boot time: from the power on to the first HTTP answer ───────────────────\n# It runs during the wait before the\
+    \ HTTP check too: boot_s counts the seconds\n# while the device starts, and stops at the first good answer.\nfirst_ok\
+    \ = {}\nif st in (\"wait\", \"ping\") and state.get(\"armed\", False):\n    t_on = state.get(\"t_on\", now)\n    for d\
+    \ in enabled:\n        f = int(tags.read(d + \".first_ok\") or 0)\n        if f == 0:\n            lok = int(tags.read(d\
+    \ + \".last_ok\") or 0)\n            if tags.read(d + \".online\") is True and lok >= t_on:\n                f = lok\n\
+    \                tags.write(d + \".first_ok\", f)\n                tags.write(d + \".boot_s\", round((f - t_on) / 1000.0,\
+    \ 1))\n                tags.write(d + \".state\", \"online\")\n            else:\n                live = float(int((now\
+    \ - t_on) / 1000))\n                if tags.read(d + \".boot_s\") != live:\n                    tags.write(d + \".boot_s\"\
+    , live)\n        first_ok[d] = f\n\n# ── The state machine ────────────────────────────────────────────────────────\n\
+    delta = delta_ms()\nnxt = None       # next phase\nnxt_wait = 0.0   # wait before it, s\nfail = \"\"        # reason of\
+    \ a failure\nfirst = state.get(\"entered\", \"\") != st\nif first:\n    state.set(\"entered\", st)\n\nif running and paused:\n\
+    \    # Frozen: the timers move forward with the pause.\n    state.set(\"until\", state.get(\"until\", now) + delta)\n\
+    \    state.set(\"deadline\", state.get(\"deadline\", now) + delta)\n\nelif st == \"wait\":\n    if now >= state.get(\"\
+    until\", now):\n        st = state.get(\"next\", \"setup\")\n        state.set(\"st\", st)\n        state.set(\"entered\"\
+    , \"\")\n\nelif st == \"setup\":\n    cycle += 1\n    tags.write(\"bench.cycle_count\", cycle)\n    for d in ids:\n  \
+    \      on = d in enabled\n        tags.write(d + \".first_ok\", 0)\n        tags.write(d + \".boot_s\", 0.0)\n       \
+    \ tags.write(d + \".state\", \"waiting\" if on else \"off\")\n    if not use_ssh or tags.read(\"io.out0\") is not True:\n\
+    \        tags.write(\"io.out0\", True)\n    state.set(\"t_on\", now)\n    state.set(\"armed\", True)\n    log.append(\"\
+    Cycle %d: power on, HTTP check in %d s\" % (cycle, pre_s))\n    nxt = \"ping\"\n    nxt_wait = pre_s\n\nelif st == \"\
+    ping\":\n    if first:\n        state.set(\"deadline\", now + max_s * 1000)\n        if not use_ssh and tags.read(\"io.out0\"\
+    ) is not True:\n            log.append(\"Warning: output 0 is not on\")\n    missing = []\n    seen = []\n    for d in\
+    \ enabled:\n        f = first_ok.get(d, 0)\n        if f:\n            seen.append((f, d))\n        else:\n          \
+    \  missing.append(d)\n    if not missing or now >= state.get(\"deadline\", now):\n        state.set(\"armed\", False)\n\
+    \        seen = sorted(seen)\n        if seen:\n            ip_first = tags.read(seen[0][1] + \"_cfg.ip\")\n         \
+    \   ip_last = tags.read(seen[-1][1] + \"_cfg.ip\")\n            delay = (seen[-1][0] - seen[0][0]) / 1000.0\n        \
+    \    boot = max([float(tags.read(x[1] + \".boot_s\") or 0) for x in seen])\n        else:\n            ip_first = \"-\"\
+    \n            ip_last = \"-\"\n            delay = 0.0\n            boot = 0.0\n        miss = \" \".join([tags.read(d\
     \ + \"_cfg.ip\") or d for d in missing])\n        tags.write(\"bench.last_report\", \"%d; %s; %s; %.3f; %.1f; %s\"\n \
     \                  % (cycle, ip_first, ip_last, delay, boot, miss))\n        if missing:\n            for d in missing:\n\
     \                tags.write(d + \".state\", \"missing\")\n            tags.write(\"bench.anomaly_count\", int(tags.read(\"\
