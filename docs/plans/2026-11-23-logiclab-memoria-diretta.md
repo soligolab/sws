@@ -503,6 +503,9 @@ TY570 (armhf, `/data/plcsys`) e un TC con LogicLab vanno nel seme
   «INVALID LICENSE KEY: system not started» e il PLC non esegue il codice. Dal disassemblato il ramo del demo mode non
   si raggiunge per `LLExec.key` (sezione «Fase 3»): è una scelta della build Pixsys? Per le prove su un pannello senza
   LogicLab (WP630, HardwareID `b4183b15e66e87b6c8`) serve una chiave di sviluppo, o un LLExec col demo mode?
+  **Risposta (11-12-2026)**: Axel ha consegnato **LLExec 3.2.49** col demo mode. Sul WP630, senza chiave, il PLC
+  parte: nascono i task del sistema e il plugin SWS apre `@sws-llx-0` (vedi `docs/TEST_SETUPS.md`, riga «LogicLab»).
+  La durata del demo mode e cosa succede alla scadenza sono ancora da misurare.
 - (09-12-2026) Il WP630 (`qmb210_rk3399`) non ha una configurazione in `configs/RK3399/`: è voluto (LogicLab solo sui
   TC e PLX con -L1/-L2/-L3)?
 
