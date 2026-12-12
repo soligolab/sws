@@ -8,7 +8,7 @@ import { Fragment, memo, useCallback, useEffect, useImperativeHandle, useMemo, u
 import { dalTag, descrizioniDeiTag, etichettaDelValore, PREDEFINITI_DAL_TAG, type DescrizioneTag } from "@/tag/forma";
 import { useTranslation } from "react-i18next";
 import { PALETTE, TrendCanvas } from "@/canvas/TrendCanvas";
-import { BarChartContent, barLayout, barLayoutInput } from "@/canvas/barChart/BarChart";
+import { BarChartContent, barChartLayout } from "@/canvas/barChart/BarChart";
 import { TrendExpandedModal } from "@/canvas/TrendExpanded";
 import { XyPlotCanvas, type XyPlotSeriesLive } from "@/canvas/XyPlotCanvas";
 import { altezzaEtichetta, altezzaMinimaSetpoint, corpoAnnotazione, corpoSecondario, passoRiga } from "@/canvas/geometriaTesto";
@@ -6254,7 +6254,7 @@ function SvgObjectCorpo(p: ObjProps) {
     // `sws-core/src/bar_layout.rs`, phase B1 of the trend and bar chart plan):
     // here the frame, the selection and the mouse.
     const w = obj.width ?? 240; const h = obj.height ?? 180;
-    const layout = barLayout(barLayoutInput(obj, tagValues));
+    const layout = barChartLayout(obj, tagValues);
     return (
       <g onMouseDown={handleMouseDown} onClick={(e) => e.stopPropagation()} style={{ cursor: editCursor }}>
         {selRect(obj.x, obj.y, w, h)}

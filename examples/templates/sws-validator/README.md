@@ -30,9 +30,9 @@ On 02-12-2026 the maintainer made it the validator of SWS.
   - «Navigation and time» (`v_nav`): `v_p8` and `v_p9`.
   - «Communication» (`v_comm`): `v_p12` and `v_p13`.
   - «Phone» (`v_phone`): `v_p14`.
-  - «Charts» (`v_charts`): `v_p15`, `v_p16` and `v_p17`.
+  - «Charts» (`v_charts`): `v_p15`, `v_p16`, `v_p17` and `v_p18`.
   - «Pending checks» (`v_pending`): `v_p6`.
-- **Twenty-five pages** in total: 8 group pages and 17 sub-pages. Each sub-page has captions that say what to look at
+- **Twenty-six pages** in total: 8 group pages and 18 sub-pages. Each sub-page has captions that say what to look at
   and what is correct.
 - **Languages**: `en` (the default) and `it`. The home page has a language selector (`v_pipes_lang`), and `v_p3` has
   one more (`o_p3_lang`).
@@ -104,7 +104,7 @@ the top row of the footer show it, with no other change.
 | «Navigation and time» | `v_nav` | `v_nav_pages` | `v_p8`, `v_p9` |
 | «Communication» | `v_comm` | `v_comm_pages` | `v_p12`, `v_p13` |
 | «Phone» | `v_phone` | `v_phone_pages` | `v_p14` |
-| «Charts» | `v_charts` | `v_charts_pages` | `v_p15`, `v_p16`, `v_p17` |
+| «Charts» | `v_charts` | `v_charts_pages` | `v_p15`, `v_p16`, `v_p17`, `v_p18` |
 | «Pending checks» | `v_pending` | `v_pending_pages` | `v_p6` |
 
 1. **web and LVGL** — `navigatore` (footer of the frame), the bottom row
@@ -122,7 +122,7 @@ the top row of the footer show it, with no other change.
    Correct if: each group page shows a text (`v_pipes_text1`, `v_pipes_text2`, `v_tags_text1`, `v_energy_text1`, `v_nav_text1`, `v_comm_text1`,
    `v_phone_text1`, `v_charts_text1`, `v_pending_text1`) and a button for each sub-page of its group. «Pipes» lists «Stroke width», «Points and
    segments», «Values on the pipe», «Branches» and «Connections and fittings». «Tags» lists «Leaves of an instance»
-   and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators» and «Panel time». «Communication» lists «HTTP probe» and «SSH command». «Phone» lists «Operator on a phone». «Charts» lists «Trend», «Trend markers» and «Bar chart». «Pending checks»
+   and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators» and «Panel time». «Communication» lists «HTTP probe» and «SSH command». «Phone» lists «Operator on a phone». «Charts» lists «Trend», «Trend markers», «Bar chart» and «Bar chart texts». «Pending checks»
    lists «Symbols and quality». The title on the left of the header (`titolo`) is the name of the current page.
 4. **web and LVGL** — `v_pipes_lang`, all the texts of the frame and of the group pages
    On the home page, switch the language en ↔ it.
@@ -1459,21 +1459,60 @@ themselves.
 
 1. **web and LVGL** — `o_p17_font10` and `o_p17_font14`
    Look at the two charts in the browser, then on the panel.
-   Correct if: on each engine the plot of `o_p17_font10` starts at 34 px from the left edge and ends 58 px above the
-   bottom edge (28 for the names, 30 for two rows of legend). On `o_p17_font14` the plot starts at 38 px and ends
-   70 px above the bottom edge: the names, the ticks and the legend are larger, the rows of the legend do not overlap,
-   and the title «%» stays in the middle of the plot. The two engines put bars, names, ticks, the dashed line at 80
+   Correct if: on each engine the plot of `o_p17_font10` starts at 48 px from the left edge (14 for the title «%»,
+   34 for the ticks) and ends 58 px above the bottom edge (28 for the names, 30 for two rows of legend). On
+   `o_p17_font14` the plot starts at 56 px (18 + 38) and ends 70 px above the bottom edge: the names, the ticks and the
+   legend are larger, the rows of the legend do not overlap, and the title «%» stays in the middle of the plot, on the
+   left of the tick numbers (phase B2: the title has its own band). The two engines put bars, names, ticks, the dashed line at 80
    and the legend at the same places, within 1 px.
 2. **web and LVGL** — `o_p17_stacked`
    Look at the chart for 1 minute.
    Correct if: there is one bar of three segments, from the bottom: Tank A, Tank B, Tank C, with the colours of the
-   legend. The scale goes from 0 to 300 with the ticks 0, 100, 200, 300. A segment shows its value only when it is
-   taller than 12 px.
+   legend. The scale goes from 0 to 300 with the ticks 0, 100, 200, 300. A segment shows its value only when the
+   value fits in it (phase B2: the height of the font + 2 px, and the width of the text + 4 px).
 3. **web and LVGL** — `o_p17_horizontal`
    Look at the chart for 2 minutes.
    Correct if: each series has its own scale, so there are no ticks and no zero line. When Grid or Battery goes
    below zero, its bar starts at the zero of its own scale (the middle of the plot) and goes to the left, with the
    value on its left. The names are on the left, at the font 12.
+
+## Charts ▸ Bar chart texts (v_p18, phase B2, 12-12-2026)
+
+A text of the bar chart is never cut: it fits, it ends with «…», or it is not drawn. A number is never shortened. Plan
+[`docs/plans/2026-12-10-grafici-trend-e-barre.md`](../../../docs/plans/2026-12-10-grafici-trend-e-barre.md), phase B2.
+The shared layout (`bar_layout.rs`, `barLayout.ts`) gets the width of the texts from the engine: the browser measures
+with its font, the panel with the font of LVGL. A name can thus end at a different letter on the two engines. The
+tags are constant, except `p18.sweep`, which goes from 0 to 100 % and back every 60 s.
+
+1. **web and LVGL** — `o_p18_names`
+   Look at the chart for 1 minute.
+   Correct if: the names that are wider than their column end with «…» («Battery storage», «Proxmox server»), and no
+   name touches the next one. «Photovoltaic» (always 100 %) has its value over the bar, in the band above the plot,
+   not on the bar. «Grid» (always −5 % on a scale from 0) has no bar, and «-5%» stands on the zero line. The title «%»
+   is on the left of the tick numbers and does not touch them. Two dashed amber lines at 20 and 80.
+2. **web and LVGL** — `o_p18_font20`
+   Look at the chart for 1 minute.
+   Correct if: «100%» of Tank A is inside the end of its bar, in a dark colour: over the bar there is no room at the
+   font 20. The value of Tank B is over its bar, and goes inside the end of the bar near 100 %. The title «Level of the
+   two tanks (%)» is longer than the plot: it ends with «…».
+3. **web and LVGL** — `o_p18_narrow`
+   Look at the ten columns.
+   Correct if: the odd columns (always 1234.5 W) show no value: «1234.5 W» is wider than the column (40 px), and it
+   is not shortened. The even columns show «12.5 W» over their short bars. The names 1 to 10 are whole.
+4. **web and LVGL** — `o_p18_horizontal`
+   Look at the chart for 1 minute.
+   Correct if: the names column takes at most 144 px (40 % of 360), and «Photovoltaic inverter on the roof» ends with
+   «…». The tick numbers 0, 25, 50, 75 and 100 are under the plot, inside the frame; «100» ends at the right edge. The
+   full bar shows «100%» inside its end. «House» (−5 %) has no bar, and «-5%» stands on the right of the zero.
+5. **web and LVGL** — `o_p18_legend`
+   Look at the legend.
+   Correct if: the legend has 5 rows of two columns: 9 names, then «+3» in the last cell. It takes at most 35 % of the
+   height (80 px of 230): the bars keep the rest. The bars of the three series that have no entry are still drawn.
+6. **IDE** — the properties panel of a bar chart
+   Select `o_p18_names`. Open the sections «States» and «Text».
+   Correct if: «States» has four thresholds: Warn Low 20, Warn High 80, Alarm Low and Alarm High empty. In «Text» the
+   boxes «Values», «Labels» and «Thresholds» are on, «Legend» is off: the boxes show what the chart draws. Add a new
+   bar chart from the palette: it has no `min` and no `max` (the YAML of the page shows neither).
 
 ## Known defects found while preparing the template
 

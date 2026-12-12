@@ -28,6 +28,24 @@
 
 ---
 
+## Collaudo della fase B2 del grafico a barre — un testo non si taglia mai
+
+Piano `docs/plans/2026-12-10-grafici-trend-e-barre.md`, fase B2, ramo `fix/bar-labels` (12-12-2026). Le voci sono
+nel [README di `sws-validator`](../examples/templates/sws-validator/README.md), «Charts ▸ Bar chart texts» (pagina
+`v_p18`, 6 controlli), più `v_p17` e CasaDomotica.
+
+- [ ] B2-1 `o_p18_names`: nomi con «…», «100%» sopra la barra piena, «-5%» sullo zero, il titolo «%» a sinistra dei
+  numeri delle tacche (controllo 1)
+- [ ] B2-2 `o_p18_font20` e `o_p18_narrow`: il valore dentro la punta col corpo 20, il titolo lungo con «…»;
+  «1234.5 W» mai disegnato né accorciato, «12.5 W» sì (controlli 2 e 3)
+- [ ] B2-3 `o_p18_horizontal` e `o_p18_legend`: la colonna dei nomi al più il 40 %, le tacche sotto il grafico, la
+  legenda con «+3» (controlli 4 e 5)
+- [ ] B2-4 IDE: le quattro soglie nel pannello, le caselle accese come il grafico, un grafico nuovo senza `min`/`max`
+  (controllo 6)
+- [ ] B2-5 `v_p17`: il grafico parte a 48 px (corpo 10) e 56 px (corpo 14), col titolo «%» nella sua fascia
+- [ ] B2-6 CasaDomotica, pagina Energy (17 serie, legenda accesa, alta 277 px): la legenda ha 7 righe, 13 nomi e
+  «+4», e le barre si alzano. Da guardare se va bene così fino a B5 (la legenda a destra, per colonne)
+
 ## Collaudo della fase B1 del grafico a barre — una disposizione per il web e il pannello LVGL
 
 Piano `docs/plans/2026-12-10-grafici-trend-e-barre.md`, fase B1, ramo `feat/bar-layout` (12-12-2026). Le voci sono

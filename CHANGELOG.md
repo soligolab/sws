@@ -13,6 +13,39 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Corretto — grafico a barre: un testo non si taglia mai (12-12-2026, ramo `fix/bar-labels`)
+
+Fase B2 del piano [trend e barre](docs/plans/2026-12-10-grafici-trend-e-barre.md), senza campi nuovi. Un testo del
+grafico ci sta, si accorcia con «…», o non si disegna; un numero non si accorcia mai.
+
+- La disposizione comune (`bar_layout.rs`, `barLayout.ts`) riceve la larghezza dei testi come funzione: il browser la
+  misura con un canvas e il font della pagina (`canvas/textWidth.ts`), il pannello col font di LVGL
+  (`misura_barre` in `lvgl_render.rs`). I casi condivisi usano la stima 0,6 × corpo per carattere
+  (`estimateTextWidth`, `estimate_width`). Un nome può quindi accorciarsi a una lettera diversa sui due motori.
+- Valori: oltre la punta della barra; se lì non c'è posto, dentro la punta, scuro (`#0f172a`); altrimenti niente. Una
+  barra piena non ha più il valore sopra di sé (stava a 30 px fissi dal bordo, sulla barra) e in orizzontale il
+  valore non esce più dal riquadro. Un valore negativo su una scala che parte da 0 (barra senza lunghezza) va
+  dall'altra parte dello zero. Nelle barre impilate il valore sta nel segmento se ci sta davvero (prima: segmento più
+  alto di 12 px o più largo di 26). Sul web il testo sulla barra non è più in grassetto, come sul pannello.
+- Nomi: si accorciano con «…» alla larghezza della colonna. In orizzontale la colonna dei nomi è
+  `max(42, il più largo + 6)`, al più il 40 % della larghezza (era 42 px fissi).
+- Titolo Y: ha la sua fascia a sinistra (corpo + 4 px), accanto ai numeri delle tacche, e si accorcia all'altezza del
+  grafico (prima stava a 10 px dal bordo, sopra i numeri). La fascia delle tacche si allarga al numero più largo, mai
+  più stretta di prima. In orizzontale i numeri delle tacche hanno la loro fascia sotto il grafico, e l'ultimo resta
+  dentro il riquadro.
+- Legenda: al più il 35 % dell'altezza; i nomi si accorciano alla colonna; le serie che non ci stanno diventano
+  l'ultima voce, «+k». Col corpo più grande di 10 il quadratino scende a metà del testo.
+- Pannello proprietà: le caselle «Valori», «Etichette», «Soglie» mostrano quello che il grafico disegna (erano spente con
+  il campo assente, e il grafico le disegnava); le soglie basse `warn_low` e `alarm_low` hanno il loro campo. Un
+  grafico nuovo non scrive più `min: 0, max: 100`.
+- Manuale (`05_widget_reference.md`): la sezione riscritta. Correggeva tre errori (`bar_gap` è una frazione, non px;
+  senza `min`/`max` la scala è 0..100, non i valori; le soglie sono dell'oggetto, non «del tag principale») e
+  aggiunge `bar_mode`, `bar_ticks`, `bar_show_legend`, `min`/`max`, le soglie basse.
+- Validatore: la sottopagina «Bar chart texts» (`v_p18`), sei controlli; i controlli 1 e 2 di `v_p17` aggiornati alla
+  fascia del titolo.
+- Test: 12 casi nuovi nel fixture (24 in tutto), `fitText` e la misura in `barLayout.test.ts`, `fit_text` in
+  `bar_layout::tests`, due test nuovi in `barre.rs` (la legenda con «+5», il valore della barra piena).
+
 ### Cambiato — grafico a barre: una disposizione per il web e per il pannello (12-12-2026, ramo `feat/bar-layout`)
 
 Fase B1 del piano [trend e barre](docs/plans/2026-12-10-grafici-trend-e-barre.md), senza campi nuovi. Il maintainer

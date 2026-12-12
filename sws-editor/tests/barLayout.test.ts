@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { barLayout, type BarLayout, type BarLayoutInput } from "@/canvas/barChart/barLayout";
+import { barLayout, fitText, type BarLayout, type BarLayoutInput } from "@/canvas/barChart/barLayout";
+import { estimateTextWidth } from "@/canvas/textWidth";
 
 // The same cases as `sws-core/src/bar_layout.rs`: the browser and the panel
-// draw the bar chart with the same layout (phase B1 of the trend and bar
-// chart plan). With SWS_RIGENERA_BAR_LAYOUT=1 the layouts are written again
+// draw the bar chart with the same layout (phases B1 and B2 of the trend and
+// bar chart plan). The cases measure the texts with the estimate. With SWS_RIGENERA_BAR_LAYOUT=1 the layouts are written again
 // from the inputs: look at the diff before the commit.
 const path = resolve(__dirname, "../../tests/fixtures/bar-layout.json");
 const fx = JSON.parse(readFileSync(path, "utf8")) as {
@@ -59,5 +60,26 @@ describe("bar chart layout — the cases of the fixture", () => {
     const k = fx.cases[0];
     // 220 high: 20 above, 28 for the names under the columns.
     expect(k.layout.plot).toEqual({ x: 8, y: 20, w: 274, h: 172 });
+  });
+});
+
+describe("bar chart layout — a text is never cut (phase B2)", () => {
+  // 0.6 × 10 = 6 px for each character, as in `bar_layout.rs`.
+  const m = estimateTextWidth;
+  it("a text is whole, shortened with «…», or absent", () => {
+    expect(fitText("Pump", 10, 24, m)).toBe("Pump");
+    expect(fitText("Heat pump", 10, 30, m)).toBe("Heat…");
+    // The space before «…» goes away.
+    expect(fitText("Heat pump", 10, 36, m)).toBe("Heat…");
+    expect(fitText("Heat pump", 10, 11, m)).toBeNull();
+    expect(fitText("", 10, 100, m)).toBeNull();
+  });
+
+  it("the layout takes the measure of the renderer", () => {
+    const input = fx.cases[0].input;
+    // A font three times as wide: 18 px a character, «Tank A» 108 px in a
+    // column of 91 px.
+    const wide = barLayout(input, (t, size) => m(t, size) * 3);
+    expect(wide.bars.map((b) => b.label?.text)).toEqual(["Tan…", "Tan…", "Tan…"]);
   });
 });

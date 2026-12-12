@@ -242,6 +242,25 @@ sottopagina del validatore con la sezione «where — objects, action, Correct i
 - Manuale riscritto (`bar_gap` è una frazione; default 0..100; `bar_mode`, `bar_ticks`, `bar_show_legend`).
 - Si prova: nomi lunghi, 17 serie, una barra al 100 %, il titolo Y con le tacche.
 
+- **Fatto il 12-12-2026** (ramo `fix/bar-labels`, host `ufficio`). Come è fatto, e gli scostamenti dal testo sopra:
+  - la misura entra come funzione (`barLayout(c, measure)`, `layout(c, measure)`): il browser misura con un canvas e il
+    font della pagina (`canvas/textWidth.ts`, `measureSynopticText`), il pannello con `misura_trend` (`misura_barre`
+    in `lvgl_render.rs`); i casi condivisi con la stima 0,6 × corpo per carattere. Un nome può accorciarsi a una
+    lettera diversa sui due motori: le foto della pagina nuova `v_p18` lo mostrano («Photovolt…» sul web,
+    «Photovol…» sul pannello);
+  - l'ingresso ha `yTitle` (il testo) al posto di `hasYTitle`, e l'uscita il testo del titolo già accorciato:
+    `centro_titolo` restituisce anche il testo; la legenda ha `legendMore` («+k») e una voce può restare senza testo;
+  - un valore negativo su una scala che parte da 0 ha una barra senza lunghezza: il valore va dall'altra parte dello
+    zero invece di sparire (aggiunta, il testo sopra non lo diceva);
+  - sul web il testo sulla barra non è più in grassetto: il pannello non lo è, e la misura è col peso normale;
+  - fra il corpo del testo e la sua linea di base: 0,8 sopra, 0,2 sotto, centro a 0,4 (col corpo 10 sono i 4 e gli
+    11 px di prima); col corpo 10 la legenda resta com'era, con un corpo più grande il quadratino scende a metà riga;
+  - la fascia del titolo è larga corpo + 4 px, a sinistra di tutto (anche in orizzontale, prima della colonna dei
+    nomi);
+  - le stesse posizioni per il resto: col corpo 10 e senza titolo Y i casi di B1 non cambiano, salvo i valori delle
+    barre quasi piene (ora sopra, nella fascia alta) e le tacche orizzontali (la loro fascia sotto);
+  - nel validatore una sottopagina nuova, `v_p18` «Bar chart texts», invece di oggetti su `v_p17` (non c'era posto).
+
 **B3 — Barre: scala comune, asse tondo, griglia** (`feat/bar-scale-grid`)
 - Campi (assenti = l'aspetto di oggi): `bar_scale` `per_series`|`shared`; `grid_style` `lines`|`dashed`|`dots`|`none`;
   `grid_line_width` (px, 1, `CAMPI_SCALATI`); `grid_major_every` (1, `CAMPI_FISSI`: le tacche sono le linee marcate,

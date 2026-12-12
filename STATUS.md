@@ -12,33 +12,35 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
-## ▶ Riprendere da qui — barre B1 sul ramo `feat/bar-layout`: una disposizione per il web e il pannello (2026-12-12, `ufficio`)
+## ▶ Riprendere da qui — barre B2 sul ramo `fix/bar-labels`: un testo non si taglia mai (2026-12-12, `ufficio`)
 
-Stessa sessione, dopo T4. Il maintainer ha cambiato l'ordine del piano: **B1-B6, poi T5, poi G1** (`ade73a7f`). B1 è
-fatta e committata sul ramo `feat/bar-layout`, non mergiata, senza dev. `main` ha T3, T4, l'ordine e un seme nuovo,
-**non pushati**.
+Stessa sessione, dopo B1. Il maintainer ha scelto «squash e prosegui con B2»: B1 è in `main` (`c1a684fa`, ramo
+`feat/bar-layout` eliminato). B2 è fatta e committata sul ramo `fix/bar-labels`, non mergiata, senza dev. `main` ha
+T3, T4, B1, l'ordine del piano e un seme nuovo, **non pushati**.
 
-- **B1 fatta** (piano [trend e barre](docs/plans/2026-12-10-grafici-trend-e-barre.md), «Fatto il 12-12-2026»):
-  - la geometria del grafico a barre in una funzione sola, scritta due volte: `sws-core/src/bar_layout.rs` e
-    `canvas/barChart/barLayout.ts`, sui 12 casi di `tests/fixtures/bar-layout.json`. Il web disegna con
-    `barChart/BarChart.tsx`, il pannello con `barre.rs`, che non ha più posizioni sue;
-  - le fasce dei testi seguono `font_size` (le formule di LVGL). Col corpo 10 il markup web è identico a prima su
-    nove casi, e LVGL anche nei pixel (fotografie in `tmp/b1-snap/`). Con un corpo diverso l'IDE si allinea al
-    pannello; sul pannello le righe della legenda non si sovrappongono più e il titolo Y sta a metà.
-- **Validatore**: sottopagina nuova `v_p17` «Bar chart» (corpo 10 e 14 affiancati, impilato, orizzontale), tre
-  controlli nel README. Rimesso nel README il titolo «Known defects found while preparing the template», che avevo
-  tolto per errore con T4 (è sparito da `main` col commit `fa1927f2`; torna con questo ramo).
-- **Seme nuovo** (richiesta del maintainer, in `main` `2a361d85`):
-  [le unità di misura da un menu a tendina](docs/plans/semi/2026-12-12-unita-di-misura-a-tendina.md), 13 campi
-  dell'IDE.
-- **Controlli**: `cargo check`, build dell'editor in `tmp/b1-dist`, `check_static.sh` 59/59, `cargo test` (core 267,
-  viewer 521, sws-web 1280), vitest 3735, lint, type-check, clippy, fmt: verdi. Manca la conferma del maintainer.
-- **Il collaudo**: `docs/COLLAUDI_IN_SOSPESO.md`, «Collaudo della fase B1», voci B1-1..B1-4.
-- **Prossimo passo**: squash di B1, poi B2 (testi mai tagliati); la dev.46 (T3, T4, B1) e il push quando il
-  maintainer lo dice.
-- **CasaDomotica**: nessun adeguamento. Il grafico a barre della pagina Energy non cambia se ha il corpo 10; con un
-  altro corpo si sposta di qualche px nell'IDE, come sul pannello. La copia locale è del 06-11 e non ha il grafico:
-  quella vera è sul VPS, non letta.
+- **B1 in `main`** (`c1a684fa`): la geometria del grafico a barre in una funzione sola, scritta due volte
+  (`sws-core/src/bar_layout.rs`, `canvas/barChart/barLayout.ts`); il web disegna con `BarChart.tsx`, il pannello con
+  `barre.rs`. Col corpo 10 il disegno è identico a prima.
+- **B2 fatta** (piano [trend e barre](docs/plans/2026-12-10-grafici-trend-e-barre.md), «Fatto il 12-12-2026»):
+  - un testo del grafico ci sta, si accorcia con «…», o non si disegna; un numero non si accorcia mai. La larghezza
+    dei testi entra come funzione: il browser misura col canvas (`canvas/textWidth.ts`), il pannello col font di LVGL;
+    i 24 casi del fixture con la stima 0,6 × corpo;
+  - valori oltre la punta, poi dentro la punta, poi niente; nomi con «…» alla colonna (in orizzontale la colonna al
+    più il 40 %); il titolo Y nella sua fascia e accorciato; le tacche orizzontali sotto il grafico; la legenda al più
+    il 35 % dell'altezza, poi «+k»;
+  - pannello proprietà: caselle che dicono il vero, `warn_low`/`alarm_low`; un grafico nuovo senza `min`/`max`;
+  - manuale riscritto (tre errori corretti).
+- **Validatore**: sottopagina nuova `v_p18` «Bar chart texts», sei controlli nel README; `v_p17` aggiornata alla
+  fascia del titolo. Fotografate col runtime di prova (porte 8597/8598, fermato): LVGL e web in `tmp/b2-shots/`. Un
+  nome si accorcia a lettere diverse sui due motori, come atteso; «12.5 W» ci sta su tutti e due.
+- **Controlli**: `cargo check`, build dell'editor in `tmp/b2-dist`, `check_static.sh` 59/59, `cargo test` (core 268,
+  viewer 523, sws-web 1280), vitest 3749, lint, type-check, clippy, fmt: verdi. Manca la conferma del maintainer.
+- **Il collaudo**: `docs/COLLAUDI_IN_SOSPESO.md`, «Collaudo della fase B2», voci B2-1..B2-6 (e B1-1..B1-4).
+- **Prossimo passo**: squash di B2, poi B3 (scala comune, asse tondo, griglia: i primi campi nuovi); la dev.46 (T3,
+  T4, B1, B2) e il push quando il maintainer lo dice.
+- **CasaDomotica**: nessun adeguamento obbligatorio. Cambia l'aspetto senza toccare il file: la pagina Energy
+  (17 serie, legenda accesa, alta 277 px) avrà la legenda di 7 righe, 13 nomi e «+4», al posto di 9 righe che
+  schiacciavano le barre. B5 porterà la legenda a destra e per colonne. La copia vera è sul VPS, non letta.
 
 ## ▶ Riprendere da qui — trend T3 e T4 in `main`, senza dev e senza push: i marker di misura nella vista estesa del web (2026-12-12, `ufficio`)
 

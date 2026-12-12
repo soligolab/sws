@@ -1844,6 +1844,7 @@ pub const TYPE_USAGE: &[(&str, &[&str])] = &[
             "type",
             "unit",
             "warn_high",
+            "warn_low",
             "width",
             "x",
             "y",

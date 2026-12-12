@@ -94,7 +94,9 @@ function forma(type: SynopticObject["type"], x: number, y: number): OggettoNuovo
           ],
           text_list_default: "N/D", text_list_default_color: "#ef4444" };
       case "bar_chart":
-        return { type, x, y, width: 240, height: 180, min: 0, max: 100,
+        // No `min`/`max` (phase B2): each series has its scale, 0..100 when
+        // it has none; stacked, the scale adapts to the total.
+        return { type, x, y, width: 240, height: 180,
           bar_orientation: "vertical", bar_show_values: true, bar_show_labels: true,
           bar_show_thresholds: true, bar_gap: 0.2,
           bar_series: [

@@ -5200,18 +5200,24 @@ export function ObjectProps({
       </>);
       metti("stati", <>
         <div style={{ fontSize: 10, color: "var(--brand-text-subtle, #94a3b8)", marginTop: 2, marginBottom: 2, fontWeight: 700 }}>{t("shell.soglie")}</div>
+        {/* Phase B2: the two low thresholds too. Both engines drew them, but
+            the panel had no field for them. */}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+          <div><div style={LABEL}>{t("props.warnLow")}</div><BindableInput obj={obj} propName="warn_low" onChange={onChange}>{numInput("warn_low", 0)}</BindableInput></div>
           <div><div style={LABEL}>{t("props.warnHigh")}</div><BindableInput obj={obj} propName="warn_high" onChange={onChange}>{numInput("warn_high", 0)}</BindableInput></div>
+          <div><div style={LABEL}>{t("props.alarmLow")}</div><BindableInput obj={obj} propName="alarm_low" onChange={onChange}>{numInput("alarm_low", 0)}</BindableInput></div>
           <div><div style={LABEL}>{t("props.alarmHigh")}</div><BindableInput obj={obj} propName="alarm_high" onChange={onChange}>{numInput("alarm_high", 0)}</BindableInput></div>
         </div>
       </>);
       metti("testo", <>
         {field(t("props.yAxisLabel"), textInput("bar_y_label", ""))}
+        {/* Phase B2: a box shows what the chart draws. Values, names and
+            thresholds are on when the field is absent; the legend is off. */}
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          {[["bar_show_values", t("props.values")], ["bar_show_labels", t("props.labels")],
-            ["bar_show_thresholds", t("props.thresholdsShort")], ["bar_show_legend", t("props.legend")]].map(([k,l]) => (
+          {([["bar_show_values", t("props.values"), true], ["bar_show_labels", t("props.labels"), true],
+            ["bar_show_thresholds", t("props.thresholdsShort"), true], ["bar_show_legend", t("props.legend"), false]] as const).map(([k, l, on]) => (
             <label key={k} style={{ fontSize: 11, color: "var(--brand-text-muted, #94a3b8)", display: "flex", gap: 3, alignItems: "center" }}>
-              <input type="checkbox" checked={!!(obj as any)[k]} onChange={(e) => onChange({ [k]: e.target.checked })} />{l}
+              <input type="checkbox" checked={on ? obj[k] !== false : obj[k] === true} onChange={(e) => onChange({ [k]: e.target.checked })} />{l}
             </label>
           ))}
         </div>

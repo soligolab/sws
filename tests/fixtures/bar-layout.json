@@ -1,5 +1,5 @@
 {
- "_comment": "The layout of the bar chart (plan docs/plans/2026-12-10-grafici-trend-e-barre.md, phase B1). sws-editor canvas/barChart/barLayout.ts and sws-core bar_layout.rs give the same `layout` for each `input`; numbers within 1e-6. Coordinates are relative to the corner of the object; a text `y` is its baseline. With the font size 10 the numbers are the ones the web drew before B1. Regenerate the layouts with SWS_RIGENERA_BAR_LAYOUT=1 pnpm exec vitest run tests/barLayout.test.ts, and look at the diff.",
+ "_comment": "The layout of the bar chart (plan docs/plans/2026-12-10-grafici-trend-e-barre.md, phases B1 and B2). sws-editor canvas/barChart/barLayout.ts and sws-core bar_layout.rs give the same `layout` for each `input`; numbers within 1e-6. Coordinates are relative to the corner of the object; a text `y` is its baseline. The width of a text is the estimate: 0.6 × the size for each character (estimateTextWidth, estimate_width). With the font size 10 the numbers are the ones the web drew before B1. Regenerate the layouts with SWS_RIGENERA_BAR_LAYOUT=1 pnpm exec vitest run tests/barLayout.test.ts, and look at the diff.",
  "cases": [
   {
    "name": "the demo o_bar: three series side by side, font 10",
@@ -32,7 +32,7 @@
     "ticks": 0,
     "decimals": 1,
     "unit": "",
-    "hasYTitle": false,
+    "yTitle": "",
     "fontSize": 10
    },
    "layout": {
@@ -140,6 +140,7 @@
     ],
     "thresholds": [],
     "legend": [],
+    "legendMore": null,
     "yTitle": null
    }
   },
@@ -186,7 +187,7 @@
     "ticks": 0,
     "decimals": 0,
     "unit": "%",
-    "hasYTitle": false,
+    "yTitle": "",
     "fontSize": 10
    },
    "layout": {
@@ -250,7 +251,7 @@
       "radius": 2,
       "value": {
        "x": 154,
-       "y": 30,
+       "y": 17.568000000000012,
        "text": "100%",
        "anchor": "middle",
        "size": 10,
@@ -354,7 +355,7 @@
       "radius": 2,
       "value": {
        "x": 543.3333333333333,
-       "y": 30,
+       "y": 17,
        "text": "100%",
        "anchor": "middle",
        "size": 10,
@@ -372,6 +373,7 @@
     ],
     "thresholds": [],
     "legend": [],
+    "legendMore": null,
     "yTitle": null
    }
   },
@@ -409,25 +411,25 @@
     "max": 120,
     "warnHigh": 80,
     "alarmHigh": 95,
-    "hasYTitle": true,
+    "yTitle": "kW",
     "fontSize": 10
    },
    "layout": {
     "plot": {
-     "x": 34,
+     "x": 48,
      "y": 20,
-     "w": 218,
+     "w": 204,
      "h": 162
     },
     "axes": [
      {
-      "x0": 34,
+      "x0": 48,
       "y0": 20,
-      "x1": 34,
+      "x1": 48,
       "y1": 182
      },
      {
-      "x0": 34,
+      "x0": 48,
       "y0": 182,
       "x1": 252,
       "y1": 182
@@ -435,31 +437,31 @@
     ],
     "grid": [
      {
-      "x0": 31,
+      "x0": 45,
       "y0": 182,
       "x1": 252,
       "y1": 182
      },
      {
-      "x0": 31,
+      "x0": 45,
       "y0": 141.5,
       "x1": 252,
       "y1": 141.5
      },
      {
-      "x0": 31,
+      "x0": 45,
       "y0": 101,
       "x1": 252,
       "y1": 101
      },
      {
-      "x0": 31,
+      "x0": 45,
       "y0": 60.5,
       "x1": 252,
       "y1": 60.5
      },
      {
-      "x0": 31,
+      "x0": 45,
       "y0": 20,
       "x1": 252,
       "y1": 20
@@ -467,7 +469,7 @@
     ],
     "ticks": [
      {
-      "x": 29,
+      "x": 43,
       "y": 185,
       "text": "0.0",
       "anchor": "end",
@@ -475,7 +477,7 @@
       "role": "tick"
      },
      {
-      "x": 29,
+      "x": 43,
       "y": 144.5,
       "text": "30",
       "anchor": "end",
@@ -483,7 +485,7 @@
       "role": "tick"
      },
      {
-      "x": 29,
+      "x": 43,
       "y": 104,
       "text": "60",
       "anchor": "end",
@@ -491,7 +493,7 @@
       "role": "tick"
      },
      {
-      "x": 29,
+      "x": 43,
       "y": 63.5,
       "text": "90",
       "anchor": "end",
@@ -499,7 +501,7 @@
       "role": "tick"
      },
      {
-      "x": 29,
+      "x": 43,
       "y": 23,
       "text": "120",
       "anchor": "end",
@@ -511,15 +513,15 @@
      {
       "index": 0,
       "rect": {
-       "x": 55.8,
+       "x": 68.39999999999999,
        "y": 128,
-       "w": 174.4,
+       "w": 163.20000000000002,
        "h": 54
       },
       "radius": 0,
       "label": null,
       "value": {
-       "x": 143,
+       "x": 150,
        "y": 159,
        "text": "40.0",
        "anchor": "middle",
@@ -530,15 +532,15 @@
      {
       "index": 1,
       "rect": {
-       "x": 55.8,
+       "x": 68.39999999999999,
        "y": 93.575,
-       "w": 174.4,
+       "w": 163.20000000000002,
        "h": 34.425
       },
       "radius": 0,
       "label": null,
       "value": {
-       "x": 143,
+       "x": 150,
        "y": 114.7875,
        "text": "25.5",
        "anchor": "middle",
@@ -549,9 +551,9 @@
      {
       "index": 2,
       "rect": {
-       "x": 55.8,
+       "x": 68.39999999999999,
        "y": 85.475,
-       "w": 174.4,
+       "w": 163.20000000000002,
        "h": 8.100000000000007
       },
       "radius": 0,
@@ -563,7 +565,7 @@
      {
       "kind": "warn",
       "line": {
-       "x0": 34,
+       "x0": 48,
        "y0": 74,
        "x1": 252,
        "y1": 74
@@ -572,7 +574,7 @@
      {
       "kind": "alarm",
       "line": {
-       "x0": 34,
+       "x0": 48,
        "y0": 53.75,
        "x1": 252,
        "y1": 53.75
@@ -632,10 +634,12 @@
       }
      }
     ],
+    "legendMore": null,
     "yTitle": {
-     "x": 10,
+     "x": 7,
      "y": 101,
-     "size": 10
+     "size": 10,
+     "text": "kW"
     }
    }
   },
@@ -676,7 +680,7 @@
     "ticks": 0,
     "decimals": 1,
     "unit": " W",
-    "hasYTitle": false,
+    "yTitle": "",
     "fontSize": 10
    },
    "layout": {
@@ -778,6 +782,7 @@
     ],
     "thresholds": [],
     "legend": [],
+    "legendMore": null,
     "yTitle": null
    }
   },
@@ -808,7 +813,7 @@
     "ticks": 3,
     "decimals": 1,
     "unit": "",
-    "hasYTitle": false,
+    "yTitle": "",
     "fontSize": 10
    },
    "layout": {
@@ -816,20 +821,20 @@
      "x": 50,
      "y": 20,
      "w": 242,
-     "h": 92
+     "h": 85
     },
     "axes": [
      {
       "x0": 50,
       "y0": 20,
       "x1": 50,
-      "y1": 112
+      "y1": 105
      },
      {
       "x0": 50,
       "y0": 20,
       "x1": 50,
-      "y1": 112
+      "y1": 105
      }
     ],
     "grid": [
@@ -837,25 +842,25 @@
       "x0": 50,
       "y0": 20,
       "x1": 50,
-      "y1": 115
+      "y1": 108
      },
      {
       "x0": 171,
       "y0": 20,
       "x1": 171,
-      "y1": 115
+      "y1": 108
      },
      {
       "x0": 292,
       "y0": 20,
       "x1": 292,
-      "y1": 115
+      "y1": 108
      }
     ],
     "ticks": [
      {
       "x": 50,
-      "y": 124,
+      "y": 117,
       "text": "0.0",
       "anchor": "middle",
       "size": 9,
@@ -863,17 +868,17 @@
      },
      {
       "x": 171,
-      "y": 124,
+      "y": 117,
       "text": "2.0",
       "anchor": "middle",
       "size": 9,
       "role": "tick"
      },
      {
-      "x": 292,
-      "y": 124,
+      "x": 298,
+      "y": 117,
       "text": "4.0",
-      "anchor": "middle",
+      "anchor": "end",
       "size": 9,
       "role": "tick"
      }
@@ -883,15 +888,15 @@
       "index": 0,
       "rect": {
        "x": 50,
-       "y": 29.199999999999996,
+       "y": 28.5,
        "w": 181.5,
-       "h": 73.60000000000001
+       "h": 68
       },
       "radius": 0,
       "label": null,
       "value": {
        "x": 140.75,
-       "y": 70,
+       "y": 66.5,
        "text": "3.0",
        "anchor": "middle",
        "size": 10,
@@ -902,15 +907,15 @@
       "index": 1,
       "rect": {
        "x": 231.5,
-       "y": 29.199999999999996,
+       "y": 28.5,
        "w": 60.5,
-       "h": 73.60000000000001
+       "h": 68
       },
       "radius": 0,
       "label": null,
       "value": {
        "x": 261.75,
-       "y": 70,
+       "y": 66.5,
        "text": "1.0",
        "anchor": "middle",
        "size": 10,
@@ -920,6 +925,7 @@
     ],
     "thresholds": [],
     "legend": [],
+    "legendMore": null,
     "yTitle": null
    }
   },
@@ -974,25 +980,25 @@
     "unit": "",
     "warnHigh": 70,
     "alarmLow": 10,
-    "hasYTitle": true,
+    "yTitle": "°C",
     "fontSize": 10
    },
    "layout": {
     "plot": {
-     "x": 34,
+     "x": 48,
      "y": 20,
-     "w": 318,
+     "w": 304,
      "h": 169
     },
     "axes": [
      {
-      "x0": 34,
+      "x0": 48,
       "y0": 20,
-      "x1": 34,
+      "x1": 48,
       "y1": 189
      },
      {
-      "x0": 34,
+      "x0": 48,
       "y0": 189,
       "x1": 352,
       "y1": 189
@@ -1000,19 +1006,19 @@
     ],
     "grid": [
      {
-      "x0": 31,
+      "x0": 45,
       "y0": 189,
       "x1": 352,
       "y1": 189
      },
      {
-      "x0": 31,
+      "x0": 45,
       "y0": 104.5,
       "x1": 352,
       "y1": 104.5
      },
      {
-      "x0": 31,
+      "x0": 45,
       "y0": 20,
       "x1": 352,
       "y1": 20
@@ -1020,7 +1026,7 @@
     ],
     "ticks": [
      {
-      "x": 29,
+      "x": 43,
       "y": 192,
       "text": "0.00",
       "anchor": "end",
@@ -1028,7 +1034,7 @@
       "role": "tick"
      },
      {
-      "x": 29,
+      "x": 43,
       "y": 107.5,
       "text": "50",
       "anchor": "end",
@@ -1036,7 +1042,7 @@
       "role": "tick"
      },
      {
-      "x": 29,
+      "x": 43,
       "y": 23,
       "text": "100",
       "anchor": "end",
@@ -1048,14 +1054,14 @@
      {
       "index": 0,
       "rect": {
-       "x": 46.72,
+       "x": 60.16,
        "y": 180.55,
-       "w": 38.16,
+       "w": 36.48,
        "h": 8.449999999999989
       },
       "radius": 2,
       "value": {
-       "x": 65.8,
+       "x": 78.39999999999999,
        "y": 177.55,
        "text": "5.00",
        "anchor": "middle",
@@ -1063,7 +1069,7 @@
        "role": "value"
       },
       "label": {
-       "x": 65.8,
+       "x": 78.39999999999999,
        "y": 203,
        "text": "L1",
        "anchor": "middle",
@@ -1074,14 +1080,14 @@
      {
       "index": 1,
       "rect": {
-       "x": 110.32,
+       "x": 120.96,
        "y": 104.5,
-       "w": 38.16,
+       "w": 36.48,
        "h": 84.5
       },
       "radius": 2,
       "value": {
-       "x": 129.39999999999998,
+       "x": 139.2,
        "y": 101.5,
        "text": "50.00",
        "anchor": "middle",
@@ -1089,7 +1095,7 @@
        "role": "value"
       },
       "label": {
-       "x": 129.39999999999998,
+       "x": 139.2,
        "y": 203,
        "text": "L2",
        "anchor": "middle",
@@ -1100,14 +1106,14 @@
      {
       "index": 2,
       "rect": {
-       "x": 173.92,
+       "x": 181.76,
        "y": 62.25,
-       "w": 38.16,
+       "w": 36.48,
        "h": 126.75
       },
       "radius": 2,
       "value": {
-       "x": 193,
+       "x": 200,
        "y": 59.25,
        "text": "75.00",
        "anchor": "middle",
@@ -1115,7 +1121,7 @@
        "role": "value"
       },
       "label": {
-       "x": 193,
+       "x": 200,
        "y": 203,
        "text": "L3",
        "anchor": "middle",
@@ -1126,22 +1132,22 @@
      {
       "index": 3,
       "rect": {
-       "x": 237.52,
+       "x": 242.55999999999997,
        "y": 20,
-       "w": 38.16,
+       "w": 36.48,
        "h": 169
       },
       "radius": 2,
       "value": {
-       "x": 256.6,
-       "y": 30,
+       "x": 260.79999999999995,
+       "y": 17,
        "text": "100.00",
        "anchor": "middle",
        "size": 10,
        "role": "value"
       },
       "label": {
-       "x": 256.6,
+       "x": 260.79999999999995,
        "y": 203,
        "text": "L4",
        "anchor": "middle",
@@ -1152,22 +1158,22 @@
      {
       "index": 4,
       "rect": {
-       "x": 301.12,
+       "x": 303.36,
        "y": 20,
-       "w": 38.16,
+       "w": 36.48,
        "h": 169
       },
       "radius": 2,
       "value": {
-       "x": 320.2,
-       "y": 30,
+       "x": 321.6,
+       "y": 17,
        "text": "120.00",
        "anchor": "middle",
        "size": 10,
        "role": "value"
       },
       "label": {
-       "x": 320.2,
+       "x": 321.6,
        "y": 203,
        "text": "L5",
        "anchor": "middle",
@@ -1180,7 +1186,7 @@
      {
       "kind": "warn",
       "line": {
-       "x0": 34,
+       "x0": 48,
        "y0": 70.7,
        "x1": 352,
        "y1": 70.7
@@ -1189,7 +1195,7 @@
      {
       "kind": "alarm",
       "line": {
-       "x0": 34,
+       "x0": 48,
        "y0": 172.1,
        "x1": 352,
        "y1": 172.1
@@ -1283,10 +1289,12 @@
       }
      }
     ],
+    "legendMore": null,
     "yTitle": {
-     "x": 10,
+     "x": 7,
      "y": 104.5,
-     "size": 10
+     "size": 10,
+     "text": "°C"
     }
    }
   },
@@ -1322,7 +1330,7 @@
     "decimals": 1,
     "unit": "",
     "warnLow": -20,
-    "hasYTitle": false,
+    "yTitle": "",
     "fontSize": 10
    },
    "layout": {
@@ -1330,20 +1338,20 @@
      "x": 50,
      "y": 20,
      "w": 262,
-     "h": 152
+     "h": 145
     },
     "axes": [
      {
       "x0": 50,
       "y0": 20,
       "x1": 50,
-      "y1": 172
+      "y1": 165
      },
      {
       "x0": 181,
       "y0": 20,
       "x1": 181,
-      "y1": 172
+      "y1": 165
      }
     ],
     "grid": [
@@ -1351,37 +1359,37 @@
       "x0": 50,
       "y0": 20,
       "x1": 50,
-      "y1": 175
+      "y1": 168
      },
      {
       "x0": 115.5,
       "y0": 20,
       "x1": 115.5,
-      "y1": 175
+      "y1": 168
      },
      {
       "x0": 181,
       "y0": 20,
       "x1": 181,
-      "y1": 175
+      "y1": 168
      },
      {
       "x0": 246.5,
       "y0": 20,
       "x1": 246.5,
-      "y1": 175
+      "y1": 168
      },
      {
       "x0": 312,
       "y0": 20,
       "x1": 312,
-      "y1": 175
+      "y1": 168
      }
     ],
     "ticks": [
      {
       "x": 50,
-      "y": 184,
+      "y": 177,
       "text": "-50",
       "anchor": "middle",
       "size": 9,
@@ -1389,7 +1397,7 @@
      },
      {
       "x": 115.5,
-      "y": 184,
+      "y": 177,
       "text": "-25",
       "anchor": "middle",
       "size": 9,
@@ -1397,7 +1405,7 @@
      },
      {
       "x": 181,
-      "y": 184,
+      "y": 177,
       "text": "0.0",
       "anchor": "middle",
       "size": 9,
@@ -1405,7 +1413,7 @@
      },
      {
       "x": 246.5,
-      "y": 184,
+      "y": 177,
       "text": "25",
       "anchor": "middle",
       "size": 9,
@@ -1413,7 +1421,7 @@
      },
      {
       "x": 312,
-      "y": 184,
+      "y": 177,
       "text": "50",
       "anchor": "middle",
       "size": 9,
@@ -1425,14 +1433,14 @@
       "index": 0,
       "rect": {
        "x": 102.4,
-       "y": 27.599999999999998,
+       "y": 27.25,
        "w": 78.6,
-       "h": 60.800000000000004
+       "h": 58
       },
       "radius": 2,
       "value": {
        "x": 99.4,
-       "y": 62,
+       "y": 60.25,
        "text": "-30.0",
        "anchor": "end",
        "size": 10,
@@ -1440,7 +1448,7 @@
       },
       "label": {
        "x": 4,
-       "y": 62,
+       "y": 60.25,
        "text": "X",
        "anchor": "start",
        "size": 10,
@@ -1451,14 +1459,14 @@
       "index": 1,
       "rect": {
        "x": 181,
-       "y": 103.6,
+       "y": 99.75,
        "w": 0.10479999999998313,
-       "h": 60.800000000000004
+       "h": 58
       },
       "radius": 2,
       "value": {
        "x": 184.10479999999998,
-       "y": 138,
+       "y": 132.75,
        "text": "0.0",
        "anchor": "start",
        "size": 10,
@@ -1466,7 +1474,7 @@
       },
       "label": {
        "x": 4,
-       "y": 138,
+       "y": 132.75,
        "text": "Y",
        "anchor": "start",
        "size": 10,
@@ -1481,11 +1489,12 @@
        "x0": 128.6,
        "y0": 20,
        "x1": 128.6,
-       "y1": 172
+       "y1": 165
       }
      }
     ],
     "legend": [],
+    "legendMore": null,
     "yTitle": null
    }
   },
@@ -1532,7 +1541,7 @@
     "ticks": 0,
     "decimals": 0,
     "unit": "%",
-    "hasYTitle": false,
+    "yTitle": "",
     "fontSize": 13.5
    },
    "layout": {
@@ -1718,6 +1727,7 @@
     ],
     "thresholds": [],
     "legend": [],
+    "legendMore": null,
     "yTitle": null
    }
   },
@@ -1752,25 +1762,25 @@
     "ticks": 4,
     "decimals": 1,
     "unit": "",
-    "hasYTitle": true,
+    "yTitle": "%",
     "fontSize": 14
    },
    "layout": {
     "plot": {
-     "x": 38,
+     "x": 56,
      "y": 20,
-     "w": 314,
+     "w": 296,
      "h": 210
     },
     "axes": [
      {
-      "x0": 38,
+      "x0": 56,
       "y0": 20,
-      "x1": 38,
+      "x1": 56,
       "y1": 230
      },
      {
-      "x0": 38,
+      "x0": 56,
       "y0": 230,
       "x1": 352,
       "y1": 230
@@ -1778,25 +1788,25 @@
     ],
     "grid": [
      {
-      "x0": 35,
+      "x0": 53,
       "y0": 230,
       "x1": 352,
       "y1": 230
      },
      {
-      "x0": 35,
+      "x0": 53,
       "y0": 160,
       "x1": 352,
       "y1": 160
      },
      {
-      "x0": 35,
+      "x0": 53,
       "y0": 90,
       "x1": 352,
       "y1": 90
      },
      {
-      "x0": 35,
+      "x0": 53,
       "y0": 20,
       "x1": 352,
       "y1": 20
@@ -1804,7 +1814,7 @@
     ],
     "ticks": [
      {
-      "x": 33,
+      "x": 51,
       "y": 233,
       "text": "0.0",
       "anchor": "end",
@@ -1812,7 +1822,7 @@
       "role": "tick"
      },
      {
-      "x": 33,
+      "x": 51,
       "y": 163,
       "text": "33",
       "anchor": "end",
@@ -1820,7 +1830,7 @@
       "role": "tick"
      },
      {
-      "x": 33,
+      "x": 51,
       "y": 93,
       "text": "67",
       "anchor": "end",
@@ -1828,7 +1838,7 @@
       "role": "tick"
      },
      {
-      "x": 33,
+      "x": 51,
       "y": 23,
       "text": "100",
       "anchor": "end",
@@ -1840,14 +1850,14 @@
      {
       "index": 0,
       "rect": {
-       "x": 48.46666666666666,
+       "x": 65.86666666666667,
        "y": 185.9,
-       "w": 83.73333333333335,
+       "w": 78.93333333333334,
        "h": 44.099999999999994
       },
       "radius": 2,
       "value": {
-       "x": 90.33333333333334,
+       "x": 105.33333333333334,
        "y": 182.9,
        "text": "21.0",
        "anchor": "middle",
@@ -1855,7 +1865,7 @@
        "role": "value"
       },
       "label": {
-       "x": 90.33333333333334,
+       "x": 105.33333333333334,
        "y": 248,
        "text": "Room 1",
        "anchor": "middle",
@@ -1866,14 +1876,14 @@
      {
       "index": 1,
       "rect": {
-       "x": 153.13333333333335,
+       "x": 164.53333333333336,
        "y": 191.15,
-       "w": 83.73333333333335,
+       "w": 78.93333333333334,
        "h": 38.849999999999994
       },
       "radius": 2,
       "value": {
-       "x": 195.00000000000003,
+       "x": 204.00000000000003,
        "y": 188.15,
        "text": "18.5",
        "anchor": "middle",
@@ -1881,7 +1891,7 @@
        "role": "value"
       },
       "label": {
-       "x": 195.00000000000003,
+       "x": 204.00000000000003,
        "y": 248,
        "text": "Room 2",
        "anchor": "middle",
@@ -1892,14 +1902,14 @@
      {
       "index": 2,
       "rect": {
-       "x": 257.8,
+       "x": 263.2,
        "y": 179.6,
-       "w": 83.73333333333335,
+       "w": 78.93333333333334,
        "h": 50.400000000000006
       },
       "radius": 2,
       "value": {
-       "x": 299.6666666666667,
+       "x": 302.66666666666663,
        "y": 176.6,
        "text": "24.0",
        "anchor": "middle",
@@ -1907,7 +1917,7 @@
        "role": "value"
       },
       "label": {
-       "x": 299.6666666666667,
+       "x": 302.66666666666663,
        "y": 248,
        "text": "Room 3",
        "anchor": "middle",
@@ -1922,13 +1932,13 @@
       "index": 0,
       "swatch": {
        "x": 6,
-       "y": 264,
+       "y": 266,
        "w": 8,
        "h": 8
       },
       "text": {
        "x": 18,
-       "y": 271,
+       "y": 275,
        "text": "Room 1",
        "anchor": "start",
        "size": 13,
@@ -1939,13 +1949,13 @@
       "index": 1,
       "swatch": {
        "x": 186,
-       "y": 264,
+       "y": 266,
        "w": 8,
        "h": 8
       },
       "text": {
        "x": 198,
-       "y": 271,
+       "y": 275,
        "text": "Room 2",
        "anchor": "start",
        "size": 13,
@@ -1956,13 +1966,13 @@
       "index": 2,
       "swatch": {
        "x": 6,
-       "y": 281,
+       "y": 283,
        "w": 8,
        "h": 8
       },
       "text": {
        "x": 18,
-       "y": 288,
+       "y": 292,
        "text": "Room 3",
        "anchor": "start",
        "size": 13,
@@ -1970,10 +1980,12 @@
       }
      }
     ],
+    "legendMore": null,
     "yTitle": {
-     "x": 10,
+     "x": 9,
      "y": 125,
-     "size": 14
+     "size": 14,
+     "text": "%"
     }
    }
   },
@@ -1994,7 +2006,7 @@
     "ticks": 0,
     "decimals": 1,
     "unit": "",
-    "hasYTitle": false,
+    "yTitle": "",
     "fontSize": 10
    },
    "layout": {
@@ -2017,6 +2029,7 @@
     "bars": [],
     "thresholds": [],
     "legend": [],
+    "legendMore": null,
     "yTitle": null
    }
   },
@@ -2051,7 +2064,7 @@
     "ticks": 3,
     "decimals": 1,
     "unit": "",
-    "hasYTitle": false,
+    "yTitle": "",
     "fontSize": 10
    },
    "layout": {
@@ -2182,6 +2195,7 @@
     ],
     "thresholds": [],
     "legend": [],
+    "legendMore": null,
     "yTitle": null
    }
   },
@@ -2213,7 +2227,7 @@
     "decimals": 1,
     "unit": "",
     "warnHigh": 50,
-    "hasYTitle": false,
+    "yTitle": "",
     "fontSize": 10
    },
    "layout": {
@@ -2281,6 +2295,2538 @@
     ],
     "thresholds": [],
     "legend": [],
+    "legendMore": null,
+    "yTitle": null
+   }
+  },
+  {
+   "name": "B2: long names under narrow columns end with «…»",
+   "input": {
+    "w": 300,
+    "h": 200,
+    "series": [
+     {
+      "label": "Heat pump"
+     },
+     {
+      "label": "Photovoltaic"
+     },
+     {
+      "label": "Battery storage"
+     },
+     {
+      "label": "Grid"
+     },
+     {
+      "label": "House load"
+     },
+     {
+      "label": "Proxmox server"
+     }
+    ],
+    "values": [
+     20,
+     80,
+     55,
+     10,
+     35,
+     5
+    ],
+    "horizontal": false,
+    "stacked": false,
+    "gap": 0.2,
+    "showValues": true,
+    "showLabels": true,
+    "showThresholds": true,
+    "showLegend": false,
+    "ticks": 0,
+    "decimals": 1,
+    "unit": "",
+    "yTitle": "",
+    "fontSize": 10
+   },
+   "layout": {
+    "plot": {
+     "x": 8,
+     "y": 20,
+     "w": 284,
+     "h": 152
+    },
+    "axes": [
+     {
+      "x0": 8,
+      "y0": 20,
+      "x1": 8,
+      "y1": 172
+     },
+     {
+      "x0": 8,
+      "y0": 172,
+      "x1": 292,
+      "y1": 172
+     }
+    ],
+    "grid": [],
+    "ticks": [],
+    "bars": [
+     {
+      "index": 0,
+      "rect": {
+       "x": 12.733333333333334,
+       "y": 141.6,
+       "w": 37.86666666666667,
+       "h": 30.400000000000006
+      },
+      "radius": 2,
+      "value": {
+       "x": 31.666666666666668,
+       "y": 138.6,
+       "text": "20.0",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 31.666666666666668,
+       "y": 186,
+       "text": "Heat p…",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 1,
+      "rect": {
+       "x": 60.06666666666667,
+       "y": 50.39999999999999,
+       "w": 37.86666666666667,
+       "h": 121.60000000000001
+      },
+      "radius": 2,
+      "value": {
+       "x": 79,
+       "y": 47.39999999999999,
+       "text": "80.0",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 79,
+       "y": 186,
+       "text": "Photov…",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 2,
+      "rect": {
+       "x": 107.4,
+       "y": 88.39999999999999,
+       "w": 37.86666666666667,
+       "h": 83.60000000000001
+      },
+      "radius": 2,
+      "value": {
+       "x": 126.33333333333334,
+       "y": 85.39999999999999,
+       "text": "55.0",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 126.33333333333334,
+       "y": 186,
+       "text": "Batter…",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 3,
+      "rect": {
+       "x": 154.73333333333335,
+       "y": 156.8,
+       "w": 37.86666666666667,
+       "h": 15.199999999999989
+      },
+      "radius": 2,
+      "value": {
+       "x": 173.66666666666669,
+       "y": 153.8,
+       "text": "10.0",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 173.66666666666669,
+       "y": 186,
+       "text": "Grid",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 4,
+      "rect": {
+       "x": 202.06666666666666,
+       "y": 118.80000000000001,
+       "w": 37.86666666666667,
+       "h": 53.19999999999999
+      },
+      "radius": 2,
+      "value": {
+       "x": 221,
+       "y": 115.80000000000001,
+       "text": "35.0",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 221,
+       "y": 186,
+       "text": "House…",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 5,
+      "rect": {
+       "x": 249.40000000000003,
+       "y": 164.4,
+       "w": 37.86666666666667,
+       "h": 7.599999999999994
+      },
+      "radius": 2,
+      "value": {
+       "x": 268.33333333333337,
+       "y": 161.4,
+       "text": "5.0",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 268.33333333333337,
+       "y": 186,
+       "text": "Proxmo…",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     }
+    ],
+    "thresholds": [],
+    "legend": [],
+    "legendMore": null,
+    "yTitle": null
+   }
+  },
+  {
+   "name": "B2: a bar at 100 % has its value over it, in the band above the plot",
+   "input": {
+    "w": 200,
+    "h": 180,
+    "series": [
+     {
+      "label": "A"
+     },
+     {
+      "label": "B"
+     }
+    ],
+    "values": [
+     100,
+     40
+    ],
+    "horizontal": false,
+    "stacked": false,
+    "gap": 0.2,
+    "showValues": true,
+    "showLabels": true,
+    "showThresholds": true,
+    "showLegend": false,
+    "ticks": 0,
+    "decimals": 1,
+    "unit": "",
+    "yTitle": "",
+    "fontSize": 10
+   },
+   "layout": {
+    "plot": {
+     "x": 8,
+     "y": 20,
+     "w": 184,
+     "h": 132
+    },
+    "axes": [
+     {
+      "x0": 8,
+      "y0": 20,
+      "x1": 8,
+      "y1": 152
+     },
+     {
+      "x0": 8,
+      "y0": 152,
+      "x1": 192,
+      "y1": 152
+     }
+    ],
+    "grid": [],
+    "ticks": [],
+    "bars": [
+     {
+      "index": 0,
+      "rect": {
+       "x": 17.199999999999996,
+       "y": 20,
+       "w": 73.60000000000001,
+       "h": 132
+      },
+      "radius": 2,
+      "value": {
+       "x": 54,
+       "y": 17,
+       "text": "100.0",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 54,
+       "y": 166,
+       "text": "A",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 1,
+      "rect": {
+       "x": 109.19999999999999,
+       "y": 99.19999999999999,
+       "w": 73.60000000000001,
+       "h": 52.80000000000001
+      },
+      "radius": 2,
+      "value": {
+       "x": 146,
+       "y": 96.19999999999999,
+       "text": "40.0",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 146,
+       "y": 166,
+       "text": "B",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     }
+    ],
+    "thresholds": [],
+    "legend": [],
+    "legendMore": null,
+    "yTitle": null
+   }
+  },
+  {
+   "name": "B2: font 20, a bar at 100 %: the value goes inside the end of the bar",
+   "input": {
+    "w": 240,
+    "h": 220,
+    "series": [
+     {
+      "label": "A"
+     },
+     {
+      "label": "B"
+     }
+    ],
+    "values": [
+     100,
+     40
+    ],
+    "horizontal": false,
+    "stacked": false,
+    "gap": 0.2,
+    "showValues": true,
+    "showLabels": true,
+    "showThresholds": true,
+    "showLegend": false,
+    "ticks": 0,
+    "decimals": 1,
+    "unit": "",
+    "yTitle": "",
+    "fontSize": 20
+   },
+   "layout": {
+    "plot": {
+     "x": 8,
+     "y": 20,
+     "w": 224,
+     "h": 162
+    },
+    "axes": [
+     {
+      "x0": 8,
+      "y0": 20,
+      "x1": 8,
+      "y1": 182
+     },
+     {
+      "x0": 8,
+      "y0": 182,
+      "x1": 232,
+      "y1": 182
+     }
+    ],
+    "grid": [],
+    "ticks": [],
+    "bars": [
+     {
+      "index": 0,
+      "rect": {
+       "x": 19.199999999999996,
+       "y": 20,
+       "w": 89.60000000000001,
+       "h": 162
+      },
+      "radius": 2,
+      "value": {
+       "x": 64,
+       "y": 38,
+       "text": "100.0",
+       "anchor": "middle",
+       "size": 20,
+       "role": "onBar"
+      },
+      "label": {
+       "x": 64,
+       "y": 206,
+       "text": "A",
+       "anchor": "middle",
+       "size": 20,
+       "role": "label"
+      }
+     },
+     {
+      "index": 1,
+      "rect": {
+       "x": 131.2,
+       "y": 117.2,
+       "w": 89.60000000000001,
+       "h": 64.8
+      },
+      "radius": 2,
+      "value": {
+       "x": 176,
+       "y": 114.2,
+       "text": "40.0",
+       "anchor": "middle",
+       "size": 20,
+       "role": "value"
+      },
+      "label": {
+       "x": 176,
+       "y": 206,
+       "text": "B",
+       "anchor": "middle",
+       "size": 20,
+       "role": "label"
+      }
+     }
+    ],
+    "thresholds": [],
+    "legend": [],
+    "legendMore": null,
+    "yTitle": null
+   }
+  },
+  {
+   "name": "B2: a value wider than its column is not drawn, never shortened",
+   "input": {
+    "w": 200,
+    "h": 160,
+    "series": [
+     {
+      "label": "L1"
+     },
+     {
+      "label": "L2"
+     },
+     {
+      "label": "L3"
+     },
+     {
+      "label": "L4"
+     },
+     {
+      "label": "L5"
+     },
+     {
+      "label": "L6"
+     },
+     {
+      "label": "L7"
+     },
+     {
+      "label": "L8"
+     },
+     {
+      "label": "L9"
+     },
+     {
+      "label": "L10"
+     },
+     {
+      "label": "L11"
+     },
+     {
+      "label": "L12"
+     }
+    ],
+    "values": [
+     1234.5,
+     5,
+     99.9,
+     0,
+     1000,
+     12,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12
+    ],
+    "horizontal": false,
+    "stacked": false,
+    "gap": 0.2,
+    "showValues": true,
+    "showLabels": true,
+    "showThresholds": true,
+    "showLegend": false,
+    "ticks": 0,
+    "decimals": 1,
+    "unit": " W",
+    "yTitle": "",
+    "fontSize": 10
+   },
+   "layout": {
+    "plot": {
+     "x": 8,
+     "y": 20,
+     "w": 184,
+     "h": 112
+    },
+    "axes": [
+     {
+      "x0": 8,
+      "y0": 20,
+      "x1": 8,
+      "y1": 132
+     },
+     {
+      "x0": 8,
+      "y0": 132,
+      "x1": 192,
+      "y1": 132
+     }
+    ],
+    "grid": [],
+    "ticks": [],
+    "bars": [
+     {
+      "index": 0,
+      "rect": {
+       "x": 9.533333333333333,
+       "y": 20,
+       "w": 12.266666666666667,
+       "h": 112
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 15.666666666666668,
+       "y": 146,
+       "text": "L1",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 1,
+      "rect": {
+       "x": 24.866666666666667,
+       "y": 126.4,
+       "w": 12.266666666666667,
+       "h": 5.599999999999994
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 31,
+       "y": 146,
+       "text": "L2",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 2,
+      "rect": {
+       "x": 40.2,
+       "y": 20.111999999999995,
+       "w": 12.266666666666667,
+       "h": 111.888
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 46.333333333333336,
+       "y": 146,
+       "text": "L3",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 3,
+      "rect": {
+       "x": 55.53333333333333,
+       "y": 132,
+       "w": 12.266666666666667,
+       "h": 0
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 61.666666666666664,
+       "y": 146,
+       "text": "L4",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 4,
+      "rect": {
+       "x": 70.86666666666667,
+       "y": 20,
+       "w": 12.266666666666667,
+       "h": 112
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 77.00000000000001,
+       "y": 146,
+       "text": "L5",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 5,
+      "rect": {
+       "x": 86.2,
+       "y": 118.56,
+       "w": 12.266666666666667,
+       "h": 13.439999999999998
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 92.33333333333334,
+       "y": 146,
+       "text": "L6",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 6,
+      "rect": {
+       "x": 101.53333333333333,
+       "y": 124.16,
+       "w": 12.266666666666667,
+       "h": 7.840000000000003
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 107.66666666666667,
+       "y": 146,
+       "text": "L7",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 7,
+      "rect": {
+       "x": 116.86666666666667,
+       "y": 123.03999999999999,
+       "w": 12.266666666666667,
+       "h": 8.960000000000008
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 123.00000000000001,
+       "y": 146,
+       "text": "L8",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 8,
+      "rect": {
+       "x": 132.20000000000002,
+       "y": 121.92,
+       "w": 12.266666666666667,
+       "h": 10.079999999999998
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 138.33333333333334,
+       "y": 146,
+       "text": "L9",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 9,
+      "rect": {
+       "x": 147.53333333333333,
+       "y": 120.8,
+       "w": 12.266666666666667,
+       "h": 11.200000000000003
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 153.66666666666666,
+       "y": 146,
+       "text": "L…",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 10,
+      "rect": {
+       "x": 162.86666666666667,
+       "y": 119.68,
+       "w": 12.266666666666667,
+       "h": 12.319999999999993
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 169,
+       "y": 146,
+       "text": "L…",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 11,
+      "rect": {
+       "x": 178.20000000000002,
+       "y": 118.56,
+       "w": 12.266666666666667,
+       "h": 13.439999999999998
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 184.33333333333334,
+       "y": 146,
+       "text": "L…",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     }
+    ],
+    "thresholds": [],
+    "legend": [],
+    "legendMore": null,
+    "yTitle": null
+   }
+  },
+  {
+   "name": "B2: horizontal, long names: the names column grows up to 40 % of the width",
+   "input": {
+    "w": 300,
+    "h": 160,
+    "series": [
+     {
+      "label": "Photovoltaic inverter"
+     },
+     {
+      "label": "Grid"
+     },
+     {
+      "label": "House",
+      "min": -100,
+      "max": 100
+     }
+    ],
+    "values": [
+     100,
+     45,
+     -60
+    ],
+    "horizontal": true,
+    "stacked": false,
+    "gap": 0.2,
+    "showValues": true,
+    "showLabels": true,
+    "showThresholds": true,
+    "showLegend": false,
+    "ticks": 0,
+    "decimals": 1,
+    "unit": "",
+    "yTitle": "",
+    "fontSize": 10
+   },
+   "layout": {
+    "plot": {
+     "x": 128,
+     "y": 20,
+     "w": 164,
+     "h": 132
+    },
+    "axes": [
+     {
+      "x0": 128,
+      "y0": 20,
+      "x1": 128,
+      "y1": 152
+     }
+    ],
+    "grid": [],
+    "ticks": [],
+    "bars": [
+     {
+      "index": 0,
+      "rect": {
+       "x": 128,
+       "y": 24.4,
+       "w": 164,
+       "h": 35.2
+      },
+      "radius": 2,
+      "value": {
+       "x": 289,
+       "y": 46,
+       "text": "100.0",
+       "anchor": "end",
+       "size": 10,
+       "role": "onBar"
+      },
+      "label": {
+       "x": 4,
+       "y": 46,
+       "text": "Photovoltaic invert…",
+       "anchor": "start",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 1,
+      "rect": {
+       "x": 128,
+       "y": 68.4,
+       "w": 73.80000000000001,
+       "h": 35.2
+      },
+      "radius": 2,
+      "value": {
+       "x": 204.8,
+       "y": 90,
+       "text": "45.0",
+       "anchor": "start",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 4,
+       "y": 90,
+       "text": "Grid",
+       "anchor": "start",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 2,
+      "rect": {
+       "x": 160.8,
+       "y": 112.4,
+       "w": 49.19999999999999,
+       "h": 35.2
+      },
+      "radius": 2,
+      "value": {
+       "x": 163.8,
+       "y": 134,
+       "text": "-60.0",
+       "anchor": "start",
+       "size": 10,
+       "role": "onBar"
+      },
+      "label": {
+       "x": 4,
+       "y": 134,
+       "text": "House",
+       "anchor": "start",
+       "size": 10,
+       "role": "label"
+      }
+     }
+    ],
+    "thresholds": [],
+    "legend": [],
+    "legendMore": null,
+    "yTitle": null
+   }
+  },
+  {
+   "name": "B2: horizontal with ticks: the numbers have their band under the plot",
+   "input": {
+    "w": 260,
+    "h": 150,
+    "series": [
+     {
+      "label": "A"
+     },
+     {
+      "label": "B"
+     },
+     {
+      "label": "C"
+     }
+    ],
+    "values": [
+     25,
+     50,
+     100
+    ],
+    "horizontal": true,
+    "stacked": false,
+    "gap": 0.2,
+    "showValues": true,
+    "showLabels": true,
+    "showThresholds": true,
+    "showLegend": false,
+    "ticks": 5,
+    "decimals": 1,
+    "unit": "",
+    "yTitle": "",
+    "fontSize": 10
+   },
+   "layout": {
+    "plot": {
+     "x": 50,
+     "y": 20,
+     "w": 202,
+     "h": 115
+    },
+    "axes": [
+     {
+      "x0": 50,
+      "y0": 20,
+      "x1": 50,
+      "y1": 135
+     },
+     {
+      "x0": 50,
+      "y0": 20,
+      "x1": 50,
+      "y1": 135
+     }
+    ],
+    "grid": [
+     {
+      "x0": 50,
+      "y0": 20,
+      "x1": 50,
+      "y1": 138
+     },
+     {
+      "x0": 100.5,
+      "y0": 20,
+      "x1": 100.5,
+      "y1": 138
+     },
+     {
+      "x0": 151,
+      "y0": 20,
+      "x1": 151,
+      "y1": 138
+     },
+     {
+      "x0": 201.5,
+      "y0": 20,
+      "x1": 201.5,
+      "y1": 138
+     },
+     {
+      "x0": 252,
+      "y0": 20,
+      "x1": 252,
+      "y1": 138
+     }
+    ],
+    "ticks": [
+     {
+      "x": 50,
+      "y": 147,
+      "text": "0.0",
+      "anchor": "middle",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 100.5,
+      "y": 147,
+      "text": "25",
+      "anchor": "middle",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 151,
+      "y": 147,
+      "text": "50",
+      "anchor": "middle",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 201.5,
+      "y": 147,
+      "text": "75",
+      "anchor": "middle",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 258,
+      "y": 147,
+      "text": "100",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     }
+    ],
+    "bars": [
+     {
+      "index": 0,
+      "rect": {
+       "x": 50,
+       "y": 23.833333333333332,
+       "w": 50.5,
+       "h": 30.66666666666667
+      },
+      "radius": 2,
+      "value": {
+       "x": 103.5,
+       "y": 43.16666666666667,
+       "text": "25.0",
+       "anchor": "start",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 4,
+       "y": 43.16666666666667,
+       "text": "A",
+       "anchor": "start",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 1,
+      "rect": {
+       "x": 50,
+       "y": 62.16666666666667,
+       "w": 101,
+       "h": 30.66666666666667
+      },
+      "radius": 2,
+      "value": {
+       "x": 154,
+       "y": 81.5,
+       "text": "50.0",
+       "anchor": "start",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 4,
+       "y": 81.5,
+       "text": "B",
+       "anchor": "start",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 2,
+      "rect": {
+       "x": 50,
+       "y": 100.5,
+       "w": 202,
+       "h": 30.66666666666667
+      },
+      "radius": 2,
+      "value": {
+       "x": 249,
+       "y": 119.83333333333334,
+       "text": "100.0",
+       "anchor": "end",
+       "size": 10,
+       "role": "onBar"
+      },
+      "label": {
+       "x": 4,
+       "y": 119.83333333333334,
+       "text": "C",
+       "anchor": "start",
+       "size": 10,
+       "role": "label"
+      }
+     }
+    ],
+    "thresholds": [],
+    "legend": [],
+    "legendMore": null,
+    "yTitle": null
+   }
+  },
+  {
+   "name": "B2: the Y title has its band beside the ticks; a long title ends with «…»",
+   "input": {
+    "w": 260,
+    "h": 200,
+    "series": [
+     {
+      "label": "Grid",
+      "min": -8000,
+      "max": 8000
+     },
+     {
+      "label": "Battery",
+      "min": -8000,
+      "max": 8000
+     }
+    ],
+    "values": [
+     -2500,
+     4100
+    ],
+    "horizontal": false,
+    "stacked": false,
+    "gap": 0.2,
+    "showValues": true,
+    "showLabels": true,
+    "showThresholds": true,
+    "showLegend": false,
+    "ticks": 5,
+    "decimals": 0,
+    "unit": "",
+    "yTitle": "Instantaneous power in kilowatts",
+    "fontSize": 10
+   },
+   "layout": {
+    "plot": {
+     "x": 49,
+     "y": 20,
+     "w": 203,
+     "h": 152
+    },
+    "axes": [
+     {
+      "x0": 49,
+      "y0": 20,
+      "x1": 49,
+      "y1": 172
+     },
+     {
+      "x0": 49,
+      "y0": 96,
+      "x1": 252,
+      "y1": 96
+     }
+    ],
+    "grid": [
+     {
+      "x0": 46,
+      "y0": 172,
+      "x1": 252,
+      "y1": 172
+     },
+     {
+      "x0": 46,
+      "y0": 134,
+      "x1": 252,
+      "y1": 134
+     },
+     {
+      "x0": 46,
+      "y0": 96,
+      "x1": 252,
+      "y1": 96
+     },
+     {
+      "x0": 46,
+      "y0": 58,
+      "x1": 252,
+      "y1": 58
+     },
+     {
+      "x0": 46,
+      "y0": 20,
+      "x1": 252,
+      "y1": 20
+     }
+    ],
+    "ticks": [
+     {
+      "x": 44,
+      "y": 175,
+      "text": "-8000",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 44,
+      "y": 137,
+      "text": "-4000",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 44,
+      "y": 99,
+      "text": "0",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 44,
+      "y": 61,
+      "text": "4000",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 44,
+      "y": 23,
+      "text": "8000",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     }
+    ],
+    "bars": [
+     {
+      "index": 0,
+      "rect": {
+       "x": 59.15,
+       "y": 96,
+       "w": 81.2,
+       "h": 23.75
+      },
+      "radius": 2,
+      "value": {
+       "x": 99.75,
+       "y": 130.75,
+       "text": "-2500",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 99.75,
+       "y": 186,
+       "text": "Grid",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 1,
+      "rect": {
+       "x": 160.65,
+       "y": 57.05,
+       "w": 81.2,
+       "h": 38.95
+      },
+      "radius": 2,
+      "value": {
+       "x": 201.25,
+       "y": 54.05,
+       "text": "4100",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 201.25,
+       "y": 186,
+       "text": "Battery",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     }
+    ],
+    "thresholds": [],
+    "legend": [],
+    "legendMore": null,
+    "yTitle": {
+     "x": 7,
+     "y": 96,
+     "size": 10,
+     "text": "Instantaneous power in k…"
+    }
+   }
+  },
+  {
+   "name": "B2: 17 series and the legend: at most 35 % of the height, then «+k»",
+   "input": {
+    "w": 654,
+    "h": 277,
+    "series": [
+     {
+      "label": "Proxmox",
+      "min": 0,
+      "max": 250
+     },
+     {
+      "label": "House",
+      "min": 0,
+      "max": 8000
+     },
+     {
+      "label": "Grid",
+      "min": -8000,
+      "max": 8000
+     },
+     {
+      "label": "Battery",
+      "min": -4000,
+      "max": 4000
+     },
+     {
+      "label": "Photovoltaic",
+      "min": 0,
+      "max": 6000
+     },
+     {
+      "label": "Heat pump",
+      "min": 0,
+      "max": 3000
+     },
+     {
+      "label": "Washing machine",
+      "min": 0,
+      "max": 2500
+     },
+     {
+      "label": "Dishwasher",
+      "min": 0,
+      "max": 2500
+     },
+     {
+      "label": "Oven",
+      "min": 0,
+      "max": 3500
+     },
+     {
+      "label": "Fridge",
+      "min": 0,
+      "max": 300
+     },
+     {
+      "label": "Boiler",
+      "min": 0,
+      "max": 1500
+     },
+     {
+      "label": "Car charger",
+      "min": 0,
+      "max": 7400
+     },
+     {
+      "label": "Office",
+      "min": 0,
+      "max": 800
+     },
+     {
+      "label": "Garage",
+      "min": 0,
+      "max": 1200
+     },
+     {
+      "label": "Garden pump",
+      "min": 0,
+      "max": 900
+     },
+     {
+      "label": "Lights",
+      "min": 0,
+      "max": 600
+     },
+     {
+      "label": "Rack",
+      "min": 0,
+      "max": 400
+     }
+    ],
+    "values": [
+     120,
+     3200,
+     -1500,
+     2100,
+     4800,
+     900,
+     0,
+     1800,
+     0,
+     85,
+     0,
+     7000,
+     240,
+     60,
+     0,
+     150,
+     210
+    ],
+    "horizontal": false,
+    "stacked": false,
+    "gap": 0.25,
+    "showValues": true,
+    "showLabels": false,
+    "showThresholds": true,
+    "showLegend": true,
+    "ticks": 0,
+    "decimals": 0,
+    "unit": " W",
+    "yTitle": "",
+    "fontSize": 10
+   },
+   "layout": {
+    "plot": {
+     "x": 8,
+     "y": 20,
+     "w": 638,
+     "h": 154
+    },
+    "axes": [
+     {
+      "x0": 8,
+      "y0": 20,
+      "x1": 8,
+      "y1": 174
+     }
+    ],
+    "grid": [],
+    "ticks": [],
+    "bars": [
+     {
+      "index": 0,
+      "rect": {
+       "x": 12.691176470588236,
+       "y": 100.08,
+       "w": 28.147058823529413,
+       "h": 73.92
+      },
+      "radius": 2,
+      "value": {
+       "x": 26.764705882352942,
+       "y": 97.08,
+       "text": "120 W",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": null
+     },
+     {
+      "index": 1,
+      "rect": {
+       "x": 50.220588235294116,
+       "y": 112.4,
+       "w": 28.147058823529413,
+       "h": 61.599999999999994
+      },
+      "radius": 2,
+      "value": null,
+      "label": null
+     },
+     {
+      "index": 2,
+      "rect": {
+       "x": 87.75,
+       "y": 97,
+       "w": 28.147058823529413,
+       "h": 14.4375
+      },
+      "radius": 2,
+      "value": null,
+      "label": null
+     },
+     {
+      "index": 3,
+      "rect": {
+       "x": 125.27941176470588,
+       "y": 56.575,
+       "w": 28.147058823529413,
+       "h": 40.425
+      },
+      "radius": 2,
+      "value": null,
+      "label": null
+     },
+     {
+      "index": 4,
+      "rect": {
+       "x": 162.80882352941177,
+       "y": 50.8,
+       "w": 28.147058823529413,
+       "h": 123.2
+      },
+      "radius": 2,
+      "value": null,
+      "label": null
+     },
+     {
+      "index": 5,
+      "rect": {
+       "x": 200.33823529411765,
+       "y": 127.80000000000001,
+       "w": 28.147058823529413,
+       "h": 46.19999999999999
+      },
+      "radius": 2,
+      "value": {
+       "x": 214.41176470588235,
+       "y": 124.80000000000001,
+       "text": "900 W",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": null
+     },
+     {
+      "index": 6,
+      "rect": {
+       "x": 237.86764705882354,
+       "y": 174,
+       "w": 28.147058823529413,
+       "h": 0
+      },
+      "radius": 2,
+      "value": {
+       "x": 251.94117647058823,
+       "y": 171,
+       "text": "0 W",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": null
+     },
+     {
+      "index": 7,
+      "rect": {
+       "x": 275.39705882352945,
+       "y": 63.120000000000005,
+       "w": 28.147058823529413,
+       "h": 110.88
+      },
+      "radius": 2,
+      "value": null,
+      "label": null
+     },
+     {
+      "index": 8,
+      "rect": {
+       "x": 312.9264705882353,
+       "y": 174,
+       "w": 28.147058823529413,
+       "h": 0
+      },
+      "radius": 2,
+      "value": {
+       "x": 327,
+       "y": 171,
+       "text": "0 W",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": null
+     },
+     {
+      "index": 9,
+      "rect": {
+       "x": 350.45588235294116,
+       "y": 130.36666666666667,
+       "w": 28.147058823529413,
+       "h": 43.633333333333326
+      },
+      "radius": 2,
+      "value": {
+       "x": 364.52941176470586,
+       "y": 127.36666666666667,
+       "text": "85 W",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": null
+     },
+     {
+      "index": 10,
+      "rect": {
+       "x": 387.9852941176471,
+       "y": 174,
+       "w": 28.147058823529413,
+       "h": 0
+      },
+      "radius": 2,
+      "value": {
+       "x": 402.05882352941177,
+       "y": 171,
+       "text": "0 W",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": null
+     },
+     {
+      "index": 11,
+      "rect": {
+       "x": 425.514705882353,
+       "y": 28.324324324324323,
+       "w": 28.147058823529413,
+       "h": 145.67567567567568
+      },
+      "radius": 2,
+      "value": null,
+      "label": null
+     },
+     {
+      "index": 12,
+      "rect": {
+       "x": 463.04411764705884,
+       "y": 127.80000000000001,
+       "w": 28.147058823529413,
+       "h": 46.19999999999999
+      },
+      "radius": 2,
+      "value": {
+       "x": 477.11764705882354,
+       "y": 124.80000000000001,
+       "text": "240 W",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": null
+     },
+     {
+      "index": 13,
+      "rect": {
+       "x": 500.5735294117647,
+       "y": 166.3,
+       "w": 28.147058823529413,
+       "h": 7.699999999999989
+      },
+      "radius": 2,
+      "value": {
+       "x": 514.6470588235294,
+       "y": 163.3,
+       "text": "60 W",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": null
+     },
+     {
+      "index": 14,
+      "rect": {
+       "x": 538.1029411764707,
+       "y": 174,
+       "w": 28.147058823529413,
+       "h": 0
+      },
+      "radius": 2,
+      "value": {
+       "x": 552.1764705882355,
+       "y": 171,
+       "text": "0 W",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": null
+     },
+     {
+      "index": 15,
+      "rect": {
+       "x": 575.6323529411766,
+       "y": 135.5,
+       "w": 28.147058823529413,
+       "h": 38.5
+      },
+      "radius": 2,
+      "value": {
+       "x": 589.7058823529413,
+       "y": 132.5,
+       "text": "150 W",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": null
+     },
+     {
+      "index": 16,
+      "rect": {
+       "x": 613.1617647058824,
+       "y": 93.14999999999999,
+       "w": 28.147058823529413,
+       "h": 80.85000000000001
+      },
+      "radius": 2,
+      "value": {
+       "x": 627.2352941176472,
+       "y": 90.14999999999999,
+       "text": "210 W",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": null
+     }
+    ],
+    "thresholds": [],
+    "legend": [
+     {
+      "index": 0,
+      "swatch": {
+       "x": 6,
+       "y": 184,
+       "w": 8,
+       "h": 8
+      },
+      "text": {
+       "x": 18,
+       "y": 191,
+       "text": "Proxmox",
+       "anchor": "start",
+       "size": 9,
+       "role": "legend"
+      }
+     },
+     {
+      "index": 1,
+      "swatch": {
+       "x": 333,
+       "y": 184,
+       "w": 8,
+       "h": 8
+      },
+      "text": {
+       "x": 345,
+       "y": 191,
+       "text": "House",
+       "anchor": "start",
+       "size": 9,
+       "role": "legend"
+      }
+     },
+     {
+      "index": 2,
+      "swatch": {
+       "x": 6,
+       "y": 197,
+       "w": 8,
+       "h": 8
+      },
+      "text": {
+       "x": 18,
+       "y": 204,
+       "text": "Grid",
+       "anchor": "start",
+       "size": 9,
+       "role": "legend"
+      }
+     },
+     {
+      "index": 3,
+      "swatch": {
+       "x": 333,
+       "y": 197,
+       "w": 8,
+       "h": 8
+      },
+      "text": {
+       "x": 345,
+       "y": 204,
+       "text": "Battery",
+       "anchor": "start",
+       "size": 9,
+       "role": "legend"
+      }
+     },
+     {
+      "index": 4,
+      "swatch": {
+       "x": 6,
+       "y": 210,
+       "w": 8,
+       "h": 8
+      },
+      "text": {
+       "x": 18,
+       "y": 217,
+       "text": "Photovoltaic",
+       "anchor": "start",
+       "size": 9,
+       "role": "legend"
+      }
+     },
+     {
+      "index": 5,
+      "swatch": {
+       "x": 333,
+       "y": 210,
+       "w": 8,
+       "h": 8
+      },
+      "text": {
+       "x": 345,
+       "y": 217,
+       "text": "Heat pump",
+       "anchor": "start",
+       "size": 9,
+       "role": "legend"
+      }
+     },
+     {
+      "index": 6,
+      "swatch": {
+       "x": 6,
+       "y": 223,
+       "w": 8,
+       "h": 8
+      },
+      "text": {
+       "x": 18,
+       "y": 230,
+       "text": "Washing machine",
+       "anchor": "start",
+       "size": 9,
+       "role": "legend"
+      }
+     },
+     {
+      "index": 7,
+      "swatch": {
+       "x": 333,
+       "y": 223,
+       "w": 8,
+       "h": 8
+      },
+      "text": {
+       "x": 345,
+       "y": 230,
+       "text": "Dishwasher",
+       "anchor": "start",
+       "size": 9,
+       "role": "legend"
+      }
+     },
+     {
+      "index": 8,
+      "swatch": {
+       "x": 6,
+       "y": 236,
+       "w": 8,
+       "h": 8
+      },
+      "text": {
+       "x": 18,
+       "y": 243,
+       "text": "Oven",
+       "anchor": "start",
+       "size": 9,
+       "role": "legend"
+      }
+     },
+     {
+      "index": 9,
+      "swatch": {
+       "x": 333,
+       "y": 236,
+       "w": 8,
+       "h": 8
+      },
+      "text": {
+       "x": 345,
+       "y": 243,
+       "text": "Fridge",
+       "anchor": "start",
+       "size": 9,
+       "role": "legend"
+      }
+     },
+     {
+      "index": 10,
+      "swatch": {
+       "x": 6,
+       "y": 249,
+       "w": 8,
+       "h": 8
+      },
+      "text": {
+       "x": 18,
+       "y": 256,
+       "text": "Boiler",
+       "anchor": "start",
+       "size": 9,
+       "role": "legend"
+      }
+     },
+     {
+      "index": 11,
+      "swatch": {
+       "x": 333,
+       "y": 249,
+       "w": 8,
+       "h": 8
+      },
+      "text": {
+       "x": 345,
+       "y": 256,
+       "text": "Car charger",
+       "anchor": "start",
+       "size": 9,
+       "role": "legend"
+      }
+     },
+     {
+      "index": 12,
+      "swatch": {
+       "x": 6,
+       "y": 262,
+       "w": 8,
+       "h": 8
+      },
+      "text": {
+       "x": 18,
+       "y": 269,
+       "text": "Office",
+       "anchor": "start",
+       "size": 9,
+       "role": "legend"
+      }
+     }
+    ],
+    "legendMore": {
+     "x": 333,
+     "y": 269,
+     "text": "+4",
+     "anchor": "start",
+     "size": 9,
+     "role": "legend"
+    },
+    "yTitle": null
+   }
+  },
+  {
+   "name": "B2: stacked, each value fits its segment or is not drawn",
+   "input": {
+    "w": 120,
+    "h": 200,
+    "series": [
+     {
+      "label": "PV"
+     },
+     {
+      "label": "Grid"
+     },
+     {
+      "label": "Battery"
+     }
+    ],
+    "values": [
+     5,
+     60,
+     30
+    ],
+    "horizontal": false,
+    "stacked": true,
+    "gap": 0.2,
+    "showValues": true,
+    "showLabels": true,
+    "showThresholds": true,
+    "showLegend": false,
+    "ticks": 0,
+    "decimals": 1,
+    "unit": " kW",
+    "yTitle": "",
+    "fontSize": 10
+   },
+   "layout": {
+    "plot": {
+     "x": 8,
+     "y": 20,
+     "w": 104,
+     "h": 152
+    },
+    "axes": [
+     {
+      "x0": 8,
+      "y0": 20,
+      "x1": 8,
+      "y1": 172
+     },
+     {
+      "x0": 8,
+      "y0": 172,
+      "x1": 112,
+      "y1": 172
+     }
+    ],
+    "grid": [],
+    "ticks": [],
+    "bars": [
+     {
+      "index": 0,
+      "rect": {
+       "x": 18.4,
+       "y": 164,
+       "w": 83.2,
+       "h": 8
+      },
+      "radius": 0,
+      "label": null,
+      "value": null
+     },
+     {
+      "index": 1,
+      "rect": {
+       "x": 18.4,
+       "y": 68,
+       "w": 83.2,
+       "h": 96
+      },
+      "radius": 0,
+      "label": null,
+      "value": {
+       "x": 60,
+       "y": 120,
+       "text": "60.0 kW",
+       "anchor": "middle",
+       "size": 10,
+       "role": "onBar"
+      }
+     },
+     {
+      "index": 2,
+      "rect": {
+       "x": 18.4,
+       "y": 20,
+       "w": 83.2,
+       "h": 48
+      },
+      "radius": 0,
+      "label": null,
+      "value": {
+       "x": 60,
+       "y": 48,
+       "text": "30.0 kW",
+       "anchor": "middle",
+       "size": 10,
+       "role": "onBar"
+      }
+     }
+    ],
+    "thresholds": [],
+    "legend": [],
+    "legendMore": null,
+    "yTitle": null
+   }
+  },
+  {
+   "name": "B2: a negative value on a 0..100 scale shows over the zero",
+   "input": {
+    "w": 200,
+    "h": 160,
+    "series": [
+     {
+      "label": "A"
+     },
+     {
+      "label": "B"
+     }
+    ],
+    "values": [
+     -5,
+     50
+    ],
+    "horizontal": false,
+    "stacked": false,
+    "gap": 0.2,
+    "showValues": true,
+    "showLabels": true,
+    "showThresholds": true,
+    "showLegend": false,
+    "ticks": 0,
+    "decimals": 1,
+    "unit": "",
+    "yTitle": "",
+    "fontSize": 10
+   },
+   "layout": {
+    "plot": {
+     "x": 8,
+     "y": 20,
+     "w": 184,
+     "h": 112
+    },
+    "axes": [
+     {
+      "x0": 8,
+      "y0": 20,
+      "x1": 8,
+      "y1": 132
+     },
+     {
+      "x0": 8,
+      "y0": 132,
+      "x1": 192,
+      "y1": 132
+     }
+    ],
+    "grid": [],
+    "ticks": [],
+    "bars": [
+     {
+      "index": 0,
+      "rect": {
+       "x": 17.199999999999996,
+       "y": 132,
+       "w": 73.60000000000001,
+       "h": 0
+      },
+      "radius": 2,
+      "value": {
+       "x": 54,
+       "y": 129,
+       "text": "-5.0",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 54,
+       "y": 146,
+       "text": "A",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 1,
+      "rect": {
+       "x": 109.19999999999999,
+       "y": 76,
+       "w": 73.60000000000001,
+       "h": 56
+      },
+      "radius": 2,
+      "value": {
+       "x": 146,
+       "y": 73,
+       "text": "50.0",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 146,
+       "y": 146,
+       "text": "B",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     }
+    ],
+    "thresholds": [],
+    "legend": [],
+    "legendMore": null,
+    "yTitle": null
+   }
+  },
+  {
+   "name": "B2: horizontal, a negative value on a 0..100 scale shows right of the zero",
+   "input": {
+    "w": 240,
+    "h": 120,
+    "series": [
+     {
+      "label": "A"
+     },
+     {
+      "label": "B"
+     }
+    ],
+    "values": [
+     -5,
+     50
+    ],
+    "horizontal": true,
+    "stacked": false,
+    "gap": 0.2,
+    "showValues": true,
+    "showLabels": true,
+    "showThresholds": true,
+    "showLegend": false,
+    "ticks": 0,
+    "decimals": 1,
+    "unit": "",
+    "yTitle": "",
+    "fontSize": 10
+   },
+   "layout": {
+    "plot": {
+     "x": 50,
+     "y": 20,
+     "w": 182,
+     "h": 92
+    },
+    "axes": [
+     {
+      "x0": 50,
+      "y0": 20,
+      "x1": 50,
+      "y1": 112
+     },
+     {
+      "x0": 50,
+      "y0": 20,
+      "x1": 50,
+      "y1": 112
+     }
+    ],
+    "grid": [],
+    "ticks": [],
+    "bars": [
+     {
+      "index": 0,
+      "rect": {
+       "x": 50,
+       "y": 24.599999999999998,
+       "w": 0,
+       "h": 36.800000000000004
+      },
+      "radius": 2,
+      "value": {
+       "x": 53,
+       "y": 47,
+       "text": "-5.0",
+       "anchor": "start",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 4,
+       "y": 47,
+       "text": "A",
+       "anchor": "start",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 1,
+      "rect": {
+       "x": 50,
+       "y": 70.6,
+       "w": 91,
+       "h": 36.800000000000004
+      },
+      "radius": 2,
+      "value": {
+       "x": 144,
+       "y": 93,
+       "text": "50.0",
+       "anchor": "start",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 4,
+       "y": 93,
+       "text": "B",
+       "anchor": "start",
+       "size": 10,
+       "role": "label"
+      }
+     }
+    ],
+    "thresholds": [],
+    "legend": [],
+    "legendMore": null,
+    "yTitle": null
+   }
+  },
+  {
+   "name": "B2: legend names are shortened to the column",
+   "input": {
+    "w": 160,
+    "h": 200,
+    "series": [
+     {
+      "label": "Photovoltaic inverter"
+     },
+     {
+      "label": "Grid"
+     },
+     {
+      "label": "House consumption"
+     }
+    ],
+    "values": [
+     10,
+     20,
+     30
+    ],
+    "horizontal": false,
+    "stacked": false,
+    "gap": 0.2,
+    "showValues": true,
+    "showLabels": true,
+    "showThresholds": true,
+    "showLegend": true,
+    "ticks": 0,
+    "decimals": 1,
+    "unit": "",
+    "yTitle": "",
+    "fontSize": 10
+   },
+   "layout": {
+    "plot": {
+     "x": 8,
+     "y": 20,
+     "w": 144,
+     "h": 122
+    },
+    "axes": [
+     {
+      "x0": 8,
+      "y0": 20,
+      "x1": 8,
+      "y1": 142
+     },
+     {
+      "x0": 8,
+      "y0": 142,
+      "x1": 152,
+      "y1": 142
+     }
+    ],
+    "grid": [],
+    "ticks": [],
+    "bars": [
+     {
+      "index": 0,
+      "rect": {
+       "x": 12.799999999999997,
+       "y": 129.8,
+       "w": 38.400000000000006,
+       "h": 12.199999999999989
+      },
+      "radius": 2,
+      "value": {
+       "x": 32,
+       "y": 126.80000000000001,
+       "text": "10.0",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 32,
+       "y": 156,
+       "text": "Photov…",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 1,
+      "rect": {
+       "x": 60.8,
+       "y": 117.6,
+       "w": 38.400000000000006,
+       "h": 24.400000000000006
+      },
+      "radius": 2,
+      "value": {
+       "x": 80,
+       "y": 114.6,
+       "text": "20.0",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 80,
+       "y": 156,
+       "text": "Grid",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 2,
+      "rect": {
+       "x": 108.8,
+       "y": 105.4,
+       "w": 38.400000000000006,
+       "h": 36.599999999999994
+      },
+      "radius": 2,
+      "value": {
+       "x": 128,
+       "y": 102.4,
+       "text": "30.0",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 128,
+       "y": 156,
+       "text": "House…",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     }
+    ],
+    "thresholds": [],
+    "legend": [
+     {
+      "index": 0,
+      "swatch": {
+       "x": 6,
+       "y": 172,
+       "w": 8,
+       "h": 8
+      },
+      "text": {
+       "x": 18,
+       "y": 179,
+       "text": "Photovolt…",
+       "anchor": "start",
+       "size": 9,
+       "role": "legend"
+      }
+     },
+     {
+      "index": 1,
+      "swatch": {
+       "x": 86,
+       "y": 172,
+       "w": 8,
+       "h": 8
+      },
+      "text": {
+       "x": 98,
+       "y": 179,
+       "text": "Grid",
+       "anchor": "start",
+       "size": 9,
+       "role": "legend"
+      }
+     },
+     {
+      "index": 2,
+      "swatch": {
+       "x": 6,
+       "y": 185,
+       "w": 8,
+       "h": 8
+      },
+      "text": {
+       "x": 18,
+       "y": 192,
+       "text": "House con…",
+       "anchor": "start",
+       "size": 9,
+       "role": "legend"
+      }
+     }
+    ],
+    "legendMore": null,
     "yTitle": null
    }
   }

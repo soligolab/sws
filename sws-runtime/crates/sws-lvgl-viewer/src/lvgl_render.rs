@@ -7581,10 +7581,11 @@ fn render_bar_chart(
     let (canvas, buf) = canvas_alfa(screen, obj, w, h)?;
     // Il titolo dell'asse Y ruotato di −90° come sul web (1-10-2026; prima
     // non si vedeva, poi orizzontale): un'etichetta girata attorno al centro.
-    let titolo = cfg.titolo_y.as_deref().filter(|t| !t.is_empty());
-    if let (Some(t), Some((cx, cy))) = (titolo, crate::barre::centro_titolo(&cfg)) {
+    // Since phase B2 the text comes from the layout, shortened with «…» to the
+    // height of the chart.
+    if let Some((cx, cy, t)) = crate::barre::centro_titolo(&cfg, &misura_barre) {
         let mut l = Label::create(screen).map_err(|e| anyhow::anyhow!("Label::create: {e:?}"))?;
-        l.set_text(&text_cstring(t))
+        l.set_text(&text_cstring(&t))
             .map_err(|e| anyhow::anyhow!("set_text: {e:?}"))?;
         let p = l.raw().map_err(|e| anyhow::anyhow!("raw: {e:?}"))?.as_ptr();
         unsafe {
@@ -7623,6 +7624,12 @@ fn render_bar_chart(
     })
 }
 
+/// The width of a text of the bar chart, with the font of the panel: the
+/// shared layout uses it so that no text is cut (phase B2).
+fn misura_barre(testo: &str, px: f64) -> f64 {
+    misura_trend(testo, px.round().max(1.0) as u16).0 as f64
+}
+
 /// Ridisegna le barre se un valore è cambiato. Un tag assente o non numerico
 /// vale 0, come sul web.
 fn aggiorna_barre(b: &mut BarreVive, tags: &TagSnapshot) {
@@ -7640,7 +7647,7 @@ fn aggiorna_barre(b: &mut BarreVive, tags: &TagSnapshot) {
         return;
     }
     let testi = crate::tempi::misura("canvas.barre", || {
-        crate::barre::disegna(&b.cfg, &valori, &mut b.pixmap)
+        crate::barre::disegna(&b.cfg, &valori, &mut b.pixmap, &misura_barre)
     });
     b.ultimi = valori;
     pixmap_in_buffer_alfa(&b.pixmap, &mut b.buf);

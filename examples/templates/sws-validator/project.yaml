@@ -131,6 +131,7 @@ page_layout:
     - id: v_p15
     - id: v_p16
     - id: v_p17
+    - id: v_p18
   - id: v_pending
     children:
     - id: v_p6
@@ -1258,6 +1259,58 @@ languages:
     values:
       en: 'Font 10 and font 14: the same chart. With the font 14 the names under the columns, the ticks on the left and the rows of the legend have more space, and the rows of the legend do not overlap. Stacked: one bar, three segments, one scale from 0 to 300 with ticks. Horizontal: each series has its own scale, so there are no ticks and no zero line; a negative value goes to the left of the zero of its scale.'
       it: 'Corpo 10 e corpo 14: lo stesso grafico. Col corpo 14 i nomi sotto le colonne, le tacche a sinistra e le righe della legenda hanno più spazio, e le righe della legenda non si sovrappongono. Impilato: una barra, tre segmenti, una scala da 0 a 300 con le tacche. Orizzontale: ogni serie ha la sua scala, quindi niente tacche né linea dello zero; un valore negativo va a sinistra dello zero della sua scala.'
+  - key: t0018
+    values:
+      en: 'Bar chart texts'
+      it: 'Testi del grafico a barre'
+  - key: t1800
+    values:
+      en: 'The texts of the bar chart are never cut (phase B2): a text fits, it ends with «…», or it is not drawn. A number is never shortened. Each engine measures the texts with its own font, so a name can be shortened at a different letter in the browser and on the panel. Correct if: the checks in the README of the template («Charts ▸ Bar chart texts») are true.'
+      it: 'I testi del grafico a barre non si tagliano mai (fase B2): un testo ci sta, finisce con «…», o non si disegna. Un numero non si accorcia mai. Ogni motore misura i testi col suo font, quindi un nome può accorciarsi a una lettera diversa nel browser e sul pannello. Corretto se: i controlli nel README del template («Charts ▸ Bar chart texts») sono veri.'
+  - key: t1801
+    values:
+      en: 'Heat pump'
+      it: 'Pompa di calore'
+  - key: t1802
+    values:
+      en: 'Photovoltaic'
+      it: 'Fotovoltaico'
+  - key: t1803
+    values:
+      en: 'Battery storage'
+      it: 'Accumulo a batteria'
+  - key: t1804
+    values:
+      en: 'House load'
+      it: 'Carico della casa'
+  - key: t1805
+    values:
+      en: 'Proxmox server'
+      it: 'Server Proxmox'
+  - key: t1806
+    values:
+      en: 'Level of the two tanks (%)'
+      it: 'Livello dei due serbatoi (%)'
+  - key: t1807
+    values:
+      en: 'Photovoltaic inverter on the roof'
+      it: 'Inverter fotovoltaico sul tetto'
+  - key: t1808
+    values:
+      en: 'Boiler'
+      it: 'Caldaia'
+  - key: t1809
+    values:
+      en: 'Car charger'
+      it: 'Colonnina dell''auto'
+  - key: t1810
+    values:
+      en: 'Lights'
+      it: 'Luci'
+  - key: t1811
+    values:
+      en: 'A value goes beyond the end of its bar; with no room there, inside the end, dark; with no room there either, nowhere. A negative value on a scale that starts at 0 goes on the other side of the zero. The legend: at most 35 % of the height, then «+k».'
+      it: 'Un valore va oltre la punta della sua barra; se lì non c''è posto, dentro la punta, scuro; se non c''è posto neanche lì, da nessuna parte. Un valore negativo su una scala che parte da 0 va dall''altra parte dello zero. La legenda: al più il 35 % dell''altezza, poi «+k».'
   - key: t0016
     values:
       en: 'Trend markers'
@@ -1979,6 +2032,72 @@ tags:
     period_ms: 100000
     min: -3000.0
     max: 3000.0
+    enabled: true
+- id: p18.full
+  description: 'Always 100 %: a full bar (page v_p18).'
+  data_type: float
+  unit: '%'
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 60000
+    min: 100.0
+    max: 100.0
+    enabled: true
+- id: p18.sweep
+  description: 'Moves by itself from 0 to 100 % and back every 60 s (page v_p18).'
+  data_type: float
+  unit: '%'
+  decimals: 0
+  generator:
+    shape: triangle
+    period_ms: 60000
+    min: 0.0
+    max: 100.0
+    enabled: true
+- id: p18.low
+  description: 'Always 35 % (page v_p18).'
+  data_type: float
+  unit: '%'
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 60000
+    min: 35.0
+    max: 35.0
+    enabled: true
+- id: p18.neg
+  description: 'Always -5 %: below the scale from 0 to 100, a bar of no length (page v_p18).'
+  data_type: float
+  unit: '%'
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 60000
+    min: -5.0
+    max: -5.0
+    enabled: true
+- id: p18.power
+  description: 'Always 1234.5 W: a value too wide for a narrow column (page v_p18).'
+  data_type: float
+  unit: W
+  decimals: 1
+  generator:
+    shape: square
+    period_ms: 60000
+    min: 1234.5
+    max: 1234.5
+    enabled: true
+- id: p18.small
+  description: 'Always 12.5 W: a value that fits a narrow column (page v_p18).'
+  data_type: float
+  unit: W
+  decimals: 1
+  generator:
+    shape: square
+    period_ms: 60000
+    min: 12.5
+    max: 12.5
     enabled: true
 types:
 - id: p3_meter

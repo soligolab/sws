@@ -1,5 +1,5 @@
 //! The layout of the bar chart, shared by the web and the LVGL panel (plan
-//! `docs/plans/2026-12-10-grafici-trend-e-barre.md`, phase B1).
+//! `docs/plans/2026-12-10-grafici-trend-e-barre.md`, phases B1 and B2).
 //!
 //! Twin: `sws-editor/src/canvas/barChart/barLayout.ts`. Both run the cases of
 //! `tests/fixtures/bar-layout.json`. Pure geometry: the plot area, the axes,
@@ -11,6 +11,11 @@
 //! already used (22-10-2026): 18 + font under the columns, 25 + minor font for
 //! the ticks, minor font + 4 for a legend row. With the font size 10 they are
 //! the numbers the web had (28, 34, 13).
+//!
+//! A text is never cut (phase B2): it fits, it is shortened with «…», or it is
+//! not drawn. A number is never shortened. The width of a text comes from the
+//! `measure` function: the panel measures with its font, the shared cases use
+//! the estimate ([`estimate_width`]).
 //!
 //! Scales (decision Q28, 12-09-2026): side by side, each series has its own
 //! scale (`min`/`max`, default 0..100); stacked, one shared scale. Ticks, the
@@ -63,7 +68,9 @@ pub struct Input {
     pub alarm_low: Option<f64>,
     #[serde(default)]
     pub alarm_high: Option<f64>,
-    pub has_y_title: bool,
+    /// The title of the value axis (`bar_y_label`); empty, no title.
+    #[serde(default)]
+    pub y_title: String,
     pub font_size: f64,
 }
 
@@ -91,7 +98,7 @@ pub enum Anchor {
     End,
 }
 
-/// What a text is: it gives the colour (and on the bar, the weight).
+/// What a text is: it gives the colour.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum TextRole {
@@ -136,18 +143,22 @@ pub struct Threshold {
     pub line: Line,
 }
 
+/// A legend entry. No text when not even one letter and «…» fit.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct LegendItem {
     pub index: usize,
     pub swatch: Rect,
-    pub text: Text,
+    pub text: Option<Text>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
-pub struct TitlePoint {
+/// The Y title (`bar_y_label`): its centre, turned by −90°, and its text,
+/// shortened to the height of the plot.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct YTitle {
     pub x: f64,
     pub y: f64,
     pub size: f64,
+    pub text: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -161,8 +172,9 @@ pub struct Layout {
     pub bars: Vec<Bar>,
     pub thresholds: Vec<Threshold>,
     pub legend: Vec<LegendItem>,
-    /// The centre of the Y title (`bar_y_label`), turned by −90°.
-    pub y_title: Option<TitlePoint>,
+    /// «+k»: the k series the legend has no room for.
+    pub legend_more: Option<Text>,
+    pub y_title: Option<YTitle>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -181,6 +193,16 @@ impl Scale {
         ((v - self.lo) / span).clamp(0.0, 1.0)
     }
 }
+
+/// Where a text sits around its baseline, as a part of its size: above the
+/// baseline 0.8, under it 0.2. The centre of a line is 0.4 under the middle.
+const ASCENT: f64 = 0.8;
+const DESCENT: f64 = 0.2;
+const CENTRE: f64 = 0.4;
+/// The legend takes at most this part of the height.
+const LEGEND_MAX: f64 = 0.35;
+/// The names column of a horizontal chart takes at most this part of the width.
+const NAMES_MAX: f64 = 0.4;
 
 /// The scale of one series side by side: its `min`/`max`, default 0..100.
 fn series_scale(s: &LayoutSeries) -> Scale {
@@ -203,7 +225,43 @@ fn text(x: f64, y: f64, t: String, anchor: Anchor, size: f64, role: TextRole) ->
     }
 }
 
-pub fn layout(c: &Input) -> Layout {
+/// The estimate of the width of a text: 0.6 × the size for each character.
+/// The shared cases use it (twin of `estimateTextWidth` in
+/// `sws-editor/src/canvas/textWidth.ts`).
+pub fn estimate_width(text: &str, size: f64) -> f64 {
+    text.chars().count() as f64 * size * 0.6
+}
+
+/// `text` as it fits in `max_w` px: whole, shortened with «…», or `None` when
+/// not even one character and «…» fit.
+pub fn fit_text(
+    text: &str,
+    size: f64,
+    max_w: f64,
+    measure: &dyn Fn(&str, f64) -> f64,
+) -> Option<String> {
+    if text.is_empty() || max_w <= 0.0 {
+        return None;
+    }
+    if measure(text, size) <= max_w {
+        return Some(text.to_string());
+    }
+    let chars: Vec<char> = text.chars().collect();
+    for k in (1..chars.len()).rev() {
+        let head: String = chars[..k].iter().collect();
+        let head = head.trim_end();
+        if head.is_empty() {
+            continue;
+        }
+        let t = format!("{head}…");
+        if measure(&t, size) <= max_w {
+            return Some(t);
+        }
+    }
+    None
+}
+
+pub fn layout(c: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
     let corpo = c.font_size;
     let minor = corpo_secondario(corpo);
     let n = c.series.len();
@@ -234,28 +292,68 @@ pub fn layout(c: &Input) -> Layout {
             .then_some(first)
     };
 
+    // The legend: two columns, at most LEGEND_MAX of the height. What has no
+    // room becomes the last entry, «+k».
     let legend_row = minor + 4.0;
-    let legend_h = if c.show_legend {
-        n.div_ceil(2) as f64 * legend_row + 4.0
+    let legend_rows = if c.show_legend {
+        (n.div_ceil(2) as f64).min(((c.h * LEGEND_MAX - 4.0) / legend_row).floor().max(0.0))
+            as usize
+    } else {
+        0
+    };
+    let legend_h = if legend_rows > 0 {
+        legend_rows as f64 * legend_row + 4.0
     } else {
         0.0
     };
+
+    // The ticks, before the bands: the widest number gives the tick band.
     let ticks_visible = c.ticks > 1 && common.is_some();
-    let pad_t = 20.0;
-    let pad_b = (if !c.horizontal && c.show_labels {
-        18.0 + corpo
+    let mut tick_values: Vec<(f64, String)> = Vec::new();
+    if let (true, Some(sc)) = (ticks_visible, common) {
+        for i in 0..c.ticks {
+            let f = i as f64 / (c.ticks - 1) as f64;
+            let v = sc.lo + f * (sc.hi - sc.lo);
+            tick_values.push((f, to_fixed(v, if v.abs() < 10.0 { c.decimals } else { 0 })));
+        }
+    }
+
+    // The bands. From the left: the Y title, then the ticks (vertical) or the
+    // names (horizontal). Under the plot: the names (vertical) or the ticks
+    // (horizontal), then the legend. The tick band is never narrower than
+    // before B2; the names band holds the widest name, up to NAMES_MAX.
+    let title_band = if c.y_title.is_empty() {
+        0.0
+    } else {
+        corpo + 4.0
+    };
+    let tick_band = if !c.horizontal && ticks_visible {
+        let widest = tick_values
+            .iter()
+            .fold(0.0_f64, |m, (_, t)| m.max(measure(t, minor)));
+        (25.0 + minor).max(widest + 8.0)
     } else {
         8.0
-    }) + legend_h;
-    let pad_l = (if !c.horizontal && ticks_visible {
-        25.0 + minor
-    } else {
-        8.0
-    }) + if c.horizontal && c.show_labels {
-        42.0
+    };
+    let names_band = if c.horizontal && c.show_labels {
+        let widest = c
+            .series
+            .iter()
+            .fold(0.0_f64, |m, s| m.max(measure(&s.label, corpo)));
+        (widest + 6.0).max(42.0).min(c.w * NAMES_MAX)
     } else {
         0.0
     };
+    let pad_t = 20.0;
+    let bottom_band = if !c.horizontal && c.show_labels {
+        18.0 + corpo
+    } else if c.horizontal && ticks_visible {
+        (minor + 6.0).max(8.0)
+    } else {
+        8.0
+    };
+    let pad_b = bottom_band + legend_h;
+    let pad_l = title_band + tick_band + names_band;
     let pad_r = 8.0;
     let plot_w = (c.w - pad_l - pad_r).max(10.0);
     let plot_h = (c.h - pad_t - pad_b).max(10.0);
@@ -265,6 +363,11 @@ pub fn layout(c: &Input) -> Layout {
     let (base_x, base_y) = (pad_l, pad_t);
     let axis_y = base_y + plot_h;
 
+    let title = if c.y_title.is_empty() {
+        None
+    } else {
+        fit_text(&c.y_title, corpo, plot_h, measure)
+    };
     let mut out = Layout {
         plot: Rect {
             x: base_x,
@@ -283,10 +386,12 @@ pub fn layout(c: &Input) -> Layout {
         bars: Vec::new(),
         thresholds: Vec::new(),
         legend: Vec::new(),
-        y_title: c.has_y_title.then_some(TitlePoint {
-            x: 10.0,
+        legend_more: None,
+        y_title: title.map(|t| YTitle {
+            x: title_band / 2.0,
             y: base_y + plot_h / 2.0,
             size: corpo,
+            text: t,
         }),
     };
 
@@ -311,52 +416,65 @@ pub fn layout(c: &Input) -> Layout {
         });
     }
 
-    if let (true, Some(sc)) = (ticks_visible, common) {
-        for i in 0..c.ticks {
-            let f = i as f64 / (c.ticks - 1) as f64;
-            let v = sc.lo + f * (sc.hi - sc.lo);
-            let t = to_fixed(v, if v.abs() < 10.0 { c.decimals } else { 0 });
-            if c.horizontal {
-                let tx = base_x + plot_w * f;
-                out.grid.push(Line {
-                    x0: tx,
-                    y0: base_y,
-                    x1: tx,
-                    y1: axis_y + 3.0,
-                });
-                out.ticks.push(text(
-                    tx,
-                    axis_y + minor + 3.0,
-                    t,
-                    Anchor::Middle,
-                    minor,
-                    TextRole::Tick,
-                ));
+    for (f, t) in tick_values {
+        if c.horizontal {
+            let tx = base_x + plot_w * f;
+            out.grid.push(Line {
+                x0: tx,
+                y0: base_y,
+                x1: tx,
+                y1: axis_y + 3.0,
+            });
+            // Under the axis, centred on the tick, but inside the frame.
+            let half = measure(&t, minor) / 2.0;
+            let (x, anchor) = if tx + half > c.w - 2.0 {
+                (c.w - 2.0, Anchor::End)
+            } else if tx - half < 2.0 {
+                (2.0, Anchor::Start)
             } else {
-                let ty = axis_y - plot_h * f;
-                out.grid.push(Line {
-                    x0: base_x - 3.0,
-                    y0: ty,
-                    x1: base_x + plot_w,
-                    y1: ty,
-                });
-                out.ticks.push(text(
-                    base_x - 5.0,
-                    ty + 3.0,
-                    t,
-                    Anchor::End,
-                    minor,
-                    TextRole::Tick,
-                ));
-            }
+                (tx, Anchor::Middle)
+            };
+            out.ticks.push(text(
+                x,
+                axis_y + minor + 3.0,
+                t,
+                anchor,
+                minor,
+                TextRole::Tick,
+            ));
+        } else {
+            let ty = axis_y - plot_h * f;
+            out.grid.push(Line {
+                x0: base_x - 3.0,
+                y0: ty,
+                x1: base_x + plot_w,
+                y1: ty,
+            });
+            out.ticks.push(text(
+                base_x - 5.0,
+                ty + 3.0,
+                t,
+                Anchor::End,
+                minor,
+                TextRole::Tick,
+            ));
         }
     }
 
     for (i, s) in c.series.iter().enumerate() {
         let v = vals[i];
         let val_text = format!("{}{}", to_fixed(v, c.decimals), c.unit);
+        let tw = if c.show_values {
+            measure(&val_text, corpo)
+        } else {
+            0.0
+        };
+        let value = |x: f64, y: f64, anchor: Anchor, role: TextRole| {
+            Some(text(x, y, val_text.clone(), anchor, corpo, role))
+        };
         if c.stacked {
             // One bar made of the segments, from the base: the shared scale.
+            // The value sits in the middle of its segment, when it fits there.
             let before: f64 = vals[..i].iter().sum();
             let (f0, f1) = (stacked_scale.frac(before), stacked_scale.frac(before + v));
             if c.horizontal {
@@ -372,16 +490,16 @@ pub fn layout(c: &Input) -> Layout {
                         h: bar_w,
                     },
                     radius: 0.0,
-                    value: (c.show_values && seg_w > 26.0).then(|| {
-                        text(
+                    value: if c.show_values && tw + 6.0 <= seg_w && corpo <= bar_w {
+                        value(
                             x0 + seg_w / 2.0,
-                            by + bar_w / 2.0 + 4.0,
-                            val_text.clone(),
+                            by + bar_w / 2.0 + corpo * CENTRE,
                             Anchor::Middle,
-                            corpo,
                             TextRole::OnBar,
                         )
-                    }),
+                    } else {
+                        None
+                    },
                     label: None,
                 });
             } else {
@@ -397,29 +515,61 @@ pub fn layout(c: &Input) -> Layout {
                         h: seg_h,
                     },
                     radius: 0.0,
-                    value: (c.show_values && seg_h > 12.0).then(|| {
-                        text(
+                    value: if c.show_values && corpo + 2.0 <= seg_h && tw + 4.0 <= bar_w {
+                        value(
                             bx + bar_w / 2.0,
-                            y0 + seg_h / 2.0 + 4.0,
-                            val_text.clone(),
+                            y0 + seg_h / 2.0 + corpo * CENTRE,
                             Anchor::Middle,
-                            corpo,
                             TextRole::OnBar,
                         )
-                    }),
+                    } else {
+                        None
+                    },
                     label: None,
                 });
             }
             continue;
         }
         // Side by side: one bar per series, from the zero of its own scale.
+        // The value goes beyond the end of the bar; when it has no room there,
+        // inside the end of the bar; when it has no room there either,
+        // nowhere. A negative value on a scale that starts at 0 has a bar of
+        // no length: its value goes on the other side of the zero.
         let sc = series_scale(s);
         let (fv, zf) = (sc.frac(v), sc.frac(0.0));
         if c.horizontal {
             let (vx, zx) = (base_x + plot_w * fv, base_x + plot_w * zf);
             let (bx, bw) = (vx.min(zx), (vx - zx).abs());
             let by = base_y + i as f64 * slot + (slot - bar_w) / 2.0;
-            let ty = by + bar_w / 2.0 + 4.0;
+            let ty = by + bar_w / 2.0 + corpo * CENTRE;
+            // One line of text for each slot, or the texts of two bars overlap.
+            let row_fits = corpo <= slot;
+            let inside = row_fits && tw + 6.0 <= bw && corpo <= bar_w;
+            let right = bx + bw + 3.0 + tw <= c.w - 2.0;
+            let val = if !(c.show_values && row_fits) {
+                None
+            } else if v < 0.0 {
+                if bx - 3.0 - tw >= base_x + 2.0 {
+                    value(bx - 3.0, ty, Anchor::End, TextRole::Value)
+                } else if inside {
+                    value(bx + 3.0, ty, Anchor::Start, TextRole::OnBar)
+                } else if bw == 0.0 && right {
+                    value(bx + 3.0, ty, Anchor::Start, TextRole::Value)
+                } else {
+                    None
+                }
+            } else if right {
+                value(bx + bw + 3.0, ty, Anchor::Start, TextRole::Value)
+            } else if inside {
+                value(bx + bw - 3.0, ty, Anchor::End, TextRole::OnBar)
+            } else {
+                None
+            };
+            let name = if c.show_labels && row_fits {
+                fit_text(&s.label, corpo, names_band, measure)
+            } else {
+                None
+            };
             out.bars.push(Bar {
                 index: i,
                 rect: Rect {
@@ -429,32 +579,12 @@ pub fn layout(c: &Input) -> Layout {
                     h: bar_w,
                 },
                 radius: 2.0,
-                value: c.show_values.then(|| {
-                    if v < 0.0 {
-                        text(
-                            bx - 3.0,
-                            ty,
-                            val_text.clone(),
-                            Anchor::End,
-                            corpo,
-                            TextRole::Value,
-                        )
-                    } else {
-                        text(
-                            bx + bw + 3.0,
-                            ty,
-                            val_text.clone(),
-                            Anchor::Start,
-                            corpo,
-                            TextRole::Value,
-                        )
-                    }
-                }),
-                label: c.show_labels.then(|| {
+                value: val,
+                label: name.map(|t| {
                     text(
-                        4.0,
+                        title_band + 4.0,
                         ty,
-                        s.label.clone(),
+                        t,
                         Anchor::Start,
                         corpo,
                         TextRole::Label,
@@ -463,12 +593,48 @@ pub fn layout(c: &Input) -> Layout {
             });
         } else {
             let bx = base_x + i as f64 * slot + (slot - bar_w) / 2.0;
+            let cx = bx + bar_w / 2.0;
             let (vy, zy) = (axis_y - plot_h * fv, axis_y - plot_h * zf);
             let (by, bh) = (vy.min(zy), (vy - zy).abs());
-            let value_y = if v < 0.0 {
-                by + bh + 11.0
+            let col_fits = tw <= slot - 2.0;
+            let inside = corpo + 4.0 <= bh && tw + 4.0 <= bar_w;
+            // Over the bar, inside the frame (the band above the plot too).
+            let over = col_fits && by - 3.0 - corpo * ASCENT >= 2.0;
+            let val = if !c.show_values {
+                None
+            } else if v < 0.0 {
+                // Under the bar, but not into the names under the plot.
+                let y = by + bh + 3.0 + corpo * ASCENT;
+                if col_fits && y + corpo * DESCENT <= axis_y {
+                    value(cx, y, Anchor::Middle, TextRole::Value)
+                } else if inside {
+                    value(
+                        cx,
+                        by + bh - 2.0 - corpo * DESCENT,
+                        Anchor::Middle,
+                        TextRole::OnBar,
+                    )
+                } else if bh == 0.0 && over {
+                    value(cx, by - 3.0, Anchor::Middle, TextRole::Value)
+                } else {
+                    None
+                }
+            } else if over {
+                value(cx, by - 3.0, Anchor::Middle, TextRole::Value)
+            } else if inside {
+                value(
+                    cx,
+                    by + 2.0 + corpo * ASCENT,
+                    Anchor::Middle,
+                    TextRole::OnBar,
+                )
             } else {
-                (by - 3.0).max(base_y + 10.0)
+                None
+            };
+            let name = if c.show_labels {
+                fit_text(&s.label, corpo, slot - 2.0, measure)
+            } else {
+                None
             };
             out.bars.push(Bar {
                 index: i,
@@ -479,21 +645,12 @@ pub fn layout(c: &Input) -> Layout {
                     h: bh,
                 },
                 radius: 2.0,
-                value: c.show_values.then(|| {
+                value: val,
+                label: name.map(|t| {
                     text(
-                        bx + bar_w / 2.0,
-                        value_y,
-                        val_text.clone(),
-                        Anchor::Middle,
-                        corpo,
-                        TextRole::Value,
-                    )
-                }),
-                label: c.show_labels.then(|| {
-                    text(
-                        bx + bar_w / 2.0,
+                        cx,
                         axis_y + corpo + 4.0,
-                        s.label.clone(),
+                        t,
                         Anchor::Middle,
                         corpo,
                         TextRole::Label,
@@ -537,28 +694,53 @@ pub fn layout(c: &Input) -> Layout {
         }
     }
 
-    // The legend: two columns under the chart.
-    if c.show_legend {
-        for (i, s) in c.series.iter().enumerate() {
-            let lx = 6.0 + (i % 2) as f64 * (c.w / 2.0);
-            let ly = c.h - legend_h + 2.0 + (i / 2) as f64 * legend_row;
+    // The legend: two columns under the chart, the names shortened to the
+    // column. With more series than cells, the last cell says «+k».
+    if legend_rows > 0 {
+        let cells = legend_rows * 2;
+        let shown = if n > cells { cells - 1 } else { n };
+        let col_w = c.w / 2.0;
+        let cell = |k: usize| {
+            (
+                6.0 + (k % 2) as f64 * col_w,
+                c.h - legend_h + 2.0 + (k / 2) as f64 * legend_row,
+            )
+        };
+        // The swatch is 8 px: with a bigger font it goes down to the middle of
+        // the text. The baseline is 2 px over the bottom of the line.
+        let swatch_dy = ((minor - 9.0) / 2.0).max(0.0);
+        for (i, s) in c.series.iter().enumerate().take(shown) {
+            let (lx, ly) = cell(i);
             out.legend.push(LegendItem {
                 index: i,
                 swatch: Rect {
                     x: lx,
-                    y: ly,
+                    y: ly + swatch_dy,
                     w: 8.0,
                     h: 8.0,
                 },
-                text: text(
-                    lx + 12.0,
-                    ly + 7.0,
-                    s.label.clone(),
-                    Anchor::Start,
-                    minor,
-                    TextRole::Legend,
-                ),
+                text: fit_text(&s.label, minor, col_w - 22.0, measure).map(|t| {
+                    text(
+                        lx + 12.0,
+                        ly + minor - 2.0,
+                        t,
+                        Anchor::Start,
+                        minor,
+                        TextRole::Legend,
+                    )
+                }),
             });
+        }
+        if shown < n {
+            let (lx, ly) = cell(shown);
+            out.legend_more = Some(text(
+                lx,
+                ly + minor - 2.0,
+                format!("+{}", n - shown),
+                Anchor::Start,
+                minor,
+                TextRole::Legend,
+            ));
         }
     }
     out
@@ -625,7 +807,7 @@ mod tests {
                 .unwrap();
         assert!(fx.cases.len() >= 8);
         for k in fx.cases {
-            let got = serde_json::to_value(layout(&k.input)).unwrap();
+            let got = serde_json::to_value(layout(&k.input, &estimate_width)).unwrap();
             if let Err(e) = same(&got, &k.layout, "layout") {
                 panic!("{}: {e}", k.name);
             }
@@ -638,13 +820,31 @@ mod tests {
             "w": 240.0, "h": 180.0, "series": [{"label": "A"}], "values": [0.0],
             "horizontal": false, "stacked": false, "gap": 0.2, "showValues": true, "showLabels": true,
             "showThresholds": true, "showLegend": false, "ticks": 0, "decimals": 1, "unit": "",
-            "hasYTitle": false, "fontSize": 10.0
+            "fontSize": 10.0
         }))
         .unwrap();
-        let zero = layout(&c);
+        let zero = layout(&c, &estimate_width);
         c.values = vec![f64::NAN];
-        assert_eq!(layout(&c), zero);
+        assert_eq!(layout(&c, &estimate_width), zero);
         c.values = vec![];
-        assert_eq!(layout(&c), zero);
+        assert_eq!(layout(&c, &estimate_width), zero);
+    }
+
+    #[test]
+    fn a_text_is_whole_shortened_or_absent() {
+        // 0.6 × 10 = 6 px for each character.
+        let m = &estimate_width;
+        assert_eq!(fit_text("Pump", 10.0, 24.0, m).as_deref(), Some("Pump"));
+        assert_eq!(
+            fit_text("Heat pump", 10.0, 30.0, m).as_deref(),
+            Some("Heat…")
+        );
+        // The space before «…» goes away.
+        assert_eq!(
+            fit_text("Heat pump", 10.0, 36.0, m).as_deref(),
+            Some("Heat…")
+        );
+        assert_eq!(fit_text("Heat pump", 10.0, 11.0, m), None);
+        assert_eq!(fit_text("", 10.0, 100.0, m), None);
     }
 }

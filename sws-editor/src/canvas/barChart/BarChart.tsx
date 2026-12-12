@@ -5,6 +5,7 @@
 import type React from "react";
 import type { SynopticObject, TagState } from "@/types";
 import { PALETTE } from "@/canvas/TrendCanvas";
+import { measureSynopticText } from "@/canvas/textWidth";
 import { barLayout, type BarLayout, type BarLayoutInput, type BarText, type Line } from "./barLayout";
 
 /** The colours of the chart. The panel has the same in `barre.rs`. */
@@ -50,11 +51,17 @@ export function barLayoutInput(obj: SynopticObject, tagValues: Record<string, Ta
     warnHigh: obj.warn_high,
     alarmLow: obj.alarm_low,
     alarmHigh: obj.alarm_high,
-    hasYTitle: !!obj.bar_y_label,
+    yTitle: obj.bar_y_label ?? "",
     // One field for all the text of the chart (21-10-2026): values, names and
     // the Y title use it as it is; ticks and legend one point less.
     fontSize: obj.font_size ?? 10,
   };
+}
+
+/** The layout of the chart in the browser: the texts measured with the font
+ *  of the page, so that none is cut (phase B2). */
+export function barChartLayout(obj: SynopticObject, tagValues: Record<string, TagState | undefined>): BarLayout {
+  return barLayout(barLayoutInput(obj, tagValues), measureSynopticText);
 }
 
 const TEXT_COLOR: Record<BarText["role"], string> = {
@@ -81,9 +88,11 @@ export function BarChartContent({ obj, layout, barStyle }: BarChartProps) {
     <line key={key} x1={ox + l.x0} y1={oy + l.y0} x2={ox + l.x1} y2={oy + l.y1} stroke={stroke} strokeWidth={1}
       strokeDasharray={dash} style={dash ? { pointerEvents: "none" } : undefined} />
   );
+  // The weight is normal on the bar too, as on the panel: the layout
+  // measured the text with the normal weight (phase B2).
   const text = (t: BarText, key?: string) => (
     <text key={key} x={ox + t.x} y={oy + t.y} textAnchor={t.anchor} fill={TEXT_COLOR[t.role]} fontSize={t.size}
-      fontWeight={t.role === "onBar" ? 600 : undefined} style={{ pointerEvents: "none" }}>{t.text}</text>
+      style={{ pointerEvents: "none" }}>{t.text}</text>
   );
   const color = (i: number) => series[i]?.color ?? PALETTE[i % PALETTE.length];
   return (
@@ -95,12 +104,12 @@ export function BarChartContent({ obj, layout, barStyle }: BarChartProps) {
           {text(t)}
         </g>
       ))}
-      {layout.yTitle && obj.bar_y_label && (
-        <text x={ox + layout.yTitle.x} y={oy + layout.yTitle.y} textAnchor="middle" fill={BAR_COLORS.label}
-          fontSize={layout.yTitle.size}
+      {layout.yTitle && (
+        <text x={ox + layout.yTitle.x} y={oy + layout.yTitle.y} textAnchor="middle" dominantBaseline="central"
+          fill={BAR_COLORS.label} fontSize={layout.yTitle.size}
           transform={`rotate(-90 ${ox + layout.yTitle.x} ${oy + layout.yTitle.y})`}
           style={{ pointerEvents: "none" }}>
-          {obj.bar_y_label}
+          {layout.yTitle.text}
         </text>
       )}
       {layout.bars.map((b) => (
@@ -115,9 +124,10 @@ export function BarChartContent({ obj, layout, barStyle }: BarChartProps) {
       {layout.legend.map((l) => (
         <g key={`bl${l.index}`} style={{ pointerEvents: "none" }}>
           <rect x={ox + l.swatch.x} y={oy + l.swatch.y} width={l.swatch.w} height={l.swatch.h} rx={1} fill={color(l.index)} />
-          {text(l.text)}
+          {l.text && text(l.text)}
         </g>
       ))}
+      {layout.legendMore && text(layout.legendMore, "blmore")}
     </>
   );
 }

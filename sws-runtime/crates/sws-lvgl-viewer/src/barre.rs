@@ -12,7 +12,9 @@
 //! Since phase B1 of the trend and bar chart plan (12-12-2026) the positions
 //! come from the layout shared with the web (`sws_core::bar_layout`, twin of
 //! `barChart/barLayout.ts`, cases in `tests/fixtures/bar-layout.json`). Here
-//! only the drawing: shapes in the pixmap, texts as [`Testo`].
+//! only the drawing: shapes in the pixmap, texts as [`Testo`]. Since phase B2
+//! the layout gets the width of the texts from `lvgl_render` (the font of the
+//! panel), so that no text is cut.
 
 use resvg::tiny_skia::{FillRule, Paint, PathBuilder, Pixmap, Rect, Stroke, StrokeDash, Transform};
 
@@ -178,20 +180,24 @@ fn ingresso(cfg: &Config, valori: &[f64]) -> bl::Input {
         warn_high: cfg.warn_high,
         alarm_low: cfg.alarm_low,
         alarm_high: cfg.alarm_high,
-        has_y_title: cfg.titolo_y.as_deref().is_some_and(|t| !t.is_empty()),
+        y_title: cfg.titolo_y.clone().unwrap_or_default(),
         font_size: cfg.corpo as f64,
     }
 }
 
+/// The width in px of a text at a size in px: the panel measures with its
+/// font, the tests with the estimate of the shared cases.
+pub type Misura<'a> = &'a dyn Fn(&str, f64) -> f64;
+
 /// The layout of the chart with these values.
-pub fn disposizione(cfg: &Config, valori: &[f64]) -> bl::Layout {
-    bl::layout(&ingresso(cfg, valori))
+pub fn disposizione(cfg: &Config, valori: &[f64], misura: Misura) -> bl::Layout {
+    bl::layout(&ingresso(cfg, valori), misura)
 }
 
 /// Disegna il grafico in `px` (`cfg.w`×`cfg.h`, origine = angolo dell'oggetto)
 /// coi `valori` delle serie, e restituisce i testi da scrivere. Le posizioni
 /// vengono dalla disposizione comune col web (`sws_core::bar_layout`).
-pub fn disegna(cfg: &Config, valori: &[f64], px: &mut Pixmap) -> Vec<Testo> {
+pub fn disegna(cfg: &Config, valori: &[f64], px: &mut Pixmap, misura: Misura) -> Vec<Testo> {
     let (w, h) = (cfg.w as f64, cfg.h as f64);
     let mut out = Vec::new();
     px.fill(resvg::tiny_skia::Color::TRANSPARENT);
@@ -199,7 +205,7 @@ pub fn disegna(cfg: &Config, valori: &[f64], px: &mut Pixmap) -> Vec<Testo> {
     rett(px, 0.0, 0.0, w, h, BORDO, 4.0);
     rett(px, 1.0, 1.0, w - 2.0, h - 2.0, cfg.sfondo, 3.0);
 
-    let d = disposizione(cfg, valori);
+    let d = disposizione(cfg, valori, misura);
     let colore = |i: usize| {
         cfg.serie
             .get(i)
@@ -233,23 +239,30 @@ pub fn disegna(cfg: &Config, valori: &[f64], px: &mut Pixmap) -> Vec<Testo> {
     for l in &d.legend {
         let r = &l.swatch;
         rett(px, r.x, r.y, r.w, r.h, colore(l.index), 1.0);
-        testo(&mut out, &l.text);
+        if let Some(t) = &l.text {
+            testo(&mut out, t);
+        }
+    }
+    if let Some(t) = &d.legend_more {
+        testo(&mut out, t);
     }
     out
 }
 
 /// Il centro del titolo dell'asse Y (`bar_y_label`), relativo all'oggetto,
-/// dalla disposizione comune: lo scrive `lvgl_render` con un'etichetta ruotata
-/// di −90°. Non dipende dai valori.
-pub fn centro_titolo(cfg: &Config) -> Option<(f32, f32)> {
-    disposizione(cfg, &[])
+/// e il suo testo, accorciato all'altezza del grafico (fase B2), dalla
+/// disposizione comune: lo scrive `lvgl_render` con un'etichetta ruotata di
+/// −90°. Non dipende dai valori.
+pub fn centro_titolo(cfg: &Config, misura: Misura) -> Option<(f32, f32, String)> {
+    disposizione(cfg, &[], misura)
         .y_title
-        .map(|p| (p.x as f32, p.y as f32))
+        .map(|p| (p.x as f32, p.y as f32, p.text))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use sws_core::bar_layout::estimate_width as stima;
 
     fn serie(e: &str) -> Serie {
         Serie {
@@ -296,7 +309,7 @@ mod tests {
     fn le_barre_verticali_sono_alte_quanto_il_valore() {
         let c = cfg();
         let mut px = Pixmap::new(240, 180).unwrap();
-        let t = disegna(&c, &[50.0, 100.0], &mut px);
+        let t = disegna(&c, &[50.0, 100.0], &mut px, &stima);
         // plot_h = 180 - 20 - 28 = 132; la serie A a metà: 66 px dal fondo.
         let asse = 20.0 + 132.0;
         let bx = 8.0 + (112.0 - 89.6) / 2.0 + 10.0;
@@ -312,7 +325,7 @@ mod tests {
         let mut c = cfg();
         c.orizzontale = true;
         let mut px = Pixmap::new(240, 180).unwrap();
-        let t = disegna(&c, &[100.0, 0.0], &mut px);
+        let t = disegna(&c, &[100.0, 0.0], &mut px, &stima);
         // pad_l = 8 + 42; la serie A piena fino a 50 + plot_w.
         assert!(rosso(&px, 150, 20 + 38));
         assert!(t.iter().any(|x| x.testo == "A" && x.orizz == Orizz::Sx));
@@ -324,7 +337,7 @@ mod tests {
         c.impilato = true;
         c.tacche = 3;
         let mut px = Pixmap::new(240, 180).unwrap();
-        let t = disegna(&c, &[30.0, 70.0], &mut px);
+        let t = disegna(&c, &[30.0, 70.0], &mut px, &stima);
         // Scala 0..100 (il totale): tacche 0, 50, 100.
         for v in ["0.0", "50", "100"] {
             assert!(t.iter().any(|x| x.testo == v), "{v}: {t:?}");
@@ -338,7 +351,7 @@ mod tests {
         c.warn_high = Some(50.0);
         c.serie[1].max = Some(10.0);
         let mut px = Pixmap::new(240, 180).unwrap();
-        let t = disegna(&c, &[1.0, 1.0], &mut px);
+        let t = disegna(&c, &[1.0, 1.0], &mut px, &stima);
         assert!(!t.iter().any(|x| x.testo == "50"));
     }
 
@@ -351,18 +364,46 @@ mod tests {
         c.corpo = 14;
         c.serie = vec![serie("A"), serie("B"), serie("C")];
         let mut px = Pixmap::new(240, 180).unwrap();
-        let t = disegna(&c, &[1.0, 2.0, 3.0], &mut px);
+        let t = disegna(&c, &[1.0, 2.0, 3.0], &mut px, &stima);
         let riga = |e: &str| t.iter().find(|x| x.testo == e && x.px == 13).unwrap().y;
         assert_eq!(riga("C") - riga("A"), 17.0);
     }
 
     #[test]
+    fn la_legenda_lunga_finisce_con_piu_k() {
+        // Phase B2: the legend takes at most 35 % of the height. At 180 px,
+        // 4 rows of 13 px: 7 names and «+5» for the other five.
+        let mut c = cfg();
+        c.legenda = true;
+        c.etichette = false;
+        c.serie = (1..=12).map(|k| serie(&format!("S{k}"))).collect();
+        let mut px = Pixmap::new(240, 180).unwrap();
+        let t = disegna(&c, &[1.0; 12], &mut px, &stima);
+        assert!(t.iter().any(|x| x.testo == "S7"));
+        assert!(!t.iter().any(|x| x.testo == "S8"));
+        assert!(t.iter().any(|x| x.testo == "+5"));
+    }
+
+    #[test]
+    fn il_valore_della_barra_piena_non_copre_la_barra() {
+        // Phase B2: over the bar, in the band above the plot (baseline 17 px,
+        // the label hangs 2 px lower). It was at 30 px, on the bar.
+        let c = cfg();
+        let mut px = Pixmap::new(240, 180).unwrap();
+        let t = disegna(&c, &[50.0, 100.0], &mut px, &stima);
+        let v = t.iter().find(|x| x.testo == "100.0").unwrap();
+        assert_eq!(v.y, 19.0);
+        assert_eq!(v.colore, VALORE);
+    }
+
+    #[test]
     fn il_titolo_sta_a_meta_del_grafico() {
         // From the shared layout: plot_h = 180 - 20 - 28 = 132, centre 20 + 66.
+        // Since phase B2 the title has its band on the left, 10 + 4 px wide.
         let mut c = cfg();
         c.titolo_y = Some("kW".into());
-        assert_eq!(centro_titolo(&c), Some((10.0, 86.0)));
+        assert_eq!(centro_titolo(&c, &stima), Some((7.0, 86.0, "kW".into())));
         c.titolo_y = None;
-        assert_eq!(centro_titolo(&c), None);
+        assert_eq!(centro_titolo(&c, &stima), None);
     }
 }

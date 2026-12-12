@@ -133,6 +133,11 @@ versioni:
       # Grafico a barre, fase B1 (12-12-2026).
       - it: "Grafico a barre: l'IDE e il pannello lo disegnano uguale anche con un testo più grande di 10, e sul pannello le righe della legenda non si sovrappongono più."
         en: "Bar chart: the IDE and the panel draw it the same also with a text larger than 10, and on the panel the rows of the legend no longer overlap."
+      # Grafico a barre, fase B2 (12-12-2026).
+      - it: "Grafico a barre: un testo non si taglia mai. Ci sta, finisce con «…» o non si vede; il valore di una barra piena non la copre più."
+        en: "Bar chart: a text is never cut. It fits, it ends with «…», or it does not show; the value of a full bar no longer covers it."
+      - it: "Grafico a barre: la legenda prende al più un terzo dell'altezza, poi «+k». Il titolo dell'asse non copre più i numeri."
+        en: "Bar chart: the legend takes at most a third of the height, then «+k». The axis title no longer covers the numbers."
       # Registrazione con approvazione (07-12-2026).
       - it: "Cloud: la console mostra in testa le iscrizioni in attesa, con Approva e Rifiuta. Chi si registra da sé abbina 1 pannello."
         en: "Cloud: the console shows the waiting sign-ups on top, with Approve and Refuse. A self-registered user can pair 1 panel."

@@ -566,29 +566,49 @@ Utile per stati macchina: `0 → "Fermo"`, `1 → "Avvio"`, `2 → "In marcia"`.
 
 ### Bar Chart (`bar_chart`)
 
-Istogramma SVG multi-serie con linee di soglia.
+Istogramma multi-serie con tacche, soglie e legenda. Lo disegnano l'IDE, il viewer web e il pannello LVGL.
 
 ![Bar chart widget](screenshots/09_widget_bar_chart.png)
 
 | Proprietà | Descrizione |
 |-----------|-------------|
-| `bar_series` | Array `{tag, label, color, min?, max?}` — una barra per serie |
+| `bar_series` | Array `{tag, label, color, min?, max?}`: una barra (o un segmento) per serie |
+| `bar_mode` | `grouped` (default, barre affiancate) o `stacked` (una barra sola fatta dei segmenti) |
 | `bar_orientation` | `vertical` (default) o `horizontal` |
-| `bar_show_values` | Mostra il valore sopra ogni barra |
-| `bar_show_labels` | Mostra le etichette sotto ogni barra |
-| `bar_show_thresholds` | Mostra linee warn/alarm dal tag principale |
-| `bar_gap` | Spaziatura tra barre (px) |
-| `bar_y_label` | Etichetta asse Y |
-| `warn_high, alarm_high` | Soglie visualizzate come linee orizzontali |
+| `min`, `max` | Scala dell'oggetto: vale solo con `bar_mode: stacked`. Senza, da 0 (o dal valore più basso) al totale |
+| `bar_show_values` | Mostra il valore di ogni barra (default acceso) |
+| `bar_show_labels` | Mostra il nome di ogni barra (default acceso) |
+| `bar_show_thresholds` | Mostra le linee delle soglie (default acceso) |
+| `bar_show_legend` | Mostra la legenda sotto il grafico (default spento) |
+| `bar_ticks` | Numero di tacche sull'asse dei valori; sotto 2, niente tacche (default 0) |
+| `bar_gap` | Parte vuota di ogni posto, da 0 a 0,9: 0,2 lascia vuoto il 20 % (default 0,2) |
+| `bar_y_label` | Titolo dell'asse dei valori, ruotato di 90° a sinistra |
+| `warn_low`, `warn_high`, `alarm_low`, `alarm_high` | Soglie, disegnate come linee tratteggiate (avviso ambra, allarme rosso) |
+| `unit`, `decimals` | Unità e decimali dei valori (default 1 decimale) |
 | `font_size` | Corpo del testo: valori, nomi e titolo Y; tacche e legenda un punto meno (default 10) |
 
-Se `min`/`max` non sono impostati per una serie, il range viene calcolato su tutti i valori correnti.
+**La scala.** Con le barre affiancate ogni serie ha la sua scala: il suo `min`/`max`, da 0 a 100 se non li ha. Con le
+barre impilate la scala è una sola, quella dell'oggetto. Le tacche, la linea dello zero e le soglie si vedono solo
+quando una scala sola descrive tutte le barre: con le barre impilate, o con le serie che hanno tutte lo stesso
+`min`/`max`.
 
 **Una disposizione per i due motori** (dal 12-12-2026): l'IDE, il viewer web e il pannello LVGL calcolano le posizioni
 con la stessa funzione (`sws-core/src/bar_layout.rs` e `canvas/barChart/barLayout.ts`). Le fasce dei testi crescono
 con `font_size`: 18 + corpo per i nomi sotto le colonne, 25 + (corpo − 1) per le tacche, (corpo − 1) + 4 per una riga
-della legenda. Col corpo 10 sono i numeri di prima (28, 34 e 13 px). Con un corpo più grande l'IDE ora disegna come
-il pannello, e sul pannello le righe della legenda non si sovrappongono più.
+della legenda. Col corpo 10 sono i numeri di prima (28, 34 e 13 px).
+
+**Un testo non si taglia** (dal 12-12-2026). Ogni motore misura i testi col suo font, e un testo ci sta, si accorcia
+con «…», o non si disegna:
+
+- il valore sta oltre la punta della barra; se lì non c'è posto, dentro la punta, scuro; se non c'è posto neanche lì,
+  non si disegna. Un numero non si accorcia mai. Nelle barre impilate il valore sta al centro del suo segmento, se ci
+  sta;
+- il nome si accorcia con «…» alla larghezza della colonna. In orizzontale la colonna dei nomi si allarga al nome più
+  lungo, fino al 40 % della larghezza;
+- il titolo Y ha la sua fascia a sinistra, accanto ai numeri delle tacche, e si accorcia all'altezza del grafico;
+- in orizzontale i numeri delle tacche hanno la loro fascia sotto il grafico;
+- la legenda prende al più il 35 % dell'altezza. I nomi si accorciano alla colonna; le serie che non ci stanno
+  diventano l'ultima voce, «+k».
 
 ---
 
