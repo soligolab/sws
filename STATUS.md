@@ -12,12 +12,13 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
-## ▶ Riprendere da qui — barre B5 sul ramo `feat/bar-legend`: la legenda (2026-12-12, `ufficio`)
+## ▶ Riprendere da qui — barre B5 in `main`: la legenda (2026-12-12, `ufficio`)
 
 Stessa sessione, dopo B4, la dev.48 e il piano del gauge.
 
-- **B5 fatta sul ramo `feat/bar-legend`** (piano [trend e barre](docs/plans/2026-12-10-grafici-trend-e-barre.md),
-  «Fatto il 12-12-2026»), **non ancora in `main`**:
+- **B5 in `main`** (`112adb33`, ramo `feat/bar-legend` eliminato; piano
+  [trend e barre](docs/plans/2026-12-10-grafici-trend-e-barre.md), «Fatto il 12-12-2026»). Nessuna dev per ora
+  (scelta del maintainer): B5 entra nella prossima, con B6.
   - `bar_legend_position` (sotto, sopra, a destra), `bar_legend_order` (per righe o per colonne), `bar_legend_columns`
     (0 = automatico, da 1 a 6), `bar_legend_values` (il valore accanto al nome). Campi assenti = l'aspetto di prima.
   - Un tocco su una voce nasconde e mostra la barra: nel viewer web e su LVGL (`LV_EVENT_SHORT_CLICKED`: la pagina
@@ -29,8 +30,8 @@ Stessa sessione, dopo B4, la dev.48 e il piano del gauge.
   - Controlli: `cargo check`, build dell'editor in `tmp/b5-dist`, `check_static.sh` 59/59, `cargo test` 2526, vitest
     3815, lint, type-check, clippy, fmt: verdi. Manca la conferma del maintainer: voci B5-1…B5-5 in
     `docs/COLLAUDI_IN_SOSPESO.md`.
-- **In `main`, non pushati**: `f6c662fb` (docs(vps), gateway sulla dev.48) e `56e9920a` (il piano del gauge).
-- **Prossimo passo**: lo squash di B5 in `main` e la dev, con il sì del maintainer; poi B6, T5, G1; poi il gauge.
+- **`main` pushato** col sì del maintainer: `f6c662fb` (docs(vps)), `56e9920a` (il piano del gauge), B5.
+- **Prossimo passo**: B6 (colori e qualità per barra), poi la dev con B5 e B6; poi T5, G1; poi il gauge.
 
 ### Prima, nella stessa sessione — barre B4 in `main`: nomi e valori ruotati; poi la presa del frigorifero in CasaDomotica
 
