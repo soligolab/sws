@@ -156,6 +156,19 @@ describe("la pagina «Impostazioni progetto»", () => {
     expect(useAppStore.getState().configTab).toBe("impostazioni");
   });
 
+  it("the summary says the project size is for new pages, and gives the open page size when it differs", () => {
+    useAppStore.setState({
+      project: { meta: { name: "prova" }, page_layout: { size_mode: "fixed", default_width: 1280, default_height: 800 },
+        target: { kind: "web" } } as never,
+    });
+    const { unmount } = render(<RiepilogoProgetto pageWidth={1200} pageHeight={800} />);
+    expect(screen.getByTestId("riepilogo-progetto").textContent).toMatch(/(New pages|Pagine nuove): 1280×800/);
+    expect(screen.getByTestId("riepilogo-misura-pagina").textContent).toMatch(/(This page|Questa pagina): 1200×800/);
+    unmount();
+    render(<RiepilogoProgetto pageWidth={1280} pageHeight={800} />);
+    expect(screen.queryByTestId("riepilogo-misura-pagina")).toBeNull();
+  });
+
   it("device leaf: full screen writes the whole page_layout", async () => {
     const scrivi = vi.spyOn(api, "updatePageLayout").mockResolvedValue(undefined as never);
     render(<DeviceScreenSettings />);

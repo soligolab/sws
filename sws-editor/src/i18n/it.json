@@ -2805,6 +2805,8 @@
     "sizingFluid": "Fluido (nessuna dimensione dichiarata)",
     "erroreSalvataggio": "Errore: {{errore}}",
     "riepilogoCornice": "cornice «{{nome}}»",
+    "riepilogoPagineNuove": "Pagine nuove: {{size}}",
+    "riepilogoQuestaPagina": "Questa pagina: {{size}}",
     "projectSettingsTitle": "Impostazioni progetto",
     "apriImpostazioniProgetto": "Impostazioni progetto…",
     "soloAdminProgetto": "Le impostazioni del progetto le cambia un Admin.",

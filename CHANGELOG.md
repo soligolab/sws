@@ -13,6 +13,12 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Corretto — la misura nel riepilogo del progetto (12-12-2026, ramo `fix/page-size-summary`)
+
+- Il riepilogo «Impostazioni progetto», in fondo alle proprietà della pagina, scriveva «1280×800» anche sotto una
+  pagina-finestra da 1200×800: il maintainer l'ha letto come la misura della pagina aperta. Ora dice «Pagine nuove:
+  1280×800». Quando la pagina aperta ha un'altra misura, una seconda riga dice «Questa pagina: 1200×800».
+
 ### Corretto — il pannello lento sui grafici (12-12-2026, ramo `fix/pannello-lento-grafici`)
 
 Piano [pannello lento sui grafici](docs/plans/2026-12-12-pannello-lento-sui-grafici.md). Sul TC620, col popup del trend

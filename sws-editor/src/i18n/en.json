@@ -2805,6 +2805,8 @@
     "sizingFluid": "Fluid (no declared size)",
     "erroreSalvataggio": "Error: {{errore}}",
     "riepilogoCornice": "frame «{{nome}}»",
+    "riepilogoPagineNuove": "New pages: {{size}}",
+    "riepilogoQuestaPagina": "This page: {{size}}",
     "projectSettingsTitle": "Project settings",
     "apriImpostazioniProgetto": "Project settings…",
     "soloAdminProgetto": "Project settings are changed by an Admin.",

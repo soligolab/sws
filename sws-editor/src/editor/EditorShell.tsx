@@ -1307,7 +1307,9 @@ export function EditorShell() {
         bloccato={!!currentPage?.locked}
         paginaBoot={paginaBoot}
         voceSingola={multi || !!selected ? "selezione" : "pagina"}
-        piede={senzaSelezione ? <RiepilogoProgetto boot={paginaBoot} /> : undefined}
+        piede={senzaSelezione
+          ? <RiepilogoProgetto boot={paginaBoot} pageWidth={currentPage?.width} pageHeight={currentPage?.height} />
+          : undefined}
       >
         {multi ? (
           <>
@@ -2843,8 +2845,14 @@ function useMaterializzaRatio() {
 
 /** La riga in fondo al pannello della pagina (05-11-2026): cosa vale per tutto
  *  il progetto, in breve, e il bottone che apre la finestra per cambiarlo. Le
- *  `PUT /api/project/*` sono solo per un Admin: a chi non lo è la riga lo dice. */
-export function RiepilogoProgetto({ boot = false }: { boot?: boolean }) {
+ *  `PUT /api/project/*` sono solo per un Admin: a chi non lo è la riga lo dice.
+ *
+ *  The project size is the size new pages get, and the line says so. When the open page
+ *  has a different size (a page-window, a faceplate), a second line gives the page size
+ *  (12-12-2026: the maintainer read «1280×800» as the size of a 1200 px page-window). */
+export function RiepilogoProgetto({ boot = false, pageWidth, pageHeight }: {
+  boot?: boolean; pageWidth?: number; pageHeight?: number;
+}) {
   const { t } = useTranslation();
   const nomePagina = useNomePagina();
   const project = useAppStore((s) => s.project);
@@ -2854,8 +2862,10 @@ export function RiepilogoProgetto({ boot = false }: { boot?: boolean }) {
   const motore: ProjectTargetKind = project?.target?.kind ?? "web";
   const misura = l?.default_width && l?.default_height ? `${l.default_width}×${l.default_height}` : t("shell.notSet");
   const cornice = l?.cornice_predefinita ? pages.find((p) => eCornice(p) && idCornice(p) === l.cornice_predefinita) : undefined;
+  const altraMisura = !!pageWidth && !!pageHeight
+    && (pageWidth !== l?.default_width || pageHeight !== l?.default_height);
   const parti = [
-    misura,
+    t("shell.riepilogoPagineNuove", { size: misura }),
     t(motore === "web" ? "props.targetWeb" : motore === "lvgl_wayland" ? "props.targetLvglWayland" : "props.targetLvglFramebuffer"),
     cornice ? t("shell.riepilogoCornice", { nome: nomePagina(cornice.name) }) : null,
   ].filter(Boolean);
@@ -2871,6 +2881,11 @@ export function RiepilogoProgetto({ boot = false }: { boot?: boolean }) {
         {t("shell.projectSettings")}
       </div>
       <div style={{ fontSize: 12, color: "var(--brand-text-2, #cbd5e1)" }}>{parti.join(" · ")}</div>
+      {altraMisura && (
+        <div data-testid="riepilogo-misura-pagina" style={{ fontSize: 12, color: "var(--brand-text, #e2e8f0)" }}>
+          {t("shell.riepilogoQuestaPagina", { size: `${pageWidth}×${pageHeight}` })}
+        </div>
+      )}
       <button type="button" data-testid="apri-impostazioni-progetto" disabled={!admin}
         onClick={() => useAppStore.getState().navigateToConfig("impostazioni")}
         style={{ alignSelf: "flex-start", background: "var(--brand-surface-2, #334155)", color: "var(--brand-text, #e2e8f0)",

@@ -76,6 +76,13 @@ quality» (pagina `v_p22`, 7 controlli).
 - [ ] B6-6 CasaDomotica nel cloud, pagina Energy: le barre senza dato diventano «?» (atteso: il cloud non raggiunge le
   sorgenti di casa). Sul pannello di casa le barre restano colorate
 
+## Collaudo della misura nel riepilogo del progetto
+
+Ramo `fix/page-size-summary` (12-12-2026). Nato dalla pagina-finestra «Energy dati» di CasaDomotica (1200×800).
+
+- [ ] PS-1 IDE, pagina «Energy dati», niente selezionato: in fondo al pannello «Pagine nuove: 1280×800 · …» e sotto
+  «Questa pagina: 1200×800». Su una pagina da 1280×800 la seconda riga non c'è
+
 ## Collaudo della fase B5 del grafico a barre — la legenda
 
 Piano `docs/plans/2026-12-10-grafici-trend-e-barre.md`, fase B5, ramo `feat/bar-legend` (12-12-2026). Le voci sono
