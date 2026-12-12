@@ -33,9 +33,10 @@ Stessa sessione, dopo B5.
 - **Il «1280» della pagina «Energy dati» di CasaDomotica**: non è un difetto dei dati. La pagina-finestra è 1200×800
   e i due trend da 600 la riempiono. Il 1280×800 del riepilogo «Impostazioni progetto» è la misura predefinita delle
   pagine del progetto, non quella della pagina aperta. Il maintainer ha scelto di correggere il riepilogo: «Pagine
-  nuove: 1280×800», e una riga «Questa pagina: …» quando la pagina aperta ha un'altra misura (ramo
-  `fix/page-size-summary`).
-- **Prossimo passo**: il riepilogo della misura; poi la dev con B5 e B6; poi T5, G1; poi il gauge.
+  nuove: 1280×800», e una riga «Questa pagina: …» quando la pagina aperta ha un'altra misura. **In `main`**
+  (`6accc6b9`, ramo `fix/page-size-summary` eliminato); da provare sulla prossima dev (voce PS-1).
+- **Prossimo passo**: in CasaDomotica, pagina Energy, la scala comune, la legenda a destra e i colori automatici
+  (scelta del maintainer); poi la dev con B5, B6 e il riepilogo; poi T5, G1; poi il gauge.
 
 ### Prima, nella stessa sessione — barre B5 in `main`: la legenda
 
