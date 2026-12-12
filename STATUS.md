@@ -43,7 +43,8 @@ Stessa sessione, dopo B5.
   - **da fare dopo la prossima dev**: la legenda a destra, per colonne (`bar_legend_position: right`,
     `bar_legend_order: columns`). La dev.48 del cloud e del pannello non conosce i campi di B5: non li disegna, e il
     primo salvataggio dall'IDE li cancella.
-- **Prossimo passo**: la dev con B5, B6 e il riepilogo; poi la legenda di Energy; poi T5, G1; poi il gauge.
+- **Prossimo passo**: la dev con B5, B6 e il riepilogo; poi la legenda di Energy; poi G1; poi il gauge; poi T5
+  (il maintainer, 12-12-2026: «T5 possiamo rimandarla dopo i gauge, lvgl non è urgente»).
 
 ### Prima, nella stessa sessione — barre B5 in `main`: la legenda
 

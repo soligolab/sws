@@ -227,6 +227,7 @@ la sezione «where — objects, action, Correct if» nel suo `README.md`; `CHANG
 
 ## Ordine
 
-Il piano parte dopo la serie del [piano trend e barre](2026-12-10-grafici-trend-e-barre.md) (B5, B6, T5, G1), che è in
-corso, salvo una decisione diversa del maintainer. Le fasi vanno in ordine: la 1 è la base di tutte; la 2 porta i
+Il piano parte dopo G1, la fase del [piano trend e barre](2026-12-10-grafici-trend-e-barre.md) che resta prima di
+lui. T5 (marker e misure su LVGL) viene dopo questo piano: il maintainer, 12-12-2026, «T5 possiamo rimandarla dopo i
+gauge, lvgl non è urgente». Le fasi vanno in ordine: la 1 è la base di tutte; la 2 porta i
 campi che gli stili usano.
