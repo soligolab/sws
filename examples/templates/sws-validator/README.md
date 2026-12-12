@@ -122,7 +122,7 @@ the top row of the footer show it, with no other change.
    Correct if: each group page shows a text (`v_pipes_text1`, `v_pipes_text2`, `v_tags_text1`, `v_energy_text1`, `v_nav_text1`, `v_comm_text1`,
    `v_phone_text1`, `v_charts_text1`, `v_pending_text1`) and a button for each sub-page of its group. «Pipes» lists «Stroke width», «Points and
    segments», «Values on the pipe», «Branches» and «Connections and fittings». «Tags» lists «Leaves of an instance»
-   and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators» and «Panel time». «Communication» lists «HTTP probe» and «SSH command». «Phone» lists «Operator on a phone». «Charts» lists «Trend», «Trend markers», «Bar chart», «Bar chart texts», «Bar chart scale and grid» and «Bar chart angles». «Pending checks»
+   and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators» and «Panel time». «Communication» lists «HTTP probe» and «SSH command». «Phone» lists «Operator on a phone». «Charts» lists «Trend», «Trend markers», «Bar chart», «Bar chart texts», «Bar chart scale and grid», «Bar chart angles» and «Bar chart legend». «Pending checks»
    lists «Symbols and quality». The title on the left of the header (`titolo`) is the name of the current page.
 4. **web and LVGL** — `v_pipes_lang`, all the texts of the frame and of the group pages
    On the home page, switch the language en ↔ it.
@@ -1605,6 +1605,54 @@ The tags are constant, except `p20.a` (from 0 to 100 % and back every 60 s).
    «Vertical values» is on. With `o_p20_horizontal`, both are grey, with a text that says they work only with vertical
    bars. Set the angle of `o_p20_names45` to 0°: the file loses `bar_label_angle`. Clear «Vertical values» of
    `o_p20_values`: the file loses `bar_values_vertical`.
+
+## Charts ▸ Bar chart legend (v_p21, phase B5, 12-12-2026)
+
+The legend of the bar chart: where it is (`bar_legend_position`: under the chart, over it, at its right), how it fills
+(`bar_legend_order`: in rows or in columns), how many columns (`bar_legend_columns`: absent = 2 under and over, 1 at
+the right; 0 = as many as fit; 1 to 6), and the value beside each name (`bar_legend_values`). Plan
+[`docs/plans/2026-12-10-grafici-trend-e-barre.md`](../../../docs/plans/2026-12-10-grafici-trend-e-barre.md), phase B5.
+In the viewer a tap on an entry hides its bar, and a second tap shows it; the choice is not saved, and the editor does
+not react. A hidden bar keeps its place, without length and value; its entry is grey, with its value. In a stacked bar
+the hidden segment leaves the total. With the shared scale from the values, a hidden series does not count for the
+axis. The shared layout gives the same legend on the two engines (cases «B5: …» in
+`tests/fixtures/bar-layout.json`); the font of each engine can change the columns that fit by one. The tags are
+constant, except `p21.house` (from 800 to 2400 W and back every 60 s).
+
+1. **web and LVGL** — `o_p21_right`
+   Look at the chart.
+   Correct if: the legend is one column at the right of the plot, from the top of the plot down: eight entries, each
+   with its swatch, its name and its value aligned on the right («212 W», «0 W», «950 W»…). The value of «House» moves
+   with the bar. The plot ends before the legend, and no text goes under it.
+2. **web and LVGL** — `o_p21_top`
+   Look at the chart.
+   Correct if: the legend is over the plot, in three columns that read down, then right: «House», «Server», «Car» in
+   the first column; «Heat pump», «Garage fridge», «Kitchen» in the second; «Office», «Lights» in the third. The plot
+   starts under the legend.
+3. **web and LVGL** — `o_p21_auto`
+   Look at the chart.
+   Correct if: the legend is under the plot, with as many columns as the longest name («Garage fridge») allows: 4 at
+   this width, so two rows. No name ends with «…».
+4. **web (viewer) and LVGL** — `o_p21_right`
+   Tap the entry «Car», then the entry «House». Then tap them again.
+   Correct if: after the first tap the entry «Car» is grey and its column stays empty. After the second, the «House»
+   bar goes away and the axis gets shorter: the biggest bar is now «Heat pump» (950 W). The two entries stay grey with
+   their values. A second tap on each brings back the bar and the colour. A swipe that starts on the chart still
+   scrolls the page.
+5. **web (viewer) and LVGL** — `o_p21_stacked`
+   Tap the entry «Heat pump».
+   Correct if: the «Heat pump» segment leaves the bar, the bar is shorter, and the axis follows the new total. The
+   entry is grey with «950 W». A second tap brings it back.
+6. **web and LVGL** — `o_p21_horizontal`
+   Look at the chart.
+   Correct if: horizontal bars with their names on the left, the legend in one column at the right, and the numbers
+   of the axis under the plot, not under the legend.
+7. **IDE** — the properties panel of a bar chart
+   Select `o_p21_top` and open the section «Text».
+   Correct if: under «Legend» the fields show «Top», «In columns», «3», and «Values in the legend» is off. A click on an
+   entry of the legend in the editor selects the chart and hides nothing. Set the position to «Bottom»: the file loses
+   `bar_legend_position`. Clear the box «Legend» at the top of the section: the legend fields go grey, with a text that
+   says to turn the legend on.
 
 ## Known defects found while preparing the template
 

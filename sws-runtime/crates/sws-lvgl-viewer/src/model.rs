@@ -499,6 +499,12 @@ pub struct SynopticObject {
     /// values turned by 90 degrees. Vertical charts only.
     pub bar_label_angle: Option<f64>,
     pub bar_values_vertical: Option<bool>,
+    /// Phase B5: the legend — position (`bottom` absent, `right`, `top`),
+    /// order (`rows` absent, `columns`), columns, values.
+    pub bar_legend_position: Option<String>,
+    pub bar_legend_order: Option<String>,
+    pub bar_legend_columns: Option<f64>,
+    pub bar_legend_values: Option<bool>,
 
     // ── Grafico a torta ──
     pub pie_label_mode: Option<String>,

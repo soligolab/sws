@@ -12,7 +12,27 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
-## ▶ Riprendere da qui — barre B4 in `main`: nomi e valori ruotati; poi la presa del frigorifero in CasaDomotica (2026-12-12, `ufficio`)
+## ▶ Riprendere da qui — barre B5 sul ramo `feat/bar-legend`: la legenda (2026-12-12, `ufficio`)
+
+Stessa sessione, dopo B4, la dev.48 e il piano del gauge.
+
+- **B5 fatta sul ramo `feat/bar-legend`** (piano [trend e barre](docs/plans/2026-12-10-grafici-trend-e-barre.md),
+  «Fatto il 12-12-2026»), **non ancora in `main`**:
+  - `bar_legend_position` (sotto, sopra, a destra), `bar_legend_order` (per righe o per colonne), `bar_legend_columns`
+    (0 = automatico, da 1 a 6), `bar_legend_values` (il valore accanto al nome). Campi assenti = l'aspetto di prima.
+  - Un tocco su una voce nasconde e mostra la barra: nel viewer web e su LVGL (`LV_EVENT_SHORT_CLICKED`: la pagina
+    scorre ancora), non nell'editor. Nell'impilata il segmento esce dal totale.
+  - Una correzione nata dalla prova: nell'orizzontale con la legenda a destra, valori e numeri dell'asse si fermano
+    alla legenda.
+  - Validatore: `v_p21` «Bar chart legend», sette controlli. Fotografata col runtime di prova (8597/8598, fermato)
+    prima e dopo i tocchi: web e LVGL in `tmp/b5-shots/`.
+  - Controlli: `cargo check`, build dell'editor in `tmp/b5-dist`, `check_static.sh` 59/59, `cargo test` 2526, vitest
+    3815, lint, type-check, clippy, fmt: verdi. Manca la conferma del maintainer: voci B5-1…B5-5 in
+    `docs/COLLAUDI_IN_SOSPESO.md`.
+- **In `main`, non pushati**: `f6c662fb` (docs(vps), gateway sulla dev.48) e `56e9920a` (il piano del gauge).
+- **Prossimo passo**: lo squash di B5 in `main` e la dev, con il sì del maintainer; poi B6, T5, G1; poi il gauge.
+
+### Prima, nella stessa sessione — barre B4 in `main`: nomi e valori ruotati; poi la presa del frigorifero in CasaDomotica
 
 Stessa sessione, dopo il collaudo della dev.47 e la correzione L5a (`f1ec8dc4`, in `main`).
 
@@ -36,7 +56,6 @@ Stessa sessione, dopo il collaudo della dev.47 e la correzione L5a (`f1ec8dc4`, 
   col pannello per parti (richiesta del maintainer: «più controllo da ide dei parametri disegno»), gli stili arco e
   anello, strumento, ISA. Il seme per gli altri oggetti:
   [parametri di disegno](docs/plans/semi/2026-12-12-parametri-di-disegno-degli-oggetti.md).
-- **Prossimo passo**: il piano trend e barre, nell'ordine B5, B6, T5, G1; poi il gauge.
 - **CasaDomotica, la presa del frigorifero del garage** (richiesta del maintainer, voce N-004 di `novita-casa.md`):
   fatta nel cloud, in sola lettura. La presa `plug.garage_fridge` con la disponibilità, la voce «Frigorifero garage»
   nel modulo Energia, un gauge «Frigorifero» 0–300 W nella pagina Garage, fuori pagina a destra (lo posiziona il

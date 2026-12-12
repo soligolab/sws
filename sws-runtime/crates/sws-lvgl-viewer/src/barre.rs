@@ -17,7 +17,9 @@
 //! panel), so that no text is cut. Since phase B3 the layout gives the
 //! shared round scale and the grid (style, width, minor lines); here the
 //! grid colour (`grid_color`) and the colour of the tick numbers
-//! (`axis_color`).
+//! (`axis_color`). Since phase B5 the legend has a position, an order, the
+//! columns and the values; a hidden series (a tap on its entry) has a grey
+//! entry.
 
 use resvg::tiny_skia::{FillRule, Paint, PathBuilder, Pixmap, Rect, Stroke, StrokeDash, Transform};
 
@@ -77,6 +79,15 @@ pub struct Config {
     /// `bar_values_vertical`. Vertical charts only.
     pub angolo_nomi: Option<f64>,
     pub valori_verticali: bool,
+    /// Phase B5: `bar_legend_position`, `bar_legend_order`,
+    /// `bar_legend_columns`, `bar_legend_values`.
+    pub legend_position: Option<bl::LegendPosition>,
+    pub legend_order: Option<bl::LegendOrder>,
+    pub legend_columns: Option<f64>,
+    pub legend_values: bool,
+    /// The series hidden with a tap on the legend (phase B5): state of the
+    /// panel, not of the project.
+    pub hidden: Vec<usize>,
 }
 
 const BORDO: Rgb = (0x33, 0x41, 0x55);
@@ -85,6 +96,10 @@ const VALORE: Rgb = (0xe2, 0xe8, 0xf0);
 const SU_BARRA: Rgb = (0x0f, 0x17, 0x2a);
 const AVVISO: Rgb = (0xf5, 0x9e, 0x0b);
 const ALLARME: Rgb = (0xef, 0x44, 0x44);
+/// A hidden series (phase B5): its swatch and its texts in the legend. The
+/// web has the same (`BAR_COLORS.hiddenSwatch`, `hiddenText`).
+const NASCOSTA_CAMPIONE: Rgb = (0x33, 0x41, 0x55);
+const NASCOSTA_TESTO: Rgb = (0x47, 0x55, 0x69);
 
 fn paint(c: Rgb, a: f32) -> Paint<'static> {
     let mut p = Paint::default();
@@ -170,6 +185,7 @@ fn testo(sc: &mut Vec<Testo>, t: &bl::Text, tick: Rgb) {
         bl::TextRole::Value => VALORE,
         bl::TextRole::OnBar => SU_BARRA,
         bl::TextRole::Label | bl::TextRole::Legend => ETICHETTA,
+        bl::TextRole::LegendHidden => NASCOSTA_TESTO,
         bl::TextRole::Tick => tick,
     };
     let px = t.size.round().max(1.0) as u16;
@@ -243,6 +259,11 @@ fn ingresso(cfg: &Config, valori: &[f64]) -> bl::Input {
         font_size: cfg.corpo as f64,
         label_angle: cfg.angolo_nomi,
         values_vertical: cfg.valori_verticali,
+        legend_position: cfg.legend_position,
+        legend_order: cfg.legend_order,
+        legend_columns: cfg.legend_columns,
+        legend_values: cfg.legend_values,
+        hidden: cfg.hidden.clone(),
     }
 }
 
@@ -312,8 +333,13 @@ pub fn disegna(cfg: &Config, valori: &[f64], px: &mut Pixmap, misura: Misura) ->
     }
     for l in &d.legend {
         let r = &l.swatch;
-        rett(px, r.x, r.y, r.w, r.h, colore(l.index), 1.0);
-        if let Some(t) = &l.text {
+        let c = if l.hidden {
+            NASCOSTA_CAMPIONE
+        } else {
+            colore(l.index)
+        };
+        rett(px, r.x, r.y, r.w, r.h, c, 1.0);
+        for t in [&l.text, &l.value].into_iter().flatten() {
             testo(&mut out, t, tick);
         }
     }
@@ -380,6 +406,11 @@ mod tests {
             corpo: 10,
             angolo_nomi: None,
             valori_verticali: false,
+            legend_position: None,
+            legend_order: None,
+            legend_columns: None,
+            legend_values: false,
+            hidden: Vec::new(),
         }
     }
 
@@ -554,6 +585,53 @@ mod tests {
         c.valori_verticali = false;
         let t = disegna(&c, &valori, &mut px, &stima);
         assert!(t.iter().all(|x| x.angolo == 0.0 && x.vert == Vert::Basso));
+    }
+
+    #[test]
+    fn a_hidden_series_has_no_bar_and_a_grey_entry() {
+        // Phase B5: the hidden series B keeps its name under the column, but
+        // has no bar and no value; its entry and its value are grey.
+        let mut c = cfg();
+        c.legenda = true;
+        c.legend_values = true;
+        c.hidden = vec![1];
+        let mut px = Pixmap::new(240, 180).unwrap();
+        let t = disegna(&c, &[50.0, 100.0], &mut px, &stima);
+        let d = disposizione(&c, &[50.0, 100.0], &stima);
+        assert_eq!(d.bars[1].rect.h, 0.0);
+        assert!(!t.iter().any(|x| x.testo == "100.0" && x.colore == VALORE));
+        let grigi: Vec<_> = t.iter().filter(|x| x.colore == NASCOSTA_TESTO).collect();
+        assert_eq!(grigi.len(), 2, "{t:?}");
+        assert!(grigi.iter().any(|x| x.testo == "B"));
+        assert!(grigi.iter().any(|x| x.testo == "100.0"));
+        // The swatch of B is the grey one, not the red of the series.
+        let sw = &d.legend[1].swatch;
+        let p = px
+            .pixel((sw.x + 4.0) as u32, (sw.y + 4.0) as u32)
+            .unwrap()
+            .demultiply();
+        assert_eq!(
+            (p.red(), p.green(), p.blue()),
+            (
+                NASCOSTA_CAMPIONE.0,
+                NASCOSTA_CAMPIONE.1,
+                NASCOSTA_CAMPIONE.2
+            )
+        );
+    }
+
+    #[test]
+    fn the_legend_at_the_right_takes_its_band() {
+        // Phase B5: one column at the right of the plot; the plot gets
+        // narrower by the width of the legend.
+        let mut c = cfg();
+        c.legenda = true;
+        let piatto = disposizione(&c, &[1.0, 2.0], &stima).plot;
+        c.legend_position = Some(bl::LegendPosition::Right);
+        let d = disposizione(&c, &[1.0, 2.0], &stima);
+        assert!(d.plot.w < piatto.w);
+        assert!(d.legend.iter().all(|l| l.swatch.x > d.plot.x + d.plot.w));
+        assert_eq!(d.legend[1].swatch.y - d.legend[0].swatch.y, 13.0);
     }
 
     #[test]

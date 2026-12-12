@@ -582,7 +582,11 @@ Istogramma multi-serie con tacche, soglie e legenda. Lo disegnano l'IDE, il view
 | `bar_label_angle` | Angolo dei nomi sotto le colonne: 0 (default), 45 o 90 gradi, in senso antiorario. Solo con le barre verticali affiancate |
 | `bar_values_vertical` | I valori ruotati di 90°, nelle barre affiancate e nei segmenti delle impilate (default spento). Solo con le barre verticali |
 | `bar_show_thresholds` | Mostra le linee delle soglie (default acceso) |
-| `bar_show_legend` | Mostra la legenda sotto il grafico (default spento) |
+| `bar_show_legend` | Mostra la legenda (default spento) |
+| `bar_legend_position` | Dove sta la legenda: `bottom` (default, sotto il grafico), `top` (sopra), `right` (a destra) |
+| `bar_legend_order` | Come si riempie: `rows` (default, da sinistra a destra, poi giù) o `columns` (giù, poi a destra) |
+| `bar_legend_columns` | Le colonne della legenda: assente = 2 sotto e sopra, 1 a destra; 0 = quante ne stanno; da 1 a 6 |
+| `bar_legend_values` | Il valore di ogni serie accanto al suo nome, nella legenda (default spento) |
 | `bar_ticks` | Numero di tacche sull'asse dei valori; sotto 2, niente tacche. Assente: nessuna con la scala per serie, dalla lunghezza dell'asse con `bar_scale: shared` |
 | `grid_style` | Stile della griglia: `lines` (default), `dashed`, `dots`, `none` |
 | `grid_line_width` | Spessore delle linee della griglia in px (default 1) |
@@ -628,8 +632,8 @@ con «…», o non si disegna:
   lungo, fino al 40 % della larghezza;
 - il titolo Y ha la sua fascia a sinistra, accanto ai numeri delle tacche, e si accorcia all'altezza del grafico;
 - in orizzontale i numeri delle tacche hanno la loro fascia sotto il grafico;
-- la legenda prende al più il 35 % dell'altezza. I nomi si accorciano alla colonna; le serie che non ci stanno
-  diventano l'ultima voce, «+k».
+- la legenda sotto o sopra il grafico prende al più il 35 % dell'altezza; a destra prende al più il 40 % della
+  larghezza. I nomi si accorciano alla colonna; le serie che non ci stanno diventano l'ultima voce, «+k».
 
 **I testi ruotati** (dal 12-12-2026). Un testo ruotato gira attorno al suo centro, in senso antiorario, e segue le stesse
 regole: ci sta, si accorcia con «…», o non si disegna. Un grafico orizzontale non usa i due campi.
@@ -641,6 +645,19 @@ regole: ci sta, si accorcia con «…», o non si disegna. Un grafico orizzontal
 - Con `bar_values_vertical` il valore si legge dal basso in alto: oltre la punta della barra, poi dentro la punta, poi
   niente, come in orizzontale. Il valore di una barra negativa sta sotto la barra. Nelle barre impilate il valore sta
   al centro del segmento, se il segmento è alto quanto il testo.
+
+**La legenda** (dal 12-12-2026). Sotto e sopra il grafico le colonne sono larghe la stessa parte del riquadro; a destra
+la colonna è larga quanto la voce più lunga, fino al 40 % della larghezza, e comincia all'altezza del grafico. Con
+`bar_legend_columns: 0` le colonne sono quante ne permette la voce più lunga, al più 6 (a destra: le meno che
+contengono tutte le voci). Con `bar_legend_values` il valore sta a destra della voce, con unità e decimali delle barre;
+il nome ha il posto che resta. Un valore che non ci sta non si disegna, e il nome prende tutto il posto.
+
+**Un tocco sulla legenda** (dal 12-12-2026). Nel viewer, sul web e sul pannello LVGL, un tocco su una voce nasconde la
+sua barra, e un secondo tocco la mostra. La scelta non si salva: alla prossima apertura della pagina tutte le barre si
+vedono. Nell'editor un clic sulla legenda seleziona il grafico. Una barra nascosta tiene il suo posto, senza lunghezza
+e senza valore; la sua voce diventa grigia e tiene il valore. Nelle barre impilate il segmento nascosto esce dal
+totale. Con la scala comune presa dai valori, una serie nascosta non conta per l'asse. Un dito che scorre sul grafico
+fa ancora scorrere la pagina.
 
 ---
 

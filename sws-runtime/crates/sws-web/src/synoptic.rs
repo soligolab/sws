@@ -506,6 +506,18 @@ pub struct SynopticObject {
     pub bar_values_vertical: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bar_show_legend: Option<bool>,
+    /// Bar chart (phase B5): where the legend is, bottom (absent), right or top.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bar_legend_position: Option<String>,
+    /// Bar chart (phase B5): the legend entries in rows (absent) or in columns.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bar_legend_order: Option<String>,
+    /// Bar chart (phase B5): the columns of the legend. Absent = 2 under and over the chart, 1 at its right; 0 = as many as fit; 1 to 6.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bar_legend_columns: Option<f64>,
+    /// Bar chart (phase B5): the value of each series beside its name in the legend. Absent = false.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bar_legend_values: Option<bool>,
     // F7.3 — pie chart
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pie_label_mode: Option<String>,

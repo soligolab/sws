@@ -7523,6 +7523,11 @@ fn init_bar_like(
     })
 }
 
+/// The taps on the legend of a bar chart (phase B5), in coordinates of the
+/// canvas: put in the queue by the LVGL callback, read by `aggiorna_barre` in
+/// the same thread.
+type TapQueue = std::rc::Rc<RefCell<Vec<(f32, f32)>>>;
+
 /// Il grafico a barre a schermo: canvas e buffer, configurazione, i tag delle
 /// serie e gli ultimi valori disegnati (per ridisegnare solo quando cambiano).
 pub struct BarreVive {
@@ -7533,6 +7538,8 @@ pub struct BarreVive {
     tags: Vec<String>,
     ultimi: Vec<f64>,
     etichette: Vec<core::ptr::NonNull<lvgl_sys::lv_obj_t>>,
+    /// The taps on the legend (phase B5); empty when there is no legend.
+    taps: TapQueue,
 }
 
 /// `bar_chart`: disegnato in proprio (`barre.rs`) come il web, dal 30-09-2026.
@@ -7588,8 +7595,33 @@ fn render_bar_chart(
         corpo: obj.font_size.unwrap_or(10.0).round().clamp(6.0, 200.0) as u16,
         angolo_nomi: obj.bar_label_angle,
         valori_verticali: obj.bar_values_vertical == Some(true),
+        legend_position: sws_core::bar_layout::LegendPosition::from_field(
+            obj.bar_legend_position.as_deref(),
+        ),
+        legend_order: sws_core::bar_layout::LegendOrder::from_field(
+            obj.bar_legend_order.as_deref(),
+        ),
+        legend_columns: obj.bar_legend_columns,
+        legend_values: obj.bar_legend_values == Some(true),
+        hidden: Vec::new(),
     };
     let (canvas, buf) = canvas_alfa(screen, obj, w, h)?;
+    // Phase B5: with the legend, a short tap on an entry hides or shows its
+    // bar. LVGL sends SHORT_CLICKED only when the finger did not scroll, so
+    // the page still scrolls under the chart.
+    let taps: TapQueue = Default::default();
+    if cfg.legenda {
+        unsafe {
+            lvgl_sys::lv_obj_add_flag(canvas.as_ptr(), lvgl_sys::LV_OBJ_FLAG_CLICKABLE);
+            let ctx: &'static TapQueue = Box::leak(Box::new(taps.clone()));
+            lvgl_sys::lv_obj_add_event_cb(
+                canvas.as_ptr(),
+                Some(sws_bar_legend_tap_cb),
+                lvgl_sys::lv_event_code_t_LV_EVENT_SHORT_CLICKED,
+                ctx as *const TapQueue as *mut std::ffi::c_void,
+            );
+        }
+    }
     // Il titolo dell'asse Y ruotato di −90° come sul web (1-10-2026; prima
     // non si vedeva, poi orizzontale): un'etichetta girata attorno al centro.
     // Since phase B2 the text comes from the layout, shortened with «…» to the
@@ -7628,6 +7660,7 @@ fn render_bar_chart(
         tags: serie.iter().map(|s| s.tag.clone()).collect(),
         ultimi: Vec::new(),
         etichette: Vec::new(),
+        taps,
     });
     aggiorna_barre(&mut vive, tags);
     Ok(LiveBinding {
@@ -7641,9 +7674,61 @@ fn misura_barre(testo: &str, px: f64) -> f64 {
     misura_trend(testo, px.round().max(1.0) as u16).0 as f64
 }
 
+/// Puts a tap on the bar chart in the queue, in coordinates of the canvas.
+unsafe extern "C" fn sws_bar_legend_tap_cb(e: *mut lvgl_sys::lv_event_t) {
+    let coda = &*(lvgl_sys::lv_event_get_user_data(e) as *const TapQueue);
+    let indev = lvgl_sys::lv_indev_get_act();
+    if indev.is_null() {
+        return;
+    }
+    let mut p = lvgl_sys::lv_point_t { x: 0, y: 0 };
+    lvgl_sys::lv_indev_get_point(indev, &mut p);
+    let mut a = lvgl_sys::lv_area_t {
+        x1: 0,
+        y1: 0,
+        x2: 0,
+        y2: 0,
+    };
+    lvgl_sys::lv_obj_get_coords(lvgl_sys::lv_event_get_current_target(e), &mut a);
+    coda.borrow_mut()
+        .push(((p.x - a.x1) as f32, (p.y - a.y1) as f32));
+}
+
+/// The taps on the legend (phase B5): each one on an entry hides its series,
+/// or shows it again. True when something changed.
+fn tocchi_legenda_barre(b: &mut BarreVive) -> bool {
+    let taps: Vec<(f32, f32)> = b.taps.borrow_mut().drain(..).collect();
+    if taps.is_empty() {
+        return false;
+    }
+    let d = crate::barre::disposizione(&b.cfg, &b.ultimi, &misura_barre);
+    let mut changed = false;
+    for (x, y) in taps {
+        let (x, y) = (x as f64, y as f64);
+        let entry = d.legend.iter().find(|l| {
+            let r = &l.hit;
+            x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h
+        });
+        if let Some(l) = entry {
+            match b.cfg.hidden.iter().position(|k| *k == l.index) {
+                Some(p) => {
+                    b.cfg.hidden.remove(p);
+                }
+                None => b.cfg.hidden.push(l.index),
+            }
+            changed = true;
+        }
+    }
+    changed
+}
+
 /// Ridisegna le barre se un valore è cambiato. Un tag assente o non numerico
 /// vale 0, come sul web.
 fn aggiorna_barre(b: &mut BarreVive, tags: &TagSnapshot) {
+    // A tap on the legend draws again with the same values.
+    if tocchi_legenda_barre(b) {
+        b.ultimi.clear();
+    }
     let valori: Vec<f64> = b
         .tags
         .iter()

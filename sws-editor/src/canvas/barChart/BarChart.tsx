@@ -2,7 +2,10 @@
 // phase B1 of the plan docs/plans/2026-12-10-grafici-trend-e-barre.md). The
 // frame, the selection and the mouse stay in `SvgCanvas.tsx`; here only what
 // is inside the frame. The LVGL panel draws the same layout (`barre.rs`).
-import type React from "react";
+//
+// Phase B5: a tap on a legend entry hides or shows its bar, in the viewer
+// only and without saving. The state lives here, one per chart on the page.
+import { useState, type CSSProperties } from "react";
 import type { SynopticObject, TagState } from "@/types";
 import { PALETTE } from "@/canvas/TrendCanvas";
 import { measureSynopticText } from "@/canvas/textWidth";
@@ -18,13 +21,16 @@ export const BAR_COLORS = {
   onBar: "#0f172a",
   warn: "#f59e0b",
   alarm: "#ef4444",
+  /** A hidden series (phase B5): its swatch and its texts in the legend. */
+  hiddenSwatch: "#334155",
+  hiddenText: "#475569",
 } as const;
 
 const clampGap = (g: number) => Math.min(0.9, Math.max(0, g));
 
 /** The input of the layout from the object and the live values. A tag that
  *  is missing or not a number counts as 0. */
-export function barLayoutInput(obj: SynopticObject, tagValues: Record<string, TagState | undefined>): BarLayoutInput {
+export function barLayoutInput(obj: SynopticObject, tagValues: Record<string, TagState | undefined>, hidden: number[] = []): BarLayoutInput {
   const series = obj.bar_series ?? [];
   return {
     w: obj.width ?? 240,
@@ -62,13 +68,18 @@ export function barLayoutInput(obj: SynopticObject, tagValues: Record<string, Ta
     fontSize: obj.font_size ?? 10,
     labelAngle: obj.bar_label_angle ?? 0,
     valuesVertical: obj.bar_values_vertical === true,
+    legendPosition: obj.bar_legend_position ?? null,
+    legendOrder: obj.bar_legend_order ?? null,
+    legendColumns: obj.bar_legend_columns ?? null,
+    legendValues: obj.bar_legend_values === true,
+    hidden,
   };
 }
 
 /** The layout of the chart in the browser: the texts measured with the font
  *  of the page, so that none is cut (phase B2). */
-export function barChartLayout(obj: SynopticObject, tagValues: Record<string, TagState | undefined>): BarLayout {
-  return barLayout(barLayoutInput(obj, tagValues), measureSynopticText);
+export function barChartLayout(obj: SynopticObject, tagValues: Record<string, TagState | undefined>, hidden: number[] = []): BarLayout {
+  return barLayout(barLayoutInput(obj, tagValues, hidden), measureSynopticText);
 }
 
 const TEXT_COLOR: Record<BarText["role"], string> = {
@@ -77,17 +88,20 @@ const TEXT_COLOR: Record<BarText["role"], string> = {
   label: BAR_COLORS.label,
   tick: BAR_COLORS.tick,
   legend: BAR_COLORS.label,
+  legendHidden: BAR_COLORS.hiddenText,
 };
 
 interface BarChartProps {
   obj: SynopticObject;
   layout: BarLayout;
   /** The animation of the bars (`transition_duration_ms`). */
-  barStyle?: React.CSSProperties;
+  barStyle?: CSSProperties;
+  /** A tap on a legend entry (phase B5): absent, the entries do not react. */
+  onLegendTap?: (index: number) => void;
 }
 
 /** What is inside the frame, at the position of the object. */
-export function BarChartContent({ obj, layout, barStyle }: BarChartProps) {
+export function BarChartContent({ obj, layout, barStyle, onLegendTap }: BarChartProps) {
   const ox = obj.x;
   const oy = obj.y;
   const series = obj.bar_series ?? [];
@@ -141,13 +155,35 @@ export function BarChartContent({ obj, layout, barStyle }: BarChartProps) {
       {layout.thresholds.map((t, i) => line(t.line, t.kind === "warn" ? BAR_COLORS.warn : BAR_COLORS.alarm, `th${i}`, "4,2"))}
       {layout.legend.map((l) => (
         <g key={`bl${l.index}`} style={{ pointerEvents: "none" }}>
-          <rect x={ox + l.swatch.x} y={oy + l.swatch.y} width={l.swatch.w} height={l.swatch.h} rx={1} fill={color(l.index)} />
+          <rect x={ox + l.swatch.x} y={oy + l.swatch.y} width={l.swatch.w} height={l.swatch.h} rx={1}
+            fill={l.hidden ? BAR_COLORS.hiddenSwatch : color(l.index)} />
           {l.text && text(l.text)}
+          {l.value && text(l.value)}
         </g>
+      ))}
+      {onLegendTap && layout.legend.map((l) => (
+        <rect key={`blh${l.index}`} data-legend-entry={l.index} x={ox + l.hit.x} y={oy + l.hit.y} width={l.hit.w} height={l.hit.h}
+          fill="transparent" style={{ cursor: "pointer" }}
+          onMouseDown={(e) => e.stopPropagation()}
+          onClick={(e) => { e.stopPropagation(); onLegendTap(l.index); }} />
       ))}
       {layout.legendMore && text(layout.legendMore, "blmore")}
     </>
   );
+}
+
+/** The chart with its own legend state (phase B5): in the viewer a tap on
+ *  an entry hides or shows its bar; in the editor the entries do not react. */
+export function BarChart({ obj, tagValues, interactive, barStyle }: {
+  obj: SynopticObject;
+  tagValues: Record<string, TagState | undefined>;
+  interactive: boolean;
+  barStyle?: CSSProperties;
+}) {
+  const [hidden, setHidden] = useState<number[]>([]);
+  const layout = barChartLayout(obj, tagValues, interactive ? hidden : []);
+  const toggle = (i: number) => setHidden((h) => (h.includes(i) ? h.filter((k) => k !== i) : [...h, i]));
+  return <BarChartContent obj={obj} layout={layout} barStyle={barStyle} onLegendTap={interactive ? toggle : undefined} />;
 }
 
 export { barLayout };

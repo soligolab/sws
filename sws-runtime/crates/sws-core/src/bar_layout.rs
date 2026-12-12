@@ -1,5 +1,5 @@
 //! The layout of the bar chart, shared by the web and the LVGL panel (plan
-//! `docs/plans/2026-12-10-grafici-trend-e-barre.md`, phases B1, B2 and B3).
+//! `docs/plans/2026-12-10-grafici-trend-e-barre.md`, phases B1 to B5).
 //!
 //! Twin: `sws-editor/src/canvas/barChart/barLayout.ts`. Both run the cases of
 //! `tests/fixtures/bar-layout.json`. Pure geometry: the plot area, the axes,
@@ -24,6 +24,11 @@
 //! ([`crate::nice_ticks`]): the object `min`/`max` stay exact, otherwise the
 //! union of the series (a series without them counts as 0..100), otherwise
 //! the values. Without `bar_ticks` the ticks come from the length of the axis.
+//!
+//! The legend (phase B5) goes under the chart, over it or at its right, in
+//! rows or in columns, with the value of each series when asked. A tap on an
+//! entry hides the bar (`hidden`, not saved): a hidden bar keeps its place
+//! without length and value; in a stacked bar its segment leaves the total.
 
 use serde::{Deserialize, Serialize};
 
@@ -102,6 +107,63 @@ pub struct Input {
     /// side and in the segments of a stacked bar. Vertical charts only.
     #[serde(default)]
     pub values_vertical: bool,
+    /// The legend (phase B5): `bar_legend_position` (default bottom),
+    /// `bar_legend_order` (default rows), `bar_legend_columns` (absent: 2
+    /// under and over the chart, 1 at its right; 0: as many as fit, at most
+    /// 6), `bar_legend_values` (default false).
+    #[serde(default)]
+    pub legend_position: Option<LegendPosition>,
+    #[serde(default)]
+    pub legend_order: Option<LegendOrder>,
+    #[serde(default)]
+    pub legend_columns: Option<f64>,
+    #[serde(default)]
+    pub legend_values: bool,
+    /// The series hidden with a tap on the legend (phase B5, not saved).
+    #[serde(default)]
+    pub hidden: Vec<usize>,
+}
+
+/// Where the legend is (`bar_legend_position`). Absent: under the chart.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum LegendPosition {
+    Bottom,
+    Right,
+    Top,
+}
+
+impl LegendPosition {
+    /// The value of `bar_legend_position` in the project; absent or unknown
+    /// is `None` (under the chart).
+    pub fn from_field(v: Option<&str>) -> Option<Self> {
+        match v {
+            Some("bottom") => Some(Self::Bottom),
+            Some("right") => Some(Self::Right),
+            Some("top") => Some(Self::Top),
+            _ => None,
+        }
+    }
+}
+
+/// The order of the legend entries (`bar_legend_order`). Absent: rows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum LegendOrder {
+    Rows,
+    Columns,
+}
+
+impl LegendOrder {
+    /// The value of `bar_legend_order` in the project; absent or unknown is
+    /// `None` (rows).
+    pub fn from_field(v: Option<&str>) -> Option<Self> {
+        match v {
+            Some("rows") => Some(Self::Rows),
+            Some("columns") => Some(Self::Columns),
+            _ => None,
+        }
+    }
 }
 
 fn yes() -> bool {
@@ -164,6 +226,8 @@ pub enum TextRole {
     Label,
     Tick,
     Legend,
+    /// A legend entry of a hidden series (phase B5).
+    LegendHidden,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -213,12 +277,17 @@ pub struct Threshold {
     pub line: Line,
 }
 
-/// A legend entry. No text when not even one letter and «…» fit.
+/// A legend entry. No text when not even one letter and «…» fit. The value
+/// (`bar_legend_values`) is at the right of the cell, never shortened: when it
+/// does not fit, there is none. `hit` is the cell, for a tap.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct LegendItem {
     pub index: usize,
     pub swatch: Rect,
     pub text: Option<Text>,
+    pub value: Option<Text>,
+    pub hit: Rect,
+    pub hidden: bool,
 }
 
 /// The Y title (`bar_y_label`): its centre, turned by −90°, and its text,
@@ -273,9 +342,10 @@ impl Scale {
 const ASCENT: f64 = 0.8;
 const DESCENT: f64 = 0.2;
 const CENTRE: f64 = 0.4;
-/// The legend takes at most this part of the height.
+/// The legend under or over the chart takes at most this part of the height.
 const LEGEND_MAX: f64 = 0.35;
-/// The names column of a horizontal chart takes at most this part of the width.
+/// The legend at the right and the names column of a horizontal chart take
+/// at most this part of the width.
 const NAMES_MAX: f64 = 0.4;
 /// The margin of the floor and the ceil of the minor lines.
 const EPS: f64 = 1e-9;
@@ -393,9 +463,16 @@ pub fn layout(c: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
                 .unwrap_or(0.0)
         })
         .collect();
-    let total: f64 = vals.iter().sum();
-    let data_lo = vals.iter().copied().fold(0.0_f64, f64::min);
-    let data_hi = vals.iter().copied().fold(0.0_f64, f64::max);
+    // A hidden series counts as 0 for the scale and the stack (phase B5).
+    let is_hidden = |i: usize| c.hidden.contains(&i);
+    let eff: Vec<f64> = vals
+        .iter()
+        .enumerate()
+        .map(|(i, v)| if is_hidden(i) { 0.0 } else { *v })
+        .collect();
+    let total: f64 = eff.iter().sum();
+    let data_lo = eff.iter().copied().fold(0.0_f64, f64::min);
+    let data_hi = eff.iter().copied().fold(0.0_f64, f64::max);
     let shared = c.shared_scale;
     // With the scale per series, the shared scale is there only when stacked
     // or when all the series have the same scale. The round shared scale
@@ -423,20 +500,76 @@ pub fn layout(c: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
         c.ticks.unwrap_or(0) > 1 && common.is_some()
     };
 
-    // The legend: two columns, at most LEGEND_MAX of the height. What has no
-    // room becomes the last entry, «+k».
+    // The legend (phase B5). Under or over the chart: 2 columns as wide as
+    // half the frame, at most LEGEND_MAX of the height. At the right: 1
+    // column as wide as the widest entry, at most NAMES_MAX of the width, as
+    // high as the frame under the band of the values. What has no room
+    // becomes the last entry, «+k».
+    let legend_pos = c.legend_position.unwrap_or(LegendPosition::Bottom);
+    let right = legend_pos == LegendPosition::Right;
     let legend_row = minor + 4.0;
+    let pad_top = 20.0;
+    let value_texts: Vec<String> = vals
+        .iter()
+        .map(|v| format!("{}{}", to_fixed(*v, c.decimals), c.unit))
+        .collect();
+    let entry_w = 22.0
+        + c.series
+            .iter()
+            .fold(0.0_f64, |m, s| m.max(measure(&s.label, minor)))
+        + if c.legend_values {
+            6.0 + value_texts
+                .iter()
+                .fold(0.0_f64, |m, t| m.max(measure(t, minor)))
+        } else {
+            0.0
+        };
+    let cols_set = c
+        .legend_columns
+        .filter(|v| v.is_finite())
+        .map(|v| v.round() as i64);
+    let rows_fit = if right {
+        ((c.h - pad_top - 4.0) / legend_row).floor().max(0.0) as usize
+    } else {
+        ((c.h * LEGEND_MAX - 4.0) / legend_row).floor().max(0.0) as usize
+    };
+    let legend_cols: usize = match cols_set {
+        Some(k) if k > 0 => k.min(6) as usize,
+        None if right => 1,
+        None => 2,
+        // As few columns as hold all the entries, as many as the width
+        // allows.
+        Some(_) if right => {
+            let by_width = ((c.w * NAMES_MAX) / entry_w).floor().max(1.0) as usize;
+            n.div_ceil(rows_fit.max(1)).clamp(1, by_width.min(6))
+        }
+        Some(_) => (((c.w / entry_w).floor() as usize).min(n)).clamp(1, 6),
+    };
     let legend_rows = if c.show_legend {
-        (n.div_ceil(2) as f64).min(((c.h * LEGEND_MAX - 4.0) / legend_row).floor().max(0.0))
-            as usize
+        n.div_ceil(legend_cols).min(rows_fit)
     } else {
         0
     };
-    let legend_h = if legend_rows > 0 {
+    let legend_h = if legend_rows > 0 && !right {
         legend_rows as f64 * legend_row + 4.0
     } else {
         0.0
     };
+    let legend_w = if legend_rows > 0 && right {
+        (legend_cols as f64 * entry_w).min(c.w * NAMES_MAX)
+    } else {
+        0.0
+    };
+    // The legend over the chart pushes down the plot and the band of the
+    // values.
+    let top_band = if legend_pos == LegendPosition::Top {
+        legend_h
+    } else {
+        0.0
+    };
+    // The texts right of the plot (the values of a horizontal chart, the last
+    // tick number) stop at the legend at the right, or at the frame.
+    let right_edge = c.w - 2.0 - legend_w;
 
     // The bands. From the left: the Y title, then the ticks (vertical) or the
     // names (horizontal). Under the plot: the names (vertical) or the ticks
@@ -465,7 +598,7 @@ pub fn layout(c: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
         None
     };
     let vert_values = !c.horizontal && c.values_vertical;
-    let pad_t = 20.0;
+    let pad_t = pad_top + top_band;
     let bottom_band = if !c.horizontal && c.show_labels {
         match name_turn {
             Some(t) => {
@@ -482,8 +615,13 @@ pub fn layout(c: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
     } else {
         8.0
     };
-    let pad_b = bottom_band + legend_h;
-    let pad_r = 8.0;
+    let pad_b = bottom_band
+        + if legend_pos == LegendPosition::Bottom {
+            legend_h
+        } else {
+            0.0
+        };
+    let pad_r = 8.0 + legend_w;
     let plot_h = (c.h - pad_t - pad_b).max(10.0);
     // Horizontal, the band on the left does not depend on the ticks.
     let axis_length = if c.horizontal {
@@ -676,8 +814,8 @@ pub fn layout(c: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
             }
             // Under the axis, centred on the tick, but inside the frame.
             let half = measure(&t, minor) / 2.0;
-            let (x, anchor) = if tx + half > c.w - 2.0 {
-                (c.w - 2.0, Anchor::End)
+            let (x, anchor) = if tx + half > right_edge {
+                (right_edge, Anchor::End)
             } else if tx - half < 2.0 {
                 (2.0, Anchor::Start)
             } else {
@@ -716,9 +854,15 @@ pub fn layout(c: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
     }
 
     for (i, s) in c.series.iter().enumerate() {
-        let v = vals[i];
+        // A hidden series (phase B5) has no length and no value; in a stacked
+        // bar it has no segment.
+        if c.stacked && is_hidden(i) {
+            continue;
+        }
+        let v = eff[i];
+        let show_value = c.show_values && !is_hidden(i);
         let val_text = format!("{}{}", to_fixed(v, c.decimals), c.unit);
-        let tw = if c.show_values {
+        let tw = if show_value {
             measure(&val_text, corpo)
         } else {
             0.0
@@ -734,7 +878,7 @@ pub fn layout(c: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
         if c.stacked {
             // One bar made of the segments, from the base: the shared scale.
             // The value sits in the middle of its segment, when it fits there.
-            let before: f64 = vals[..i].iter().sum();
+            let before: f64 = eff[..i].iter().sum();
             let (f0, f1) = (stack_scale.frac(before), stack_scale.frac(before + v));
             if c.horizontal {
                 let x0 = base_x + plot_w * f0.min(f1);
@@ -749,7 +893,7 @@ pub fn layout(c: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
                         h: bar_w,
                     },
                     radius: 0.0,
-                    value: if c.show_values && tw + 6.0 <= seg_w && corpo <= bar_w {
+                    value: if show_value && tw + 6.0 <= seg_w && corpo <= bar_w {
                         value(
                             x0 + seg_w / 2.0,
                             by + bar_w / 2.0 + corpo * CENTRE,
@@ -774,13 +918,13 @@ pub fn layout(c: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
                         h: seg_h,
                     },
                     radius: 0.0,
-                    value: if c.show_values && vert_values {
+                    value: if show_value && vert_values {
                         if tw + 2.0 <= seg_h && corpo + 4.0 <= bar_w {
                             upright(bx + bar_w / 2.0, y0 + seg_h / 2.0, TextRole::OnBar)
                         } else {
                             None
                         }
-                    } else if c.show_values && corpo + 2.0 <= seg_h && tw + 4.0 <= bar_w {
+                    } else if show_value && corpo + 2.0 <= seg_h && tw + 4.0 <= bar_w {
                         value(
                             bx + bar_w / 2.0,
                             y0 + seg_h / 2.0 + corpo * CENTRE,
@@ -813,8 +957,8 @@ pub fn layout(c: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
             // One line of text for each slot, or the texts of two bars overlap.
             let row_fits = corpo <= slot;
             let inside = row_fits && tw + 6.0 <= bw && corpo <= bar_w;
-            let right = bx + bw + 3.0 + tw <= c.w - 2.0;
-            let val = if !(c.show_values && row_fits) {
+            let right = bx + bw + 3.0 + tw <= right_edge;
+            let val = if !(show_value && row_fits) {
                 None
             } else if v < 0.0 {
                 if bx - 3.0 - tw >= base_x + 2.0 {
@@ -866,14 +1010,15 @@ pub fn layout(c: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
             let (by, bh) = (vy.min(zy), (vy - zy).abs());
             let col_fits = tw <= slot - 2.0;
             let inside = corpo + 4.0 <= bh && tw + 4.0 <= bar_w;
-            // Over the bar, inside the frame (the band above the plot too).
-            let over = col_fits && by - 3.0 - corpo * ASCENT >= 2.0;
+            // Over the bar, inside the frame (the band above the plot too),
+            // under the legend over the chart.
+            let over = col_fits && by - 3.0 - corpo * ASCENT >= top_band + 2.0;
             // Turned by 90° (phase B4): the same places, with the length of
             // the text along the bar and its size across.
             let col_fits_up = corpo <= slot - 2.0;
             let inside_up = tw + 4.0 <= bh && corpo + 4.0 <= bar_w;
-            let over_up = col_fits_up && by - 3.0 - tw >= 2.0;
-            let val = if !c.show_values {
+            let over_up = col_fits_up && by - 3.0 - tw >= top_band + 2.0;
+            let val = if !show_value {
                 None
             } else if vert_values {
                 if v < 0.0 {
@@ -1014,23 +1159,56 @@ pub fn layout(c: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
         }
     }
 
-    // The legend: two columns under the chart, the names shortened to the
-    // column. With more series than cells, the last cell says «+k».
+    // The legend: the cells in rows (left to right, then down) or in columns
+    // (down, then right), the names shortened to the cell. With more series
+    // than cells, the last cell says «+k». The value is at the right of the
+    // cell, and the name has the room left of it.
     if legend_rows > 0 {
-        let cells = legend_rows * 2;
+        let cells = legend_rows * legend_cols;
         let shown = if n > cells { cells - 1 } else { n };
-        let col_w = c.w / 2.0;
+        let rows_used = n.min(cells).div_ceil(legend_cols);
+        let col_w = if right {
+            legend_w / legend_cols as f64
+        } else {
+            c.w / legend_cols as f64
+        };
+        let x0 = if right { c.w - legend_w } else { 6.0 };
+        let y0 = match legend_pos {
+            LegendPosition::Bottom => c.h - legend_h + 2.0,
+            LegendPosition::Top => 2.0,
+            LegendPosition::Right => pad_t,
+        };
+        let by_columns = c.legend_order == Some(LegendOrder::Columns);
         let cell = |k: usize| {
-            (
-                6.0 + (k % 2) as f64 * col_w,
-                c.h - legend_h + 2.0 + (k / 2) as f64 * legend_row,
-            )
+            let (col, row) = if by_columns {
+                (k / rows_used, k % rows_used)
+            } else {
+                (k % legend_cols, k / legend_cols)
+            };
+            (x0 + col as f64 * col_w, y0 + row as f64 * legend_row)
         };
         // The swatch is 8 px: with a bigger font it goes down to the middle of
         // the text. The baseline is 2 px over the bottom of the line.
         let swatch_dy = ((minor - 9.0) / 2.0).max(0.0);
         for (i, s) in c.series.iter().enumerate().take(shown) {
             let (lx, ly) = cell(i);
+            let off = is_hidden(i);
+            let role = if off {
+                TextRole::LegendHidden
+            } else {
+                TextRole::Legend
+            };
+            // EPS: the widest entry gives exactly its own width back, and the
+            // sum and the difference must not cut it by a rounding.
+            let room = col_w - 22.0;
+            let vt = c
+                .legend_values
+                .then(|| value_texts[i].clone())
+                .filter(|t| measure(t, minor) <= room + EPS);
+            let name_room = match &vt {
+                Some(t) => room - measure(t, minor) - 6.0,
+                None => room,
+            } + EPS;
             out.legend.push(LegendItem {
                 index: i,
                 swatch: Rect {
@@ -1039,16 +1217,25 @@ pub fn layout(c: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
                     w: 8.0,
                     h: 8.0,
                 },
-                text: fit_text(&s.label, minor, col_w - 22.0, measure).map(|t| {
+                text: fit_text(&s.label, minor, name_room, measure)
+                    .map(|t| text(lx + 12.0, ly + minor - 2.0, t, Anchor::Start, minor, role)),
+                value: vt.map(|t| {
                     text(
-                        lx + 12.0,
+                        lx + col_w - 10.0,
                         ly + minor - 2.0,
                         t,
-                        Anchor::Start,
+                        Anchor::End,
                         minor,
-                        TextRole::Legend,
+                        role,
                     )
                 }),
+                hit: Rect {
+                    x: lx - 3.0,
+                    y: ly - 2.0,
+                    w: col_w,
+                    h: legend_row,
+                },
+                hidden: off,
             });
         }
         if shown < n {

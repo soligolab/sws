@@ -58,6 +58,23 @@ Collaudo sulla 2.28.0-dev.47 del 12-12-2026: letture via ssh (i tempi di CPU dei
   12-12-2026, con Chromium acceso da 7 giorni e 18 ore: 132 MB in RAM e 325 MB nello swap (il 12-12 sulla dev.44:
   215 + 237)
 
+## Collaudo della fase B5 del grafico a barre — la legenda
+
+Piano `docs/plans/2026-12-10-grafici-trend-e-barre.md`, fase B5, ramo `feat/bar-legend` (12-12-2026). Le voci sono
+nel [README di `sws-validator`](../examples/templates/sws-validator/README.md), «Charts ▸ Bar chart legend» (pagina
+`v_p21`, 7 controlli).
+
+- [ ] B5-1 `o_p21_right`, `o_p21_top`, `o_p21_auto`: la legenda a destra con i valori allineati, sopra in tre colonne
+  lette in giù, sotto in quattro colonne senza «…»; il grafico finisce prima della legenda (controlli 1-3)
+- [ ] B5-2 `o_p21_right`, nel viewer web e sul pannello LVGL: un tocco su «Car» e su «House» nasconde le barre, le
+  voci diventano grigie coi valori, l'asse si accorcia; un secondo tocco le rimette. Uno scorrimento che parte dal
+  grafico fa ancora scorrere la pagina (controllo 4)
+- [ ] B5-3 `o_p21_stacked`: un tocco su «Heat pump» toglie il segmento dal totale e l'asse lo segue (controllo 5)
+- [ ] B5-4 `o_p21_horizontal`: i numeri dell'asse e i valori dopo la punta si fermano prima della legenda a destra
+  (controllo 6)
+- [ ] B5-5 IDE: posizione, ordine, colonne, «Valori nella legenda» nella sezione «Testo»; grigi con la legenda spenta;
+  un clic sulla legenda nell'editor seleziona il grafico e non nasconde niente (controllo 7)
+
 ## Collaudo della fase B4 del grafico a barre — nomi e valori ruotati
 
 Piano `docs/plans/2026-12-10-grafici-trend-e-barre.md`, fase B4, ramo `feat/bar-label-angles` (12-12-2026). Le voci

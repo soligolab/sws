@@ -870,6 +870,17 @@ export interface SynopticObject {
   bar_values_vertical?: boolean;
   /** F7.2 — legenda sotto il grafico. */
   bar_show_legend?: boolean;
+  /** Phase B5 — where the legend is: under the chart (absent), over it, or
+   *  at its right. */
+  bar_legend_position?: "bottom" | "right" | "top";
+  /** Phase B5 — the entries in rows (absent: left to right, then down) or in
+   *  columns (down, then right). */
+  bar_legend_order?: "rows" | "columns";
+  /** Phase B5 — the columns of the legend: absent = 2 under and over the
+   *  chart, 1 at its right; 0 = as many as fit; 1 to 6. */
+  bar_legend_columns?: number;
+  /** Phase B5 — the value of each series beside its name (absent = false). */
+  bar_legend_values?: boolean;
   // ── Alarm viewer / history (F7.5) ─────────────────────────────────────
   /** Barra "ACK tutti" sopra l'elenco (conferma solo gli allarmi mostrati). */
   alarm_viewer_show_ack_all?: boolean;

@@ -1,5 +1,5 @@
 // The layout of the bar chart, shared by the web and the LVGL panel (plan
-// docs/plans/2026-12-10-grafici-trend-e-barre.md, phases B1, B2 and B3).
+// docs/plans/2026-12-10-grafici-trend-e-barre.md, phases B1 to B5).
 //
 // Pure geometry, no React: the plot area, the axes, the ticks, the bars, the
 // texts, the thresholds and the legend, relative to the corner of the object.
@@ -24,6 +24,11 @@
 // (`niceTicks.ts`): the object `min`/`max` stay exact, otherwise the union of
 // the series (a series without them counts as 0..100), otherwise the values.
 // Without `bar_ticks` the ticks come from the length of the axis.
+//
+// The legend (phase B5) goes under the chart, over it or at its right, in
+// rows or in columns, with the value of each series when asked. A tap on an
+// entry hides the bar (`hidden`, not saved): a hidden bar keeps its place
+// without length and value; in a stacked bar its segment leaves the total.
 import { corpoSecondario } from "@/canvas/geometriaTesto";
 import { niceAxis } from "@/canvas/niceTicks";
 import { toFixed } from "@/canvas/trendMeasures";
@@ -80,12 +85,22 @@ export interface BarLayoutInput {
   /** `bar_values_vertical` (phase B4): the values turned by 90°, side by side
    *  and in the segments of a stacked bar. Vertical charts only. */
   valuesVertical?: boolean;
+  /** The legend (phase B5): `bar_legend_position` (default bottom),
+   *  `bar_legend_order` (default rows), `bar_legend_columns` (absent: 2 under
+   *  and over the chart, 1 at its right; 0: as many as fit, at most 6),
+   *  `bar_legend_values` (default false). */
+  legendPosition?: "bottom" | "right" | "top" | null;
+  legendOrder?: "rows" | "columns" | null;
+  legendColumns?: number | null;
+  legendValues?: boolean;
+  /** The series hidden with a tap on the legend (phase B5, not saved). */
+  hidden?: number[];
 }
 
 export interface Rect { x: number; y: number; w: number; h: number }
 export interface Line { x0: number; y0: number; x1: number; y1: number }
 /** What a text is: it gives the colour. */
-export type BarTextRole = "value" | "onBar" | "label" | "tick" | "legend";
+export type BarTextRole = "value" | "onBar" | "label" | "tick" | "legend" | "legendHidden";
 export interface BarText {
   x: number;
   /** The baseline. */
@@ -105,8 +120,17 @@ export interface BarThreshold { kind: "warn" | "alarm"; line: Line }
 /** A line of the grid: at a tick, or a minor line between two ticks
  *  (`grid_major_every`), drawn with the grid colour at 50 %. */
 export interface BarGridLine { line: Line; minor: boolean }
-/** A legend entry. No text when not even one letter and «…» fit. */
-export interface BarLegendItem { index: number; swatch: Rect; text: BarText | null }
+/** A legend entry. No text when not even one letter and «…» fit. The value
+ *  (`bar_legend_values`) is at the right of the cell, never shortened: when
+ *  it does not fit, there is none. `hit` is the cell, for a tap. */
+export interface BarLegendItem {
+  index: number;
+  swatch: Rect;
+  text: BarText | null;
+  value: BarText | null;
+  hit: Rect;
+  hidden: boolean;
+}
 
 export interface BarLayout {
   plot: Rect;
@@ -135,9 +159,10 @@ interface Scale { lo: number; hi: number }
 const ASCENT = 0.8;
 const DESCENT = 0.2;
 const CENTRE = 0.4;
-/** The legend takes at most this part of the height. */
+/** The legend under or over the chart takes at most this part of the height. */
 const LEGEND_MAX = 0.35;
-/** The names column of a horizontal chart takes at most this part of the width. */
+/** The legend at the right and the names column of a horizontal chart take
+ *  at most this part of the width. */
 const NAMES_MAX = 0.4;
 /** The margin of the floor and the ceil of the minor lines. */
 const EPS = 1e-9;
@@ -190,9 +215,12 @@ export function barLayout(c: BarLayoutInput, measure: MeasureText = estimateText
     const v = c.values[i];
     return typeof v === "number" && Number.isFinite(v) ? v : 0;
   });
-  const total = vals.reduce((a, b) => a + b, 0);
-  const dataLo = vals.reduce((a, b) => Math.min(a, b), 0);
-  const dataHi = vals.reduce((a, b) => Math.max(a, b), 0);
+  // A hidden series counts as 0 for the scale and the stack (phase B5).
+  const hidden = new Set(c.hidden ?? []);
+  const eff = vals.map((v, i) => (hidden.has(i) ? 0 : v));
+  const total = eff.reduce((a, b) => a + b, 0);
+  const dataLo = eff.reduce((a, b) => Math.min(a, b), 0);
+  const dataHi = eff.reduce((a, b) => Math.max(a, b), 0);
   const shared = c.sharedScale === true;
   const ticksSet = c.ticks ?? null;
   // With the scale per series, the shared scale is there only when stacked or
@@ -208,11 +236,38 @@ export function barLayout(c: BarLayoutInput, measure: MeasureText = estimateText
   }
   const ticksVisible = shared ? ticksSet === null || ticksSet >= 2 : (ticksSet ?? 0) > 1 && common !== null;
 
-  // The legend: two columns, at most LEGEND_MAX of the height. What has no
-  // room becomes the last entry, «+k».
+  // The legend (phase B5). Under or over the chart: 2 columns as wide as
+  // half the frame, at most LEGEND_MAX of the height. At the right: 1 column
+  // as wide as the widest entry, at most NAMES_MAX of the width, as high as
+  // the frame under the band of the values. What has no room becomes the
+  // last entry, «+k».
+  const legendPos = c.legendPosition === "right" || c.legendPosition === "top" ? c.legendPosition : "bottom";
   const legendRow = minor + 4;
-  const legendRows = c.showLegend ? Math.min(Math.ceil(n / 2), Math.max(0, Math.floor((c.h * LEGEND_MAX - 4) / legendRow))) : 0;
-  const legendH = legendRows > 0 ? legendRows * legendRow + 4 : 0;
+  const padTop = 20;
+  const valueTexts = vals.map((v) => `${toFixed(v, c.decimals)}${c.unit}`);
+  const legendValues = c.legendValues === true;
+  const entryW = 22 + c.series.reduce((m, s) => Math.max(m, measure(s.label, minor)), 0)
+    + (legendValues ? 6 + valueTexts.reduce((m, t) => Math.max(m, measure(t, minor)), 0) : 0);
+  const colsSet = typeof c.legendColumns === "number" && Number.isFinite(c.legendColumns) ? Math.round(c.legendColumns) : null;
+  const rowsFit = Math.max(0, Math.floor(legendPos === "right"
+    ? (c.h - padTop - 4) / legendRow
+    : (c.h * LEGEND_MAX - 4) / legendRow));
+  let legendCols: number;
+  if (colsSet !== null && colsSet > 0) legendCols = Math.min(colsSet, 6);
+  else if (colsSet === null) legendCols = legendPos === "right" ? 1 : 2;
+  else if (legendPos === "right") {
+    // As few columns as hold all the entries, as many as the width allows.
+    const byWidth = Math.max(1, Math.floor((c.w * NAMES_MAX) / entryW));
+    legendCols = clamp(Math.ceil(n / Math.max(rowsFit, 1)), 1, Math.min(6, byWidth));
+  } else legendCols = clamp(Math.min(Math.floor(c.w / entryW), n), 1, 6);
+  const legendRows = c.showLegend ? Math.min(Math.ceil(n / legendCols), rowsFit) : 0;
+  const legendH = legendRows > 0 && legendPos !== "right" ? legendRows * legendRow + 4 : 0;
+  const legendW = legendRows > 0 && legendPos === "right" ? Math.min(legendCols * entryW, c.w * NAMES_MAX) : 0;
+  // The legend over the chart pushes down the plot and the band of the values.
+  const topBand = legendPos === "top" ? legendH : 0;
+  // The texts right of the plot (the values of a horizontal chart, the last
+  // tick number) stop at the legend at the right, or at the frame.
+  const rightEdge = c.w - 2 - legendW;
 
   // The bands. From the left: the Y title, then the ticks (vertical) or the
   // names (horizontal). Under the plot: the names (vertical) or the ticks
@@ -228,12 +283,12 @@ export function barLayout(c: BarLayoutInput, measure: MeasureText = estimateText
   const nameTurn = !c.horizontal && !c.stacked && c.showLabels ? turnOf(c.labelAngle) : null;
   const vertValues = !c.horizontal && c.valuesVertical === true;
   const widestName = nameTurn ? c.series.reduce((m, s) => Math.max(m, measure(s.label, corpo)), 0) : 0;
-  const padT = 20;
+  const padT = padTop + topBand;
   const bottomBand = !c.horizontal && c.showLabels
     ? (nameTurn ? Math.min(widestName * nameTurn.s + corpo * nameTurn.c + 8, c.h * NAMES_MAX) : 18 + corpo)
     : c.horizontal && ticksVisible ? Math.max(8, minor + 6) : 8;
-  const padB = bottomBand + legendH;
-  const padR = 8;
+  const padB = bottomBand + (legendPos === "bottom" ? legendH : 0);
+  const padR = 8 + legendW;
   const plotH = Math.max(10, c.h - padT - padB);
   // Horizontal, the band on the left does not depend on the ticks.
   const axisLength = c.horizontal ? Math.max(10, c.w - (titleBand + 8 + namesBand) - padR) : plotH;
@@ -327,7 +382,7 @@ export function barLayout(c: BarLayoutInput, measure: MeasureText = estimateText
       // Under the axis, centred on the tick, but inside the frame.
       const half = measure(text, minor) / 2;
       const [x, anchor]: [number, BarText["anchor"]] =
-        tx + half > c.w - 2 ? [c.w - 2, "end"] : tx - half < 2 ? [2, "start"] : [tx, "middle"];
+        tx + half > rightEdge ? [rightEdge, "end"] : tx - half < 2 ? [2, "start"] : [tx, "middle"];
       out.ticks.push({ x, y: axisY + minor + 3, text, anchor, size: minor, role: "tick" });
     } else {
       const ty = axisY - plotH * f;
@@ -337,9 +392,13 @@ export function barLayout(c: BarLayoutInput, measure: MeasureText = estimateText
   }
 
   c.series.forEach((s, i) => {
-    const v = vals[i];
+    // A hidden series (phase B5) has no length and no value; in a stacked
+    // bar it has no segment.
+    if (c.stacked && hidden.has(i)) return;
+    const v = eff[i];
+    const showValue = c.showValues && !hidden.has(i);
     const valText = `${toFixed(v, c.decimals)}${c.unit}`;
-    const tw = c.showValues ? measure(valText, corpo) : 0;
+    const tw = showValue ? measure(valText, corpo) : 0;
     const value = (x: number, y: number, anchor: BarText["anchor"], role: BarTextRole): BarText =>
       ({ x, y, text: valText, anchor, size: corpo, role });
     // A value turned by 90° (phase B4): its centre; its length goes along
@@ -349,7 +408,7 @@ export function barLayout(c: BarLayoutInput, measure: MeasureText = estimateText
     if (c.stacked) {
       // One bar made of the segments, from the base: the shared scale. The
       // value sits in the middle of its segment, when it fits there.
-      const before = vals.slice(0, i).reduce((a, b) => a + b, 0);
+      const before = eff.slice(0, i).reduce((a, b) => a + b, 0);
       const f0 = frac(stackScale, before);
       const f1 = frac(stackScale, before + v);
       if (c.horizontal) {
@@ -358,7 +417,7 @@ export function barLayout(c: BarLayoutInput, measure: MeasureText = estimateText
         const by = baseY + (plotH - barW) / 2;
         out.bars.push({
           index: i, rect: { x: x0, y: by, w: segW, h: barW }, radius: 0, label: null,
-          value: c.showValues && tw + 6 <= segW && corpo <= barW
+          value: showValue && tw + 6 <= segW && corpo <= barW
             ? value(x0 + segW / 2, by + barW / 2 + corpo * CENTRE, "middle", "onBar")
             : null,
         });
@@ -367,9 +426,9 @@ export function barLayout(c: BarLayoutInput, measure: MeasureText = estimateText
         const segH = plotH * Math.abs(f1 - f0);
         const bx = baseX + (plotW - barW) / 2;
         let segValue: BarText | null = null;
-        if (c.showValues && vertValues) {
+        if (showValue && vertValues) {
           if (tw + 2 <= segH && corpo + 4 <= barW) segValue = upright(bx + barW / 2, y0 + segH / 2, "onBar");
-        } else if (c.showValues && corpo + 2 <= segH && tw + 4 <= barW) {
+        } else if (showValue && corpo + 2 <= segH && tw + 4 <= barW) {
           segValue = value(bx + barW / 2, y0 + segH / 2 + corpo * CENTRE, "middle", "onBar");
         }
         out.bars.push({ index: i, rect: { x: bx, y: y0, w: barW, h: segH }, radius: 0, label: null, value: segValue });
@@ -395,8 +454,8 @@ export function barLayout(c: BarLayoutInput, measure: MeasureText = estimateText
       const rowFits = corpo <= slot;
       const inside = rowFits && tw + 6 <= bw && corpo <= barW;
       let val: BarText | null = null;
-      if (c.showValues && rowFits) {
-        const right = bx + bw + 3 + tw <= c.w - 2;
+      if (showValue && rowFits) {
+        const right = bx + bw + 3 + tw <= rightEdge;
         if (v < 0) {
           if (bx - 3 - tw >= baseX + 2) val = value(bx - 3, ty, "end", "value");
           else if (inside) val = value(bx + 3, ty, "start", "onBar");
@@ -419,21 +478,22 @@ export function barLayout(c: BarLayoutInput, measure: MeasureText = estimateText
       const colFits = tw <= slot - 2;
       const inside = corpo + 4 <= bh && tw + 4 <= barW;
       let val: BarText | null = null;
-      if (c.showValues && vertValues) {
+      if (showValue && vertValues) {
         // Turned by 90° (phase B4): the same places, with the length of the
         // text along the bar and its size across.
         const colFitsUp = corpo <= slot - 2;
         const insideUp = tw + 4 <= bh && corpo + 4 <= barW;
-        const overUp = colFitsUp && by - 3 - tw >= 2;
+        const overUp = colFitsUp && by - 3 - tw >= topBand + 2;
         if (v < 0) {
           if (colFitsUp && by + bh + 3 + tw <= axisY) val = upright(cx, by + bh + 3 + tw / 2, "value");
           else if (insideUp) val = upright(cx, by + bh - 2 - tw / 2, "onBar");
           else if (bh === 0 && overUp) val = upright(cx, by - 3 - tw / 2, "value");
         } else if (overUp) val = upright(cx, by - 3 - tw / 2, "value");
         else if (insideUp) val = upright(cx, by + 2 + tw / 2, "onBar");
-      } else if (c.showValues) {
-        // Over the bar, inside the frame (the band above the plot too).
-        const over = colFits && by - 3 - corpo * ASCENT >= 2;
+      } else if (showValue) {
+        // Over the bar, inside the frame (the band above the plot too), under
+        // the legend over the chart.
+        const over = colFits && by - 3 - corpo * ASCENT >= topBand + 2;
         if (v < 0) {
           // Under the bar, but not into the names under the plot.
           const y = by + bh + 3 + corpo * ASCENT;
@@ -489,23 +549,44 @@ export function barLayout(c: BarLayoutInput, measure: MeasureText = estimateText
     }
   }
 
-  // The legend: two columns under the chart, the names shortened to the
-  // column. With more series than cells, the last cell says «+k».
+  // The legend: the cells in rows (left to right, then down) or in columns
+  // (down, then right), the names shortened to the cell. With more series
+  // than cells, the last cell says «+k». The value is at the right of the
+  // cell, and the name has the room left of it.
   if (legendRows > 0) {
-    const cells = legendRows * 2;
+    const cells = legendRows * legendCols;
     const shown = n > cells ? cells - 1 : n;
-    const colW = c.w / 2;
-    const cell = (k: number) => ({ lx: 6 + (k % 2) * colW, ly: c.h - legendH + 2 + Math.floor(k / 2) * legendRow });
+    const rowsUsed = Math.ceil(Math.min(n, cells) / legendCols);
+    const colW = legendPos === "right" ? legendW / legendCols : c.w / legendCols;
+    const x0 = legendPos === "right" ? c.w - legendW : 6;
+    const y0 = legendPos === "bottom" ? c.h - legendH + 2 : legendPos === "top" ? 2 : padT;
+    const cell = (k: number) => {
+      const [col, row] = c.legendOrder === "columns"
+        ? [Math.floor(k / rowsUsed), k % rowsUsed]
+        : [k % legendCols, Math.floor(k / legendCols)];
+      return { lx: x0 + col * colW, ly: y0 + row * legendRow };
+    };
     // The swatch is 8 px: with a bigger font it goes down to the middle of
     // the text. The baseline is 2 px over the bottom of the line.
     const swatchDy = Math.max(0, (minor - 9) / 2);
     for (let i = 0; i < shown; i++) {
       const { lx, ly } = cell(i);
-      const name = fitText(c.series[i].label, minor, colW - 22, measure);
+      const off = hidden.has(i);
+      const role: BarTextRole = off ? "legendHidden" : "legend";
+      const room = colW - 22;
+      const vt = legendValues ? valueTexts[i] : null;
+      const vw = vt !== null ? measure(vt, minor) : 0;
+      // EPS: the widest entry gives exactly its own width back, and the
+      // sum and the difference must not cut it by a rounding.
+      const withValue = vt !== null && vw <= room + EPS;
+      const name = fitText(c.series[i].label, minor, (withValue ? room - vw - 6 : room) + EPS, measure);
       out.legend.push({
         index: i,
         swatch: { x: lx, y: ly + swatchDy, w: 8, h: 8 },
-        text: name !== null ? { x: lx + 12, y: ly + minor - 2, text: name, anchor: "start", size: minor, role: "legend" } : null,
+        text: name !== null ? { x: lx + 12, y: ly + minor - 2, text: name, anchor: "start", size: minor, role } : null,
+        value: withValue ? { x: lx + colW - 10, y: ly + minor - 2, text: vt, anchor: "end", size: minor, role } : null,
+        hit: { x: lx - 3, y: ly - 2, w: colW, h: legendRow },
+        hidden: off,
       });
     }
     if (shown < n) {

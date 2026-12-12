@@ -5266,6 +5266,48 @@ export function ObjectProps({
               onChange={(e) => onChange({ bar_values_vertical: e.target.checked ? true : undefined })} />{t("props.barValuesVertical")}
           </label>
         </fieldset>
+        {/* Phase B5: where the legend is, its order, its columns and the
+            values. The fields work with the legend on. */}
+        <SottoTitolo chiave="legendSection" />
+        {obj.bar_show_legend !== true && (
+          <p style={{ fontSize: 10, color: "var(--brand-text-subtle, #94a3b8)", margin: "2px 0 4px" }}>{t("props.barLegendOffHint")}</p>
+        )}
+        <fieldset disabled={obj.bar_show_legend !== true}
+          style={{ border: 0, padding: 0, margin: 0, minWidth: 0, opacity: obj.bar_show_legend === true ? 1 : 0.5 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+            <div>
+              <div style={LABEL}>{t("props.barLegendPosition")}</div>
+              <select style={{ ...INPUT, cursor: "pointer" }} value={obj.bar_legend_position ?? "bottom"}
+                onChange={(e) => onChange({ bar_legend_position: e.target.value === "bottom" ? undefined : (e.target.value as "right" | "top") })}>
+                <option value="bottom">{t("props.barLegendBottom")}</option>
+                <option value="right">{t("props.barLegendRight")}</option>
+                <option value="top">{t("props.barLegendTop")}</option>
+              </select>
+            </div>
+            <div>
+              <div style={LABEL}>{t("props.barLegendOrder")}</div>
+              <select style={{ ...INPUT, cursor: "pointer" }} value={obj.bar_legend_order ?? "rows"}
+                onChange={(e) => onChange({ bar_legend_order: e.target.value === "columns" ? "columns" : undefined })}>
+                <option value="rows">{t("props.barLegendRows")}</option>
+                <option value="columns">{t("props.barLegendColumns")}</option>
+              </select>
+            </div>
+          </div>
+          {field(t("props.barLegendCols"), (
+            <select style={{ ...INPUT, cursor: "pointer" }}
+              value={typeof obj.bar_legend_columns === "number" ? String(Math.max(0, Math.min(6, Math.round(obj.bar_legend_columns)))) : ""}
+              onChange={(e) => onChange({ bar_legend_columns: e.target.value === "" ? undefined : Number(e.target.value) })}>
+              <option value="">{t("props.barLegendColsDefault")}</option>
+              <option value="0">{t("props.barLegendColsAuto")}</option>
+              {[1, 2, 3, 4, 5, 6].map((k) => <option key={k} value={String(k)}>{k}</option>)}
+            </select>
+          ))}
+          <label style={{ fontSize: 11, color: "var(--brand-text-muted, #94a3b8)", display: "flex", gap: 3, alignItems: "center", marginTop: 4 }}>
+            <input type="checkbox" checked={obj.bar_legend_values === true}
+              onChange={(e) => onChange({ bar_legend_values: e.target.checked ? true : undefined })} />{t("props.barLegendValues")}
+          </label>
+          <p style={{ fontSize: 10, color: "var(--brand-text-subtle, #94a3b8)", margin: "4px 0 2px" }}>{t("props.barLegendTapHint")}</p>
+        </fieldset>
       </>);
       // Phase B3: `axis_color` colours the numbers of the ticks, `grid_color`
       // the grid. The axis lines keep their colour.

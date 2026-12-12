@@ -47,6 +47,35 @@ storico vero) ha trovato due cause.
   - Test: un caso in `tests/trendPinned.test.tsx` e uno in `tests/pipeFlowClock.test.tsx`. Tutti e due falliscono senza
     la correzione.
 
+### Aggiunto — grafico a barre: la legenda (12-12-2026, ramo `feat/bar-legend`)
+
+Fase B5 del piano [trend e barre](docs/plans/2026-12-10-grafici-trend-e-barre.md). I campi nuovi assenti danno
+l'aspetto di prima: la legenda sotto il grafico, in due colonne, per righe.
+
+- `bar_legend_position` (`bottom` assente, `top`, `right`): sotto, sopra o a destra del grafico. Sopra, il grafico e la
+  fascia dei valori scendono sotto la legenda. A destra, una colonna larga quanto la voce più lunga, fino al 40 % della
+  larghezza, che comincia all'altezza del grafico.
+- `bar_legend_order` (`rows` assente, `columns`): da sinistra a destra poi giù, oppure giù poi a destra.
+- `bar_legend_columns` (assente = 2 sotto e sopra, 1 a destra; 0 = quante ne stanno, al più 6; da 1 a 6).
+- `bar_legend_values` (assente falso): il valore di ogni serie a destra della sua voce, con unità e decimali delle
+  barre. Un valore che non ci sta non si disegna, e il nome prende tutto il posto.
+- **Un tocco su una voce** nasconde la sua barra, un secondo tocco la mostra: nel viewer web e sul pannello LVGL, non
+  nell'editor, e senza salvare. La barra nascosta tiene il suo posto, senza lunghezza né valore; la voce diventa grigia
+  e tiene il valore. Nelle impilate il segmento nascosto esce dal totale. Con la scala comune presa dai valori, una
+  serie nascosta non conta per l'asse. Su LVGL il canvas diventa cliccabile solo con la legenda, e prende il tocco
+  breve (`LV_EVENT_SHORT_CLICKED`, che LVGL non manda dopo uno scorrimento): la pagina scorre ancora.
+- Nell'orizzontale, i valori dopo la punta e l'ultimo numero dell'asse si fermano alla legenda a destra, non al
+  riquadro (visto nell'istantanea LVGL della pagina del validatore: «1120 W» copriva la legenda).
+- Disposizione comune (`barLayout.ts`, `bar_layout.rs`): la voce ha anche il valore, la zona del tocco e lo stato
+  «nascosta»; il ruolo `legendHidden` dà il grigio. I casi di prima restano uguali, a parte le tre chiavi nuove.
+- Pannello proprietà, sezione «Testo», sotto la casella «Legenda»: posizione, ordine, colonne, «Valori nella
+  legenda». Grigi con la legenda spenta, con un testo che dice perché.
+- Manuale (`05_widget_reference.md`): i quattro campi, «La legenda» e «Un tocco sulla legenda».
+- Validatore: la sottopagina «Bar chart legend» (`v_p21`), sette controlli. Fotografata col runtime di prova, anche
+  dopo i tocchi (`--tocca` sul viewer LVGL): web e LVGL danno la stessa legenda.
+- Test: 8 casi nuovi nel fixture delle barre (52 in tutto), `tests/barChartLegend.test.tsx` (5), due test in
+  `barre.rs` (la voce nascosta grigia, la legenda a destra).
+
 ### Aggiunto — grafico a barre: nomi e valori ruotati (12-12-2026, ramo `feat/bar-label-angles`)
 
 Fase B4 del piano [trend e barre](docs/plans/2026-12-10-grafici-trend-e-barre.md). I campi nuovi assenti danno

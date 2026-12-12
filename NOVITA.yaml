@@ -146,6 +146,11 @@ versioni:
       # Grafico a barre, fase B4 (12-12-2026).
       - it: "Grafico a barre: i nomi sotto le colonne possono stare a 45° o a 90°, e i valori in verticale. I testi lunghi finiscono con «…»."
         en: "Bar chart: the names under the columns can be at 45° or 90°, and the values vertical. The long texts end with «…»."
+      # Grafico a barre, fase B5 (12-12-2026).
+      - it: "Grafico a barre: la legenda può stare sotto, sopra o a destra, per righe o per colonne, con il valore accanto al nome."
+        en: "Bar chart: the legend can be under, over or at the right, in rows or in columns, with the value beside the name."
+      - it: "Grafico a barre: un tocco su una voce della legenda nasconde la sua barra, un altro tocco la mostra."
+        en: "Bar chart: a tap on a legend entry hides its bar, and another tap shows it."
       # Il pannello lento sui grafici (piano 2026-12-12-pannello-lento-sui-grafici).
       - it: "Trend: leggere i valori col dito non ridisegna più tutto il grafico a ogni mossa. Sul pannello la lettura segue il dito anche su 24 ore."
         en: "Trend: reading the values with a finger no longer redraws the whole chart at each move. On the panel the reading follows the finger on 24 hours too."

@@ -329,6 +329,22 @@ sottopagina del validatore con la sezione «where — objects, action, Correct i
   scorrimento delle pagine resta. Una barra nascosta tiene il suo posto, la voce diventa grigia; nell'impilata il
   segmento nascosto esce dal totale.
 - Si prova: 8 serie in ogni posizione e ordine, coi valori, poi i tocchi.
+- **Fatto il 12-12-2026** (ramo `feat/bar-legend`, host `ufficio`). Come è fatto, e gli scostamenti dal testo sopra:
+  - colonne automatiche: sotto e sopra quante ne stanno nella larghezza, al più 6 e al più le serie; a destra quante
+    servono per far stare le voci in altezza, entro il 40 % della larghezza. La voce è larga quanto il nome più lungo,
+    più il valore più largo se c'è;
+  - a destra la legenda comincia all'altezza del grafico; sopra, il grafico e la fascia dei valori scendono sotto la
+    legenda. Il limite del 35 % dell'altezza e la voce «+k» di B2 restano per sotto e sopra;
+  - il valore ha la precedenza sul nome: non si accorcia mai, e se non ci sta non si disegna;
+  - nell'orizzontale con la legenda a destra, i valori dopo la punta e l'ultimo numero dell'asse si fermavano al
+    riquadro, sotto la legenda: ora si fermano alla legenda (visto nell'istantanea LVGL);
+  - LVGL: il canvas diventa cliccabile solo con la legenda, e prende `LV_EVENT_SHORT_CLICKED`, che LVGL non manda dopo
+    uno scorrimento: la pagina scorre ancora. La coda dei tocchi si svuota a ogni fotogramma, con la stessa
+    disposizione del disegno;
+  - una serie nascosta vale 0 per i totali, per la scala presa dai valori e per l'impilata; la voce resta grigia col
+    suo valore;
+  - la pagina `v_p21` del validatore, fotografata col runtime di prova prima e dopo i tocchi (`--tocca` sul viewer
+    LVGL): web e LVGL danno la stessa legenda.
 
 **B6 — Barre: colori e qualità per barra** (`feat/bar-colors-quality`)
 - «Colori automatici» (solo editor): la tavolozza chiara o scura secondo la luminanza di `bg_color` (gli aiuti di

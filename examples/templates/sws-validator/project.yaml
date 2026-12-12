@@ -134,6 +134,7 @@ page_layout:
     - id: v_p18
     - id: v_p19
     - id: v_p20
+    - id: v_p21
   - id: v_pending
     children:
     - id: v_p6
@@ -1485,6 +1486,66 @@ languages:
     values:
       en: 'Car'
       it: 'Auto'
+  - key: t0021
+    values:
+      en: 'Bar chart legend'
+      it: 'Legenda del grafico a barre'
+  - key: t2100
+    values:
+      en: 'The legend (phase B5): under, over or at the right of the chart, in rows or in columns, with the columns that fit and the values. In the viewer, a tap on an entry hides its bar, and a second tap shows it. Correct if: the checks of the README («Charts ▸ Bar chart legend») are true.'
+      it: 'La legenda (fase B5): sotto, sopra o a destra del grafico, per righe o per colonne, con le colonne che ci stanno e i valori. Nel viewer un tocco su una voce nasconde la sua barra, un secondo tocco la mostra. Corretto se: i controlli del README («Charts ▸ Bar chart legend») sono veri.'
+  - key: t2101
+    values:
+      en: 'At the right, one column, with the values'
+      it: 'A destra, una colonna, con i valori'
+  - key: t2102
+    values:
+      en: 'Over the chart, three columns, in columns'
+      it: 'Sopra il grafico, tre colonne, per colonne'
+  - key: t2103
+    values:
+      en: 'Under the chart, the columns that fit'
+      it: 'Sotto il grafico, le colonne che ci stanno'
+  - key: t2104
+    values:
+      en: 'Stacked: a hidden segment leaves the total'
+      it: 'Impilato: un segmento nascosto esce dal totale'
+  - key: t2105
+    values:
+      en: 'Horizontal, at the right'
+      it: 'Orizzontale, a destra'
+  - key: t2110
+    values:
+      en: 'House'
+      it: 'Casa'
+  - key: t2111
+    values:
+      en: 'Server'
+      it: 'Server'
+  - key: t2112
+    values:
+      en: 'Car'
+      it: 'Auto'
+  - key: t2113
+    values:
+      en: 'Heat pump'
+      it: 'Pompa di calore'
+  - key: t2114
+    values:
+      en: 'Garage fridge'
+      it: 'Frigo del garage'
+  - key: t2115
+    values:
+      en: 'Kitchen'
+      it: 'Cucina'
+  - key: t2116
+    values:
+      en: 'Office'
+      it: 'Ufficio'
+  - key: t2117
+    values:
+      en: 'Lights'
+      it: 'Luci'
   - key: t0016
     values:
       en: 'Trend markers'
@@ -2470,6 +2531,94 @@ tags:
     period_ms: 60000
     min: 2500.0
     max: 2500.0
+    enabled: true
+- id: p21.house
+  description: 'From 800 to 2400 W and back every 60 s (page v_p21).'
+  data_type: float
+  unit: 'W'
+  decimals: 0
+  generator:
+    shape: triangle
+    period_ms: 60000
+    min: 800.0
+    max: 2400.0
+    enabled: true
+- id: p21.server
+  description: 'Always 212 W (page v_p21).'
+  data_type: float
+  unit: 'W'
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 60000
+    min: 212.0
+    max: 212.0
+    enabled: true
+- id: p21.car
+  description: 'Always 0 W (page v_p21).'
+  data_type: float
+  unit: 'W'
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 60000
+    min: 0.0
+    max: 0.0
+    enabled: true
+- id: p21.heatpump
+  description: 'Always 950 W (page v_p21).'
+  data_type: float
+  unit: 'W'
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 60000
+    min: 950.0
+    max: 950.0
+    enabled: true
+- id: p21.fridge
+  description: 'Always 96 W (page v_p21).'
+  data_type: float
+  unit: 'W'
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 60000
+    min: 96.0
+    max: 96.0
+    enabled: true
+- id: p21.kitchen
+  description: 'Always 430 W (page v_p21).'
+  data_type: float
+  unit: 'W'
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 60000
+    min: 430.0
+    max: 430.0
+    enabled: true
+- id: p21.office
+  description: 'Always 75 W (page v_p21).'
+  data_type: float
+  unit: 'W'
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 60000
+    min: 75.0
+    max: 75.0
+    enabled: true
+- id: p21.lights
+  description: 'Always 18 W (page v_p21).'
+  data_type: float
+  unit: 'W'
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 60000
+    min: 18.0
+    max: 18.0
     enabled: true
 types:
 - id: p3_meter

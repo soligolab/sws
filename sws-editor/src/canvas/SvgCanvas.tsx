@@ -8,7 +8,7 @@ import { Fragment, memo, useCallback, useEffect, useImperativeHandle, useMemo, u
 import { dalTag, descrizioniDeiTag, etichettaDelValore, PREDEFINITI_DAL_TAG, type DescrizioneTag } from "@/tag/forma";
 import { useTranslation } from "react-i18next";
 import { PALETTE, TrendCanvas } from "@/canvas/TrendCanvas";
-import { BarChartContent, barChartLayout } from "@/canvas/barChart/BarChart";
+import { BarChart } from "@/canvas/barChart/BarChart";
 import { TrendExpandedModal } from "@/canvas/TrendExpanded";
 import { XyPlotCanvas, type XyPlotSeriesLive } from "@/canvas/XyPlotCanvas";
 import { altezzaEtichetta, altezzaMinimaSetpoint, corpoAnnotazione, corpoSecondario, passoRiga } from "@/canvas/geometriaTesto";
@@ -6293,9 +6293,9 @@ function SvgObjectCorpo(p: ObjProps) {
   if (obj.type === "bar_chart") {
     // The layout is shared with the LVGL panel (`barChart/barLayout.ts` and
     // `sws-core/src/bar_layout.rs`, phase B1 of the trend and bar chart plan):
-    // here the frame, the selection and the mouse.
+    // here the frame, the selection and the mouse. The legend reacts to a
+    // tap in the viewer only (phase B5).
     const w = obj.width ?? 240; const h = obj.height ?? 180;
-    const layout = barChartLayout(obj, tagValues);
     return (
       <g onMouseDown={handleMouseDown} onClick={(e) => e.stopPropagation()} style={{ cursor: editCursor }}>
         {selRect(obj.x, obj.y, w, h)}
@@ -6304,7 +6304,7 @@ function SvgObjectCorpo(p: ObjProps) {
           <ImmagineSvg href={obj.bg_image} x={obj.x} y={obj.y} width={w} height={h}
             preserveAspectRatio="xMidYMid slice" style={{ pointerEvents: "none" }} />
         )}
-        <BarChartContent obj={obj} layout={layout} barStyle={transitionStyle(obj)} />
+        <BarChart obj={obj} tagValues={tagValues} interactive={!isEditMode} barStyle={transitionStyle(obj)} />
       </g>
     );
   }
