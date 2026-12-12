@@ -12,12 +12,13 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
-## ▶ Riprendere da qui — barre B6 sul ramo `feat/bar-colors-quality`: qualità, colori, binario, ordine (2026-12-12, `ufficio`)
+## ▶ Riprendere da qui — barre B6 in `main`: qualità, colori, binario, ordine (2026-12-12, `ufficio`)
 
 Stessa sessione, dopo B5.
 
-- **B6 fatta sul ramo, non ancora in `main`** (piano [trend e barre](docs/plans/2026-12-10-grafici-trend-e-barre.md),
-  B6 «Fatto il 12-12-2026»). Le tre scelte del maintainer: nell'impilata il segmento Bad esce e il totale diventa «?»;
+- **B6 in `main`** (`3c5532a8`, ramo `feat/bar-colors-quality` eliminato; piano
+  [trend e barre](docs/plans/2026-12-10-grafici-trend-e-barre.md), B6 «Fatto il 12-12-2026»). Nessuna dev per ora
+  (scelta del maintainer): B5 e B6 entrano nella prossima. Le tre scelte del maintainer: nell'impilata il segmento Bad esce e il totale diventa «?»;
   `bar_sort` ordina sulla lunghezza disegnata, le barre Bad in fondo; ordine e binario solo per le barre affiancate.
   - Qualità per barra: una barra Bad, mai ricevuta o vecchia (`stale_after_s`) è grigia tratteggiata alta quanto il
     binario, con «?» al posto del valore e nella legenda. `bad_value_style: none` la spegne.
@@ -31,8 +32,10 @@ Stessa sessione, dopo B5.
     del tema scuro.
 - **Il «1280» della pagina «Energy dati» di CasaDomotica**: non è un difetto dei dati. La pagina-finestra è 1200×800
   e i due trend da 600 la riempiono. Il 1280×800 del riepilogo «Impostazioni progetto» è la misura predefinita delle
-  pagine del progetto, non quella della pagina aperta.
-- **Prossimo passo**: lo squash di B6 in `main`, poi la dev con B5 e B6; poi T5, G1; poi il gauge.
+  pagine del progetto, non quella della pagina aperta. Il maintainer ha scelto di correggere il riepilogo: «Pagine
+  nuove: 1280×800», e una riga «Questa pagina: …» quando la pagina aperta ha un'altra misura (ramo
+  `fix/page-size-summary`).
+- **Prossimo passo**: il riepilogo della misura; poi la dev con B5 e B6; poi T5, G1; poi il gauge.
 
 ### Prima, nella stessa sessione — barre B5 in `main`: la legenda
 
