@@ -862,6 +862,12 @@ export interface SynopticObject {
   /** Phase B3 — "per_series" (default: each series has its own min/max) or
    *  "shared" (one round scale for all the bars). */
   bar_scale?: "per_series" | "shared";
+  /** Phase B4 — the angle of the names under the columns: 0 (absent), 45 or
+   *  90 degrees, counterclockwise. Vertical charts with the bars side by side. */
+  bar_label_angle?: 0 | 45 | 90;
+  /** Phase B4 — the values turned by 90° (absent = false), side by side and in
+   *  the segments of a stacked bar. Vertical charts only. */
+  bar_values_vertical?: boolean;
   /** F7.2 — legenda sotto il grafico. */
   bar_show_legend?: boolean;
   // ── Alarm viewer / history (F7.5) ─────────────────────────────────────

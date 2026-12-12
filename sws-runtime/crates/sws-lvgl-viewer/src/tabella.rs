@@ -352,6 +352,7 @@ pub fn disegna(
             px: corpo,
             orizz: o,
             vert: Vert::Mezzo,
+            angolo: 0.0,
         });
     };
 
@@ -370,6 +371,7 @@ pub fn disegna(
             px: corpo,
             orizz: Orizz::Centro,
             vert: Vert::Mezzo,
+            angolo: 0.0,
         });
     }
     for (k, &i) in vis.iter().enumerate() {
@@ -426,6 +428,7 @@ pub fn disegna(
                         px: b.px,
                         orizz: Orizz::Centro,
                         vert: Vert::Mezzo,
+                        angolo: 0.0,
                     });
                     testo_in(&mut sc, c, ym, &cel.testo, cel.colore, riserva);
                 }
@@ -504,6 +507,7 @@ pub fn disegna(
                     px: corpo.saturating_sub(1).max(6),
                     orizz: Orizz::Sx,
                     vert: Vert::Mezzo,
+                    angolo: 0.0,
                 });
             }
             sc.bersagli.push((r, Bersaglio::Filtro(c)));

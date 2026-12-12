@@ -47,6 +47,35 @@ storico vero) ha trovato due cause.
   - Test: un caso in `tests/trendPinned.test.tsx` e uno in `tests/pipeFlowClock.test.tsx`. Tutti e due falliscono senza
     la correzione.
 
+### Aggiunto — grafico a barre: nomi e valori ruotati (12-12-2026, ramo `feat/bar-label-angles`)
+
+Fase B4 del piano [trend e barre](docs/plans/2026-12-10-grafici-trend-e-barre.md). I campi nuovi assenti danno
+l'aspetto di prima. Due campi, solo per le barre verticali: un grafico orizzontale non li usa.
+
+- `bar_label_angle` (0, 45 o 90 gradi, in senso antiorario; assente 0): l'angolo dei nomi sotto le colonne affiancate.
+  Le impilate hanno i nomi nella legenda, e l'angolo non vale. La fascia dei nomi cresce col nome più lungo, fino al
+  40 % dell'altezza. Un nome si accorcia con «…» alla fascia e al riquadro a sinistra; con le colonne troppo strette
+  per il nome ruotato, i nomi non si disegnano. Il piano diceva anche `bar_value_angle`: il maintainer ha scelto una
+  spunta, perché un valore a 45° «non ha molto senso».
+- `bar_values_vertical` (assente falso): i valori ruotati di 90°, nelle barre affiancate e nei segmenti delle
+  impilate. Con la regola di B2 e la misura del testo ruotato: oltre la punta, poi dentro la punta, poi niente. Il
+  valore di una barra negativa sta sotto la barra. La fascia sopra il grafico resta fissa.
+- Un testo ruotato arriva dalla disposizione comune (`barLayout.ts`, `bar_layout.rs`) come il suo centro con l'angolo.
+  Il web lo gira con `rotate` attorno al centro, come il titolo Y. LVGL ha un angolo in `trend::Testo`, e
+  `scrivi_testi` usa `transform_angle` col perno al centro; un'etichetta riusata per un testo dritto torna a 0.
+- LVGL: le etichette di trend e barre sono `FLOATING`. Il canvas è un'immagine grande quanto il suo contenuto, e LVGL
+  conta anche i figli: un nome a 90° sul bordo destro allargava il canvas, e l'immagine si ripeteva lì (visto
+  nell'istantanea della pagina del validatore).
+- LVGL: a un cambio di valore il grafico a barre fa ridisegnare solo il rettangolo dei pixel cambiati, non tutto il
+  canvas. Così i nomi ruotati sotto le colonne non si ridisegnano a ogni valore.
+- Pannello proprietà, sezione «Testo»: «Angolo dei nomi» (0°, 45°, 90°) e «Valori in verticale». Grigi in orizzontale;
+  l'angolo grigio anche con le barre impilate. Un testo dice perché.
+- Manuale (`05_widget_reference.md`): i due campi e «I testi ruotati».
+- Validatore: la sottopagina «Bar chart angles» (`v_p20`), sei controlli. Fotografata col runtime di prova: web e LVGL
+  danno gli stessi testi nello stesso posto.
+- Test: 8 casi nuovi nel fixture delle barre (44 in tutto), `tests/barChartAngles.test.tsx` (5), un test in `barre.rs`
+  (un testo ruotato arriva come centro con l'angolo), uno in `lvgl_render.rs` (il rettangolo dei pixel cambiati).
+
 ### Aggiunto — grafico a barre: scala comune, asse tondo, griglia (12-12-2026, ramo `feat/bar-scale-grid`)
 
 Fase B3 del piano [trend e barre](docs/plans/2026-12-10-grafici-trend-e-barre.md). I campi nuovi assenti danno

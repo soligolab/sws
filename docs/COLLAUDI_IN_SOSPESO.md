@@ -58,6 +58,23 @@ Collaudo sulla 2.28.0-dev.47 del 12-12-2026: letture via ssh (i tempi di CPU dei
   12-12-2026, con Chromium acceso da 7 giorni e 18 ore: 132 MB in RAM e 325 MB nello swap (il 12-12 sulla dev.44:
   215 + 237)
 
+## Collaudo della fase B4 del grafico a barre — nomi e valori ruotati
+
+Piano `docs/plans/2026-12-10-grafici-trend-e-barre.md`, fase B4, ramo `feat/bar-label-angles` (12-12-2026). Le voci
+sono nel [README di `sws-validator`](../examples/templates/sws-validator/README.md), «Charts ▸ Bar chart angles»
+(pagina `v_p20`, 6 controlli).
+
+- [ ] B4-1 `o_p20_names45` e `o_p20_names90`: i nomi a 45° e a 90° sotto le loro colonne, i lunghi con «…», nessun
+  nome sul riquadro; su LVGL niente si ripete a destra del grafico a 90° (controlli 1-2)
+- [ ] B4-2 `o_p20_values`: i valori dal basso in alto, sopra la barra bassa, dentro la punta della piena, sotto la
+  negativa (controllo 3)
+- [ ] B4-3 `o_p20_stacked` e `o_p20_horizontal`: i valori in verticale al centro dei segmenti, il segmento piccolo
+  senza valore; l'orizzontale con i testi dritti (controlli 4-5)
+- [ ] B4-4 IDE: «Angolo dei nomi» e «Valori in verticale» nella sezione «Testo», grigi in orizzontale, l'angolo grigio
+  nell'impilata (controllo 6)
+- [ ] B4-5 su un pannello LVGL, la pagina `v_p20` per un minuto: «Sweep» si muove senza scatti, e nei tempi del
+  fotogramma `canvas.barre` resta basso (il ridisegno prende solo il rettangolo cambiato)
+
 ## Collaudo della fase B3 del grafico a barre — scala comune, asse tondo, griglia
 
 Piano `docs/plans/2026-12-10-grafici-trend-e-barre.md`, fase B3, ramo `feat/bar-scale-grid` (12-12-2026). Le voci

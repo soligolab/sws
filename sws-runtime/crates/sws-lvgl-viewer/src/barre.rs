@@ -73,6 +73,10 @@ pub struct Config {
     /// tacche e legenda passano da `corpo_secondario` (un punto meno). Col 10
     /// di prima escono i 10 e i 9 di prima.
     pub corpo: u16,
+    /// Phase B4: `bar_label_angle` (45 or 90; other values are 0) and
+    /// `bar_values_vertical`. Vertical charts only.
+    pub angolo_nomi: Option<f64>,
+    pub valori_verticali: bool,
 }
 
 const BORDO: Rgb = (0x33, 0x41, 0x55);
@@ -158,26 +162,43 @@ fn grid_line(px: &mut Pixmap, l: &bl::Line, c: Rgb, width: f64, dash: &[f64], al
 }
 
 /// A text of the layout as an LVGL label: the layout gives the baseline,
-/// here the label hangs from the bottom of its line. `tick` is the colour of
-/// the tick numbers (`axis_color`).
+/// here the label hangs from the bottom of its line. A turned text (phase
+/// B4) comes as its centre: the label is centred there and turns around it,
+/// like the Y title. `tick` is the colour of the tick numbers (`axis_color`).
 fn testo(sc: &mut Vec<Testo>, t: &bl::Text, tick: Rgb) {
+    let colore = match t.role {
+        bl::TextRole::Value => VALORE,
+        bl::TextRole::OnBar => SU_BARRA,
+        bl::TextRole::Label | bl::TextRole::Legend => ETICHETTA,
+        bl::TextRole::Tick => tick,
+    };
+    let px = t.size.round().max(1.0) as u16;
+    if let Some(a) = t.angle {
+        sc.push(Testo {
+            x: t.x as f32,
+            y: t.y as f32,
+            testo: t.text.clone(),
+            colore,
+            px,
+            orizz: Orizz::Centro,
+            vert: Vert::Mezzo,
+            angolo: a as f32,
+        });
+        return;
+    }
     sc.push(Testo {
         x: t.x as f32,
         y: (t.y + 2.0) as f32,
         testo: t.text.clone(),
-        colore: match t.role {
-            bl::TextRole::Value => VALORE,
-            bl::TextRole::OnBar => SU_BARRA,
-            bl::TextRole::Label | bl::TextRole::Legend => ETICHETTA,
-            bl::TextRole::Tick => tick,
-        },
-        px: t.size.round().max(1.0) as u16,
+        colore,
+        px,
         orizz: match t.anchor {
             bl::Anchor::Start => Orizz::Sx,
             bl::Anchor::Middle => Orizz::Centro,
             bl::Anchor::End => Orizz::Dx,
         },
         vert: Vert::Basso,
+        angolo: 0.0,
     });
 }
 
@@ -220,6 +241,8 @@ fn ingresso(cfg: &Config, valori: &[f64]) -> bl::Input {
         alarm_high: cfg.alarm_high,
         y_title: cfg.titolo_y.clone().unwrap_or_default(),
         font_size: cfg.corpo as f64,
+        label_angle: cfg.angolo_nomi,
+        values_vertical: cfg.valori_verticali,
     }
 }
 
@@ -355,6 +378,8 @@ mod tests {
             sfondo: (0x0f, 0x17, 0x2a),
             titolo_y: None,
             corpo: 10,
+            angolo_nomi: None,
+            valori_verticali: false,
         }
     }
 
@@ -503,6 +528,32 @@ mod tests {
         let t = disegna(&c, &[10.0, 60.0], &mut px, &stima);
         let tacche: Vec<_> = t.iter().filter(|x| x.colore == (1, 2, 3)).collect();
         assert!(tacche.len() >= 3, "{t:?}");
+    }
+
+    #[test]
+    fn a_turned_text_comes_as_its_centre_with_the_angle() {
+        // Phase B4: the layout gives the centre of a turned text; the label
+        // is centred there (no 2 px of the baseline) and turns around it.
+        let mut c = cfg();
+        c.serie = vec![serie("Heat pump"), serie("Garage")];
+        c.angolo_nomi = Some(90.0);
+        c.valori_verticali = true;
+        let valori = [30.0, 70.0];
+        let mut px = Pixmap::new(c.w, c.h).unwrap();
+        let t = disegna(&c, &valori, &mut px, &stima);
+        let d = disposizione(&c, &valori, &stima);
+        let l = d.bars[0].label.as_ref().unwrap();
+        let nome = t.iter().find(|x| x.testo == "Heat pump").unwrap();
+        assert_eq!(nome.angolo, 90.0);
+        assert_eq!((nome.orizz, nome.vert), (Orizz::Centro, Vert::Mezzo));
+        assert_eq!((nome.x, nome.y), (l.x as f32, l.y as f32));
+        let valore = t.iter().find(|x| x.testo == "30.0").unwrap();
+        assert_eq!(valore.angolo, 90.0);
+        // A straight text keeps the baseline and no angle.
+        c.angolo_nomi = None;
+        c.valori_verticali = false;
+        let t = disegna(&c, &valori, &mut px, &stima);
+        assert!(t.iter().all(|x| x.angolo == 0.0 && x.vert == Vert::Basso));
     }
 
     #[test]

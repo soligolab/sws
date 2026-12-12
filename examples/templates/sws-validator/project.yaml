@@ -133,6 +133,7 @@ page_layout:
     - id: v_p17
     - id: v_p18
     - id: v_p19
+    - id: v_p20
   - id: v_pending
     children:
     - id: v_p6
@@ -1376,6 +1377,114 @@ languages:
     values:
       en: 'Tank C'
       it: 'Serb. C'
+  - key: t0020
+    values:
+      en: 'Bar chart angles'
+      it: 'Angoli del grafico a barre'
+  - key: t2000
+    values:
+      en: 'Turned texts (phase B4): «bar_label_angle» turns the names under the columns by 45° or 90°, and «bar_values_vertical» turns the values by 90°. Vertical charts only. A text is never cut: it fits, it ends with «…», or it is not drawn. Correct if: the checks in the README of the template («Charts ▸ Bar chart angles») are true.'
+      it: 'Testi ruotati (fase B4): «bar_label_angle» ruota di 45° o 90° i nomi sotto le colonne, e «bar_values_vertical» ruota di 90° i valori. Solo nei grafici verticali. Un testo non si taglia mai: ci sta, finisce con «…», oppure non si disegna. Corretto se: i controlli nel README del template («Charts ▸ Bar chart angles») sono veri.'
+  - key: t2001
+    values:
+      en: 'Names at 45°: the band grows'
+      it: 'Nomi a 45°: la fascia cresce'
+  - key: t2002
+    values:
+      en: 'Names at 90°: the band stops at 40 %'
+      it: 'Nomi a 90°: la fascia si ferma al 40 %'
+  - key: t2003
+    values:
+      en: 'Values at 90°: over, inside, under'
+      it: 'Valori a 90°: sopra, dentro, sotto'
+  - key: t2004
+    values:
+      en: 'Stacked, values at 90°'
+      it: 'Impilata, valori a 90°'
+  - key: t2005
+    values:
+      en: 'Horizontal: the two fields do nothing'
+      it: 'Orizzontale: i due campi non fanno niente'
+  - key: t2010
+    values:
+      en: 'Photovoltaic roof'
+      it: 'Tetto fotovoltaico'
+  - key: t2011
+    values:
+      en: 'Heat pump'
+      it: 'Pompa di calore'
+  - key: t2012
+    values:
+      en: 'Car charger'
+      it: 'Colonnina dell''auto'
+  - key: t2013
+    values:
+      en: 'Kitchen lights'
+      it: 'Luci della cucina'
+  - key: t2014
+    values:
+      en: 'Washing machine'
+      it: 'Lavatrice'
+  - key: t2015
+    values:
+      en: 'Server rack'
+      it: 'Armadio dei server'
+  - key: t2016
+    values:
+      en: 'Garden pump'
+      it: 'Pompa del giardino'
+  - key: t2017
+    values:
+      en: 'Boiler room'
+      it: 'Locale caldaia'
+  - key: t2018
+    values:
+      en: 'Garage door'
+      it: 'Porta del garage'
+  - key: t2019
+    values:
+      en: 'Ventilation'
+      it: 'Ventilazione'
+  - key: t2020
+    values:
+      en: 'Office sockets'
+      it: 'Prese dell''ufficio'
+  - key: t2021
+    values:
+      en: 'Swimming pool filter and heater'
+      it: 'Filtro e riscaldatore della piscina'
+  - key: t2030
+    values:
+      en: 'Low'
+      it: 'Bassa'
+  - key: t2031
+    values:
+      en: 'Full'
+      it: 'Piena'
+  - key: t2032
+    values:
+      en: 'Negative'
+      it: 'Negativa'
+  - key: t2033
+    values:
+      en: 'Zero'
+      it: 'Zero'
+  - key: t2034
+    values:
+      en: 'Sweep'
+      it: 'Variabile'
+  - key: t2040
+    values:
+      en: 'House'
+      it: 'Casa'
+  - key: t2041
+    values:
+      en: 'Server'
+      it: 'Server'
+  - key: t2042
+    values:
+      en: 'Car'
+      it: 'Auto'
   - key: t0016
     values:
       en: 'Trend markers'
@@ -2251,6 +2360,116 @@ tags:
     period_ms: 60000
     min: -20.0
     max: -20.0
+    enabled: true
+- id: p20.a
+  description: 'From 0 to 100 % and back every 60 s (page v_p20).'
+  data_type: float
+  unit: '%'
+  decimals: 0
+  generator:
+    shape: triangle
+    period_ms: 60000
+    min: 0.0
+    max: 100.0
+    enabled: true
+- id: p20.b
+  description: 'Always 70 % (page v_p20).'
+  data_type: float
+  unit: '%'
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 60000
+    min: 70.0
+    max: 70.0
+    enabled: true
+- id: p20.c
+  description: 'Always 30 % (page v_p20).'
+  data_type: float
+  unit: '%'
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 60000
+    min: 30.0
+    max: 30.0
+    enabled: true
+- id: p20.low
+  description: 'Always 4 %: a low bar, its value goes over it (page v_p20).'
+  data_type: float
+  unit: '%'
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 60000
+    min: 4.0
+    max: 4.0
+    enabled: true
+- id: p20.full
+  description: 'Always 100 %: a full bar, its value goes inside the tip (page v_p20).'
+  data_type: float
+  unit: '%'
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 60000
+    min: 100.0
+    max: 100.0
+    enabled: true
+- id: p20.neg
+  description: 'Always -15 %: its value goes under the bar (page v_p20).'
+  data_type: float
+  unit: '%'
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 60000
+    min: -15.0
+    max: -15.0
+    enabled: true
+- id: p20.zero
+  description: 'Always 0 % (page v_p20).'
+  data_type: float
+  unit: '%'
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 60000
+    min: 0.0
+    max: 0.0
+    enabled: true
+- id: p20.house
+  description: 'Always 1200 W (page v_p20).'
+  data_type: float
+  unit: 'W'
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 60000
+    min: 1200.0
+    max: 1200.0
+    enabled: true
+- id: p20.server
+  description: 'Always 300 W: a small segment, without a value (page v_p20).'
+  data_type: float
+  unit: 'W'
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 60000
+    min: 300.0
+    max: 300.0
+    enabled: true
+- id: p20.car
+  description: 'Always 2500 W (page v_p20).'
+  data_type: float
+  unit: 'W'
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 60000
+    min: 2500.0
+    max: 2500.0
     enabled: true
 types:
 - id: p3_meter

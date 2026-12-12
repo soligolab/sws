@@ -7586,6 +7586,8 @@ fn render_bar_chart(
         titolo_y: obj.bar_y_label.clone(),
         // Un campo solo per tutto il testo del grafico (21-10-2026).
         corpo: obj.font_size.unwrap_or(10.0).round().clamp(6.0, 200.0) as u16,
+        angolo_nomi: obj.bar_label_angle,
+        valori_verticali: obj.bar_values_vertical == Some(true),
     };
     let (canvas, buf) = canvas_alfa(screen, obj, w, h)?;
     // Il titolo dell'asse Y ruotato di −90° come sul web (1-10-2026; prima
@@ -7659,8 +7661,11 @@ fn aggiorna_barre(b: &mut BarreVive, tags: &TagSnapshot) {
         crate::barre::disegna(&b.cfg, &valori, &mut b.pixmap, &misura_barre)
     });
     b.ultimi = valori;
-    pixmap_in_buffer_alfa(&b.pixmap, &mut b.buf);
-    unsafe { lvgl_sys::lv_obj_invalidate(b.canvas.as_ptr()) };
+    // Only the pixels that changed (phase B4): the labels redraw by themselves
+    // when their text or their place changes.
+    if let Some(z) = pixmap_in_buffer_alfa_changed(&b.pixmap, &mut b.buf) {
+        invalida_zona(b.canvas, z);
+    }
     scrivi_testi(b.canvas, &mut b.etichette, &testi);
 }
 
@@ -7705,16 +7710,51 @@ fn pixmap_in_buffer_alfa(px: &resvg::tiny_skia::Pixmap, buf: &mut [u8]) {
         .chunks_exact_mut(crate::pixel::PX_ALPHA)
         .zip(px.data().chunks_exact(4))
     {
-        let a = p[3];
-        let un = |c: u8| {
-            if a == 0 || a == 255 {
-                c
-            } else {
-                ((c as u16 * 255) / a as u16).min(255) as u8
-            }
-        };
-        crate::pixel::put_rgba(o, un(p[0]), un(p[1]), un(p[2]), a);
+        pixel_alfa(o, p);
     }
+}
+
+/// One premultiplied RGBA pixel of tiny-skia in the format of `canvas_alfa`.
+#[inline]
+fn pixel_alfa(o: &mut [u8], p: &[u8]) {
+    let a = p[3];
+    let un = |c: u8| {
+        if a == 0 || a == 255 {
+            c
+        } else {
+            ((c as u16 * 255) / a as u16).min(255) as u8
+        }
+    };
+    crate::pixel::put_rgba(o, un(p[0]), un(p[1]), un(p[2]), a);
+}
+
+/// Like `pixmap_in_buffer_alfa`, and gives the box of the pixels that changed
+/// (x0, y0, x1, y1, the ends excluded), or `None` if no pixel changed. The bar
+/// chart redraws only this box (phase B4): a value that changes does not make
+/// LVGL draw again the names under the columns, which cost more when turned.
+fn pixmap_in_buffer_alfa_changed(
+    px: &resvg::tiny_skia::Pixmap,
+    buf: &mut [u8],
+) -> Option<(usize, usize, usize, usize)> {
+    let w = (px.width() as usize).max(1);
+    let mut new = [0u8; crate::pixel::PX_ALPHA];
+    let (mut x0, mut y0, mut x1, mut y1) = (usize::MAX, usize::MAX, 0, 0);
+    for (i, (o, p)) in buf
+        .chunks_exact_mut(crate::pixel::PX_ALPHA)
+        .zip(px.data().chunks_exact(4))
+        .enumerate()
+    {
+        pixel_alfa(&mut new, p);
+        if *o != new {
+            o.copy_from_slice(&new);
+            let (x, y) = (i % w, i / w);
+            x0 = x0.min(x);
+            y0 = y0.min(y);
+            x1 = x1.max(x + 1);
+            y1 = y1.max(y + 1);
+        }
+    }
+    (x1 > 0).then_some((x0, y0, x1, y1))
 }
 
 /// La spunta di checkbox e radio come sul web: spuntata piena del
@@ -10418,7 +10458,16 @@ fn scrivi_testi(
     while etichette.len() < testi.len() {
         let p = unsafe { lvgl_sys::lv_label_create(canvas.as_ptr()) };
         match core::ptr::NonNull::new(p) {
-            Some(nn) => etichette.push(nn),
+            Some(nn) => {
+                // The canvas is an image with the size of its content, and
+                // LVGL counts the children in it. A turned label keeps its
+                // straight box, which can go out of the frame: the canvas then
+                // grows and repeats its image there (phase B4, a name at 90° on
+                // the right edge). A floating label does not count; the canvas
+                // does not scroll, so its position stays the same.
+                unsafe { lvgl_sys::lv_obj_add_flag(p, lvgl_sys::LV_OBJ_FLAG_FLOATING) };
+                etichette.push(nn);
+            }
             None => break,
         }
     }
@@ -10466,11 +10515,48 @@ fn scrivi_testi(
                 x.round() as lvgl_sys::lv_coord_t,
                 y.round() as lvgl_sys::lv_coord_t,
             );
+            ruota_etichetta(lp, tx, x.round(), y.round());
             if lvgl_sys::lv_obj_has_flag(lp, lvgl_sys::LV_OBJ_FLAG_HIDDEN) {
                 lvgl_sys::lv_obj_clear_flag(lp, lvgl_sys::LV_OBJ_FLAG_HIDDEN);
             }
         }
     }
+}
+
+/// Turns a label of `scrivi_testi` around the anchor point of its text (bar
+/// chart, phase B4). A label used before for a turned text and now for a
+/// straight one goes back to 0. Like the other styles, a value is written
+/// only when it changes: each write redraws the label.
+///
+/// `x`, `y`: the top left corner of the label, as `lv_obj_set_pos` got it.
+///
+/// # Safety
+/// `lp` is a live label.
+unsafe fn ruota_etichetta(lp: *mut lvgl_sys::lv_obj_t, tx: &crate::trend::Testo, x: f32, y: f32) {
+    // LVGL turns clockwise, in tenths of a degree.
+    let angolo = ((-tx.angolo * 10.0).round() as i32).rem_euclid(3600);
+    if angolo != 0 {
+        // The pivot is the anchor point of the text, inside the label.
+        let px = (tx.x - x).round() as i32;
+        let py = (tx.y - y).round() as i32;
+        if stile_num(lp, lvgl_sys::lv_style_prop_t_LV_STYLE_TRANSFORM_PIVOT_X) != px {
+            lvgl_sys::lv_obj_set_style_transform_pivot_x(lp, px as lvgl_sys::lv_coord_t, 0);
+        }
+        if stile_num(lp, lvgl_sys::lv_style_prop_t_LV_STYLE_TRANSFORM_PIVOT_Y) != py {
+            lvgl_sys::lv_obj_set_style_transform_pivot_y(lp, py as lvgl_sys::lv_coord_t, 0);
+        }
+    }
+    if stile_num(lp, lvgl_sys::lv_style_prop_t_LV_STYLE_TRANSFORM_ANGLE) != angolo {
+        lvgl_sys::lv_obj_set_style_transform_angle(lp, angolo as lvgl_sys::lv_coord_t, 0);
+    }
+}
+
+/// The value of a numeric style of the main part of `obj`.
+///
+/// # Safety
+/// `obj` is a live object.
+unsafe fn stile_num(obj: *mut lvgl_sys::lv_obj_t, prop: lvgl_sys::lv_style_prop_t) -> i32 {
+    lvgl_sys::lv_obj_get_style_prop(obj, lvgl_sys::LV_PART_MAIN, prop).num
 }
 
 /// Copies the live quality of each trace from the snapshot into `dati`, and
@@ -24726,5 +24812,40 @@ mod kpi_mean_tests {
             "media 1 h: 21.3 °C"
         );
         assert_eq!(kpi_mean_text("avg", 900.0, 7.0, 0, ""), "avg 15 min: 7");
+    }
+}
+
+#[cfg(test)]
+mod bar_redraw_tests {
+    use super::pixmap_in_buffer_alfa_changed;
+    use resvg::tiny_skia::{Color, Pixmap, Rect, Transform};
+
+    /// Phase B4: a value that changes redraws only the box of the pixels that
+    /// changed, not the whole canvas with the turned names under it.
+    #[test]
+    fn only_the_box_of_the_changed_pixels_is_given() {
+        let mut px = Pixmap::new(40, 30).unwrap();
+        let mut buf = vec![0u8; crate::pixel::alpha_buffer_len(40, 30)];
+        // The first image: everything that is drawn changed.
+        px.fill(Color::from_rgba8(15, 23, 42, 255));
+        assert_eq!(
+            pixmap_in_buffer_alfa_changed(&px, &mut buf),
+            Some((0, 0, 40, 30))
+        );
+        // The same image again: nothing to redraw.
+        assert_eq!(pixmap_in_buffer_alfa_changed(&px, &mut buf), None);
+        // A bar of 4 × 6 pixels from (10, 12): only its box.
+        let mut paint = resvg::tiny_skia::Paint::default();
+        paint.set_color_rgba8(34, 197, 94, 255);
+        px.fill_rect(
+            Rect::from_xywh(10.0, 12.0, 4.0, 6.0).unwrap(),
+            &paint,
+            Transform::identity(),
+            None,
+        );
+        assert_eq!(
+            pixmap_in_buffer_alfa_changed(&px, &mut buf),
+            Some((10, 12, 14, 18))
+        );
     }
 }

@@ -93,6 +93,15 @@ pub struct Input {
     #[serde(default)]
     pub y_title: String,
     pub font_size: f64,
+    /// The angle of the names under the columns (`bar_label_angle`, phase
+    /// B4): 45 or 90 degrees, counterclockwise; any other value is 0.
+    /// Vertical charts with the bars side by side only.
+    #[serde(default)]
+    pub label_angle: Option<f64>,
+    /// `bar_values_vertical` (phase B4): the values turned by 90°, side by
+    /// side and in the segments of a stacked bar. Vertical charts only.
+    #[serde(default)]
+    pub values_vertical: bool,
 }
 
 fn yes() -> bool {
@@ -166,6 +175,11 @@ pub struct Text {
     pub anchor: Anchor,
     pub size: f64,
     pub role: TextRole,
+    /// A turned text (phase B4): (x, y) is its centre, and the text turns
+    /// around it by this angle in degrees, counterclockwise. `None`: not
+    /// turned, and y is the baseline.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub angle: Option<f64>,
 }
 
 /// A bar (a segment, when stacked), with its value and its name under it.
@@ -291,6 +305,42 @@ fn text(x: f64, y: f64, t: String, anchor: Anchor, size: f64, role: TextRole) ->
         anchor,
         size,
         role,
+        angle: None,
+    }
+}
+
+/// A turned text (phase B4): its centre, and the angle in degrees,
+/// counterclockwise.
+fn turned(x: f64, y: f64, t: String, size: f64, role: TextRole, deg: f64) -> Text {
+    Text {
+        angle: Some(deg),
+        ..text(x, y, t, Anchor::Middle, size, role)
+    }
+}
+
+/// A turn of the names (phase B4): the angle in degrees, its sine and its
+/// cosine, written out so that the two engines give the same numbers.
+#[derive(Debug, Clone, Copy)]
+struct Turn {
+    deg: f64,
+    sin: f64,
+    cos: f64,
+}
+
+/// The turn of `bar_label_angle`: 45° or 90°; any other value is none.
+fn turn_of(angle: Option<f64>) -> Option<Turn> {
+    match angle {
+        Some(45.0) => Some(Turn {
+            deg: 45.0,
+            sin: std::f64::consts::FRAC_1_SQRT_2,
+            cos: std::f64::consts::FRAC_1_SQRT_2,
+        }),
+        Some(90.0) => Some(Turn {
+            deg: 90.0,
+            sin: 1.0,
+            cos: 0.0,
+        }),
+        _ => None,
     }
 }
 
@@ -406,9 +456,27 @@ pub fn layout(c: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
     } else {
         0.0
     };
+    // Phase B4, vertical charts only: the turned names (side by side) and
+    // the values turned by 90°. The band of the turned names holds the widest
+    // name, up to NAMES_MAX of the height.
+    let name_turn = if !c.horizontal && !c.stacked && c.show_labels {
+        turn_of(c.label_angle)
+    } else {
+        None
+    };
+    let vert_values = !c.horizontal && c.values_vertical;
     let pad_t = 20.0;
     let bottom_band = if !c.horizontal && c.show_labels {
-        18.0 + corpo
+        match name_turn {
+            Some(t) => {
+                let widest = c
+                    .series
+                    .iter()
+                    .fold(0.0_f64, |m, s| m.max(measure(&s.label, corpo)));
+                (widest * t.sin + corpo * t.cos + 8.0).min(c.h * NAMES_MAX)
+            }
+            None => 18.0 + corpo,
+        }
     } else if c.horizontal && ticks_visible {
         (minor + 6.0).max(8.0)
     } else {
@@ -658,6 +726,11 @@ pub fn layout(c: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
         let value = |x: f64, y: f64, anchor: Anchor, role: TextRole| {
             Some(text(x, y, val_text.clone(), anchor, corpo, role))
         };
+        // A value turned by 90° (phase B4): its centre; its length goes along
+        // the bar, its size across.
+        let upright = |x: f64, y: f64, role: TextRole| {
+            Some(turned(x, y, val_text.clone(), corpo, role, 90.0))
+        };
         if c.stacked {
             // One bar made of the segments, from the base: the shared scale.
             // The value sits in the middle of its segment, when it fits there.
@@ -701,7 +774,13 @@ pub fn layout(c: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
                         h: seg_h,
                     },
                     radius: 0.0,
-                    value: if c.show_values && corpo + 2.0 <= seg_h && tw + 4.0 <= bar_w {
+                    value: if c.show_values && vert_values {
+                        if tw + 2.0 <= seg_h && corpo + 4.0 <= bar_w {
+                            upright(bx + bar_w / 2.0, y0 + seg_h / 2.0, TextRole::OnBar)
+                        } else {
+                            None
+                        }
+                    } else if c.show_values && corpo + 2.0 <= seg_h && tw + 4.0 <= bar_w {
                         value(
                             bx + bar_w / 2.0,
                             y0 + seg_h / 2.0 + corpo * CENTRE,
@@ -789,8 +868,31 @@ pub fn layout(c: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
             let inside = corpo + 4.0 <= bh && tw + 4.0 <= bar_w;
             // Over the bar, inside the frame (the band above the plot too).
             let over = col_fits && by - 3.0 - corpo * ASCENT >= 2.0;
+            // Turned by 90° (phase B4): the same places, with the length of
+            // the text along the bar and its size across.
+            let col_fits_up = corpo <= slot - 2.0;
+            let inside_up = tw + 4.0 <= bh && corpo + 4.0 <= bar_w;
+            let over_up = col_fits_up && by - 3.0 - tw >= 2.0;
             let val = if !c.show_values {
                 None
+            } else if vert_values {
+                if v < 0.0 {
+                    if col_fits_up && by + bh + 3.0 + tw <= axis_y {
+                        upright(cx, by + bh + 3.0 + tw / 2.0, TextRole::Value)
+                    } else if inside_up {
+                        upright(cx, by + bh - 2.0 - tw / 2.0, TextRole::OnBar)
+                    } else if bh == 0.0 && over_up {
+                        upright(cx, by - 3.0 - tw / 2.0, TextRole::Value)
+                    } else {
+                        None
+                    }
+                } else if over_up {
+                    upright(cx, by - 3.0 - tw / 2.0, TextRole::Value)
+                } else if inside_up {
+                    upright(cx, by + 2.0 + tw / 2.0, TextRole::OnBar)
+                } else {
+                    None
+                }
             } else if v < 0.0 {
                 // Under the bar, but not into the names under the plot.
                 let y = by + bh + 3.0 + corpo * ASCENT;
@@ -820,10 +922,48 @@ pub fn layout(c: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
             } else {
                 None
             };
-            let name = if c.show_labels {
-                fit_text(&s.label, corpo, slot - 2.0, measure)
-            } else {
-                None
+            let label = match name_turn {
+                // A turned name (phase B4) hangs from its end, 4 px under the
+                // axis at the centre of its column, and goes down to the
+                // left. It stays inside its band and inside the frame. Two
+                // neighbours closer than the size of the text overlap: then
+                // no name.
+                Some(t) if c.show_labels => {
+                    if slot * t.sin >= corpo + 2.0 {
+                        let along_band = (bottom_band - 8.0 - corpo * t.cos) / t.sin;
+                        let along_frame = if t.cos > 0.0 {
+                            (cx - 2.0 - (corpo * t.sin) / 2.0) / t.cos
+                        } else {
+                            f64::INFINITY
+                        };
+                        fit_text(&s.label, corpo, along_band.min(along_frame), measure).map(
+                            |name| {
+                                let len = measure(&name, corpo);
+                                turned(
+                                    cx - (t.cos * len) / 2.0,
+                                    axis_y + 4.0 + (t.cos * corpo) / 2.0 + (t.sin * len) / 2.0,
+                                    name,
+                                    corpo,
+                                    TextRole::Label,
+                                    t.deg,
+                                )
+                            },
+                        )
+                    } else {
+                        None
+                    }
+                }
+                _ if c.show_labels => fit_text(&s.label, corpo, slot - 2.0, measure).map(|t| {
+                    text(
+                        cx,
+                        axis_y + corpo + 4.0,
+                        t,
+                        Anchor::Middle,
+                        corpo,
+                        TextRole::Label,
+                    )
+                }),
+                _ => None,
             };
             out.bars.push(Bar {
                 index: i,
@@ -835,16 +975,7 @@ pub fn layout(c: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
                 },
                 radius: 2.0,
                 value: val,
-                label: name.map(|t| {
-                    text(
-                        cx,
-                        axis_y + corpo + 4.0,
-                        t,
-                        Anchor::Middle,
-                        corpo,
-                        TextRole::Label,
-                    )
-                }),
+                label,
             });
         }
     }

@@ -7801,6 +7801,1760 @@
     "legendMore": null,
     "yTitle": null
    }
+  },
+  {
+   "name": "B4: twelve long names at 45 degrees",
+   "input": {
+    "w": 480,
+    "h": 260,
+    "horizontal": false,
+    "stacked": false,
+    "gap": 0.2,
+    "showValues": false,
+    "showLabels": true,
+    "showThresholds": false,
+    "showLegend": false,
+    "ticks": 0,
+    "decimals": 0,
+    "unit": "",
+    "yTitle": "",
+    "fontSize": 10,
+    "series": [
+     {
+      "label": "Photovoltaic"
+     },
+     {
+      "label": "Battery charge"
+     },
+     {
+      "label": "Grid import"
+     },
+     {
+      "label": "Grid export"
+     },
+     {
+      "label": "Heat pump"
+     },
+     {
+      "label": "Kitchen"
+     },
+     {
+      "label": "Washing machine"
+     },
+     {
+      "label": "Dishwasher"
+     },
+     {
+      "label": "Garage"
+     },
+     {
+      "label": "Office"
+     },
+     {
+      "label": "Living room"
+     },
+     {
+      "label": "Bedroom"
+     }
+    ],
+    "values": [
+     10,
+     17,
+     24,
+     31,
+     38,
+     45,
+     52,
+     59,
+     66,
+     73,
+     80,
+     87
+    ],
+    "labelAngle": 45
+   },
+   "layout": {
+    "plot": {
+     "x": 8,
+     "y": 20,
+     "w": 464,
+     "h": 161.28932188134524
+    },
+    "axes": [
+     {
+      "x0": 8,
+      "y0": 20,
+      "x1": 8,
+      "y1": 181.28932188134524
+     },
+     {
+      "x0": 8,
+      "y0": 181.28932188134524,
+      "x1": 472,
+      "y1": 181.28932188134524
+     }
+    ],
+    "grid": [],
+    "gridWidth": 1,
+    "gridDash": [],
+    "ticks": [],
+    "bars": [
+     {
+      "index": 0,
+      "rect": {
+       "x": 11.866666666666665,
+       "y": 165.16038969321073,
+       "w": 30.933333333333334,
+       "h": 16.128932188134513
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 16.72673161553512,
+       "y": 199.4314575050762,
+       "text": "Phot…",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label",
+       "angle": 45
+      }
+     },
+     {
+      "index": 1,
+      "rect": {
+       "x": 50.53333333333333,
+       "y": 153.87013716151654,
+       "w": 30.933333333333334,
+       "h": 27.419184719828706
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 36.301515190165006,
+       "y": 218.523340597113,
+       "text": "Battery charge",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label",
+       "angle": 45
+      }
+     },
+     {
+      "index": 2,
+      "rect": {
+       "x": 89.19999999999999,
+       "y": 142.5798846298224,
+       "w": 30.933333333333334,
+       "h": 38.70943725152284
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 81.33214288751059,
+       "y": 212.15937956643404,
+       "text": "Grid import",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label",
+       "angle": 45
+      }
+     },
+     {
+      "index": 3,
+      "rect": {
+       "x": 127.86666666666666,
+       "y": 131.2896320981282,
+       "w": 30.933333333333334,
+       "h": 49.999689783217036
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 119.99880955417724,
+       "y": 212.15937956643404,
+       "text": "Grid export",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label",
+       "angle": 45
+      }
+     },
+     {
+      "index": 4,
+      "rect": {
+       "x": 166.53333333333333,
+       "y": 119.99937956643404,
+       "w": 30.933333333333334,
+       "h": 61.2899423149112
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 162.9081169079632,
+       "y": 207.91673887931478,
+       "text": "Heat pump",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label",
+       "angle": 45
+      }
+     },
+     {
+      "index": 5,
+      "rect": {
+       "x": 205.2,
+       "y": 108.70912703473988,
+       "w": 30.933333333333334,
+       "h": 72.58019484660537
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 205.81742426174915,
+       "y": 203.6740981921955,
+       "text": "Kitchen",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label",
+       "angle": 45
+      }
+     },
+     {
+      "index": 6,
+      "rect": {
+       "x": 243.86666666666667,
+       "y": 97.41887450304571,
+       "w": 30.933333333333334,
+       "h": 83.87044737829953
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 227.51352817993867,
+       "y": 220.64466094067262,
+       "text": "Washing machine",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label",
+       "angle": 45
+      }
+     },
+     {
+      "index": 7,
+      "rect": {
+       "x": 282.5333333333333,
+       "y": 86.12862197135155,
+       "w": 30.933333333333334,
+       "h": 95.1606999099937
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 276.7867965644035,
+       "y": 210.0380592228744,
+       "text": "Dishwasher",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label",
+       "angle": 45
+      }
+     },
+     {
+      "index": 8,
+      "rect": {
+       "x": 321.2,
+       "y": 74.83836943965738,
+       "w": 30.933333333333334,
+       "h": 106.45095244168786
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 323.9387446053088,
+       "y": 201.55277784863583,
+       "text": "Garage",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label",
+       "angle": 45
+      }
+     },
+     {
+      "index": 9,
+      "rect": {
+       "x": 359.8666666666667,
+       "y": 63.54811690796322,
+       "w": 30.933333333333334,
+       "h": 117.74120497338203
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 362.60541127197547,
+       "y": 201.55277784863583,
+       "text": "Office",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label",
+       "angle": 45
+      }
+     },
+     {
+      "index": 10,
+      "rect": {
+       "x": 398.5333333333333,
+       "y": 52.257864376269055,
+       "w": 30.933333333333334,
+       "h": 129.0314575050762
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 390.66547622084386,
+       "y": 212.15937956643404,
+       "text": "Living room",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label",
+       "angle": 45
+      }
+     },
+     {
+      "index": 11,
+      "rect": {
+       "x": 437.2,
+       "y": 40.96761184457489,
+       "w": 30.933333333333334,
+       "h": 140.32171003677036
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 437.8174242617491,
+       "y": 203.6740981921955,
+       "text": "Bedroom",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label",
+       "angle": 45
+      }
+     }
+    ],
+    "thresholds": [],
+    "legend": [],
+    "legendMore": null,
+    "yTitle": null
+   }
+  },
+  {
+   "name": "B4: twelve long names at 90 degrees",
+   "input": {
+    "w": 480,
+    "h": 260,
+    "horizontal": false,
+    "stacked": false,
+    "gap": 0.2,
+    "showValues": false,
+    "showLabels": true,
+    "showThresholds": false,
+    "showLegend": false,
+    "ticks": 0,
+    "decimals": 0,
+    "unit": "",
+    "yTitle": "",
+    "fontSize": 10,
+    "series": [
+     {
+      "label": "Photovoltaic"
+     },
+     {
+      "label": "Battery charge"
+     },
+     {
+      "label": "Grid import"
+     },
+     {
+      "label": "Grid export"
+     },
+     {
+      "label": "Heat pump"
+     },
+     {
+      "label": "Kitchen"
+     },
+     {
+      "label": "Washing machine"
+     },
+     {
+      "label": "Dishwasher"
+     },
+     {
+      "label": "Garage"
+     },
+     {
+      "label": "Office"
+     },
+     {
+      "label": "Living room"
+     },
+     {
+      "label": "Bedroom"
+     }
+    ],
+    "values": [
+     10,
+     17,
+     24,
+     31,
+     38,
+     45,
+     52,
+     59,
+     66,
+     73,
+     80,
+     87
+    ],
+    "labelAngle": 90
+   },
+   "layout": {
+    "plot": {
+     "x": 8,
+     "y": 20,
+     "w": 464,
+     "h": 142
+    },
+    "axes": [
+     {
+      "x0": 8,
+      "y0": 20,
+      "x1": 8,
+      "y1": 162
+     },
+     {
+      "x0": 8,
+      "y0": 162,
+      "x1": 472,
+      "y1": 162
+     }
+    ],
+    "grid": [],
+    "gridWidth": 1,
+    "gridDash": [],
+    "ticks": [],
+    "bars": [
+     {
+      "index": 0,
+      "rect": {
+       "x": 11.866666666666665,
+       "y": 147.8,
+       "w": 30.933333333333334,
+       "h": 14.199999999999989
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 27.333333333333332,
+       "y": 202,
+       "text": "Photovoltaic",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label",
+       "angle": 90
+      }
+     },
+     {
+      "index": 1,
+      "rect": {
+       "x": 50.53333333333333,
+       "y": 137.86,
+       "w": 30.933333333333334,
+       "h": 24.139999999999986
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 66,
+       "y": 208,
+       "text": "Battery charge",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label",
+       "angle": 90
+      }
+     },
+     {
+      "index": 2,
+      "rect": {
+       "x": 89.19999999999999,
+       "y": 127.92,
+       "w": 30.933333333333334,
+       "h": 34.08
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 104.66666666666666,
+       "y": 199,
+       "text": "Grid import",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label",
+       "angle": 90
+      }
+     },
+     {
+      "index": 3,
+      "rect": {
+       "x": 127.86666666666666,
+       "y": 117.97999999999999,
+       "w": 30.933333333333334,
+       "h": 44.02000000000001
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 143.33333333333331,
+       "y": 199,
+       "text": "Grid export",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label",
+       "angle": 90
+      }
+     },
+     {
+      "index": 4,
+      "rect": {
+       "x": 166.53333333333333,
+       "y": 108.03999999999999,
+       "w": 30.933333333333334,
+       "h": 53.96000000000001
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 182,
+       "y": 193,
+       "text": "Heat pump",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label",
+       "angle": 90
+      }
+     },
+     {
+      "index": 5,
+      "rect": {
+       "x": 205.2,
+       "y": 98.1,
+       "w": 30.933333333333334,
+       "h": 63.900000000000006
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 220.66666666666666,
+       "y": 187,
+       "text": "Kitchen",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label",
+       "angle": 90
+      }
+     },
+     {
+      "index": 6,
+      "rect": {
+       "x": 243.86666666666667,
+       "y": 88.16,
+       "w": 30.933333333333334,
+       "h": 73.84
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 259.3333333333333,
+       "y": 211,
+       "text": "Washing machine",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label",
+       "angle": 90
+      }
+     },
+     {
+      "index": 7,
+      "rect": {
+       "x": 282.5333333333333,
+       "y": 78.22,
+       "w": 30.933333333333334,
+       "h": 83.78
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 297.99999999999994,
+       "y": 196,
+       "text": "Dishwasher",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label",
+       "angle": 90
+      }
+     },
+     {
+      "index": 8,
+      "rect": {
+       "x": 321.2,
+       "y": 68.28,
+       "w": 30.933333333333334,
+       "h": 93.72
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 336.66666666666663,
+       "y": 184,
+       "text": "Garage",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label",
+       "angle": 90
+      }
+     },
+     {
+      "index": 9,
+      "rect": {
+       "x": 359.8666666666667,
+       "y": 58.34,
+       "w": 30.933333333333334,
+       "h": 103.66
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 375.3333333333333,
+       "y": 184,
+       "text": "Office",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label",
+       "angle": 90
+      }
+     },
+     {
+      "index": 10,
+      "rect": {
+       "x": 398.5333333333333,
+       "y": 48.39999999999999,
+       "w": 30.933333333333334,
+       "h": 113.60000000000001
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 413.99999999999994,
+       "y": 199,
+       "text": "Living room",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label",
+       "angle": 90
+      }
+     },
+     {
+      "index": 11,
+      "rect": {
+       "x": 437.2,
+       "y": 38.459999999999994,
+       "w": 30.933333333333334,
+       "h": 123.54
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 452.66666666666663,
+       "y": 187,
+       "text": "Bedroom",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label",
+       "angle": 90
+      }
+     }
+    ],
+    "thresholds": [],
+    "legend": [],
+    "legendMore": null,
+    "yTitle": null
+   }
+  },
+  {
+   "name": "B4: names at 45 degrees, font 14, the band at 40 % of the height",
+   "input": {
+    "w": 480,
+    "h": 200,
+    "horizontal": false,
+    "stacked": false,
+    "gap": 0.2,
+    "showValues": false,
+    "showLabels": true,
+    "showThresholds": false,
+    "showLegend": false,
+    "ticks": 0,
+    "decimals": 0,
+    "unit": "",
+    "yTitle": "",
+    "fontSize": 14,
+    "series": [
+     {
+      "label": "Photovoltaic"
+     },
+     {
+      "label": "Battery charge"
+     },
+     {
+      "label": "Grid import"
+     },
+     {
+      "label": "Grid export"
+     },
+     {
+      "label": "Heat pump"
+     },
+     {
+      "label": "Kitchen"
+     }
+    ],
+    "values": [
+     10,
+     17,
+     24,
+     31,
+     38,
+     45
+    ],
+    "labelAngle": 45
+   },
+   "layout": {
+    "plot": {
+     "x": 8,
+     "y": 20,
+     "w": 464,
+     "h": 100
+    },
+    "axes": [
+     {
+      "x0": 8,
+      "y0": 20,
+      "x1": 8,
+      "y1": 120
+     },
+     {
+      "x0": 8,
+      "y0": 120,
+      "x1": 472,
+      "y1": 120
+     }
+    ],
+    "grid": [],
+    "gridWidth": 1,
+    "gridDash": [],
+    "ticks": [],
+    "bars": [
+     {
+      "index": 0,
+      "rect": {
+       "x": 15.73333333333333,
+       "y": 110,
+       "w": 61.86666666666667,
+       "h": 10
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 28.847575780765666,
+       "y": 146.76883835420685,
+       "text": "Photo…",
+       "anchor": "middle",
+       "size": 14,
+       "role": "label",
+       "angle": 45
+      }
+     },
+     {
+      "index": 1,
+      "rect": {
+       "x": 93.06666666666666,
+       "y": 103,
+       "w": 61.86666666666667,
+       "h": 17
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 94.301515190165,
+       "y": 158.64823227814085,
+       "text": "Battery c…",
+       "anchor": "middle",
+       "size": 14,
+       "role": "label",
+       "angle": 45
+      }
+     },
+     {
+      "index": 2,
+      "rect": {
+       "x": 170.39999999999998,
+       "y": 96,
+       "w": 61.86666666666667,
+       "h": 24
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 171.6348485234983,
+       "y": 158.64823227814085,
+       "text": "Grid impo…",
+       "anchor": "middle",
+       "size": 14,
+       "role": "label",
+       "angle": 45
+      }
+     },
+     {
+      "index": 3,
+      "rect": {
+       "x": 247.73333333333332,
+       "y": 89,
+       "w": 61.86666666666667,
+       "h": 31
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 248.96818185683162,
+       "y": 158.64823227814085,
+       "text": "Grid expo…",
+       "anchor": "middle",
+       "size": 14,
+       "role": "label",
+       "angle": 45
+      }
+     },
+     {
+      "index": 4,
+      "rect": {
+       "x": 325.06666666666666,
+       "y": 82,
+       "w": 61.86666666666667,
+       "h": 38
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 329.2713636711485,
+       "y": 155.67838379715735,
+       "text": "Heat pump",
+       "anchor": "middle",
+       "size": 14,
+       "role": "label",
+       "angle": 45
+      }
+     },
+     {
+      "index": 5,
+      "rect": {
+       "x": 402.4,
+       "y": 75,
+       "w": 61.86666666666667,
+       "h": 45
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 412.5443939664488,
+       "y": 149.73868683519035,
+       "text": "Kitchen",
+       "anchor": "middle",
+       "size": 14,
+       "role": "label",
+       "angle": 45
+      }
+     }
+    ],
+    "thresholds": [],
+    "legend": [],
+    "legendMore": null,
+    "yTitle": null
+   }
+  },
+  {
+   "name": "B4: columns too narrow for the turned names: no names",
+   "input": {
+    "w": 160,
+    "h": 260,
+    "horizontal": false,
+    "stacked": false,
+    "gap": 0.2,
+    "showValues": false,
+    "showLabels": true,
+    "showThresholds": false,
+    "showLegend": false,
+    "ticks": 0,
+    "decimals": 0,
+    "unit": "",
+    "yTitle": "",
+    "fontSize": 10,
+    "series": [
+     {
+      "label": "Photovoltaic"
+     },
+     {
+      "label": "Battery charge"
+     },
+     {
+      "label": "Grid import"
+     },
+     {
+      "label": "Grid export"
+     },
+     {
+      "label": "Heat pump"
+     },
+     {
+      "label": "Kitchen"
+     },
+     {
+      "label": "Washing machine"
+     },
+     {
+      "label": "Dishwasher"
+     },
+     {
+      "label": "Garage"
+     },
+     {
+      "label": "Office"
+     },
+     {
+      "label": "Living room"
+     },
+     {
+      "label": "Bedroom"
+     }
+    ],
+    "values": [
+     10,
+     17,
+     24,
+     31,
+     38,
+     45,
+     52,
+     59,
+     66,
+     73,
+     80,
+     87
+    ],
+    "labelAngle": 45
+   },
+   "layout": {
+    "plot": {
+     "x": 8,
+     "y": 20,
+     "w": 144,
+     "h": 161.28932188134524
+    },
+    "axes": [
+     {
+      "x0": 8,
+      "y0": 20,
+      "x1": 8,
+      "y1": 181.28932188134524
+     },
+     {
+      "x0": 8,
+      "y0": 181.28932188134524,
+      "x1": 152,
+      "y1": 181.28932188134524
+     }
+    ],
+    "grid": [],
+    "gridWidth": 1,
+    "gridDash": [],
+    "ticks": [],
+    "bars": [
+     {
+      "index": 0,
+      "rect": {
+       "x": 9.2,
+       "y": 165.16038969321073,
+       "w": 9.600000000000001,
+       "h": 16.128932188134513
+      },
+      "radius": 2,
+      "value": null,
+      "label": null
+     },
+     {
+      "index": 1,
+      "rect": {
+       "x": 21.2,
+       "y": 153.87013716151654,
+       "w": 9.600000000000001,
+       "h": 27.419184719828706
+      },
+      "radius": 2,
+      "value": null,
+      "label": null
+     },
+     {
+      "index": 2,
+      "rect": {
+       "x": 33.2,
+       "y": 142.5798846298224,
+       "w": 9.600000000000001,
+       "h": 38.70943725152284
+      },
+      "radius": 2,
+      "value": null,
+      "label": null
+     },
+     {
+      "index": 3,
+      "rect": {
+       "x": 45.2,
+       "y": 131.2896320981282,
+       "w": 9.600000000000001,
+       "h": 49.999689783217036
+      },
+      "radius": 2,
+      "value": null,
+      "label": null
+     },
+     {
+      "index": 4,
+      "rect": {
+       "x": 57.2,
+       "y": 119.99937956643404,
+       "w": 9.600000000000001,
+       "h": 61.2899423149112
+      },
+      "radius": 2,
+      "value": null,
+      "label": null
+     },
+     {
+      "index": 5,
+      "rect": {
+       "x": 69.2,
+       "y": 108.70912703473988,
+       "w": 9.600000000000001,
+       "h": 72.58019484660537
+      },
+      "radius": 2,
+      "value": null,
+      "label": null
+     },
+     {
+      "index": 6,
+      "rect": {
+       "x": 81.2,
+       "y": 97.41887450304571,
+       "w": 9.600000000000001,
+       "h": 83.87044737829953
+      },
+      "radius": 2,
+      "value": null,
+      "label": null
+     },
+     {
+      "index": 7,
+      "rect": {
+       "x": 93.2,
+       "y": 86.12862197135155,
+       "w": 9.600000000000001,
+       "h": 95.1606999099937
+      },
+      "radius": 2,
+      "value": null,
+      "label": null
+     },
+     {
+      "index": 8,
+      "rect": {
+       "x": 105.2,
+       "y": 74.83836943965738,
+       "w": 9.600000000000001,
+       "h": 106.45095244168786
+      },
+      "radius": 2,
+      "value": null,
+      "label": null
+     },
+     {
+      "index": 9,
+      "rect": {
+       "x": 117.2,
+       "y": 63.54811690796322,
+       "w": 9.600000000000001,
+       "h": 117.74120497338203
+      },
+      "radius": 2,
+      "value": null,
+      "label": null
+     },
+     {
+      "index": 10,
+      "rect": {
+       "x": 129.2,
+       "y": 52.257864376269055,
+       "w": 9.600000000000001,
+       "h": 129.0314575050762
+      },
+      "radius": 2,
+      "value": null,
+      "label": null
+     },
+     {
+      "index": 11,
+      "rect": {
+       "x": 141.2,
+       "y": 40.96761184457489,
+       "w": 9.600000000000001,
+       "h": 140.32171003677036
+      },
+      "radius": 2,
+      "value": null,
+      "label": null
+     }
+    ],
+    "thresholds": [],
+    "legend": [],
+    "legendMore": null,
+    "yTitle": null
+   }
+  },
+  {
+   "name": "B4: an angle other than 45 or 90 is 0",
+   "input": {
+    "w": 480,
+    "h": 260,
+    "horizontal": false,
+    "stacked": false,
+    "gap": 0.2,
+    "showValues": false,
+    "showLabels": true,
+    "showThresholds": false,
+    "showLegend": false,
+    "ticks": 0,
+    "decimals": 0,
+    "unit": "",
+    "yTitle": "",
+    "fontSize": 10,
+    "series": [
+     {
+      "label": "Photovoltaic"
+     },
+     {
+      "label": "Battery charge"
+     },
+     {
+      "label": "Grid import"
+     },
+     {
+      "label": "Grid export"
+     }
+    ],
+    "values": [
+     10,
+     17,
+     24,
+     31
+    ],
+    "labelAngle": 30
+   },
+   "layout": {
+    "plot": {
+     "x": 8,
+     "y": 20,
+     "w": 464,
+     "h": 212
+    },
+    "axes": [
+     {
+      "x0": 8,
+      "y0": 20,
+      "x1": 8,
+      "y1": 232
+     },
+     {
+      "x0": 8,
+      "y0": 232,
+      "x1": 472,
+      "y1": 232
+     }
+    ],
+    "grid": [],
+    "gridWidth": 1,
+    "gridDash": [],
+    "ticks": [],
+    "bars": [
+     {
+      "index": 0,
+      "rect": {
+       "x": 19.599999999999994,
+       "y": 210.8,
+       "w": 92.80000000000001,
+       "h": 21.19999999999999
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 66,
+       "y": 246,
+       "text": "Photovoltaic",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 1,
+      "rect": {
+       "x": 135.6,
+       "y": 195.96,
+       "w": 92.80000000000001,
+       "h": 36.03999999999999
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 182,
+       "y": 246,
+       "text": "Battery charge",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 2,
+      "rect": {
+       "x": 251.6,
+       "y": 181.12,
+       "w": 92.80000000000001,
+       "h": 50.879999999999995
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 298,
+       "y": 246,
+       "text": "Grid import",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 3,
+      "rect": {
+       "x": 367.6,
+       "y": 166.28,
+       "w": 92.80000000000001,
+       "h": 65.72
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 414,
+       "y": 246,
+       "text": "Grid export",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     }
+    ],
+    "thresholds": [],
+    "legend": [],
+    "legendMore": null,
+    "yTitle": null
+   }
+  },
+  {
+   "name": "B4: values vertical side by side: over, inside the end, under a negative bar",
+   "input": {
+    "w": 300,
+    "h": 220,
+    "horizontal": false,
+    "stacked": false,
+    "gap": 0.2,
+    "showValues": true,
+    "showLabels": true,
+    "showThresholds": false,
+    "showLegend": false,
+    "ticks": 0,
+    "decimals": 1,
+    "unit": " kW",
+    "yTitle": "",
+    "fontSize": 10,
+    "sharedScale": true,
+    "series": [
+     {
+      "label": "Low"
+     },
+     {
+      "label": "Full"
+     },
+     {
+      "label": "Neg"
+     },
+     {
+      "label": "Zero"
+     }
+    ],
+    "values": [
+     12.5,
+     98.4,
+     -40.2,
+     0
+    ],
+    "valuesVertical": true
+   },
+   "layout": {
+    "plot": {
+     "x": 8,
+     "y": 20,
+     "w": 284,
+     "h": 172
+    },
+    "axes": [
+     {
+      "x0": 8,
+      "y0": 20,
+      "x1": 8,
+      "y1": 192
+     },
+     {
+      "x0": 8,
+      "y0": 134.66666666666669,
+      "x1": 292,
+      "y1": 134.66666666666669
+     }
+    ],
+    "grid": [],
+    "gridWidth": 1,
+    "gridDash": [],
+    "ticks": [],
+    "bars": [
+     {
+      "index": 0,
+      "rect": {
+       "x": 15.099999999999998,
+       "y": 120.33333333333333,
+       "w": 56.800000000000004,
+       "h": 14.333333333333357
+      },
+      "radius": 2,
+      "value": {
+       "x": 43.5,
+       "y": 96.33333333333333,
+       "text": "12.5 kW",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value",
+       "angle": 90
+      },
+      "label": {
+       "x": 43.5,
+       "y": 206,
+       "text": "Low",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 1,
+      "rect": {
+       "x": 86.1,
+       "y": 21.834666666666664,
+       "w": 56.800000000000004,
+       "h": 112.83200000000002
+      },
+      "radius": 2,
+      "value": {
+       "x": 114.5,
+       "y": 44.834666666666664,
+       "text": "98.4 kW",
+       "anchor": "middle",
+       "size": 10,
+       "role": "onBar",
+       "angle": 90
+      },
+      "label": {
+       "x": 114.5,
+       "y": 206,
+       "text": "Full",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 2,
+      "rect": {
+       "x": 157.1,
+       "y": 134.66666666666669,
+       "w": 56.800000000000004,
+       "h": 46.095999999999975
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 185.5,
+       "y": 206,
+       "text": "Neg",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 3,
+      "rect": {
+       "x": 228.1,
+       "y": 134.66666666666669,
+       "w": 56.800000000000004,
+       "h": 0
+      },
+      "radius": 2,
+      "value": {
+       "x": 256.5,
+       "y": 113.66666666666669,
+       "text": "0.0 kW",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value",
+       "angle": 90
+      },
+      "label": {
+       "x": 256.5,
+       "y": 206,
+       "text": "Zero",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     }
+    ],
+    "thresholds": [],
+    "legend": [],
+    "legendMore": null,
+    "yTitle": null
+   }
+  },
+  {
+   "name": "B4: values vertical in the segments of a stacked bar",
+   "input": {
+    "w": 200,
+    "h": 240,
+    "horizontal": false,
+    "stacked": true,
+    "gap": 0.2,
+    "showValues": true,
+    "showLabels": true,
+    "showThresholds": false,
+    "showLegend": false,
+    "ticks": 0,
+    "decimals": 0,
+    "unit": " W",
+    "yTitle": "",
+    "fontSize": 10,
+    "series": [
+     {
+      "label": "A"
+     },
+     {
+      "label": "B"
+     },
+     {
+      "label": "C"
+     }
+    ],
+    "values": [
+     1200,
+     300,
+     2500
+    ],
+    "valuesVertical": true
+   },
+   "layout": {
+    "plot": {
+     "x": 8,
+     "y": 20,
+     "w": 184,
+     "h": 192
+    },
+    "axes": [
+     {
+      "x0": 8,
+      "y0": 20,
+      "x1": 8,
+      "y1": 212
+     },
+     {
+      "x0": 8,
+      "y0": 212,
+      "x1": 192,
+      "y1": 212
+     }
+    ],
+    "grid": [],
+    "gridWidth": 1,
+    "gridDash": [],
+    "ticks": [],
+    "bars": [
+     {
+      "index": 0,
+      "rect": {
+       "x": 26.39999999999999,
+       "y": 154.4,
+       "w": 147.20000000000002,
+       "h": 57.599999999999994
+      },
+      "radius": 0,
+      "label": null,
+      "value": {
+       "x": 100,
+       "y": 183.2,
+       "text": "1200 W",
+       "anchor": "middle",
+       "size": 10,
+       "role": "onBar",
+       "angle": 90
+      }
+     },
+     {
+      "index": 1,
+      "rect": {
+       "x": 26.39999999999999,
+       "y": 140,
+       "w": 147.20000000000002,
+       "h": 14.400000000000002
+      },
+      "radius": 0,
+      "label": null,
+      "value": null
+     },
+     {
+      "index": 2,
+      "rect": {
+       "x": 26.39999999999999,
+       "y": 20,
+       "w": 147.20000000000002,
+       "h": 120
+      },
+      "radius": 0,
+      "label": null,
+      "value": {
+       "x": 100,
+       "y": 80,
+       "text": "2500 W",
+       "anchor": "middle",
+       "size": 10,
+       "role": "onBar",
+       "angle": 90
+      }
+     }
+    ],
+    "thresholds": [],
+    "legend": [],
+    "legendMore": null,
+    "yTitle": null
+   }
+  },
+  {
+   "name": "B4: horizontal: the angle and the vertical values do nothing",
+   "input": {
+    "w": 480,
+    "h": 260,
+    "horizontal": true,
+    "stacked": false,
+    "gap": 0.2,
+    "showValues": true,
+    "showLabels": true,
+    "showThresholds": false,
+    "showLegend": false,
+    "ticks": 0,
+    "decimals": 0,
+    "unit": "",
+    "yTitle": "",
+    "fontSize": 10,
+    "series": [
+     {
+      "label": "Photovoltaic"
+     },
+     {
+      "label": "Battery charge"
+     },
+     {
+      "label": "Grid import"
+     },
+     {
+      "label": "Grid export"
+     }
+    ],
+    "values": [
+     10,
+     17,
+     24,
+     31
+    ],
+    "labelAngle": 90,
+    "valuesVertical": true
+   },
+   "layout": {
+    "plot": {
+     "x": 98,
+     "y": 20,
+     "w": 374,
+     "h": 232
+    },
+    "axes": [
+     {
+      "x0": 98,
+      "y0": 20,
+      "x1": 98,
+      "y1": 252
+     },
+     {
+      "x0": 98,
+      "y0": 20,
+      "x1": 98,
+      "y1": 252
+     }
+    ],
+    "grid": [],
+    "gridWidth": 1,
+    "gridDash": [],
+    "ticks": [],
+    "bars": [
+     {
+      "index": 0,
+      "rect": {
+       "x": 98,
+       "y": 25.799999999999997,
+       "w": 37.400000000000006,
+       "h": 46.400000000000006
+      },
+      "radius": 2,
+      "value": {
+       "x": 138.4,
+       "y": 53,
+       "text": "10",
+       "anchor": "start",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 4,
+       "y": 53,
+       "text": "Photovoltaic",
+       "anchor": "start",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 1,
+      "rect": {
+       "x": 98,
+       "y": 83.8,
+       "w": 63.58000000000001,
+       "h": 46.400000000000006
+      },
+      "radius": 2,
+      "value": {
+       "x": 164.58,
+       "y": 111,
+       "text": "17",
+       "anchor": "start",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 4,
+       "y": 111,
+       "text": "Battery charge",
+       "anchor": "start",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 2,
+      "rect": {
+       "x": 98,
+       "y": 141.8,
+       "w": 89.75999999999999,
+       "h": 46.400000000000006
+      },
+      "radius": 2,
+      "value": {
+       "x": 190.76,
+       "y": 169,
+       "text": "24",
+       "anchor": "start",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 4,
+       "y": 169,
+       "text": "Grid import",
+       "anchor": "start",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 3,
+      "rect": {
+       "x": 98,
+       "y": 199.8,
+       "w": 115.94,
+       "h": 46.400000000000006
+      },
+      "radius": 2,
+      "value": {
+       "x": 216.94,
+       "y": 227,
+       "text": "31",
+       "anchor": "start",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 4,
+       "y": 227,
+       "text": "Grid export",
+       "anchor": "start",
+       "size": 10,
+       "role": "label"
+      }
+     }
+    ],
+    "thresholds": [],
+    "legend": [],
+    "legendMore": null,
+    "yTitle": null
+   }
   }
  ]
 }

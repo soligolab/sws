@@ -73,6 +73,13 @@ export interface BarLayoutInput {
   /** The title of the value axis (`bar_y_label`); empty, no title. */
   yTitle: string;
   fontSize: number;
+  /** The angle of the names under the columns (`bar_label_angle`, phase B4):
+   *  45 or 90 degrees, counterclockwise; any other value is 0. Vertical
+   *  charts with the bars side by side only. */
+  labelAngle?: number | null;
+  /** `bar_values_vertical` (phase B4): the values turned by 90°, side by side
+   *  and in the segments of a stacked bar. Vertical charts only. */
+  valuesVertical?: boolean;
 }
 
 export interface Rect { x: number; y: number; w: number; h: number }
@@ -87,6 +94,10 @@ export interface BarText {
   anchor: "start" | "middle" | "end";
   size: number;
   role: BarTextRole;
+  /** A turned text (phase B4): (x, y) is its centre, and the text turns
+   *  around it by this angle in degrees, counterclockwise. Absent: not
+   *  turned, and y is the baseline. */
+  angle?: number;
 }
 /** A bar (a segment, when stacked), with its value and its name under it. */
 export interface Bar { index: number; rect: Rect; radius: number; value: BarText | null; label: BarText | null }
@@ -136,6 +147,14 @@ const EPS = 1e-9;
  *  maintainer, 12-12-2026). */
 export function autoTicks(axisLength: number, fontSize: number): number {
   return clamp(Math.floor(axisLength / (4 * fontSize)) + 1, 3, 11);
+}
+
+/** The sine and the cosine of a turn of the names (phase B4), written out so
+ *  that the two engines give the same numbers. Null: not turned. */
+function turnOf(angle: number | null | undefined): { deg: number; s: number; c: number } | null {
+  if (angle === 45) return { deg: 45, s: Math.SQRT1_2, c: Math.SQRT1_2 };
+  if (angle === 90) return { deg: 90, s: 1, c: 0 };
+  return null;
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -203,8 +222,16 @@ export function barLayout(c: BarLayoutInput, measure: MeasureText = estimateText
   const namesBand = c.horizontal && c.showLabels
     ? Math.min(Math.max(42, c.series.reduce((m, s) => Math.max(m, measure(s.label, corpo)), 0) + 6), c.w * NAMES_MAX)
     : 0;
+  // Phase B4, vertical charts only: the turned names (side by side) and the
+  // values turned by 90°. The band of the turned names holds the widest
+  // name, up to NAMES_MAX of the height.
+  const nameTurn = !c.horizontal && !c.stacked && c.showLabels ? turnOf(c.labelAngle) : null;
+  const vertValues = !c.horizontal && c.valuesVertical === true;
+  const widestName = nameTurn ? c.series.reduce((m, s) => Math.max(m, measure(s.label, corpo)), 0) : 0;
   const padT = 20;
-  const bottomBand = !c.horizontal && c.showLabels ? 18 + corpo : c.horizontal && ticksVisible ? Math.max(8, minor + 6) : 8;
+  const bottomBand = !c.horizontal && c.showLabels
+    ? (nameTurn ? Math.min(widestName * nameTurn.s + corpo * nameTurn.c + 8, c.h * NAMES_MAX) : 18 + corpo)
+    : c.horizontal && ticksVisible ? Math.max(8, minor + 6) : 8;
   const padB = bottomBand + legendH;
   const padR = 8;
   const plotH = Math.max(10, c.h - padT - padB);
@@ -315,6 +342,10 @@ export function barLayout(c: BarLayoutInput, measure: MeasureText = estimateText
     const tw = c.showValues ? measure(valText, corpo) : 0;
     const value = (x: number, y: number, anchor: BarText["anchor"], role: BarTextRole): BarText =>
       ({ x, y, text: valText, anchor, size: corpo, role });
+    // A value turned by 90° (phase B4): its centre; its length goes along
+    // the bar, its size across.
+    const upright = (x: number, y: number, role: BarTextRole): BarText =>
+      ({ x, y, text: valText, anchor: "middle", size: corpo, role, angle: 90 });
     if (c.stacked) {
       // One bar made of the segments, from the base: the shared scale. The
       // value sits in the middle of its segment, when it fits there.
@@ -335,12 +366,13 @@ export function barLayout(c: BarLayoutInput, measure: MeasureText = estimateText
         const y0 = axisY - plotH * Math.max(f0, f1);
         const segH = plotH * Math.abs(f1 - f0);
         const bx = baseX + (plotW - barW) / 2;
-        out.bars.push({
-          index: i, rect: { x: bx, y: y0, w: barW, h: segH }, radius: 0, label: null,
-          value: c.showValues && corpo + 2 <= segH && tw + 4 <= barW
-            ? value(bx + barW / 2, y0 + segH / 2 + corpo * CENTRE, "middle", "onBar")
-            : null,
-        });
+        let segValue: BarText | null = null;
+        if (c.showValues && vertValues) {
+          if (tw + 2 <= segH && corpo + 4 <= barW) segValue = upright(bx + barW / 2, y0 + segH / 2, "onBar");
+        } else if (c.showValues && corpo + 2 <= segH && tw + 4 <= barW) {
+          segValue = value(bx + barW / 2, y0 + segH / 2 + corpo * CENTRE, "middle", "onBar");
+        }
+        out.bars.push({ index: i, rect: { x: bx, y: y0, w: barW, h: segH }, radius: 0, label: null, value: segValue });
       }
       return;
     }
@@ -387,7 +419,19 @@ export function barLayout(c: BarLayoutInput, measure: MeasureText = estimateText
       const colFits = tw <= slot - 2;
       const inside = corpo + 4 <= bh && tw + 4 <= barW;
       let val: BarText | null = null;
-      if (c.showValues) {
+      if (c.showValues && vertValues) {
+        // Turned by 90° (phase B4): the same places, with the length of the
+        // text along the bar and its size across.
+        const colFitsUp = corpo <= slot - 2;
+        const insideUp = tw + 4 <= bh && corpo + 4 <= barW;
+        const overUp = colFitsUp && by - 3 - tw >= 2;
+        if (v < 0) {
+          if (colFitsUp && by + bh + 3 + tw <= axisY) val = upright(cx, by + bh + 3 + tw / 2, "value");
+          else if (insideUp) val = upright(cx, by + bh - 2 - tw / 2, "onBar");
+          else if (bh === 0 && overUp) val = upright(cx, by - 3 - tw / 2, "value");
+        } else if (overUp) val = upright(cx, by - 3 - tw / 2, "value");
+        else if (insideUp) val = upright(cx, by + 2 + tw / 2, "onBar");
+      } else if (c.showValues) {
         // Over the bar, inside the frame (the band above the plot too).
         const over = colFits && by - 3 - corpo * ASCENT >= 2;
         if (v < 0) {
@@ -399,11 +443,30 @@ export function barLayout(c: BarLayoutInput, measure: MeasureText = estimateText
         } else if (over) val = value(cx, by - 3, "middle", "value");
         else if (inside) val = value(cx, by + 2 + corpo * ASCENT, "middle", "onBar");
       }
-      const name = c.showLabels ? fitText(s.label, corpo, slot - 2, measure) : null;
-      out.bars.push({
-        index: i, rect: { x: bx, y: by, w: barW, h: bh }, radius: 2, value: val,
-        label: name !== null ? { x: cx, y: axisY + corpo + 4, text: name, anchor: "middle", size: corpo, role: "label" } : null,
-      });
+      let label: BarText | null = null;
+      if (c.showLabels && nameTurn) {
+        // A turned name (phase B4) hangs from its end, 4 px under the axis
+        // at the centre of its column, and goes down to the left. It stays
+        // inside its band and inside the frame. Two neighbours closer than
+        // the size of the text overlap: then no name.
+        const { deg, s: sin, c: cos } = nameTurn;
+        if (slot * sin >= corpo + 2) {
+          const alongBand = (bottomBand - 8 - corpo * cos) / sin;
+          const alongFrame = cos > 0 ? (cx - 2 - (corpo * sin) / 2) / cos : Infinity;
+          const name = fitText(s.label, corpo, Math.min(alongBand, alongFrame), measure);
+          if (name !== null) {
+            const len = measure(name, corpo);
+            label = {
+              x: cx - (cos * len) / 2, y: axisY + 4 + (cos * corpo) / 2 + (sin * len) / 2,
+              text: name, anchor: "middle", size: corpo, role: "label", angle: deg,
+            };
+          }
+        }
+      } else if (c.showLabels) {
+        const name = fitText(s.label, corpo, slot - 2, measure);
+        if (name !== null) label = { x: cx, y: axisY + corpo + 4, text: name, anchor: "middle", size: corpo, role: "label" };
+      }
+      out.bars.push({ index: i, rect: { x: bx, y: by, w: barW, h: bh }, radius: 2, value: val, label });
     }
   });
 

@@ -299,6 +299,27 @@ sottopagina del validatore con la sezione «where — objects, action, Correct i
   (`lvgl_render.rs:10392`) usa `transform_angle` e lo rimette a 0 quando riusa un'etichetta; il canvas delle barre
   non scorre; a un cambio di valore si ridisegna solo l'area delle barre. Si misura `tempi::misura("canvas.barre")`.
 - Si prova: 12 nomi lunghi a 0, 45 e 90°.
+- **Le scelte del maintainer** (12-12-2026, prima del codice):
+  - i valori non hanno un angolo. Hanno una spunta, «Valori in verticale» (`bar_values_vertical`, assente = falso),
+    che li mette a 90°. Vale per le barre affiancate e per i segmenti dell'impilata. A 45° un valore «non ha molto
+    senso». I nomi tengono l'angolo 0, 45 o 90°;
+  - la fascia sopra il grafico resta fissa. Un valore in verticale va sopra la barra se ci sta, poi dentro la punta,
+    altrimenti niente: la regola di B2, con la misura del testo ruotato;
+  - un nome ruotato non esce dalla cornice e si accorcia con «…». Se le colonne sono troppo strette, i nomi ruotati si
+    sovrappongono, e allora non si disegnano;
+  - in orizzontale i due campi sono spenti nel pannello, con un testo che dice perché.
+- **Fatto il 12-12-2026** (ramo `feat/bar-label-angles`, host `ufficio`). Come è fatto, e gli scostamenti dal testo
+  sopra:
+  - un testo ruotato arriva dalla disposizione come il suo centro con l'angolo, non come l'ancora con
+    `textAnchor="end"`: il web lo gira come il titolo Y, LVGL col perno al centro dell'etichetta;
+  - le barre impilate non hanno nomi sotto la colonna (sono nella legenda): l'angolo dei nomi non vale lì, e nel
+    pannello è grigio con un testo;
+  - un limite noto: con le colonne troppo strette i nomi ruotati non si disegnano, ma la loro fascia resta. La
+    larghezza delle colonne dipende dalle tacche, che dipendono dalla fascia;
+  - LVGL: le etichette sono `FLOATING` (un nome a 90° sul bordo allargava il canvas, e l'immagine si ripeteva), e un
+    cambio di valore ridisegna solo il rettangolo dei pixel cambiati. Non è misurato sul pannello: è la voce B4-5 del
+    collaudo;
+  - la pagina `v_p20` del validatore, fotografata col runtime di prova: web e LVGL danno gli stessi testi.
 
 **B5 — Barre: la legenda** (`feat/bar-legend`)
 - `bar_legend_position` `bottom`|`right`|`top`; `bar_legend_order` `rows`|`columns`; `bar_legend_columns` (0 =

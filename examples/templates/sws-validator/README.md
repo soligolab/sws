@@ -122,7 +122,7 @@ the top row of the footer show it, with no other change.
    Correct if: each group page shows a text (`v_pipes_text1`, `v_pipes_text2`, `v_tags_text1`, `v_energy_text1`, `v_nav_text1`, `v_comm_text1`,
    `v_phone_text1`, `v_charts_text1`, `v_pending_text1`) and a button for each sub-page of its group. «Pipes» lists «Stroke width», «Points and
    segments», «Values on the pipe», «Branches» and «Connections and fittings». «Tags» lists «Leaves of an instance»
-   and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators» and «Panel time». «Communication» lists «HTTP probe» and «SSH command». «Phone» lists «Operator on a phone». «Charts» lists «Trend», «Trend markers», «Bar chart», «Bar chart texts» and «Bar chart scale and grid». «Pending checks»
+   and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators» and «Panel time». «Communication» lists «HTTP probe» and «SSH command». «Phone» lists «Operator on a phone». «Charts» lists «Trend», «Trend markers», «Bar chart», «Bar chart texts», «Bar chart scale and grid» and «Bar chart angles». «Pending checks»
    lists «Symbols and quality». The title on the left of the header (`titolo`) is the name of the current page.
 4. **web and LVGL** — `v_pipes_lang`, all the texts of the frame and of the group pages
    On the home page, switch the language en ↔ it.
@@ -1559,6 +1559,52 @@ are constant, except `p19.house`, `p19.grid` and `p19.c`, which move by themselv
    the object (empty) and «Numbered ticks» shows «auto». The grid block is active: Style «Lines», Width 1, Marked line
    every 1, Zero line on. «Colours» has «Color of the numbers» and «Grid color». Change the scale to «Per series»:
    the file loses `bar_scale`.
+
+## Charts ▸ Bar chart angles (v_p20, phase B4, 12-12-2026)
+
+The names under the columns turned by 45° or 90° (`bar_label_angle`), and the values turned by 90°
+(`bar_values_vertical`). Plan [`docs/plans/2026-12-10-grafici-trend-e-barre.md`](../../../docs/plans/2026-12-10-grafici-trend-e-barre.md),
+phase B4. Vertical charts only: a horizontal chart ignores the two fields. The names of a stacked chart are in the
+legend, so `bar_label_angle` does not apply there. A turned text turns around its centre, counterclockwise. A text is
+never cut: it fits, it ends with «…», or it is not drawn. The band of the turned names grows with the longest name, up
+to 40 % of the height. The shared layout gives the same texts on the two engines (cases «B4: …» in
+`tests/fixtures/bar-layout.json`); the font of each engine can change by one or two letters where a name ends with «…».
+The tags are constant, except `p20.a` (from 0 to 100 % and back every 60 s).
+
+1. **web and LVGL** — `o_p20_names45`
+   Look at the chart.
+   Correct if: the 12 names go down to the left at 45°, and each name ends under its column. The band under the axis
+   is taller than with straight names. The first name, «Photovoltaic roof», is shortened with «…»: it would go out of
+   the frame on the left. The last name, «Swimming pool filter and heater», ends with «…»: it is longer than the band.
+   No name touches the frame.
+2. **web and LVGL** — `o_p20_names90`
+   Look at the chart.
+   Correct if: the 12 names read from the bottom to the top, centred under their columns. The band stops at 40 % of
+   the height (108 px of 270): «Photovoltaic roof» fits, «Swimming pool filter and heater» ends with «…». The frame of
+   the chart is one rectangle: on LVGL, nothing repeats on the right of it.
+3. **web and LVGL** — `o_p20_values`
+   Look at the chart.
+   Correct if: the values read from the bottom to the top. «4.0 %» is over the low bar. «100.0 %» is inside the tip of
+   the full bar, in a dark colour. «-15.0 %» is under the negative bar. «0.0 %» is over the zero line. «Sweep» moves
+   from 0 to 100 %: its value goes over the bar, and inside the tip when the bar is near the top. The names under the
+   columns stay straight.
+4. **web and LVGL** — `o_p20_stacked`
+   Look at the chart.
+   Correct if: one bar with three segments. «1200 W» and «2500 W» read from the bottom to the top, in the middle of
+   their segments. The «Server» segment (300 W) is too short for its value and has no text. The legend under the bar
+   gives the three names.
+5. **web and LVGL** — `o_p20_horizontal`
+   Look at the chart.
+   Correct if: the bars are horizontal and all the texts are straight: the names on the left, the values after the
+   end of the bars, the numbers 0 to 100 under the plot. The two fields of the object (90° and values turned) change
+   nothing.
+6. **IDE** — the properties panel of a bar chart
+   Select `o_p20_names45`, then `o_p20_stacked`, then `o_p20_horizontal`. Open the section «Text».
+   Correct if: with `o_p20_names45`, «Angle of the names» shows 45° and «Vertical values» is off. With
+   `o_p20_stacked`, the angle is grey, with a text that says why (stacked bars have no names under the columns), and
+   «Vertical values» is on. With `o_p20_horizontal`, both are grey, with a text that says they work only with vertical
+   bars. Set the angle of `o_p20_names45` to 0°: the file loses `bar_label_angle`. Clear «Vertical values» of
+   `o_p20_values`: the file loses `bar_values_vertical`.
 
 ## Known defects found while preparing the template
 

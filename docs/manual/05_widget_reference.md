@@ -579,6 +579,8 @@ Istogramma multi-serie con tacche, soglie e legenda. Lo disegnano l'IDE, il view
 | `min`, `max` | Scala dell'oggetto: vale con `bar_scale: shared` e con `bar_mode: stacked`. Un valore scritto resta esatto |
 | `bar_show_values` | Mostra il valore di ogni barra (default acceso) |
 | `bar_show_labels` | Mostra il nome di ogni barra (default acceso) |
+| `bar_label_angle` | Angolo dei nomi sotto le colonne: 0 (default), 45 o 90 gradi, in senso antiorario. Solo con le barre verticali affiancate |
+| `bar_values_vertical` | I valori ruotati di 90°, nelle barre affiancate e nei segmenti delle impilate (default spento). Solo con le barre verticali |
 | `bar_show_thresholds` | Mostra le linee delle soglie (default acceso) |
 | `bar_show_legend` | Mostra la legenda sotto il grafico (default spento) |
 | `bar_ticks` | Numero di tacche sull'asse dei valori; sotto 2, niente tacche. Assente: nessuna con la scala per serie, dalla lunghezza dell'asse con `bar_scale: shared` |
@@ -628,6 +630,17 @@ con «…», o non si disegna:
 - in orizzontale i numeri delle tacche hanno la loro fascia sotto il grafico;
 - la legenda prende al più il 35 % dell'altezza. I nomi si accorciano alla colonna; le serie che non ci stanno
   diventano l'ultima voce, «+k».
+
+**I testi ruotati** (dal 12-12-2026). Un testo ruotato gira attorno al suo centro, in senso antiorario, e segue le stesse
+regole: ci sta, si accorcia con «…», o non si disegna. Un grafico orizzontale non usa i due campi.
+
+- Con `bar_label_angle` i nomi scendono a sinistra (45°) o si leggono dal basso in alto (90°). La fascia dei nomi
+  cresce col nome più lungo, fino al 40 % dell'altezza. Un nome più lungo della fascia, o che uscirebbe dal riquadro a
+  sinistra, si accorcia con «…». Se le colonne sono troppo strette anche per il nome ruotato, i nomi non si disegnano.
+  Le barre impilate hanno i nomi nella legenda: l'angolo non vale.
+- Con `bar_values_vertical` il valore si legge dal basso in alto: oltre la punta della barra, poi dentro la punta, poi
+  niente, come in orizzontale. Il valore di una barra negativa sta sotto la barra. Nelle barre impilate il valore sta
+  al centro del segmento, se il segmento è alto quanto il testo.
 
 ---
 

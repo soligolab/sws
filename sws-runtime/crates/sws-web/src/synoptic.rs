@@ -498,6 +498,12 @@ pub struct SynopticObject {
     /// Bar chart (phase B3): per_series (absent, each series has its own min/max) or shared (one round scale for all the bars).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bar_scale: Option<String>,
+    /// Bar chart (phase B4): the angle of the names under the columns, 0 (absent), 45 or 90 degrees counterclockwise. Vertical charts with the bars side by side.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bar_label_angle: Option<f64>,
+    /// Bar chart (phase B4): the values turned by 90 degrees, side by side and in the segments of a stacked bar. Vertical charts only. Absent = false.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bar_values_vertical: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bar_show_legend: Option<bool>,
     // F7.3 — pie chart

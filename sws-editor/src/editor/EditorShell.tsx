@@ -5184,6 +5184,7 @@ export function ObjectProps({
       // round scale. The object min/max count with the shared scale and when
       // stacked; the series min/max (section «serie») when side by side.
       const barShared = obj.bar_scale === "shared";
+      const barHorizontal = obj.bar_orientation === "horizontal";
       metti("scala", <>
         {field(t("props.barScale"), (
           <select style={{ ...INPUT, cursor: "pointer" }} value={barShared ? "shared" : "per_series"}
@@ -5237,6 +5238,34 @@ export function ObjectProps({
             </label>
           ))}
         </div>
+        {/* Phase B4: the angle of the names and the vertical values, with
+            vertical bars only. Stacked bars have no names under the columns. */}
+        {barHorizontal && (
+          <p style={{ fontSize: 10, color: "var(--brand-text-subtle, #94a3b8)", margin: "4px 0 2px" }}>{t("props.barAnglesHint")}</p>
+        )}
+        {!barHorizontal && obj.bar_mode === "stacked" && (
+          <p style={{ fontSize: 10, color: "var(--brand-text-subtle, #94a3b8)", margin: "4px 0 2px" }}>{t("props.barLabelAngleStackedHint")}</p>
+        )}
+        <fieldset disabled={barHorizontal || obj.bar_mode === "stacked"}
+          style={{ border: 0, padding: 0, margin: 0, minWidth: 0, opacity: barHorizontal || obj.bar_mode === "stacked" ? 0.5 : 1 }}>
+          {field(t("props.barLabelAngle"), (
+            <select style={{ ...INPUT, cursor: "pointer" }} value={String(obj.bar_label_angle ?? 0)}
+              onChange={(e) => {
+                const a = Number(e.target.value);
+                onChange({ bar_label_angle: a === 45 || a === 90 ? a : undefined });
+              }}>
+              <option value="0">0°</option>
+              <option value="45">45°</option>
+              <option value="90">90°</option>
+            </select>
+          ))}
+        </fieldset>
+        <fieldset disabled={barHorizontal} style={{ border: 0, padding: 0, margin: 0, minWidth: 0, opacity: barHorizontal ? 0.5 : 1 }}>
+          <label style={{ fontSize: 11, color: "var(--brand-text-muted, #94a3b8)", display: "flex", gap: 3, alignItems: "center", marginTop: 4 }}>
+            <input type="checkbox" checked={obj.bar_values_vertical === true}
+              onChange={(e) => onChange({ bar_values_vertical: e.target.checked ? true : undefined })} />{t("props.barValuesVertical")}
+          </label>
+        </fieldset>
       </>);
       // Phase B3: `axis_color` colours the numbers of the ticks, `grid_color`
       // the grid. The axis lines keep their colour.

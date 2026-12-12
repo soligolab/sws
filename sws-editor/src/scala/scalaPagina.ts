@@ -47,7 +47,7 @@ export const CAMPI_POSIZIONE = ["x", "y", "x2", "y2", "points", "motion_path", "
  *  di `SynopticObject` stia in una delle tre tabelle. */
 export const CAMPI_FISSI = [
   "alarm_bell_sound_repeat_s", "alarm_high", "alarm_low", "bg_image_opacity", "slider_track_opacity", "slider_tick_major", "slider_tick_minor", "slider_origin", "slider_rest_value", "alarm_shelve_minutes", "alarm_viewer_max_rows",
-  "bar_gap", "bar_ticks", "blink_fade_depth", "blink_rate_ms", "brightness", "datalog_page_size", "decimals",
+  "bar_gap", "bar_label_angle", "bar_ticks", "blink_fade_depth", "blink_rate_ms", "brightness", "datalog_page_size", "decimals",
   // `faceplate_zoom` is a factor: `scalaOggetto` multiplies it on its own.
   "faceplate_zoom",
   "fill_level", "fill_level_min", "fill_level_max", "gauge_end_angle", "gauge_start_angle", "gauge_ticks", "grid_cols", "grid_major_every", "grid_rows", "line_height",

@@ -12,7 +12,28 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
-## ▶ Riprendere da qui — il pannello lento sui grafici: correzione nella dev.47, da provare sul TC620 (2026-12-12, `ufficio`)
+## ▶ Riprendere da qui — barre B4 in `main`: nomi e valori ruotati; poi la presa del frigorifero in CasaDomotica (2026-12-12, `ufficio`)
+
+Stessa sessione, dopo il collaudo della dev.47 e la correzione L5a (`f1ec8dc4`, in `main`).
+
+- **B4 fatta** (piano [trend e barre](docs/plans/2026-12-10-grafici-trend-e-barre.md), «Fatto il 12-12-2026»):
+  - `bar_label_angle` (0, 45, 90°): i nomi sotto le colonne affiancate, con la fascia che cresce fino al 40 %
+    dell'altezza e «…» ai bordi. `bar_values_vertical`: i valori a 90°, affiancate e impilate. Solo in verticale.
+  - Le scelte del maintainer prima del codice: la fascia in alto fissa; per i valori una spunta, non un angolo.
+  - LVGL: le etichette dei canvas sono `FLOATING` (un nome a 90° sul bordo allargava il canvas e l'immagine si
+    ripeteva), e un cambio di valore ridisegna solo il rettangolo dei pixel cambiati.
+  - Validatore: `v_p20` «Bar chart angles», sei controlli. Fotografata col runtime di prova (8597/8598, fermato):
+    web e LVGL in `tmp/b4-shots/` danno gli stessi testi nello stesso posto.
+  - Controlli: `cargo check`, build dell'editor in `tmp/b4-dist`, `check_static.sh` 59/59, `cargo test` 2524, vitest
+    3802, lint, type-check, clippy, fmt: verdi. Manca la conferma del maintainer: voci B4-1…B4-5 in
+    `docs/COLLAUDI_IN_SOSPESO.md`.
+- **La dev.48** porta B4 e la correzione L5a. Non è costruita: si chiede prima della build.
+- **Prossimo passo** (richiesta del maintainer): la presa «FrigoriferoGarage» in CasaDomotica, come in
+  `novita-casa.md`: un gauge nella pagina Garage e la presa nella gestione dell'energia.
+- **Dopo**: B5, B6, T5, G1; il seme del navigatore a riga singola subito dopo il piano dei grafici.
+
+### Prima, nella stessa sessione — il pannello lento sui grafici: correzione nella dev.47, da provare sul TC620
+
 
 Stessa sessione, dopo B3. B4 aspetta la prova di questa correzione (regola «un'anomalia che rovina l'uso passa
 davanti»).

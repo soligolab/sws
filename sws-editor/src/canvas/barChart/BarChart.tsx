@@ -60,6 +60,8 @@ export function barLayoutInput(obj: SynopticObject, tagValues: Record<string, Ta
     // One field for all the text of the chart (21-10-2026): values, names and
     // the Y title use it as it is; ticks and legend one point less.
     fontSize: obj.font_size ?? 10,
+    labelAngle: obj.bar_label_angle ?? 0,
+    valuesVertical: obj.bar_values_vertical === true,
   };
 }
 
@@ -98,8 +100,12 @@ export function BarChartContent({ obj, layout, barStyle }: BarChartProps) {
   // `axis_color` colours the numbers of the ticks, `grid_color` the grid
   // (phase B3); the axis lines stay BAR_COLORS.axis.
   const tickColor = obj.axis_color ?? BAR_COLORS.tick;
+  // A turned text (phase B4) comes as its centre, like the Y title: it turns
+  // around it.
   const text = (t: BarText, key?: string) => (
     <text key={key} x={ox + t.x} y={oy + t.y} textAnchor={t.anchor}
+      dominantBaseline={t.angle ? "central" : undefined}
+      transform={t.angle ? `rotate(${-t.angle} ${ox + t.x} ${oy + t.y})` : undefined}
       fill={t.role === "tick" ? tickColor : TEXT_COLOR[t.role]} fontSize={t.size}
       style={{ pointerEvents: "none" }}>{t.text}</text>
   );

@@ -495,6 +495,10 @@ pub struct SynopticObject {
     pub bar_y_label: Option<String>,
     /// Phase B3: `per_series` (absent) or `shared`.
     pub bar_scale: Option<String>,
+    /// Phase B4: the angle of the names, 0 (absent), 45 or 90 degrees; the
+    /// values turned by 90 degrees. Vertical charts only.
+    pub bar_label_angle: Option<f64>,
+    pub bar_values_vertical: Option<bool>,
 
     // ── Grafico a torta ──
     pub pie_label_mode: Option<String>,
