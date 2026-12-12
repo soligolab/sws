@@ -87,6 +87,11 @@ const DASH_MAP: Record<NonNullable<TrendSeriesStyle["dash"]>, number[]> = {
  *  «waiting for samples», which on the WP630 was barely readable. Same value
  *  as `BAD_QUALITY_COLOR` in the LVGL `trend.rs`. */
 export const BAD_QUALITY_COLOR = "#e2e8f0";
+/** The measure markers (phase T4): the two of the pair, the others, and the
+ *  shade of the interval between the pair. The panel (T5) takes the same. */
+export const MARKER_COLOR = "#f59e0b";
+export const MARKER_OTHER_COLOR = "#94a3b8";
+export const MARKER_SPAN_FILL = "rgba(245, 158, 11, 0.08)";
 
 /** The value a sample contributes to the chart, or null when it has none: not
  *  a number, or recorded with quality Bad (test of the rc.29, 23-11-2026). A
@@ -241,9 +246,16 @@ interface TrendCanvasProps {
   logScale?: boolean;
   /** F5.2x: unità dell'asse Y condiviso (dal tag via F1), mostrata sul tick alto. */
   yUnit?: string;
-  /** F5.2x: modalità cursori di misura — il click piazza il cursore A, il
-   *  secondo il B (letture per traccia + Δt/Δv); il terzo ricomincia. */
-  measureMode?: boolean;
+  /** The measure markers of the expanded view (phase T4 of the trend plan):
+   *  with `onMarkerAdd` a tap puts a marker and a tap on one removes it; the
+   *  pinned values window is off. The list and the pair live in the parent
+   *  (`trendMarkers.ts`). */
+  markers?: { n: number; ts: number }[];
+  /** The two markers of the measures, «from» and «to»: drawn brighter, with
+   *  the interval between them shaded. */
+  markerPair?: { from: number | null; to: number | null };
+  onMarkerAdd?: (ts: number) => void;
+  onMarkerRemove?: (n: number) => void;
   /** Nome per traccia in legenda/tooltip/cursori (fallback: l'id in tags). */
   seriesLabels?: string[];
   /** Per trace, the unit and the decimals of the tag for the readings: the
@@ -418,7 +430,10 @@ export function TrendCanvas({
   showAlarmMarkers = false,
   logScale = false,
   yUnit,
-  measureMode = false,
+  markers,
+  markerPair,
+  onMarkerAdd,
+  onMarkerRemove,
   seriesLabels,
   seriesUnits,
   seriesDecimals,
@@ -474,8 +489,10 @@ export function TrendCanvas({
   const pinTsRef = useRef<number | null>(null);
   const setPinTs = (ts: number | null) => { pinTsRef.current = ts; setPinTsState(ts); };
   const [dragStartX, setDragStartX] = useState<number | null>(null);
-  // F5.2x: timestamp dei cursori di misura (max 2), attivi solo in measureMode.
-  const [cursors, setCursors] = useState<number[]>([]);
+  // The markers for the event handlers: a tap may come before a render.
+  const markersMode = onMarkerAdd !== undefined;
+  const markersRef = useRef(markers ?? []);
+  markersRef.current = markers ?? [];
   const [dragCurX, setDragCurX] = useState<number | null>(null);
 
   // Uncontrolled trace visibility (compact widget): seeded once from the
@@ -698,8 +715,6 @@ export function TrendCanvas({
     return null;
   };
 
-  useEffect(() => { if (!measureMode) setCursors([]); }, [measureMode]);
-
   const xToTs = (x: number) => {
     const { tMin, tSpan } = getXDomain();
     return tMin + ((x - PAD_LEFT) / plotW) * tSpan;
@@ -772,14 +787,13 @@ export function TrendCanvas({
         case "pin": setPinTs(xToTs(f.x)); setHoverX(null); break;
         case "unpin": setPinTs(null); break;
         case "legend": toggleLegend(f.index); break;
-        // The measure cursors A/B of the expanded view (until the markers of
-        // phase T4): the third starts again, a tap on one removes it.
-        case "marker": {
-          const ts = xToTs(f.x);
-          setCursors((prev) => (prev.length >= 2 ? [ts] : [...prev, ts].sort((a, b) => a - b)));
+        // The markers of the expanded view (T4): the parent keeps the list.
+        case "marker": onMarkerAdd?.(xToTs(f.x)); break;
+        case "markerRemove": {
+          const m = markersRef.current[f.index];
+          if (m) onMarkerRemove?.(m.n);
           break;
         }
-        case "markerRemove": setCursors((prev) => prev.filter((_, j) => j !== f.index)); break;
         // The pan inside a zoom (T2): drawn at once, fetched at the release.
         case "panPreview": setPanPreviewMs(panMs(f.dx)); break;
         case "panCommit": {
@@ -804,8 +818,8 @@ export function TrendCanvas({
       legend: legendBoxesRef.current.map((b) => ({ rect: { x: b.x0, y: b.y0, w: b.x1 - b.x0, h: b.y1 - b.y0 }, index: b.idx })),
       buttons: [],
       pinX: pinX !== null && pinX >= plot.x && pinX <= plot.x + plot.w ? pinX : null,
-      markerXs: measureMode ? cursors.map(tsToX) : [],
-      markersMode: measureMode,
+      markerXs: markersMode ? markersRef.current.map((m) => tsToX(m.ts)) : [],
+      markersMode,
       zoomed: viewRef.current.zooms.length > 0,
       panEnabled: canZoom,
       // A finger hits the pinned line within the side of the buttons
@@ -1208,27 +1222,28 @@ export function TrendCanvas({
       ctx.fillText("anteprima", PAD_LEFT + plotW - 4, PAD_TOP + plotH - 4);
     }
 
-    // ── F5.2x: cursori di misura ──
-    if (cursors.length > 0) {
-      // The sample nearest the cursor, as the hover reads it: on a Bad
-      // stretch there is no reading. It skipped the Bad samples and showed
-      // the nearest good value, as if it were there (review of the rc.30).
-      const nearestVal = (idx: number, ts: number): number | null => {
-        const pts = series[idx] ?? [];
-        let best: Sample | null = null;
-        let bestDist = Infinity;
-        for (const p of pts) {
-          const d = Math.abs(p.ts_ms - ts);
-          if (d < bestDist) { best = p; bestDist = d; }
-          else if (d > bestDist) break; // ordinati per ts: oltre il minimo
+    // ── The measure markers of the expanded view (phase T4) ──
+    // The two markers of the pair are amber, the others grey; the interval of
+    // the measures is shaded. The values are in the table under the chart.
+    if (markersMode && markers && markers.length > 0) {
+      const a = markers.find((m) => m.n === markerPair?.from);
+      const b = markers.find((m) => m.n === markerPair?.to);
+      if (a && b && a.n !== b.n) {
+        const x0 = Math.max(PAD_LEFT, Math.min(xAt(a.ts), xAt(b.ts)));
+        const x1 = Math.min(PAD_LEFT + plotW, Math.max(xAt(a.ts), xAt(b.ts)));
+        if (x1 > x0) {
+          ctx.fillStyle = MARKER_SPAN_FILL;
+          ctx.fillRect(x0, PAD_TOP, x1 - x0, plotH);
         }
-        return best ? drawableNumber(best) : null;
-      };
-      // Linee verticali A/B
-      cursors.forEach((ts, ci) => {
-        const x = xAt(ts);
-        if (x < PAD_LEFT || x > PAD_LEFT + plotW) return;
-        ctx.strokeStyle = "#f59e0b";
+      }
+      ctx.font = `bold ${corpo}px ui-monospace, monospace`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      for (const m of markers) {
+        const x = xAt(m.ts);
+        if (x < PAD_LEFT || x > PAD_LEFT + plotW) continue;
+        const color = m.n === a?.n || m.n === b?.n ? MARKER_COLOR : MARKER_OTHER_COLOR;
+        ctx.strokeStyle = color;
         ctx.lineWidth = 1;
         ctx.setLineDash([5, 3]);
         ctx.beginPath();
@@ -1236,49 +1251,14 @@ export function TrendCanvas({
         ctx.lineTo(x, PAD_TOP + plotH);
         ctx.stroke();
         ctx.setLineDash([]);
-        ctx.fillStyle = "#f59e0b";
-        ctx.font = "bold 10px ui-monospace, monospace";
-        ctx.textAlign = "center";
-        ctx.fillText(ci === 0 ? "A" : "B", x, PAD_TOP + 9);
-      });
-      // Riquadro letture: valore per traccia visibile su A (e B), Δt/Δv con 2 cursori
-      const lines: { text: string; color: string }[] = [];
-      const visIdx = tags.map((_, i) => i).filter((i) => !effHidden.has(i)).slice(0, 4);
-      cursors.forEach((ts, ci) => {
-        const tp = fmtDateTimeParts(ts, tSpan, dtConfig);
-        lines.push({ text: `${ci === 0 ? "A" : "B"}: ${tp.line2 ? `${tp.line2} ` : ""}${tp.line1}`, color: "#f59e0b" });
-        for (const i of visIdx) {
-          const v = nearestVal(i, ts);
-          lines.push({ text: `  ${seriesLabels?.[i] ?? tags[i]}: ${v === null ? "—" : fmtValue(v)}`, color: colors[i] });
-        }
-      });
-      if (cursors.length === 2) {
-        const dtMs = cursors[1] - cursors[0];
-        const dtText = dtMs >= 60_000 ? `${(dtMs / 60_000).toFixed(1)} min` : `${(dtMs / 1000).toFixed(1)} s`;
-        lines.push({ text: `Δt: ${dtText}`, color: "#e2e8f0" });
-        for (const i of visIdx) {
-          const va = nearestVal(i, cursors[0]);
-          const vb = nearestVal(i, cursors[1]);
-          if (va !== null && vb !== null) {
-            lines.push({ text: `  Δ${seriesLabels?.[i] ?? tags[i]}: ${fmtValue(vb - va)}`, color: colors[i] });
-          }
-        }
+        const label = `M${m.n}`;
+        const w = ctx.measureText(label).width + 6;
+        ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+        ctx.fillRect(x - w / 2, PAD_TOP + 1, w, corpo + 4);
+        ctx.fillStyle = color;
+        ctx.fillText(label, x, PAD_TOP + 3);
       }
-      const boxW = Math.min(240, Math.max(...lines.map((l) => l.text.length)) * 6.2 + 12);
-      const boxH = lines.length * 13 + 8;
-      const bx = PAD_LEFT + 6;
-      const by = PAD_TOP + 4;
-      ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
-      ctx.fillRect(bx, by, boxW, boxH);
-      ctx.strokeStyle = "#334155";
-      ctx.strokeRect(bx, by, boxW, boxH);
-      ctx.font = fontAsse;
-      ctx.textAlign = "left";
-      ctx.textBaseline = "top";
-      lines.forEach((l, li) => {
-        ctx.fillStyle = l.color;
-        ctx.fillText(l.text, bx + 6, by + 5 + li * 13);
-      });
+      ctx.textBaseline = "alphabetic";
     }
 
     // ── Drag-to-zoom selection rectangle (2D: time + shared-scale Y) ──
@@ -1396,7 +1376,7 @@ export function TrendCanvas({
         ctx.fillText(badTrace[0] ? badText : formatReading(lastN!, seriesDecimals?.[0], seriesUnits?.[0]), PAD_LEFT + plotW - 4, PAD_TOP + 4);
       }
     }
-  }, [series, envelopes, width, height, colors, effYMin, effYMax, hoverX, pinTs, tags.join(","), windowS, view, panPreviewMs, effHidden, seriesStyles, dragStartX, dragCurX, dtDateOrder, dtSeparator, dtTimeFormat, dtShowSeconds, dtShowYear, dtTwoLines, dtAlwaysShowDate, showThresholds, warnLow, warnHigh, alarmLow, alarmHigh, showAlarmMarkers, alarmEvents, bgColor, bgImage, bgImgTick, axisColor, gridColor, logScale, yUnit, cursors, measureMode, seriesLabels, seriesUnits?.join("|"), seriesDecimals?.join("|"), editPreview, liveQualities, lingua, t]);
+  }, [series, envelopes, width, height, colors, effYMin, effYMax, hoverX, pinTs, tags.join(","), windowS, view, panPreviewMs, effHidden, seriesStyles, dragStartX, dragCurX, dtDateOrder, dtSeparator, dtTimeFormat, dtShowSeconds, dtShowYear, dtTwoLines, dtAlwaysShowDate, showThresholds, warnLow, warnHigh, alarmLow, alarmHigh, showAlarmMarkers, alarmEvents, bgColor, bgImage, bgImgTick, axisColor, gridColor, logScale, yUnit, markersMode, markers?.map((m) => `${m.n}@${m.ts}`).join(","), markerPair?.from, markerPair?.to, seriesLabels, seriesUnits?.join("|"), seriesDecimals?.join("|"), editPreview, liveQualities, lingua, t]);
 
   const hasSeries = series.some((s) => s.length > 0);
 

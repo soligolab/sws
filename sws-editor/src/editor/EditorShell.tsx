@@ -4779,6 +4779,12 @@ export function ObjectProps({
           />
           {t("shell.scalaLog")}
         </label>
+        {/* Phase T4 of the trend plan: the markers of the expanded view. */}
+        <SottoTitolo chiave="measureMarkers" />
+        {field(t("props.trendMaxMarkers"), numInput("trend_max_markers", 2))}
+        <p style={{ fontSize: 10, color: "var(--brand-text-subtle, #94a3b8)", margin: "-4px 0 0" }}>
+          {t("props.trendMaxMarkersHint")}
+        </p>
       </>);
       metti("stati", <>
         {/* Soglie warn/alarm come linee tratteggiate orizzontali (stesso

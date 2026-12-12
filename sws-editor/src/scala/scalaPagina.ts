@@ -58,7 +58,7 @@ export const CAMPI_FISSI = [
   "px_unit", "motion_max", "motion_min", "opacity", "pan_step_s", "pie_group_below_pct",
   "pie_inner_ratio", "rotation", "sides", "spark_fill_opacity", "spark_window_s", "stale_after_s", "star_inner",
   "step", "symbol_blink_ms", "symbol_level_transition_ms", "symbol_spin_s", "symbol_volume",
-  "transition_duration_ms", "trend_button_pct", "warn_high", "warn_low", "window_s", "write_deadband", "xy_sample_ms", "xy_trail_s",
+  "transition_duration_ms", "trend_button_pct", "trend_max_markers", "warn_high", "warn_low", "window_s", "write_deadband", "xy_sample_ms", "xy_trail_s",
   "xy_x_max", "xy_x_min", "xy_y_max", "xy_y_min", "y_max", "y_min", "z_index",
 ] as const;
 

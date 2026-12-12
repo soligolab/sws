@@ -591,6 +591,9 @@ export interface SynopticObject {
    *  side of the object, from 28 to 48 px (`buttonSide`, trendGesture.ts). It
    *  is also the margin of a finger tap on the pinned values line. Default 10. */
   trend_button_pct?: number;
+  /** Maximum number of measure markers in the expanded view, from 2 to 6.
+   *  Past the maximum, the oldest marker goes away. Default 2. */
+  trend_max_markers?: number;
   // ── Trend date/time format (axis labels + hover tooltip) ──────────────────
   /** Field order for the date portion. "ymd" only shows a year when
    *  `trend_dt_show_year` is also true — otherwise it degrades to "mdy".

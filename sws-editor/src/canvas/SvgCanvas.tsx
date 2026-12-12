@@ -1998,6 +1998,7 @@ export function SvgCanvas({
         axisColor={expandedTrendObj.axis_color}
         gridColor={expandedTrendObj.grid_color}
         buttonPct={expandedTrendObj.trend_button_pct}
+        maxMarkers={expandedTrendObj.trend_max_markers}
         liveQualities={expandedLiveQualities}
         onClose={() => setExpandedTrendObj(null)}
       />

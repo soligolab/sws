@@ -28,7 +28,7 @@
 
 ---
 
-## Collaudo delle fasi T1-T3 del trend (in corso) — la finestra dei valori resta, gli zoom, le unità, web e pannello LVGL
+## Collaudo delle fasi T1-T4 del trend (in corso) — la finestra dei valori resta, gli zoom, le unità, i marker, web e pannello LVGL
 
 Piano `docs/plans/2026-12-10-grafici-trend-e-barre.md`, fase T1, ramo `feat/trend-pinned-reading`. Le voci sono nel
 [README di `sws-validator`](../examples/templates/sws-validator/README.md), «Charts ▸ Trend» (pagina `v_p15`, 8
@@ -50,7 +50,8 @@ riprende sulla dev.43 dal test 3 (T1-3), con le voci F-1..F-3 qui sotto.
 - [ ] T1-5 mouse: il clic ferma, il passaggio non la sposta più, il trascinamento zooma (controllo 5)
 - [ ] T1-6 la legenda nasconde e mostra senza toccare la finestra (controllo 6)
 - [ ] T1-7 lo stesso sul trend piccolo da 1 h (controllo 7)
-- [ ] T1-8 vista estesa: il tocco mette ancora i cursori A/B (controllo 8)
+- [ ] T1-8 vista estesa: il tocco mette i marker M1 e M2, non la finestra dei valori (controllo 8; con T4 i
+  cursori A/B non ci sono più)
 
 **Fase T2** (ramo `feat/trend-view-stack`), stesso README, controlli 9-12:
 
@@ -77,6 +78,21 @@ riprende sulla dev.43 dal test 3 (T1-3), con le voci F-1..F-3 qui sotto.
   (controllo 14), web e LVGL. Anche su CasaDomotica, pagina Energy, se i tag dei trend hanno l'unità
 - [ ] T3-2 la rotta `/api/history/measures` risponde con le misure di `p15.wave` e `p15.level` (controllo 15), sul
   gateway e sul pannello
+
+**Fase T4** (ramo `feat/trend-markers-web`, 12-12-2026): i marker di misura nella vista estesa del web. Le voci sono
+nel [README di `sws-validator`](../examples/templates/sws-validator/README.md), «Charts ▸ Trend markers» (pagina
+`v_p16`, 7 controlli). Servono 12 minuti di storico, 32 per T4-5.
+
+- [ ] T4-1 senza marker la riga sotto il grafico dice come metterli; il pulsante ✛ non c'è più (controllo 1)
+- [ ] T4-2 due marker a 10 min: linee ambra con «M1»/«M2», intervallo ombreggiato, niente finestra dei valori; la
+  tabella dà circa 200 Wh, 5m (50 %) e 2 commutazioni, 1.00 m³ e media 6.0 m³/h (controllo 2)
+- [ ] T4-3 il terzo marker resta (massimo 3), il quarto toglie M1; la coppia sono gli ultimi due (controllo 3)
+- [ ] T4-4 «da» e «a» cambiano la coppia; le misure vanno sempre dal prima al dopo; lo stesso marker due volte toglie la
+  tabella (controllo 4)
+- [ ] T4-5 tocco su un marker, «Pulisci marker», traccia nascosta; 30 min danno 600 Wh, 15m (50 %), 6 commutazioni,
+  3.00 m³ (controlli 5 e 6)
+- [ ] T4-6 IDE: «Marker di misura» → «Marker al massimo» nella sezione Scala; 9 tiene 6 marker (controllo 7, su una
+  copia del template)
 
 ---
 

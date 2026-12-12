@@ -12,6 +12,34 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
+## ▶ Riprendere da qui — trend T4 sul ramo `feat/trend-markers-web`: i marker di misura nella vista estesa del web (2026-12-12, `ufficio`)
+
+Stessa sessione di notte, dopo lo squash di T3: il maintainer ha detto «Prosegui». T4 è **fatta e committata sul ramo
+`feat/trend-markers-web`** (da `main` `e302d9f3`), non mergiata, non pushata, senza dev. `main` ha ancora T3 non
+pushata.
+
+- **T4 fatta** (piano [trend e barre](docs/plans/2026-12-10-grafici-trend-e-barre.md), «Fatto il 12-12-2026»):
+  - nella vista estesa un tocco mette un marker (M1, M2, …), un tocco su un marker lo toglie, «Pulisci marker» li
+    toglie tutti; via il modo ✛ e i cursori A/B;
+  - campo `trend_max_markers` (2..6, default 2), sottosezione «Marker di misura» della sezione Scala;
+  - sotto il grafico «da» e «a» e una tabella con le misure della rotta T3, una riga per traccia visibile;
+  - le regole in `canvas/trendMarkers.ts` sul fixture `tests/fixtures/trend-markers.json`, pronte per il gemello Rust
+    di T5;
+  - le decisioni del maintainer: misure sempre dal prima al dopo, solo le tracce visibili, massimo da 2 a 6.
+- **Validatore**: sottopagina nuova `v_p16` «Trend markers» nel gruppo «Charts», con `p16.power` (1200 W),
+  `p16.pump` (on/off di 5 min, calcolato) e `p16.flow` (triangolo in m³/h); 7 controlli nel README. Il controllo 8 di
+  `v_p15` rimanda lì.
+- **Controlli**: `cargo check`, build dell'editor in `tmp/t4-dist` (non in `dist`, per l'IDE della 8462),
+  `check_static.sh` 59/59, `cargo test` tutto verde (sws-web 1280), vitest 3721, lint, type-check, clippy
+  `-D warnings`, fmt. Manca la conferma del maintainer.
+- **Il collaudo**: `docs/COLLAUDI_IN_SOSPESO.md`, «Collaudo delle fasi T1-T4 del trend», voci T4-1..T4-6. Servono 12
+  minuti di storico dopo il deploy del validatore (32 per T4-5).
+- **Prossimo passo**: il maintainer sceglie fra squash di T4 in `main` e prima il collaudo; poi la dev.46 (con T3 e
+  T4) e il push, quando lo dice; poi T5 (marker su LVGL).
+- **CasaDomotica**: nessun adeguamento. Cambia solo un comportamento: nella vista estesa dei trend della pagina Energy
+  un tocco mette un marker invece dei cursori A/B. Da proporre: `trend_max_markers` sui due trend da 24 h, se il
+  maintainer vuole confrontare più di due istanti.
+
 ## ▶ Riprendere da qui — trend T3 in `main`, senza dev e senza push: misure sul server, unità nelle letture (2026-12-12, `ufficio`)
 
 Sessione di notte da casa, dopo `/riprendi`: il maintainer non voleva collaudare («porta avanti lo sviluppo»). A fine

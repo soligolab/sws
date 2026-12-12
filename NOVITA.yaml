@@ -127,6 +127,9 @@ versioni:
       # Trend, fase T3 (12-12-2026).
       - it: "Trend: i valori della finestra hanno i decimali e l'unità del tag («21.40 m»); con una traccia sola anche il valore in alto a destra."
         en: "Trend: the values in the window have the decimals and the unit of the tag («21.40 m»); with one line, the value at the top right too."
+      # Trend, fase T4 (12-12-2026).
+      - it: "Trend a schermo intero (web): un tocco mette un marker, e sotto il grafico una tabella dà fra due marker media, minimo, massimo, energia e tempo acceso."
+        en: "Trend on the full screen (web): a tap puts a marker, and a table under the chart gives the mean, minimum, maximum, energy and on time between two markers."
       # Registrazione con approvazione (07-12-2026).
       - it: "Cloud: la console mostra in testa le iscrizioni in attesa, con Approva e Rifiuta. Chi si registra da sé abbina 1 pannello."
         en: "Cloud: the console shows the waiting sign-ups on top, with Approve and Refuse. A self-registered user can pair 1 panel."

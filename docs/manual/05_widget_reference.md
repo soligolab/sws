@@ -499,6 +499,7 @@ Grafico storico multi-traccia. Stesso disegno sul web e sul pannello LVGL (dal 3
 | `bg_color`, `bg_image`, `axis_color`, `grid_color` | Aspetto (su LVGL `bg_image` solo SVG) |
 | `pan_step_s` | Passo di ◀/▶ (default un quarto della finestra) |
 | `trend_button_pct` | Lato dei pulsanti (↶ ⟲ ⬇ CSV ⤢ ◀ ▶) in % del lato minore del trend, fra 28 e 48 px (default 10). È anche il margine del dito intorno alla linea dei valori |
+| `trend_max_markers` | Marker di misura al massimo nella vista espansa, da 2 a 6 (default 2). Oltre il massimo sparisce il più vecchio |
 | `opcua_backfill` | Backfill dallo storico OPC-UA al primo caricamento |
 
 Uso: toccare/cliccare una voce della legenda la nasconde o la mostra; ◀/▶ spostano la finestra nel
@@ -519,7 +520,10 @@ passato.
   traccia sola scrive così anche il valore attuale in alto a destra (dal 12-12-2026). Senza decimali nel tag restano
   due decimali, come prima. Le tacche dell'asse Y non cambiano.
 
-Solo web: scarico CSV, vista espansa, cursori di misura (nella vista espansa il tocco mette i cursori A/B).
+Solo web: scarico CSV, vista espansa coi **marker di misura** (dal 12-12-2026; sul pannello arrivano con la fase T5 del
+piano). Nella vista espansa un tocco mette un marker (M1, M2, …) e un tocco su un marker lo toglie. Sotto il grafico,
+«da» e «a» scelgono la coppia (di default gli ultimi due marker) e una tabella dà le misure di ogni traccia visibile.
+Il dettaglio è nel [capitolo dello storico](08_historian.md#marker-di-misura).
 
 ---
 

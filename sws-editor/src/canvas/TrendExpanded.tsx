@@ -5,6 +5,10 @@ import { api } from "@/api/client";
 import type { TagQuality, TrendSeriesStyle } from "@/types";
 import { panelFieldToMs, panelParts } from "@/canvas/panelTime";
 import { LIVE_VIEW, applyView, viewRange, type TrendView } from "@/canvas/trendGesture";
+import {
+  EMPTY_MARKERS, addMarker, choosePair, limitMarkers, maxMarkers as clampMaxMarkers, removeMarker, type MarkerState,
+} from "@/canvas/trendMarkers";
+import { TrendMeasuresPanel } from "@/canvas/TrendMeasuresPanel";
 
 interface TrendExpandedProps {
   tags: string[];
@@ -47,6 +51,8 @@ interface TrendExpandedProps {
   /** The live quality of each trace, as the trend in the page has it: a Bad
    *  tag says «Dato non valido» here too, in every range (rc.30). */
   liveQualities?: (TagQuality | undefined)[];
+  /** `trend_max_markers`: the most measure markers at a time (2..6, default 2). */
+  maxMarkers?: number;
   onClose: () => void;
 }
 
@@ -98,6 +104,7 @@ export function TrendExpandedModal({
   gridColor,
   buttonPct,
   liveQualities,
+  maxMarkers,
   onClose,
 }: TrendExpandedProps) {
   const { t } = useTranslation();
@@ -114,7 +121,10 @@ export function TrendExpandedModal({
   const [canvasSize, setCanvasSize] = useState({ w: 800, h: 420 });
   // F5.2: selettore data/ora assoluto ("dal … al …") — pseudo-preset custom.
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [measureMode, setMeasureMode] = useState(false);
+  // The measure markers (phase T4): a tap on the chart puts one; they take
+  // the place of the pinned values window and of the old cursors A/B.
+  const [markers, setMarkers] = useState<MarkerState>(EMPTY_MARKERS);
+  const markerMax = clampMaxMarkers(maxMarkers);
   const [pickFrom, setPickFrom] = useState("");
   const [pickTo, setPickTo] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
@@ -142,6 +152,9 @@ export function TrendExpandedModal({
       .finally(() => { if (!cancelled) setAllLoading(false); });
     return () => { cancelled = true; };
   }, [preset, tags.join(",")]);
+
+  // A smaller maximum from the panel of properties drops the oldest markers.
+  useEffect(() => { setMarkers((s) => limitMarkers(s, markerMax)); }, [markerMax]);
 
   // Resize observer to fill modal body.
   useEffect(() => {
@@ -305,17 +318,6 @@ export function TrendExpandedModal({
             <span style={{ fontSize: 11, color: "#64748b", marginLeft: 6 }}>{t("trendExpanded.loading")}</span>
           )}
 
-          {/* F5.2x: cursori di misura */}
-          <button
-            onClick={() => setMeasureMode((m) => !m)}
-            title={t("trendExpanded.measureTitle")}
-            style={{
-              padding: "2px 8px", fontSize: 12, borderRadius: 4, cursor: "pointer",
-              border: "1px solid", borderColor: measureMode ? "#f59e0b" : "#334155",
-              background: measureMode ? "#3f2d10" : "#1e293b",
-              color: measureMode ? "#fbbf24" : "#94a3b8", marginLeft: 8,
-            }}
-          >✛</button>
           {/* F5.2: range assoluto + export CSV della finestra visibile */}
           <button
             onClick={() => {
@@ -432,7 +434,10 @@ export function TrendExpandedModal({
             seriesLabels={seriesLabels}
             seriesUnits={seriesUnits}
             seriesDecimals={seriesDecimals}
-            measureMode={measureMode}
+            markers={markers.markers}
+            markerPair={markers}
+            onMarkerAdd={(ts) => setMarkers((s) => addMarker(s, ts, markerMax))}
+            onMarkerRemove={(n) => setMarkers((s) => removeMarker(s, n))}
             bgColor={bgColor}
             bgImage={bgImage}
             axisColor={axisColor}
@@ -440,6 +445,18 @@ export function TrendExpandedModal({
             buttonPct={buttonPct}
           />
         </div>
+        <TrendMeasuresPanel
+          state={markers}
+          max={markerMax}
+          tags={tags}
+          labels={seriesLabels}
+          colors={colors}
+          units={seriesUnits}
+          decimals={seriesDecimals}
+          hidden={hiddenIndices}
+          onChoose={(side, n) => setMarkers((s) => choosePair(s, side, n))}
+          onClear={() => setMarkers(EMPTY_MARKERS)}
+        />
       </div>
     </div>
   );

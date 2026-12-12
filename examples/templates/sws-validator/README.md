@@ -30,9 +30,9 @@ On 02-12-2026 the maintainer made it the validator of SWS.
   - «Navigation and time» (`v_nav`): `v_p8` and `v_p9`.
   - «Communication» (`v_comm`): `v_p12` and `v_p13`.
   - «Phone» (`v_phone`): `v_p14`.
-  - «Charts» (`v_charts`): `v_p15`.
+  - «Charts» (`v_charts`): `v_p15` and `v_p16`.
   - «Pending checks» (`v_pending`): `v_p6`.
-- **Twenty-three pages** in total: 8 group pages and 15 sub-pages. Each sub-page has captions that say what to look at
+- **Twenty-four pages** in total: 8 group pages and 16 sub-pages. Each sub-page has captions that say what to look at
   and what is correct.
 - **Languages**: `en` (the default) and `it`. The home page has a language selector (`v_pipes_lang`), and `v_p3` has
   one more (`o_p3_lang`).
@@ -104,7 +104,7 @@ the top row of the footer show it, with no other change.
 | «Navigation and time» | `v_nav` | `v_nav_pages` | `v_p8`, `v_p9` |
 | «Communication» | `v_comm` | `v_comm_pages` | `v_p12`, `v_p13` |
 | «Phone» | `v_phone` | `v_phone_pages` | `v_p14` |
-| «Charts» | `v_charts` | `v_charts_pages` | `v_p15` |
+| «Charts» | `v_charts` | `v_charts_pages` | `v_p15`, `v_p16` |
 | «Pending checks» | `v_pending` | `v_pending_pages` | `v_p6` |
 
 1. **web and LVGL** — `navigatore` (footer of the frame), the bottom row
@@ -122,7 +122,7 @@ the top row of the footer show it, with no other change.
    Correct if: each group page shows a text (`v_pipes_text1`, `v_pipes_text2`, `v_tags_text1`, `v_energy_text1`, `v_nav_text1`, `v_comm_text1`,
    `v_phone_text1`, `v_charts_text1`, `v_pending_text1`) and a button for each sub-page of its group. «Pipes» lists «Stroke width», «Points and
    segments», «Values on the pipe», «Branches» and «Connections and fittings». «Tags» lists «Leaves of an instance»
-   and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators» and «Panel time». «Communication» lists «HTTP probe» and «SSH command». «Phone» lists «Operator on a phone». «Charts» lists «Trend». «Pending checks»
+   and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators» and «Panel time». «Communication» lists «HTTP probe» and «SSH command». «Phone» lists «Operator on a phone». «Charts» lists «Trend» and «Trend markers». «Pending checks»
    lists «Symbols and quality». The title on the left of the header (`titolo`) is the name of the current page.
 4. **web and LVGL** — `v_pipes_lang`, all the texts of the frame and of the group pages
    On the home page, switch the language en ↔ it.
@@ -1347,7 +1347,8 @@ a page «Energy»).
    Correct if: the results are the same. A tap on the small plot is never taken for a drag.
 8. **web** — `o_p15_trend`, ⤢ (expanded view)
    Open the expanded view and tap the plot two times.
-   Correct if: the taps still put the cursors A and B, as before. Markers come in phase T4 of the plan.
+   Correct if: the taps put the markers M1 and M2 (phase T4), not the values window. The checks of the markers are in
+   «Charts ▸ Trend markers» (`v_p16`).
 
 The checks 9 to 12 are for phase T2: the zooms, ↶, ⟲ and the pan. With a finger, a zoom is «hold 0.5 s, then drag».
 With the mouse, the first zoom is a drag, and a zoom inside a zoom is Shift+drag.
@@ -1395,7 +1396,57 @@ measures show in the trend in phase T4 (web) and T5 (LVGL); here the route.
    `slope_per_h` is `delta` × 6 (10 min are 1/6 h). Ask again with `from_ms` = now − 60 s: `slope_per_h` is near 240
    (20 m in 300 s), or negative if the ramp started again inside that minute. A runtime older than T3 answers `[]`.
 
-## Known defects found while preparing the template
+## Charts ▸ Trend markers (v_p16, phase T4, 12-12-2026)
+
+The measure markers of the expanded view, on the web. Plan
+[`docs/plans/2026-12-10-grafici-trend-e-barre.md`](../../../docs/plans/2026-12-10-grafici-trend-e-barre.md), phase T4.
+The LVGL panel gets the markers in phase T5. The server computes the measures from the samples between the two
+markers (`GET /api/history/measures`, phase T3). The three tags move by themselves and have history:
+
+- `p16.power` — always 1200 W: the integral is 20 Wh for each minute between the markers;
+- `p16.pump` — on for 5 min, off for 5 min (computed from `p16.pump_wave`): 50 % on and 2 switches in 10 min;
+- `p16.flow` — a triangle from 0 to 12 m³/h, period 10 min: over 10 min the mean is 6 m³/h and the integral 1 m³.
+
+`o_p16_trend` shows 30 min and has `trend_max_markers: 3`. After the deploy, wait 12 minutes for the checks 1 to 5,
+and 32 minutes for check 6.
+
+1. **web** — `o_p16_trend`, ⤢ (expanded view)
+   Open the expanded view. Look at the bar under the chart. Then look at the toolbar.
+   Correct if: the bar says «Tap the chart to put a marker, at most 3». The button ✛ of the old cursors A/B is not in
+   the toolbar.
+2. **web** — the expanded view, two markers 10 min apart
+   Tap the plot at a point. Then tap a second point a third of the plot width to the left (10 min).
+   Correct if: two dashed amber lines show, with the labels «M1» and «M2» at the top. The interval between them is
+   shaded. The values window does not show. The bar shows «from M1» and «to M2» and «M2 → M1 · Δt 10m» (about): the
+   measures always go from the earlier marker to the later one. The table has one row for each trace:
+   - Power: 1200 W at M2 and at M1, Δ +0 W, min, max and mean 1200 W, integral about 200 Wh (20 Wh for each minute
+     of Δt), slope +0 W/h;
+   - Pump: 0 or 1 at the two markers, «—» in the numeric columns, «On» about 5m (50 %), «Switches» 2 (1 or 3 when a
+     marker is very near a switch);
+   - Flow: min about 0.0 and max about 12.0 m³/h, mean about 6.0 m³/h, integral about 1.00 m³.
+3. **web** — the expanded view, a third and a fourth marker
+   Tap a third point. Then tap a fourth point.
+   Correct if: after the third tap, M1, M2 and M3 are all there (the maximum is 3), and the pair is M2 → M3, the last
+   two. After the fourth tap, M1 goes away: the menus list M2, M3 and M4. Only the two markers of the pair are amber;
+   the other is grey.
+4. **web** — the expanded view, «from» and «to»
+   In «from», select the grey marker. Then select in «to» the same marker as in «from».
+   Correct if: the first choice changes the shaded interval and the table: the measures go from the earlier of the
+   two markers to the later one. With the same marker twice, the bar says «Select two markers at different times» and
+   the table goes away.
+5. **web** — the expanded view, a tap on a marker, «Clear markers», a hidden trace
+   Tap on a marker line. Then push «Clear markers». Then tap two points again. Then push «Pump» in the toolbar.
+   Correct if: the tap on a line removes that marker. «Clear markers» removes all of them, and the next two markers
+   are M1 and M2 again. With «Pump» hidden, its row and the columns «On» and «Switches» go away, and the other rows
+   stay the same.
+6. **web** — the expanded view, 30 min (after 32 minutes of history)
+   Clear the markers. Tap near the left edge of the plot and near the right edge, 30 min apart.
+   Correct if: Power gives about 600 Wh, Pump about 15m (50 %) and 6 switches, Flow about 3.00 m³.
+7. **IDE** — the panel of properties of `o_p16_trend`, on a copy of the template
+   Look at the section «Scale», at the bottom. Set «Maximum markers» to 9. Open the expanded view and tap 7 times.
+   Correct if: the sub-section «Measure markers» shows «Maximum markers» with 3. With 9, 6 markers stay: the view
+   keeps the field between 2 and 6. An empty field gives 2.
+
 
 These are defects of the product, not of the template. The pages show them, and the checks above tell what you see
 today.

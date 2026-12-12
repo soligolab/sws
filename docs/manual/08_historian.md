@@ -187,6 +187,38 @@ La vista espansa offre:
   Dall'11-12-2026 un preset come «1 h» resta in diretta e si aggiorna da solo, come sul pannello; ◀/▶ della barra
   spostano la sua finestra. Uno zoom, ↶ e ⟲ funzionano come nel riquadro; ⟲ tiene il preset scelto, tranne «Tutto» e
   «dal … al …», che tornano a «Diretta»
+- I marker di misura, al posto della finestra dei valori e dei vecchi cursori A/B (dal 12-12-2026)
+
+### Marker di misura
+
+Nella vista espansa del web un tocco sul grafico mette un marker: una linea tratteggiata con l'etichetta «M1», «M2», …
+Le regole:
+
+1. Un tocco mette un marker; il numero è il successivo.
+2. Oltre il massimo sparisce il marker più vecchio. Il massimo è il campo `trend_max_markers`, da 2 a 6 (default 2),
+   nella sottosezione «Marker di misura» della sezione Scala.
+3. Un tocco su un marker lo toglie. Col dito vale il lato dei pulsanti, come per la linea dei valori.
+4. «Pulisci marker» li toglie tutti; il marker dopo è di nuovo M1.
+
+Sotto il grafico, **«da»** e **«a»** scelgono la coppia. Dopo ogni marker nuovo la coppia sono gli ultimi due marker.
+I due marker della coppia sono ambra, gli altri grigi, e l'intervallo fra i due è ombreggiato. Le misure vanno
+**sempre dal marker prima a quello dopo**, in qualunque ordine li nominano «da» e «a»: l'intestazione lo dice
+(«M2 → M1 · Δt 10m»).
+
+La tabella ha una riga per ogni traccia visibile; una traccia nascosta esce dalla tabella. Le colonne:
+
+| Colonna | Cosa dice |
+|---|---|
+| M*n* e M*m* | Il valore in vigore ai due marker, con l'unità e i decimali del tag |
+| Δ | Il valore dopo meno il valore prima |
+| Min, Max, Media | Sull'intervallo; la media è pesata sul tempo |
+| Integrale | Il valore per le ore: W → Wh (e kWh, MWh), una portata «/h», «/min», «/s» → la quantità, le altre unità «unità·h» |
+| Pendenza | Δ all'ora |
+| Acceso, Commutazioni | Solo se c'è una traccia on/off: il tempo acceso (con la percentuale) e quante volte cambia |
+
+Una traccia on/off ha «—» nelle colonne dei numeri. Le misure vengono dal server
+([`GET /api/history/measures`](#get-apihistorymeasures)), dai campioni veri dell'intervallo: un gateway più vecchio
+non le calcola, e la riga sotto il grafico lo dice.
 
 **Sul pannello LVGL** (dal 18-10-2026) il trend ha lo stesso ⤢ nell'angolo in alto a destra: il grafico copre tutto
 lo schermo e in basso compaiono i preset di tempo — Diretta (la finestra del progetto), 1 h, 8 h, 24 h, 7 giorni. Un
@@ -251,7 +283,7 @@ curl -k -H "Authorization: Bearer $TOKEN" \
 
 ### GET /api/history/measures
 
-Le misure fra due istanti, per i marker del trend (dal 12-12-2026; il trend le mostrerà con i marker). Si calcolano
+Le misure fra due istanti, per i [marker del trend](#marker-di-misura) (dal 12-12-2026). Si calcolano
 dai campioni veri dell'intervallo, non dai secchi del grafico: il web e il pannello danno gli stessi numeri.
 
 ```bash

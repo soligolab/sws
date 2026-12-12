@@ -665,6 +665,10 @@ pub struct SynopticObject {
     pub options: Option<Vec<RadioOption>>,
     pub pan_step_s: Option<f64>,
     pub trend_button_pct: Option<f64>,
+    /// Maximum number of measure markers in the full screen view (2..6,
+    /// default 2). Phase T5 reads it.
+    #[allow(dead_code)]
+    pub trend_max_markers: Option<f64>,
     pub corner_radius: Option<f64>,
     pub image_fit: Option<String>,
     pub line_height: Option<f64>,

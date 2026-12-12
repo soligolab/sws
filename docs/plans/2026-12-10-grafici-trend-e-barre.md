@@ -185,6 +185,21 @@ sottopagina del validatore con la sezione «where — objects, action, Correct i
 - Vista estesa: tocco = marker, «Pulisci marker», menu «da» e «a», la tabella delle misure sotto il grafico.
 - Si prova: 1200 W costanti per 30 min danno 600 Wh; un'onda quadra on/off dà circa il 50 % e le commutazioni giuste;
   una portata in m³/h dà m³.
+- **Fatto il 12-12-2026** (ramo `feat/trend-markers-web`, host `ufficio`). Le decisioni del maintainer prima del
+  codice: le misure vanno **sempre dal marker prima a quello dopo**, in qualunque ordine li nominano «da» e «a»; la
+  tabella mostra **solo le tracce visibili**; `trend_max_markers` accetta **da 2 a 6**. Come è fatto:
+  - le regole della lista (numeri, massimo, coppia, pulizia) sono in `canvas/trendMarkers.ts`, sul fixture
+    `tests/fixtures/trend-markers.json`: T5 scrive il gemello Rust in `sws-core` e legge lo stesso file. Dopo ogni
+    marker nuovo la coppia sono gli ultimi due; togliere un marker della coppia la riporta sugli ultimi due rimasti;
+    un massimo più basso (campo cambiato a vista aperta) toglie i più vecchi;
+  - la tabella sta in `TrendMeasuresPanel.tsx`, sotto il grafico, al più il 40 % dell'altezza. Una richiesta per
+    coppia, con tutti i tag: nascondere una traccia non richiede di nuovo. Le colonne «Acceso» e «Commutazioni» solo
+    con una traccia on/off visibile;
+  - i colori dei marker (`MARKER_COLOR` ambra per la coppia, `MARKER_OTHER_COLOR` grigio, l'intervallo ombreggiato)
+    stanno in `TrendCanvas.tsx`, da riprendere uguali su LVGL;
+  - nel validatore una sottopagina nuova, `v_p16` «Trend markers», invece di oggetti su `v_p15` (non c'era posto):
+    `p16.power` 1200 W, `p16.pump` booleano calcolato da un'onda quadra (un generatore non scrive un booleano: il tipo
+    lo rifiuta), `p16.flow` a triangolo in m³/h.
 
 **T5 — Trend: marker e misure su LVGL** (`feat/trend-markers-lvgl`)
 - `trend.rs`: la lista dei marker e la coppia in `Stato`; `Pulsante::PulisciMarker`, `Da`, `A`. Su LVGL non ci sono

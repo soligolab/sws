@@ -129,6 +129,7 @@ page_layout:
   - id: v_charts
     children:
     - id: v_p15
+    - id: v_p16
   - id: v_pending
     children:
     - id: v_p6
@@ -1220,6 +1221,30 @@ languages:
     values:
       en: 'Tap: the window stops at that point, with a solid line, and stays. Tap far from the line: the window moves there. Tap on the line: the window closes. Drag: a dashed line reads the values; the window stays where you lift the finger. Hold 0.5 s, then drag: a zoom box; the stopped window stays. The values have the unit and the decimals of the tag (Level: 21.40 m); the trend with one line shows its value at the top right.'
       it: 'Tocco: la finestra si ferma in quel punto, con una linea piena, e resta. Tocco lontano dalla linea: la finestra si sposta lì. Tocco sulla linea: la finestra si chiude. Trascinamento: una linea tratteggiata legge i valori; la finestra resta dove alzi il dito. Tieni 0,5 s, poi trascina: un riquadro di zoom; la finestra ferma resta. I valori hanno l''unità e i decimali del tag (Livello: 21.40 m); il trend con una linea mostra il suo valore in alto a destra.'
+  - key: t0016
+    values:
+      en: 'Trend markers'
+      it: 'Marker del trend'
+  - key: t1600
+    values:
+      en: 'The measure markers of the expanded view (web; the LVGL panel comes in phase T5). Wait 12 minutes for the history. Open ⤢, tap the plot two times, then read the table under the chart. Correct if: the checks in the README of the template («Charts ▸ Trend markers») are true.'
+      it: 'I marker di misura della vista estesa (web; il pannello LVGL arriva con la fase T5). Aspetta 12 minuti per lo storico. Apri ⤢, tocca il grafico due volte, poi leggi la tabella sotto il grafico. Corretto se: i controlli nel README del template («Charts ▸ Trend markers») sono veri.'
+  - key: t1601
+    values:
+      en: 'Power'
+      it: 'Potenza'
+  - key: t1602
+    values:
+      en: 'Pump'
+      it: 'Pompa'
+  - key: t1603
+    values:
+      en: 'Flow'
+      it: 'Portata'
+  - key: t1604
+    values:
+      en: 'Power: always 1200 W. Pump: on for 5 min, off for 5 min. Flow: from 0 to 12 m³/h and back every 10 min. Two markers 10 min apart give: Power 200 Wh; Pump 5m (50 %) and 2 switches; Flow about 1.0 m³, with a mean of about 6.0 m³/h. A third marker removes the oldest only past 3 markers.'
+      it: 'Potenza: sempre 1200 W. Pompa: accesa 5 min, spenta 5 min. Portata: da 0 a 12 m³/h e ritorno ogni 10 min. Due marker a 10 min di distanza danno: Potenza 200 Wh; Pompa 5m (50 %) e 2 commutazioni; Portata circa 1.0 m³, con una media di circa 6.0 m³/h. Il marker più vecchio sparisce solo oltre i 3 marker.'
   - key: t1200
     values:
       en: 'The HTTP probe (source probe, kind http_probe) asks two targets every 500 ms. Only an answer 200 is online. A: the panel itself (url). B: the address in a tag (url_tag), enabled by a tag (enabled_tag); the script p12_probe_sim changes the two tags every 10 s. Correct if: the checks in the README of the template («Communication ▸ HTTP probe») are true.'
@@ -1810,6 +1835,46 @@ tags:
     period_ms: 300000
     min: 10.0
     max: 30.0
+    enabled: true
+- id: p16.power
+  description: 'Always 1200 W, with history (page v_p16). Between two markers 30 min apart, the integral is 600 Wh.'
+  data_type: float
+  unit: W
+  decimals: 0
+  history: true
+  generator:
+    shape: square
+    period_ms: 60000
+    min: 1200.0
+    max: 1200.0
+    enabled: true
+- id: p16.pump_wave
+  description: 'Moves by itself: 0 for 5 min, then 1 for 5 min. It drives p16.pump (page v_p16).'
+  data_type: float
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 600000
+    min: 0.0
+    max: 1.0
+    enabled: true
+- id: p16.pump
+  description: 'Computed: true while p16.pump_wave is 1. On for 5 min, off for 5 min, with history (page v_p16).'
+  data_type: bool
+  history: true
+  expression: tags['p16.pump_wave'] >= 0.5
+- id: p16.flow
+  description: 'Moves by itself from 0 to 12 m³/h and back every 10 min, with history (page v_p16). The mean over 10 min
+    is 6 m³/h.'
+  data_type: float
+  unit: m³/h
+  decimals: 1
+  history: true
+  generator:
+    shape: triangle
+    period_ms: 600000
+    min: 0.0
+    max: 12.0
     enabled: true
 types:
 - id: p3_meter

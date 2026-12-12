@@ -13,6 +13,30 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Aggiunto — trend: i marker di misura nella vista espansa del web (12-12-2026, ramo `feat/trend-markers-web`)
+
+Fase T4 del piano [trend e barre](docs/plans/2026-12-10-grafici-trend-e-barre.md). I marker prendono il posto del modo
+✛ e dei cursori A/B; le misure vengono dalla rotta della fase T3.
+
+- Vista espansa: un tocco mette un marker (M1, M2, …), un tocco su un marker lo toglie, «Pulisci marker» li toglie
+  tutti e i numeri ripartono da M1. Oltre il massimo sparisce il più vecchio. Le regole stanno in
+  `canvas/trendMarkers.ts`, sui casi di `tests/fixtures/trend-markers.json`: il pannello (T5) leggerà lo stesso file.
+- Campo `trend_max_markers` (da 2 a 6, assente = 2, `CAMPI_FISSI`), nella sottosezione «Marker di misura» della
+  sezione Scala del pannello proprietà. Nei modelli Rust (`synoptic.rs`, LVGL `model.rs`) e nello schema dell'IA.
+- `TrendMeasuresPanel` sotto il grafico: «da» e «a» scelgono la coppia (di default gli ultimi due marker, dopo ogni
+  marker nuovo); le misure vanno sempre dal marker prima a quello dopo (decisione del maintainer, 12-12-2026).
+  Una tabella con una riga per traccia visibile (decisione del maintainer): i valori ai due marker, Δ, min, max,
+  media, integrale, pendenza; le colonne «Acceso» e «Commutazioni» solo con una traccia on/off. Un gateway senza la
+  rotta lo dice sotto il grafico.
+- `TrendCanvas`: le props `markers`, `markerPair`, `onMarkerAdd`, `onMarkerRemove` al posto di `measureMode`; i marker
+  sono linee tratteggiate con l'etichetta, ambra per la coppia e grigie per gli altri, con l'intervallo ombreggiato
+  (`MARKER_COLOR`, `MARKER_OTHER_COLOR`, `MARKER_SPAN_FILL`). Via il riquadro A/B, che leggeva il campione più vicino
+  senza unità.
+- Validatore: la sottopagina «Trend markers» (`v_p16`) con tre tag di prova (1200 W costanti, una pompa on/off di
+  5 min, una portata a triangolo in m³/h) e sette controlli; il controllo 8 di `v_p15` rimanda lì.
+- Test: `tests/trendMarkers.test.ts` (il fixture), `tests/trendMarkersView.test.tsx` (i tocchi, la coppia, la
+  tabella, la traccia nascosta, il gateway vecchio).
+
 ### Aggiunto — trend: le misure sul server e le unità nelle letture (12-12-2026, ramo `feat/trend-measures-api`)
 
 Fase T3 del piano [trend e barre](docs/plans/2026-12-10-grafici-trend-e-barre.md). Le misure fra due marker si

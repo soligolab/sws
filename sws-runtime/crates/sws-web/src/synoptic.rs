@@ -365,6 +365,10 @@ pub struct SynopticObject {
     /// tap on the pinned values line. Default 10.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub trend_button_pct: Option<f64>,
+    /// Maximum number of measure markers in the expanded view, from 2 to 6.
+    /// Past the maximum, the oldest marker goes away. Default 2.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub trend_max_markers: Option<f64>,
     // Trend date/time format (axis labels + hover tooltip)
     #[serde(skip_serializing_if = "Option::is_none")]
     pub trend_dt_date_order: Option<String>,
