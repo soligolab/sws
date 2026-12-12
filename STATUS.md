@@ -27,7 +27,11 @@ Stessa sessione, dopo il collaudo della dev.47 e la correzione L5a (`f1ec8dc4`, 
   - Controlli: `cargo check`, build dell'editor in `tmp/b4-dist`, `check_static.sh` 59/59, `cargo test` 2524, vitest
     3802, lint, type-check, clippy, fmt: verdi. Manca la conferma del maintainer: voci B4-1…B4-5 in
     `docs/COLLAUDI_IN_SOSPESO.md`.
-- **La dev.48** porta B4 e la correzione L5a. Non è costruita: si chiede prima della build.
+- **Dev.48** costruita e pubblicata (`96e6aba1`, tag `2.28.0-dev.48`, amd64 e arm64): porta B4 e la correzione L5a.
+  `main` e il tag pushati col sì del maintainer. **Gateway sulla dev.48** (`deploy/vps/STATO.md`; ripiego la dev.47
+  `1a2fd292`). Il TC620 si aggiorna con «Aggiorna ora» (lo fa il maintainer): lì si collaudano L5a e B4-1…B4-5.
+- **Prossimo passo** (richiesta del maintainer): un piano per migliorare il gauge, con più stili grafici, partendo da
+  `/revisione-oggetto gauge`.
 - **CasaDomotica, la presa del frigorifero del garage** (richiesta del maintainer, voce N-004 di `novita-casa.md`):
   fatta nel cloud, in sola lettura. La presa `plug.garage_fridge` con la disponibilità, la voce «Frigorifero garage»
   nel modulo Energia, un gauge «Frigorifero» 0–300 W nella pagina Garage, fuori pagina a destra (lo posiziona il

@@ -185,13 +185,13 @@ resta 404: così un bundle che manca non torna come HTML con stato 200.
 (`10.89.0.x`): il limite di 20 richieste/s vale per tutti insieme finché non c'è l'indirizzo vero (seme «indirizzo vero
 dietro Traefik»). Si aggiorna con `scripts/manuale/pubblica.sh`.
 
-**Versione in esecuzione: `1a2fd292-amd64` (2.28.0-dev.47)** dal 12-12-2026, ore 13:35 circa, su scelta del maintainer
-(«Sì, gateway sulla dev.47»): la correzione del pannello lento sui grafici (lo sfondo del trend in cache, il flusso dei
-tubi a scatti, le animazioni ferme sotto la vista espansa). Costruita da `main` con `scripts/build_dev.sh --arm64
+**Versione in esecuzione: `96e6aba1-amd64` (2.28.0-dev.48)** dal 12-12-2026, ore 19:10 circa, su scelta del maintainer
+(«Sì, amd64 + arm64», poi il gateway): la fase B4 del grafico a barre (nomi a 45° e 90°, valori in verticale) e la
+correzione L5a del trend (le tracce tagliate al riquadro). Costruita da `main` con `scripts/build_dev.sh --arm64
 --push`. Lo schema di `identita.db` non cambia (resta la revisione 10). `podman pull`, copia
-`~/sws-vps/sws-gateway.container.prima-2.28dev47`, `sed` del commit in `Image=` e `--gateway-immagine`,
-`daemon-reload`, `restart`. Verificato: gateway `healthy`, `SWS_VERSION` = 2.28.0-dev.47, `/health` 200 da dentro il
-container (in http: sulla 8444 il TLS lo fa il proxy), radice 200 da fuori. Ripiego la dev.46 (`38e69390`).
+`~/sws-vps/sws-gateway.container.prima-2.28dev48`, `sed` del commit in `Image=` e `--gateway-immagine`,
+`daemon-reload`, `restart`. Verificato: gateway `healthy`, `SWS_VERSION` = 2.28.0-dev.48, `/health` 200 da dentro il
+container, radice 200 da fuori. Ripiego la dev.47 (`1a2fd292`).
 
 Prima: **Versione in esecuzione: `aa54db52-amd64` (2.28.0-dev.45)** dall'11-12-2026, ore 20:45, su richiesta del maintainer
 («aggiorna il gateway»): la console aziende (numeri nella tabella, scheda in tre parti, schermo stretto, cestino di
