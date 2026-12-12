@@ -29,6 +29,7 @@
 <!-- RIGHE-NUOVI-SEMI -->
 | Seme | Origine | Cosa resta |
 |---|---|---|
+| [2026-12-12-progetti-ordinamento-salvato.md](2026-12-12-progetti-ordinamento-salvato.md) | il maintainer, 12-12-2026, durante il collaudo della dev.47 | **seme — decisione** — la scheda Progetti si apre con l'ultimo ordinamento usato (la prima volta l'ultimo progetto usato in cima); un ordinamento puro, senza i gruppi per tecnologia e risoluzione, che il maintainer propende a togliere |
 | [2026-12-12-unita-di-misura-a-tendina.md](2026-12-12-unita-di-misura-a-tendina.md) | il maintainer, 12-12-2026, durante la fase B1 del piano trend e barre | **seme — decisione** — i campi dell'unità di misura (13 posti nell'IDE, oggi testo libero) diventano un menu a tendina con le unità SI e la voce «custom»; l'elenco condiviso con le misure del trend |
 | [2026-12-10-pin-inviato-o-saltato-nel-log.md](2026-12-10-pin-inviato-o-saltato-nel-log.md) | collaudo della fase 2c, 10-12-2026: il PIN arrivato in ritardo | **seme — decisione** — una riga di log per il PIN inviato e per ogni caso saltato (utente sconosciuto o bloccato, meno di 60 s); quanto dell'indirizzo scrivere |
 | [2026-12-09-logiclab-flotta-ty570-tc.md](2026-12-09-logiclab-flotta-ty570-tc.md) | fase 3 del piano LogicLab, 09-12-2026 | **seme — decisione**: il plugin sul TY570 (armhf, `/data/plcsys`) e su un TC con -L, la fase 4 (aggancio al ciclo) |
