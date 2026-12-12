@@ -1921,6 +1921,10 @@ pub fn config_trend(obj: &SynopticObject, w: u32, h: u32) -> crate::trend::Confi
         griglia: colore(&obj.grid_color).unwrap_or_else(|| {
             parse_hex_color(predefinito_lvgl("trend", "grid_color")).unwrap_or((0x1e, 0x29, 0x3b))
         }),
+        grid_style: obj.grid_style.clone(),
+        grid_width: obj.grid_line_width,
+        grid_major_every: obj.grid_major_every,
+        zero_line: obj.zero_line,
         passo_pan_s: obj.pan_step_s,
         pulsanti_pct: obj.trend_button_pct,
         lingua: "it".into(),

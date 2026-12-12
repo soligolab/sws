@@ -497,6 +497,8 @@ Grafico storico multi-traccia. Stesso disegno sul web e sul pannello LVGL (dal 3
 | `trend_show_alarm_markers` | Marcatori degli allarmi scattati nella finestra |
 | `trend_dt_*` | Formato di data e ora dell'asse dei tempi |
 | `bg_color`, `bg_image`, `axis_color`, `grid_color` | Aspetto (su LVGL `bg_image` solo SVG) |
+| `grid_style`, `grid_line_width`, `grid_major_every` | La griglia, come nel grafico a barre (dal 12-12-2026): `lines` (default), `dashed`, `dots` o `none`; lo spessore in px (default 1); una linea marcata ogni N (default 1), con N−1 linee sottili fra due numeri, nel colore della griglia al 50 % |
+| `zero_line` | La linea dello zero, quando la scala comprende lo zero. Sul trend è spenta se il campo manca |
 | `pan_step_s` | Passo di ◀/▶ (default un quarto della finestra) |
 | `trend_button_pct` | Lato dei pulsanti (↶ ⟲ ⬇ CSV ⤢ ◀ ▶) in % del lato minore del trend, fra 28 e 48 px (default 10). È anche il margine del dito intorno alla linea dei valori |
 | `trend_max_markers` | Marker di misura al massimo nella vista espansa, da 2 a 6 (default 2). Oltre il massimo sparisce il più vecchio |
@@ -518,7 +520,13 @@ passato.
 - col mouse il passaggio legge i valori solo quando non c'è una finestra fissa;
 - i valori della finestra hanno i decimali e l'unità del tag di ogni traccia («Livello: 21.40 m»); un trend con una
   traccia sola scrive così anche il valore attuale in alto a destra (dal 12-12-2026). Senza decimali nel tag restano
-  due decimali, come prima. Le tacche dell'asse Y non cambiano.
+  due decimali, come prima.
+
+**L'asse dei valori e la griglia** (dal 12-12-2026, fase G1): i numeri dell'asse condiviso sono tondi, circa cinque
+(per esempio 0, 25, 50, 75, 100). Una scala dai valori si allarga al multiplo del passo; una scala fissa (`y_min`,
+`y_max`) o uno zoom dei valori tengono i loro estremi, e un estremo non tondo resta senza numero. Le linee orizzontali
+stanno sui numeri; quelle verticali sulle 4 divisioni del tempo. Una traccia con `own_scale` ha i suoi numeri tondi
+nella sua colonna. La scala logaritmica tiene le 4 divisioni di prima.
 
 Solo web: scarico CSV, vista espansa coi **marker di misura** (dal 12-12-2026; sul pannello arrivano con la fase T5 del
 piano). Nella vista espansa un tocco mette un marker (M1, M2, …) e un tocco su un marker lo toglie. Sotto il grafico,

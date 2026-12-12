@@ -4842,6 +4842,29 @@ export function ObjectProps({
       </>);
       metti("stile", <>
         {field(t("props.fontSize"), <BindableInput obj={obj} propName="font_size" onChange={onChange}>{numInput("font_size", 10)}</BindableInput>)}
+        {/* Phase G1: the grid of the bar chart (trendGrid.ts). The zero line
+            is off when the field is absent: the trend stays as it was. */}
+        <SottoTitolo chiave="gridSection" />
+        <p style={{ fontSize: 10, color: "var(--brand-text-subtle, #94a3b8)", margin: "2px 0 4px" }}>
+          {t("props.trendGridHint")}
+        </p>
+        {field(t("props.gridStyle"), (
+          <select data-field="trend-grid-style" style={{ ...INPUT, cursor: "pointer" }} value={obj.grid_style ?? "lines"}
+            onChange={(e) => onChange({ grid_style: e.target.value === "lines" ? undefined : (e.target.value as "dashed" | "dots" | "none") })}>
+            <option value="lines">{t("props.gridLines")}</option>
+            <option value="dashed">{t("props.gridDashed")}</option>
+            <option value="dots">{t("props.gridDots")}</option>
+            <option value="none">{t("props.gridNone")}</option>
+          </select>
+        ))}
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+          <div><div style={LABEL}>{t("props.gridLineWidth")}</div>{numInput("grid_line_width", 1)}</div>
+          <div><div style={LABEL}>{t("props.gridMajorEvery")}</div>{numInput("grid_major_every", 1)}</div>
+        </div>
+        <label style={{ fontSize: 11, color: "var(--brand-text-muted, #94a3b8)", display: "flex", gap: 3, alignItems: "center", marginTop: 4 }}>
+          <input type="checkbox" data-field="trend-zero-line" checked={obj.zero_line === true}
+            onChange={(e) => onChange({ zero_line: e.target.checked || undefined })} />{t("props.zeroLine")}
+        </label>
         {/* Formato data/ora (asse X + tooltip) */}
         <SottoTitolo chiave="dateTimeFormat" />
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>

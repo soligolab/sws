@@ -12,7 +12,24 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
-## ▶ Riprendere da qui — barre B6 in `main`: qualità, colori, binario, ordine (2026-12-12, `ufficio`)
+## ▶ Riprendere da qui — G1 in `main`: la griglia del trend e i numeri tondi; poi il gauge (2026-12-13, `ufficio`)
+
+Stessa sessione, dopo B6. Il maintainer: «Implementa G1 e gauge», con lo squash a ogni fase e il collaudo alla fine su
+una dev sola.
+
+- **G1 in `main`** (ramo `feat/trend-grid` eliminato; piano [trend e barre](docs/plans/2026-12-10-grafici-trend-e-barre.md),
+  G1 «Fatto il 12-12-2026»). Le scelte del maintainer: numeri dell'asse Y sempre tondi; asse del tempo a 4 divisioni;
+  `zero_line` spenta se manca.
+  - Modulo comune `canvas/trendGrid.ts` + `sws-core/src/trend_grid.rs`, fixture `tests/fixtures/trend-grid.json`.
+  - Il trend legge `grid_style`, `grid_line_width`, `grid_major_every`, `zero_line`; sezione «Griglia» nel pannello.
+  - Validatore: `v_p23` «Trend grid», cinque controlli. Istantanee web e LVGL in `tmp/g1-shots/`, uguali.
+  - Controlli: `cargo test` 2532, vitest 3860, `check_static.sh` 59/59, lint, type-check, clippy, fmt: verdi. Manca la
+    conferma del maintainer: voci G1-1…G1-6 in `docs/COLLAUDI_IN_SOSPESO.md`.
+  - Il piano trend e barre resta vivo solo per T5 (marker su LVGL), che viene dopo il gauge.
+- **Prossimo passo**: il piano del gauge, fase 1 (base comune e difetti, ramo `feat/gauge-layout`); poi le fasi 2-5.
+  Alla fine la dev con B5, B6, il riepilogo, G1 e il gauge; la legenda di Energy dopo quella dev.
+
+### Prima, nella stessa sessione — barre B6 in `main`: qualità, colori, binario, ordine (2026-12-12, `ufficio`)
 
 Stessa sessione, dopo B5.
 

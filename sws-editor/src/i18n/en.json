@@ -1320,6 +1320,7 @@
     "barTicksSharedHint": "Empty = from the length of the axis; 0 = no ticks. The ticks are only on round numbers.",
     "tickNumbersColor": "Color of the numbers",
     "barGridHint": "With the scale per series the bars have no common axis, and the grid is not drawn. Select the shared scale in «Scale».",
+    "trendGridHint": "The horizontal lines are on the round numbers of the axis. The vertical lines are on the 4 divisions of the time. The zero line shows only when the scale includes zero.",
     "barLabelAngle": "Angle of the names",
     "barValuesVertical": "Vertical values",
     "barAnglesHint": "The angle of the names and the vertical values work only with vertical bars.",

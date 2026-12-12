@@ -13,6 +13,20 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Aggiunto — trend: la griglia del grafico a barre e i numeri tondi (12-12-2026, ramo `feat/trend-grid`)
+
+- Fase G1 del [piano trend e barre](docs/plans/2026-12-10-grafici-trend-e-barre.md). Un modulo comune,
+  `canvas/trendGrid.ts` e `sws-core/src/trend_grid.rs`, con il fixture `tests/fixtures/trend-grid.json` (18 casi e 3
+  scale proprie), dà ai due motori la stessa scala, gli stessi numeri e le stesse linee.
+- I numeri dell'asse condiviso sono sempre tondi (`niceAxis`, circa 5). Una scala dai valori si allarga al multiplo del
+  passo; una scala fissa (`y_min`/`y_max`) o uno zoom dei valori tengono gli estremi. Le linee orizzontali stanno sui
+  numeri; quelle verticali restano sulle 4 divisioni del tempo. Una traccia con `own_scale` ha i suoi numeri tondi. La
+  scala logaritmica resta com'era.
+- Il trend legge `grid_style`, `grid_line_width`, `grid_major_every` e `zero_line`, come il grafico a barre.
+  `zero_line` è spenta se il campo manca. Il pannello delle proprietà ha la sezione «Griglia».
+- Cambia senza toccare i file: i numeri e le linee orizzontali di tutti i trend.
+- Validatore: `v_p23` «Trend grid», cinque controlli.
+
 ### Corretto — la misura nel riepilogo del progetto (12-12-2026, ramo `fix/page-size-summary`)
 
 - Il riepilogo «Impostazioni progetto», in fondo alle proprietà della pagina, scriveva «1280×800» anche sotto una

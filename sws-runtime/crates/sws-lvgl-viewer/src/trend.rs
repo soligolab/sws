@@ -26,6 +26,9 @@
 use std::collections::HashSet;
 
 use sws_core::trend_gesture as gesture;
+use sws_core::trend_grid::{
+    trend_grid, trend_own_axis, TrendGridInput, TrendTick, TREND_ZERO_COLOR,
+};
 use sws_core::trend_measures::format_reading;
 
 use resvg::tiny_skia::{
@@ -159,6 +162,13 @@ pub struct Config {
     /// Le etichette senza `axis_color` (il colore predefinito del tipo).
     pub assi_predefinito: Rgb,
     pub griglia: Rgb,
+    /// The grid of the bar chart, phase G1 (`sws_core::trend_grid`):
+    /// `grid_style`, `grid_line_width`, `grid_major_every`, `zero_line`.
+    /// `None`: the lines at the ticks, 1 px, solid, no zero line.
+    pub grid_style: Option<String>,
+    pub grid_width: Option<f64>,
+    pub grid_major_every: Option<f64>,
+    pub zero_line: Option<bool>,
     pub passo_pan_s: Option<f64>,
     /// `trend_button_pct`: the side of the buttons in % of the shorter side
     /// ([`gesture::button_side`]). `None`: 10 %.
@@ -882,18 +892,6 @@ impl Scala {
             (v - self.lo) / (self.hi - self.lo).max(1e-9)
         }
     }
-    /// Il valore della tacca `i` di 0..=4, dall'alto.
-    fn tacca(&self, i: usize) -> f64 {
-        if self.log {
-            let (l_lo, l_span) = (
-                self.lo.log10(),
-                (self.hi.log10() - self.lo.log10()).max(1e-9),
-            );
-            10f64.powf(l_lo + l_span * (4 - i) as f64 / 4.0)
-        } else {
-            self.hi - (self.hi - self.lo) * i as f64 / 4.0
-        }
-    }
 }
 
 fn estremi<'a>(
@@ -1160,12 +1158,31 @@ pub fn disegna_fondo(
         }
     };
     let usa_log = cfg.log && y_lo > 0.0 && y_hi > y_lo;
+    // Phase G1: round numbers. A scale from the values moves out to a
+    // multiple of the step; a fixed scale or a Y zoom stays exact.
+    let griglia = trend_grid(&TrendGridInput {
+        lo: y_lo,
+        hi: y_hi,
+        exact: cfg.range_fisso(zoom_y).is_some(),
+        log: usa_log,
+        shared: !condivise.is_empty(),
+        grid_style: cfg.grid_style.clone(),
+        grid_width: cfg.grid_width,
+        grid_major_every: cfg.grid_major_every,
+        zero_line: cfg.zero_line,
+    });
+    let (y_lo, y_hi) = if !condivise.is_empty() && !usa_log {
+        (griglia.lo, griglia.hi)
+    } else {
+        (y_lo, y_hi)
+    };
     let condivisa = Scala {
         lo: y_lo,
         hi: y_hi,
         log: usa_log,
     };
-    let scale_proprie: Vec<(usize, Scala)> = proprie
+    // Own scales: from the values of the trace, with round numbers (G1).
+    let scale_proprie: Vec<(usize, Scala, Vec<TrendTick>)> = proprie
         .iter()
         .map(|i| {
             let (lo, hi) = estremi(
@@ -1173,14 +1190,23 @@ pub fn disegna_fondo(
                 dati.bande.get(*i).into_iter().flatten(),
             );
             let (lo, hi) = Scala::da_estremi(lo, hi);
-            (*i, Scala { lo, hi, log: false })
+            let own = trend_own_axis(lo, hi);
+            (
+                *i,
+                Scala {
+                    lo: own.lo,
+                    hi: own.hi,
+                    log: false,
+                },
+                own.ticks,
+            )
         })
         .collect();
     let scala_di = |i: usize| {
         scale_proprie
             .iter()
-            .find(|(j, _)| *j == i)
-            .map(|(_, s)| *s)
+            .find(|(j, _, _)| *j == i)
+            .map(|(_, s, _)| *s)
             .unwrap_or(condivisa)
     };
 
@@ -1210,48 +1236,70 @@ pub fn disegna_fondo(
         y_invertibile: !condivise.is_empty() && !usa_log,
     });
 
-    // Griglia: 4 divisioni per lato.
-    let st1 = tratto(1.0, None);
-    for i in 1..4 {
-        let y = alto + plot_h * i as f32 / 4.0;
-        linea(px, sx, y, sx + plot_w, y, cfg.griglia, 1.0, &st1);
-        let x = sx + plot_w * i as f32 / 4.0;
-        linea(px, x, alto, x, alto + plot_h, cfg.griglia, 1.0, &st1);
+    // The grid (phase G1): the horizontal lines on the round numbers, the
+    // vertical ones on the 4 divisions of the time; a minor line has the grid
+    // colour at 50 %.
+    let st_griglia = tratto(
+        griglia.width as f32,
+        (!griglia.dash.is_empty()).then(|| griglia.dash.iter().map(|d| *d as f32).collect()),
+    );
+    for l in &griglia.horizontal {
+        let y = alto + plot_h * (1.0 - l.f as f32);
+        let a = if l.minor { 0.5 } else { 1.0 };
+        linea(px, sx, y, sx + plot_w, y, cfg.griglia, a, &st_griglia);
+    }
+    for l in &griglia.vertical {
+        let x = sx + plot_w * l.f as f32;
+        let a = if l.minor { 0.5 } else { 1.0 };
+        linea(px, x, alto, x, alto + plot_h, cfg.griglia, a, &st_griglia);
+    }
+    if let Some(z) = griglia.zero {
+        let y = alto + plot_h * (1.0 - z as f32);
+        linea(
+            px,
+            sx,
+            y,
+            sx + plot_w,
+            y,
+            TREND_ZERO_COLOR,
+            1.0,
+            &tratto(1.0, None),
+        );
     }
 
     let col_assi = cfg.assi.unwrap_or(cfg.assi_predefinito);
-    // Asse Y condiviso, a destra — solo se qualcuno lo usa.
-    if !condivise.is_empty() {
-        for i in 0..=4 {
-            let y = alto + plot_h * i as f32 / 4.0;
-            let mut t = fmt_valore(condivisa.tacca(i));
-            if i == 0 {
-                if let Some(u) = cfg.unita.as_deref().filter(|u| !u.is_empty()) {
-                    t = format!("{t} {u}");
-                }
+    // Asse Y condiviso, a destra — solo se qualcuno lo usa. The unit goes
+    // with the top number; the log scale has no text from the grid.
+    let in_cima = griglia.ticks.len().saturating_sub(1);
+    for (k, tk) in griglia.ticks.iter().enumerate() {
+        let y = alto + plot_h * (1.0 - tk.f as f32);
+        let mut t = tk.text.clone().unwrap_or_else(|| fmt_valore(tk.value));
+        if k == in_cima {
+            if let Some(u) = cfg.unita.as_deref().filter(|u| !u.is_empty()) {
+                t = format!("{t} {u}");
             }
-            testo(
-                &mut sc,
-                sx + plot_w + 4.0,
-                y,
-                t,
-                col_assi,
-                cfg.corpo,
-                Orizz::Sx,
-                Vert::Mezzo,
-            );
         }
+        testo(
+            &mut sc,
+            sx + plot_w + 4.0,
+            y,
+            t,
+            col_assi,
+            cfg.corpo,
+            Orizz::Sx,
+            Vert::Mezzo,
+        );
     }
-    // Una colonna a sinistra per ogni traccia con scala propria, nel suo colore.
-    for (col, (i, s)) in scale_proprie.iter().enumerate() {
+    // Una colonna a sinistra per ogni traccia con scala propria, nel suo
+    // colore, con i suoi numeri tondi alle loro altezze.
+    for (col, (i, _, ticks)) in scale_proprie.iter().enumerate() {
         let x_dx = 6.0 + (col as f32 + 1.0) * COL_W - 4.0;
-        for k in 0..=4 {
-            let y = alto + plot_h * k as f32 / 4.0;
+        for tk in ticks {
             testo(
                 &mut sc,
                 x_dx,
-                y,
-                fmt_valore(s.tacca(k)),
+                alto + plot_h * (1.0 - tk.f as f32),
+                tk.text.clone().unwrap_or_else(|| fmt_valore(tk.value)),
                 cfg.tracce[*i].colore,
                 cfg.corpo,
                 Orizz::Dx,
@@ -1499,7 +1547,7 @@ pub fn disegna_fondo(
         }
     }
 
-    sc.scale = scale_proprie;
+    sc.scale = scale_proprie.into_iter().map(|(i, s, _)| (i, s)).collect();
     sc.condivisa = Some(condivisa);
     sc
 }
@@ -2114,6 +2162,10 @@ mod tests {
             assi: None,
             assi_predefinito: (0x64, 0x74, 0x8b),
             griglia: (0x1e, 0x29, 0x3b),
+            grid_style: None,
+            grid_width: None,
+            grid_major_every: None,
+            zero_line: None,
             passo_pan_s: None,
             pulsanti_pct: None,
             lingua: "it".into(),
@@ -2625,11 +2677,13 @@ mod tests {
             &utc,
         );
         assert_eq!(sc.dominio.unwrap().sx, 46.0);
-        assert!(sc.testi.iter().any(|t| t.testo == "9 °C"));
+        // Round numbers since phase G1: 0..9 goes to 0..10 with the step 2.5,
+        // and the own scale 200..209 to 200..210.
+        assert!(sc.testi.iter().any(|t| t.testo == "10.0 °C"));
         assert!(sc
             .testi
             .iter()
-            .any(|t| t.testo == "209" && t.colore == (255, 0, 0)));
+            .any(|t| t.testo == "210.0" && t.colore == (255, 0, 0)));
     }
 
     #[test]
@@ -2652,7 +2706,70 @@ mod tests {
         assert!(st.nascoste.contains(&1));
         // Nascosta, non conta più per la scala condivisa.
         let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
-        assert_eq!(sc.dominio.unwrap().y_hi, 9.0);
+        // 0..9, rounded out to the step 2.5 (phase G1).
+        assert_eq!(sc.dominio.unwrap().y_hi, 10.0);
+    }
+
+    /// Phase G1: `zero_line` draws a line at the zero, and `grid_style:
+    /// dashed` leaves gaps in the grid lines.
+    #[test]
+    fn the_zero_line_and_the_dashed_grid() {
+        // −10..29 goes to −10..30: the ticks −10, 0, 10, 20, 30, the zero at 1/4.
+        let dati = Dati {
+            serie: vec![rampa(ORA - 50_000, 40, 1250, -10.0)],
+            ..Default::default()
+        };
+        let draw = |c: &Config| {
+            let mut px = Pixmap::new(360, 180).unwrap();
+            let sc = disegna(
+                c,
+                &dati,
+                &Stato::nuovo(c),
+                ORA,
+                None,
+                &mut px,
+                &misura,
+                &utc,
+            );
+            (px, sc.dominio.unwrap())
+        };
+        let base = cfg(vec![traccia("a", BLU)]);
+        let (px0, d) = draw(&base);
+        assert_eq!((d.y_lo, d.y_hi), (-10.0, 30.0));
+        // A row of pixels, from 60 % to 95 % of the plot: the trace is far.
+        let row = |px: &Pixmap, f: f32| -> Vec<u32> {
+            // A line of 1 px at y = n.5 covers the row n.
+            let y = (d.alto + d.plot_h * (1.0 - f)).floor() as u32;
+            let (x0, x1) = (
+                (d.sx + d.plot_w * 0.6) as u32,
+                (d.sx + d.plot_w * 0.95) as u32,
+            );
+            (x0..x1)
+                .map(|x| {
+                    let p = px.pixel(x, y).unwrap();
+                    u32::from_be_bytes([p.red(), p.green(), p.blue(), 255])
+                })
+                .collect()
+        };
+        let zero = Config {
+            zero_line: Some(true),
+            ..base.clone()
+        };
+        let (px1, _) = draw(&zero);
+        assert_ne!(row(&px0, 0.25), row(&px1, 0.25), "no zero line");
+        // The grid line at 10 (f = 0.5): solid, then dashed with gaps.
+        let dashed = Config {
+            grid_style: Some("dashed".into()),
+            ..base.clone()
+        };
+        let (px2, _) = draw(&dashed);
+        let bg = {
+            let p = px0.pixel(2, 90).unwrap();
+            u32::from_be_bytes([p.red(), p.green(), p.blue(), 255])
+        };
+        let lit = |r: Vec<u32>| r.iter().filter(|p| **p != bg).count();
+        let (solid, gaps) = (lit(row(&px0, 0.5)), lit(row(&px2, 0.5)));
+        assert!(gaps > 0 && gaps < solid, "solid {solid}, dashed {gaps}");
     }
 
     #[test]

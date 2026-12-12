@@ -384,6 +384,24 @@ sottopagina del validatore con la sezione «where — objects, action, Correct i
 **G1 — Trend: la griglia delle barre** (`feat/trend-grid`)
 - `grid_style`, `grid_line_width`, `grid_major_every`, `zero_line` anche sul trend, con `niceTicks` al posto delle 4
   divisioni fisse (`TrendCanvas.tsx:873-909`, `trend.rs:1045-1095`). Assenti = l'aspetto di oggi.
+- **Le scelte del maintainer** (12-12-2026): i numeri dell'asse Y sono **sempre** tondi (cambiano tutti i trend senza
+  toccare i file); l'asse del tempo **resta a 4 divisioni** (stile, spessore e linee marcate valgono anche per le
+  linee verticali); `zero_line` è **spenta se manca** (sulle barre resta accesa).
+- **Fatto il 12-12-2026** (ramo `feat/trend-grid`, host `ufficio`). Un modulo comune: `canvas/trendGrid.ts` e
+  `sws-core/src/trend_grid.rs`, fixture `tests/fixtures/trend-grid.json` (18 casi e 3 scale proprie), rigenerato con
+  `SWS_RIGENERA_TREND_GRID=1 pnpm exec vitest run tests/trendGrid.test.ts`. Le regole scelte in sessione:
+  - circa 5 numeri (`niceAxis(lo, hi, 5, …)`), come i 5 di prima; 0..250 dà 0, 100, 200, 300, perché il passo 50
+    darebbe 6 numeri;
+  - una scala dai valori si allarga al passo, una scala fissa o uno zoom Y tengono gli estremi; la mappa delle tracce
+    e l'inversione dello zoom usano la scala allargata;
+  - una traccia con `own_scale` ha i suoi numeri tondi alle loro altezze: non sono più allineati alle linee della
+    scala condivisa;
+  - senza tracce sulla scala condivisa le linee orizzontali restano a 4 divisioni; la scala logaritmica tiene le 4
+    divisioni e i numeri di prima;
+  - la linea dello zero ha il colore delle linee d'asse del grafico a barre (`#334155`), solo con lo zero dentro la
+    scala;
+  - il numero più alto porta l'unità, come prima.
+  Validatore `v_p23` «Trend grid», istantanee web e LVGL in `tmp/g1-shots/`.
 
 ## Compatibilità
 

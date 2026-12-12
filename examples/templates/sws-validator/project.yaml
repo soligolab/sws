@@ -136,6 +136,7 @@ page_layout:
     - id: v_p20
     - id: v_p21
     - id: v_p22
+    - id: v_p23
   - id: v_pending
     children:
     - id: v_p6
@@ -1663,6 +1664,42 @@ languages:
     values:
       en: 'Series 9'
       it: 'Serie 9'
+  - key: t0023
+    values:
+      en: 'Trend grid'
+      it: 'Griglia del trend'
+  - key: t2300
+    values:
+      en: 'The trend grid (phase G1): the numbers of the value axis are round, and the horizontal lines are on them. Style, width, marked lines and the zero line come from the bar chart. Correct if: the checks of the README («Charts ▸ Trend grid») are true.'
+      it: 'La griglia del trend (fase G1): i numeri dell''asse dei valori sono tondi, e le linee orizzontali stanno su di loro. Stile, spessore, linee marcate e linea dello zero vengono dal grafico a barre. Corretto se: i controlli del README («Charts ▸ Trend grid») sono veri.'
+  - key: t2301
+    values:
+      en: 'No grid field: round numbers, no zero line'
+      it: 'Nessun campo della griglia: numeri tondi, niente linea dello zero'
+  - key: t2302
+    values:
+      en: 'zero_line, a marked line every 2'
+      it: 'zero_line, una linea marcata ogni 2'
+  - key: t2303
+    values:
+      en: 'Dashed, 2 px'
+      it: 'Tratteggio, 2 px'
+  - key: t2304
+    values:
+      en: 'Dots, marked every 5, fixed scale 0..100'
+      it: 'Punti, marcata ogni 5, scala fissa 0..100'
+  - key: t2305
+    values:
+      en: 'No lines: numbers and zero line stay'
+      it: 'Nessuna linea: restano i numeri e la linea dello zero'
+  - key: t2306
+    values:
+      en: 'A second trace with its own scale'
+      it: 'Una seconda traccia con la sua scala'
+  - key: t2307
+    values:
+      en: 'Signed value'
+      it: 'Valore con segno'
   - key: t0016
     values:
       en: 'Trend markers'
@@ -2843,6 +2880,17 @@ tags:
     period_ms: 60000
     min: 40.0
     max: 40.0
+    enabled: true
+- id: p23.signed
+  description: 'Moves by itself from −40 to 80 and back every 120 s, with history (page v_p23).'
+  data_type: float
+  decimals: 1
+  history: true
+  generator:
+    shape: triangle
+    period_ms: 120000
+    min: -40.0
+    max: 80.0
     enabled: true
 types:
 - id: p3_meter

@@ -156,6 +156,11 @@ versioni:
         en: "Bar chart: a bar without a good value (Bad, never received or old) is grey and dashed, with «?», and does not show 0 any more."
       - it: "Grafico a barre: colore sotto lo zero, binario dietro le barre, ordine dalla più lunga o dalla più corta, colori automatici."
         en: "Bar chart: a colour under zero, a track behind the bars, the longest or the shortest first, automatic colours."
+      # Trend, fase G1 (12-12-2026).
+      - it: "Trend: i numeri dell'asse dei valori sono tondi (0, 25, 50…) e le linee della griglia stanno su di loro."
+        en: "Trend: the numbers of the value axis are round (0, 25, 50…), and the grid lines are on them."
+      - it: "Trend: la griglia del grafico a barre: tratteggio o punti, spessore, una linea marcata ogni N, la linea dello zero."
+        en: "Trend: the grid of the bar chart: dashes or dots, width, a marked line every N, the zero line."
       # Il pannello lento sui grafici (piano 2026-12-12-pannello-lento-sui-grafici).
       - it: "Trend: leggere i valori col dito non ridisegna più tutto il grafico a ogni mossa. Sul pannello la lettura segue il dito anche su 24 ore."
         en: "Trend: reading the values with a finger no longer redraws the whole chart at each move. On the panel the reading follows the finger on 24 hours too."

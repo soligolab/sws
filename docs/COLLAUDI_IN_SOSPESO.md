@@ -76,6 +76,19 @@ quality» (pagina `v_p22`, 7 controlli).
 - [ ] B6-6 CasaDomotica nel cloud, pagina Energy: le barre senza dato diventano «?» (atteso: il cloud non raggiunge le
   sorgenti di casa). Sul pannello di casa le barre restano colorate
 
+## Collaudo della fase G1 — la griglia del trend e i numeri tondi
+
+Piano `docs/plans/2026-12-10-grafici-trend-e-barre.md`, fase G1, ramo `feat/trend-grid` (12-12-2026). Le voci sono nel
+[README di `sws-validator`](../examples/templates/sws-validator/README.md), «Charts ▸ Trend grid» (pagina `v_p23`, 5
+controlli).
+
+- [ ] G1-1 `o_p23_default`, web e LVGL: numeri tondi con gli stessi decimali, linee sui numeri, nessuna linea dello zero
+- [ ] G1-2 `o_p23_zero`: una linea sottile fra due numeri, una linea più chiara a 0
+- [ ] G1-3 `o_p23_dashed` e `o_p23_dots`: tratteggio di 2 px; punti con la scala fissa 0..100 e quattro linee sottili
+- [ ] G1-4 `o_p23_none` e `o_p23_own`: niente griglia ma numeri e zero; la colonna arancione della scala propria tonda
+- [ ] G1-5 IDE: la sezione «Griglia» del trend; «Linea dello zero» scrive `zero_line: true`
+- [ ] G1-6 CasaDomotica, pagine Energy e Garage: i trend hanno numeri tondi, le tracce stanno dentro il grafico
+
 ## Collaudo della misura nel riepilogo del progetto
 
 Ramo `fix/page-size-summary` (12-12-2026). Nato dalla pagina-finestra «Energy dati» di CasaDomotica (1200×800).

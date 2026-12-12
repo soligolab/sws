@@ -295,7 +295,8 @@ export interface SynopticObject {
   /** Chart grid: one marked line every N. The ticks are the marked lines;
    *  N−1 thin lines between two ticks, in grid_color at 50 %. Absent = 1. */
   grid_major_every?: number;
-  /** Chart grid: the line of the zero. Absent = true. */
+  /** Chart grid: the line of the zero. Absent = true on the bar chart, false
+   *  on the trend (phase G1: the trend stays as it was). */
   zero_line?: boolean;
   /** Trend (F5.2x): scala Y logaritmica sulla scala condivisa (dominio > 0). */
   trend_log_scale?: boolean;

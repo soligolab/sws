@@ -1998,6 +1998,10 @@ export function SvgCanvas({
         bgImage={expandedTrendObj.bg_image}
         axisColor={expandedTrendObj.axis_color}
         gridColor={expandedTrendObj.grid_color}
+        gridStyle={expandedTrendObj.grid_style}
+        gridLineWidth={expandedTrendObj.grid_line_width}
+        gridMajorEvery={expandedTrendObj.grid_major_every}
+        zeroLine={expandedTrendObj.zero_line}
         buttonPct={expandedTrendObj.trend_button_pct}
         maxMarkers={expandedTrendObj.trend_max_markers}
         liveQualities={expandedLiveQualities}
@@ -6182,6 +6186,10 @@ function SvgObjectCorpo(p: ObjProps) {
                 bgImage={obj.bg_image}
                 axisColor={obj.axis_color}
                 gridColor={obj.grid_color}
+                gridStyle={obj.grid_style}
+                gridLineWidth={obj.grid_line_width}
+                gridMajorEvery={obj.grid_major_every}
+                zeroLine={obj.zero_line}
                 // The zooms, ↶, ⟲ and the pan live in the canvas (T2).
                 zoomable
                 panStepS={obj.pan_step_s}

@@ -10,6 +10,7 @@ import { testoSistema } from "@/i18n/testiSistema";
 import { useDitoTrattenuto } from "@/canvas/puntatore";
 import { panelParts } from "@/canvas/panelTime";
 import { formatReading, formatValue as fmtValue } from "@/canvas/trendMeasures";
+import { trendGrid, trendOwnAxis, TREND_ZERO_COLOR } from "@/canvas/trendGrid";
 import {
   HOLD_MS, IDLE, LIVE_VIEW, applyView, buttonSide, isLive, panDeltaMs, step, viewRange,
   type GestureContext, type GestureEffect, type GestureEvent, type GestureState, type Rect,
@@ -300,6 +301,13 @@ interface TrendCanvasProps {
   axisColor?: string;
   /** Grid-lines color. */
   gridColor?: string;
+  /** The grid of the bar chart, phase G1 (`trendGrid.ts`): `grid_style`,
+   *  `grid_line_width`, `grid_major_every`, `zero_line`. Absent: the lines at
+   *  the ticks, 1 px, solid, no zero line. */
+  gridStyle?: string;
+  gridLineWidth?: number;
+  gridMajorEvery?: number;
+  zeroLine?: boolean;
   /** Live quality of each trace, parallel to tags (test of the rc.29,
    *  23-11-2026). A Bad trace is marked in the legend and its current-value
    *  badge reads «Invalid data»; with nothing drawable the centre says so.
@@ -466,6 +474,10 @@ export function TrendCanvas({
   bgImage,
   axisColor,
   gridColor,
+  gridStyle,
+  gridLineWidth,
+  gridMajorEvery,
+  zeroLine,
   liveQualities,
 }: TrendCanvasProps) {
   const { t } = useTranslation();
@@ -878,7 +890,7 @@ export function TrendCanvas({
 
   // What the background depends on. The reading pass runs on these too, after
   // the background pass of the same render.
-  const baseDeps = [series, envelopes, width, height, colors, effYMin, effYMax, tags.join(","), windowS, view, effHidden, seriesStyles, dtDateOrder, dtSeparator, dtTimeFormat, dtShowSeconds, dtShowYear, dtTwoLines, dtAlwaysShowDate, showThresholds, warnLow, warnHigh, alarmLow, alarmHigh, showAlarmMarkers, alarmEvents, bgColor, bgImage, bgImgTick, axisColor, gridColor, logScale, yUnit, markersMode, markers?.map((m) => `${m.n}@${m.ts}`).join(","), markerPair?.from, markerPair?.to, seriesLabels, seriesUnits?.join("|"), seriesDecimals?.join("|"), editPreview, liveQualities, lingua, t, corpo];
+  const baseDeps = [series, envelopes, width, height, colors, effYMin, effYMax, tags.join(","), windowS, view, effHidden, seriesStyles, dtDateOrder, dtSeparator, dtTimeFormat, dtShowSeconds, dtShowYear, dtTwoLines, dtAlwaysShowDate, showThresholds, warnLow, warnHigh, alarmLow, alarmHigh, showAlarmMarkers, alarmEvents, bgColor, bgImage, bgImgTick, axisColor, gridColor, gridStyle, gridLineWidth, gridMajorEvery, zeroLine, logScale, yUnit, markersMode, markers?.map((m) => `${m.n}@${m.ts}`).join(","), markerPair?.from, markerPair?.to, seriesLabels, seriesUnits?.join("|"), seriesDecimals?.join("|"), editPreview, liveQualities, lingua, t, corpo];
 
   // Background pass: runs when the data, the view or a style change.
   useEffect(() => {
@@ -973,12 +985,23 @@ export function TrendCanvas({
     let yHi = autoFit ? vMax : effYMax!;
     if (!Number.isFinite(yLo) || !Number.isFinite(yHi)) { yLo = 0; yHi = 1; }
     if (yLo === yHi) { yLo -= 0.5; yHi += 0.5; }
-    const ySpan = Math.max(1e-9, yHi - yLo);
     const hasSharedSeries = tags.some((_, idx) => !ownScaleIndices.includes(idx) && !effHidden.has(idx));
+    // F5.2x: scala log sulla sola scala condivisa; richiede dominio positivo
+    // (con lo <= 0 si resta in lineare — un log di zero non esiste).
+    const useLog = logScale && yLo > 0 && yHi > yLo;
+    // Phase G1 (trendGrid.ts): round numbers. A scale from the values moves
+    // out to a multiple of the step; a fixed scale or a Y zoom stays exact.
+    const grid = trendGrid({
+      lo: yLo, hi: yHi, exact: !autoFit, log: useLog, shared: hasSharedSeries,
+      gridStyle, gridWidth: gridLineWidth, gridMajorEvery, zeroLine,
+    });
+    if (hasSharedSeries && !useLog) { yLo = grid.lo; yHi = grid.hi; }
+    const ySpan = Math.max(1e-9, yHi - yLo);
 
     // Independent domain per own-scale trace: autofit on that trace's own
-    // samples only (no y_min/y_max override for these yet — always autofit).
-    const ownDomains = new Map<number, { lo: number; hi: number; span: number }>();
+    // samples only (no y_min/y_max override for these yet — always autofit),
+    // with round numbers on its own column since phase G1.
+    const ownDomains = new Map<number, { lo: number; hi: number; span: number; ticks: ReturnType<typeof trendOwnAxis>["ticks"] }>();
     for (const idx of ownScaleIndices) {
       let lo = Number.POSITIVE_INFINITY;
       let hi = Number.NEGATIVE_INFINITY;
@@ -995,7 +1018,8 @@ export function TrendCanvas({
       }
       if (!Number.isFinite(lo) || !Number.isFinite(hi)) { lo = 0; hi = 1; }
       if (lo === hi) { lo -= 0.5; hi += 0.5; }
-      ownDomains.set(idx, { lo, hi, span: Math.max(1e-9, hi - lo) });
+      const own = trendOwnAxis(lo, hi);
+      ownDomains.set(idx, { lo: own.lo, hi: own.hi, span: Math.max(1e-9, own.hi - own.lo), ticks: own.ticks });
     }
 
     // X-axis labels may need a second line (date above time) — reserve the
@@ -1007,9 +1031,6 @@ export function TrendCanvas({
 
     const plotH = height - PAD_TOP - effBottom;
     const xAt = (ts: number) => PAD_LEFT + ((ts - tMin) / tSpan) * plotW;
-    // F5.2x: scala log sulla sola scala condivisa; richiede dominio positivo
-    // (con lo <= 0 si resta in lineare — un log di zero non esiste).
-    const useLog = logScale && yLo > 0 && yHi > yLo;
     const lLo = useLog ? Math.log10(yLo) : 0;
     const lSpan = useLog ? Math.max(1e-9, Math.log10(yHi) - lLo) : 0;
     const yAt = (v: number) => useLog
@@ -1027,49 +1048,61 @@ export function TrendCanvas({
       return (v: number) => PAD_TOP + plotH - ((v - dom.lo) / dom.span) * plotH;
     };
 
-    // ── Grid ──
+    // ── Grid (phase G1, trendGrid.ts) ──
+    // The horizontal lines on the round numbers, the vertical ones on the 4
+    // divisions of the time; a minor line has the grid colour at 50 %.
     ctx.strokeStyle = gridColor ?? DEF_TREND("grid_color");
-    ctx.lineWidth = 1;
-    // Horizontal grid (4 divisions)
-    for (let i = 1; i < 4; i++) {
-      const y = PAD_TOP + (plotH * i) / 4;
+    ctx.lineWidth = grid.width;
+    ctx.setLineDash(grid.dash);
+    for (const l of grid.horizontal) {
+      const y = PAD_TOP + plotH * (1 - l.f);
+      ctx.globalAlpha = l.minor ? 0.5 : 1;
       ctx.beginPath();
       ctx.moveTo(PAD_LEFT, y);
       ctx.lineTo(PAD_LEFT + plotW, y);
       ctx.stroke();
     }
-    // Vertical grid (4 divisions)
-    for (let i = 1; i < 4; i++) {
-      const x = PAD_LEFT + (plotW * i) / 4;
+    for (const l of grid.vertical) {
+      const x = PAD_LEFT + plotW * l.f;
+      ctx.globalAlpha = l.minor ? 0.5 : 1;
       ctx.beginPath();
       ctx.moveTo(x, PAD_TOP);
       ctx.lineTo(x, PAD_TOP + plotH);
       ctx.stroke();
     }
+    ctx.globalAlpha = 1;
+    ctx.setLineDash([]);
+    if (grid.zero !== null) {
+      const y = PAD_TOP + plotH * (1 - grid.zero);
+      ctx.strokeStyle = TREND_ZERO_COLOR;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(PAD_LEFT, y);
+      ctx.lineTo(PAD_LEFT + plotW, y);
+      ctx.stroke();
+    }
 
     // ── Y axis labels (right edge, shared scale) ──
     // Skipped when every trace has its own scale — a shared axis nobody uses
-    // would just be a confusing, meaningless 0-1 range.
+    // would just be a confusing, meaningless 0-1 range. The unit goes with
+    // the top number. The log scale has no text from trendGrid: fmtValue.
     if (hasSharedSeries) {
       ctx.fillStyle = axisColor ?? DEF_TREND("axis_color");
       ctx.font = fontAsse;
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
-      for (let i = 0; i <= 4; i++) {
-        const v = useLog
-          ? Math.pow(10, lLo + lSpan * (4 - i) / 4)
-          : yHi - (ySpan * i) / 4;
-        const y = PAD_TOP + (plotH * i) / 4;
-        const suffix = i === 0 && yUnit ? ` ${yUnit}` : "";
-        ctx.fillText(fmtValue(v) + suffix, PAD_LEFT + plotW + 4, y);
-      }
+      const top = grid.ticks.length - 1;
+      grid.ticks.forEach((tk, k) => {
+        const y = PAD_TOP + plotH * (1 - tk.f);
+        const suffix = k === top && yUnit ? ` ${yUnit}` : "";
+        ctx.fillText((tk.text ?? fmtValue(tk.value)) + suffix, PAD_LEFT + plotW + 4, y);
+      });
     }
 
     // ── Y axis labels (left edge, one column per own-scale trace) ──
-    // Same 5 tick y-positions as the shared/right axis (0/25/50/75/100% of
-    // plot height) so all axes line up visually — only the values differ,
-    // each mapped through that trace's own domain. Colored to match the
-    // trace's line so it's clear which axis belongs to which.
+    // The round numbers of each trace's own domain, at their own heights.
+    // Colored to match the trace's line so it's clear which axis belongs to
+    // which.
     ctx.font = fontAsse;
     ctx.textAlign = "right";
     ctx.textBaseline = "middle";
@@ -1078,10 +1111,8 @@ export function TrendCanvas({
       if (!dom) return;
       ctx.fillStyle = colors[idx];
       const xRight = PAD_LEFT_BASE + (col + 1) * OWN_SCALE_COL_W - 4;
-      for (let i = 0; i <= 4; i++) {
-        const v = dom.hi - (dom.span * i) / 4;
-        const y = PAD_TOP + (plotH * i) / 4;
-        ctx.fillText(fmtValue(v), xRight, y);
+      for (const tk of dom.ticks) {
+        ctx.fillText(tk.text ?? fmtValue(tk.value), xRight, PAD_TOP + plotH * (1 - tk.f));
       }
     });
 

@@ -2580,6 +2580,9 @@ pub const TYPE_USAGE: &[(&str, &[&str])] = &[
             "bg_color",
             "font_size",
             "grid_color",
+            "grid_line_width",
+            "grid_major_every",
+            "grid_style",
             "height",
             "id",
             "trend_max_markers",
@@ -2592,6 +2595,7 @@ pub const TYPE_USAGE: &[(&str, &[&str])] = &[
             "y",
             "y_max",
             "y_min",
+            "zero_line",
         ],
     ),
     (

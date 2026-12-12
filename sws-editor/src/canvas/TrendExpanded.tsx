@@ -46,6 +46,11 @@ interface TrendExpandedProps {
   bgImage?: string;
   axisColor?: string;
   gridColor?: string;
+  /** The grid fields of phase G1, passed to TrendCanvas. */
+  gridStyle?: string;
+  gridLineWidth?: number;
+  gridMajorEvery?: number;
+  zeroLine?: boolean;
   /** `trend_button_pct` of the trend: the buttons of the big canvas grow too. */
   buttonPct?: number;
   /** The live quality of each trace, as the trend in the page has it: a Bad
@@ -102,6 +107,10 @@ export function TrendExpandedModal({
   bgImage,
   axisColor,
   gridColor,
+  gridStyle,
+  gridLineWidth,
+  gridMajorEvery,
+  zeroLine,
   buttonPct,
   liveQualities,
   maxMarkers,
@@ -442,6 +451,10 @@ export function TrendExpandedModal({
             bgImage={bgImage}
             axisColor={axisColor}
             gridColor={gridColor}
+            gridStyle={gridStyle}
+            gridLineWidth={gridLineWidth}
+            gridMajorEvery={gridMajorEvery}
+            zeroLine={zeroLine}
             buttonPct={buttonPct}
           />
         </div>

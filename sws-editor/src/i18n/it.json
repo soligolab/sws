@@ -1320,6 +1320,7 @@
     "barTicksSharedHint": "Vuoto = dalla lunghezza dell'asse; 0 = nessuna tacca. Le tacche stanno solo sui numeri tondi.",
     "tickNumbersColor": "Colore dei numeri",
     "barGridHint": "Con la scala per serie le barre non hanno un asse comune e la griglia non si disegna. Scegli la scala comune in «Scala».",
+    "trendGridHint": "Le linee orizzontali stanno sui numeri tondi dell'asse; quelle verticali sulle 4 divisioni del tempo. La linea dello zero si vede solo se la scala comprende lo zero.",
     "barLabelAngle": "Angolo dei nomi",
     "barValuesVertical": "Valori in verticale",
     "barAnglesHint": "L'angolo dei nomi e i valori in verticale valgono solo con le barre in verticale.",

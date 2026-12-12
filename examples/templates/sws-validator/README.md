@@ -30,9 +30,9 @@ On 02-12-2026 the maintainer made it the validator of SWS.
   - «Navigation and time» (`v_nav`): `v_p8` and `v_p9`.
   - «Communication» (`v_comm`): `v_p12` and `v_p13`.
   - «Phone» (`v_phone`): `v_p14`.
-  - «Charts» (`v_charts`): `v_p15`, `v_p16`, `v_p17`, `v_p18` and `v_p19`.
+  - «Charts» (`v_charts`): from `v_p15` to `v_p23`.
   - «Pending checks» (`v_pending`): `v_p6`.
-- **Twenty-seven pages** in total: 8 group pages and 19 sub-pages. Each sub-page has captions that say what to look at
+- **Thirty-one pages** in total: 8 group pages and 23 sub-pages. Each sub-page has captions that say what to look at
   and what is correct.
 - **Languages**: `en` (the default) and `it`. The home page has a language selector (`v_pipes_lang`), and `v_p3` has
   one more (`o_p3_lang`).
@@ -104,7 +104,7 @@ the top row of the footer show it, with no other change.
 | «Navigation and time» | `v_nav` | `v_nav_pages` | `v_p8`, `v_p9` |
 | «Communication» | `v_comm` | `v_comm_pages` | `v_p12`, `v_p13` |
 | «Phone» | `v_phone` | `v_phone_pages` | `v_p14` |
-| «Charts» | `v_charts` | `v_charts_pages` | `v_p15`, `v_p16`, `v_p17`, `v_p18`, `v_p19` |
+| «Charts» | `v_charts` | `v_charts_pages` | from `v_p15` to `v_p23` |
 | «Pending checks» | `v_pending` | `v_pending_pages` | `v_p6` |
 
 1. **web and LVGL** — `navigatore` (footer of the frame), the bottom row
@@ -1701,6 +1701,37 @@ the two engines (cases «B6: …» in `tests/fixtures/bar-layout.json`). `p10.mi
    with a dashed border: the colour under zero. «Order of the bars» and «Track behind the bars» are grey with
    «Stacked». In «Quality indicator», «Bad value: grey and «?»» and «Stale after» are there without a status tag.
    With «Anteprima effetti» off, `o_p22_quality` in the editor shows no grey bars.
+
+## Charts ▸ Trend grid (v_p23, phase G1, 12-12-2026)
+
+The grid of the bar chart on the trend, and the round numbers of the value axis. Plan
+[`docs/plans/2026-12-10-grafici-trend-e-barre.md`](../../../docs/plans/2026-12-10-grafici-trend-e-barre.md), phase G1.
+The numbers of the shared axis are always round (about 5 numbers). A scale from the values moves out to a multiple of
+the step; a fixed scale (`y_min`/`y_max`) or a Y zoom keeps its ends. The horizontal lines are on the numbers, the
+vertical lines on the 4 divisions of the time. `grid_style`, `grid_line_width` and `grid_major_every` are the fields
+of the bar chart. `zero_line` is off when the field is absent. The shared module gives the same grid on the two
+engines (`tests/fixtures/trend-grid.json`). `p23.signed` moves from −40 to 80 and back every 120 s.
+
+1. **web and LVGL** — `o_p23_default`
+   Look at the chart when the line has crossed zero.
+   Correct if: the numbers at the right are round (for example −40, −20, 0, 20, 40, 60, 80 or −40, 0, 40, 80), with
+   the same decimals. The horizontal lines are on the numbers. There is no zero line brighter than the grid.
+2. **web and LVGL** — `o_p23_zero`
+   Look at the chart.
+   Correct if: one thin line (the grid colour at 50 %) is between two numbers. A brighter line is at 0.
+3. **web and LVGL** — `o_p23_dashed` and `o_p23_dots`
+   Look at the two charts.
+   Correct if: `o_p23_dashed` has dashed lines of 2 px. `o_p23_dots` has dotted lines; its scale goes from 0 to 100
+   (the numbers 0, 25, 50, 75, 100), with four thin lines between two numbers. The vertical lines of both have the
+   same style.
+4. **web and LVGL** — `o_p23_none` and `o_p23_own`
+   Look at the two charts.
+   Correct if: `o_p23_none` has no grid lines, but it has the numbers and a line at 0. `o_p23_own` has a column of
+   orange numbers at the left (the scale of «Level»), round (for example 10, 15, 20, 25, 30).
+5. **IDE** — the properties panel of a trend
+   Select `o_p23_default`. Open the group «Style».
+   Correct if: the section «Grid» has the style, the width, «Marked line every» and «Zero line» (off). Turn on «Zero
+   line»: the chart in the editor shows the line at 0, and the file gets `zero_line: true`.
 
 ## Known defects found while preparing the template
 
