@@ -12,6 +12,33 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
+## ▶ Riprendere da qui — trend T3 sul ramo `feat/trend-measures-api`: misure sul server, unità nelle letture (2026-12-12, `ufficio`)
+
+Sessione di notte da casa, dopo `/riprendi`: il maintainer non voleva collaudare («porta avanti lo sviluppo»). Il ramo
+`feat/trend-measures-api` è **aperto, non mergiato e non pushato**: aspetta il sì del maintainer per lo squash e la
+dev.
+
+- **T3 fatta** (piano [trend e barre](docs/plans/2026-12-10-grafici-trend-e-barre.md)), commit `2b4e4b7e` e i
+  documenti dopo:
+  - `GET /api/history/measures?tags=&from_ms=&to_ms=` con `sws_historian::measures_between`: valori ai due istanti,
+    Δ, min, max, media e integrale pesati sul tempo, pendenza; per le tracce on/off tempo acceso e commutazioni;
+  - i testi delle misure e delle letture in `sws-core/src/trend_measures.rs` e `canvas/trendMeasures.ts`, sullo stesso
+    fixture `tests/fixtures/trend-measures.json`;
+  - la finestra dei valori e il valore attuale (una traccia) con decimali e unità del tag, web e LVGL;
+  - le decisioni del maintainer di stanotte: prefissi su tutte le unità, valore attuale con l'unità, Uncertain buono,
+    il punto come separatore. Scostamenti nel piano (T3, «Fatto il 12-12-2026»).
+- **Un test della console** (`8f6565b9`, lavoro del portatile) non passava mai su `ufficio`: «a company in the trash»
+  cliccava la scheda «Delete» prima che il dettaglio comparisse. Corretto il test, non il prodotto.
+- **Controlli**: `cargo test` verde (sws-web 1280, viewer 519, core 265), vitest 3695 verde, lint, type-check,
+  clippy `-D warnings`, fmt. `pnpm build` e `check_static.sh` prima del commit dei documenti.
+- **Il collaudo** è `docs/COLLAUDI_IN_SOSPESO.md`, «Collaudo delle fasi T1-T3 del trend»: T1-3..8, T2-1..5, F-1..3
+  e le voci nuove T3-1 (unità nelle letture, controllo 14 del validatore) e T3-2 (la rotta, controllo 15). Il TC620
+  di casa è ancora sulla dev.42: serve «Aggiorna ora».
+- **Prossimo passo**: col sì del maintainer, squash in `main` e dev.46 (amd64 e arm64, gateway); poi il collaudo; poi
+  T4 (marker e misure sul web).
+- **CasaDomotica**: nessun adeguamento obbligatorio. Da proporre: niente di nuovo da scrivere, le letture della pagina
+  Energy prendono da sole l'unità dei tag (se i tag ce l'hanno).
+
 ## ▶ Riprendere da qui — console aziende in `main` con la dev.45 sul gateway; collaudo da fare (2026-12-11, `ut1-HP-EliteBook-850-G6`)
 
 Chiusa con `/finalizza-giornata`: `main` è **su origin** (`1d3d7b9f` e il commit di questo riepilogo).
@@ -52,14 +79,14 @@ Chiusa con `/finalizza-giornata`: `main` è **su origin** (`1d3d7b9f` e il commi
 - **Prossimo passo**: import nel cloud, password SSH nella sorgente `ssh`, deploy sul PLX800, collaudo col
   teleruttore; poi i simboli con l'assistente IA.
 
-## ▶ Riprendere da qui — dev.43 con le correzioni del collaudo del trend; il collaudo riprende dal test 3 (2026-12-11, `ufficio`)
+## dev.43 con le correzioni del collaudo del trend; il collaudo riprende dal test 3 (2026-12-11, `ufficio`)
 
 Chiusa con `/finalizza-giornata`: `main` e i tag `2.28.0-dev.41..43` sono **su origin** (push alle 08:00, poi questo
 commit). Il maintainer riprende in ufficio.
 
 - **Collaudo di T1+T2 sulla dev.42** (TC620, web col dito, CasaDomotica pagina Energy), fermato dopo il test 2 perché
   il maintainer doveva andare. Passate T1-1 e T1-2; T1-4 passa per lo zoom; il primo ↶ di T2-1 funziona. Tre
-  anomalie (`docs/COLLAUDI_IN_SOSPESO.md`, «Collaudo della fase T1 del trend»):
+  anomalie (`docs/COLLAUDI_IN_SOSPESO.md`, «Collaudo delle fasi T1-T3 del trend»):
   - **A1** i pulsanti del trend erano troppo piccoli per il dito (16-18 px);
   - **A2** lo zoom col dito prendeva i valori appena il dito si spostava di 8 px in verticale;
   - **A3** il tocco sulla linea della finestra fissa doveva stare entro 10 px.

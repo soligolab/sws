@@ -13,6 +13,35 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Aggiunto — trend: le misure sul server e le unità nelle letture (12-12-2026, ramo `feat/trend-measures-api`)
+
+Fase T3 del piano [trend e barre](docs/plans/2026-12-10-grafici-trend-e-barre.md). Le misure fra due marker si
+calcolano sul server, dai campioni veri dell'intervallo, così il web e il pannello daranno gli stessi numeri; il trend
+le mostrerà con i marker (T4 sul web, T5 su LVGL).
+
+- `GET /api/history/measures?tags=&from_ms=&to_ms=` (al più 16 tag, nelle due tabelle delle rotte) con
+  `sws_historian::measures_between`: valori in vigore ai due istanti, Δ, min, max, media e integrale pesati sul tempo,
+  pendenza all'ora; per una traccia on/off (tutti i campioni buoni booleani) il tempo acceso e le commutazioni. Un
+  valore vale fino al campione dopo, entro `VALIDITA_MS`; un campione Bad chiude il valore prima e lascia un buco;
+  Uncertain conta come buono (decisione del maintainer, 11-12-2026); un testo non conta. L'ancora è l'ultimo campione
+  prima di `from_ms`, come per `/stats`.
+- I testi delle letture e delle misure in un modulo per motore, sullo stesso fixture `tests/fixtures/trend-measures.json`:
+  `sws-core/src/trend_measures.rs` e `canvas/trendMeasures.ts`. Durate nello stile di ◀/▶ con i giorni («3d04h») e i
+  secondi sotto il minuto; integrale di una potenza in Wh, di una portata nella quantità, delle altre unità in
+  «unità·h», con i prefissi k, M, G, T su tutte le unità (decisione del maintainer); Δ e pendenza col segno.
+  `fmtValue` del web e `fmt_valore` del pannello ora vengono da lì: lo stesso arrotondamento, mai «-0.00».
+- La finestra dei valori e il valore attuale in alto a destra (una traccia sola) usano i decimali e l'unità del tag,
+  sul web (anche vista espansa e telefono) e sul pannello. Il server li scrive in `trend_tags[i].unit`/`decimals`
+  della pagina composta (`applica_predefiniti_tag`), come per le etichette dei tubi; il web li legge dal tag
+  (`tracesWithTagFormats`), e quelli scritti nella traccia vincono.
+- `api.getHistoryMeasures` dà `null` da un runtime senza la rotta: uno vecchio la legge come lo storico del tag
+  «measures» e risponde `[]`. `fetch_history_measures` del pannello entra con T5, dove si usa.
+- Test: il fixture in Rust (`sws-core`, `sws-historian`) e in vitest (`tests/trendMeasures.test.ts`); la rotta
+  (`history_measures_route`), le tracce composte (`tests_predefiniti_tag`), le letture LVGL (`trend.rs`,
+  `lvgl_render.rs`) e web (`tests/trendPinned.test.tsx`). Validatore: `o_p15_trend_one` e i controlli 14 e 15.
+- Nello stesso ramo: il test «a company in the trash» della console aspetta la scheda «Delete» prima del clic (il
+  dettaglio arriva un render dopo la tabella; su `ufficio` non passava mai).
+
 ### Aggiunto — console: i numeri delle aziende, la scheda in tre parti, lo schermo stretto (11-12-2026, ramo `feat/company-delete-trash`)
 
 Fasi A e B del piano [console aziende](docs/plans/2026-12-11-console-aziende-numeri-schede-cestino.md).

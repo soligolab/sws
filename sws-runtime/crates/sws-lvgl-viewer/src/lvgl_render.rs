@@ -1841,6 +1841,7 @@ pub fn tracce_trend(obj: &SynopticObject) -> Vec<crate::trend::Traccia> {
                         fill_opacity: st.fill_opacity,
                         smooth: st.smooth,
                         own_scale: st.own_scale,
+                        ..Default::default()
                     }
                 })
                 .collect()
@@ -1872,6 +1873,8 @@ pub fn tracce_trend(obj: &SynopticObject) -> Vec<crate::trend::Traccia> {
                 smussa: t.smooth.unwrap_or(false),
                 scala_propria: t.own_scale.unwrap_or(false),
                 nascosta: t.hidden.unwrap_or(false),
+                unit: t.unit.filter(|u| !u.trim().is_empty()),
+                decimals: t.decimals.map(|d| d.round() as i64),
                 tag: t.tag,
             }
         })
@@ -22591,6 +22594,29 @@ mod binding_tests {
         assert_eq!(r[0].colore, (255, 0, 0));
         // Senza colore, la tavolozza per indice come `resolveSeriesColor()`.
         assert_eq!(r[1].colore, crate::trend::TAVOLOZZA[1]);
+    }
+
+    /// Phase T3: the unit and the decimals the server writes in a trace reach
+    /// the trend; an empty unit is no unit.
+    #[test]
+    fn the_unit_and_the_decimals_of_a_trace_reach_the_trend() {
+        let obj = SynopticObject {
+            trend_tags: Some(vec![
+                crate::model::TrendTrace {
+                    unit: Some("°C".into()),
+                    decimals: Some(1.0),
+                    ..traccia("a", None, None)
+                },
+                crate::model::TrendTrace {
+                    unit: Some(" ".into()),
+                    ..traccia("b", None, None)
+                },
+            ]),
+            ..Default::default()
+        };
+        let r = tracce_trend(&obj);
+        assert_eq!((r[0].unit.as_deref(), r[0].decimals), (Some("°C"), Some(1)));
+        assert_eq!((r[1].unit.as_deref(), r[1].decimals), (None, None));
     }
 
     /// Il difetto del WP630 (30-09-2026): lo stile della traccia non arrivava.

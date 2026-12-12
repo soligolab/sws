@@ -9,6 +9,7 @@ import { resolveMsg } from "@/i18n/projectI18n";
 import { testoSistema } from "@/i18n/testiSistema";
 import { useDitoTrattenuto } from "@/canvas/puntatore";
 import { panelParts } from "@/canvas/panelTime";
+import { formatReading, formatValue as fmtValue } from "@/canvas/trendMeasures";
 import {
   HOLD_MS, IDLE, LIVE_VIEW, applyView, buttonSide, isLive, panDeltaMs, step, viewRange,
   type GestureContext, type GestureEffect, type GestureEvent, type GestureState, type Rect,
@@ -245,6 +246,10 @@ interface TrendCanvasProps {
   measureMode?: boolean;
   /** Nome per traccia in legenda/tooltip/cursori (fallback: l'id in tags). */
   seriesLabels?: string[];
+  /** Per trace, the unit and the decimals of the tag for the readings: the
+   *  values window and the current value (phase T3 of the trend plan). */
+  seriesUnits?: (string | undefined)[];
+  seriesDecimals?: (number | undefined)[];
   /** WYSIWYG editor (2026-08-23): una sola fetch al mount (niente polling);
    *  le serie senza campioni ricevono una sinusoide demo attenuata con
    *  watermark, così assi/scale/stili si vedono sempre. */
@@ -367,13 +372,6 @@ function fmtDateTimeParts(ts: number, spanMs: number, cfg: TrendDateTimeConfig):
   return cfg.twoLines ? { line1: dateStr, line2: timeStr } : { line1: `${dateStr} ${timeStr}` };
 }
 
-function fmtValue(v: number): string {
-  // Compact-ish: integers as-is, decimals to 2 dp.
-  if (Number.isInteger(v)) return v.toString();
-  if (Math.abs(v) >= 1000) return v.toFixed(0);
-  return v.toFixed(2);
-}
-
 /** Compact "how far back" label for the pan indicator, e.g. "45s", "12m", "2h05m". */
 function fmtOffset(ms: number): string {
   const totalMin = Math.round(ms / 60000);
@@ -422,6 +420,8 @@ export function TrendCanvas({
   yUnit,
   measureMode = false,
   seriesLabels,
+  seriesUnits,
+  seriesDecimals,
   editPreview = false,
   bgColor,
   bgImage,
@@ -1323,7 +1323,7 @@ export function TrendCanvas({
       const tsAtHover = pinned ? pinTs! : tMin + ((hoverX - PAD_LEFT) / plotW) * tSpan;
 
       // For each series, snap to the nearest sample
-      const hits: { tag: string; color: string; value: number; y: number }[] = [];
+      const hits: { idx: number; tag: string; color: string; value: number; y: number }[] = [];
       series.forEach((points, idx) => {
         if (!points.length) return;
         if (effHidden.has(idx)) return;
@@ -1338,7 +1338,7 @@ export function TrendCanvas({
         const n = drawableNumber(best);
         if (n === null) return;
         const y = yAtFor(idx)(n);
-        hits.push({ tag: seriesLabels?.[idx] ?? tags[idx] ?? "", color: colors[idx], value: n, y });
+        hits.push({ idx, tag: seriesLabels?.[idx] ?? tags[idx] ?? "", color: colors[idx], value: n, y });
         // Dot on the sample
         ctx.fillStyle = colors[idx];
         ctx.beginPath();
@@ -1357,7 +1357,7 @@ export function TrendCanvas({
           : [];
         const entries: { text: string; color: string }[] = [
           ...tsLines.map((l) => ({ text: l, color: "#94a3b8" })),
-          ...hits.map((h) => ({ text: `${h.tag}: ${fmtValue(h.value)}`, color: h.color })),
+          ...hits.map((h) => ({ text: `${h.tag}: ${formatReading(h.value, seriesDecimals?.[h.idx], seriesUnits?.[h.idx])}`, color: h.color })),
           // Il messaggio dell'evento può essere un token: il marker sul trend
           // è testo che l'operatore legge come ogni altro.
           ...nearbyAlarms.map((ev) => ({ text: `⚠ ${resolveMsg(ev.alarm_message, lingua.lang, lingua.table)}`, color: sevColor[ev.severity] ?? "#f59e0b" })),
@@ -1393,10 +1393,10 @@ export function TrendCanvas({
         ctx.font = fontLettura;
         ctx.textAlign = "right";
         ctx.textBaseline = "top";
-        ctx.fillText(badTrace[0] ? badText : fmtValue(lastN!), PAD_LEFT + plotW - 4, PAD_TOP + 4);
+        ctx.fillText(badTrace[0] ? badText : formatReading(lastN!, seriesDecimals?.[0], seriesUnits?.[0]), PAD_LEFT + plotW - 4, PAD_TOP + 4);
       }
     }
-  }, [series, envelopes, width, height, colors, effYMin, effYMax, hoverX, pinTs, tags.join(","), windowS, view, panPreviewMs, effHidden, seriesStyles, dragStartX, dragCurX, dtDateOrder, dtSeparator, dtTimeFormat, dtShowSeconds, dtShowYear, dtTwoLines, dtAlwaysShowDate, showThresholds, warnLow, warnHigh, alarmLow, alarmHigh, showAlarmMarkers, alarmEvents, bgColor, bgImage, bgImgTick, axisColor, gridColor, logScale, yUnit, cursors, measureMode, seriesLabels, editPreview, liveQualities, lingua, t]);
+  }, [series, envelopes, width, height, colors, effYMin, effYMax, hoverX, pinTs, tags.join(","), windowS, view, panPreviewMs, effHidden, seriesStyles, dragStartX, dragCurX, dtDateOrder, dtSeparator, dtTimeFormat, dtShowSeconds, dtShowYear, dtTwoLines, dtAlwaysShowDate, showThresholds, warnLow, warnHigh, alarmLow, alarmHigh, showAlarmMarkers, alarmEvents, bgColor, bgImage, bgImgTick, axisColor, gridColor, logScale, yUnit, cursors, measureMode, seriesLabels, seriesUnits?.join("|"), seriesDecimals?.join("|"), editPreview, liveQualities, lingua, t]);
 
   const hasSeries = series.some((s) => s.length > 0);
 

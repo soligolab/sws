@@ -26,6 +26,7 @@
 use std::collections::HashSet;
 
 use sws_core::trend_gesture as gesture;
+use sws_core::trend_measures::format_reading;
 
 use resvg::tiny_skia::{
     self, FillRule, LineJoin, Paint, PathBuilder, Pixmap, PixmapPaint, Rect, Stroke, StrokeDash,
@@ -97,6 +98,9 @@ pub struct Traccia {
     pub scala_propria: bool,
     /// Visibilità **di partenza**: l'operatore la cambia toccando la legenda.
     pub nascosta: bool,
+    /// The unit and the decimals of the tag, for the readings (phase T3).
+    pub unit: Option<String>,
+    pub decimals: Option<i64>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -743,20 +747,13 @@ pub struct Scena {
 /// zero (32,5 → «33»), mentre `format!("{:.0}")` di Rust la porta al pari
 /// («32»). Una tacca che dice un numero diverso dal web è una divergenza vera.
 pub fn to_fixed(v: f64, d: usize) -> String {
-    let m = 10f64.powi(d as i32);
-    let r = (v * m).round() / m;
-    format!("{r:.d$}")
+    sws_core::trend_measures::to_fixed(v, d)
 }
 
-/// `fmtValue` di `TrendCanvas.tsx`.
+/// `fmtValue` di `TrendCanvas.tsx`, shared with the web since phase T3
+/// (`sws_core::trend_measures::format_value`).
 pub fn fmt_valore(v: f64) -> String {
-    if v.is_finite() && v.fract() == 0.0 && v.abs() < 1e15 {
-        return format!("{}", v as i64);
-    }
-    if v.abs() >= 1000.0 {
-        return to_fixed(v, 0);
-    }
-    to_fixed(v, 2)
+    sws_core::trend_measures::format_value(v)
 }
 
 /// `fmtOffset` di `TrendCanvas.tsx`: «45s», «12m», «2h05m».
@@ -1599,7 +1596,16 @@ pub fn disegna_dito(
                 .first()
                 .and_then(|s| s.last())
                 .and_then(|c| c.v)
-                .map(|v| (fmt_valore(v), (0x94, 0xa3, 0xb8)))
+                .map(|v| {
+                    // The unit and the decimals of the tag (phase T3).
+                    let tr = cfg.tracce.first();
+                    let text = format_reading(
+                        v,
+                        tr.and_then(|t| t.decimals),
+                        tr.and_then(|t| t.unit.as_deref()),
+                    );
+                    (text, (0x94, 0xa3, 0xb8))
+                })
         };
         if let Some((t, colore)) = voce {
             sc.testi.push(Testo {
@@ -1698,7 +1704,14 @@ fn leggi<Y: Fn(f64) -> f32>(
                 None,
             );
         }
-        righe.push((format!("{}: {}", tr.nome, fmt_valore(v)), tr.colore));
+        righe.push((
+            format!(
+                "{}: {}",
+                tr.nome,
+                format_reading(v, tr.decimals, tr.unit.as_deref())
+            ),
+            tr.colore,
+        ));
         colpi += 1;
     }
     if cfg.marcatori {
@@ -2067,6 +2080,8 @@ mod tests {
             smussa: false,
             scala_propria: false,
             nascosta: false,
+            unit: None,
+            decimals: None,
         }
     }
 
@@ -2728,6 +2743,61 @@ mod tests {
         assert_eq!(st.pin, None);
         let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
         assert!(!sc.testi.iter().any(|t| t.testo.starts_with("a: ")));
+    }
+
+    /// Phase T3: the values window uses the decimals and the unit of the tag.
+    #[test]
+    fn the_pinned_window_uses_the_unit_and_the_decimals_of_the_tag() {
+        let c = cfg(vec![Traccia {
+            unit: Some("W".into()),
+            decimals: Some(1),
+            ..traccia("a", BLU)
+        }]);
+        let mut st = Stato::nuovo(&c);
+        let dati = Dati {
+            serie: vec![rampa(ORA - 55_000, 12, 5000, 0.24)],
+            ..Default::default()
+        };
+        st.pin = Some(ORA - 20_000);
+        let mut px = Pixmap::new(360, 180).unwrap();
+        let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
+        assert!(
+            sc.testi.iter().any(|t| t.testo == "a: 7.2 W"),
+            "{:?}",
+            sc.testi.iter().map(|t| &t.testo).collect::<Vec<_>>()
+        );
+    }
+
+    /// Phase T3: the current value uses the decimals and the unit of the tag.
+    #[test]
+    fn the_current_value_uses_the_unit_and_the_decimals_of_the_tag() {
+        let c = cfg(vec![Traccia {
+            unit: Some("°C".into()),
+            decimals: Some(1),
+            ..traccia("a", BLU)
+        }]);
+        let dati = Dati {
+            serie: vec![rampa(ORA - 50_000, 10, 5000, 12.437)],
+            ..Default::default()
+        };
+        let mut px = Pixmap::new(360, 180).unwrap();
+        let sc = disegna(
+            &c,
+            &dati,
+            &Stato::nuovo(&c),
+            ORA,
+            None,
+            &mut px,
+            &misura,
+            &utc,
+        );
+        let badge: Vec<_> = sc
+            .testi
+            .iter()
+            .filter(|t| t.px == c.corpo + 1)
+            .map(|t| t.testo.as_str())
+            .collect();
+        assert_eq!(badge, vec!["21.4 °C"]);
     }
 
     #[test]

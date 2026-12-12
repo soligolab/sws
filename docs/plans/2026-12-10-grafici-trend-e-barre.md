@@ -1,7 +1,8 @@
 # Trend e grafico a barre: un oggetto professionale (piano, 10-12-2026)
 
-Sessione di piano del 10-12-2026 (host `ufficio`), approvato dal maintainer lo stesso giorno. Stato: **pronto**, il
-primo ramo è T1.
+Sessione di piano del 10-12-2026 (host `ufficio`), approvato dal maintainer lo stesso giorno. Stato: **in corso**.
+T1 e T2 in `main` dall'11-12-2026 (dev.41, dev.42; le correzioni del collaudo nella dev.43). T3 fatta il 12-12-2026
+sul ramo `feat/trend-measures-api`. Il collaudo di T1-T3 è in `docs/COLLAUDI_IN_SOSPESO.md`. Il ramo dopo è T4.
 
 ## Context
 
@@ -165,6 +166,18 @@ sottopagina del validatore con la sezione «where — objects, action, Correct i
   `fetch_history_measures` in `client.rs`.
 - La finestra dei valori mostra `valore(decimali) + unità` sui due motori; senza dati del tag resta `fmtValue`.
 - Si prova: «21,4 °C» nelle letture; `curl` della rotta sui tag del validatore.
+- **Fatto il 12-12-2026** (ramo `feat/trend-measures-api`, host `ufficio`). Le decisioni del maintainer prima del
+  codice (11-12-2026, notte): i prefissi k, M, G, T valgono per **tutte** le unità, non solo per l'energia; anche il
+  valore attuale in alto a destra (una traccia sola) usa decimali e unità; un campione Uncertain conta come buono;
+  il separatore dei decimali resta il punto, come nelle etichette dei tubi. Tre scostamenti dal testo sopra:
+  - `fetch_history_measures` in `client.rs` entra con **T5**: il viewer LVGL è un binario, e una funzione non usata è
+    un avviso di clippy (`-D warnings`). Il tipo della risposta è già condiviso (`sws_core::trend_measures::Measures`);
+  - un runtime più vecchio non risponde 404: legge la rotta come `/api/history/:tag` col tag «measures» e risponde
+    `[]`. Il client riconosce i due casi (`api.getHistoryMeasures` → `null`);
+  - sotto il minuto le durate sono in secondi («30s»): `fmtOffset` arrotonda 30 s a «1m», e un Δt fra marker vuole i
+    secondi. Sopra le 24 h, i giorni («3d04h»).
+  I testi delle misure sono già tutti in `measure_texts` / `measureTexts` (una tabella per traccia, con «—» dove
+  manca il valore): T4 e T5 li impaginano. Nel validatore c'è `o_p15_trend_one`, un trend a una traccia.
 
 **T4 — Trend: marker e misure sul web** (`feat/trend-markers-web`)
 - Campo `trend_max_markers` (assente = 2, `CAMPI_FISSI`), sezione «Marker di misura» del pannello del trend.

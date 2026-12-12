@@ -40,6 +40,7 @@ use std::{
     collections::{HashMap, VecDeque},
     sync::Arc,
 };
+use sws_core::trend_measures::Measures;
 use sws_core::{TagDb, TagId, TagQuality, TagState, TagValue};
 use tokio::sync::RwLock;
 use tracing::{info, warn};
@@ -751,6 +752,122 @@ pub fn statistiche_nel_tempo(samples: &[Sample], da: u64, a: u64) -> Option<Stat
     })
 }
 
+/// The measures of one trace between two markers of the trend, `[from, to]`
+/// (plan `docs/plans/2026-12-10-grafici-trend-e-barre.md`, phase T3). The
+/// cases are in `tests/fixtures/trend-measures.json`, section `compute`.
+///
+/// `samples` is in time order and can start before `from`: the last sample
+/// before the interval gives the value in force at `from`. The rules:
+/// - a value holds until the next sample, within `VALIDITA_MS`; the last one
+///   until `to`, within the same time;
+/// - a Bad sample closes the value before it and holds nothing (a gap);
+///   Uncertain counts as good (the maintainer, 11-12-2026);
+/// - a sample that is not a number (a string) is not there;
+/// - the mean and the integral are weighted by time; with only isolated
+///   points the mean is their plain mean, and there is no integral;
+/// - an on/off trace (all the good samples are `Bool`) has the time on and
+///   the switches, and no delta, integral or slope.
+///
+/// The `tag` of the result is empty: the caller writes it.
+pub fn measures_between(samples: &[Sample], from: u64, to: u64) -> Measures {
+    // Each usable sample: its time and its value, `None` for a Bad one.
+    let points: Vec<(u64, Option<f64>)> = samples
+        .iter()
+        .filter_map(|s| {
+            let v = numeric(&s.value);
+            if s.quality == TagQuality::Bad {
+                Some((s.ts_ms, None))
+            } else {
+                v.map(|v| (s.ts_ms, Some(v)))
+            }
+        })
+        .collect();
+    let mut good = samples
+        .iter()
+        .filter(|s| s.quality != TagQuality::Bad && numeric(&s.value).is_some())
+        .peekable();
+    let boolean = good.peek().is_some() && good.all(|s| matches!(s.value, TagValue::Bool(_)));
+    // Where the value of point `i` stops holding.
+    let end_of = |i: usize| {
+        let t = points[i].0;
+        let next = points.get(i + 1).map(|p| p.0).unwrap_or(to);
+        if next > t && next - t <= VALIDITA_MS {
+            next
+        } else {
+            t
+        }
+    };
+    let value_at = |at: u64| {
+        let i = points.iter().rposition(|p| p.0 <= at)?;
+        let v = points[i].1?;
+        (points[i].0 == at || end_of(i) >= at).then_some(v)
+    };
+
+    let (mut min, mut max) = (f64::INFINITY, f64::NEG_INFINITY);
+    let (mut w, mut wv) = (0f64, 0f64);
+    let (mut n, mut sum) = (0u64, 0f64);
+    let mut on_ms = 0u64;
+    for (i, &(t, v)) in points.iter().enumerate() {
+        let Some(v) = v else { continue };
+        let inside = t >= from && t <= to;
+        let held = end_of(i).min(to).saturating_sub(t.max(from));
+        if !inside && held == 0 {
+            continue;
+        }
+        min = min.min(v);
+        max = max.max(v);
+        if inside {
+            n += 1;
+            sum += v;
+        }
+        w += held as f64;
+        wv += v * held as f64;
+        if v != 0.0 {
+            on_ms += held;
+        }
+    }
+    let mut switches = 0u64;
+    let mut before: Option<f64> = None;
+    for &(t, v) in &points {
+        let Some(v) = v else { continue };
+        if t > from && t <= to && before.is_some_and(|b| b != v) {
+            switches += 1;
+        }
+        before = Some(v);
+    }
+
+    let found = min.is_finite();
+    let (value_from, value_to) = (value_at(from), value_at(to));
+    let delta = match (value_from, value_to) {
+        (Some(a), Some(b)) if !boolean => Some(b - a),
+        _ => None,
+    };
+    let hours = to.saturating_sub(from) as f64 / 3_600_000.0;
+    Measures {
+        tag: String::new(),
+        boolean,
+        samples: samples
+            .iter()
+            .filter(|s| s.ts_ms >= from && s.ts_ms <= to)
+            .count() as u64,
+        covered_ms: w as u64,
+        value_from,
+        value_to,
+        delta,
+        min: found.then_some(min),
+        max: found.then_some(max),
+        mean: if w > 0.0 {
+            Some(wv / w)
+        } else {
+            (n > 0).then(|| sum / n as f64)
+        },
+        integral_h: (!boolean && w > 0.0).then(|| wv / 3_600_000.0),
+        slope_per_h: delta.filter(|_| hours > 0.0).map(|d| d / hours),
+        on_ms: boolean.then_some(on_ms),
+        switches: boolean.then_some(switches),
+    }
+}
+
 /// Aggrega `samples` (ordinati per ts crescente) in bucket di `bucket_ms`.
 /// I campioni non numerici (stringhe) vengono ignorati.
 ///
@@ -1124,5 +1241,82 @@ mod merge_xy_tests {
     fn serie_vuote_non_producono_niente() {
         assert!(merge_xy(&[], &[]).is_empty());
         assert!(merge_xy(&[s(0, 1.0)], &[]).is_empty());
+    }
+}
+
+#[cfg(test)]
+mod measures_tests {
+    use super::*;
+
+    #[derive(Deserialize)]
+    struct Fixture {
+        compute: Vec<ComputeCase>,
+    }
+
+    #[derive(Deserialize)]
+    struct ComputeCase {
+        name: String,
+        from_ms: u64,
+        to_ms: u64,
+        /// `[ts_ms, value, quality]`; the value is a number or a bool.
+        samples: Vec<(u64, serde_json::Value, String)>,
+        measures: Measures,
+    }
+
+    fn sample((ts_ms, v, q): &(u64, serde_json::Value, String)) -> Sample {
+        Sample {
+            ts_ms: *ts_ms,
+            value: match v {
+                serde_json::Value::Bool(b) => TagValue::Bool(*b),
+                serde_json::Value::String(s) => TagValue::Str(s.clone()),
+                n => TagValue::Float(n.as_f64().expect("a number")),
+            },
+            quality: match q.as_str() {
+                "Good" => TagQuality::Good,
+                "Bad" => TagQuality::Bad,
+                "Uncertain" => TagQuality::Uncertain,
+                other => panic!("unknown quality {other}"),
+            },
+        }
+    }
+
+    fn close(a: Option<f64>, b: Option<f64>) -> bool {
+        match (a, b) {
+            (Some(a), Some(b)) => (a - b).abs() <= 1e-9 * a.abs().max(b.abs()).max(1.0),
+            (None, None) => true,
+            _ => false,
+        }
+    }
+
+    #[test]
+    fn the_compute_cases_of_the_fixture() {
+        let fx: Fixture = serde_json::from_str(include_str!(
+            "../../../../tests/fixtures/trend-measures.json"
+        ))
+        .unwrap();
+        assert!(!fx.compute.is_empty());
+        for k in fx.compute {
+            let samples: Vec<Sample> = k.samples.iter().map(sample).collect();
+            let got = measures_between(&samples, k.from_ms, k.to_ms);
+            let want = &k.measures;
+            let name = &k.name;
+            assert_eq!(got.boolean, want.boolean, "{name}: boolean");
+            assert_eq!(got.samples, want.samples, "{name}: samples");
+            assert_eq!(got.covered_ms, want.covered_ms, "{name}: covered_ms");
+            assert_eq!(got.on_ms, want.on_ms, "{name}: on_ms");
+            assert_eq!(got.switches, want.switches, "{name}: switches");
+            for (field, g, w) in [
+                ("value_from", got.value_from, want.value_from),
+                ("value_to", got.value_to, want.value_to),
+                ("delta", got.delta, want.delta),
+                ("min", got.min, want.min),
+                ("max", got.max, want.max),
+                ("mean", got.mean, want.mean),
+                ("integral_h", got.integral_h, want.integral_h),
+                ("slope_per_h", got.slope_per_h, want.slope_per_h),
+            ] {
+                assert!(close(g, w), "{name}: {field} is {g:?}, expected {w:?}");
+            }
+        }
     }
 }

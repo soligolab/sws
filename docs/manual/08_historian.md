@@ -172,6 +172,9 @@ Il widget **Trend** visualizza la storia di uno o più tag in un grafico Canvas 
 I pulsanti crescono col trend: il lato è il 10 % del lato minore, fra 28 e 48 px, e si cambia col campo
 `trend_button_pct` («Pulsanti (% del lato minore)» nella sezione Scala). ⤢ sta nella stessa fila, a destra.
 
+I valori della finestra hanno i decimali e l'unità del tag di ogni traccia; con una traccia sola anche il valore
+attuale in alto a destra (dal 12-12-2026). Il pannello li riceve dal server nella pagina composta.
+
 ### Vista espansa
 
 La vista espansa offre:
@@ -245,6 +248,44 @@ curl -k -H "Authorization: Bearer $TOKEN" \
   "last_ts": 1735600000000
 }
 ```
+
+### GET /api/history/measures
+
+Le misure fra due istanti, per i marker del trend (dal 12-12-2026; il trend le mostrerà con i marker). Si calcolano
+dai campioni veri dell'intervallo, non dai secchi del grafico: il web e il pannello danno gli stessi numeri.
+
+```bash
+curl -k -H "Authorization: Bearer $TOKEN" \
+  "https://localhost:7443/api/history/measures?tags=potenza,pompa&from_ms=1735000000000&to_ms=1735001800000"
+```
+
+**Risposta** (un elemento per tag, al più 16 tag; `to_ms` si ferma all'adesso):
+```json
+{
+  "from_ms": 1735000000000,
+  "to_ms": 1735001800000,
+  "measures": [
+    { "tag": "potenza", "boolean": false, "samples": 4, "covered_ms": 1800000,
+      "value_from": 1200.0, "value_to": 1200.0, "delta": 0.0, "min": 1200.0, "max": 1200.0, "mean": 1200.0,
+      "integral_h": 600.0, "slope_per_h": 0.0, "on_ms": null, "switches": null },
+    { "tag": "pompa", "boolean": true, "samples": 7, "covered_ms": 1800000,
+      "value_from": 0.0, "value_to": 1.0, "delta": null, "min": 0.0, "max": 1.0, "mean": 0.5,
+      "integral_h": null, "slope_per_h": null, "on_ms": 900000, "switches": 3 }
+  ]
+}
+```
+
+Le regole:
+- un valore vale fino al campione dopo, al più 11 minuti (il battito dello storico più un minuto); l'ultimo vale
+  fino a `to_ms`, con lo stesso limite. `value_from` e `value_to` sono i valori in vigore ai due istanti;
+- un campione Bad chiude il valore prima e lascia un buco; un campione Uncertain conta come buono; un testo non conta;
+- `mean` e `integral_h` sono pesati sul tempo. `integral_h` è il valore per le ore: 1200 W per mezz'ora danno 600
+  (Wh). `slope_per_h` è `delta` diviso per le ore;
+- una traccia è on/off (`boolean`) se tutti i campioni buoni sono booleani: allora `on_ms` e `switches`, e niente
+  `delta`, `integral_h` e `slope_per_h`;
+- `null` è un valore che non c'è: un buco a un istante, o nessun campione.
+
+Un runtime più vecchio legge la rotta come lo storico di un tag «measures» e risponde `[]`.
 
 ---
 

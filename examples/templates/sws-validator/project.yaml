@@ -1218,8 +1218,8 @@ languages:
       it: 'Livello'
   - key: t1503
     values:
-      en: 'Tap: the window stops at that point, with a solid line, and stays. Tap far from the line: the window moves there. Tap on the line: the window closes. Drag: a dashed line reads the values; the window stays where you lift the finger. Hold 0.5 s, then drag: a zoom box; the stopped window stays.'
-      it: 'Tocco: la finestra si ferma in quel punto, con una linea piena, e resta. Tocco lontano dalla linea: la finestra si sposta lì. Tocco sulla linea: la finestra si chiude. Trascinamento: una linea tratteggiata legge i valori; la finestra resta dove alzi il dito. Tieni 0,5 s, poi trascina: un riquadro di zoom; la finestra ferma resta.'
+      en: 'Tap: the window stops at that point, with a solid line, and stays. Tap far from the line: the window moves there. Tap on the line: the window closes. Drag: a dashed line reads the values; the window stays where you lift the finger. Hold 0.5 s, then drag: a zoom box; the stopped window stays. The values have the unit and the decimals of the tag (Level: 21.40 m); the trend with one line shows its value at the top right.'
+      it: 'Tocco: la finestra si ferma in quel punto, con una linea piena, e resta. Tocco lontano dalla linea: la finestra si sposta lì. Tocco sulla linea: la finestra si chiude. Trascinamento: una linea tratteggiata legge i valori; la finestra resta dove alzi il dito. Tieni 0,5 s, poi trascina: un riquadro di zoom; la finestra ferma resta. I valori hanno l''unità e i decimali del tag (Livello: 21.40 m); il trend con una linea mostra il suo valore in alto a destra.'
   - key: t1200
     values:
       en: 'The HTTP probe (source probe, kind http_probe) asks two targets every 500 ms. Only an answer 200 is online. A: the panel itself (url). B: the address in a tag (url_tag), enabled by a tag (enabled_tag); the script p12_probe_sim changes the two tags every 10 s. Correct if: the checks in the README of the template («Communication ▸ HTTP probe») are true.'

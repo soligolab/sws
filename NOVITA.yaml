@@ -124,6 +124,9 @@ versioni:
         en: "Trend: the buttons grow with the chart (at least 28 px) and a finger hits them. The «Buttons (%)» field makes them larger."
       - it: "Trend col dito: lo zoom resta nel tempo se il dito non sale o scende molto, e un tocco vicino alla linea chiude la finestra."
         en: "Trend with a finger: the zoom stays in time if the finger does not go up or down much, and a tap near the line closes the window."
+      # Trend, fase T3 (12-12-2026).
+      - it: "Trend: i valori della finestra hanno i decimali e l'unità del tag («21.40 m»); con una traccia sola anche il valore in alto a destra."
+        en: "Trend: the values in the window have the decimals and the unit of the tag («21.40 m»); with one line, the value at the top right too."
       # Registrazione con approvazione (07-12-2026).
       - it: "Cloud: la console mostra in testa le iscrizioni in attesa, con Approva e Rifiuta. Chi si registra da sé abbina 1 pannello."
         en: "Cloud: the console shows the waiting sign-ups on top, with Approve and Refuse. A self-registered user can pair 1 panel."

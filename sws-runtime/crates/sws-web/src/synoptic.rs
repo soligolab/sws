@@ -960,6 +960,17 @@ impl SynopticObject {
     }
 }
 
+/// The `tag` of each entry of a list (the labels of a pipe, the traces of a
+/// trend), without the empty ones.
+fn tags_in_list(list: Option<&Value>) -> impl Iterator<Item = String> + '_ {
+    list.and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|l| l.get("tag").and_then(Value::as_str))
+        .filter(|t| !t.is_empty())
+        .map(str::to_string)
+}
+
 /// Il tag è la fonte di verità (F1.2): unità, decimali, intervallo e limiti
 /// del `TagDef` diventano i predefiniti dell'oggetto, e quello che l'oggetto
 /// scrive resta suo. Gemello di `applyTagDefaults` in `SvgCanvas.tsx`, che il
@@ -985,16 +996,8 @@ pub fn applica_predefiniti_tag(
             .into_iter()
             .flatten()
             .chain(tags_of_parts(o.symbol_parts.as_ref()))
-            .chain(
-                o.pipe_labels
-                    .as_ref()
-                    .and_then(Value::as_array)
-                    .into_iter()
-                    .flatten()
-                    .filter_map(|l| l.get("tag").and_then(Value::as_str))
-                    .filter(|t| !t.is_empty())
-                    .map(str::to_string),
-            )
+            .chain(tags_in_list(o.pipe_labels.as_ref()))
+            .chain(tags_in_list(o.trend_tags.as_ref()))
             .collect::<Vec<_>>()
     };
     for o in objects.iter() {
@@ -1059,6 +1062,22 @@ pub fn applica_predefiniti_tag(
                 }
                 if let (None, Some(dec)) = (l.get("decimals"), d.decimals) {
                     l.insert("decimals".into(), Value::from(dec));
+                }
+            }
+        }
+        // The traces of a trend (phase T3 of the trend plan, 11-12-2026): the
+        // readings on the panel use the unit and the decimals of the tag. The
+        // web reads the tag (`traceReadingFormats` in `SvgCanvas.tsx`).
+        if let Some(traces) = o.trend_tags.as_mut().and_then(Value::as_array_mut) {
+            for t in traces.iter_mut().filter_map(Value::as_object_mut) {
+                let Some(d) = t.get("tag").and_then(Value::as_str).and_then(def_di) else {
+                    continue;
+                };
+                if let (None, Some(u)) = (t.get("unit"), d.unit) {
+                    t.insert("unit".into(), Value::String(u));
+                }
+                if let (None, Some(dec)) = (t.get("decimals"), d.decimals) {
+                    t.insert("decimals".into(), Value::from(dec));
                 }
             }
         }
@@ -1502,6 +1521,30 @@ mod tests_predefiniti_tag {
         // The default parameter names a tag that does not exist: nothing.
         assert_eq!(objs[1].child_tag_defaults, None);
         assert_eq!(objs[2].child_tag_defaults, None);
+    }
+
+    /// Phase T3 of the trend plan: each trace of a trend gets the unit and
+    /// the decimals of its tag (or of the member, for a leaf), for the
+    /// readings on the panel; what the trace writes stays.
+    #[test]
+    fn the_traces_of_a_trend_get_the_unit_and_the_decimals_of_their_tag() {
+        let tags: Vec<sws_core::TagDef> = serde_yaml::from_str(
+            "- { id: room, unit: '°C', decimals: 1 }\n- { id: power, unit: W, decimals: 0 }",
+        )
+        .unwrap();
+        let mut objs: Vec<SynopticObject> = serde_yaml::from_str(
+            "- { id: t, type: trend, x: 0, y: 0, trend_tags: [{ tag: room }, { tag: power, unit: kW }, { tag: other }] }",
+        )
+        .unwrap();
+        applica_predefiniti_tag(&mut objs, &tags, &[]);
+        assert_eq!(
+            objs[0].trend_tags,
+            Some(serde_json::json!([
+                { "tag": "room", "unit": "°C", "decimals": 1 },
+                { "tag": "power", "unit": "kW", "decimals": 0 },
+                { "tag": "other" }
+            ]))
+        );
     }
 
     #[test]

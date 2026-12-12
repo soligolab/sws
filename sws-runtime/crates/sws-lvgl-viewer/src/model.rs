@@ -907,6 +907,10 @@ pub struct TrendTrace {
     pub fill_opacity: Option<f64>,
     pub smooth: Option<bool>,
     pub own_scale: Option<bool>,
+    /// The unit and the decimals of the tag, for the readings. The server
+    /// writes them (`applica_predefiniti_tag`, phase T3 of the trend plan).
+    pub unit: Option<String>,
+    pub decimals: Option<f64>,
 }
 
 /// One label on a pipe (phase B3, 02-12-2026), twin of `PipeLabel` in

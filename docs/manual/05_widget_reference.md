@@ -514,7 +514,10 @@ passato.
   trascinare, e il riquadro prende i valori oltre gli 8 px;
 - dentro uno zoom trascinare sposta il grafico nel tempo, mai oltre l'adesso; col mouse **Shift+trascina** fa un altro
   zoom. **↶** torna allo zoom prima, **⟲** torna alla diretta e toglie anche lo spostamento di ◀/▶ (dall'11-12-2026);
-- col mouse il passaggio legge i valori solo quando non c'è una finestra fissa.
+- col mouse il passaggio legge i valori solo quando non c'è una finestra fissa;
+- i valori della finestra hanno i decimali e l'unità del tag di ogni traccia («Livello: 21.40 m»); un trend con una
+  traccia sola scrive così anche il valore attuale in alto a destra (dal 12-12-2026). Senza decimali nel tag restano
+  due decimali, come prima. Le tacche dell'asse Y non cambiano.
 
 Solo web: scarico CSV, vista espansa, cursori di misura (nella vista espansa il tocco mette i cursori A/B).
 

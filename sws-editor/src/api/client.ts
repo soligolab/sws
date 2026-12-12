@@ -24,6 +24,7 @@ import type {
   FunctionDef,
   GlobalScriptDef,
   HaBrowsedEntity,
+  HistoryMeasures,
   HistoryStats,
   LogEvent,
   LogFileEntry,
@@ -2584,6 +2585,22 @@ export const api = {
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
+  },
+
+  /** GET /api/history/measures?tags=&from_ms=&to_ms= — the measures of the
+   *  trend between two markers (phase T3 of the trend plan). `null` from a
+   *  runtime without the route: it answers 404, or (an older one) reads
+   *  «measures» as the name of a tag and answers a list of samples. */
+  getHistoryMeasures: async (tags: string[], fromMs: number, toMs: number): Promise<HistoryMeasures | null> => {
+    const params = new URLSearchParams({ tags: tags.join(","), from_ms: String(fromMs), to_ms: String(toMs) });
+    try {
+      const r = await request<unknown>(`/api/history/measures?${params.toString()}`);
+      const ok = typeof r === "object" && r !== null && Array.isArray((r as HistoryMeasures).measures);
+      return ok ? (r as HistoryMeasures) : null;
+    } catch (e) {
+      if (e instanceof Error && / 404 /.test(e.message)) return null;
+      throw e;
+    }
   },
 
   /** GET /api/history/:tag/stats?from_ms=&to_ms= */

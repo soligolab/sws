@@ -160,7 +160,7 @@ export function TrendSection({ tags }: { tags: string[] }) {
       </div>
       {tag && (
         <TrendCanvas key={`${tag}:${range.key}`} tags={[tag]} windowS={range.s} width={w - 32} height={260}
-          yUnit={def?.unit} corpo={12} />
+          yUnit={def?.unit} seriesUnits={[def?.unit]} seriesDecimals={[def?.decimals]} corpo={12} />
       )}
       <div style={{ fontSize: 12, color: "var(--brand-text-muted, #94a3b8)", padding: "8px 0" }}>{t("operator.trendHint")}</div>
       <div style={LABEL}>{t("operator.trendTags")}</div>

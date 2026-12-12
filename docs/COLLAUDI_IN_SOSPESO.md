@@ -28,7 +28,7 @@
 
 ---
 
-## Collaudo della fase T1 del trend (in corso) — la finestra dei valori resta, web e pannello LVGL
+## Collaudo delle fasi T1-T3 del trend (in corso) — la finestra dei valori resta, gli zoom, le unità, web e pannello LVGL
 
 Piano `docs/plans/2026-12-10-grafici-trend-e-barre.md`, fase T1, ramo `feat/trend-pinned-reading`. Le voci sono nel
 [README di `sws-validator`](../examples/templates/sws-validator/README.md), «Charts ▸ Trend» (pagina `v_p15`, 8
@@ -69,6 +69,14 @@ riprende sulla dev.43 dal test 3 (T1-3), con le voci F-1..F-3 qui sotto.
 - [ ] F-2 (A2) col dito un trascinamento quasi orizzontale fa lo zoom solo nel tempo; oltre un quarto dell'altezza del
   grafico prende anche i valori (controllo 4)
 - [ ] F-3 (A3) col dito un tocco a circa 20 px dalla linea chiude la finestra; col mouse a 20 px la sposta (controllo 2)
+
+**Fase T3** (ramo `feat/trend-measures-api`, 12-12-2026), stesso README, controlli 14 e 15:
+
+- [ ] T3-1 la finestra dei valori scrive i decimali e l'unità del tag («Wave: 45.3 %», «Level: 21.40 m»); il trend a
+  una traccia `o_p15_trend_one` scrive «21.40 m» in alto a destra; le tacche dell'asse Y restano senza unità
+  (controllo 14), web e LVGL. Anche su CasaDomotica, pagina Energy, se i tag dei trend hanno l'unità
+- [ ] T3-2 la rotta `/api/history/measures` risponde con le misure di `p15.wave` e `p15.level` (controllo 15), sul
+  gateway e sul pannello
 
 ---
 

@@ -1,7 +1,9 @@
 # Charts ▸ Trend (11-12-2026, plan docs/plans/2026-12-10-grafici-trend-e-barre.md, phase T1).
 # The values window of the trend, on the web and on the LVGL panel:
 #   o_p15_trend        a large trend, 10 min, raw samples;
-#   o_p15_trend_small  a small trend, 1 h, buckets (the size of the trends of a page Energy).
+#   o_p15_trend_small  a small trend, 1 h, buckets (the size of the trends of a page Energy);
+#   o_p15_trend_one    a small trend with one line: its value at the top right, with the
+#                      unit and the decimals of the tag (phase T3, 12-12-2026).
 # The two tags move by themselves and have history:
 #   p15.wave   triangle, 0 to 100 %, period 120 s;
 #   p15.level  ramp, 10 to 30 m, period 300 s.
@@ -60,11 +62,26 @@ objects:
   grid_color: '#1e293b'
   bg_color: '#0f172a'
   font_size: 10
-- id: c_p15_note
-  type: text
+- id: o_p15_trend_one
+  type: trend
   x: 390.0
   y: 540.0
-  width: 850.0
+  width: 320.0
+  height: 190.0
+  window_s: 600.0
+  trend_tags:
+  - tag: p15.level
+    label: '{{t1502}}'
+    color: '#f59e0b'
+  axis_color: '#64748b'
+  grid_color: '#1e293b'
+  bg_color: '#0f172a'
+  font_size: 10
+- id: c_p15_note
+  type: text
+  x: 740.0
+  y: 540.0
+  width: 500.0
   height: 190.0
   text: '{{t1503}}'
   font_size: 13.0

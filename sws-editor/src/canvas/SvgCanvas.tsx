@@ -35,7 +35,7 @@ import { componentiDi, testoOrologio } from "./dataOra";
 import { testoSistema } from "@/i18n/testiSistema";
 import { evalExpr } from "@/expr/engine";
 import { applyStateColor, parseSvg, sanitizeSvg } from "@/symbols/customSvg";
-import { trendTraces } from "@/canvas/trendModel";
+import { tracesWithTagFormats, trendTraces } from "@/canvas/trendModel";
 import { xySeriesOf } from "@/canvas/xyModel";
 import { matchTextListEntry } from "@/canvas/textList";
 import { statoSimbolo, veroSimbolo } from "@/symbols/statoSimbolo";
@@ -983,7 +983,13 @@ export function SvgCanvas({
   // `TrendCanvas` (piano «viewer leggero», passo 5e).
   const serieEspanse = useMemo(() => {
     const tracce = expandedTrendObj ? trendTraces(expandedTrendObj).filter((tr) => tr.tag) : [];
-    return { tags: tracce.map((tr) => tr.tag), etichette: tracce.map((tr) => tr.label ?? tr.tag), stili: tracce };
+    return {
+      tags: tracce.map((tr) => tr.tag),
+      etichette: tracce.map((tr) => tr.label ?? tr.tag),
+      stili: tracce,
+      unita: tracce.map((tr) => tr.unit),
+      decimali: tracce.map((tr) => tr.decimals),
+    };
   }, [expandedTrendObj]);
   // The live quality of each trace of the expanded trend too: over 15
   // minutes the buckets carry no quality, and a Bad tag was again a flat line
@@ -1963,6 +1969,8 @@ export function SvgCanvas({
       <TrendExpandedModal
         tags={serieEspanse.tags}
         seriesLabels={serieEspanse.etichette}
+        seriesUnits={serieEspanse.unita}
+        seriesDecimals={serieEspanse.decimali}
         windowS={expandedTrendObj.window_s ?? 60}
         corpo={expandedTrendObj.font_size ?? 10}
         lineColor={expandedTrendObj.line_color}
@@ -4161,12 +4169,15 @@ function SvgObjectCorpo(p: ObjProps) {
   // 5e): `TrendCanvas` rifà tutto il disegno quando cambiano `seriesLabels` o
   // `seriesStyles`, e prima erano array nuovi a ogni render. Si confrontano
   // per contenuto: un'etichetta tradotta rifà l'array anche se è uguale.
-  const tracceTrend = obj.type === "trend" ? trendTraces(obj).filter((tr) => tr.tag) : undefined;
+  const tracceTrend = obj.type === "trend" ? tracesWithTagFormats(trendTraces(obj).filter((tr) => tr.tag), descrizioni) : undefined;
   const chiaveTracce = tracceTrend ? JSON.stringify(tracceTrend) : "";
   const serieTrend = useMemo(() => ({
     tags: (tracceTrend ?? []).map((tr) => tr.tag),
     etichette: (tracceTrend ?? []).map((tr) => tr.label ?? tr.tag),
     stili: tracceTrend ?? [],
+    // The unit and the decimals of each tag, for the readings (phase T3).
+    unita: (tracceTrend ?? []).map((tr) => tr.unit),
+    decimali: (tracceTrend ?? []).map((tr) => tr.decimals),
   }), [chiaveTracce]);
   // The live quality of each trace (test of the rc.29, 23-11-2026: a Bad tag
   // drew as a valid flat line). Same reference until a quality changes, so a
@@ -6098,6 +6109,8 @@ function SvgObjectCorpo(p: ObjProps) {
               <TrendCanvas
                 tags={serieTrend.tags}
                 seriesLabels={serieTrend.etichette}
+                seriesUnits={serieTrend.unita}
+                seriesDecimals={serieTrend.decimali}
                 windowS={obj.window_s ?? 60}
                 width={w}
                 height={h}
@@ -6130,7 +6143,8 @@ function SvgObjectCorpo(p: ObjProps) {
                 zoomable
                 panStepS={obj.pan_step_s}
                 buttonPct={obj.trend_button_pct}
-                onExpand={onExpandTrend ? () => onExpandTrend(obj) : undefined}
+                // The expanded view gets the traces with the formats of their tags.
+                onExpand={onExpandTrend ? () => onExpandTrend({ ...obj, trend_tags: tracceTrend }) : undefined}
                 editPreview={isEditMode}
                 // Also in edit: quality is data, like the quality dot, not a
                 // runtime effect behind «Anteprima effetti» (rc.30, B).

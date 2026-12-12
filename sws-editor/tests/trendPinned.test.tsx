@@ -141,3 +141,23 @@ describe("the pinned values window", () => {
     }
   });
 });
+
+describe("the readings with the unit and the decimals of the tag (phase T3)", () => {
+  it("the current value and the pinned window use them", async () => {
+    history.samples = history.samples.map((s, i) => ({ ...s, value: 10.24 + i }));
+    const r = render(
+      <TrendCanvas tags={["a"]} windowS={600} width={400} height={200} seriesUnits={["°C"]} seriesDecimals={[1]} />,
+    );
+    const canvas = r.container.querySelector("canvas")!;
+    canvas.getBoundingClientRect = rect;
+    await waitFor(() => expect(history.served).toBeGreaterThan(0));
+    await act(async () => { await Promise.resolve(); });
+    expect(lastTexts()).toContain("16.2 °C");
+    await act(async () => {
+      fireEvent.pointerDown(canvas, finger(9, 200));
+      fireEvent.pointerUp(canvas, finger(9, 200));
+    });
+    const reading = lastTexts().find((t) => t.startsWith("a: "));
+    expect(reading).toMatch(/^a: \d+\.\d °C$/);
+  });
+});

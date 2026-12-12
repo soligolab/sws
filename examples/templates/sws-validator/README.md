@@ -1304,7 +1304,7 @@ Use a phone, or the device mode of the browser (F12, «Toggle device toolbar», 
     Correct if: under 600 px the viewer opens only that page, fitted to the width, without the frame. At 1280 px the
     viewer shows every page as before. The copy is not a template: the rules R1 and R6 do not allow a phone page here.
 
-## Charts ▸ Trend (v_p15, phase T1, 11-12-2026)
+## Charts ▸ Trend (v_p15, phases T1-T3, 11-12-2026)
 
 The values window of the trend stays open after a tap or a drag. Plan
 [`docs/plans/2026-12-10-grafici-trend-e-barre.md`](../../../docs/plans/2026-12-10-grafici-trend-e-barre.md), phase T1.
@@ -1378,6 +1378,22 @@ Check 13 is for the fix after the collaudo of the dev.42 (11-12-2026): the butto
    Correct if: the buttons are squares of 39 px on `o_p15_trend` (10 % of 390) and of 28 px on `o_p15_trend_small`
    (the minimum). ⤢ is the last button of the row, at the right, and does not cover «⬇ CSV». With 20 % the
    buttons of the small trend are 38 px. The icons grow with the buttons.
+
+The checks 14 and 15 are for phase T3 (12-12-2026): the units in the readings, and the measures on the server. The
+measures show in the trend in phase T4 (web) and T5 (LVGL); here the route.
+
+14. **web and LVGL** — `o_p15_trend` and `o_p15_trend_one`, the units in the readings
+   Tap the middle of `o_p15_trend`. Then look at `o_p15_trend_one` without a tap.
+   Correct if: the window shows «Wave: 45.3 %» and «Level: 21.40 m»: the decimals and the unit of each tag (1 and
+   «%» for `p15.wave`, 2 and «m» for `p15.level`). The trend with one line shows its value at the top right as
+   «21.40 m». The numbers of the Y axis stay as before, without the unit.
+15. **gateway or panel** — the route of the measures
+   Open in the browser, signed in, `/api/history/measures?tags=p15.wave,p15.level&from_ms=<now − 10 min>&to_ms=<now>`
+   (the times in ms, for example from `Date.now()` in the console of the browser).
+   Correct if: the answer has `measures` with two entries. For `p15.wave`, `mean` is near 50, `min` and `max` are
+   near 0 and 100 (a triangle of 120 s), and `integral_h` is near 8.3 (50 % for 1/6 h). For `p15.level`,
+   `slope_per_h` is `delta` × 6 (10 min are 1/6 h). Ask again with `from_ms` = now − 60 s: `slope_per_h` is near 240
+   (20 m in 300 s), or negative if the ramp started again inside that minute. A runtime older than T3 answers `[]`.
 
 ## Known defects found while preparing the template
 

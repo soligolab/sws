@@ -125,6 +125,9 @@ describe("Console → Companies: the Delete tab", () => {
     m.aziendaRipristina.mockResolvedValue({ progetti_ripristinati: 1 });
     render(<Aziende piattaforma />);
     await waitFor(() => expect(screen.getByTestId("company-trash-7")).toBeTruthy());
+    // The detail comes one render after the table (the draft is set in an
+    // effect): wait for its tab, as `openDelete` does.
+    await waitFor(() => expect(screen.getByTestId("company-tab-delete")).toBeTruthy());
     fireEvent.click(screen.getByTestId("company-tab-delete"));
     await waitFor(() => expect(screen.getByTestId("company-in-trash")).toBeTruthy());
     fireEvent.click(screen.getByTestId("company-in-trash-restore"));

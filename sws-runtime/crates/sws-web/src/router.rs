@@ -1278,6 +1278,7 @@ pub fn build(
         // Historian
         .route("/api/history/export", get(export_history_csv)) // literal before :tag
         .route("/api/history/xy", get(get_history_xy)) // literal before :tag
+        .route("/api/history/measures", get(history_measures)) // literal before :tag
         .route("/api/history/:tag/stats", get(tag_history_stats))
         .route("/api/history/:tag", get(get_history))
         // The energy of the plant (05-12-2026, plan 2026-11-01-gestione-energia).
@@ -2422,6 +2423,7 @@ fn build_runtime_inner(state: AppState, www_dir: Option<PathBuf>) -> Router {
         .route("/api/alarms/history", get(get_alarm_history))
         .route("/api/history/export", get(export_history_csv))
         .route("/api/history/xy", get(get_history_xy)) // literal before :tag
+        .route("/api/history/measures", get(history_measures)) // literal before :tag
         .route("/api/history/:tag/stats", get(tag_history_stats))
         .route("/api/history/:tag", get(get_history))
         // The energy of the plant (05-12-2026, plan 2026-11-01-gestione-energia).
@@ -4877,6 +4879,80 @@ async fn tag_history_stats(
         covered_ms: st.map(|x| x.coperto_ms).unwrap_or(0),
         first_ts,
         last_ts,
+    })
+    .into_response()
+}
+
+/// The most tags of one measures request: the traces of a trend.
+const MAX_MEASURE_TAGS: usize = 16;
+
+#[derive(Deserialize)]
+struct MeasuresQuery {
+    tags: String,
+    from_ms: u64,
+    to_ms: u64,
+}
+
+#[derive(Serialize)]
+struct HistoryMeasures {
+    from_ms: u64,
+    to_ms: u64,
+    measures: Vec<sws_core::trend_measures::Measures>,
+}
+
+/// GET /api/history/measures?tags=a,b&from_ms=&to_ms=
+///
+/// The measures of the trend between two markers (plan
+/// `docs/plans/2026-12-10-grafici-trend-e-barre.md`, phase T3), computed from
+/// the real samples of the interval: the browser and the panel show the same
+/// numbers. The last sample before `from_ms` gives the value in force there.
+/// `to_ms` stops at now. An old runtime reads this path as the history of a
+/// tag named «measures» and answers a list: the clients show «—».
+async fn history_measures(
+    State(s): State<AppState>,
+    Query(q): Query<MeasuresQuery>,
+) -> impl IntoResponse {
+    let to = q.to_ms.min(sws_core::now_ms());
+    if q.from_ms >= to {
+        return (StatusCode::BAD_REQUEST, "from_ms must be before to_ms").into_response();
+    }
+    let tags: Vec<&str> = q
+        .tags
+        .split(',')
+        .map(str::trim)
+        .filter(|t| !t.is_empty())
+        .collect();
+    if tags.is_empty() || tags.len() > MAX_MEASURE_TAGS {
+        return (
+            StatusCode::BAD_REQUEST,
+            format!("from 1 to {MAX_MEASURE_TAGS} tags"),
+        )
+            .into_response();
+    }
+    let mut measures = Vec::with_capacity(tags.len());
+    for tag in tags {
+        let mut samples = s
+            .historian
+            .query_interi(tag, Some(q.from_ms), Some(to))
+            .await;
+        if let Some(before) = s.historian.ultimo_prima(tag, q.from_ms).await {
+            samples.insert(0, before);
+        }
+        let mut m = sws_historian::measures_between(&samples, q.from_ms, to);
+        m.tag = tag.to_string();
+        // Without samples the kind of the trace comes from its value now.
+        if samples.is_empty() {
+            m.boolean = matches!(
+                s.db.get(tag).await.map(|t| t.value),
+                Some(TagValue::Bool(_))
+            );
+        }
+        measures.push(m);
+    }
+    Json(HistoryMeasures {
+        from_ms: q.from_ms,
+        to_ms: to,
+        measures,
     })
     .into_response()
 }
@@ -16555,6 +16631,70 @@ pub(crate) async fn build_di_prova(
         regia,
         None,
     )
+}
+
+#[cfg(test)]
+mod history_measures_route {
+    use super::*;
+    use serde_json::Value;
+
+    async fn ask(s: &AppState, tags: &str, from_ms: u64, to_ms: u64) -> (StatusCode, Value) {
+        let r = history_measures(
+            State(s.clone()),
+            Query(MeasuresQuery {
+                tags: tags.into(),
+                from_ms,
+                to_ms,
+            }),
+        )
+        .await
+        .into_response();
+        let status = r.status();
+        let body = axum::body::to_bytes(r.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        (status, serde_json::from_slice(&body).unwrap_or(Value::Null))
+    }
+
+    /// `GET /api/history/measures`: 1200 W for 30 minutes give 600 Wh, and a
+    /// tag without history has no values.
+    #[tokio::test]
+    async fn the_measures_come_from_the_samples_of_the_interval() {
+        let dir = tempfile::tempdir().unwrap();
+        let s = stato_di_prova(dir.path()).await;
+        let t0 = sws_core::now_ms() - 7_200_000;
+        for k in 0..4 {
+            s.historian
+                .record(
+                    "power",
+                    &TagState {
+                        value: TagValue::Float(1200.0),
+                        quality: TagQuality::Good,
+                        timestamp_ms: t0 + k * 600_000,
+                    },
+                )
+                .await;
+        }
+        let (status, body) = ask(&s, "power, nothing", t0, t0 + 1_800_000).await;
+        assert_eq!(status, StatusCode::OK);
+        let m = &body["measures"];
+        assert_eq!(m[0]["tag"], "power");
+        assert_eq!(m[0]["integral_h"], 600.0);
+        assert_eq!(m[0]["value_from"], 1200.0);
+        assert_eq!(m[1]["tag"], "nothing");
+        assert_eq!(m[1]["samples"], 0);
+        assert!(m[1]["value_from"].is_null());
+    }
+
+    #[tokio::test]
+    async fn an_empty_interval_or_no_tags_is_a_bad_request() {
+        let dir = tempfile::tempdir().unwrap();
+        let s = stato_di_prova(dir.path()).await;
+        assert_eq!(ask(&s, "a", 5000, 5000).await.0, StatusCode::BAD_REQUEST);
+        assert_eq!(ask(&s, " , ", 0, 5000).await.0, StatusCode::BAD_REQUEST);
+        let many = vec!["t"; MAX_MEASURE_TAGS + 1].join(",");
+        assert_eq!(ask(&s, &many, 0, 5000).await.0, StatusCode::BAD_REQUEST);
+    }
 }
 
 #[cfg(test)]

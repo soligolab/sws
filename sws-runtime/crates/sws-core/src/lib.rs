@@ -24,6 +24,7 @@ pub mod testi_sistema;
 pub mod tipo;
 pub mod traduzione;
 pub mod trend_gesture;
+pub mod trend_measures;
 pub mod tubazioni;
 
 pub use alarm::{

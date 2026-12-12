@@ -192,6 +192,11 @@ export interface TrendTrace {
   smooth?: boolean;
   own_scale?: boolean;
   hidden?: boolean;
+  /** The unit and the decimals of the tag, for the readings (phase T3 of the
+   *  trend plan). The server writes them for the panel
+   *  (`applica_predefiniti_tag`); the web reads the tag, and these win. */
+  unit?: string;
+  decimals?: number;
 }
 
 /** Una coppia X/Y del `xy_plot` (migrazione 2026-09-12, F5.3x/T-70, stesso
@@ -2663,6 +2668,35 @@ export interface RecipeApplyEvent {
 }
 
 /** Aggregate statistics for a tag's historian samples. */
+/** The measures of one trace between two markers of the trend
+ *  (`GET /api/history/measures`, phase T3): twin of `Measures` in
+ *  `sws-core/src/trend_measures.rs`. `null` is a value that is not there. */
+export interface TraceMeasures {
+  tag: string;
+  /** All the good samples are booleans: an on/off trace. */
+  boolean: boolean;
+  samples: number;
+  covered_ms: number;
+  value_from: number | null;
+  value_to: number | null;
+  delta: number | null;
+  min: number | null;
+  max: number | null;
+  mean: number | null;
+  /** The value multiplied by the hours it held: W → Wh, m³/h → m³. */
+  integral_h: number | null;
+  slope_per_h: number | null;
+  on_ms: number | null;
+  switches: number | null;
+}
+
+/** The answer of `GET /api/history/measures`. */
+export interface HistoryMeasures {
+  from_ms: number;
+  to_ms: number;
+  measures: TraceMeasures[];
+}
+
 export interface HistoryStats {
   tag: string;
   count: number;

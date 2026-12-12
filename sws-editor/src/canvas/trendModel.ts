@@ -12,6 +12,25 @@
 // (decisione del maintainer, 2026-08-23).
 
 import type { SynopticObject, TrendTrace } from "@/types";
+import type { DescrizioneTag } from "@/tag/forma";
+
+/** Each trace with the unit and the decimals of its tag, where the trace does
+ *  not write them (phase T3 of the trend plan): the readings use them. The
+ *  server does the same for the panel (`applica_predefiniti_tag`). */
+export function tracesWithTagFormats(
+  traces: TrendTrace[],
+  descrizioni?: Map<string, Pick<DescrizioneTag, "unit" | "decimals">>,
+): TrendTrace[] {
+  if (!descrizioni) return traces;
+  return traces.map((tr) => {
+    const d = descrizioni.get(tr.tag);
+    if (!d) return tr;
+    const out = { ...tr };
+    if (out.unit === undefined && d.unit) out.unit = d.unit;
+    if (out.decimals === undefined && typeof d.decimals === "number") out.decimals = d.decimals;
+    return out;
+  });
+}
 
 /** Tracce effettive di un trend (dal formato nuovo; legacy convertito al volo
  *  come fallback di sicurezza per oggetti non passati dallo store). */

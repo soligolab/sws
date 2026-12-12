@@ -35,6 +35,9 @@ interface TrendExpandedProps {
   logScale?: boolean;
   yUnit?: string;
   seriesLabels?: string[];
+  /** Per trace, the unit and the decimals of the tag for the readings (T3). */
+  seriesUnits?: (string | undefined)[];
+  seriesDecimals?: (number | undefined)[];
   bgColor?: string;
   bgImage?: string;
   axisColor?: string;
@@ -87,6 +90,8 @@ export function TrendExpandedModal({
   logScale,
   yUnit,
   seriesLabels,
+  seriesUnits,
+  seriesDecimals,
   bgColor,
   bgImage,
   axisColor,
@@ -425,6 +430,8 @@ export function TrendExpandedModal({
             logScale={logScale}
             yUnit={yUnit}
             seriesLabels={seriesLabels}
+            seriesUnits={seriesUnits}
+            seriesDecimals={seriesDecimals}
             measureMode={measureMode}
             bgColor={bgColor}
             bgImage={bgImage}
