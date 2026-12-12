@@ -12,24 +12,32 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
-## ▶ Riprendere da qui — il pannello lento sui grafici: misure fatte, correzione sul ramo `fix/pannello-lento-grafici` (2026-12-12, `ufficio`)
+## ▶ Riprendere da qui — il pannello lento sui grafici: correzione nella dev.47, da provare sul TC620 (2026-12-12, `ufficio`)
 
-Stessa sessione, dopo B3. B4 aspetta questa correzione (regola «un'anomalia che rovina l'uso passa davanti»).
+Stessa sessione, dopo B3. B4 aspetta la prova di questa correzione (regola «un'anomalia che rovina l'uso passa
+davanti»).
 
-- **B3 in `main`** (`65499e63`, ramo eliminato). **Dev.46** costruita e pubblicata (`38e69390`, tag `2.28.0-dev.46`);
-  `main` e il tag pushati col sì del maintainer. **Gateway sulla dev.46** col sì del maintainer (`2027018b`,
-  `deploy/vps/STATO.md`; ripiego dev.45 `aa54db52`). `2027018b` non è ancora pushato.
+- **B3 in `main`** (`65499e63`). **Dev.46** costruita e pubblicata (`38e69390`); gateway sulla dev.46 (`2027018b`).
 - **Il TC620 lento** (sola lettura, dev.44): col popup del trend di 24 ore della pagina Energy aperto e fermo, il
-  thread principale del processo GPU di Chromium sta al 100 %. Chromium acceso da 7,6 giorni, 237 MB del processo GPU
-  nello swap.
-- **Il banco locale** in `tmp/bench-trend/` (fuori da git), con una copia dello storico di CasaDomotica (copiata dal
-  pannello col sì del maintainer, solo in `tmp/`). Due cause: il flusso dei tubi ridipinge tutta la pagina 60 volte al
-  secondo, anche sotto il popup; ogni mossa sul trend ridisegna tutte le tracce (circa 12 500 segmenti a mossa nel
-  popup).
-- **Il piano**: [`docs/plans/2026-12-12-pannello-lento-sui-grafici.md`](docs/plans/2026-12-12-pannello-lento-sui-grafici.md),
-  con la tabella delle misure. Decisione del maintainer: animazioni ferme sotto il popup e flusso a scatti, 12 al secondo,
-  tutti i tubi insieme.
-- **Prossimo passo**: C1 e C2 sul ramo, il banco rifatto, la dev.47, la prova sul TC620; poi B4.
+  thread principale del processo GPU di Chromium stava al 100 %. Chromium acceso da 7,6 giorni, 237 MB del processo
+  GPU nello swap.
+- **Il banco locale** in `tmp/bench-trend/` (fuori da git): `bench.cjs` e `trace.cjs`, con una copia dello storico di
+  CasaDomotica (copiata dal pannello col sì del maintainer; sta solo in `tmp/bench-trend/casa-db/` e nel progetto del
+  banco, da cancellare quando non serve più). Due cause: il flusso dei tubi ridipingeva la pagina 60 volte al secondo,
+  anche sotto il popup; ogni mossa sul trend ridisegnava tutte le tracce (circa 12 500 segmenti a mossa).
+- **La correzione** (piano
+  [`docs/plans/2026-12-12-pannello-lento-sui-grafici.md`](docs/plans/2026-12-12-pannello-lento-sui-grafici.md), con le
+  misure prima e dopo): lo sfondo del trend in cache, il flusso a scatti (12 al secondo, fase allineata), le animazioni
+  ferme sotto la vista espansa. In `main` (`39fa36da`, ramo eliminato). Controlli verdi: `check_static.sh` 59/59,
+  `cargo test` 2522, vitest 3787 (una corsa con un rosso sotto carico, mentre girava `cargo test`; le due dopo verdi),
+  lint, type-check.
+- **Dev.47** costruita e pubblicata (`1a2fd292`, tag `2.28.0-dev.47`); `main` e il tag pushati col sì del maintainer.
+  **Gateway sulla dev.47** col sì del maintainer (`deploy/vps/STATO.md`; ripiego dev.46 `38e69390`). Il commit
+  `docs(vps)` della dev.47 non è ancora pushato.
+- **Prossimo passo**: il maintainer aggiorna il TC620 alla dev.47; la sessione misura in sola lettura (voci L1-L6 di
+  `docs/COLLAUDI_IN_SOSPESO.md`). Poi B4.
+- **In coda**: nella vista espansa il pulsante «⬇ CSV» del canvas è grande e sta sopra il numero più alto dell'asse Y,
+  con un altro «⬇ CSV» nella barra (nel piano, «Un'osservazione in coda»).
 
 ### Prima, nella stessa sessione — barre B3 sul ramo `feat/bar-scale-grid`: scala comune, asse tondo, griglia
 
