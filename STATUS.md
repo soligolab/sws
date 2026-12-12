@@ -12,11 +12,11 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
-## ▶ Riprendere da qui — trend T4 sul ramo `feat/trend-markers-web`: i marker di misura nella vista estesa del web (2026-12-12, `ufficio`)
+## ▶ Riprendere da qui — trend T3 e T4 in `main`, senza dev e senza push: i marker di misura nella vista estesa del web (2026-12-12, `ufficio`)
 
-Stessa sessione di notte, dopo lo squash di T3: il maintainer ha detto «Prosegui». T4 è **fatta e committata sul ramo
-`feat/trend-markers-web`** (da `main` `e302d9f3`), non mergiata, non pushata, senza dev. `main` ha ancora T3 non
-pushata.
+Stessa sessione di notte, dopo lo squash di T3: il maintainer ha detto «Prosegui». A fine lavoro ha scelto di nuovo
+«squash, niente build»: T4 è in `main` (`fa1927f2`, ramo `feat/trend-markers-web` eliminato). `main` ha T3 e T4
+**non pushate**, senza tag e senza immagine.
 
 - **T4 fatta** (piano [trend e barre](docs/plans/2026-12-10-grafici-trend-e-barre.md), «Fatto il 12-12-2026»):
   - nella vista estesa un tocco mette un marker (M1, M2, …), un tocco su un marker lo toglie, «Pulisci marker» li
@@ -34,8 +34,8 @@ pushata.
   `-D warnings`, fmt. Manca la conferma del maintainer.
 - **Il collaudo**: `docs/COLLAUDI_IN_SOSPESO.md`, «Collaudo delle fasi T1-T4 del trend», voci T4-1..T4-6. Servono 12
   minuti di storico dopo il deploy del validatore (32 per T4-5).
-- **Prossimo passo**: il maintainer sceglie fra squash di T4 in `main` e prima il collaudo; poi la dev.46 (con T3 e
-  T4) e il push, quando lo dice; poi T5 (marker su LVGL).
+- **Prossimo passo**: la dev.46 (con T3 e T4; amd64 e arm64, gateway) e il push di `main` e del tag, quando il
+  maintainer lo dice; poi il collaudo T1-T4; poi T5 (marker su LVGL, gemello Rust di `trendMarkers.ts`).
 - **CasaDomotica**: nessun adeguamento. Cambia solo un comportamento: nella vista estesa dei trend della pagina Energy
   un tocco mette un marker invece dei cursori A/B. Da proporre: `trend_max_markers` sui due trend da 24 h, se il
   maintainer vuole confrontare più di due istanti.
