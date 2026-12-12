@@ -1,8 +1,8 @@
 # Trend e grafico a barre: un oggetto professionale (piano, 10-12-2026)
 
 Sessione di piano del 10-12-2026 (host `ufficio`), approvato dal maintainer lo stesso giorno. Stato: **in corso**.
-T1 e T2 in `main` dall'11-12-2026 (dev.41, dev.42; le correzioni del collaudo nella dev.43). T3 fatta il 12-12-2026
-sul ramo `feat/trend-measures-api`. Il collaudo di T1-T3 è in `docs/COLLAUDI_IN_SOSPESO.md`. Il ramo dopo è T4.
+T1 e T2 in `main` dall'11-12-2026 (dev.41, dev.42; le correzioni del collaudo nella dev.43). T3 in `main` dal
+12-12-2026 (`b38627c1`), ancora senza dev. Il collaudo di T1-T3 è in `docs/COLLAUDI_IN_SOSPESO.md`. Il ramo dopo è T4.
 
 ## Context
 
