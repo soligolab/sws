@@ -572,7 +572,7 @@ Istogramma multi-serie con tacche, soglie e legenda. Lo disegnano l'IDE, il view
 
 | Proprietà | Descrizione |
 |-----------|-------------|
-| `bar_series` | Array `{tag, label, color, min?, max?}`: una barra (o un segmento) per serie |
+| `bar_series` | Array `{tag, label, color, negative_color?, min?, max?}`: una barra (o un segmento) per serie. `negative_color` colora la barra quando il valore è sotto lo zero (assente = `color`) |
 | `bar_mode` | `grouped` (default, barre affiancate) o `stacked` (una barra sola fatta dei segmenti) |
 | `bar_orientation` | `vertical` (default) o `horizontal` |
 | `bar_scale` | `per_series` (default: ogni serie ha la sua scala) o `shared` (una scala tonda per tutte le barre) |
@@ -587,6 +587,9 @@ Istogramma multi-serie con tacche, soglie e legenda. Lo disegnano l'IDE, il view
 | `bar_legend_order` | Come si riempie: `rows` (default, da sinistra a destra, poi giù) o `columns` (giù, poi a destra) |
 | `bar_legend_columns` | Le colonne della legenda: assente = 2 sotto e sopra, 1 a destra; 0 = quante ne stanno; da 1 a 6 |
 | `bar_legend_values` | Il valore di ogni serie accanto al suo nome, nella legenda (default spento) |
+| `bar_sort` | Ordine delle barre affiancate: `none` (default, l'ordine delle serie), `desc` (dalla più lunga), `asc` (dalla più corta). La legenda tiene l'ordine delle serie |
+| `bar_track` | Il binario di ogni barra affiancata, da min a max della sua scala, nel colore della serie al 15 % (default spento) |
+| `bad_value_style`, `stale_after_s` | La qualità di ogni barra: una barra Bad o mai ricevuta (non con `bad_value_style: none`), o più vecchia di `stale_after_s` secondi, è grigia e tratteggiata, con «?» |
 | `bar_ticks` | Numero di tacche sull'asse dei valori; sotto 2, niente tacche. Assente: nessuna con la scala per serie, dalla lunghezza dell'asse con `bar_scale: shared` |
 | `grid_style` | Stile della griglia: `lines` (default), `dashed`, `dots`, `none` |
 | `grid_line_width` | Spessore delle linee della griglia in px (default 1) |
@@ -658,6 +661,21 @@ vedono. Nell'editor un clic sulla legenda seleziona il grafico. Una barra nascos
 e senza valore; la sua voce diventa grigia e tiene il valore. Nelle barre impilate il segmento nascosto esce dal
 totale. Con la scala comune presa dai valori, una serie nascosta non conta per l'asse. Un dito che scorre sul grafico
 fa ancora scorrere la pagina.
+
+**La qualità di ogni barra** (dal 12-12-2026). Una barra il cui valore non si conosce (il tag è Bad, non è mai arrivato,
+o è più vecchio di `stale_after_s`) è grigia e tratteggiata, lunga quanto il suo binario, con «?» al posto del valore,
+anche con `bar_show_values` spento. Il suo valore non conta per l'asse preso dai valori. Nelle barre impilate il
+segmento non si disegna e sopra la colonna c'è «?»: il totale non è più vero. Nella legenda coi valori la voce ha «?».
+Nell'editor si vede solo con «Anteprima effetti». `bad_value_style: none` toglie il segno per Bad e mai ricevuto; l'età
+conta solo con `stale_after_s`. Nel cloud, che non raggiunge le sorgenti di un impianto, le barre diventano tutte «?»:
+è il dato vero.
+
+**Ordine, binario e colori** (dal 12-12-2026). `bar_sort` ordina le barre sulla lunghezza disegnata: con la scala per
+serie conta la parte della sua scala, non il numero. Le barre senza valore vanno in fondo; una barra nascosta con un
+tocco tiene il posto del suo valore vero, così il tocco non riordina. `bar_sort` e `bar_track` valgono solo con le barre
+affiancate. Il pulsante «Colori automatici» del pannello (sezione delle serie) scrive in ogni serie un colore di 8 tinte
+provate sullo sfondo del grafico, chiaro o scuro; oltre 8 serie la tavolozza ricomincia, e due barre vicine non hanno
+mai lo stesso colore.
 
 ---
 

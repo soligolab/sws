@@ -7562,6 +7562,7 @@ fn render_bar_chart(
             .map(|s| crate::barre::Serie {
                 etichetta: s.label.clone(),
                 colore: parse_hex_color(&s.color),
+                colore_negativo: parse_hex_color(&s.negative_color),
                 min: s.min,
                 max: s.max,
             })
@@ -7604,6 +7605,11 @@ fn render_bar_chart(
         legend_columns: obj.bar_legend_columns,
         legend_values: obj.bar_legend_values == Some(true),
         hidden: Vec::new(),
+        sort: sws_core::bar_layout::BarSort::from_field(obj.bar_sort.as_deref()),
+        track: obj.bar_track == Some(true),
+        segno_bad: effects::segno_bad_attivo(obj.bad_value_style.as_deref()),
+        stale_after_s: obj.stale_after_s,
+        bad: Vec::new(),
     };
     let (canvas, buf) = canvas_alfa(screen, obj, w, h)?;
     // Phase B5: with the legend, a short tap on an entry hides or shows its
@@ -7722,6 +7728,28 @@ fn tocchi_legenda_barre(b: &mut BarreVive) -> bool {
     changed
 }
 
+/// The series whose value is not known (phase B6): Bad or never received
+/// (with `segno_bad`), or older than `stale_after_s`. A tag that has no state
+/// is drawn as before. Twin of `unknownSeries` in `BarChart.tsx`.
+fn serie_ignote(
+    cfg: &crate::barre::Config,
+    tags: &[String],
+    snap: &TagSnapshot,
+    now_ms: u64,
+) -> Vec<usize> {
+    tags.iter()
+        .enumerate()
+        .filter(|(_, t)| {
+            let Some(v) = lookup(snap, &Some((*t).clone())) else {
+                return false;
+            };
+            let bad = cfg.segno_bad && (v.quality == TagQuality::Bad || mai_ricevuto(v));
+            bad || effects::stantio(cfg.stale_after_s, v.ts, now_ms)
+        })
+        .map(|(i, _)| i)
+        .collect()
+}
+
 /// Ridisegna le barre se un valore è cambiato. Un tag assente o non numerico
 /// vale 0, come sul web.
 fn aggiorna_barre(b: &mut BarreVive, tags: &TagSnapshot) {
@@ -7739,6 +7767,12 @@ fn aggiorna_barre(b: &mut BarreVive, tags: &TagSnapshot) {
                 .unwrap_or(0.0)
         })
         .collect();
+    // Phase B6: a change of the quality draws again too, with the same values.
+    let ignote = serie_ignote(&b.cfg, &b.tags, tags, client::now_unix_ms());
+    if ignote != b.cfg.bad {
+        b.cfg.bad = ignote;
+        b.ultimi.clear();
+    }
     if valori == b.ultimi {
         return;
     }

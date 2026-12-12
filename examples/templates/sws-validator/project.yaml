@@ -135,6 +135,7 @@ page_layout:
     - id: v_p19
     - id: v_p20
     - id: v_p21
+    - id: v_p22
   - id: v_pending
     children:
     - id: v_p6
@@ -1546,6 +1547,122 @@ languages:
     values:
       en: 'Lights'
       it: 'Luci'
+  - key: t0022
+    values:
+      en: 'Bar chart colours and quality'
+      it: 'Colori e qualità del grafico a barre'
+  - key: t2200
+    values:
+      en: 'Colours and quality (phase B6): a bar not known is grey and dashed, with «?»; the colour under zero, the track, the order on the drawn length, the automatic colours. Correct if: the checks of the README («Charts ▸ Bar chart colours and quality») are true.'
+      it: 'Colori e qualità (fase B6): una barra senza valore è grigia e tratteggiata, con «?»; il colore sotto lo zero, il binario, l''ordine sulla lunghezza disegnata, i colori automatici. Corretto se: i controlli del README («Charts ▸ Bar chart colours and quality») sono veri.'
+  - key: t2201
+    values:
+      en: 'Quality of each bar: Bad, never received, old after 10 s'
+      it: 'Qualità di ogni barra: Bad, mai ricevuta, vecchia dopo 10 s'
+  - key: t2202
+    values:
+      en: 'Stacked, a Bad segment: «?» over the column'
+      it: 'Impilata, un segmento Bad: «?» sopra la colonna'
+  - key: t2203
+    values:
+      en: 'Colour under zero, track, longest first'
+      it: 'Colore sotto lo zero, binario, dalla più lunga'
+  - key: t2204
+    values:
+      en: 'Scales per series: sorted on the length'
+      it: 'Scale per serie: ordine sulla lunghezza'
+  - key: t2205
+    values:
+      en: 'Automatic colours, light background'
+      it: 'Colori automatici, sfondo chiaro'
+  - key: t2210
+    values:
+      en: 'House'
+      it: 'Casa'
+  - key: t2211
+    values:
+      en: 'Server'
+      it: 'Server'
+  - key: t2212
+    values:
+      en: 'Car'
+      it: 'Auto'
+  - key: t2213
+    values:
+      en: 'Fridge'
+      it: 'Frigo'
+  - key: t2214
+    values:
+      en: 'Heat pump'
+      it: 'Pompa di calore'
+  - key: t2215
+    values:
+      en: 'Garage fridge'
+      it: 'Frigo del garage'
+  - key: t2216
+    values:
+      en: 'Grid'
+      it: 'Rete'
+  - key: t2217
+    values:
+      en: 'Battery'
+      it: 'Batteria'
+  - key: t2218
+    values:
+      en: 'Solar'
+      it: 'Solare'
+  - key: t2220
+    values:
+      en: 'Write 150 W'
+      it: 'Scrivi 150 W'
+  - key: t2221
+    values:
+      en: 'A 0–100'
+      it: 'A 0–100'
+  - key: t2222
+    values:
+      en: 'B 0–10000'
+      it: 'B 0–10000'
+  - key: t2223
+    values:
+      en: 'C 0–500'
+      it: 'C 0–500'
+  - key: t2230
+    values:
+      en: 'Series 1'
+      it: 'Serie 1'
+  - key: t2231
+    values:
+      en: 'Series 2'
+      it: 'Serie 2'
+  - key: t2232
+    values:
+      en: 'Series 3'
+      it: 'Serie 3'
+  - key: t2233
+    values:
+      en: 'Series 4'
+      it: 'Serie 4'
+  - key: t2234
+    values:
+      en: 'Series 5'
+      it: 'Serie 5'
+  - key: t2235
+    values:
+      en: 'Series 6'
+      it: 'Serie 6'
+  - key: t2236
+    values:
+      en: 'Series 7'
+      it: 'Serie 7'
+  - key: t2237
+    values:
+      en: 'Series 8'
+      it: 'Serie 8'
+  - key: t2238
+    values:
+      en: 'Series 9'
+      it: 'Serie 9'
   - key: t0016
     values:
       en: 'Trend markers'
@@ -2619,6 +2736,113 @@ tags:
     period_ms: 60000
     min: 18.0
     max: 18.0
+    enabled: true
+- id: p22.house
+  description: 'From 800 to 2400 W and back every 60 s (page v_p22).'
+  data_type: float
+  unit: 'W'
+  decimals: 0
+  generator:
+    shape: triangle
+    period_ms: 60000
+    min: 800.0
+    max: 2400.0
+    enabled: true
+- id: p22.heatpump
+  description: 'Always 950 W (page v_p22).'
+  data_type: float
+  unit: 'W'
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 60000
+    min: 950.0
+    max: 950.0
+    enabled: true
+- id: p22.fridge
+  description: 'Always 96 W (page v_p22).'
+  data_type: float
+  unit: 'W'
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 60000
+    min: 96.0
+    max: 96.0
+    enabled: true
+- id: p22.never
+  description: 'No source writes it: never received (page v_p22).'
+  data_type: float
+  unit: 'W'
+  decimals: 0
+- id: p22.written
+  description: 'Written only by the button «Write 150 W»: never received before, old 10 s after (page v_p22).'
+  data_type: float
+  unit: 'W'
+  decimals: 0
+  write_min_role: Viewer
+- id: p22.grid
+  description: '−1200 W for 10 s, then 1800 W for 10 s (page v_p22).'
+  data_type: float
+  unit: 'W'
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 20000
+    min: -1200.0
+    max: 1800.0
+    enabled: true
+- id: p22.battery
+  description: 'Always 400 W (page v_p22).'
+  data_type: float
+  unit: 'W'
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 60000
+    min: 400.0
+    max: 400.0
+    enabled: true
+- id: p22.solar
+  description: 'Always 2600 W (page v_p22).'
+  data_type: float
+  unit: 'W'
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 60000
+    min: 2600.0
+    max: 2600.0
+    enabled: true
+- id: p22.a
+  description: 'Always 30 (page v_p22).'
+  data_type: float
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 60000
+    min: 30.0
+    max: 30.0
+    enabled: true
+- id: p22.b
+  description: 'Always 9000 (page v_p22).'
+  data_type: float
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 60000
+    min: 9000.0
+    max: 9000.0
+    enabled: true
+- id: p22.c
+  description: 'Always 40 (page v_p22).'
+  data_type: float
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 60000
+    min: 40.0
+    max: 40.0
     enabled: true
 types:
 - id: p3_meter

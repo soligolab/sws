@@ -151,6 +151,11 @@ versioni:
         en: "Bar chart: the legend can be under, over or at the right, in rows or in columns, with the value beside the name."
       - it: "Grafico a barre: un tocco su una voce della legenda nasconde la sua barra, un altro tocco la mostra."
         en: "Bar chart: a tap on a legend entry hides its bar, and another tap shows it."
+      # Grafico a barre, fase B6 (12-12-2026).
+      - it: "Grafico a barre: una barra senza dato buono (Bad, mai arrivato o vecchio) è grigia e tratteggiata, con «?», e non vale più 0."
+        en: "Bar chart: a bar without a good value (Bad, never received or old) is grey and dashed, with «?», and does not show 0 any more."
+      - it: "Grafico a barre: colore sotto lo zero, binario dietro le barre, ordine dalla più lunga o dalla più corta, colori automatici."
+        en: "Bar chart: a colour under zero, a track behind the bars, the longest or the shortest first, automatic colours."
       # Il pannello lento sui grafici (piano 2026-12-12-pannello-lento-sui-grafici).
       - it: "Trend: leggere i valori col dito non ridisegna più tutto il grafico a ogni mossa. Sul pannello la lettura segue il dito anche su 24 ore."
         en: "Trend: reading the values with a finger no longer redraws the whole chart at each move. On the panel the reading follows the finger on 24 hours too."

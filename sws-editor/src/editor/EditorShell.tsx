@@ -60,6 +60,7 @@ import { NOMI_ICONE_SLIDER } from "@/canvas/slider/icone";
 import { aspettoStile } from "@/canvas/slider/geometria";
 import { useAppStore } from "@/store";
 import { coloreAuto, estraiHex, predefinito, regola, coloreDaProgetto, daProgetto } from "@/coloriPredefiniti";
+import { autoSeriesColors } from "@/canvas/barChart/autoColors";
 import { oggettoNuovo } from "./oggettiNuovi";
 import { CampoColore, SelettoreColore } from "./CampoColore";
 import { trascinaBordo } from "./bordoPannello";
@@ -5155,6 +5156,15 @@ export function ObjectProps({
               onChange={(e) => { const next = [...(obj.bar_series ?? [])]; next[i] = { ...s, label: e.target.value }; onChange({ bar_series: next }); }} />
             <SelettoreColore value={estraiHex(s.color) ?? PALETTE[i % PALETTE.length]} onColore={(e) => { const next = [...(obj.bar_series ?? [])]; next[i] = { ...s, color: e }; onChange({ bar_series: next }); }}
               style={{ width: 28, height: 24, padding: 1, border: "1px solid var(--brand-surface-2, #334155)", borderRadius: 3 }} />
+            {/* Phase B6: the colour under zero; absent, the colour of the series. */}
+            <SelettoreColore data-field-negative={i} title={t("props.barNegativeColor")}
+              value={estraiHex(s.negative_color) ?? estraiHex(s.color) ?? PALETTE[i % PALETTE.length]}
+              onColore={(e) => { const next = [...(obj.bar_series ?? [])]; next[i] = { ...s, negative_color: e }; onChange({ bar_series: next }); }}
+              style={{ width: 28, height: 24, padding: 1, border: "1px dashed var(--brand-surface-2, #334155)", borderRadius: 3 }} />
+            {s.negative_color && (
+              <button style={{ ...INPUT, width: "auto", padding: "0 4px", cursor: "pointer" }} title={t("props.barNegativeColorClear")}
+                onClick={() => { const next = [...(obj.bar_series ?? [])]; const { negative_color: _n, ...rest } = s; next[i] = rest; onChange({ bar_series: next }); }}>↺</button>
+            )}
             {obj.bar_mode !== "stacked" && (
               <>
                 <CampoNumero style={{ ...INPUT, width: 48 }} placeholder="min" value={s.min ?? ""}
@@ -5171,6 +5181,21 @@ export function ObjectProps({
           onClick={() => onChange({ bar_series: [...(obj.bar_series ?? []), { tag: "", label: `Serie ${(obj.bar_series?.length ?? 0) + 1}` }] })}>
           {t("shell.addSeries")}
         </button>
+        {/* Phase B6: one colour per series from a palette tested on the
+            background of the chart (light or dark). Editor only. */}
+        {(obj.bar_series?.length ?? 0) > 0 && (
+          <>
+            <button data-action="bar-auto-colors" style={{ ...INPUT, width: "100%", cursor: "pointer", marginBottom: 2 }}
+              onClick={() => {
+                const bg = estraiHex(obj.bg_color) ?? predefinito("bar_chart", "bg_color") ?? sfondoPagina;
+                const colors = autoSeriesColors(bg, obj.bar_series?.length ?? 0);
+                onChange({ bar_series: (obj.bar_series ?? []).map((x, k) => ({ ...x, color: colors[k] })) });
+              }}>
+              {t("props.barAutoColors")}
+            </button>
+            <p style={{ fontSize: 10, color: "var(--brand-text-subtle, #94a3b8)", margin: "0 0 4px" }}>{t("props.barAutoColorsHint")}</p>
+          </>
+        )}
         {/* F7.2 — barre affiancate (storico) o impilate in una sola barra. */}
         {field(t("props.barMode"), (
           <select style={{ ...INPUT, cursor: "pointer" }} value={obj.bar_mode ?? "grouped"}
@@ -5179,6 +5204,24 @@ export function ObjectProps({
             <option value="stacked">{t("props.barStacked")}</option>
           </select>
         ))}
+        {/* Phase B6: the order of the bars and their track, side by side only. */}
+        {obj.bar_mode === "stacked" && (
+          <p style={{ fontSize: 10, color: "var(--brand-text-subtle, #94a3b8)", margin: "0 0 4px" }}>{t("props.barSideBySideOnlyHint")}</p>
+        )}
+        <fieldset disabled={obj.bar_mode === "stacked"} style={{ border: "none", padding: 0, margin: 0, opacity: obj.bar_mode === "stacked" ? 0.5 : 1 }}>
+          {field(t("props.barSort"), (
+            <select style={{ ...INPUT, cursor: "pointer" }} value={obj.bar_sort ?? "none"}
+              onChange={(e) => onChange({ bar_sort: e.target.value === "none" ? undefined : (e.target.value as "desc" | "asc") })}>
+              <option value="none">{t("props.barSortNone")}</option>
+              <option value="desc">{t("props.barSortDesc")}</option>
+              <option value="asc">{t("props.barSortAsc")}</option>
+            </select>
+          ))}
+          {field(t("props.barTrack"), (
+            <input type="checkbox" checked={obj.bar_track === true}
+              onChange={(e) => onChange({ bar_track: e.target.checked || undefined })} />
+          ))}
+        </fieldset>
       </>);
       // Phase B3: the scale per series (Q28, the default) or one shared
       // round scale. The object min/max count with the shared scale and when
@@ -6746,11 +6789,17 @@ export function ObjectProps({
           i tipi senza un dato primario è uno slot di «Collegamenti». A faceplate
           shows the worst quality of the tags it reads (28-11-2026): the section
           is there for it too, so «none» can be set. */}
-      {(obj.tag || obj.type === "faceplate") && <CollapsibleSection
+      {(obj.tag || obj.type === "faceplate" || obj.type === "bar_chart") && <CollapsibleSection
         title={t("props.qualityIndicator")}
         storageKey="quality" gruppo="funzione"
       >
-        {(
+        {/* Phase B6: a bar chart has the quality of each bar, without a
+            status tag too: the Bad mark and the age apply to each bar. The
+            quality dot needs the status tag. */}
+        {obj.type === "bar_chart" && (
+          <p style={{ fontSize: 10, color: "var(--brand-text-subtle, #94a3b8)", margin: "0 0 4px" }}>{t("props.barQualityHint")}</p>
+        )}
+        {(obj.tag || obj.type === "faceplate") && (
           <>
             <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--brand-text-2, #cbd5e1)", cursor: "pointer" }}>
               <input
@@ -6779,6 +6828,10 @@ export function ObjectProps({
                 {field(t("props.colorBad"),    colorInput("quality_dot_bad_color"))}
               </>
             )}
+          </>
+        )}
+        {(
+          <>
             {/* F4.2/F4.3: alarm border and stale (opt-in); the Bad mark is on by default since part C (24-11-2026) */}
             {obj.tag && field(t("props.showAlarmState"),
               <input type="checkbox" checked={!!obj.show_alarm_state}

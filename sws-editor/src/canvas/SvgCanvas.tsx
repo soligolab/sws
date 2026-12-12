@@ -6304,7 +6304,8 @@ function SvgObjectCorpo(p: ObjProps) {
           <ImmagineSvg href={obj.bg_image} x={obj.x} y={obj.y} width={w} height={h}
             preserveAspectRatio="xMidYMid slice" style={{ pointerEvents: "none" }} />
         )}
-        <BarChart obj={obj} tagValues={tagValues} interactive={!isEditMode} barStyle={transitionStyle(obj)} />
+        <BarChart obj={obj} tagValues={tagValues} interactive={!isEditMode} effects={!isEditMode || fxPreview}
+          barStyle={transitionStyle(obj)} />
       </g>
     );
   }

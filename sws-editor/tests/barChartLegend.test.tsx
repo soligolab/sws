@@ -24,7 +24,7 @@ const bar = (c: HTMLElement, color: string) =>
 
 describe("a tap on the legend", () => {
   it("in the viewer hides the bar and greys the entry; a second tap shows it", () => {
-    const { container } = render(<svg><BarChart obj={chart()} tagValues={values} interactive /></svg>);
+    const { container } = render(<svg><BarChart obj={chart()} tagValues={values} interactive effects /></svg>);
     expect(Number(bar(container, "#00ff00")!.getAttribute("height"))).toBeGreaterThan(0);
     const entry = container.querySelector('[data-legend-entry="1"]')!;
     fireEvent.click(entry);
@@ -39,12 +39,12 @@ describe("a tap on the legend", () => {
   });
 
   it("in the editor the entries do not react", () => {
-    const { container } = render(<svg><BarChart obj={chart()} tagValues={values} interactive={false} /></svg>);
+    const { container } = render(<svg><BarChart obj={chart()} tagValues={values} interactive={false} effects={false} /></svg>);
     expect(container.querySelector("[data-legend-entry]")).toBeNull();
   });
 
   it("the value is beside the name when asked", () => {
-    const { container } = render(<svg><BarChart obj={chart({ bar_legend_values: true, unit: " W", decimals: 0 })} tagValues={values} interactive /></svg>);
+    const { container } = render(<svg><BarChart obj={chart({ bar_legend_values: true, unit: " W", decimals: 0 })} tagValues={values} interactive effects /></svg>);
     const texts = [...container.querySelectorAll("text")].map((t) => t.textContent);
     // The value over the bar and the value in the legend.
     expect(texts.filter((t) => t === "60 W")).toHaveLength(2);

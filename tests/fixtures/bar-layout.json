@@ -85,7 +85,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -111,7 +114,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 2,
@@ -137,13 +143,17 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
     "legend": [],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -242,7 +252,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -268,7 +281,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 2,
@@ -294,7 +310,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 3,
@@ -320,7 +339,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 4,
@@ -346,7 +368,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 5,
@@ -372,13 +397,17 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
     "legend": [],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -548,7 +577,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "onBar"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -567,7 +599,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "onBar"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 2,
@@ -579,7 +614,10 @@
       },
       "radius": 0,
       "label": null,
-      "value": null
+      "value": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [
@@ -685,7 +723,8 @@
      "y": 101,
      "size": 10,
      "text": "kW"
-    }
+    },
+    "unknownMark": null
    }
   },
   {
@@ -772,7 +811,10 @@
        "anchor": "start",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": true,
+      "track": null
      },
      {
       "index": 1,
@@ -798,7 +840,10 @@
        "anchor": "start",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 2,
@@ -824,13 +869,17 @@
        "anchor": "start",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
     "legend": [],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -959,7 +1008,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "onBar"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -978,13 +1030,17 @@
        "anchor": "middle",
        "size": 10,
        "role": "onBar"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
     "legend": [],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -1144,7 +1200,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -1170,7 +1229,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 2,
@@ -1196,7 +1258,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 3,
@@ -1222,7 +1287,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 4,
@@ -1248,7 +1316,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [
@@ -1404,7 +1475,8 @@
      "y": 104.5,
      "size": 10,
      "text": "°C"
-    }
+    },
+    "unknownMark": null
    }
   },
   {
@@ -1579,7 +1651,10 @@
        "anchor": "start",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": true,
+      "track": null
      },
      {
       "index": 1,
@@ -1605,7 +1680,10 @@
        "anchor": "start",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [
@@ -1621,7 +1699,8 @@
     ],
     "legend": [],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -1720,7 +1799,10 @@
        "anchor": "middle",
        "size": 13.5,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -1746,7 +1828,10 @@
        "anchor": "middle",
        "size": 13.5,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 2,
@@ -1772,7 +1857,10 @@
        "anchor": "middle",
        "size": 13.5,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 3,
@@ -1798,7 +1886,10 @@
        "anchor": "middle",
        "size": 13.5,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 4,
@@ -1824,7 +1915,10 @@
        "anchor": "middle",
        "size": 13.5,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 5,
@@ -1850,13 +1944,17 @@
        "anchor": "middle",
        "size": 13.5,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
     "legend": [],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -2013,7 +2111,10 @@
        "anchor": "middle",
        "size": 14,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -2039,7 +2140,10 @@
        "anchor": "middle",
        "size": 14,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 2,
@@ -2065,7 +2169,10 @@
        "anchor": "middle",
        "size": 14,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
@@ -2152,7 +2259,8 @@
      "y": 125,
      "size": 14,
      "text": "%"
-    }
+    },
+    "unknownMark": null
    }
   },
   {
@@ -2198,7 +2306,8 @@
     "thresholds": [],
     "legend": [],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -2331,7 +2440,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "onBar"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -2350,7 +2462,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "onBar"
-      }
+      },
+      "bad": false,
+      "negative": true,
+      "track": null
      },
      {
       "index": 2,
@@ -2369,13 +2484,17 @@
        "anchor": "middle",
        "size": 10,
        "role": "onBar"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
     "legend": [],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -2452,7 +2571,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -2471,13 +2593,17 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
     "legend": [],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -2576,7 +2702,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -2602,7 +2731,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 2,
@@ -2628,7 +2760,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 3,
@@ -2654,7 +2789,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 4,
@@ -2680,7 +2818,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 5,
@@ -2706,13 +2847,17 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
     "legend": [],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -2795,7 +2940,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -2821,13 +2969,17 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
     "legend": [],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -2910,7 +3062,10 @@
        "anchor": "middle",
        "size": 20,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -2936,13 +3091,17 @@
        "anchor": "middle",
        "size": 20,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
     "legend": [],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -3058,7 +3217,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -3077,7 +3239,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 2,
@@ -3096,7 +3261,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 3,
@@ -3115,7 +3283,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 4,
@@ -3134,7 +3305,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 5,
@@ -3153,7 +3327,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 6,
@@ -3172,7 +3349,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 7,
@@ -3191,7 +3371,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 8,
@@ -3210,7 +3393,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 9,
@@ -3229,7 +3415,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 10,
@@ -3248,7 +3437,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 11,
@@ -3267,13 +3459,17 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
     "legend": [],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -3356,7 +3552,10 @@
        "anchor": "start",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -3382,7 +3581,10 @@
        "anchor": "start",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 2,
@@ -3408,13 +3610,17 @@
        "anchor": "start",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": true,
+      "track": null
      }
     ],
     "thresholds": [],
     "legend": [],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -3588,7 +3794,10 @@
        "anchor": "start",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -3614,7 +3823,10 @@
        "anchor": "start",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 2,
@@ -3640,13 +3852,17 @@
        "anchor": "start",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
     "legend": [],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -3820,7 +4036,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": true,
+      "track": null
      },
      {
       "index": 1,
@@ -3846,7 +4065,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
@@ -3857,7 +4079,8 @@
      "y": 96,
      "size": 10,
      "text": "Instantaneous power in k…"
-    }
+    },
+    "unknownMark": null
    }
   },
   {
@@ -4021,7 +4244,10 @@
        "size": 10,
        "role": "value"
       },
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -4033,7 +4259,10 @@
       },
       "radius": 2,
       "value": null,
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 2,
@@ -4045,7 +4274,10 @@
       },
       "radius": 2,
       "value": null,
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": true,
+      "track": null
      },
      {
       "index": 3,
@@ -4057,7 +4289,10 @@
       },
       "radius": 2,
       "value": null,
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 4,
@@ -4069,7 +4304,10 @@
       },
       "radius": 2,
       "value": null,
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 5,
@@ -4088,7 +4326,10 @@
        "size": 10,
        "role": "value"
       },
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 6,
@@ -4107,7 +4348,10 @@
        "size": 10,
        "role": "value"
       },
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 7,
@@ -4119,7 +4363,10 @@
       },
       "radius": 2,
       "value": null,
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 8,
@@ -4138,7 +4385,10 @@
        "size": 10,
        "role": "value"
       },
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 9,
@@ -4157,7 +4407,10 @@
        "size": 10,
        "role": "value"
       },
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 10,
@@ -4176,7 +4429,10 @@
        "size": 10,
        "role": "value"
       },
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 11,
@@ -4188,7 +4444,10 @@
       },
       "radius": 2,
       "value": null,
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 12,
@@ -4207,7 +4466,10 @@
        "size": 10,
        "role": "value"
       },
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 13,
@@ -4226,7 +4488,10 @@
        "size": 10,
        "role": "value"
       },
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 14,
@@ -4245,7 +4510,10 @@
        "size": 10,
        "role": "value"
       },
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 15,
@@ -4264,7 +4532,10 @@
        "size": 10,
        "role": "value"
       },
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 16,
@@ -4283,7 +4554,10 @@
        "size": 10,
        "role": "value"
       },
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
@@ -4622,7 +4896,8 @@
      "size": 9,
      "role": "legend"
     },
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -4695,7 +4970,10 @@
       },
       "radius": 0,
       "label": null,
-      "value": null
+      "value": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -4714,7 +4992,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "onBar"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 2,
@@ -4733,13 +5014,17 @@
        "anchor": "middle",
        "size": 10,
        "role": "onBar"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
     "legend": [],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -4822,7 +5107,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": true,
+      "track": null
      },
      {
       "index": 1,
@@ -4848,13 +5136,17 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
     "legend": [],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -4937,7 +5229,10 @@
        "anchor": "start",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": true,
+      "track": null
      },
      {
       "index": 1,
@@ -4963,13 +5258,17 @@
        "anchor": "start",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
     "legend": [],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -5056,7 +5355,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -5082,7 +5384,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 2,
@@ -5108,7 +5413,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
@@ -5190,7 +5498,8 @@
      }
     ],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -5369,7 +5678,10 @@
        "size": 10,
        "role": "value"
       },
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -5388,7 +5700,10 @@
        "size": 10,
        "role": "value"
       },
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 2,
@@ -5407,7 +5722,10 @@
        "size": 10,
        "role": "value"
       },
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": true,
+      "track": null
      },
      {
       "index": 3,
@@ -5426,7 +5744,10 @@
        "size": 10,
        "role": "value"
       },
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
@@ -5533,7 +5854,8 @@
      }
     ],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -5705,7 +6027,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -5731,13 +6056,17 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
     "legend": [],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -5911,7 +6240,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -5937,7 +6269,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 2,
@@ -5963,13 +6298,17 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": true,
+      "track": null
      }
     ],
     "thresholds": [],
     "legend": [],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -6112,7 +6451,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -6138,7 +6480,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 2,
@@ -6164,13 +6509,17 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
     "legend": [],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -6303,7 +6652,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "onBar"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -6322,7 +6674,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "onBar"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 2,
@@ -6341,7 +6696,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "onBar"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
@@ -6423,7 +6781,8 @@
      }
     ],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -6614,7 +6973,10 @@
        "anchor": "start",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -6640,7 +7002,10 @@
        "anchor": "start",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 2,
@@ -6666,13 +7031,17 @@
        "anchor": "start",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": true,
+      "track": null
      }
     ],
     "thresholds": [],
     "legend": [],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -6888,7 +7257,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -6914,7 +7286,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 2,
@@ -6940,13 +7315,17 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
     "legend": [],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -7217,7 +7596,10 @@
        "anchor": "start",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -7243,7 +7625,10 @@
        "anchor": "start",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 2,
@@ -7269,13 +7654,17 @@
        "anchor": "start",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
     "legend": [],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -7399,7 +7788,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -7425,7 +7817,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": true,
+      "track": null
      },
      {
       "index": 2,
@@ -7451,13 +7846,17 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
     "legend": [],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -7545,7 +7944,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -7571,7 +7973,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 2,
@@ -7597,13 +8002,17 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
     "legend": [],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -7760,7 +8169,10 @@
        "anchor": "middle",
        "size": 14,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -7786,7 +8198,10 @@
        "anchor": "middle",
        "size": 14,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 2,
@@ -7812,7 +8227,10 @@
        "anchor": "middle",
        "size": 14,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
@@ -7823,7 +8241,8 @@
      "y": 104,
      "size": 14,
      "text": "kW"
-    }
+    },
+    "unknownMark": null
    }
   },
   {
@@ -8027,7 +8446,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "onBar"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -8046,7 +8468,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "onBar"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 2,
@@ -8065,13 +8490,17 @@
        "anchor": "middle",
        "size": 10,
        "role": "onBar"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
     "legend": [],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -8189,7 +8618,10 @@
        "size": 10,
        "role": "label",
        "angle": 45
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -8209,7 +8641,10 @@
        "size": 10,
        "role": "label",
        "angle": 45
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 2,
@@ -8229,7 +8664,10 @@
        "size": 10,
        "role": "label",
        "angle": 45
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 3,
@@ -8249,7 +8687,10 @@
        "size": 10,
        "role": "label",
        "angle": 45
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 4,
@@ -8269,7 +8710,10 @@
        "size": 10,
        "role": "label",
        "angle": 45
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 5,
@@ -8289,7 +8733,10 @@
        "size": 10,
        "role": "label",
        "angle": 45
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 6,
@@ -8309,7 +8756,10 @@
        "size": 10,
        "role": "label",
        "angle": 45
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 7,
@@ -8329,7 +8779,10 @@
        "size": 10,
        "role": "label",
        "angle": 45
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 8,
@@ -8349,7 +8802,10 @@
        "size": 10,
        "role": "label",
        "angle": 45
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 9,
@@ -8369,7 +8825,10 @@
        "size": 10,
        "role": "label",
        "angle": 45
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 10,
@@ -8389,7 +8848,10 @@
        "size": 10,
        "role": "label",
        "angle": 45
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 11,
@@ -8409,13 +8871,17 @@
        "size": 10,
        "role": "label",
        "angle": 45
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
     "legend": [],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -8533,7 +8999,10 @@
        "size": 10,
        "role": "label",
        "angle": 90
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -8553,7 +9022,10 @@
        "size": 10,
        "role": "label",
        "angle": 90
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 2,
@@ -8573,7 +9045,10 @@
        "size": 10,
        "role": "label",
        "angle": 90
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 3,
@@ -8593,7 +9068,10 @@
        "size": 10,
        "role": "label",
        "angle": 90
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 4,
@@ -8613,7 +9091,10 @@
        "size": 10,
        "role": "label",
        "angle": 90
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 5,
@@ -8633,7 +9114,10 @@
        "size": 10,
        "role": "label",
        "angle": 90
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 6,
@@ -8653,7 +9137,10 @@
        "size": 10,
        "role": "label",
        "angle": 90
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 7,
@@ -8673,7 +9160,10 @@
        "size": 10,
        "role": "label",
        "angle": 90
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 8,
@@ -8693,7 +9183,10 @@
        "size": 10,
        "role": "label",
        "angle": 90
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 9,
@@ -8713,7 +9206,10 @@
        "size": 10,
        "role": "label",
        "angle": 90
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 10,
@@ -8733,7 +9229,10 @@
        "size": 10,
        "role": "label",
        "angle": 90
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 11,
@@ -8753,13 +9252,17 @@
        "size": 10,
        "role": "label",
        "angle": 90
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
     "legend": [],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -8853,7 +9356,10 @@
        "size": 14,
        "role": "label",
        "angle": 45
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -8873,7 +9379,10 @@
        "size": 14,
        "role": "label",
        "angle": 45
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 2,
@@ -8893,7 +9402,10 @@
        "size": 14,
        "role": "label",
        "angle": 45
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 3,
@@ -8913,7 +9425,10 @@
        "size": 14,
        "role": "label",
        "angle": 45
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 4,
@@ -8933,7 +9448,10 @@
        "size": 14,
        "role": "label",
        "angle": 45
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 5,
@@ -8953,13 +9471,17 @@
        "size": 14,
        "role": "label",
        "angle": 45
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
     "legend": [],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -9069,7 +9591,10 @@
       },
       "radius": 2,
       "value": null,
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -9081,7 +9606,10 @@
       },
       "radius": 2,
       "value": null,
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 2,
@@ -9093,7 +9621,10 @@
       },
       "radius": 2,
       "value": null,
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 3,
@@ -9105,7 +9636,10 @@
       },
       "radius": 2,
       "value": null,
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 4,
@@ -9117,7 +9651,10 @@
       },
       "radius": 2,
       "value": null,
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 5,
@@ -9129,7 +9666,10 @@
       },
       "radius": 2,
       "value": null,
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 6,
@@ -9141,7 +9681,10 @@
       },
       "radius": 2,
       "value": null,
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 7,
@@ -9153,7 +9696,10 @@
       },
       "radius": 2,
       "value": null,
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 8,
@@ -9165,7 +9711,10 @@
       },
       "radius": 2,
       "value": null,
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 9,
@@ -9177,7 +9726,10 @@
       },
       "radius": 2,
       "value": null,
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 10,
@@ -9189,7 +9741,10 @@
       },
       "radius": 2,
       "value": null,
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 11,
@@ -9201,13 +9756,17 @@
       },
       "radius": 2,
       "value": null,
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
     "legend": [],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -9292,7 +9851,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -9311,7 +9873,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 2,
@@ -9330,7 +9895,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 3,
@@ -9349,13 +9917,17 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
     "legend": [],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -9449,7 +10021,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -9476,7 +10051,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 2,
@@ -9495,7 +10073,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": true,
+      "track": null
      },
      {
       "index": 3,
@@ -9522,13 +10103,17 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
     "legend": [],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -9610,7 +10195,10 @@
        "size": 10,
        "role": "onBar",
        "angle": 90
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -9622,7 +10210,10 @@
       },
       "radius": 0,
       "label": null,
-      "value": null
+      "value": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 2,
@@ -9642,13 +10233,17 @@
        "size": 10,
        "role": "onBar",
        "angle": 90
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
     "legend": [],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -9741,7 +10336,10 @@
        "anchor": "start",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -9767,7 +10365,10 @@
        "anchor": "start",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 2,
@@ -9793,7 +10394,10 @@
        "anchor": "start",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 3,
@@ -9819,13 +10423,17 @@
        "anchor": "start",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
     "legend": [],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -10010,7 +10618,10 @@
       },
       "radius": 2,
       "value": null,
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -10022,7 +10633,10 @@
       },
       "radius": 2,
       "value": null,
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 2,
@@ -10041,7 +10655,10 @@
        "size": 10,
        "role": "value"
       },
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 3,
@@ -10053,7 +10670,10 @@
       },
       "radius": 2,
       "value": null,
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 4,
@@ -10072,7 +10692,10 @@
        "size": 10,
        "role": "value"
       },
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 5,
@@ -10084,7 +10707,10 @@
       },
       "radius": 2,
       "value": null,
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 6,
@@ -10103,7 +10729,10 @@
        "size": 10,
        "role": "value"
       },
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 7,
@@ -10122,7 +10751,10 @@
        "size": 10,
        "role": "value"
       },
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
@@ -10385,7 +11017,8 @@
      }
     ],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -10578,7 +11211,10 @@
        "size": 10,
        "role": "value"
       },
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -10597,7 +11233,10 @@
        "size": 10,
        "role": "value"
       },
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 2,
@@ -10616,7 +11255,10 @@
        "size": 10,
        "role": "value"
       },
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 3,
@@ -10635,7 +11277,10 @@
        "size": 10,
        "role": "value"
       },
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 4,
@@ -10654,7 +11299,10 @@
        "size": 10,
        "role": "value"
       },
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 5,
@@ -10673,7 +11321,10 @@
        "size": 10,
        "role": "value"
       },
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 6,
@@ -10692,7 +11343,10 @@
        "size": 10,
        "role": "value"
       },
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 7,
@@ -10711,7 +11365,10 @@
        "size": 10,
        "role": "value"
       },
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
@@ -10918,7 +11575,8 @@
      }
     ],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -11109,7 +11767,10 @@
        "size": 10,
        "role": "value"
       },
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -11128,7 +11789,10 @@
        "size": 10,
        "role": "value"
       },
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 2,
@@ -11147,7 +11811,10 @@
        "size": 10,
        "role": "value"
       },
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 3,
@@ -11166,7 +11833,10 @@
        "size": 10,
        "role": "value"
       },
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 4,
@@ -11185,7 +11855,10 @@
        "size": 10,
        "role": "value"
       },
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 5,
@@ -11204,7 +11877,10 @@
        "size": 10,
        "role": "value"
       },
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 6,
@@ -11223,7 +11899,10 @@
        "size": 10,
        "role": "value"
       },
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 7,
@@ -11242,7 +11921,10 @@
        "size": 10,
        "role": "value"
       },
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
@@ -11449,7 +12131,8 @@
      }
     ],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -11670,7 +12353,10 @@
       },
       "radius": 2,
       "value": null,
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -11682,7 +12368,10 @@
       },
       "radius": 2,
       "value": null,
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 2,
@@ -11694,7 +12383,10 @@
       },
       "radius": 2,
       "value": null,
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 3,
@@ -11706,7 +12398,10 @@
       },
       "radius": 2,
       "value": null,
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 4,
@@ -11718,7 +12413,10 @@
       },
       "radius": 2,
       "value": null,
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 5,
@@ -11730,7 +12428,10 @@
       },
       "radius": 2,
       "value": null,
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 6,
@@ -11742,7 +12443,10 @@
       },
       "radius": 2,
       "value": null,
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 7,
@@ -11754,7 +12458,10 @@
       },
       "radius": 2,
       "value": null,
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 8,
@@ -11766,7 +12473,10 @@
       },
       "radius": 2,
       "value": null,
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 9,
@@ -11778,7 +12488,10 @@
       },
       "radius": 2,
       "value": null,
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 10,
@@ -11790,7 +12503,10 @@
       },
       "radius": 2,
       "value": null,
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 11,
@@ -11802,7 +12518,10 @@
       },
       "radius": 2,
       "value": null,
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 12,
@@ -11814,7 +12533,10 @@
       },
       "radius": 2,
       "value": null,
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 13,
@@ -11826,7 +12548,10 @@
       },
       "radius": 2,
       "value": null,
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 14,
@@ -11838,7 +12563,10 @@
       },
       "radius": 2,
       "value": null,
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 15,
@@ -11850,7 +12578,10 @@
       },
       "radius": 2,
       "value": null,
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 16,
@@ -11862,7 +12593,10 @@
       },
       "radius": 2,
       "value": null,
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
@@ -12294,7 +13028,8 @@
      }
     ],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -12446,7 +13181,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -12465,7 +13203,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 2,
@@ -12491,7 +13232,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 3,
@@ -12510,7 +13254,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
@@ -12645,7 +13392,8 @@
      }
     ],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -12784,7 +13532,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "onBar"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 2,
@@ -12803,7 +13554,10 @@
        "anchor": "middle",
        "size": 10,
        "role": "onBar"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
@@ -12885,7 +13639,8 @@
      }
     ],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -12980,7 +13735,10 @@
        "anchor": "start",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -13006,7 +13764,10 @@
        "anchor": "start",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 2,
@@ -13032,7 +13793,10 @@
        "anchor": "start",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 3,
@@ -13058,7 +13822,10 @@
        "anchor": "start",
        "size": 10,
        "role": "label"
-      }
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
@@ -13165,7 +13932,8 @@
      }
     ],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
    }
   },
   {
@@ -13308,7 +14076,10 @@
       },
       "radius": 2,
       "value": null,
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      },
      {
       "index": 1,
@@ -13327,7 +14098,10 @@
        "size": 10,
        "role": "value"
       },
-      "label": null
+      "label": null,
+      "bad": false,
+      "negative": false,
+      "track": null
      }
     ],
     "thresholds": [],
@@ -13391,7 +14165,1974 @@
      }
     ],
     "legendMore": null,
-    "yTitle": null
+    "yTitle": null,
+    "unknownMark": null
+   }
+  },
+  {
+   "name": "B6: side by side, a bar not known, with the track",
+   "input": {
+    "w": 360,
+    "h": 220,
+    "horizontal": false,
+    "stacked": false,
+    "gap": 0.2,
+    "showValues": true,
+    "showLabels": true,
+    "showThresholds": true,
+    "showLegend": false,
+    "ticks": null,
+    "decimals": 0,
+    "unit": " W",
+    "yTitle": "",
+    "fontSize": 10,
+    "min": null,
+    "max": null,
+    "series": [
+     {
+      "label": "House",
+      "min": 0,
+      "max": 3000
+     },
+     {
+      "label": "Server",
+      "min": 0,
+      "max": 500
+     },
+     {
+      "label": "Car",
+      "min": 0,
+      "max": 11000
+     },
+     {
+      "label": "Fridge",
+      "min": 0,
+      "max": 300
+     }
+    ],
+    "values": [
+     1800,
+     212,
+     0,
+     96
+    ],
+    "bad": [
+     1
+    ],
+    "track": true
+   },
+   "layout": {
+    "plot": {
+     "x": 8,
+     "y": 20,
+     "w": 344,
+     "h": 172
+    },
+    "axes": [
+     {
+      "x0": 8,
+      "y0": 20,
+      "x1": 8,
+      "y1": 192
+     }
+    ],
+    "grid": [],
+    "gridWidth": 1,
+    "gridDash": [],
+    "ticks": [],
+    "bars": [
+     {
+      "index": 0,
+      "rect": {
+       "x": 16.6,
+       "y": 88.8,
+       "w": 68.8,
+       "h": 103.2
+      },
+      "radius": 2,
+      "value": {
+       "x": 51,
+       "y": 85.8,
+       "text": "1800 W",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 51,
+       "y": 206,
+       "text": "House",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      },
+      "bad": false,
+      "negative": false,
+      "track": {
+       "x": 16.6,
+       "y": 20,
+       "w": 68.8,
+       "h": 172
+      }
+     },
+     {
+      "index": 1,
+      "rect": {
+       "x": 102.6,
+       "y": 20,
+       "w": 68.8,
+       "h": 172
+      },
+      "radius": 2,
+      "value": {
+       "x": 137,
+       "y": 17,
+       "text": "?",
+       "anchor": "middle",
+       "size": 10,
+       "role": "unknown"
+      },
+      "label": {
+       "x": 137,
+       "y": 206,
+       "text": "Server",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      },
+      "bad": true,
+      "negative": false,
+      "track": null
+     },
+     {
+      "index": 2,
+      "rect": {
+       "x": 188.6,
+       "y": 192,
+       "w": 68.8,
+       "h": 0
+      },
+      "radius": 2,
+      "value": {
+       "x": 223,
+       "y": 189,
+       "text": "0 W",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 223,
+       "y": 206,
+       "text": "Car",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      },
+      "bad": false,
+      "negative": false,
+      "track": {
+       "x": 188.6,
+       "y": 20,
+       "w": 68.8,
+       "h": 172
+      }
+     },
+     {
+      "index": 3,
+      "rect": {
+       "x": 274.6,
+       "y": 136.96,
+       "w": 68.8,
+       "h": 55.03999999999999
+      },
+      "radius": 2,
+      "value": {
+       "x": 309,
+       "y": 133.96,
+       "text": "96 W",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 309,
+       "y": 206,
+       "text": "Fridge",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      },
+      "bad": false,
+      "negative": false,
+      "track": {
+       "x": 274.6,
+       "y": 20,
+       "w": 68.8,
+       "h": 172
+      }
+     }
+    ],
+    "thresholds": [],
+    "legend": [],
+    "legendMore": null,
+    "yTitle": null,
+    "unknownMark": null
+   }
+  },
+  {
+   "name": "B6: sorted from the longest, the bad one last, a hidden one at its true place",
+   "input": {
+    "w": 360,
+    "h": 220,
+    "horizontal": false,
+    "stacked": false,
+    "gap": 0.2,
+    "showValues": true,
+    "showLabels": true,
+    "showThresholds": true,
+    "showLegend": true,
+    "ticks": null,
+    "decimals": 0,
+    "unit": " W",
+    "yTitle": "",
+    "fontSize": 10,
+    "min": null,
+    "max": null,
+    "series": [
+     {
+      "label": "House"
+     },
+     {
+      "label": "Server"
+     },
+     {
+      "label": "Car"
+     },
+     {
+      "label": "Heat pump"
+     },
+     {
+      "label": "Fridge"
+     }
+    ],
+    "values": [
+     1800,
+     212,
+     7400,
+     950,
+     96
+    ],
+    "sharedScale": true,
+    "sort": "desc",
+    "bad": [
+     2
+    ],
+    "hidden": [
+     0
+    ],
+    "legendValues": true
+   },
+   "layout": {
+    "plot": {
+     "x": 34,
+     "y": 20,
+     "w": 318,
+     "h": 129
+    },
+    "axes": [
+     {
+      "x0": 34,
+      "y0": 20,
+      "x1": 34,
+      "y1": 149
+     },
+     {
+      "x0": 34,
+      "y0": 149,
+      "x1": 352,
+      "y1": 149
+     }
+    ],
+    "grid": [
+     {
+      "minor": false,
+      "line": {
+       "x0": 31,
+       "y0": 149,
+       "x1": 352,
+       "y1": 149
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 31,
+       "y0": 84.5,
+       "x1": 352,
+       "y1": 84.5
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 31,
+       "y0": 20,
+       "x1": 352,
+       "y1": 20
+      }
+     }
+    ],
+    "gridWidth": 1,
+    "gridDash": [],
+    "ticks": [
+     {
+      "x": 29,
+      "y": 152,
+      "text": "0",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 29,
+      "y": 87.5,
+      "text": "500",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 29,
+      "y": 23,
+      "text": "1000",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     }
+    ],
+    "bars": [
+     {
+      "index": 0,
+      "rect": {
+       "x": 40.36,
+       "y": 149,
+       "w": 50.88,
+       "h": 0
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 65.8,
+       "y": 163,
+       "text": "House",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
+     },
+     {
+      "index": 1,
+      "rect": {
+       "x": 167.56,
+       "y": 121.652,
+       "w": 50.88,
+       "h": 27.348
+      },
+      "radius": 2,
+      "value": {
+       "x": 193,
+       "y": 118.652,
+       "text": "212 W",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 193,
+       "y": 163,
+       "text": "Server",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
+     },
+     {
+      "index": 2,
+      "rect": {
+       "x": 294.76,
+       "y": 20,
+       "w": 50.88,
+       "h": 129
+      },
+      "radius": 2,
+      "value": {
+       "x": 320.2,
+       "y": 17,
+       "text": "?",
+       "anchor": "middle",
+       "size": 10,
+       "role": "unknown"
+      },
+      "label": {
+       "x": 320.2,
+       "y": 163,
+       "text": "Car",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      },
+      "bad": true,
+      "negative": false,
+      "track": null
+     },
+     {
+      "index": 3,
+      "rect": {
+       "x": 103.96,
+       "y": 26.450000000000003,
+       "w": 50.88,
+       "h": 122.55
+      },
+      "radius": 2,
+      "value": {
+       "x": 129.4,
+       "y": 23.450000000000003,
+       "text": "950 W",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 129.4,
+       "y": 163,
+       "text": "Heat pump",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
+     },
+     {
+      "index": 4,
+      "rect": {
+       "x": 231.16000000000003,
+       "y": 136.61599999999999,
+       "w": 50.88,
+       "h": 12.384000000000015
+      },
+      "radius": 2,
+      "value": {
+       "x": 256.6,
+       "y": 133.61599999999999,
+       "text": "96 W",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 256.6,
+       "y": 163,
+       "text": "Fridge",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
+     }
+    ],
+    "thresholds": [],
+    "legend": [
+     {
+      "index": 0,
+      "swatch": {
+       "x": 6,
+       "y": 179,
+       "w": 8,
+       "h": 8
+      },
+      "text": {
+       "x": 18,
+       "y": 186,
+       "text": "House",
+       "anchor": "start",
+       "size": 9,
+       "role": "legendHidden"
+      },
+      "value": {
+       "x": 176,
+       "y": 186,
+       "text": "1800 W",
+       "anchor": "end",
+       "size": 9,
+       "role": "legendHidden"
+      },
+      "hit": {
+       "x": 3,
+       "y": 177,
+       "w": 180,
+       "h": 13
+      },
+      "hidden": true
+     },
+     {
+      "index": 1,
+      "swatch": {
+       "x": 186,
+       "y": 179,
+       "w": 8,
+       "h": 8
+      },
+      "text": {
+       "x": 198,
+       "y": 186,
+       "text": "Server",
+       "anchor": "start",
+       "size": 9,
+       "role": "legend"
+      },
+      "value": {
+       "x": 356,
+       "y": 186,
+       "text": "212 W",
+       "anchor": "end",
+       "size": 9,
+       "role": "legend"
+      },
+      "hit": {
+       "x": 183,
+       "y": 177,
+       "w": 180,
+       "h": 13
+      },
+      "hidden": false
+     },
+     {
+      "index": 2,
+      "swatch": {
+       "x": 6,
+       "y": 192,
+       "w": 8,
+       "h": 8
+      },
+      "text": {
+       "x": 18,
+       "y": 199,
+       "text": "Car",
+       "anchor": "start",
+       "size": 9,
+       "role": "legend"
+      },
+      "value": {
+       "x": 176,
+       "y": 199,
+       "text": "?",
+       "anchor": "end",
+       "size": 9,
+       "role": "unknown"
+      },
+      "hit": {
+       "x": 3,
+       "y": 190,
+       "w": 180,
+       "h": 13
+      },
+      "hidden": false
+     },
+     {
+      "index": 3,
+      "swatch": {
+       "x": 186,
+       "y": 192,
+       "w": 8,
+       "h": 8
+      },
+      "text": {
+       "x": 198,
+       "y": 199,
+       "text": "Heat pump",
+       "anchor": "start",
+       "size": 9,
+       "role": "legend"
+      },
+      "value": {
+       "x": 356,
+       "y": 199,
+       "text": "950 W",
+       "anchor": "end",
+       "size": 9,
+       "role": "legend"
+      },
+      "hit": {
+       "x": 183,
+       "y": 190,
+       "w": 180,
+       "h": 13
+      },
+      "hidden": false
+     },
+     {
+      "index": 4,
+      "swatch": {
+       "x": 6,
+       "y": 205,
+       "w": 8,
+       "h": 8
+      },
+      "text": {
+       "x": 18,
+       "y": 212,
+       "text": "Fridge",
+       "anchor": "start",
+       "size": 9,
+       "role": "legend"
+      },
+      "value": {
+       "x": 176,
+       "y": 212,
+       "text": "96 W",
+       "anchor": "end",
+       "size": 9,
+       "role": "legend"
+      },
+      "hit": {
+       "x": 3,
+       "y": 203,
+       "w": 180,
+       "h": 13
+      },
+      "hidden": false
+     }
+    ],
+    "legendMore": null,
+    "yTitle": null,
+    "unknownMark": null
+   }
+  },
+  {
+   "name": "B6: sorted from the shortest, horizontal, a negative value",
+   "input": {
+    "w": 360,
+    "h": 220,
+    "horizontal": true,
+    "stacked": false,
+    "gap": 0.2,
+    "showValues": true,
+    "showLabels": true,
+    "showThresholds": true,
+    "showLegend": false,
+    "ticks": null,
+    "decimals": 0,
+    "unit": " W",
+    "yTitle": "",
+    "fontSize": 10,
+    "min": -3000,
+    "max": 3000,
+    "series": [
+     {
+      "label": "Grid"
+     },
+     {
+      "label": "Battery"
+     },
+     {
+      "label": "Solar"
+     },
+     {
+      "label": "House"
+     }
+    ],
+    "values": [
+     -1200,
+     400,
+     2600,
+     1800
+    ],
+    "sharedScale": true,
+    "sort": "asc",
+    "track": true
+   },
+   "layout": {
+    "plot": {
+     "x": 56,
+     "y": 20,
+     "w": 296,
+     "h": 185
+    },
+    "axes": [
+     {
+      "x0": 56,
+      "y0": 20,
+      "x1": 56,
+      "y1": 205
+     },
+     {
+      "x0": 204,
+      "y0": 20,
+      "x1": 204,
+      "y1": 205
+     }
+    ],
+    "grid": [
+     {
+      "minor": false,
+      "line": {
+       "x0": 56,
+       "y0": 20,
+       "x1": 56,
+       "y1": 208
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 105.33333333333333,
+       "y0": 20,
+       "x1": 105.33333333333333,
+       "y1": 208
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 154.66666666666666,
+       "y0": 20,
+       "x1": 154.66666666666666,
+       "y1": 208
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 204,
+       "y0": 20,
+       "x1": 204,
+       "y1": 208
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 253.33333333333331,
+       "y0": 20,
+       "x1": 253.33333333333331,
+       "y1": 208
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 302.6666666666667,
+       "y0": 20,
+       "x1": 302.6666666666667,
+       "y1": 208
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 352,
+       "y0": 20,
+       "x1": 352,
+       "y1": 208
+      }
+     }
+    ],
+    "gridWidth": 1,
+    "gridDash": [],
+    "ticks": [
+     {
+      "x": 56,
+      "y": 217,
+      "text": "-3000",
+      "anchor": "middle",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 105.33333333333333,
+      "y": 217,
+      "text": "-2000",
+      "anchor": "middle",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 154.66666666666666,
+      "y": 217,
+      "text": "-1000",
+      "anchor": "middle",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 204,
+      "y": 217,
+      "text": "0",
+      "anchor": "middle",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 253.33333333333331,
+      "y": 217,
+      "text": "1000",
+      "anchor": "middle",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 302.6666666666667,
+      "y": 217,
+      "text": "2000",
+      "anchor": "middle",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 358,
+      "y": 217,
+      "text": "3000",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     }
+    ],
+    "bars": [
+     {
+      "index": 0,
+      "rect": {
+       "x": 144.8,
+       "y": 24.625,
+       "w": 59.19999999999999,
+       "h": 37
+      },
+      "radius": 2,
+      "value": {
+       "x": 141.8,
+       "y": 47.125,
+       "text": "-1200 W",
+       "anchor": "end",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 4,
+       "y": 47.125,
+       "text": "Grid",
+       "anchor": "start",
+       "size": 10,
+       "role": "label"
+      },
+      "bad": false,
+      "negative": true,
+      "track": {
+       "x": 56,
+       "y": 24.625,
+       "w": 296,
+       "h": 37
+      }
+     },
+     {
+      "index": 1,
+      "rect": {
+       "x": 204,
+       "y": 70.875,
+       "w": 19.73333333333332,
+       "h": 37
+      },
+      "radius": 2,
+      "value": {
+       "x": 226.73333333333332,
+       "y": 93.375,
+       "text": "400 W",
+       "anchor": "start",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 4,
+       "y": 93.375,
+       "text": "Battery",
+       "anchor": "start",
+       "size": 10,
+       "role": "label"
+      },
+      "bad": false,
+      "negative": false,
+      "track": {
+       "x": 56,
+       "y": 70.875,
+       "w": 296,
+       "h": 37
+      }
+     },
+     {
+      "index": 2,
+      "rect": {
+       "x": 204,
+       "y": 163.375,
+       "w": 128.26666666666665,
+       "h": 37
+      },
+      "radius": 2,
+      "value": {
+       "x": 329.26666666666665,
+       "y": 185.875,
+       "text": "2600 W",
+       "anchor": "end",
+       "size": 10,
+       "role": "onBar"
+      },
+      "label": {
+       "x": 4,
+       "y": 185.875,
+       "text": "Solar",
+       "anchor": "start",
+       "size": 10,
+       "role": "label"
+      },
+      "bad": false,
+      "negative": false,
+      "track": {
+       "x": 56,
+       "y": 163.375,
+       "w": 296,
+       "h": 37
+      }
+     },
+     {
+      "index": 3,
+      "rect": {
+       "x": 204,
+       "y": 117.125,
+       "w": 88.80000000000001,
+       "h": 37
+      },
+      "radius": 2,
+      "value": {
+       "x": 295.8,
+       "y": 139.625,
+       "text": "1800 W",
+       "anchor": "start",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 4,
+       "y": 139.625,
+       "text": "House",
+       "anchor": "start",
+       "size": 10,
+       "role": "label"
+      },
+      "bad": false,
+      "negative": false,
+      "track": {
+       "x": 56,
+       "y": 117.125,
+       "w": 296,
+       "h": 37
+      }
+     }
+    ],
+    "thresholds": [],
+    "legend": [],
+    "legendMore": null,
+    "yTitle": null,
+    "unknownMark": null
+   }
+  },
+  {
+   "name": "B6: sorted on the drawn length with a scale per series, not on the value",
+   "input": {
+    "w": 360,
+    "h": 220,
+    "horizontal": false,
+    "stacked": false,
+    "gap": 0.2,
+    "showValues": true,
+    "showLabels": true,
+    "showThresholds": true,
+    "showLegend": false,
+    "ticks": null,
+    "decimals": 0,
+    "unit": " W",
+    "yTitle": "",
+    "fontSize": 10,
+    "min": null,
+    "max": null,
+    "series": [
+     {
+      "label": "A",
+      "min": 0,
+      "max": 100
+     },
+     {
+      "label": "B",
+      "min": 0,
+      "max": 10000
+     },
+     {
+      "label": "C",
+      "min": 0,
+      "max": 500
+     }
+    ],
+    "values": [
+     30,
+     9000,
+     40
+    ],
+    "sort": "desc"
+   },
+   "layout": {
+    "plot": {
+     "x": 8,
+     "y": 20,
+     "w": 344,
+     "h": 172
+    },
+    "axes": [
+     {
+      "x0": 8,
+      "y0": 20,
+      "x1": 8,
+      "y1": 192
+     }
+    ],
+    "grid": [],
+    "gridWidth": 1,
+    "gridDash": [],
+    "ticks": [],
+    "bars": [
+     {
+      "index": 0,
+      "rect": {
+       "x": 134.13333333333333,
+       "y": 140.4,
+       "w": 91.73333333333335,
+       "h": 51.599999999999994
+      },
+      "radius": 2,
+      "value": {
+       "x": 180,
+       "y": 137.4,
+       "text": "30 W",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 180,
+       "y": 206,
+       "text": "A",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
+     },
+     {
+      "index": 1,
+      "rect": {
+       "x": 19.46666666666666,
+       "y": 37.19999999999999,
+       "w": 91.73333333333335,
+       "h": 154.8
+      },
+      "radius": 2,
+      "value": {
+       "x": 65.33333333333334,
+       "y": 34.19999999999999,
+       "text": "9000 W",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 65.33333333333334,
+       "y": 206,
+       "text": "B",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
+     },
+     {
+      "index": 2,
+      "rect": {
+       "x": 248.8,
+       "y": 178.24,
+       "w": 91.73333333333335,
+       "h": 13.759999999999991
+      },
+      "radius": 2,
+      "value": {
+       "x": 294.6666666666667,
+       "y": 175.24,
+       "text": "40 W",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 294.6666666666667,
+       "y": 206,
+       "text": "C",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
+     }
+    ],
+    "thresholds": [],
+    "legend": [],
+    "legendMore": null,
+    "yTitle": null,
+    "unknownMark": null
+   }
+  },
+  {
+   "name": "B6: stacked, a segment not known: no segment, «?» over the column",
+   "input": {
+    "w": 360,
+    "h": 220,
+    "horizontal": false,
+    "stacked": true,
+    "gap": 0.2,
+    "showValues": true,
+    "showLabels": true,
+    "showThresholds": true,
+    "showLegend": true,
+    "ticks": null,
+    "decimals": 0,
+    "unit": " W",
+    "yTitle": "",
+    "fontSize": 10,
+    "min": null,
+    "max": null,
+    "series": [
+     {
+      "label": "House"
+     },
+     {
+      "label": "Server"
+     },
+     {
+      "label": "Heat pump"
+     },
+     {
+      "label": "Fridge"
+     }
+    ],
+    "values": [
+     1800,
+     212,
+     950,
+     96
+    ],
+    "sharedScale": true,
+    "bad": [
+     2
+    ],
+    "legendValues": true
+   },
+   "layout": {
+    "plot": {
+     "x": 34,
+     "y": 20,
+     "w": 318,
+     "h": 142
+    },
+    "axes": [
+     {
+      "x0": 34,
+      "y0": 20,
+      "x1": 34,
+      "y1": 162
+     },
+     {
+      "x0": 34,
+      "y0": 162,
+      "x1": 352,
+      "y1": 162
+     }
+    ],
+    "grid": [
+     {
+      "minor": false,
+      "line": {
+       "x0": 31,
+       "y0": 162,
+       "x1": 352,
+       "y1": 162
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 31,
+       "y0": 114.66666666666667,
+       "x1": 352,
+       "y1": 114.66666666666667
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 31,
+       "y0": 67.33333333333334,
+       "x1": 352,
+       "y1": 67.33333333333334
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 31,
+       "y0": 20,
+       "x1": 352,
+       "y1": 20
+      }
+     }
+    ],
+    "gridWidth": 1,
+    "gridDash": [],
+    "ticks": [
+     {
+      "x": 29,
+      "y": 165,
+      "text": "0",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 29,
+      "y": 117.66666666666667,
+      "text": "1000",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 29,
+      "y": 70.33333333333334,
+      "text": "2000",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 29,
+      "y": 23,
+      "text": "3000",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     }
+    ],
+    "bars": [
+     {
+      "index": 0,
+      "rect": {
+       "x": 65.8,
+       "y": 76.8,
+       "w": 254.4,
+       "h": 85.2
+      },
+      "radius": 0,
+      "label": null,
+      "value": {
+       "x": 193,
+       "y": 123.4,
+       "text": "1800 W",
+       "anchor": "middle",
+       "size": 10,
+       "role": "onBar"
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
+     },
+     {
+      "index": 1,
+      "rect": {
+       "x": 65.8,
+       "y": 66.76533333333334,
+       "w": 254.4,
+       "h": 10.034666666666665
+      },
+      "radius": 0,
+      "label": null,
+      "value": null,
+      "bad": false,
+      "negative": false,
+      "track": null
+     },
+     {
+      "index": 3,
+      "rect": {
+       "x": 65.8,
+       "y": 62.221333333333334,
+       "w": 254.4,
+       "h": 4.544000000000004
+      },
+      "radius": 0,
+      "label": null,
+      "value": null,
+      "bad": false,
+      "negative": false,
+      "track": null
+     }
+    ],
+    "thresholds": [],
+    "legend": [
+     {
+      "index": 0,
+      "swatch": {
+       "x": 6,
+       "y": 192,
+       "w": 8,
+       "h": 8
+      },
+      "text": {
+       "x": 18,
+       "y": 199,
+       "text": "House",
+       "anchor": "start",
+       "size": 9,
+       "role": "legend"
+      },
+      "value": {
+       "x": 176,
+       "y": 199,
+       "text": "1800 W",
+       "anchor": "end",
+       "size": 9,
+       "role": "legend"
+      },
+      "hit": {
+       "x": 3,
+       "y": 190,
+       "w": 180,
+       "h": 13
+      },
+      "hidden": false
+     },
+     {
+      "index": 1,
+      "swatch": {
+       "x": 186,
+       "y": 192,
+       "w": 8,
+       "h": 8
+      },
+      "text": {
+       "x": 198,
+       "y": 199,
+       "text": "Server",
+       "anchor": "start",
+       "size": 9,
+       "role": "legend"
+      },
+      "value": {
+       "x": 356,
+       "y": 199,
+       "text": "212 W",
+       "anchor": "end",
+       "size": 9,
+       "role": "legend"
+      },
+      "hit": {
+       "x": 183,
+       "y": 190,
+       "w": 180,
+       "h": 13
+      },
+      "hidden": false
+     },
+     {
+      "index": 2,
+      "swatch": {
+       "x": 6,
+       "y": 205,
+       "w": 8,
+       "h": 8
+      },
+      "text": {
+       "x": 18,
+       "y": 212,
+       "text": "Heat pump",
+       "anchor": "start",
+       "size": 9,
+       "role": "legend"
+      },
+      "value": {
+       "x": 176,
+       "y": 212,
+       "text": "?",
+       "anchor": "end",
+       "size": 9,
+       "role": "unknown"
+      },
+      "hit": {
+       "x": 3,
+       "y": 203,
+       "w": 180,
+       "h": 13
+      },
+      "hidden": false
+     },
+     {
+      "index": 3,
+      "swatch": {
+       "x": 186,
+       "y": 205,
+       "w": 8,
+       "h": 8
+      },
+      "text": {
+       "x": 198,
+       "y": 212,
+       "text": "Fridge",
+       "anchor": "start",
+       "size": 9,
+       "role": "legend"
+      },
+      "value": {
+       "x": 356,
+       "y": 212,
+       "text": "96 W",
+       "anchor": "end",
+       "size": 9,
+       "role": "legend"
+      },
+      "hit": {
+       "x": 183,
+       "y": 203,
+       "w": 180,
+       "h": 13
+      },
+      "hidden": false
+     }
+    ],
+    "legendMore": null,
+    "yTitle": null,
+    "unknownMark": {
+     "x": 193,
+     "y": 59.221333333333334,
+     "text": "?",
+     "anchor": "middle",
+     "size": 10,
+     "role": "unknown"
+    }
+   }
+  },
+  {
+   "name": "B6: stacked horizontal, a segment not known, the legend at the right",
+   "input": {
+    "w": 360,
+    "h": 220,
+    "horizontal": true,
+    "stacked": true,
+    "gap": 0.2,
+    "showValues": true,
+    "showLabels": true,
+    "showThresholds": true,
+    "showLegend": true,
+    "ticks": null,
+    "decimals": 0,
+    "unit": " W",
+    "yTitle": "",
+    "fontSize": 10,
+    "min": null,
+    "max": null,
+    "series": [
+     {
+      "label": "House"
+     },
+     {
+      "label": "Server"
+     },
+     {
+      "label": "Heat pump"
+     }
+    ],
+    "values": [
+     1800,
+     212,
+     950
+    ],
+    "bad": [
+     0
+    ],
+    "legendPosition": "right",
+    "legendValues": true
+   },
+   "layout": {
+    "plot": {
+     "x": 68,
+     "y": 20,
+     "w": 180.4,
+     "h": 192
+    },
+    "axes": [
+     {
+      "x0": 68,
+      "y0": 20,
+      "x1": 68,
+      "y1": 212
+     },
+     {
+      "x0": 68,
+      "y0": 20,
+      "x1": 68,
+      "y1": 212
+     }
+    ],
+    "grid": [],
+    "gridWidth": 1,
+    "gridDash": [],
+    "ticks": [],
+    "bars": [
+     {
+      "index": 1,
+      "rect": {
+       "x": 68,
+       "y": 39.19999999999999,
+       "w": 32.91290877796902,
+       "h": 153.60000000000002
+      },
+      "radius": 0,
+      "label": null,
+      "value": null,
+      "bad": false,
+      "negative": false,
+      "track": null
+     },
+     {
+      "index": 2,
+      "rect": {
+       "x": 100.91290877796902,
+       "y": 39.19999999999999,
+       "w": 147.48709122203098,
+       "h": 153.60000000000002
+      },
+      "radius": 0,
+      "label": null,
+      "value": {
+       "x": 174.6564543889845,
+       "y": 120,
+       "text": "950 W",
+       "anchor": "middle",
+       "size": 10,
+       "role": "onBar"
+      },
+      "bad": false,
+      "negative": false,
+      "track": null
+     }
+    ],
+    "thresholds": [],
+    "legend": [
+     {
+      "index": 0,
+      "swatch": {
+       "x": 256.4,
+       "y": 20,
+       "w": 8,
+       "h": 8
+      },
+      "text": {
+       "x": 268.4,
+       "y": 27,
+       "text": "House",
+       "anchor": "start",
+       "size": 9,
+       "role": "legend"
+      },
+      "value": {
+       "x": 350,
+       "y": 27,
+       "text": "?",
+       "anchor": "end",
+       "size": 9,
+       "role": "unknown"
+      },
+      "hit": {
+       "x": 253.39999999999998,
+       "y": 18,
+       "w": 103.6,
+       "h": 13
+      },
+      "hidden": false
+     },
+     {
+      "index": 1,
+      "swatch": {
+       "x": 256.4,
+       "y": 33,
+       "w": 8,
+       "h": 8
+      },
+      "text": {
+       "x": 268.4,
+       "y": 40,
+       "text": "Server",
+       "anchor": "start",
+       "size": 9,
+       "role": "legend"
+      },
+      "value": {
+       "x": 350,
+       "y": 40,
+       "text": "212 W",
+       "anchor": "end",
+       "size": 9,
+       "role": "legend"
+      },
+      "hit": {
+       "x": 253.39999999999998,
+       "y": 31,
+       "w": 103.6,
+       "h": 13
+      },
+      "hidden": false
+     },
+     {
+      "index": 2,
+      "swatch": {
+       "x": 256.4,
+       "y": 46,
+       "w": 8,
+       "h": 8
+      },
+      "text": {
+       "x": 268.4,
+       "y": 53,
+       "text": "Heat pump",
+       "anchor": "start",
+       "size": 9,
+       "role": "legend"
+      },
+      "value": {
+       "x": 350,
+       "y": 53,
+       "text": "950 W",
+       "anchor": "end",
+       "size": 9,
+       "role": "legend"
+      },
+      "hit": {
+       "x": 253.39999999999998,
+       "y": 44,
+       "w": 103.6,
+       "h": 13
+      },
+      "hidden": false
+     }
+    ],
+    "legendMore": null,
+    "yTitle": null,
+    "unknownMark": {
+     "x": 254.4,
+     "y": 120,
+     "text": "?",
+     "anchor": "end",
+     "size": 10,
+     "role": "unknown"
+    }
+   }
+  },
+  {
+   "name": "B6: a series not known and hidden stays hidden",
+   "input": {
+    "w": 360,
+    "h": 220,
+    "horizontal": false,
+    "stacked": false,
+    "gap": 0.2,
+    "showValues": true,
+    "showLabels": true,
+    "showThresholds": true,
+    "showLegend": true,
+    "ticks": null,
+    "decimals": 0,
+    "unit": " W",
+    "yTitle": "",
+    "fontSize": 10,
+    "min": null,
+    "max": null,
+    "series": [
+     {
+      "label": "House"
+     },
+     {
+      "label": "Server"
+     },
+     {
+      "label": "Car"
+     }
+    ],
+    "values": [
+     1800,
+     212,
+     0
+    ],
+    "bad": [
+     0,
+     7
+    ],
+    "hidden": [
+     0
+    ],
+    "track": true,
+    "legendValues": true
+   },
+   "layout": {
+    "plot": {
+     "x": 8,
+     "y": 20,
+     "w": 344,
+     "h": 142
+    },
+    "axes": [
+     {
+      "x0": 8,
+      "y0": 20,
+      "x1": 8,
+      "y1": 162
+     },
+     {
+      "x0": 8,
+      "y0": 162,
+      "x1": 352,
+      "y1": 162
+     }
+    ],
+    "grid": [],
+    "gridWidth": 1,
+    "gridDash": [],
+    "ticks": [],
+    "bars": [
+     {
+      "index": 0,
+      "rect": {
+       "x": 19.46666666666666,
+       "y": 162,
+       "w": 91.73333333333335,
+       "h": 0
+      },
+      "radius": 2,
+      "value": null,
+      "label": {
+       "x": 65.33333333333334,
+       "y": 176,
+       "text": "House",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      },
+      "bad": false,
+      "negative": false,
+      "track": {
+       "x": 19.46666666666666,
+       "y": 20,
+       "w": 91.73333333333335,
+       "h": 142
+      }
+     },
+     {
+      "index": 1,
+      "rect": {
+       "x": 134.13333333333333,
+       "y": 20,
+       "w": 91.73333333333335,
+       "h": 142
+      },
+      "radius": 2,
+      "value": {
+       "x": 180,
+       "y": 17,
+       "text": "212 W",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 180,
+       "y": 176,
+       "text": "Server",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      },
+      "bad": false,
+      "negative": false,
+      "track": {
+       "x": 134.13333333333333,
+       "y": 20,
+       "w": 91.73333333333335,
+       "h": 142
+      }
+     },
+     {
+      "index": 2,
+      "rect": {
+       "x": 248.8,
+       "y": 162,
+       "w": 91.73333333333335,
+       "h": 0
+      },
+      "radius": 2,
+      "value": {
+       "x": 294.6666666666667,
+       "y": 159,
+       "text": "0 W",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 294.6666666666667,
+       "y": 176,
+       "text": "Car",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      },
+      "bad": false,
+      "negative": false,
+      "track": {
+       "x": 248.8,
+       "y": 20,
+       "w": 91.73333333333335,
+       "h": 142
+      }
+     }
+    ],
+    "thresholds": [],
+    "legend": [
+     {
+      "index": 0,
+      "swatch": {
+       "x": 6,
+       "y": 192,
+       "w": 8,
+       "h": 8
+      },
+      "text": {
+       "x": 18,
+       "y": 199,
+       "text": "House",
+       "anchor": "start",
+       "size": 9,
+       "role": "legendHidden"
+      },
+      "value": {
+       "x": 176,
+       "y": 199,
+       "text": "1800 W",
+       "anchor": "end",
+       "size": 9,
+       "role": "legendHidden"
+      },
+      "hit": {
+       "x": 3,
+       "y": 190,
+       "w": 180,
+       "h": 13
+      },
+      "hidden": true
+     },
+     {
+      "index": 1,
+      "swatch": {
+       "x": 186,
+       "y": 192,
+       "w": 8,
+       "h": 8
+      },
+      "text": {
+       "x": 198,
+       "y": 199,
+       "text": "Server",
+       "anchor": "start",
+       "size": 9,
+       "role": "legend"
+      },
+      "value": {
+       "x": 356,
+       "y": 199,
+       "text": "212 W",
+       "anchor": "end",
+       "size": 9,
+       "role": "legend"
+      },
+      "hit": {
+       "x": 183,
+       "y": 190,
+       "w": 180,
+       "h": 13
+      },
+      "hidden": false
+     },
+     {
+      "index": 2,
+      "swatch": {
+       "x": 6,
+       "y": 205,
+       "w": 8,
+       "h": 8
+      },
+      "text": {
+       "x": 18,
+       "y": 212,
+       "text": "Car",
+       "anchor": "start",
+       "size": 9,
+       "role": "legend"
+      },
+      "value": {
+       "x": 176,
+       "y": 212,
+       "text": "0 W",
+       "anchor": "end",
+       "size": 9,
+       "role": "legend"
+      },
+      "hit": {
+       "x": 3,
+       "y": 203,
+       "w": 180,
+       "h": 13
+      },
+      "hidden": false
+     }
+    ],
+    "legendMore": null,
+    "yTitle": null,
+    "unknownMark": null
    }
   }
  ]

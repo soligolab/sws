@@ -19,7 +19,9 @@
 //! grid colour (`grid_color`) and the colour of the tick numbers
 //! (`axis_color`). Since phase B5 the legend has a position, an order, the
 //! columns and the values; a hidden series (a tap on its entry) has a grey
-//! entry.
+//! entry. Since phase B6 a bar whose value is not known (Bad, never received,
+//! older than `stale_after_s`) is grey and dashed, with «?»; a negative value
+//! takes `negative_color`; `bar_track` draws the track of each bar.
 
 use resvg::tiny_skia::{FillRule, Paint, PathBuilder, Pixmap, Rect, Stroke, StrokeDash, Transform};
 
@@ -30,6 +32,8 @@ use sws_core::bar_layout as bl;
 pub struct Serie {
     pub etichetta: String,
     pub colore: Option<Rgb>,
+    /// `negative_color` (phase B6): absent, `colore`.
+    pub colore_negativo: Option<Rgb>,
     pub min: Option<f64>,
     pub max: Option<f64>,
 }
@@ -88,6 +92,17 @@ pub struct Config {
     /// The series hidden with a tap on the legend (phase B5): state of the
     /// panel, not of the project.
     pub hidden: Vec<usize>,
+    /// Phase B6: `bar_sort` and `bar_track`, side by side only.
+    pub sort: Option<bl::BarSort>,
+    pub track: bool,
+    /// Phase B6: the quality of each bar. `segno_bad`: Bad and never received
+    /// count (not with `bad_value_style: "none"`); `stale_after_s`: a value
+    /// older than this counts too.
+    pub segno_bad: bool,
+    pub stale_after_s: Option<f64>,
+    /// The series whose value is not known now: state of the panel, written
+    /// by `lvgl_render` at each frame.
+    pub bad: Vec<usize>,
 }
 
 const BORDO: Rgb = (0x33, 0x41, 0x55);
@@ -100,6 +115,14 @@ const ALLARME: Rgb = (0xef, 0x44, 0x44);
 /// web has the same (`BAR_COLORS.hiddenSwatch`, `hiddenText`).
 const NASCOSTA_CAMPIONE: Rgb = (0x33, 0x41, 0x55);
 const NASCOSTA_TESTO: Rgb = (0x47, 0x55, 0x69);
+/// A value not known (phase B6): the fill of the bar (at `BINARIO_ALFA`),
+/// its dashed border and «?». The web has the same (`BAR_COLORS.unknown*`).
+const IGNOTO_RIEMPIMENTO: Rgb = (0x64, 0x74, 0x8b);
+const IGNOTO_BORDO: Rgb = (0x94, 0xa3, 0xb8);
+const IGNOTO_TESTO: Rgb = (0x94, 0xa3, 0xb8);
+/// The track of a bar (`bar_track`, phase B6): the colour of the series at
+/// this opacity (`BAR_TRACK_OPACITY` on the web).
+const BINARIO_ALFA: f32 = 0.15;
 
 fn paint(c: Rgb, a: f32) -> Paint<'static> {
     let mut p = Paint::default();
@@ -109,12 +132,18 @@ fn paint(c: Rgb, a: f32) -> Paint<'static> {
 }
 
 fn rett(px: &mut Pixmap, x: f64, y: f64, w: f64, h: f64, c: Rgb, raggio: f32) {
+    rett_alfa(px, x, y, w, h, c, raggio, 1.0);
+}
+
+/// A rectangle with rounded corners, `alfa` its opacity.
+#[allow(clippy::too_many_arguments)]
+fn rett_alfa(px: &mut Pixmap, x: f64, y: f64, w: f64, h: f64, c: Rgb, raggio: f32, alfa: f32) {
     if w <= 0.0 || h <= 0.0 {
         return;
     }
     if raggio <= 0.0 {
         if let Some(r) = Rect::from_xywh(x as f32, y as f32, w as f32, h as f32) {
-            px.fill_rect(r, &paint(c, 1.0), Transform::identity(), None);
+            px.fill_rect(r, &paint(c, alfa), Transform::identity(), None);
         }
         return;
     }
@@ -134,11 +163,35 @@ fn rett(px: &mut Pixmap, x: f64, y: f64, w: f64, h: f64, c: Rgb, raggio: f32) {
     if let Some(p) = pb.finish() {
         px.fill_path(
             &p,
-            &paint(c, 1.0),
+            &paint(c, alfa),
             FillRule::Winding,
             Transform::identity(),
             None,
         );
+    }
+}
+
+/// The dashed border of a bar not known (phase B6), inside its box: 1 px,
+/// 4 on and 3 off, as on the web.
+fn bordo_tratteggiato(px: &mut Pixmap, r: &bl::Rect, c: Rgb) {
+    let (x, y) = (r.x as f32 + 0.5, r.y as f32 + 0.5);
+    let (w, h) = ((r.w as f32 - 1.0).max(0.0), (r.h as f32 - 1.0).max(0.0));
+    if w <= 0.0 || h <= 0.0 {
+        return;
+    }
+    let mut pb = PathBuilder::new();
+    pb.move_to(x, y);
+    pb.line_to(x + w, y);
+    pb.line_to(x + w, y + h);
+    pb.line_to(x, y + h);
+    pb.close();
+    let st = Stroke {
+        width: 1.0,
+        dash: StrokeDash::new(vec![4.0, 3.0], 0.0),
+        ..Default::default()
+    };
+    if let Some(p) = pb.finish() {
+        px.stroke_path(&p, &paint(c, 1.0), &st, Transform::identity(), None);
     }
 }
 
@@ -186,6 +239,7 @@ fn testo(sc: &mut Vec<Testo>, t: &bl::Text, tick: Rgb) {
         bl::TextRole::OnBar => SU_BARRA,
         bl::TextRole::Label | bl::TextRole::Legend => ETICHETTA,
         bl::TextRole::LegendHidden => NASCOSTA_TESTO,
+        bl::TextRole::Unknown => IGNOTO_TESTO,
         bl::TextRole::Tick => tick,
     };
     let px = t.size.round().max(1.0) as u16;
@@ -264,6 +318,9 @@ fn ingresso(cfg: &Config, valori: &[f64]) -> bl::Input {
         legend_columns: cfg.legend_columns,
         legend_values: cfg.legend_values,
         hidden: cfg.hidden.clone(),
+        bad: cfg.bad.clone(),
+        sort: cfg.sort,
+        track: cfg.track,
     }
 }
 
@@ -314,9 +371,47 @@ pub fn disegna(cfg: &Config, valori: &[f64], px: &mut Pixmap, misura: Misura) ->
     for t in &d.ticks {
         testo(&mut out, t, tick);
     }
+    // `negative_color` (phase B6): absent, the colour of the series.
+    let colore_negativo = |i: usize| {
+        cfg.serie
+            .get(i)
+            .and_then(|s| s.colore_negativo)
+            .unwrap_or(colore(i))
+    };
     for b in &d.bars {
+        if let Some(t) = &b.track {
+            rett_alfa(
+                px,
+                t.x,
+                t.y,
+                t.w,
+                t.h,
+                colore(b.index),
+                b.radius as f32,
+                BINARIO_ALFA,
+            );
+        }
         let r = &b.rect;
-        rett(px, r.x, r.y, r.w, r.h, colore(b.index), b.radius as f32);
+        if b.bad {
+            rett_alfa(
+                px,
+                r.x,
+                r.y,
+                r.w,
+                r.h,
+                IGNOTO_RIEMPIMENTO,
+                b.radius as f32,
+                BINARIO_ALFA,
+            );
+            bordo_tratteggiato(px, r, IGNOTO_BORDO);
+        } else {
+            let c = if b.negative {
+                colore_negativo(b.index)
+            } else {
+                colore(b.index)
+            };
+            rett(px, r.x, r.y, r.w, r.h, c, b.radius as f32);
+        }
         if let Some(t) = &b.value {
             testo(&mut out, t, tick);
         }
@@ -346,6 +441,9 @@ pub fn disegna(cfg: &Config, valori: &[f64], px: &mut Pixmap, misura: Misura) ->
     if let Some(t) = &d.legend_more {
         testo(&mut out, t, tick);
     }
+    if let Some(t) = &d.unknown_mark {
+        testo(&mut out, t, tick);
+    }
     out
 }
 
@@ -368,6 +466,7 @@ mod tests {
         Serie {
             etichetta: e.into(),
             colore: Some((255, 0, 0)),
+            colore_negativo: None,
             min: None,
             max: None,
         }
@@ -411,6 +510,11 @@ mod tests {
             legend_columns: None,
             legend_values: false,
             hidden: Vec::new(),
+            sort: None,
+            track: false,
+            segno_bad: true,
+            stale_after_s: None,
+            bad: Vec::new(),
         }
     }
 
@@ -618,6 +722,60 @@ mod tests {
                 NASCOSTA_CAMPIONE.2
             )
         );
+    }
+
+    #[test]
+    fn a_bar_not_known_is_grey_as_long_as_its_track_with_a_question_mark() {
+        // Phase B6: B is Bad. Its bar goes from the bottom to the top of the
+        // plot, without the red of the series, and «?» takes its value.
+        let mut c = cfg();
+        c.bad = vec![1];
+        let mut px = Pixmap::new(240, 180).unwrap();
+        let t = disegna(&c, &[50.0, 30.0], &mut px, &stima);
+        let d = disposizione(&c, &[50.0, 30.0], &stima);
+        let r = &d.bars[1].rect;
+        assert!(d.bars[1].bad);
+        assert_eq!((r.y, r.h), (d.plot.y, d.plot.h));
+        assert!(
+            t.iter().any(|x| x.testo == "?" && x.colore == IGNOTO_TESTO),
+            "{t:?}"
+        );
+        assert!(!t.iter().any(|x| x.testo == "30.0"));
+        let p = px
+            .pixel((r.x + r.w / 2.0) as u32, (r.y + r.h / 2.0) as u32)
+            .unwrap()
+            .demultiply();
+        assert_ne!((p.red(), p.green(), p.blue()), (255, 0, 0));
+    }
+
+    #[test]
+    fn a_negative_value_takes_its_colour_and_the_track_shows() {
+        // Phase B6: A is under 0 and has a blue `negative_color`; the track
+        // of B is the red of B, faint, over the end of its bar.
+        let mut c = cfg();
+        c.serie[0].colore_negativo = Some((0, 0, 255));
+        c.serie[0].min = Some(-100.0);
+        c.serie[1].min = Some(-100.0);
+        c.track = true;
+        let mut px = Pixmap::new(240, 180).unwrap();
+        disegna(&c, &[-50.0, 20.0], &mut px, &stima);
+        let d = disposizione(&c, &[-50.0, 20.0], &stima);
+        let centro = |r: &bl::Rect, y: f64| {
+            let p = px
+                .pixel((r.x + r.w / 2.0) as u32, y as u32)
+                .unwrap()
+                .demultiply();
+            (p.red(), p.green(), p.blue())
+        };
+        let a = &d.bars[0].rect;
+        assert!(d.bars[0].negative);
+        assert_eq!(centro(a, a.y + a.h / 2.0), (0, 0, 255));
+        let b = &d.bars[1];
+        let tr = b.track.expect("the track of B");
+        let sopra = centro(&tr, tr.y + 4.0);
+        let fondo = c.sfondo;
+        assert_ne!(sopra, fondo, "the track is over the background");
+        assert!(sopra.0 > fondo.0, "the track has some red: {sopra:?}");
     }
 
     #[test]

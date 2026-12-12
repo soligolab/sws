@@ -58,6 +58,24 @@ Collaudo sulla 2.28.0-dev.47 del 12-12-2026: letture via ssh (i tempi di CPU dei
   12-12-2026, con Chromium acceso da 7 giorni e 18 ore: 132 MB in RAM e 325 MB nello swap (il 12-12 sulla dev.44:
   215 + 237)
 
+## Collaudo della fase B6 del grafico a barre — qualità per barra, colori, binario, ordinamento
+
+Piano `docs/plans/2026-12-10-grafici-trend-e-barre.md`, fase B6, ramo `feat/bar-colors-quality` (12-12-2026). Le voci
+sono nel [README di `sws-validator`](../examples/templates/sws-validator/README.md), «Charts ▸ Bar chart colours and
+quality» (pagina `v_p22`, 7 controlli).
+
+- [ ] B6-1 `o_p22_quality`, sul web e sul pannello LVGL: «Server» (Bad), «Car» e «Fridge» (mai ricevuti) grigi e
+  tratteggiati con «?», anche nella legenda (controllo 1)
+- [ ] B6-2 «Write 150 W»: «Fridge» a 150 W, poi di nuovo «?» dopo circa 10 s; «House» e «Heat pump» mai grigi
+  (controllo 2). Sul pannello vero, non in istantanea: lì il tempo è simulato
+- [ ] B6-3 `o_p22_stacked`: niente segmento per «Server», «?» sopra la colonna (controllo 3)
+- [ ] B6-4 `o_p22_energy` e `o_p22_sorted`: «Grid» rosso sotto lo zero, binari, la più lunga in alto; l'ordine sulla
+  lunghezza B, A, C, e un tocco su «A» non riordina (controlli 4-5)
+- [ ] B6-5 `o_p22_auto` e IDE: la tavolozza chiara sullo sfondo chiaro; «Colori automatici» su un grafico scuro scrive
+  la tavolozza scura; colore sotto lo zero, ordine, binario e qualità nel pannello (controlli 6-7)
+- [ ] B6-6 CasaDomotica nel cloud, pagina Energy: le barre senza dato diventano «?» (atteso: il cloud non raggiunge le
+  sorgenti di casa). Sul pannello di casa le barre restano colorate
+
 ## Collaudo della fase B5 del grafico a barre — la legenda
 
 Piano `docs/plans/2026-12-10-grafici-trend-e-barre.md`, fase B5, ramo `feat/bar-legend` (12-12-2026). Le voci sono

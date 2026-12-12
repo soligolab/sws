@@ -29,6 +29,14 @@
 //! rows or in columns, with the value of each series when asked. A tap on an
 //! entry hides the bar (`hidden`, not saved): a hidden bar keeps its place
 //! without length and value; in a stacked bar its segment leaves the total.
+//!
+//! Phase B6: a series whose value is not known (`bad`: Bad, never received,
+//! older than `stale_after_s`) has a grey dashed bar as long as its track,
+//! with «?» for its value; in a stacked bar it has no segment, and «?» stands
+//! over the column, because the total is not true any more. `bar_sort` orders
+//! the bars side by side on their drawn length, the bad ones last.
+//! `bar_track` draws the track of each bar side by side. A bar knows when its
+//! value is negative, for `negative_color`.
 
 use serde::{Deserialize, Serialize};
 
@@ -122,6 +130,41 @@ pub struct Input {
     /// The series hidden with a tap on the legend (phase B5, not saved).
     #[serde(default)]
     pub hidden: Vec<usize>,
+    /// Phase B6: the series whose value is not known (Bad, never received,
+    /// older than `stale_after_s`). They count as 0 for the scale and the
+    /// total. A hidden series stays hidden.
+    #[serde(default)]
+    pub bad: Vec<usize>,
+    /// `bar_sort` (phase B6), side by side only: on the drawn length, the bad
+    /// bars last. A hidden series keeps the place of its true value.
+    #[serde(default)]
+    pub sort: Option<BarSort>,
+    /// `bar_track` (phase B6), side by side only: the track of each bar, from
+    /// the min to the max of its scale.
+    #[serde(default)]
+    pub track: bool,
+}
+
+/// The order of the bars side by side (`bar_sort`, phase B6). Absent or
+/// `none`: the order of the series.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum BarSort {
+    None,
+    Desc,
+    Asc,
+}
+
+impl BarSort {
+    /// The value of the field in the project; an unknown value is `None`.
+    pub fn from_field(v: Option<&str>) -> Option<Self> {
+        match v {
+            Some("desc") => Some(Self::Desc),
+            Some("asc") => Some(Self::Asc),
+            Some("none") => Some(Self::None),
+            _ => None,
+        }
+    }
 }
 
 /// Where the legend is (`bar_legend_position`). Absent: under the chart.
@@ -228,6 +271,8 @@ pub enum TextRole {
     Legend,
     /// A legend entry of a hidden series (phase B5).
     LegendHidden,
+    /// «?», a value not known (phase B6).
+    Unknown,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -247,6 +292,9 @@ pub struct Text {
 }
 
 /// A bar (a segment, when stacked), with its value and its name under it.
+/// Phase B6: `bad`, a value not known (a grey dashed bar as long as the
+/// track); `negative`, a value under 0 (`negative_color`); `track`, the track
+/// of the bar (`bar_track`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Bar {
     pub index: usize,
@@ -254,6 +302,9 @@ pub struct Bar {
     pub radius: f64,
     pub value: Option<Text>,
     pub label: Option<Text>,
+    pub bad: bool,
+    pub negative: bool,
+    pub track: Option<Rect>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -318,6 +369,8 @@ pub struct Layout {
     /// «+k»: the k series the legend has no room for.
     pub legend_more: Option<Text>,
     pub y_title: Option<YTitle>,
+    /// «?» over a stacked column with a segment not known (phase B6).
+    pub unknown_mark: Option<Text>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -463,12 +516,15 @@ pub fn layout(c: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
                 .unwrap_or(0.0)
         })
         .collect();
-    // A hidden series counts as 0 for the scale and the stack (phase B5).
+    // A hidden series counts as 0 for the scale and the stack (phase B5), and
+    // a series whose value is not known too (phase B6).
     let is_hidden = |i: usize| c.hidden.contains(&i);
+    let is_bad = |i: usize| i < n && c.bad.contains(&i) && !is_hidden(i);
+    let any_bad = (0..n).any(is_bad);
     let eff: Vec<f64> = vals
         .iter()
         .enumerate()
-        .map(|(i, v)| if is_hidden(i) { 0.0 } else { *v })
+        .map(|(i, v)| if is_hidden(i) || is_bad(i) { 0.0 } else { *v })
         .collect();
     let total: f64 = eff.iter().sum();
     let data_lo = eff.iter().copied().fold(0.0_f64, f64::min);
@@ -511,7 +567,14 @@ pub fn layout(c: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
     let pad_top = 20.0;
     let value_texts: Vec<String> = vals
         .iter()
-        .map(|v| format!("{}{}", to_fixed(*v, c.decimals), c.unit))
+        .enumerate()
+        .map(|(i, v)| {
+            if is_bad(i) {
+                "?".to_string()
+            } else {
+                format!("{}{}", to_fixed(*v, c.decimals), c.unit)
+            }
+        })
         .collect();
     let entry_w = 22.0
         + c.series
@@ -735,6 +798,7 @@ pub fn layout(c: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
             size: corpo,
             text: t,
         }),
+        unknown_mark: None,
     };
 
     if let (Some(sc), true) = (common, c.zero_line) {
@@ -853,21 +917,71 @@ pub fn layout(c: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
         }
     }
 
+    // `bar_sort` (phase B6): the slot of each bar side by side. The key is
+    // the drawn length, signed: with the shared scale it goes as the value.
+    // The bad bars go last, in their order; the ties keep the order of the
+    // series.
+    let scale_of = |s: &LayoutSeries| match (shared, common) {
+        (true, Some(sc)) => sc,
+        _ => series_scale(s),
+    };
+    let mut order: Vec<usize> = (0..n).collect();
+    let sort = if c.stacked { None } else { c.sort };
+    if let Some(dir @ (BarSort::Desc | BarSort::Asc)) = sort {
+        let key = |i: usize| {
+            let sc = scale_of(&c.series[i]);
+            sc.frac(vals[i]) - sc.frac(0.0)
+        };
+        order.sort_by(|&a, &b| {
+            let (ba, bb) = (is_bad(a), is_bad(b));
+            if ba != bb {
+                return if ba {
+                    std::cmp::Ordering::Greater
+                } else {
+                    std::cmp::Ordering::Less
+                };
+            }
+            let d = if ba {
+                0.0
+            } else if dir == BarSort::Desc {
+                key(b) - key(a)
+            } else {
+                key(a) - key(b)
+            };
+            if d != 0.0 {
+                d.partial_cmp(&0.0).unwrap_or(std::cmp::Ordering::Equal)
+            } else {
+                a.cmp(&b)
+            }
+        });
+    }
+    let mut slot_of = vec![0usize; n];
+    for (k, &i) in order.iter().enumerate() {
+        slot_of[i] = k;
+    }
+
     for (i, s) in c.series.iter().enumerate() {
         // A hidden series (phase B5) has no length and no value; in a stacked
-        // bar it has no segment.
-        if c.stacked && is_hidden(i) {
+        // bar it has no segment. A series not known (phase B6) has no segment
+        // either; side by side it is the grey track with «?».
+        if c.stacked && (is_hidden(i) || is_bad(i)) {
             continue;
         }
         let v = eff[i];
-        let show_value = c.show_values && !is_hidden(i);
-        let val_text = format!("{}{}", to_fixed(v, c.decimals), c.unit);
+        let bad = is_bad(i);
+        let show_value = bad || (c.show_values && !is_hidden(i));
+        let val_text = if bad {
+            "?".to_string()
+        } else {
+            format!("{}{}", to_fixed(v, c.decimals), c.unit)
+        };
         let tw = if show_value {
             measure(&val_text, corpo)
         } else {
             0.0
         };
         let value = |x: f64, y: f64, anchor: Anchor, role: TextRole| {
+            let role = if bad { TextRole::Unknown } else { role };
             Some(text(x, y, val_text.clone(), anchor, corpo, role))
         };
         // A value turned by 90° (phase B4): its centre; its length goes along
@@ -904,6 +1018,9 @@ pub fn layout(c: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
                         None
                     },
                     label: None,
+                    bad: false,
+                    negative: v < 0.0,
+                    track: None,
                 });
             } else {
                 let y0 = axis_y - plot_h * f0.max(f1);
@@ -935,6 +1052,9 @@ pub fn layout(c: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
                         None
                     },
                     label: None,
+                    bad: false,
+                    negative: v < 0.0,
+                    track: None,
                 });
             }
             continue;
@@ -944,15 +1064,19 @@ pub fn layout(c: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
         // inside the end of the bar; when it has no room there either,
         // nowhere. A negative value on a scale that starts at 0 has a bar of
         // no length: its value goes on the other side of the zero.
-        let sc = match (shared, common) {
-            (true, Some(sc)) => sc,
-            _ => series_scale(s),
+        // A bar not known (phase B6) is as long as its track, and its «?»
+        // goes where the value of a positive bar goes.
+        let sc = scale_of(s);
+        let (fv, zf) = if bad {
+            (1.0, 0.0)
+        } else {
+            (sc.frac(v), sc.frac(0.0))
         };
-        let (fv, zf) = (sc.frac(v), sc.frac(0.0));
+        let k = slot_of[i] as f64;
         if c.horizontal {
             let (vx, zx) = (base_x + plot_w * fv, base_x + plot_w * zf);
             let (bx, bw) = (vx.min(zx), (vx - zx).abs());
-            let by = base_y + i as f64 * slot + (slot - bar_w) / 2.0;
+            let by = base_y + k * slot + (slot - bar_w) / 2.0;
             let ty = by + bar_w / 2.0 + corpo * CENTRE;
             // One line of text for each slot, or the texts of two bars overlap.
             let row_fits = corpo <= slot;
@@ -1002,9 +1126,17 @@ pub fn layout(c: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
                         TextRole::Label,
                     )
                 }),
+                bad,
+                negative: v < 0.0,
+                track: (c.track && !bad).then_some(Rect {
+                    x: base_x,
+                    y: by,
+                    w: plot_w,
+                    h: bar_w,
+                }),
             });
         } else {
-            let bx = base_x + i as f64 * slot + (slot - bar_w) / 2.0;
+            let bx = base_x + k * slot + (slot - bar_w) / 2.0;
             let cx = bx + bar_w / 2.0;
             let (vy, zy) = (axis_y - plot_h * fv, axis_y - plot_h * zf);
             let (by, bh) = (vy.min(zy), (vy - zy).abs());
@@ -1020,7 +1152,7 @@ pub fn layout(c: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
             let over_up = col_fits_up && by - 3.0 - tw >= top_band + 2.0;
             let val = if !show_value {
                 None
-            } else if vert_values {
+            } else if vert_values && !bad {
                 if v < 0.0 {
                     if col_fits_up && by + bh + 3.0 + tw <= axis_y {
                         upright(cx, by + bh + 3.0 + tw / 2.0, TextRole::Value)
@@ -1121,7 +1253,58 @@ pub fn layout(c: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
                 radius: 2.0,
                 value: val,
                 label,
+                bad,
+                negative: v < 0.0,
+                track: (c.track && !bad).then_some(Rect {
+                    x: bx,
+                    y: base_y,
+                    w: bar_w,
+                    h: plot_h,
+                }),
             });
+        }
+    }
+
+    // A stacked column with a segment not known (phase B6): «?» over it, or
+    // at its right when horizontal, inside the frame.
+    if c.stacked && any_bad {
+        let tw = measure("?", corpo);
+        let mark = |x: f64, y: f64, anchor: Anchor| {
+            Some(text(
+                x,
+                y,
+                "?".to_string(),
+                anchor,
+                corpo,
+                TextRole::Unknown,
+            ))
+        };
+        if c.horizontal {
+            let by = base_y + (plot_h - bar_w) / 2.0;
+            let ty = by + bar_w / 2.0 + corpo * CENTRE;
+            let end = out
+                .bars
+                .iter()
+                .fold(base_x + plot_w * stack_scale.frac(0.0), |m, b| {
+                    m.max(b.rect.x + b.rect.w)
+                });
+            out.unknown_mark = if end + 3.0 + tw <= right_edge {
+                mark(end + 3.0, ty, Anchor::Start)
+            } else {
+                mark(right_edge, ty, Anchor::End)
+            };
+        } else {
+            let top = out
+                .bars
+                .iter()
+                .fold(axis_y - plot_h * stack_scale.frac(0.0), |m, b| {
+                    m.min(b.rect.y)
+                });
+            out.unknown_mark = mark(
+                base_x + plot_w / 2.0,
+                (top - 3.0).max(top_band + 2.0 + corpo * ASCENT),
+                Anchor::Middle,
+            );
         }
     }
 
@@ -1220,6 +1403,11 @@ pub fn layout(c: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
                 text: fit_text(&s.label, minor, name_room, measure)
                     .map(|t| text(lx + 12.0, ly + minor - 2.0, t, Anchor::Start, minor, role)),
                 value: vt.map(|t| {
+                    let role = if !off && is_bad(i) {
+                        TextRole::Unknown
+                    } else {
+                        role
+                    };
                     text(
                         lx + col_w - 10.0,
                         ly + minor - 2.0,

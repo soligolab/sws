@@ -355,6 +355,28 @@ sottopagina del validatore con la sezione «where — objects, action, Correct i
 - `bar_series[i].negative_color` (assente = `color`); `bar_track` (falso; il colore della serie al 15 % da min a max);
   `bar_sort` `none`|`desc`|`asc` (solo affiancate; la legenda tiene l'ordine dichiarato).
 - Si prova: un tag Bad, una serie negativa, l'ordinamento, i colori automatici su sfondo chiaro e scuro.
+- **Le scelte del maintainer** (12-12-2026, prima del codice):
+  - impilata: un segmento Bad, mai ricevuto o vecchio non si disegna, come una serie nascosta; il totale sopra la
+    colonna diventa «?», perché non è più vero; la voce della legenda ha «?»;
+  - `bar_sort` ordina sulla lunghezza disegnata (con la scala comune è lo stesso che il valore). Le barre Bad vanno in
+    fondo; una serie nascosta tiene il posto del suo valore vero, così un tocco sulla legenda non riordina;
+  - `bar_track` vale solo per le affiancate, come `bar_sort`: nelle impilate il campo è grigio nel pannello, con un
+    testo che dice perché.
+- **Fatto il 12-12-2026** (ramo `feat/bar-colors-quality`, host `ufficio`). Come è fatto, e gli scostamenti dal testo
+  sopra:
+  - il «?» di una barra senza valore si vede anche con `bar_show_values` spento: è il segno Bad dell'oggetto, che si
+    toglie solo con `bad_value_style: none`;
+  - la sezione «Indicatore qualità» c'era solo con il tag di stato: ora c'è anche per il grafico a barre, con il segno
+    Bad e «Stale dopo» (una sezione per dato); il pallino di qualità resta legato al tag di stato;
+  - un orario 0 vale «non si sa» e non «vecchio» anche sul web, come `stantio` di LVGL: prima, con `stale_after_s`, il
+    web e il pannello davano risposte diverse per un tag senza orario;
+  - la tavolozza si sceglie con `readableOn` (il contrasto WCAG) sullo sfondo del grafico, poi sul suo valore
+    predefinito, poi sullo sfondo della pagina;
+  - **un limite visto nel validatore**: su uno sfondo chiaro i testi del grafico (valori, nomi, legenda) hanno i colori
+    fissi pensati per lo sfondo scuro, e si leggono male. Il grafico `o_p22_auto` ha valori e nomi spenti per questo.
+    Non è di B6: è un'osservazione in coda per il maintainer;
+  - l'istantanea LVGL ha il tempo simulato e il poller rimette i valori del runtime: per provare «Write 150 W» il web
+    ha premuto il pulsante ogni 2 s mentre il viewer fotografava.
 
 **G1 — Trend: la griglia delle barre** (`feat/trend-grid`)
 - `grid_style`, `grid_line_width`, `grid_major_every`, `zero_line` anche sul trend, con `niceTicks` al posto delle 4

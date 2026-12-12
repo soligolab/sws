@@ -505,6 +505,9 @@ pub struct SynopticObject {
     pub bar_legend_order: Option<String>,
     pub bar_legend_columns: Option<f64>,
     pub bar_legend_values: Option<bool>,
+    /// Phase B6: `bar_sort` (`none`, `desc`, `asc`) and `bar_track`.
+    pub bar_sort: Option<String>,
+    pub bar_track: Option<bool>,
 
     // ── Grafico a torta ──
     pub pie_label_mode: Option<String>,
@@ -894,6 +897,10 @@ pub struct BarChartSeries {
     /// ripiego per id). Vuoto = la tavolozza per indice (`barre.rs`).
     #[serde(default)]
     pub color: String,
+    /// The colour of the bar while its value is under 0 (phase B6). Empty:
+    /// `color`.
+    #[serde(default)]
+    pub negative_color: String,
     pub min: Option<f64>,
     pub max: Option<f64>,
 }

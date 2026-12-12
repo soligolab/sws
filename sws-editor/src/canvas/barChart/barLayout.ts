@@ -29,6 +29,14 @@
 // rows or in columns, with the value of each series when asked. A tap on an
 // entry hides the bar (`hidden`, not saved): a hidden bar keeps its place
 // without length and value; in a stacked bar its segment leaves the total.
+//
+// Phase B6: a series whose value is not known (`bad`: Bad, never received,
+// older than `stale_after_s`) has a grey dashed bar as long as its track, with
+// «?» for its value; in a stacked bar it has no segment, and «?» stands over
+// the column, because the total is not true any more. `bar_sort` orders the
+// bars side by side on their drawn length, the bad ones last. `bar_track`
+// draws the track of each bar side by side. A bar knows when its value is
+// negative, for `negative_color`.
 import { corpoSecondario } from "@/canvas/geometriaTesto";
 import { niceAxis } from "@/canvas/niceTicks";
 import { toFixed } from "@/canvas/trendMeasures";
@@ -95,12 +103,22 @@ export interface BarLayoutInput {
   legendValues?: boolean;
   /** The series hidden with a tap on the legend (phase B5, not saved). */
   hidden?: number[];
+  /** Phase B6: the series whose value is not known (Bad, never received,
+   *  older than `stale_after_s`). They count as 0 for the scale and the
+   *  total. A hidden series stays hidden. */
+  bad?: number[];
+  /** `bar_sort` (phase B6), side by side only: on the drawn length, the bad
+   *  bars last. A hidden series keeps the place of its true value. */
+  sort?: "none" | "desc" | "asc" | null;
+  /** `bar_track` (phase B6), side by side only: the track of each bar, from
+   *  the min to the max of its scale. */
+  track?: boolean;
 }
 
 export interface Rect { x: number; y: number; w: number; h: number }
 export interface Line { x0: number; y0: number; x1: number; y1: number }
 /** What a text is: it gives the colour. */
-export type BarTextRole = "value" | "onBar" | "label" | "tick" | "legend" | "legendHidden";
+export type BarTextRole = "value" | "onBar" | "label" | "tick" | "legend" | "legendHidden" | "unknown";
 export interface BarText {
   x: number;
   /** The baseline. */
@@ -114,8 +132,20 @@ export interface BarText {
    *  turned, and y is the baseline. */
   angle?: number;
 }
-/** A bar (a segment, when stacked), with its value and its name under it. */
-export interface Bar { index: number; rect: Rect; radius: number; value: BarText | null; label: BarText | null }
+/** A bar (a segment, when stacked), with its value and its name under it.
+ *  Phase B6: `bad`, a value not known (a grey dashed bar as long as the
+ *  track); `negative`, a value under 0 (`negative_color`); `track`, the track
+ *  of the bar (`bar_track`). */
+export interface Bar {
+  index: number;
+  rect: Rect;
+  radius: number;
+  value: BarText | null;
+  label: BarText | null;
+  bad: boolean;
+  negative: boolean;
+  track: Rect | null;
+}
 export interface BarThreshold { kind: "warn" | "alarm"; line: Line }
 /** A line of the grid: at a tick, or a minor line between two ticks
  *  (`grid_major_every`), drawn with the grid colour at 50 %. */
@@ -150,6 +180,8 @@ export interface BarLayout {
   /** The Y title (`bar_y_label`): its centre, turned by −90°, and its text,
    *  shortened to the height of the plot. */
   yTitle: { x: number; y: number; size: number; text: string } | null;
+  /** «?» over a stacked column with a segment not known (phase B6). */
+  unknownMark: BarText | null;
 }
 
 interface Scale { lo: number; hi: number }
@@ -215,9 +247,11 @@ export function barLayout(c: BarLayoutInput, measure: MeasureText = estimateText
     const v = c.values[i];
     return typeof v === "number" && Number.isFinite(v) ? v : 0;
   });
-  // A hidden series counts as 0 for the scale and the stack (phase B5).
+  // A hidden series counts as 0 for the scale and the stack (phase B5), and a
+  // series whose value is not known too (phase B6).
   const hidden = new Set(c.hidden ?? []);
-  const eff = vals.map((v, i) => (hidden.has(i) ? 0 : v));
+  const bad = new Set((c.bad ?? []).filter((i) => i >= 0 && i < n && !hidden.has(i)));
+  const eff = vals.map((v, i) => (hidden.has(i) || bad.has(i) ? 0 : v));
   const total = eff.reduce((a, b) => a + b, 0);
   const dataLo = eff.reduce((a, b) => Math.min(a, b), 0);
   const dataHi = eff.reduce((a, b) => Math.max(a, b), 0);
@@ -244,7 +278,7 @@ export function barLayout(c: BarLayoutInput, measure: MeasureText = estimateText
   const legendPos = c.legendPosition === "right" || c.legendPosition === "top" ? c.legendPosition : "bottom";
   const legendRow = minor + 4;
   const padTop = 20;
-  const valueTexts = vals.map((v) => `${toFixed(v, c.decimals)}${c.unit}`);
+  const valueTexts = vals.map((v, i) => (bad.has(i) ? "?" : `${toFixed(v, c.decimals)}${c.unit}`));
   const legendValues = c.legendValues === true;
   const entryW = 22 + c.series.reduce((m, s) => Math.max(m, measure(s.label, minor)), 0)
     + (legendValues ? 6 + valueTexts.reduce((m, t) => Math.max(m, measure(t, minor)), 0) : 0);
@@ -343,6 +377,7 @@ export function barLayout(c: BarLayoutInput, measure: MeasureText = estimateText
     axes: [{ x0: baseX, y0: baseY, x1: baseX, y1: axisY }],
     grid: [], gridWidth: 1, gridDash: [], ticks: [], bars: [], thresholds: [], legend: [], legendMore: null,
     yTitle: title !== null ? { x: titleBand / 2, y: baseY + plotH / 2, size: corpo, text: title } : null,
+    unknownMark: null,
   };
 
   if (common && c.zeroLine !== false) {
@@ -391,16 +426,39 @@ export function barLayout(c: BarLayoutInput, measure: MeasureText = estimateText
     }
   }
 
+  // `bar_sort` (phase B6): the slot of each bar side by side. The key is the
+  // drawn length, signed: with the shared scale it goes as the value. The bad
+  // bars go last, in their order; the ties keep the order of the series.
+  const sort = !c.stacked && (c.sort === "desc" || c.sort === "asc") ? c.sort : null;
+  const order = c.series.map((_, i) => i);
+  if (sort) {
+    const key = (i: number) => {
+      const sc = shared && common ? common : seriesScale(c.series[i]);
+      return frac(sc, vals[i]) - frac(sc, 0);
+    };
+    order.sort((a, b) => {
+      const ba = bad.has(a);
+      const bb = bad.has(b);
+      if (ba !== bb) return ba ? 1 : -1;
+      const d = ba ? 0 : sort === "desc" ? key(b) - key(a) : key(a) - key(b);
+      return d !== 0 ? d : a - b;
+    });
+  }
+  const slotOf: number[] = [];
+  order.forEach((i, k) => { slotOf[i] = k; });
+
   c.series.forEach((s, i) => {
     // A hidden series (phase B5) has no length and no value; in a stacked
-    // bar it has no segment.
-    if (c.stacked && hidden.has(i)) return;
+    // bar it has no segment. A series not known (phase B6) has no segment
+    // either; side by side it is the grey track with «?».
+    if (c.stacked && (hidden.has(i) || bad.has(i))) return;
     const v = eff[i];
-    const showValue = c.showValues && !hidden.has(i);
-    const valText = `${toFixed(v, c.decimals)}${c.unit}`;
+    const isBad = bad.has(i);
+    const showValue = isBad || (c.showValues && !hidden.has(i));
+    const valText = isBad ? "?" : `${toFixed(v, c.decimals)}${c.unit}`;
     const tw = showValue ? measure(valText, corpo) : 0;
     const value = (x: number, y: number, anchor: BarText["anchor"], role: BarTextRole): BarText =>
-      ({ x, y, text: valText, anchor, size: corpo, role });
+      ({ x, y, text: valText, anchor, size: corpo, role: isBad ? "unknown" : role });
     // A value turned by 90° (phase B4): its centre; its length goes along
     // the bar, its size across.
     const upright = (x: number, y: number, role: BarTextRole): BarText =>
@@ -420,6 +478,7 @@ export function barLayout(c: BarLayoutInput, measure: MeasureText = estimateText
           value: showValue && tw + 6 <= segW && corpo <= barW
             ? value(x0 + segW / 2, by + barW / 2 + corpo * CENTRE, "middle", "onBar")
             : null,
+          bad: false, negative: v < 0, track: null,
         });
       } else {
         const y0 = axisY - plotH * Math.max(f0, f1);
@@ -431,7 +490,10 @@ export function barLayout(c: BarLayoutInput, measure: MeasureText = estimateText
         } else if (showValue && corpo + 2 <= segH && tw + 4 <= barW) {
           segValue = value(bx + barW / 2, y0 + segH / 2 + corpo * CENTRE, "middle", "onBar");
         }
-        out.bars.push({ index: i, rect: { x: bx, y: y0, w: barW, h: segH }, radius: 0, label: null, value: segValue });
+        out.bars.push({
+          index: i, rect: { x: bx, y: y0, w: barW, h: segH }, radius: 0, label: null, value: segValue,
+          bad: false, negative: v < 0, track: null,
+        });
       }
       return;
     }
@@ -440,15 +502,18 @@ export function barLayout(c: BarLayoutInput, measure: MeasureText = estimateText
     // the end of the bar; when it has no room there either, nowhere. A
     // negative value on a scale that starts at 0 has a bar of no length: its
     // value goes on the other side of the zero.
+    // A bar not known (phase B6) is as long as its track, and its «?» goes
+    // where the value of a positive bar goes.
     const sc = shared && common ? common : seriesScale(s);
-    const fv = frac(sc, v);
-    const zf = frac(sc, 0);
+    const fv = isBad ? 1 : frac(sc, v);
+    const zf = isBad ? 0 : frac(sc, 0);
+    const k = slotOf[i];
     if (c.horizontal) {
       const vx = baseX + plotW * fv;
       const zx = baseX + plotW * zf;
       const bx = Math.min(vx, zx);
       const bw = Math.abs(vx - zx);
-      const by = baseY + i * slot + (slot - barW) / 2;
+      const by = baseY + k * slot + (slot - barW) / 2;
       const ty = by + barW / 2 + corpo * CENTRE;
       // One line of text for each slot, or the texts of two bars overlap.
       const rowFits = corpo <= slot;
@@ -467,9 +532,11 @@ export function barLayout(c: BarLayoutInput, measure: MeasureText = estimateText
       out.bars.push({
         index: i, rect: { x: bx, y: by, w: bw, h: barW }, radius: 2, value: val,
         label: name !== null ? { x: titleBand + 4, y: ty, text: name, anchor: "start", size: corpo, role: "label" } : null,
+        bad: isBad, negative: v < 0,
+        track: c.track === true && !isBad ? { x: baseX, y: by, w: plotW, h: barW } : null,
       });
     } else {
-      const bx = baseX + i * slot + (slot - barW) / 2;
+      const bx = baseX + k * slot + (slot - barW) / 2;
       const cx = bx + barW / 2;
       const vy = axisY - plotH * fv;
       const zy = axisY - plotH * zf;
@@ -478,7 +545,7 @@ export function barLayout(c: BarLayoutInput, measure: MeasureText = estimateText
       const colFits = tw <= slot - 2;
       const inside = corpo + 4 <= bh && tw + 4 <= barW;
       let val: BarText | null = null;
-      if (showValue && vertValues) {
+      if (showValue && vertValues && !isBad) {
         // Turned by 90° (phase B4): the same places, with the length of the
         // text along the bar and its size across.
         const colFitsUp = corpo <= slot - 2;
@@ -526,9 +593,30 @@ export function barLayout(c: BarLayoutInput, measure: MeasureText = estimateText
         const name = fitText(s.label, corpo, slot - 2, measure);
         if (name !== null) label = { x: cx, y: axisY + corpo + 4, text: name, anchor: "middle", size: corpo, role: "label" };
       }
-      out.bars.push({ index: i, rect: { x: bx, y: by, w: barW, h: bh }, radius: 2, value: val, label });
+      out.bars.push({
+        index: i, rect: { x: bx, y: by, w: barW, h: bh }, radius: 2, value: val, label,
+        bad: isBad, negative: v < 0,
+        track: c.track === true && !isBad ? { x: bx, y: baseY, w: barW, h: plotH } : null,
+      });
     }
   });
+
+  // A stacked column with a segment not known (phase B6): «?» over it, or at
+  // its right when horizontal, inside the frame.
+  if (c.stacked && bad.size > 0) {
+    const tw = measure("?", corpo);
+    const mark = (x: number, y: number, anchor: BarText["anchor"]): BarText =>
+      ({ x, y, text: "?", anchor, size: corpo, role: "unknown" });
+    if (c.horizontal) {
+      const by = baseY + (plotH - barW) / 2;
+      const ty = by + barW / 2 + corpo * CENTRE;
+      const end = out.bars.reduce((m, b) => Math.max(m, b.rect.x + b.rect.w), baseX + plotW * frac(stackScale, 0));
+      out.unknownMark = end + 3 + tw <= rightEdge ? mark(end + 3, ty, "start") : mark(rightEdge, ty, "end");
+    } else {
+      const top = out.bars.reduce((m, b) => Math.min(m, b.rect.y), axisY - plotH * frac(stackScale, 0));
+      out.unknownMark = mark(baseX + plotW / 2, Math.max(top - 3, topBand + 2 + corpo * ASCENT), "middle");
+    }
+  }
 
   // Thresholds: one scale only, and strictly inside it (on the edge a dashed
   // line would look like the edge itself).
@@ -584,7 +672,9 @@ export function barLayout(c: BarLayoutInput, measure: MeasureText = estimateText
         index: i,
         swatch: { x: lx, y: ly + swatchDy, w: 8, h: 8 },
         text: name !== null ? { x: lx + 12, y: ly + minor - 2, text: name, anchor: "start", size: minor, role } : null,
-        value: withValue ? { x: lx + colW - 10, y: ly + minor - 2, text: vt, anchor: "end", size: minor, role } : null,
+        value: withValue
+          ? { x: lx + colW - 10, y: ly + minor - 2, text: vt, anchor: "end", size: minor, role: !off && bad.has(i) ? "unknown" : role }
+          : null,
         hit: { x: lx - 3, y: ly - 2, w: colW, h: legendRow },
         hidden: off,
       });

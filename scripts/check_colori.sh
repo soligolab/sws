@@ -121,7 +121,10 @@ print("=== 3b. un campo colore dell'oggetto passa dal controllo condiviso ===")
 # altre colonne, dove un campo di testo accanto non entrerebbe. Sono elencati
 # qui sotto perché siano una scelta visibile e non una dimenticanza — e il
 # giorno che il pannello avrà spazio, si convertono anche quelli.
-ELENCHI_AMMESSI = 14  # swatch dentro righe di elenco, contati il 23-09-2026
+# 14 counted on 23-09-2026; 15 since 12-12-2026: the colour under zero of each
+# bar series (`negative_color`, phase B6), in the row of the series beside its
+# colour.
+ELENCHI_AMMESSI = 15
 nudi_su_obj = []
 n_elenco = 0
 for i, r in enumerate(rs):

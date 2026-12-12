@@ -881,6 +881,11 @@ export interface SynopticObject {
   bar_legend_columns?: number;
   /** Phase B5 — the value of each series beside its name (absent = false). */
   bar_legend_values?: boolean;
+  /** Phase B6, side by side only: `bar_sort` orders the bars on their drawn
+   *  length (absent = `none`, the order of the series); `bar_track` draws the
+   *  track of each bar, the colour of its series at 15 % (absent = false). */
+  bar_sort?: "none" | "desc" | "asc";
+  bar_track?: boolean;
   // ── Alarm viewer / history (F7.5) ─────────────────────────────────────
   /** Barra "ACK tutti" sopra l'elenco (conferma solo gli allarmi mostrati). */
   alarm_viewer_show_ack_all?: boolean;
@@ -3023,6 +3028,9 @@ export interface BarChartSeries {
    *  automatic color assignment the trend uses, so multi-widget pages stay
    *  consistent without hand-picking every color. */
   color?: string;
+  /** The colour of the bar while its value is under 0 (phase B6). Absent:
+   *  `color`. */
+  negative_color?: string;
   min?: number;
   max?: number;
 }

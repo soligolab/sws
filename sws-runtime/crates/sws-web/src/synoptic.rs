@@ -518,6 +518,13 @@ pub struct SynopticObject {
     /// Bar chart (phase B5): the value of each series beside its name in the legend. Absent = false.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bar_legend_values: Option<bool>,
+    /// Bar chart (phase B6), side by side only: the order of the bars, `none` (absent), `desc` or `asc`, on their drawn
+    /// length.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bar_sort: Option<String>,
+    /// Bar chart (phase B6), side by side only: the track of each bar, the colour of its series at 15 %. Absent = false.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bar_track: Option<bool>,
     // F7.3 — pie chart
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pie_label_mode: Option<String>,

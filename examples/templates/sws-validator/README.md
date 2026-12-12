@@ -122,7 +122,7 @@ the top row of the footer show it, with no other change.
    Correct if: each group page shows a text (`v_pipes_text1`, `v_pipes_text2`, `v_tags_text1`, `v_energy_text1`, `v_nav_text1`, `v_comm_text1`,
    `v_phone_text1`, `v_charts_text1`, `v_pending_text1`) and a button for each sub-page of its group. «Pipes» lists «Stroke width», «Points and
    segments», «Values on the pipe», «Branches» and «Connections and fittings». «Tags» lists «Leaves of an instance»
-   and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators» and «Panel time». «Communication» lists «HTTP probe» and «SSH command». «Phone» lists «Operator on a phone». «Charts» lists «Trend», «Trend markers», «Bar chart», «Bar chart texts», «Bar chart scale and grid», «Bar chart angles» and «Bar chart legend». «Pending checks»
+   and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators» and «Panel time». «Communication» lists «HTTP probe» and «SSH command». «Phone» lists «Operator on a phone». «Charts» lists «Trend», «Trend markers», «Bar chart», «Bar chart texts», «Bar chart scale and grid», «Bar chart angles», «Bar chart legend» and «Bar chart colours and quality». «Pending checks»
    lists «Symbols and quality». The title on the left of the header (`titolo`) is the name of the current page.
 4. **web and LVGL** — `v_pipes_lang`, all the texts of the frame and of the group pages
    On the home page, switch the language en ↔ it.
@@ -1653,6 +1653,54 @@ constant, except `p21.house` (from 800 to 2400 W and back every 60 s).
    entry of the legend in the editor selects the chart and hides nothing. Set the position to «Bottom»: the file loses
    `bar_legend_position`. Clear the box «Legend» at the top of the section: the legend fields go grey, with a text that
    says to turn the legend on.
+
+## Charts ▸ Bar chart colours and quality (v_p22, phase B6, 12-12-2026)
+
+The quality of each bar, the colour under zero, the track, the order and the automatic colours. Plan
+[`docs/plans/2026-12-10-grafici-trend-e-barre.md`](../../../docs/plans/2026-12-10-grafici-trend-e-barre.md), phase B6.
+A bar whose value is not known (the tag is Bad, never received, or older than `stale_after_s`) is grey and dashed, as
+long as its track, with «?» in place of its value. Its value does not count for the axis from the values. In a stacked
+bar its segment is not drawn, and «?» stands over the column. In the editor this shows only with «Anteprima effetti».
+`bar_sort` orders the bars side by side on their drawn length; the bars not known go last. `bar_track` draws the track
+of each bar side by side. `negative_color` colours a bar under zero. The button «Automatic colours» of the properties
+panel writes the colours of a palette tested on the background of the chart. The shared layout gives the same bars on
+the two engines (cases «B6: …» in `tests/fixtures/bar-layout.json`). `p10.missing_get` is Bad on purpose (page
+`v_p10`); `p22.never` has no source; `p22.written` changes only with the button «Write 150 W».
+
+1. **web and LVGL** — `o_p22_quality`, just after the page opens
+   Look at the chart.
+   Correct if: «House» and «Heat pump» are coloured bars with their values. «Server» (Bad), «Car» (never received)
+   and «Fridge» (never received) are grey dashed bars from the bottom to the top of the plot, with «?» over them. In
+   the legend at the right the three have «?» in place of the value.
+2. **web (viewer) and LVGL** — `o_p22_quality` and the button `o_p22_write`
+   Push «Write 150 W». Wait 15 s.
+   Correct if: after the push «Fridge» is a coloured bar with «150 W», and «150 W» in the legend. About 10 s later
+   (`stale_after_s: 10`) it is grey and dashed again, with «?». «House» and «Heat pump» never go grey: their
+   generator writes them at each round.
+3. **web and LVGL** — `o_p22_stacked`
+   Look at the chart.
+   Correct if: the column has three segments (House, Heat pump, Garage fridge); there is no segment for «Server», and
+   a grey «?» stands over the column. The axis goes to the total of the three segments. In the legend «Server» has
+   «?».
+4. **web and LVGL** — `o_p22_energy`
+   Look at the chart for 20 s.
+   Correct if: the longest bar is at the top. Each bar has a faint track of its colour from −3000 to 3000. «Grid» is
+   red while it is −1200 W, and blue while it is 1800 W; when it changes, the order of the bars changes with it.
+5. **web and LVGL** — `o_p22_sorted`
+   Look at the chart, then tap the entry «A 0–100» in the legend.
+   Correct if: the order is «B 0–10000», «A 0–100», «C 0–500»: on the length of the bar in its own scale (90 %, 30 %,
+   8 %), not on the value (9000, 40, 30). After the tap the «A» bar has no length, but the order does not change.
+6. **web and LVGL** — `o_p22_auto`
+   Look at the chart.
+   Correct if: nine bars of the same height on a light background, with the light palette: blue, orange, green,
+   yellow, pink, dark green, violet, red, then blue again. Two neighbours never have the same colour.
+7. **IDE** — the properties panel of a bar chart
+   Select `o_p22_sorted`. In the section «Series», push «Automatic colours».
+   Correct if: the three series get the dark palette (`#338ced`, `#e76624`, `#00a888`), because the background of
+   the chart is dark. On `o_p22_auto` the same button does not change the colours. Each series has a second colour,
+   with a dashed border: the colour under zero. «Order of the bars» and «Track behind the bars» are grey with
+   «Stacked». In «Quality indicator», «Bad value: grey and «?»» and «Stale after» are there without a status tag.
+   With «Anteprima effetti» off, `o_p22_quality` in the editor shows no grey bars.
 
 ## Known defects found while preparing the template
 

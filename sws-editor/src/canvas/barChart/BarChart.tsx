@@ -5,9 +5,14 @@
 //
 // Phase B5: a tap on a legend entry hides or shows its bar, in the viewer
 // only and without saving. The state lives here, one per chart on the page.
-import { useState, type CSSProperties } from "react";
+//
+// Phase B6: the quality of each bar (`unknownSeries`), the colour of the
+// negative values, the track. In the editor the quality shows only with
+// «Anteprima effetti» (UI rule 1), as the Bad cells of a table.
+import { useEffect, useState, type CSSProperties } from "react";
 import type { SynopticObject, TagState } from "@/types";
 import { PALETTE } from "@/canvas/TrendCanvas";
+import { maiRicevuto } from "@/canvas/maiRicevuto";
 import { measureSynopticText } from "@/canvas/textWidth";
 import { barLayout, type BarLayout, type BarLayoutInput, type BarText, type Line } from "./barLayout";
 
@@ -24,13 +29,44 @@ export const BAR_COLORS = {
   /** A hidden series (phase B5): its swatch and its texts in the legend. */
   hiddenSwatch: "#334155",
   hiddenText: "#475569",
+  /** A value not known (phase B6): the bar, its dashed border and «?». */
+  unknownFill: "#64748b",
+  unknownStroke: "#94a3b8",
+  unknownText: "#94a3b8",
 } as const;
+
+/** The track of a bar (`bar_track`, phase B6): the colour of the series at
+ *  this opacity. The fill of a bar not known has the same. */
+export const BAR_TRACK_OPACITY = 0.15;
+
+/** The series whose value is not known (phase B6): Bad or never received
+ *  (not with `bad_value_style: "none"`), or older than `stale_after_s`. A
+ *  series without a tag, or with a tag that has no state, is drawn as before.
+ *  A time of 0 is not known, so it is not old: as `stantio` on the panel
+ *  (`effects.rs`). Twin of `serie_ignote` in `lvgl_render.rs`. */
+export function unknownSeries(obj: SynopticObject, tagValues: Record<string, TagState | undefined>, nowMs: number): number[] {
+  const out: number[] = [];
+  const staleS = obj.stale_after_s;
+  (obj.bar_series ?? []).forEach((s, i) => {
+    const tv = s.tag ? tagValues[s.tag] : undefined;
+    if (!tv) return;
+    const bad = obj.bad_value_style !== "none" && (tv.quality === "Bad" || maiRicevuto(tv));
+    const stale = typeof staleS === "number" && staleS > 0 && tv.timestamp_ms > 0 && nowMs - tv.timestamp_ms > staleS * 1000;
+    if (bad || stale) out.push(i);
+  });
+  return out;
+}
 
 const clampGap = (g: number) => Math.min(0.9, Math.max(0, g));
 
 /** The input of the layout from the object and the live values. A tag that
  *  is missing or not a number counts as 0. */
-export function barLayoutInput(obj: SynopticObject, tagValues: Record<string, TagState | undefined>, hidden: number[] = []): BarLayoutInput {
+export function barLayoutInput(
+  obj: SynopticObject,
+  tagValues: Record<string, TagState | undefined>,
+  hidden: number[] = [],
+  bad: number[] = [],
+): BarLayoutInput {
   const series = obj.bar_series ?? [];
   return {
     w: obj.width ?? 240,
@@ -73,13 +109,21 @@ export function barLayoutInput(obj: SynopticObject, tagValues: Record<string, Ta
     legendColumns: obj.bar_legend_columns ?? null,
     legendValues: obj.bar_legend_values === true,
     hidden,
+    bad,
+    sort: obj.bar_sort ?? null,
+    track: obj.bar_track === true,
   };
 }
 
 /** The layout of the chart in the browser: the texts measured with the font
  *  of the page, so that none is cut (phase B2). */
-export function barChartLayout(obj: SynopticObject, tagValues: Record<string, TagState | undefined>, hidden: number[] = []): BarLayout {
-  return barLayout(barLayoutInput(obj, tagValues, hidden), measureSynopticText);
+export function barChartLayout(
+  obj: SynopticObject,
+  tagValues: Record<string, TagState | undefined>,
+  hidden: number[] = [],
+  bad: number[] = [],
+): BarLayout {
+  return barLayout(barLayoutInput(obj, tagValues, hidden, bad), measureSynopticText);
 }
 
 const TEXT_COLOR: Record<BarText["role"], string> = {
@@ -89,6 +133,7 @@ const TEXT_COLOR: Record<BarText["role"], string> = {
   tick: BAR_COLORS.tick,
   legend: BAR_COLORS.label,
   legendHidden: BAR_COLORS.hiddenText,
+  unknown: BAR_COLORS.unknownText,
 };
 
 interface BarChartProps {
@@ -124,6 +169,8 @@ export function BarChartContent({ obj, layout, barStyle, onLegendTap }: BarChart
       style={{ pointerEvents: "none" }}>{t.text}</text>
   );
   const color = (i: number) => series[i]?.color ?? PALETTE[i % PALETTE.length];
+  // `negative_color` (phase B6): absent, the colour of the series.
+  const negColor = (i: number) => series[i]?.negative_color ?? color(i);
   const gridDash = layout.gridDash.length > 0 ? layout.gridDash.join(",") : undefined;
   return (
     <>
@@ -146,12 +193,25 @@ export function BarChartContent({ obj, layout, barStyle, onLegendTap }: BarChart
       )}
       {layout.bars.map((b) => (
         <g key={b.index}>
-          <rect x={ox + b.rect.x} y={oy + b.rect.y} width={b.rect.w} height={b.rect.h} fill={color(b.index)}
-            rx={b.radius || undefined} style={barStyle} />
+          {b.track && (
+            <rect x={ox + b.track.x} y={oy + b.track.y} width={b.track.w} height={b.track.h} fill={color(b.index)}
+              fillOpacity={BAR_TRACK_OPACITY} rx={b.radius || undefined} style={barStyle} />
+          )}
+          {b.bad ? (
+            // Not known (phase B6): grey and dashed, the border inside the box.
+            <rect data-bar-unknown={b.index} x={ox + b.rect.x + 0.5} y={oy + b.rect.y + 0.5}
+              width={Math.max(0, b.rect.w - 1)} height={Math.max(0, b.rect.h - 1)}
+              fill={BAR_COLORS.unknownFill} fillOpacity={BAR_TRACK_OPACITY} stroke={BAR_COLORS.unknownStroke}
+              strokeWidth={1} strokeDasharray="4,3" rx={b.radius || undefined} style={barStyle} />
+          ) : (
+            <rect x={ox + b.rect.x} y={oy + b.rect.y} width={b.rect.w} height={b.rect.h}
+              fill={b.negative ? negColor(b.index) : color(b.index)} rx={b.radius || undefined} style={barStyle} />
+          )}
           {b.value && text(b.value)}
           {b.label && text(b.label)}
         </g>
       ))}
+      {layout.unknownMark && text(layout.unknownMark, "bunknown")}
       {layout.thresholds.map((t, i) => line(t.line, t.kind === "warn" ? BAR_COLORS.warn : BAR_COLORS.alarm, `th${i}`, "4,2"))}
       {layout.legend.map((l) => (
         <g key={`bl${l.index}`} style={{ pointerEvents: "none" }}>
@@ -173,15 +233,27 @@ export function BarChartContent({ obj, layout, barStyle, onLegendTap }: BarChart
 }
 
 /** The chart with its own legend state (phase B5): in the viewer a tap on
- *  an entry hides or shows its bar; in the editor the entries do not react. */
-export function BarChart({ obj, tagValues, interactive, barStyle }: {
+ *  an entry hides or shows its bar; in the editor the entries do not react.
+ *  `effects`: the quality of each bar (phase B6), always in the viewer, in
+ *  the editor only with «Anteprima effetti». With `stale_after_s` the chart
+ *  has its own clock, one tick a second. */
+export function BarChart({ obj, tagValues, interactive, effects, barStyle }: {
   obj: SynopticObject;
   tagValues: Record<string, TagState | undefined>;
   interactive: boolean;
+  effects: boolean;
   barStyle?: CSSProperties;
 }) {
   const [hidden, setHidden] = useState<number[]>([]);
-  const layout = barChartLayout(obj, tagValues, interactive ? hidden : []);
+  const [now, setNow] = useState(() => Date.now());
+  const staleS = obj.stale_after_s;
+  useEffect(() => {
+    if (!effects || !(typeof staleS === "number" && staleS > 0)) return;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [effects, staleS]);
+  const bad = effects ? unknownSeries(obj, tagValues, now) : [];
+  const layout = barChartLayout(obj, tagValues, interactive ? hidden : [], bad);
   const toggle = (i: number) => setHidden((h) => (h.includes(i) ? h.filter((k) => k !== i) : [...h, i]));
   return <BarChartContent obj={obj} layout={layout} barStyle={barStyle} onLegendTap={interactive ? toggle : undefined} />;
 }

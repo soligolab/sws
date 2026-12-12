@@ -47,6 +47,39 @@ storico vero) ha trovato due cause.
   - Test: un caso in `tests/trendPinned.test.tsx` e uno in `tests/pipeFlowClock.test.tsx`. Tutti e due falliscono senza
     la correzione.
 
+### Aggiunto — grafico a barre: qualità per barra, colori, binario, ordinamento (12-12-2026, ramo `feat/bar-colors-quality`)
+
+Fase B6 del piano [trend e barre](docs/plans/2026-12-10-grafici-trend-e-barre.md). I campi nuovi assenti danno
+l'aspetto di prima; la qualità per barra invece cambia senza toccare i file (sotto).
+
+- **La qualità di ogni barra**: una barra col tag Bad o mai ricevuto (non con `bad_value_style: none`), o più vecchio
+  di `stale_after_s`, è grigia e tratteggiata, lunga quanto il binario, con «?» al posto del valore, anche con i valori
+  spenti. Il suo valore non conta per la scala presa dai valori. Nelle impilate il segmento non si disegna e sopra la
+  colonna c'è «?», perché il totale non è più vero (scelta del maintainer). Nella legenda coi valori la voce ha «?».
+  Nell'editor si vede solo con «Anteprima effetti». Prima una barra senza dato valeva 0, come un dato buono. Un orario
+  0 vale «non si sa», non «vecchio», sui due motori (`stantio` di LVGL).
+- `bar_series[i].negative_color` (assente = `color`): il colore della barra sotto lo zero.
+- `bar_track` (assente falso): il binario di ogni barra affiancata, da min a max della sua scala, nel colore della serie
+  al 15 %.
+- `bar_sort` (`none` assente, `desc`, `asc`): l'ordine delle barre affiancate sulla lunghezza disegnata (con la scala
+  per serie conta la parte della sua scala, non il numero). Le barre senza valore vanno in fondo; una barra nascosta
+  dalla legenda tiene il posto del suo valore vero, così il tocco non riordina. La legenda tiene l'ordine delle serie.
+- Il pulsante «Colori automatici» del pannello (sezione delle serie, solo editor) scrive in ogni serie un colore di 8
+  tinte, scure o chiare secondo lo sfondo del grafico (`readableOn`); oltre 8 la tavolozza ricomincia
+  (`canvas/barChart/autoColors.ts`). La `PALETTE` del trend non cambia.
+- Pannello: per ogni serie un secondo colore col bordo tratteggiato (sotto lo zero) e «↺» per toglierlo; «Ordine delle
+  barre» e «Binario dietro le barre», grigi con le impilate; la sezione «Indicatore qualità» c'è anche senza il tag di
+  stato, con il segno Bad e «Stale dopo».
+- Disposizione comune (`barLayout.ts`, `bar_layout.rs`): ingressi `bad`, `sort`, `track`; per ogni barra `bad`,
+  `negative`, `track`; `unknownMark` per il «?» sopra la colonna; il ruolo `unknown`. I casi di prima restano uguali,
+  a parte le chiavi nuove. LVGL ricalcola la qualità a ogni fotogramma e ridisegna quando cambia; il web ha un suo
+  orologio a 1 s solo con `stale_after_s`.
+- Manuale (`05_widget_reference.md`): i campi, «La qualità di ogni barra», «Ordine, binario e colori».
+- Validatore: la sottopagina «Bar chart colours and quality» (`v_p22`), sette controlli. Fotografata col runtime di
+  prova: web e LVGL danno le stesse barre, anche dopo «Write 150 W» e dopo 10 s.
+- Test: 7 casi nuovi nel fixture delle barre (59 in tutto), `tests/barChartQuality.test.tsx` (10), due test in
+  `barre.rs` (la barra senza valore, il colore dei negativi col binario).
+
 ### Aggiunto — grafico a barre: la legenda (12-12-2026, ramo `feat/bar-legend`)
 
 Fase B5 del piano [trend e barre](docs/plans/2026-12-10-grafici-trend-e-barre.md). I campi nuovi assenti danno
