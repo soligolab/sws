@@ -1103,6 +1103,16 @@ export function TrendCanvas({
       if (parts.line2) ctx.fillText(parts.line2, x, PAD_TOP + plotH + 3 + xAxisLineH);
     }
 
+    // Everything that belongs to the plot is clipped to it, as on the LVGL
+    // panel (trend.rs, the plot mask): a sample just outside the window must
+    // not draw over the axes. A pan moves only the pixels of the plot, so a
+    // piece left in the margins would stay still under the finger (test of
+    // the dev.47 on the TC620, 12-12-2026).
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(PAD_LEFT, PAD_TOP, plotW, plotH);
+    ctx.clip();
+
     // ── Warn/alarm threshold lines (shared scale only) ──
     // Same colors/dash as the bar chart's bar_show_thresholds. Drawn before
     // the series so the traces stay readable on top of them. Skipped when no
@@ -1222,6 +1232,7 @@ export function TrendCanvas({
         ctx.fill();
       }
     }
+    ctx.restore();
 
     // ── Legend (top-left, when >1 series) ──
     // Each entry's bounding box is recorded so clicks can toggle the trace

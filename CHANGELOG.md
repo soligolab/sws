@@ -35,6 +35,17 @@ storico vero) ha trovato due cause.
   animazioni.
 - Test: `tests/pipeFlowClock.test.tsx` (nuovo), due casi in `tests/trendPinned.test.tsx`; i test del trend leggono la
   scena con `tests/trendScene.ts` (l'ultimo sfondo più l'ultimo passo della lettura).
+- **Collaudo della dev.47 sul TC620** (12-12-2026, ramo `fix/trend-pan-margins`). Col popup fermo il processo GPU sta al
+  2,4 %, prima al 100 %. Due difetti corretti:
+  - **Le tracce tagliate al riquadro** (`TrendCanvas.tsx`): soglie, fasce min/max, tracce e marker degli allarmi si
+    tagliano al riquadro del grafico, come su LVGL (`trend.rs`, la maschera del grafico). Prima un campione appena
+    fuori dall'intervallo si disegnava nei margini, anche sotto i numeri dell'asse Y. Durante uno spostamento quel
+    pezzo restava fermo sotto il dito.
+  - **La fase di un tubo che parte dopo una pausa** (`SvgCanvas.tsx`): un tubo che si accende, o cambia verso, prende
+    la fase di un flusso che scorre già sulla pagina. Prima prendeva la fase dell'orologio della pagina. Dopo una
+    pausa sotto la vista espansa i flussi non sono più allineati a quell'orologio.
+  - Test: un caso in `tests/trendPinned.test.tsx` e uno in `tests/pipeFlowClock.test.tsx`. Tutti e due falliscono senza
+    la correzione.
 
 ### Aggiunto — grafico a barre: scala comune, asse tondo, griglia (12-12-2026, ramo `feat/bar-scale-grid`)
 

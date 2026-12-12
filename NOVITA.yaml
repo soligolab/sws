@@ -148,6 +148,8 @@ versioni:
         en: "Trend: reading the values with a finger no longer redraws the whole chart at each move. On the panel the reading follows the finger on 24 hours too."
       - it: "Con la vista espansa di un trend aperta, le animazioni della pagina sotto si fermano. Il flusso nei tubi avanza a piccoli scatti, tutti insieme."
         en: "With the expanded view of a trend open, the animations of the page under it stop. The flow in the pipes moves in small steps, all together."
+      - it: "Trend: le tracce si fermano al bordo del grafico e non passano più sotto i numeri dell'asse. Spostando un grafico ingrandito, ai bordi non resta un pezzo fermo."
+        en: "Trend: the traces stop at the edge of the chart and no longer go under the axis numbers. When you move a zoomed chart, no piece stays still at the edges."
       # Registrazione con approvazione (07-12-2026).
       - it: "Cloud: la console mostra in testa le iscrizioni in attesa, con Approva e Rifiuta. Chi si registra da sé abbina 1 pannello."
         en: "Cloud: the console shows the waiting sign-ups on top, with Approve and Refuse. A self-registered user can pair 1 panel."

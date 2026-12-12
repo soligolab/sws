@@ -83,6 +83,28 @@ describe("the pipe flow in steps", () => {
     expect(delay()).toBeGreaterThan(-800);
   });
 
+  it("a flow that starts later steps with a flow already on the page, not with the clock", () => {
+    // After a pause under the expanded trend the running flows are no longer
+    // in phase with the clock of the page (test of the dev.47 on the TC620).
+    const page = (q: number) => (
+      <SvgCanvas
+        objects={[pipe({ id: "a", pipe_flow: true }), pipe({ id: "b", y: 20, pipe_flow: true, pipe_flow_tag: "q" })]}
+        tagValues={{ q: { value: q, quality: "Good", timestamp_ms: 0 } }} />
+    );
+    const r = render(page(0));
+    const flows = () => [...r.container.querySelectorAll<SVGPathElement>('path[data-anim="1"]')];
+    expect(flows()).toHaveLength(1);
+    const running = flows()[0];
+    // 1000 ms of local time with a delay of −300 ms: 500 ms into its period.
+    Object.assign(running, {
+      getAnimations: () => [{ effect: { getComputedTiming: () => ({ localTime: 1000, delay: -300 }) } }],
+    });
+    r.rerender(page(2));
+    const started = flows().find((f) => f !== running);
+    expect(started).toBeTruthy();
+    expect(started!.style.animationDelay).toBe("-500ms");
+  });
+
   it("the root does not animate", () => {
     const { container } = render(<SvgCanvas objects={[pipe({ pipe_flow: true })]} tagValues={{}} />);
     expect(root(container).style.animation).toBe("");

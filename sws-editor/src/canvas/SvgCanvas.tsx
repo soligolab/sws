@@ -4034,17 +4034,34 @@ function FaceplatePopup({ faceplateId, params, faceplates, objects, tagValues, c
 /** The period of the pipe flow, in ms: one dash pattern (20 px) in 10 steps. */
 const FLOW_PERIOD_MS = 800;
 
-/** Puts the steps of a flow in phase with the clock of the page (plan
- *  2026-12-12): a pipe that starts to flow, or changes way, later than the
- *  others steps in the same frames as them, so the page is repainted once a
- *  step and not once a step for each pipe. The delay is set once a way. */
+/** The phase of a flow that is already on the page, in ms within a period,
+ *  or null when there is none. It comes from that animation and not from the
+ *  clock of the page: a pause under the expanded trend moves the flows away
+ *  from the clock (test of the dev.47 on the TC620, 12-12-2026). */
+function flowPhaseOnPage(except: Element): number | null {
+  for (const other of document.querySelectorAll<SVGPathElement>("path[data-flow-way]")) {
+    if (other === except) continue;
+    const timing = other.getAnimations?.()[0]?.effect?.getComputedTiming();
+    if (timing?.localTime == null) continue;
+    const active = Number(timing.localTime) - Number(timing.delay ?? 0);
+    return ((active % FLOW_PERIOD_MS) + FLOW_PERIOD_MS) % FLOW_PERIOD_MS;
+  }
+  return null;
+}
+
+/** Puts the steps of a flow in phase with the flows already on the page, or
+ *  with the clock of the page when there is none (plan 2026-12-12): a pipe
+ *  that starts to flow, or changes way, later than the others steps in the
+ *  same frames as them, so the page is repainted once a step and not once a
+ *  step for each pipe. The delay is set once a way. */
 function syncFlowPhase(el: SVGPathElement | null, reverse: boolean) {
   if (!el) return;
   const way = reverse ? "rev" : "fwd";
   if (el.dataset.flowWay === way) return;
   el.dataset.flowWay = way;
-  const now = Number(document.timeline?.currentTime ?? performance.now());
-  el.style.animationDelay = `${-(now % FLOW_PERIOD_MS)}ms`;
+  const phase = flowPhaseOnPage(el)
+    ?? Number(document.timeline?.currentTime ?? performance.now()) % FLOW_PERIOD_MS;
+  el.style.animationDelay = `${-phase}ms`;
 }
 
 export const SvgObject = memo(function SvgObject(p: ObjProps) {

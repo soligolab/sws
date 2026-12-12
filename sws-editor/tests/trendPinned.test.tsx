@@ -183,6 +183,20 @@ describe("a move redraws only the reading", () => {
     expect(calls.filter((c) => c.fn === "drawImage").length).toBeGreaterThanOrEqual(moves);
   });
 
+  it("the traces are clipped to the plot, as on the LVGL panel", async () => {
+    // A pan moves only the pixels of the plot: a piece of a trace in the
+    // margins stayed still under the finger (test of the dev.47 on the TC620).
+    await mount();
+    const scene = trendScene(calls);
+    const clipAt = scene.findIndex((c, i) => c.fn === "clip" && scene[i - 1]?.fn === "rect");
+    expect(clipAt).toBeGreaterThan(0);
+    // The plot of a 400×200 trace with one tag: 6 px on the left and on top, 48 px on the right.
+    expect(scene[clipAt - 1].args.slice(0, 3)).toEqual([6, 6, 346]);
+    const restoreAt = scene.findIndex((c, i) => i > clipAt && c.fn === "restore");
+    expect(restoreAt).toBeGreaterThan(clipAt);
+    expect(scene.slice(clipAt, restoreAt).filter((c) => c.fn === "stroke").length).toBeGreaterThan(0);
+  });
+
   it("a change of the traces draws them again", async () => {
     const r = render(<TrendCanvas tags={["a"]} windowS={600} width={400} height={200} lineColor="#ff0000" />);
     await waitFor(() => expect(history.served).toBeGreaterThan(0));

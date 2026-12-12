@@ -125,6 +125,32 @@ circa 20 volte al secondo.
    dito senza ritardo visibile.
 4. Dopo qualche giorno, la memoria del processo GPU (RAM e swap). Se cresce ancora, un seme a parte.
 
+### Il collaudo della dev.47 (12-12-2026)
+
+Letture via ssh: i tempi di CPU dei thread da `/proc`, 2 misure di 10 s. Il viewer del pannello è aperto anche in
+Chrome sul PC.
+
+| Caso sul TC620 | Processo GPU (thread principale) | Renderer (thread principale) |
+|---|---|---|
+| Popup fermo, prima (dev.44) | 100 %, GPU a 800 MHz | 35 % |
+| Popup fermo (dev.47) | 2,4 %, GPU a 200 MHz | 4 % |
+| Pagina Energy senza popup | 28 % | 40 % |
+| Popup, lettura col dito | 32-35 % | 39-43 % |
+| Popup, spostamento col dito dopo uno zoom | 29 % | 34 % |
+
+- L1-L5 passate: la lettura e lo spostamento seguono il dito, e il tocco risponde subito.
+- La pagina senza popup costa ancora il 40 % del renderer, per i dati che arrivano 13-20 volte al secondo. Questo è
+  fuori dal piano.
+- **L5a, corretto nel ramo `fix/trend-pan-margins`**. Durante uno spostamento restava fermo un pezzo di traccia ai
+  bordi, soprattutto a destra. La causa: il web non tagliava le tracce al riquadro del grafico, e LVGL sì. Ora soglie,
+  fasce, tracce e marker degli allarmi si tagliano al riquadro.
+- **Nello stesso ramo, la fase dei tubi**: un tubo che parte dopo una pausa prende la fase di un flusso che scorre già.
+  Prima prendeva la fase dell'orologio della pagina.
+- Restano due voci da provare:
+  - L5a sulla dev.48;
+  - L6, la memoria del processo GPU dopo qualche giorno. Il 12-12, con Chromium acceso da 7 giorni e 18 ore: 132 MB in
+    RAM e 325 MB nello swap.
+
 ## Compatibilità
 
 - Nessun file di progetto cambia. CasaDomotica non ha niente da adeguare.
