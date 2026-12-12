@@ -28,8 +28,12 @@ Stessa sessione, dopo il collaudo della dev.47 e la correzione L5a (`f1ec8dc4`, 
     3802, lint, type-check, clippy, fmt: verdi. Manca la conferma del maintainer: voci B4-1…B4-5 in
     `docs/COLLAUDI_IN_SOSPESO.md`.
 - **La dev.48** porta B4 e la correzione L5a. Non è costruita: si chiede prima della build.
-- **Prossimo passo** (richiesta del maintainer): la presa «FrigoriferoGarage» in CasaDomotica, come in
-  `novita-casa.md`: un gauge nella pagina Garage e la presa nella gestione dell'energia.
+- **CasaDomotica, la presa del frigorifero del garage** (richiesta del maintainer, voce N-004 di `novita-casa.md`):
+  fatta nel cloud, in sola lettura. La presa `plug.garage_fridge` con la disponibilità, la voce «Frigorifero garage»
+  nel modulo Energia, un gauge «Frigorifero» 0–300 W nella pagina Garage, fuori pagina a destra (lo posiziona il
+  maintainer). Non nello script `zigbee_plugs`: il «reporting perso» scatterebbe nelle pause del compressore. Nessun
+  allarme: l'allarme grave aspetta il piano con lo storico. Copie `*.prima-frigorifero-garage-2026-12-12`; container
+  del progetto tolto e gateway riavviato. Il validatore si vede all'apertura del progetto nell'IDE.
 - **Dopo**: B5, B6, T5, G1; il seme del navigatore a riga singola subito dopo il piano dei grafici.
 
 ### Prima, nella stessa sessione — il pannello lento sui grafici: correzione nella dev.47, da provare sul TC620
