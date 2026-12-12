@@ -13,6 +13,29 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Cambiato — grafico a barre: una disposizione per il web e per il pannello (12-12-2026, ramo `feat/bar-layout`)
+
+Fase B1 del piano [trend e barre](docs/plans/2026-12-10-grafici-trend-e-barre.md), senza campi nuovi. Il maintainer
+ha scelto di fare prima le barre (B1-B6), poi T5 e G1.
+
+- La geometria del grafico a barre (area del grafico, assi, tacche, barre coi valori e i nomi, soglie, legenda,
+  centro del titolo Y) sta in una funzione sola, scritta due volte: `sws-core/src/bar_layout.rs` e
+  `canvas/barChart/barLayout.ts`, sugli stessi 12 casi di `tests/fixtures/bar-layout.json`. Il web la disegna con
+  `barChart/BarChart.tsx` (prima erano 240 righe dentro `SvgCanvas.tsx`), il pannello con `barre.rs`, che non calcola
+  più posizioni sue. `barre::centro_titolo` ora legge la disposizione invece di ripetere le formule.
+- Le fasce dei testi seguono `font_size` con le formule che il pannello usava già: 18 + corpo per i nomi, 25 + corpo
+  minore per le tacche, corpo minore + 4 per una riga della legenda. Col corpo 10 il web disegna gli stessi numeri di
+  prima (confronto del markup prima e dopo su nove casi: identico). Con un corpo diverso l'IDE si allinea al pannello:
+  la CPU di `plx800-io` (corpo 13,5) scende di 3,5 px.
+- Pannello, corpo diverso da 10: le righe della legenda vanno al passo del loro corpo (erano a 13 px fissi, e col
+  corpo 14 si sovrapponevano); il titolo Y sta a metà del grafico vero (le sue formule tenevano 28 e 13 fissi).
+- I valori e le tacche usano `to_fixed` di `trend_measures` sui due motori: mai «-0.0».
+- Validatore: la sottopagina «Bar chart» (`v_p17`) con il corpo 10 e 14 affiancati, un impilato e un orizzontale a
+  scale per serie; tre controlli. Rimesso il titolo «Known defects found while preparing the template» del README,
+  tolto per errore con la sezione «Trend markers» (T4).
+- Test: `tests/barLayout.test.ts` e `bar_layout::tests` (il fixture), due test nuovi in `barre.rs` (la legenda col
+  corpo 14, il centro del titolo).
+
 ### Aggiunto — trend: i marker di misura nella vista espansa del web (12-12-2026, ramo `feat/trend-markers-web`)
 
 Fase T4 del piano [trend e barre](docs/plans/2026-12-10-grafici-trend-e-barre.md). I marker prendono il posto del modo

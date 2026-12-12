@@ -219,6 +219,18 @@ sottopagina del validatore con la sezione «where — objects, action, Correct i
 - Si prova: «Grafici e tabelle» dei gemelli, la CPU di tc620 e plx800, nell'IDE e sul pannello. Validatore: la pagina
   nuova del grafico a barre, font 10 e 14 accanto.
 
+- **Fatto il 12-12-2026** (ramo `feat/bar-layout`, host `ufficio`), prima di T5 per scelta del maintainer. Come è
+  fatto, e i due scostamenti dal testo sopra:
+  - la disposizione dà, per ogni barra, il rettangolo, il raggio, il valore e il nome (un testo dice il suo ruolo:
+    valore, sulla barra, nome, tacca, legenda; il ruolo dà il colore). Le coordinate sono relative all'angolo
+    dell'oggetto; la `y` di un testo è la linea di base, e `barre.rs` aggiunge i suoi 2 px come prima;
+  - il componente si chiama `BarChartContent` e disegna solo l'interno: cornice, selezione e mouse restano in
+    `SvgCanvas.tsx`;
+  - `centro_titolo` resta come funzione di `barre.rs`, ma legge la disposizione (dà `None` senza titolo): non ha più
+    formule sue;
+  - prima del refactoring una fotografia del markup web e dei pixel LVGL su nove casi (in `tmp/b1-snap/`, non nel
+    repo): dopo, col corpo 10, il web è identico e LVGL anche nei pixel; cambiano solo i corpi 13,5 e 14, come atteso.
+
 **B2 — Barre: testi mai tagliati e piccoli difetti, senza campi nuovi** (`fix/bar-labels`)
 - Valori: sopra la barra, poi dentro la punta (`#0f172a`), altrimenti niente; mai un numero accorciato. Segmenti
   impilati: misura vera al posto di `segH>12`/`segW>26`.

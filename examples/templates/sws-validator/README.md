@@ -30,9 +30,9 @@ On 02-12-2026 the maintainer made it the validator of SWS.
   - «Navigation and time» (`v_nav`): `v_p8` and `v_p9`.
   - «Communication» (`v_comm`): `v_p12` and `v_p13`.
   - «Phone» (`v_phone`): `v_p14`.
-  - «Charts» (`v_charts`): `v_p15` and `v_p16`.
+  - «Charts» (`v_charts`): `v_p15`, `v_p16` and `v_p17`.
   - «Pending checks» (`v_pending`): `v_p6`.
-- **Twenty-four pages** in total: 8 group pages and 16 sub-pages. Each sub-page has captions that say what to look at
+- **Twenty-five pages** in total: 8 group pages and 17 sub-pages. Each sub-page has captions that say what to look at
   and what is correct.
 - **Languages**: `en` (the default) and `it`. The home page has a language selector (`v_pipes_lang`), and `v_p3` has
   one more (`o_p3_lang`).
@@ -104,7 +104,7 @@ the top row of the footer show it, with no other change.
 | «Navigation and time» | `v_nav` | `v_nav_pages` | `v_p8`, `v_p9` |
 | «Communication» | `v_comm` | `v_comm_pages` | `v_p12`, `v_p13` |
 | «Phone» | `v_phone` | `v_phone_pages` | `v_p14` |
-| «Charts» | `v_charts` | `v_charts_pages` | `v_p15`, `v_p16` |
+| «Charts» | `v_charts` | `v_charts_pages` | `v_p15`, `v_p16`, `v_p17` |
 | «Pending checks» | `v_pending` | `v_pending_pages` | `v_p6` |
 
 1. **web and LVGL** — `navigatore` (footer of the frame), the bottom row
@@ -122,7 +122,7 @@ the top row of the footer show it, with no other change.
    Correct if: each group page shows a text (`v_pipes_text1`, `v_pipes_text2`, `v_tags_text1`, `v_energy_text1`, `v_nav_text1`, `v_comm_text1`,
    `v_phone_text1`, `v_charts_text1`, `v_pending_text1`) and a button for each sub-page of its group. «Pipes» lists «Stroke width», «Points and
    segments», «Values on the pipe», «Branches» and «Connections and fittings». «Tags» lists «Leaves of an instance»
-   and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators» and «Panel time». «Communication» lists «HTTP probe» and «SSH command». «Phone» lists «Operator on a phone». «Charts» lists «Trend» and «Trend markers». «Pending checks»
+   and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators» and «Panel time». «Communication» lists «HTTP probe» and «SSH command». «Phone» lists «Operator on a phone». «Charts» lists «Trend», «Trend markers» and «Bar chart». «Pending checks»
    lists «Symbols and quality». The title on the left of the header (`titolo`) is the name of the current page.
 4. **web and LVGL** — `v_pipes_lang`, all the texts of the frame and of the group pages
    On the home page, switch the language en ↔ it.
@@ -1447,6 +1447,35 @@ and 32 minutes for check 6.
    Correct if: the sub-section «Measure markers» shows «Maximum markers» with 3. With 9, 6 markers stay: the view
    keeps the field between 2 and 6. An empty field gives 2.
 
+## Charts ▸ Bar chart (v_p17, phase B1, 12-12-2026)
+
+One layout for the bar chart on the web and on the LVGL panel. Plan
+[`docs/plans/2026-12-10-grafici-trend-e-barre.md`](../../../docs/plans/2026-12-10-grafici-trend-e-barre.md), phase B1.
+The positions come from one function, written twice (`sws-core/src/bar_layout.rs` and
+`sws-editor/src/canvas/barChart/barLayout.ts`) and tested on the same cases (`tests/fixtures/bar-layout.json`). The
+bands that hold text follow `font_size`: 18 + font under the columns, 25 + (font − 1) for the ticks, (font − 1) + 4
+for a row of the legend. With the font 10 they are the numbers of before: 28, 34 and 13. The six tags move by
+themselves.
+
+1. **web and LVGL** — `o_p17_font10` and `o_p17_font14`
+   Look at the two charts in the browser, then on the panel.
+   Correct if: on each engine the plot of `o_p17_font10` starts at 34 px from the left edge and ends 58 px above the
+   bottom edge (28 for the names, 30 for two rows of legend). On `o_p17_font14` the plot starts at 38 px and ends
+   70 px above the bottom edge: the names, the ticks and the legend are larger, the rows of the legend do not overlap,
+   and the title «%» stays in the middle of the plot. The two engines put bars, names, ticks, the dashed line at 80
+   and the legend at the same places, within 1 px.
+2. **web and LVGL** — `o_p17_stacked`
+   Look at the chart for 1 minute.
+   Correct if: there is one bar of three segments, from the bottom: Tank A, Tank B, Tank C, with the colours of the
+   legend. The scale goes from 0 to 300 with the ticks 0, 100, 200, 300. A segment shows its value only when it is
+   taller than 12 px.
+3. **web and LVGL** — `o_p17_horizontal`
+   Look at the chart for 2 minutes.
+   Correct if: each series has its own scale, so there are no ticks and no zero line. When Grid or Battery goes
+   below zero, its bar starts at the zero of its own scale (the middle of the plot) and goes to the left, with the
+   value on its left. The names are on the left, at the font 12.
+
+## Known defects found while preparing the template
 
 These are defects of the product, not of the template. The pages show them, and the checks above tell what you see
 today.

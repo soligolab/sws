@@ -12,6 +12,34 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
+## ▶ Riprendere da qui — barre B1 sul ramo `feat/bar-layout`: una disposizione per il web e il pannello (2026-12-12, `ufficio`)
+
+Stessa sessione, dopo T4. Il maintainer ha cambiato l'ordine del piano: **B1-B6, poi T5, poi G1** (`ade73a7f`). B1 è
+fatta e committata sul ramo `feat/bar-layout`, non mergiata, senza dev. `main` ha T3, T4, l'ordine e un seme nuovo,
+**non pushati**.
+
+- **B1 fatta** (piano [trend e barre](docs/plans/2026-12-10-grafici-trend-e-barre.md), «Fatto il 12-12-2026»):
+  - la geometria del grafico a barre in una funzione sola, scritta due volte: `sws-core/src/bar_layout.rs` e
+    `canvas/barChart/barLayout.ts`, sui 12 casi di `tests/fixtures/bar-layout.json`. Il web disegna con
+    `barChart/BarChart.tsx`, il pannello con `barre.rs`, che non ha più posizioni sue;
+  - le fasce dei testi seguono `font_size` (le formule di LVGL). Col corpo 10 il markup web è identico a prima su
+    nove casi, e LVGL anche nei pixel (fotografie in `tmp/b1-snap/`). Con un corpo diverso l'IDE si allinea al
+    pannello; sul pannello le righe della legenda non si sovrappongono più e il titolo Y sta a metà.
+- **Validatore**: sottopagina nuova `v_p17` «Bar chart» (corpo 10 e 14 affiancati, impilato, orizzontale), tre
+  controlli nel README. Rimesso nel README il titolo «Known defects found while preparing the template», che avevo
+  tolto per errore con T4 (è sparito da `main` col commit `fa1927f2`; torna con questo ramo).
+- **Seme nuovo** (richiesta del maintainer, in `main` `2a361d85`):
+  [le unità di misura da un menu a tendina](docs/plans/semi/2026-12-12-unita-di-misura-a-tendina.md), 13 campi
+  dell'IDE.
+- **Controlli**: `cargo check`, build dell'editor in `tmp/b1-dist`, `check_static.sh` 59/59, `cargo test` (core 267,
+  viewer 521, sws-web 1280), vitest 3735, lint, type-check, clippy, fmt: verdi. Manca la conferma del maintainer.
+- **Il collaudo**: `docs/COLLAUDI_IN_SOSPESO.md`, «Collaudo della fase B1», voci B1-1..B1-4.
+- **Prossimo passo**: squash di B1, poi B2 (testi mai tagliati); la dev.46 (T3, T4, B1) e il push quando il
+  maintainer lo dice.
+- **CasaDomotica**: nessun adeguamento. Il grafico a barre della pagina Energy non cambia se ha il corpo 10; con un
+  altro corpo si sposta di qualche px nell'IDE, come sul pannello. La copia locale è del 06-11 e non ha il grafico:
+  quella vera è sul VPS, non letta.
+
 ## ▶ Riprendere da qui — trend T3 e T4 in `main`, senza dev e senza push: i marker di misura nella vista estesa del web (2026-12-12, `ufficio`)
 
 Stessa sessione di notte, dopo lo squash di T3: il maintainer ha detto «Prosegui». A fine lavoro ha scelto di nuovo

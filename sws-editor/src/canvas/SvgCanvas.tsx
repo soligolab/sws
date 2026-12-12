@@ -8,6 +8,7 @@ import { Fragment, memo, useCallback, useEffect, useImperativeHandle, useMemo, u
 import { dalTag, descrizioniDeiTag, etichettaDelValore, PREDEFINITI_DAL_TAG, type DescrizioneTag } from "@/tag/forma";
 import { useTranslation } from "react-i18next";
 import { PALETTE, TrendCanvas } from "@/canvas/TrendCanvas";
+import { BarChartContent, barLayout, barLayoutInput } from "@/canvas/barChart/BarChart";
 import { TrendExpandedModal } from "@/canvas/TrendExpanded";
 import { XyPlotCanvas, type XyPlotSeriesLive } from "@/canvas/XyPlotCanvas";
 import { altezzaEtichetta, altezzaMinimaSetpoint, corpoAnnotazione, corpoSecondario, passoRiga } from "@/canvas/geometriaTesto";
@@ -6249,96 +6250,11 @@ function SvgObjectCorpo(p: ObjProps) {
   // ── BAR CHART ────────────────────────────────────────────────────────────────
 
   if (obj.type === "bar_chart") {
+    // The layout is shared with the LVGL panel (`barChart/barLayout.ts` and
+    // `sws-core/src/bar_layout.rs`, phase B1 of the trend and bar chart plan):
+    // here the frame, the selection and the mouse.
     const w = obj.width ?? 240; const h = obj.height ?? 180;
-    const series = obj.bar_series ?? [];
-    const orient = obj.bar_orientation ?? "vertical";
-    const stacked = obj.bar_mode === "stacked";
-    const gap = clamp(obj.bar_gap ?? 0.2, 0, 0.9);
-    // Un campo solo per tutto il testo del grafico (21-10-2026, scelta del
-    // maintainer «si unifica tutto su font_size»): valori, etichette e titolo
-    // dell'asse lo usano tale e quale, tacche e legenda passano da
-    // `corpoSecondario`. Col 10 di prima escono i 10 e i 9 di prima.
-    const corpo = obj.font_size ?? 10;
-    const corpoMinore = corpoSecondario(corpo);
-    const showValues = obj.bar_show_values !== false;
-    const showLabels = obj.bar_show_labels !== false;
-    const showThresh = obj.bar_show_thresholds !== false;
-    const showLegend = obj.bar_show_legend === true;
-    const nTicks = obj.bar_ticks ?? 0;
-    const dec = obj.decimals ?? 1;
-    const unit = obj.unit ?? "";
-
-    const values = series.map((s) => {
-      const tv = s.tag ? tagValues[s.tag] : undefined;
-      const v = tv ? Number(tv.value) : 0;
-      return Number.isFinite(v) ? v : 0;
-    });
-    const total = values.reduce((a, b) => a + b, 0);
-
-    // Q28 (deciso 2026-09-12): STACKED resta a scala condivisa — impilare
-    // segmenti ciascuno col proprio fondo scala non avrebbe senso, la somma è
-    // per costruzione una lettura a scala unica. I valori NEGATIVI prima
-    // venivano clampati a 0 (barra invisibile): ora la scala include lo zero.
-    const dataLo = Math.min(0, ...(values.length ? values : [0]));
-    const stackedLo = obj.min ?? Math.min(0, dataLo);
-    const stackedHi = obj.max ?? Math.max(total, 1);
-
-    // GROUPED/affiancate passa a scala PER SERIE (bar_series[i].min/max,
-    // default 0..100 fisso) — stesso default che il pannello LVGL ha sempre
-    // avuto (`lvgl_render.rs`, `s.min.unwrap_or(0.0)`/`s.max.unwrap_or(100.0)`):
-    // il grafico non "respira" più coi dati come faceva prima di questa
-    // decisione, si legge rispetto al proprio fondo scala dichiarato.
-    const seriesScale = (s: (typeof series)[number]) => {
-      const slo = s.min ?? 0; const shi = s.max ?? 100;
-      return shi > slo ? { lo: slo, hi: shi } : { lo: 0, hi: 100 };
-    };
-    /** Frazione 0..1 di UNA scala (per-serie o condivisa) occupata da un valore. */
-    const fracOf = (sc: { lo: number; hi: number }, v: number) =>
-      clamp((v - sc.lo) / ((sc.hi - sc.lo) || 1), 0, 1);
-
-    // La scala "comune" esiste solo se tutte le serie coincidono (stacked ne
-    // ha per definizione una sola) — stesso criterio di `scala_comune` in
-    // `lvgl_render.rs`: soglie e tacche numerate hanno senso solo quando
-    // descrivono davvero tutte le barre, altrimenti mentirebbero su alcune.
-    const commonScale: { lo: number; hi: number } | null = stacked
-      ? { lo: stackedLo, hi: stackedHi }
-      : series.length === 0
-        ? null
-        : (() => {
-            const first = seriesScale(series[0]);
-            return series.every((s) => {
-              const sc = seriesScale(s);
-              return sc.lo === first.lo && sc.hi === first.hi;
-            }) ? first : null;
-          })();
-
-    // Le etichette delle tacche hanno bisogno di spazio sull'asse dei valori.
-    const legendRows = showLegend ? Math.ceil(series.length / 2) : 0;
-    const legendH = legendRows * 13 + (showLegend ? 4 : 0);
-    // Q28: le tacche numerate occupano spazio solo quando descrivono
-    // davvero l'asse (`commonScale`) — altrimenti non ci sarà nulla da
-    // disegnare lì e riservare la colonna sarebbe solo un vuoto.
-    const ticksVisible = nTicks > 1 && commonScale !== null;
-    const padT = 20;
-    const padB = (orient === "vertical" && showLabels ? 28 : 8) + legendH;
-    const padL = (orient === "vertical" && ticksVisible ? 34 : 8)
-      + (orient === "horizontal" && showLabels ? 42 : 0);
-    const padR = 8;
-    const plotW = Math.max(10, w - padL - padR);
-    const plotH = Math.max(10, h - padT - padB);
-    const n = series.length || 1;
-    const slotW = (orient === "vertical" ? plotW : plotH) / (stacked ? 1 : n);
-    const barW = slotW * (1 - gap);
-
-    const baseX = obj.x + padL; const baseY = obj.y + padT;
-    const axisY = baseY + plotH;
-    // Posizione della linea dello zero sulla scala comune — solo quando ne
-    // esiste una (Q28): con scale diverse per serie non c'è un unico zero da
-    // disegnare come riga condivisa, ogni barra mostra il proprio (sotto).
-    const commonZeroFrac = commonScale ? fracOf(commonScale, 0) : 0;
-    const commonZeroY = axisY - plotH * commonZeroFrac;
-    const commonZeroX = baseX + plotW * commonZeroFrac;
-
+    const layout = barLayout(barLayoutInput(obj, tagValues));
     return (
       <g onMouseDown={handleMouseDown} onClick={(e) => e.stopPropagation()} style={{ cursor: editCursor }}>
         {selRect(obj.x, obj.y, w, h)}
@@ -6347,153 +6263,7 @@ function SvgObjectCorpo(p: ObjProps) {
           <ImmagineSvg href={obj.bg_image} x={obj.x} y={obj.y} width={w} height={h}
             preserveAspectRatio="xMidYMid slice" style={{ pointerEvents: "none" }} />
         )}
-        {/* Assi: quello dei valori sempre, quello delle categorie sulla linea
-            dello zero — solo se le serie condividono una scala (altrimenti
-            ogni barra disegna il proprio zero, vedi sotto). */}
-        <line x1={baseX} y1={baseY} x2={baseX} y2={axisY} stroke="#334155" strokeWidth={1} />
-        {commonScale && (orient === "vertical"
-          ? <line x1={baseX} y1={commonZeroY} x2={baseX + plotW} y2={commonZeroY} stroke="#334155" strokeWidth={1} />
-          : <line x1={commonZeroX} y1={baseY} x2={commonZeroX} y2={axisY} stroke="#334155" strokeWidth={1} />)}
-        {/* F7.2 — tacche numerate sull'asse dei valori (Q28: solo a scala comune). */}
-        {ticksVisible && commonScale && Array.from({ length: nTicks }, (_, i) => {
-          const v = commonScale.lo + (i / (nTicks - 1)) * (commonScale.hi - commonScale.lo);
-          if (orient === "vertical") {
-            const ty = axisY - plotH * (i / (nTicks - 1));
-            return (
-              <g key={`bt${i}`} style={{ pointerEvents: "none" }}>
-                <line x1={baseX - 3} y1={ty} x2={baseX + plotW} y2={ty}
-                  stroke="#1e293b" strokeWidth={1} />
-                <text x={baseX - 5} y={ty + 3} textAnchor="end" fill="#64748b" fontSize={corpoMinore}>
-                  {v.toFixed(Math.abs(v) < 10 ? dec : 0)}
-                </text>
-              </g>
-            );
-          }
-          const tx = baseX + plotW * (i / (nTicks - 1));
-          return (
-            <g key={`bt${i}`} style={{ pointerEvents: "none" }}>
-              <line x1={tx} y1={baseY} x2={tx} y2={axisY + 3} stroke="#1e293b" strokeWidth={1} />
-              <text x={tx} y={axisY + 12} textAnchor="middle" fill="#64748b" fontSize={corpoMinore}>
-                {v.toFixed(Math.abs(v) < 10 ? dec : 0)}
-              </text>
-            </g>
-          );
-        })}
-        {/* F0.2: bar_y_label esisteva nello schema ma non era mai disegnato. */}
-        {obj.bar_y_label && (
-          <text x={obj.x + 10} y={baseY + plotH / 2} textAnchor="middle" fill="#94a3b8" fontSize={corpo}
-            transform={`rotate(-90 ${obj.x + 10} ${baseY + plotH / 2})`}
-            style={{ pointerEvents: "none" }}>
-            {obj.bar_y_label}
-          </text>
-        )}
-        {series.map((s, i) => {
-          const val = values[i];
-          const color = s.color ?? PALETTE[i % PALETTE.length];
-          const valText = `${val.toFixed(dec)}${unit}`;
-          if (stacked) {
-            // Barra unica composta dai segmenti: ogni serie è una fetta del
-            // totale (composizione), impilata dalla base — scala condivisa,
-            // per costruzione (Q28).
-            const before = values.slice(0, i).reduce((a, b) => a + b, 0);
-            const stackedScale = { lo: stackedLo, hi: stackedHi };
-            const f0 = fracOf(stackedScale, before); const f1 = fracOf(stackedScale, before + val);
-            if (orient === "vertical") {
-              const y0 = axisY - plotH * Math.max(f0, f1);
-              const segH = plotH * Math.abs(f1 - f0);
-              const bx = baseX + (plotW - barW) / 2;
-              return (
-                <g key={i}>
-                  <rect x={bx} y={y0} width={barW} height={segH} fill={color} style={transitionStyle(obj)} />
-                  {showValues && segH > 12 && (
-                    <text x={bx + barW / 2} y={y0 + segH / 2 + 4} textAnchor="middle" fill="#0f172a" fontSize={corpo}
-                      fontWeight={600} style={{ pointerEvents: "none" }}>{valText}</text>
-                  )}
-                </g>
-              );
-            }
-            const x0 = baseX + plotW * Math.min(f0, f1);
-            const segW = plotW * Math.abs(f1 - f0);
-            const byS = baseY + (plotH - barW) / 2;
-            return (
-              <g key={i}>
-                <rect x={x0} y={byS} width={segW} height={barW} fill={color} style={transitionStyle(obj)} />
-                {showValues && segW > 26 && (
-                  <text x={x0 + segW / 2} y={byS + barW / 2 + 4} textAnchor="middle" fill="#0f172a" fontSize={corpo}
-                    fontWeight={600} style={{ pointerEvents: "none" }}>{valText}</text>
-                )}
-              </g>
-            );
-          }
-          // Affiancate: una barra per serie, dalla linea dello zero — scala
-          // PER SERIE (Q28): lo zero di ciascuna barra è quello della sua
-          // stessa scala, non quello (eventualmente diverso) di un'altra.
-          const sc = seriesScale(s);
-          const fv = fracOf(sc, val);
-          const zf = fracOf(sc, 0);
-          if (orient === "vertical") {
-            const bx = baseX + i * slotW + (slotW - barW) / 2;
-            const vy = axisY - plotH * fv;
-            const zy = axisY - plotH * zf;
-            const by = Math.min(vy, zy);
-            const bh = Math.abs(vy - zy);
-            const labelY = val < 0 ? by + bh + 11 : Math.max(by - 3, baseY + 10);
-            return (
-              <g key={i}>
-                <rect x={bx} y={by} width={barW} height={bh} fill={color} rx={2} style={transitionStyle(obj)} />
-                {showValues && <text x={bx + barW / 2} y={labelY} textAnchor="middle" fill="#e2e8f0" fontSize={corpo} style={{ pointerEvents: "none" }}>{valText}</text>}
-                {showLabels && <text x={bx + barW / 2} y={axisY + 14} textAnchor="middle" fill="#94a3b8" fontSize={corpo} style={{ pointerEvents: "none" }}>{s.label}</text>}
-              </g>
-            );
-          }
-          const vx = baseX + plotW * fv;
-          const zx = baseX + plotW * zf;
-          const bx2 = Math.min(vx, zx);
-          const bw2 = Math.abs(vx - zx);
-          const by2 = baseY + i * slotW + (slotW - barW) / 2;
-          return (
-            <g key={i}>
-              <rect x={bx2} y={by2} width={bw2} height={barW} fill={color} rx={2} style={transitionStyle(obj)} />
-              {showValues && (
-                <text x={val < 0 ? bx2 - 3 : bx2 + bw2 + 3} y={by2 + barW / 2 + 4}
-                  textAnchor={val < 0 ? "end" : "start"} fill="#e2e8f0" fontSize={corpo}
-                  style={{ pointerEvents: "none" }}>{valText}</text>
-              )}
-              {showLabels && <text x={obj.x + 4} y={by2 + barW / 2 + 4} fill="#94a3b8" fontSize={corpo} style={{ pointerEvents: "none" }}>{s.label}</text>}
-            </g>
-          );
-        })}
-        {/* F7.2 — soglie in ENTRAMBI gli orientamenti (prima solo verticale).
-            Q28: solo a scala comune, stesso criterio di `scala_comune` in
-            lvgl_render.rs — con scale diverse per serie una riga sola non
-            descriverebbe correttamente nessuna delle due. Soglia esclusa
-            anche se fuori dall'intervallo (stretto, come LVGL): appiccicata
-            al bordo si scambierebbe per il bordo stesso. */}
-        {showThresh && commonScale && [
-          { v: obj.warn_high, c: "#f59e0b", k: "wh" },
-          { v: obj.alarm_high, c: "#ef4444", k: "ah" },
-          { v: obj.warn_low, c: "#f59e0b", k: "wl" },
-          { v: obj.alarm_low, c: "#ef4444", k: "al" },
-        ].map(({ v, c, k }) => {
-          if (v === undefined || !(v > commonScale.lo && v < commonScale.hi)) return null;
-          const f = fracOf(commonScale, v);
-          return orient === "vertical"
-            ? <line key={k} x1={baseX} y1={axisY - plotH * f} x2={baseX + plotW} y2={axisY - plotH * f}
-                stroke={c} strokeWidth={1} strokeDasharray="4,2" style={{ pointerEvents: "none" }} />
-            : <line key={k} x1={baseX + plotW * f} y1={baseY} x2={baseX + plotW * f} y2={axisY}
-                stroke={c} strokeWidth={1} strokeDasharray="4,2" style={{ pointerEvents: "none" }} />;
-        })}
-        {/* F7.2 — legenda (due colonne sotto il grafico). */}
-        {showLegend && series.map((s, i) => {
-          const lx = obj.x + 6 + (i % 2) * (w / 2);
-          const ly = obj.y + h - legendH + 2 + Math.floor(i / 2) * 13;
-          return (
-            <g key={`bl${i}`} style={{ pointerEvents: "none" }}>
-              <rect x={lx} y={ly} width={8} height={8} rx={1} fill={s.color ?? PALETTE[i % PALETTE.length]} />
-              <text x={lx + 12} y={ly + 7} fill="#94a3b8" fontSize={corpoMinore}>{s.label}</text>
-            </g>
-          );
-        })}
+        <BarChartContent obj={obj} layout={layout} barStyle={transitionStyle(obj)} />
       </g>
     );
   }

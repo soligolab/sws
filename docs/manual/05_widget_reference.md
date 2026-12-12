@@ -580,8 +580,15 @@ Istogramma SVG multi-serie con linee di soglia.
 | `bar_gap` | Spaziatura tra barre (px) |
 | `bar_y_label` | Etichetta asse Y |
 | `warn_high, alarm_high` | Soglie visualizzate come linee orizzontali |
+| `font_size` | Corpo del testo: valori, nomi e titolo Y; tacche e legenda un punto meno (default 10) |
 
 Se `min`/`max` non sono impostati per una serie, il range viene calcolato su tutti i valori correnti.
+
+**Una disposizione per i due motori** (dal 12-12-2026): l'IDE, il viewer web e il pannello LVGL calcolano le posizioni
+con la stessa funzione (`sws-core/src/bar_layout.rs` e `canvas/barChart/barLayout.ts`). Le fasce dei testi crescono
+con `font_size`: 18 + corpo per i nomi sotto le colonne, 25 + (corpo − 1) per le tacche, (corpo − 1) + 4 per una riga
+della legenda. Col corpo 10 sono i numeri di prima (28, 34 e 13 px). Con un corpo più grande l'IDE ora disegna come
+il pannello, e sul pannello le righe della legenda non si sovrappongono più.
 
 ---
 

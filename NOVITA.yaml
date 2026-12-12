@@ -130,6 +130,9 @@ versioni:
       # Trend, fase T4 (12-12-2026).
       - it: "Trend a schermo intero (web): un tocco mette un marker, e sotto il grafico una tabella dà fra due marker media, minimo, massimo, energia e tempo acceso."
         en: "Trend on the full screen (web): a tap puts a marker, and a table under the chart gives the mean, minimum, maximum, energy and on time between two markers."
+      # Grafico a barre, fase B1 (12-12-2026).
+      - it: "Grafico a barre: l'IDE e il pannello lo disegnano uguale anche con un testo più grande di 10, e sul pannello le righe della legenda non si sovrappongono più."
+        en: "Bar chart: the IDE and the panel draw it the same also with a text larger than 10, and on the panel the rows of the legend no longer overlap."
       # Registrazione con approvazione (07-12-2026).
       - it: "Cloud: la console mostra in testa le iscrizioni in attesa, con Approva e Rifiuta. Chi si registra da sé abbina 1 pannello."
         en: "Cloud: the console shows the waiting sign-ups on top, with Approve and Refuse. A self-registered user can pair 1 panel."

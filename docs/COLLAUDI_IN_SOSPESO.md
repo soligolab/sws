@@ -28,6 +28,20 @@
 
 ---
 
+## Collaudo della fase B1 del grafico a barre — una disposizione per il web e il pannello LVGL
+
+Piano `docs/plans/2026-12-10-grafici-trend-e-barre.md`, fase B1, ramo `feat/bar-layout` (12-12-2026). Le voci sono
+nel [README di `sws-validator`](../examples/templates/sws-validator/README.md), «Charts ▸ Bar chart» (pagina `v_p17`,
+3 controlli), più i template coi grafici a barre.
+
+- [ ] B1-1 `o_p17_font10` e `o_p17_font14`: stesse posizioni sul web e sul pannello entro 1 px; col corpo 14 le fasce
+  crescono, le righe della legenda non si sovrappongono, il titolo «%» sta a metà (controllo 1)
+- [ ] B1-2 l'impilato `o_p17_stacked` e l'orizzontale `o_p17_horizontal` come prima (controlli 2 e 3)
+- [ ] B1-3 i gemelli `demo-items-web`/`-lvgl` («Grafici e tabelle», `o_bar`) e la CPU di `tc620-sistema` non
+  cambiano; la CPU di `plx800-io` (corpo 13,5) nell'IDE scende di 3,5 px ed è uguale al pannello
+- [ ] B1-4 CasaDomotica, pagina Energy: il grafico a barre resta com'era se ha il corpo 10 (la copia locale è del
+  06-11 e non lo ha; quella vera è sul VPS)
+
 ## Collaudo delle fasi T1-T4 del trend (in corso) — la finestra dei valori resta, gli zoom, le unità, i marker, web e pannello LVGL
 
 Piano `docs/plans/2026-12-10-grafici-trend-e-barre.md`, fase T1, ramo `feat/trend-pinned-reading`. Le voci sono nel

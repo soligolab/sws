@@ -130,6 +130,7 @@ page_layout:
     children:
     - id: v_p15
     - id: v_p16
+    - id: v_p17
   - id: v_pending
     children:
     - id: v_p6
@@ -1221,6 +1222,42 @@ languages:
     values:
       en: 'Tap: the window stops at that point, with a solid line, and stays. Tap far from the line: the window moves there. Tap on the line: the window closes. Drag: a dashed line reads the values; the window stays where you lift the finger. Hold 0.5 s, then drag: a zoom box; the stopped window stays. The values have the unit and the decimals of the tag (Level: 21.40 m); the trend with one line shows its value at the top right.'
       it: 'Tocco: la finestra si ferma in quel punto, con una linea piena, e resta. Tocco lontano dalla linea: la finestra si sposta lì. Tocco sulla linea: la finestra si chiude. Trascinamento: una linea tratteggiata legge i valori; la finestra resta dove alzi il dito. Tieni 0,5 s, poi trascina: un riquadro di zoom; la finestra ferma resta. I valori hanno l''unità e i decimali del tag (Livello: 21.40 m); il trend con una linea mostra il suo valore in alto a destra.'
+  - key: t0017
+    values:
+      en: 'Bar chart'
+      it: 'Grafico a barre'
+  - key: t1700
+    values:
+      en: 'The bar chart: one layout for the web and the LVGL panel (phase B1). Compare this page in the browser and on the panel: the bars, the names, the ticks and the legend are at the same places. The chart on the right of the first row has the font 14: its bands grow with the text. Correct if: the checks in the README of the template («Charts ▸ Bar chart») are true.'
+      it: 'Il grafico a barre: una disposizione per il web e per il pannello LVGL (fase B1). Confronta questa pagina nel browser e sul pannello: barre, nomi, tacche e legenda stanno negli stessi punti. Il grafico a destra della prima riga ha il corpo 14: le sue fasce crescono col testo. Corretto se: i controlli nel README del template («Charts ▸ Bar chart») sono veri.'
+  - key: t1701
+    values:
+      en: 'Tank A'
+      it: 'Serbatoio A'
+  - key: t1702
+    values:
+      en: 'Tank B'
+      it: 'Serbatoio B'
+  - key: t1703
+    values:
+      en: 'Tank C'
+      it: 'Serbatoio C'
+  - key: t1704
+    values:
+      en: 'Grid'
+      it: 'Rete'
+  - key: t1705
+    values:
+      en: 'House'
+      it: 'Casa'
+  - key: t1706
+    values:
+      en: 'Battery'
+      it: 'Batteria'
+  - key: t1707
+    values:
+      en: 'Font 10 and font 14: the same chart. With the font 14 the names under the columns, the ticks on the left and the rows of the legend have more space, and the rows of the legend do not overlap. Stacked: one bar, three segments, one scale from 0 to 300 with ticks. Horizontal: each series has its own scale, so there are no ticks and no zero line; a negative value goes to the left of the zero of its scale.'
+      it: 'Corpo 10 e corpo 14: lo stesso grafico. Col corpo 14 i nomi sotto le colonne, le tacche a sinistra e le righe della legenda hanno più spazio, e le righe della legenda non si sovrappongono. Impilato: una barra, tre segmenti, una scala da 0 a 300 con le tacche. Orizzontale: ogni serie ha la sua scala, quindi niente tacche né linea dello zero; un valore negativo va a sinistra dello zero della sua scala.'
   - key: t0016
     values:
       en: 'Trend markers'
@@ -1875,6 +1912,73 @@ tags:
     period_ms: 600000
     min: 0.0
     max: 12.0
+    enabled: true
+- id: p17.tank_a
+  description: 'Moves by itself from 0 to 100 % and back every 60 s (page v_p17).'
+  data_type: float
+  unit: '%'
+  decimals: 1
+  generator:
+    shape: triangle
+    period_ms: 60000
+    min: 0.0
+    max: 100.0
+    enabled: true
+- id: p17.tank_b
+  description: 'Moves by itself from 20 to 90 % every 90 s, then drops to 20 (page v_p17).'
+  data_type: float
+  unit: '%'
+  decimals: 1
+  generator:
+    shape: ramp
+    period_ms: 90000
+    min: 20.0
+    max: 90.0
+    enabled: true
+- id: p17.tank_c
+  description: 'Moves by itself from 40 to 70 % and back every 40 s (page v_p17).'
+  data_type: float
+  unit: '%'
+  decimals: 1
+  generator:
+    shape: triangle
+    period_ms: 40000
+    min: 40.0
+    max: 70.0
+    enabled: true
+- id: p17.grid
+  description: 'Moves by itself from -6000 to 6000 W and back every 120 s: negative is the power sent to the grid (page
+    v_p17).'
+  data_type: float
+  unit: W
+  decimals: 0
+  generator:
+    shape: triangle
+    period_ms: 120000
+    min: -6000.0
+    max: 6000.0
+    enabled: true
+- id: p17.house
+  description: 'Moves by itself from 300 to 5000 W and back every 80 s (page v_p17).'
+  data_type: float
+  unit: W
+  decimals: 0
+  generator:
+    shape: triangle
+    period_ms: 80000
+    min: 300.0
+    max: 5000.0
+    enabled: true
+- id: p17.battery
+  description: 'Moves by itself from -3000 to 3000 W and back every 100 s (page v_p17).'
+  data_type: float
+  unit: W
+  decimals: 0
+  generator:
+    shape: triangle
+    period_ms: 100000
+    min: -3000.0
+    max: 3000.0
     enabled: true
 types:
 - id: p3_meter

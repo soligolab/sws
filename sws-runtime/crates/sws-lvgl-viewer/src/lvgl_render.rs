@@ -7581,8 +7581,8 @@ fn render_bar_chart(
     let (canvas, buf) = canvas_alfa(screen, obj, w, h)?;
     // Il titolo dell'asse Y ruotato di −90° come sul web (1-10-2026; prima
     // non si vedeva, poi orizzontale): un'etichetta girata attorno al centro.
-    if let Some(t) = cfg.titolo_y.as_deref().filter(|t| !t.is_empty()) {
-        let (cx, cy) = crate::barre::centro_titolo(&cfg);
+    let titolo = cfg.titolo_y.as_deref().filter(|t| !t.is_empty());
+    if let (Some(t), Some((cx, cy))) = (titolo, crate::barre::centro_titolo(&cfg)) {
         let mut l = Label::create(screen).map_err(|e| anyhow::anyhow!("Label::create: {e:?}"))?;
         l.set_text(&text_cstring(t))
             .map_err(|e| anyhow::anyhow!("set_text: {e:?}"))?;
