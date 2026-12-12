@@ -30,8 +30,13 @@ Stessa sessione, dopo il collaudo della dev.47 e la correzione L5a (`f1ec8dc4`, 
 - **Dev.48** costruita e pubblicata (`96e6aba1`, tag `2.28.0-dev.48`, amd64 e arm64): porta B4 e la correzione L5a.
   `main` e il tag pushati col sì del maintainer. **Gateway sulla dev.48** (`deploy/vps/STATO.md`; ripiego la dev.47
   `1a2fd292`). Il TC620 si aggiorna con «Aggiorna ora» (lo fa il maintainer): lì si collaudano L5a e B4-1…B4-5.
-- **Prossimo passo** (richiesta del maintainer): un piano per migliorare il gauge, con più stili grafici, partendo da
-  `/revisione-oggetto gauge`.
+- **Piano del gauge scritto** (12-12-2026, da `/revisione-oggetto gauge`):
+  [`docs/plans/2026-12-12-revisione-gauge.md`](docs/plans/2026-12-12-revisione-gauge.md), con la tavola negli
+  allegati. Cinque fasi: base comune TS + Rust e i difetti (LVGL su canvas, via `lv_meter`), i parametri di disegno
+  col pannello per parti (richiesta del maintainer: «più controllo da ide dei parametri disegno»), gli stili arco e
+  anello, strumento, ISA. Il seme per gli altri oggetti:
+  [parametri di disegno](docs/plans/semi/2026-12-12-parametri-di-disegno-degli-oggetti.md).
+- **Prossimo passo**: il piano trend e barre, nell'ordine B5, B6, T5, G1; poi il gauge.
 - **CasaDomotica, la presa del frigorifero del garage** (richiesta del maintainer, voce N-004 di `novita-casa.md`):
   fatta nel cloud, in sola lettura. La presa `plug.garage_fridge` con la disponibilità, la voce «Frigorifero garage»
   nel modulo Energia, un gauge «Frigorifero» 0–300 W nella pagina Garage, fuori pagina a destra (lo posiziona il

@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Revisione del gauge — tavola (12-12-2026)</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #111827; color: #e5e7eb; margin: 24px; line-height: 1.45; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 32px 0 8px; border-bottom: 1px solid #374151; padding-bottom: 4px; }
+  p, li { font-size: 14px; max-width: 1100px; }
+  .muted { color: #9ca3af; }
+  table { border-collapse: collapse; font-size: 13px; margin: 8px 0; }
+  th, td { border: 1px solid #374151; padding: 4px 8px; text-align: left; vertical-align: top; }
+  th { background: #1f2937; }
+  .grid { display: grid; gap: 6px; align-items: center; }
+  .cell { border-radius: 6px; padding: 4px; text-align: center; font-size: 11px; }
+  .dark { background: #0f172a; color: #94a3b8; }
+  .light { background: #f1f5f9; color: #475569; }
+  .rowhead { font-size: 13px; font-weight: 600; text-align: right; padding-right: 8px; }
+  .colhead { font-size: 12px; font-weight: 600; text-align: center; color: #d1d5db; }
+  img.shot { width: 100%; max-width: 1100px; border: 1px solid #374151; border-radius: 6px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 1400px; }
+  code { background: #1f2937; padding: 1px 4px; border-radius: 3px; font-size: 12px; }
+  .tag-new { color: #34d399; font-weight: 600; }
+  .tag-fix { color: #fbbf24; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Revisione del gauge — tavola</h1>
+<p class="muted">12-12-2026, skill <code>/revisione-oggetto gauge</code>. Le scelte già fatte: uso domotica e impianti alla
+pari; stili arco, strumento, ISA-101, anello, più il classico di oggi come default; LVGL su canvas con una geometria
+comune; i difetti sono la prima fase. I disegni qui sotto sono proposte: niente è ancora deciso nei dettagli.</p>
+
+<h2>1. Oggi, sui due motori</h2>
+<p>La stessa pagina di prova (8 casi), fotografata dal runtime di prova. A sinistra il web, a destra LVGL.</p>
+<div class="two">
+  <div><img class="shot" src="shots/web-oggi.png" alt="web oggi"><p class="muted">Web</p></div>
+  <div><img class="shot" src="shots/lvgl-oggi.png" alt="LVGL oggi"><p class="muted">LVGL (istantanea)</p></div>
+</div>
+<table>
+  <tr><th>#</th><th>Caso</th><th>Web</th><th>LVGL</th></tr>
+  <tr><td>2</td><td>49–51 Hz, valore 50,30</td><td>giusto</td><td class="tag-fix">lancetta su 50, numeri 49, 49, 50, 50, 51: <code>lv_meter</code> è a numeri interi</td></tr>
+  <tr><td>1</td><td>soglie 70 e 90, setpoint 75</td><td>tacche gialla e rossa sull'arco, setpoint corto sull'arco</td><td class="tag-fix">nessuna tacca di soglia; il setpoint è una linea lunga dal centro</td></tr>
+  <tr><td>4</td><td><code>show_value: false</code></td><td>niente valore</td><td class="tag-fix">il valore c'è lo stesso</td></tr>
+  <tr><td>5, 6</td><td>gauge piccoli di casa (70×85, 100×100)</td><td class="tag-fix">il valore copre il perno; i numeri si toccano</td><td class="tag-fix">valore fuori dal quadrante o tagliato; <code>bg_color</code> non disegnato</td></tr>
+  <tr><td>3</td><td>zone</td><td>opacità 0,55</td><td>opacità piena</td></tr>
+  <tr><td>7</td><td>semicerchio</td><td class="tag-fix">il numero 20 copre l'etichetta</td><td class="tag-fix">valore lontano sotto il quadrante</td></tr>
+  <tr><td>tutti</td><td>colore di valore e unità</td><td>bianco grassetto (segue lo sfondo)</td><td class="tag-fix">grigio fisso <code>#94a3b8</code>, <code>color</code> ignorato</td></tr>
+  <tr><td>tutti</td><td>geometria</td><td>raggio dal riquadro (0,38·w, 0,52·h)</td><td>quadrato di lato min(w, h): un altro disegno</td></tr>
+</table>
+
+<h2>2. Anatomia e campi</h2>
+<div style="display:flex; gap:24px; align-items:flex-start; flex-wrap:wrap">
+  <div id="anatomy"></div>
+  <table>
+    <tr><th>#</th><th>Parte</th><th>Campo di oggi</th><th>Campo proposto</th></tr>
+    <tr><td>1</td><td>riquadro</td><td><code>bg_color</code>, <code>bg_image</code></td><td>— (LVGL lo deve disegnare)</td></tr>
+    <tr><td>2</td><td>quadrante (disco)</td><td>—</td><td class="tag-new"><code>gauge_dial_color</code> (stile strumento)</td></tr>
+    <tr><td>3</td><td>fondo scala</td><td>fisso <code>#334155</code>, 10 px</td><td class="tag-new"><code>gauge_track_color</code>, <code>gauge_arc_width</code></td></tr>
+    <tr><td>4</td><td>zone</td><td><code>gauge_zones</code></td><td>uguale; stessa opacità sui due motori</td></tr>
+    <tr><td>5</td><td>arco del valore</td><td><code>fill</code>, colore delle soglie</td><td>uguale; nel pannello col nome «Colore dell'arco»</td></tr>
+    <tr><td>6</td><td>tacche e numeri</td><td><code>gauge_ticks</code> (equidistanti)</td><td class="tag-new"><code>gauge_minor_ticks</code>; numeri tondi (come il grafico a barre)</td></tr>
+    <tr><td>7</td><td>tacche delle soglie</td><td><code>warn_*</code>, <code>alarm_*</code></td><td>uguale; anche su LVGL</td></tr>
+    <tr><td>8</td><td>setpoint</td><td><code>gauge_sp_tag</code>, <code>gauge_sp_color</code></td><td>uguale; stesso segno sui due motori</td></tr>
+    <tr><td>9</td><td>lancetta e perno</td><td><code>stroke</code></td><td>forma secondo lo stile</td></tr>
+    <tr><td>10</td><td>valore e unità</td><td><code>font_size</code>, <code>unit_font_size</code>, <code>decimals</code>, <code>show_value</code></td><td>posto secondo lo stile, mai sopra il perno</td></tr>
+    <tr><td>11</td><td>etichetta</td><td><code>label</code>, <code>label_font_size</code></td><td>uguale</td></tr>
+    <tr><td>—</td><td>stile</td><td>—</td><td class="tag-new"><code>gauge_style</code>: <code>classic</code> (assente) · <code>arc</code> · <code>instrument</code> · <code>isa</code> · <code>ring</code></td></tr>
+  </table>
+</div>
+
+<h2>3. Stili × stati × sfondo</h2>
+<p>Ogni riga è uno stile, ogni colonna uno stato. Soglie: avviso 70, allarme 90, setpoint 75. «Classico» è il disegno
+di oggi con i difetti corretti: un progetto che non sceglie niente lo vede così.</p>
+<div id="matrix-dark"></div>
+<div id="matrix-light" style="margin-top:14px"></div>
+
+<h2>4. Le misure piccole di casa</h2>
+<p>CasaDomotica usa gauge da 70 a 100 px. Qui ogni stile a 70×85 e a 100×100, sfondo scuro, 140 W su 0–250.</p>
+<div id="small"></div>
+
+<h2>5. Campi nuovi e default</h2>
+<p><b>Superata il 12-12-2026.</b> Dopo le risposte del maintainer i campi sono cambiati: lo spessore si chiama
+<code>gauge_track_thickness</code> (come <code>slider_track_thickness</code>), lo stile ISA si chiama <code>isa</code>
+(come in <code>slider_style</code>), e i parametri di disegno sono quattro gruppi (arco, lancetta, tacche e numeri,
+quadrante e testi). L'elenco definitivo, con il default di ogni campo per stile, è nel piano
+<code>docs/plans/2026-12-12-revisione-gauge.md</code>. Il classico qui sopra, alle misure piccole, ha l'arco più sottile
+di oggi: nel piano il classico resta il web di oggi (10 px), e l'arco sottile si ottiene col campo.</p>
+
+<h2>6. Note per motore</h2>
+<div class="two">
+<div>
+<h3>Web</h3>
+<ul>
+  <li>Il gauge esce da <code>SvgCanvas.tsx</code> in <code>canvas/gauge/Gauge.tsx</code>, e disegna quello che dice
+    <code>gaugeLayout.ts</code>: archi, tacche, testi con il loro posto.</li>
+  <li>Edit e runtime uguali (WYSIWYG), con l'hit-rect trasparente come oggi.</li>
+  <li>Qualità, stale, allarme, ruolo: restano nel wrapper di pagina, generici.</li>
+</ul>
+</div>
+<div>
+<h3>LVGL</h3>
+<ul>
+  <li>Via <code>lv_meter</code>. Un canvas con tiny-skia disegna archi, tacche, lancetta e quadrante; i testi sono
+    etichette da <code>scrivi_testi</code>, come il grafico a barre.</li>
+  <li>A ogni valore si ridisegna solo il rettangolo dei pixel cambiati (fatto in B4 per le barre).</li>
+  <li>Colore a 16 bit: niente gradienti. Il disco dello strumento è pieno, il bordo è una linea di 2 px.</li>
+  <li><code>transition_duration_ms</code>: su LVGL la lancetta salta al valore (ripiego dichiarato), oppure
+    un'animazione con <code>lv_anim</code> se il maintainer la vuole.</li>
+</ul>
+</div>
+</div>
+
+<script>
+// ── Geometry: angles in degrees from 12 o'clock, clockwise (as SvgCanvas.tsx). ──
+const rad = (d) => d * Math.PI / 180;
+const polar = (cx, cy, r, d) => [cx + r * Math.sin(rad(d)), cy - r * Math.cos(rad(d))];
+function arc(cx, cy, r, a0, a1) {
+  if (a1 - a0 >= 359.9) { // full ring: two halves
+    const [x0, y0] = polar(cx, cy, r, a0), [xm, ym] = polar(cx, cy, r, a0 + 180);
+    return `M${x0} ${y0} A${r} ${r} 0 1 1 ${xm} ${ym} A${r} ${r} 0 1 1 ${x0} ${y0}`;
+  }
+  const [x0, y0] = polar(cx, cy, r, a0), [x1, y1] = polar(cx, cy, r, a1);
+  return `M${x0} ${y0} A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1} ${y1}`;
+}
+const PAL = {
+  dark:  { page: "#0f172a", text: "#e2e8f0", muted: "#94a3b8", track: "#334155", trackNew: "#1e293b", dial: "#1e293b", bezel: "#64748b",
+           needle: "#e2e8f0", isaTrack: "#64748b", isaBand: "#334155", isaPtr: "#e5e7eb" },
+  light: { page: "#f1f5f9", text: "#0f172a", muted: "#475569", track: "#334155", trackNew: "#cbd5e1", dial: "#ffffff", bezel: "#94a3b8",
+           needle: "#1e293b", isaTrack: "#9ca3af", isaBand: "#d1d5db", isaPtr: "#1f2937" },
+};
+const WARN = "#eab308", ALARM = "#ef4444", OK = "#22c55e";
+const sev = (v, o) => v >= o.alarm ? "alarm" : v >= o.warn ? "warn" : "ok";
+const fmt = (v, d) => (Math.round(v * 10 ** d) / 10 ** d).toFixed(d);
+function niceStep(range, n) {
+  const raw = range / Math.max(1, n - 1), p = 10 ** Math.floor(Math.log10(raw));
+  for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= raw) return m * p;
+  return 10 * p;
+}
+function warnIcon(x, y, s, color) { // the shape that says «abnormal» without colour alone
+  return `<path d="M${x} ${y - s} L${x + s * 0.95} ${y + s * 0.7} L${x - s * 0.95} ${y + s * 0.7} Z" fill="${color}"/>` +
+         `<text x="${x}" y="${y + s * 0.55}" text-anchor="middle" font-size="${s * 1.1}" font-weight="700" fill="#111827">!</text>`;
+}
+
+function gauge(style, o) {
+  const P = PAL[o.bg], w = o.w, h = o.h, min = o.min, max = o.max;
+  const bad = o.quality === "bad";
+  const v = o.v, over = v > max, frac = Math.max(0, Math.min(1, (v - min) / (max - min)));
+  const s = sev(v, o);
+  const sevColor = s === "alarm" ? ALARM : s === "warn" ? WARN : null;
+  let out = "";
+  const txt = (x, y, t, size, color, weight = 400, anchor = "middle") =>
+    `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="${size}" font-weight="${weight}" fill="${color}" font-family="DejaVu Sans, sans-serif">${t}</text>`;
+  const valText = bad ? "?" : fmt(v, o.dec);
+  const overMark = over ? " ▲" : "";
+
+  if (style === "classic" || style === "arc" || style === "ring") {
+    const START = style === "ring" ? 0 : style === "arc" ? -120 : -135, END = style === "ring" ? 360 : style === "arc" ? 120 : 135;
+    const SW = END - START, ang = (x) => START + Math.max(0, Math.min(1, (x - min) / (max - min))) * SW;
+    const cx = w / 2, cy = style === "ring" ? h * 0.52 : h * 0.58;
+    const R = style === "ring" ? Math.min(w * 0.36, h * 0.36) : Math.min(w * 0.38, h * 0.44);
+    const aw = style === "classic" ? Math.max(4, Math.min(10, R * 0.16)) : style === "arc" ? R * 0.24 : R * 0.2;
+    const track = style === "classic" ? P.track : P.trackNew;
+    const arcColor = sevColor ?? OK;
+    out += `<path d="${arc(cx, cy, R, START, END)}" fill="none" stroke="${track}" stroke-width="${aw}" stroke-linecap="${style === "ring" ? "butt" : "round"}"/>`;
+    if (frac > 0) out += `<path d="${arc(cx, cy, R, START, START + frac * SW)}" fill="none" stroke="${arcColor}" stroke-width="${aw}" stroke-linecap="round"/>`;
+    // threshold marks outside the arc
+    for (const [t, c] of [[o.warn, WARN], [o.alarm, ALARM]]) {
+      const [x1, y1] = polar(cx, cy, R + aw / 2 + 1, ang(t)), [x2, y2] = polar(cx, cy, R + aw / 2 + 5, ang(t));
+      out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="2"/>`;
+    }
+    // setpoint: a small triangle outside the arc
+    if (o.sp !== undefined) {
+      const a = ang(o.sp), [tx, ty] = polar(cx, cy, R + aw / 2 + 2, a), [bx1, by1] = polar(cx, cy, R + aw / 2 + 8, a - 4), [bx2, by2] = polar(cx, cy, R + aw / 2 + 8, a + 4);
+      out += `<path d="M${tx} ${ty} L${bx1} ${by1} L${bx2} ${by2} Z" fill="#f59e0b"/>`;
+    }
+    if (style === "classic") {
+      const a = START + frac * SW, [nx, ny] = polar(cx, cy, R * 0.8, a), [tx, ty] = polar(cx, cy, R * 0.12, a + 180);
+      const hub = Math.max(3, R * 0.08);
+      out += `<line x1="${tx}" y1="${ty}" x2="${nx}" y2="${ny}" stroke="${P.needle}" stroke-width="2" stroke-linecap="round"/>`;
+      out += `<circle cx="${cx}" cy="${cy}" r="${hub}" fill="${P.needle}"/><circle cx="${cx}" cy="${cy}" r="${hub / 2}" fill="${P.page}"/>`;
+      const vs = Math.max(8, R * 0.34);
+      out += txt(cx, cy + hub + vs + 1, valText + overMark, vs, P.text, 700);
+      out += txt(cx, cy + hub + vs + 1 + vs * 0.9, o.unit, vs * 0.55, P.muted);
+      const [mx, my] = polar(cx, cy, R + 9, START), [Mx, My] = polar(cx, cy, R + 9, END);
+      out += txt(mx, my + 8, min, Math.max(6, R * 0.17), P.muted) + txt(Mx, My + 8, max, Math.max(6, R * 0.17), P.muted);
+      out += txt(cx, Math.max(9, R * 0.2) + 1, o.label, Math.max(6, R * 0.2), P.muted);
+    } else {
+      const vs = Math.max(9, R * (style === "ring" ? 0.5 : 0.52));
+      out += txt(cx, cy + vs * 0.3, valText + overMark, vs, sevColor && style === "arc" ? P.text : P.text, 700);
+      out += txt(cx, cy + vs * 0.3 + vs * 0.62, o.unit, vs * 0.42, P.muted);
+      if (style === "arc") {
+        out += txt(cx, cy + R * 0.95, o.label, Math.max(6, R * 0.2), P.muted);
+        const [mx, my] = polar(cx, cy, R, START), [Mx, My] = polar(cx, cy, R, END);
+        out += txt(mx, my + aw / 2 + 9, min, Math.max(6, R * 0.16), P.muted) + txt(Mx, My + aw / 2 + 9, max, Math.max(6, R * 0.16), P.muted);
+      } else {
+        out += txt(cx, h - 4, o.label, Math.max(6, R * 0.22), P.muted);
+      }
+      if (sevColor && !bad) out += warnIcon(cx, cy - vs * 0.75, Math.max(4, R * 0.13), sevColor);
+    }
+  } else if (style === "instrument") {
+    const START = -135, END = 135, SW = END - START, ang = (x) => START + Math.max(0, Math.min(1, (x - min) / (max - min))) * SW;
+    const cx = w / 2, cy = h * 0.52, R = Math.min(w, h) * 0.44;
+    out += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${P.dial}" stroke="${P.bezel}" stroke-width="2"/>`;
+    // zones from the thresholds, as on a real manometer
+    out += `<path d="${arc(cx, cy, R * 0.84, ang(o.warn), ang(o.alarm))}" fill="none" stroke="${WARN}" stroke-width="${R * 0.07}"/>`;
+    out += `<path d="${arc(cx, cy, R * 0.84, ang(o.alarm), ang(max))}" fill="none" stroke="${ALARM}" stroke-width="${R * 0.07}"/>`;
+    const step = niceStep(max - min, 6), minor = 4;
+    for (let x = min; x <= max + 1e-9; x += step / (minor + 1)) {
+      const major = Math.abs(((x - min) / step) - Math.round((x - min) / step)) < 1e-6;
+      const [x1, y1] = polar(cx, cy, R * 0.92, ang(x)), [x2, y2] = polar(cx, cy, R * (major ? 0.76 : 0.84), ang(x));
+      out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${P.muted}" stroke-width="${major ? 1.6 : 0.8}"/>`;
+      if (major) { const [lx, ly] = polar(cx, cy, R * 0.6, ang(x)); out += txt(lx, ly + R * 0.06, fmt(x, 0), Math.max(6, R * 0.14), P.muted); }
+    }
+    out += txt(cx, cy - R * 0.28, o.unit, Math.max(6, R * 0.15), P.muted);
+    out += txt(cx, cy + R * 0.72, o.label, Math.max(6, R * 0.13), P.muted);
+    // value window
+    const vs = Math.max(7, R * 0.2);
+    out += `<rect x="${cx - R * 0.34}" y="${cy + R * 0.3}" width="${R * 0.68}" height="${vs * 1.3}" rx="2" fill="${o.bg === "dark" ? "#0f172a" : "#e2e8f0"}" stroke="${sevColor ?? P.bezel}" stroke-width="${sevColor ? 1.6 : 0.8}"/>`;
+    out += txt(cx, cy + R * 0.3 + vs * 1.02, valText + overMark, vs, P.text, 700);
+    if (o.sp !== undefined) { const [sx, sy] = polar(cx, cy, R * 0.96, ang(o.sp)), [sx2, sy2] = polar(cx, cy, R * 0.74, ang(o.sp)); out += `<line x1="${sx}" y1="${sy}" x2="${sx2}" y2="${sy2}" stroke="#f59e0b" stroke-width="2.5"/>`; }
+    // tapered needle with a tail
+    const a = START + frac * SW, [nx, ny] = polar(cx, cy, R * 0.86, a), [l1x, l1y] = polar(cx, cy, R * 0.05, a - 90), [l2x, l2y] = polar(cx, cy, R * 0.05, a + 90), [tx, ty] = polar(cx, cy, R * 0.22, a + 180);
+    out += `<path d="M${nx} ${ny} L${l1x} ${l1y} L${tx} ${ty} L${l2x} ${l2y} Z" fill="${sevColor ?? P.needle}"/>`;
+    out += `<circle cx="${cx}" cy="${cy}" r="${R * 0.08}" fill="${P.bezel}"/>`;
+    if (sevColor && !bad) out += warnIcon(cx + R * 0.48, cy + R * 0.3 + vs * 0.65, Math.max(4, R * 0.09), sevColor);
+  } else if (style === "isa101") {
+    const START = -135, END = 135, SW = END - START, ang = (x) => START + Math.max(0, Math.min(1, (x - min) / (max - min))) * SW;
+    const cx = w / 2, cy = h * 0.56, R = Math.min(w * 0.38, h * 0.42);
+    out += `<path d="${arc(cx, cy, R, START, END)}" fill="none" stroke="${P.isaTrack}" stroke-width="2"/>`;
+    // the normal range: a light band from min to the warning
+    out += `<path d="${arc(cx, cy, R - 5, ang(min), ang(o.warn))}" fill="none" stroke="${P.isaBand}" stroke-width="7"/>`;
+    for (const t of [o.warn, o.alarm]) { const [x1, y1] = polar(cx, cy, R - 9, ang(t)), [x2, y2] = polar(cx, cy, R + 3, ang(t)); out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${P.isaTrack}" stroke-width="1.5"/>`; }
+    // pointer: a triangle outside the scale
+    const a = START + frac * SW, ptr = sevColor ?? P.isaPtr, [tx, ty] = polar(cx, cy, R + 1, a), [b1x, b1y] = polar(cx, cy, R + 11, a - 6), [b2x, b2y] = polar(cx, cy, R + 11, a + 6);
+    out += `<path d="M${tx} ${ty} L${b1x} ${b1y} L${b2x} ${b2y} Z" fill="${ptr}"/>`;
+    const vs = Math.max(8, R * 0.36);
+    if (sevColor && !bad) {
+      const bw = vs * 3.4, filled = s === "alarm";
+      out += `<rect x="${cx - bw / 2}" y="${cy - vs * 0.95}" width="${bw}" height="${vs * 1.35}" rx="2" fill="${filled ? ALARM : "none"}" stroke="${sevColor}" stroke-width="2"/>`;
+      out += txt(cx, cy, valText + overMark, vs, filled ? "#ffffff" : P.text, 700);
+      out += warnIcon(cx + bw / 2 + 6, cy - vs * 0.3, Math.max(4, R * 0.11), sevColor);
+    } else {
+      out += txt(cx, cy, valText + overMark, vs, P.text, 700);
+    }
+    out += txt(cx, cy + vs * 0.85, o.unit, vs * 0.5, P.muted);
+    out += txt(cx, cy + R * 0.9, o.label, Math.max(6, R * 0.2), P.muted);
+  }
+  const filter = bad ? ` style="filter: grayscale(0.9); opacity: 0.55"` : "";
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><g${filter}>${out}</g></svg>`;
+}
+
+const STYLES = [["classic", "Classico (oggi, default)"], ["arc", "Arco"], ["instrument", "Strumento"], ["isa101", "ISA-101"], ["ring", "Anello"]];
+const STATES = [
+  ["Normale 62", { v: 62 }], ["Avviso 78", { v: 78 }], ["Allarme 95", { v: 95 }],
+  ["Qualità Bad", { v: 62, quality: "bad" }], ["Fuori scala 120", { v: 120 }],
+];
+function matrix(bg, el) {
+  let html = `<div class="grid" style="grid-template-columns: 170px repeat(${STATES.length}, 170px)">`;
+  html += `<div class="rowhead">sfondo ${bg === "dark" ? "scuro" : "chiaro"}</div>` + STATES.map(([n]) => `<div class="colhead">${n}</div>`).join("");
+  for (const [st, name] of STYLES) {
+    html += `<div class="rowhead">${name}</div>`;
+    for (const [, s] of STATES) {
+      const o = { w: 160, h: 140, min: 0, max: 100, warn: 70, alarm: 90, sp: 75, unit: "%", label: "Livello", dec: 0, bg, ...s };
+      html += `<div class="cell ${bg}">${gauge(st, o)}</div>`;
+    }
+  }
+  el.innerHTML = html + "</div>";
+}
+matrix("dark", document.getElementById("matrix-dark"));
+matrix("light", document.getElementById("matrix-light"));
+
+(function small() {
+  let html = `<div class="grid" style="grid-template-columns: 170px repeat(${STYLES.length}, 120px)">`;
+  html += `<div></div>` + STYLES.map(([, n]) => `<div class="colhead">${n}</div>`).join("");
+  for (const [w, h] of [[70, 85], [100, 100]]) {
+    html += `<div class="rowhead">${w}×${h}</div>`;
+    for (const [st] of STYLES) {
+      const o = { w, h, min: 0, max: 250, warn: 200, alarm: 230, unit: "W", label: "Server", dec: 0, bg: "dark", v: 140 };
+      html += `<div class="cell dark">${gauge(st, o)}</div>`;
+    }
+  }
+  document.getElementById("small").innerHTML = html + "</div>";
+})();
+
+(function anatomy() {
+  const o = { w: 360, h: 300, min: 0, max: 100, warn: 70, alarm: 90, sp: 75, unit: "%", label: "Livello", dec: 0, bg: "dark", v: 62 };
+  const svg = gauge("classic", o).replace("</svg>", "");
+  const cx = 180, cy = 300 * 0.58, R = Math.min(360 * 0.38, 300 * 0.44);
+  const mark = (n, x, y) => `<circle cx="${x}" cy="${y}" r="9" fill="#2563eb"/><text x="${x}" y="${y + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">${n}</text>`;
+  const [a3x, a3y] = polar(cx, cy, R, 110), [a5x, a5y] = polar(cx, cy, R, -100), [a7x, a7y] = polar(cx, cy, R + 14, 72), [a8x, a8y] = polar(cx, cy, R + 18, 40), [a9x, a9y] = polar(cx, cy, R * 0.5, -135 + 0.62 * 270);
+  const marks = mark(1, 14, 14) + mark(3, a3x + 12, a3y) + mark(5, a5x - 14, a5y) + mark(6, 40, 286) + mark(7, a7x + 10, a7y - 6) + mark(8, a8x + 12, a8y - 6) +
+    mark(9, a9x - 14, a9y) + mark(10, cx + 52, cy + 40) + mark(11, cx + 46, 12);
+  document.getElementById("anatomy").innerHTML = `<div class="cell dark" style="width:360px">${svg}${marks}</svg></div>`;
+})();
+</script>
+</body>
+</html>
