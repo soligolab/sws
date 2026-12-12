@@ -148,6 +148,30 @@ export function buildRuns(points: Sample[], xAt: (ts: number) => number, yAt: (v
 /** Traces `pts` onto the current path starting from a `moveTo` on the first
  *  point. `smooth`: cosmetic corner-rounding via midpoint quadratic curves —
  *  not resampling, doesn't alter recorded values. */
+/** What the reading pass needs from the last background pass. */
+type BaseFrame = {
+  tMin: number;
+  tSpan: number;
+  /** The pan in progress when the background was drawn. */
+  panMs: number | null;
+  plotH: number;
+  yAtFor: (idx: number) => (v: number) => number;
+  /** The current value in the corner: it hides while a reading shows. */
+  badge: { text: string; color: string } | null;
+};
+
+/** Sizes a canvas for `width`×`height` at `dpr` and clears it. The size is set
+ *  only when it changes: setting it reallocates the canvas, on the GPU too. */
+function fitCanvas(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D, width: number, height: number, dpr: number) {
+  const w = Math.round(width * dpr);
+  const h = Math.round(height * dpr);
+  if (canvas.width !== w) canvas.width = w;
+  if (canvas.height !== h) canvas.height = h;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
 function tracePoints(ctx: CanvasRenderingContext2D, pts: { x: number; y: number }[], smooth: boolean) {
   ctx.moveTo(pts[0].x, pts[0].y);
   if (!smooth || pts.length < 3) {
@@ -834,17 +858,35 @@ export function TrendCanvas({
     applyEffects(r.effects);
   };
 
-  // Drawing pass — runs on every state change.
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+  // The pan between two background passes, in ms of the range start: the
+  // same `now` on the two sides, so only the pan counts.
+  const panShiftMs = (fromPan: number | null, toPan: number | null) => {
+    if ((fromPan ?? 0) === (toPan ?? 0)) return 0;
+    const now = Date.now();
+    const start = (p: number | null) =>
+      viewRange(p === null ? viewRef.current : applyView(viewRef.current, { op: "pan", deltaMs: p }, windowMs, now), windowMs, now).fromMs;
+    return start(toPan) - start(fromPan);
+  };
 
-    const dpr = window.devicePixelRatio || 1;
-    canvas.width  = Math.round(width  * dpr);
-    canvas.height = Math.round(height * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // The background of the chart is drawn once, on a canvas out of the page
+  // (plan 2026-12-12, the panel slow on the charts): a move of the finger or of
+  // the mouse draws only the reading over a copy of it. Before, every move
+  // redrew every trace and band: about 12 500 segments in a 24 h expanded view,
+  // sent to the GPU process of the panel at each move.
+  const baseRef = useRef<HTMLCanvasElement | null>(null);
+  const frameRef = useRef<BaseFrame | null>(null);
+
+  // What the background depends on. The reading pass runs on these too, after
+  // the background pass of the same render.
+  const baseDeps = [series, envelopes, width, height, colors, effYMin, effYMax, tags.join(","), windowS, view, effHidden, seriesStyles, dtDateOrder, dtSeparator, dtTimeFormat, dtShowSeconds, dtShowYear, dtTwoLines, dtAlwaysShowDate, showThresholds, warnLow, warnHigh, alarmLow, alarmHigh, showAlarmMarkers, alarmEvents, bgColor, bgImage, bgImgTick, axisColor, gridColor, logScale, yUnit, markersMode, markers?.map((m) => `${m.n}@${m.ts}`).join(","), markerPair?.from, markerPair?.to, seriesLabels, seriesUnits?.join("|"), seriesDecimals?.join("|"), editPreview, liveQualities, lingua, t, corpo];
+
+  // Background pass: runs when the data, the view or a style change.
+  useEffect(() => {
+    if (!canvasRef.current) return;
+    const base = (baseRef.current ??= document.createElement("canvas"));
+    const ctx = base.getContext("2d");
+    if (!ctx) return;
+    fitCanvas(base, ctx, width, height, window.devicePixelRatio || 1);
 
     // Background + frame
     ctx.fillStyle = bgColor ?? DEF_TREND("bg_color");
@@ -868,11 +910,10 @@ export function TrendCanvas({
     ctx.lineWidth = 1;
     ctx.strokeRect(0.5, 0.5, width - 1, height - 1);
 
-    // I tre font del grafico, dal corpo. Col 10 di prima escono le tre
-    // stringhe di prima, carattere per carattere.
+    // I font del grafico, dal corpo. Col 10 di prima escono le stringhe di
+    // prima, carattere per carattere; quello della lettura sta nel suo passo.
     const fontAsse = `${corpo}px ui-monospace, monospace`;
     const fontLegenda = `${corpo}px system-ui, sans-serif, 'SWS Emoji'`;
-    const fontLettura = `${corpo + 1}px ui-monospace, monospace`;
 
     // Which traces show invalid data now (test of the rc.29, 23-11-2026): the
     // live quality, not the history — buckets carry no quality, and `ancora`
@@ -896,6 +937,7 @@ export function TrendCanvas({
         ? testoSistema("trend_nessun_tag", lingua.lang)
         : bad ? badText : testoSistema("trend_in_attesa", lingua.lang);
       ctx.fillText(msg, width / 2, height / 2);
+      frameRef.current = null;
       return;
     }
 
@@ -1261,6 +1303,56 @@ export function TrendCanvas({
       ctx.textBaseline = "alphabetic";
     }
 
+    // ── Current-value badge (top-right corner of plot area), drawn by the
+    // reading pass: it hides while a reading shows. A Bad trace shows the
+    // warning in place of its number (test of the rc.29, 23-11-2026): with
+    // buckets the line is still drawn, and this is the sign.
+    let badge: BaseFrame["badge"] = null;
+    {
+      const last = series.map((s) => s[s.length - 1]).filter(Boolean);
+      const lastN = last.length === 1 ? drawableNumber(last[0]) : null;
+      if (tags.length === 1 && (badTrace[0] || lastN !== null)) {
+        badge = badTrace[0]
+          ? { text: badText, color: BAD_QUALITY_COLOR }
+          : { text: formatReading(lastN!, seriesDecimals?.[0], seriesUnits?.[0]), color: "#94a3b8" };
+      }
+    }
+    frameRef.current = { tMin, tSpan, panMs: panPreviewRef.current, plotH, yAtFor, badge };
+  }, baseDeps);
+
+  // Reading pass: a copy of the background, then what follows the pointer —
+  // the zoom box, the reading (passing or pinned) and the current value.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const base = baseRef.current;
+    if (!canvas || !base) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const dpr = window.devicePixelRatio || 1;
+    fitCanvas(canvas, ctx, width, height, dpr);
+    const frame = frameRef.current;
+    const plot = plotRectRef.current;
+    // A pan in progress moves the pixels of the plot; the data and the time
+    // labels come at the release, as on the LVGL panel (plan 2026-12-10, T2).
+    const shiftMs = frame ? panShiftMs(frame.panMs, panPreviewMs) : 0;
+    const shiftPx = frame && shiftMs !== 0 ? -(shiftMs / frame.tSpan) * plot.w : 0;
+    ctx.drawImage(base, 0, 0, width, height);
+    if (shiftPx !== 0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(plot.x, plot.y, plot.w, plot.h);
+      ctx.clip();
+      ctx.fillStyle = bgColor ?? DEF_TREND("bg_color");
+      ctx.fillRect(plot.x, plot.y, plot.w, plot.h);
+      ctx.drawImage(base, plot.x * dpr, plot.y * dpr, plot.w * dpr, plot.h * dpr, plot.x + shiftPx, plot.y, plot.w, plot.h);
+      ctx.restore();
+    }
+    if (!frame) return;
+    const tMin = frame.tMin + shiftMs;
+    const { tSpan, plotH, yAtFor } = frame;
+    const xAt = (ts: number) => PAD_LEFT + ((ts - tMin) / tSpan) * plotW;
+    const fontLettura = `${corpo + 1}px ui-monospace, monospace`;
+
     // ── Drag-to-zoom selection rectangle (2D: time + shared-scale Y) ──
     if (dragStartX !== null && dragCurX !== null) {
       const x0 = Math.max(PAD_LEFT, Math.min(dragStartX, dragCurX));
@@ -1363,20 +1455,14 @@ export function TrendCanvas({
     }
 
     // ── Current-value badge (top-right corner of plot area) ──
-    // A Bad trace shows the warning in place of its number (test of the rc.29,
-    // 23-11-2026): with buckets the line is still drawn, and this is the sign.
-    if (!readingShown) {
-      const last = series.map((s) => s[s.length - 1]).filter(Boolean);
-      const lastN = last.length === 1 ? drawableNumber(last[0]) : null;
-      if (tags.length === 1 && (badTrace[0] || lastN !== null)) {
-        ctx.fillStyle = badTrace[0] ? BAD_QUALITY_COLOR : "#94a3b8";
-        ctx.font = fontLettura;
-        ctx.textAlign = "right";
-        ctx.textBaseline = "top";
-        ctx.fillText(badTrace[0] ? badText : formatReading(lastN!, seriesDecimals?.[0], seriesUnits?.[0]), PAD_LEFT + plotW - 4, PAD_TOP + 4);
-      }
+    if (!readingShown && frame.badge) {
+      ctx.fillStyle = frame.badge.color;
+      ctx.font = fontLettura;
+      ctx.textAlign = "right";
+      ctx.textBaseline = "top";
+      ctx.fillText(frame.badge.text, PAD_LEFT + plotW - 4, PAD_TOP + 4);
     }
-  }, [series, envelopes, width, height, colors, effYMin, effYMax, hoverX, pinTs, tags.join(","), windowS, view, panPreviewMs, effHidden, seriesStyles, dragStartX, dragCurX, dtDateOrder, dtSeparator, dtTimeFormat, dtShowSeconds, dtShowYear, dtTwoLines, dtAlwaysShowDate, showThresholds, warnLow, warnHigh, alarmLow, alarmHigh, showAlarmMarkers, alarmEvents, bgColor, bgImage, bgImgTick, axisColor, gridColor, logScale, yUnit, markersMode, markers?.map((m) => `${m.n}@${m.ts}`).join(","), markerPair?.from, markerPair?.to, seriesLabels, seriesUnits?.join("|"), seriesDecimals?.join("|"), editPreview, liveQualities, lingua, t]);
+  }, [...baseDeps, hoverX, pinTs, dragStartX, dragCurX, panPreviewMs]);
 
   const hasSeries = series.some((s) => s.length > 0);
 

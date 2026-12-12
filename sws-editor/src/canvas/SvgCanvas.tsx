@@ -2013,6 +2013,9 @@ export function SvgCanvas({
     )}
     <svg
       ref={svgRef}
+      // The expanded trend covers the page: the animations under it stop
+      // (plan 2026-12-12). Nobody sees them, and each frame repainted the page.
+      data-sws-paused={expandedTrendObj ? "1" : undefined}
       {...(() => {
         // Viewer-only (!onMove) sizing per project sizeMode. In the editor
         // (onMove present) this never applies — the editor's own zoom/pan
@@ -2129,6 +2132,7 @@ export function SvgCanvas({
         @keyframes sws-spin { to { transform: rotate(360deg) } }
         @keyframes sws-flow { to { stroke-dashoffset: calc(-20px * var(--flow-px, 1)) } }
         @keyframes sws-flow-rev { to { stroke-dashoffset: calc(20px * var(--flow-px, 1)) } }
+        [data-sws-paused] [data-anim], [data-sws-paused] [data-blink] { animation-play-state: paused !important }
         @media (prefers-reduced-motion: reduce) { [data-blink], [data-anim] { animation: none !important } }`}</style>
       {/* All zoomed+panned content is inside this group */}
       <g transform={`translate(${viewT.panX}, ${viewT.panY}) scale(${viewT.zoom})`}>
@@ -4027,6 +4031,22 @@ function FaceplatePopup({ faceplateId, params, faceplates, objects, tagValues, c
  *  È `memo` (piano «viewer leggero», passo 5c): un oggetto si ridisegna solo
  *  quando cambia un tag che legge, vedi `stesseDipendenze`. Prima ogni
  *  messaggio dei tag ridisegnava tutta la pagina. */
+/** The period of the pipe flow, in ms: one dash pattern (20 px) in 10 steps. */
+const FLOW_PERIOD_MS = 800;
+
+/** Puts the steps of a flow in phase with the clock of the page (plan
+ *  2026-12-12): a pipe that starts to flow, or changes way, later than the
+ *  others steps in the same frames as them, so the page is repainted once a
+ *  step and not once a step for each pipe. The delay is set once a way. */
+function syncFlowPhase(el: SVGPathElement | null, reverse: boolean) {
+  if (!el) return;
+  const way = reverse ? "rev" : "fwd";
+  if (el.dataset.flowWay === way) return;
+  el.dataset.flowWay = way;
+  const now = Number(document.timeline?.currentTime ?? performance.now());
+  el.style.animationDelay = `${-(now % FLOW_PERIOD_MS)}ms`;
+}
+
 export const SvgObject = memo(function SvgObject(p: ObjProps) {
   return p.obj.type === "pipe" ? <TuboVivo {...p} /> : <SvgObjectBase {...p} />;
 }, stesseDipendenze);
@@ -4985,7 +5005,11 @@ function SvgObjectCorpo(p: ObjProps) {
               strokeLinecap="round" strokeLinejoin="round"
               strokeDasharray={scaledDash("6 14", k)} opacity={0.9}
               data-anim="1"
-              style={{ pointerEvents: "none", animation: `${reverse ? "sws-flow-rev" : "sws-flow"} 0.8s linear infinite`,
+              ref={(el) => syncFlowPhase(el, reverse)}
+              // In 10 steps, not at every frame (plan 2026-12-12, the panel
+              // slow on the charts): the dashes move about 12 times a second,
+              // and the page is repainted at each step, not 60 times a second.
+              style={{ pointerEvents: "none", animation: `${reverse ? "sws-flow-rev" : "sws-flow"} 0.8s steps(10, end) infinite`,
                 ...(k !== 1 ? { ["--flow-px" as string]: k } : {}) }} />
           );
         })()}

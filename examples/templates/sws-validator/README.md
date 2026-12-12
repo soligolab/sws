@@ -168,7 +168,7 @@ the page, with the same numbers. Each pipe, line and polyline must have the stro
 10. **web** — `r_flow`, the child `flow` of each `fp_*`, `v_flow`
     Look at the pipe with the flow in the ruler and in the 7 instances. Read `v_flow`.
     Correct if: the flow moves in all the 8 pipes and turns back every 4 s, all at the same time (`v_flow` shows
-    -1 / 1). The light stripe is 3.5 px, the dashes are 6/14 px, and the speed is that of the ruler in each box.
+    -1 / 1). On the web the dashes move in small steps, about 12 a second, and all the pipes step together. The light stripe is 3.5 px, the dashes are 6/14 px, and the speed is that of the ruler in each box.
 11. **LVGL** — `r_*`, `r_fit_large_frame`, `fp_ref`, `fp_fit_small`, `fp_fit_large`, `fp_stretch`, `fp_zoom`,
     `fp_fit_zoom`, `fp_legacy`
     Do the same comparisons on the panel: ruler, `fp_ref`, `fp_fit_small`, `fp_fit_large` (with the bands of 30 px),

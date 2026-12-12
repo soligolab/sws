@@ -28,6 +28,22 @@
 
 ---
 
+## Collaudo della correzione «pannello lento sui grafici» — sul TC620, pagina Energy di CasaDomotica
+
+Piano `docs/plans/2026-12-12-pannello-lento-sui-grafici.md`, ramo `fix/pannello-lento-grafici` (12-12-2026). Prima
+dell'aggiornamento, col popup del trend di 24 ore aperto e fermo, il thread principale del processo GPU stava al
+100 %. Le misure le fa la sessione in sola lettura, come il 12-12.
+
+- [ ] L1 popup del trend di 24 ore aperto e fermo: il thread principale del processo GPU sotto il 50 %
+- [ ] L2 nel popup, il dito che legge da un lato all'altro: la linea e la finestra dei valori seguono il dito senza
+  ritardo visibile
+- [ ] L3 la pagina Energy: il flusso nei tubi avanza a piccoli scatti, tutti i tubi insieme; il pannello risponde
+  ai tocchi
+- [ ] L4 chiuso il popup, lampeggi, rotazioni e flusso della pagina ripartono
+- [ ] L5 uno zoom nel popup, poi uno spostamento col dito: il grafico segue il dito, e al rilascio arrivano dati ed
+  etichette nuovi
+- [ ] L6 dopo qualche giorno, la memoria del processo GPU (RAM e swap): se cresce ancora, un seme a parte
+
 ## Collaudo della fase B3 del grafico a barre — scala comune, asse tondo, griglia
 
 Piano `docs/plans/2026-12-10-grafici-trend-e-barre.md`, fase B3, ramo `feat/bar-scale-grid` (12-12-2026). Le voci

@@ -1112,8 +1112,14 @@ Ideale per diagrammi P&ID.
 | `start_marker / end_marker` | `none`, `arrow`, `dot`, `flange` |
 | `pipe_labels` | Le etichette lungo il tubo: `[{text, tag, format, position, offset, color, font_size}]`. `position` va da 0 a 1 lungo il percorso (0,5 = a metà); `offset` è la distanza dal tubo in px, verso l'alto (a destra su un tratto verticale). Senza `format`, il valore usa i decimali e l'unità del tag |
 | `stroke_dasharray` | Tratteggio SVG (es. `"6,3"`) |
+| `pipe_flow` / `pipe_flow_tag` | Il flusso: un tratteggio che scorre lungo il tubo. Con `pipe_flow_tag` scorre solo quando il tag è vero o diverso da zero, e un valore negativo lo fa scorrere all'indietro |
 | `from_obj_id / to_obj_id` | Aggancia la pipe a un altro oggetto |
 | `from_port / to_port` | Porta di ancoraggio: `top`, `bottom`, `left`, `right`, `center`, una bocca del simbolo, oppure `at:0.42` su un altro tubo |
+
+**Il flusso avanza a scatti** (dal 12-12-2026): 10 scatti per ogni giro del tratteggio, circa 12 al secondo, e i
+tubi della pagina scattano insieme. Prima scorreva a ogni fotogramma, e la pagina si ridisegnava tutta 60 volte al
+secondo: su un pannello il processo grafico del browser arrivava al 100 % (piano
+`docs/plans/2026-12-12-pannello-lento-sui-grafici.md`).
 
 Le etichette si aggiungono nella sezione «Etichette sul tubo» del pannello proprietà. Sul canvas ogni etichetta ha un
 quadratino azzurro: trascinato, sposta l'etichetta lungo il tubo e di lato. Fino alla 2.28.0-dev.21 il tubo aveva

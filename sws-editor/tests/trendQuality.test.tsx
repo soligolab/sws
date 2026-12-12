@@ -9,6 +9,7 @@
  *  `sws-lvgl-viewer/src/trend.rs` (`bad_quality_*`) and `lvgl_render.rs` (`trend_quality_tests`). */
 import { act, render, waitFor } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { trendScene } from "./trendScene";
 import type { BucketSample, Sample, SynopticObject, TagState } from "@/types";
 
 const history = vi.hoisted(() => ({
@@ -68,13 +69,9 @@ afterAll(() => {
   vi.restoreAllMocks();
 });
 
-/** The calls of the last complete draw pass (each one starts by filling the background). */
+/** The calls on the chart now: the last background pass and the last reading pass. */
 function lastDraw(): Call[] {
-  let start = 0;
-  calls.forEach((c, i) => {
-    if (c.fn === "fillRect" && c.args[0] === 0 && c.args[1] === 0) start = i;
-  });
-  return calls.slice(start);
+  return trendScene(calls);
 }
 const texts = (draw: Call[]) => draw.filter((c) => c.fn === "fillText").map((c) => ({ text: c.args[0], color: c.fillStyle }));
 const strokes = (draw: Call[]) => draw.filter((c) => c.fn === "stroke").map((c) => c.strokeStyle);

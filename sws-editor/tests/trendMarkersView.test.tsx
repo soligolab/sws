@@ -4,6 +4,7 @@
  *  taps on the chart, the pair, the table and its notes. */
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { trendScene } from "./trendScene";
 import type { HistoryMeasures, Sample, TraceMeasures } from "@/types";
 
 const history = vi.hoisted(() => ({
@@ -78,11 +79,9 @@ afterAll(() => {
   vi.restoreAllMocks();
 });
 
-/** The texts of the last complete draw (each one starts by filling the background). */
+/** The texts on the chart now: the last background pass and the last reading pass. */
 function lastTexts(): { text: string; color: unknown }[] {
-  let start = 0;
-  calls.forEach((c, i) => { if (c.fn === "fillRect" && c.args[0] === 0 && c.args[1] === 0) start = i; });
-  return calls.slice(start).filter((c) => c.fn === "fillText").map((c) => ({ text: String(c.args[0]), color: c.fillStyle }));
+  return trendScene(calls).filter((c) => c.fn === "fillText").map((c) => ({ text: String(c.args[0]), color: c.fillStyle }));
 }
 
 const trace = (tag: string, m: Partial<TraceMeasures>): TraceMeasures => ({

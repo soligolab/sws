@@ -70,7 +70,7 @@ in questo piano.
 - Durante lo spostamento (`panPreviewMs`) il canvas visibile sposta lo sfondo di `dx` dentro l'area del grafico. Al
   rilascio arrivano i dati nuovi e lo sfondo si ridisegna. Le etichette del tempo restano ferme fino al rilascio. È
   lo stesso modo di LVGL (fase T2 del piano dei grafici).
-- Le mosse del puntatore si uniscono: al più un aggiornamento dello stato per fotogramma (`requestAnimationFrame`).
+- Le mosse del puntatore non si uniscono a mano: Chromium consegna già `pointermove` una volta per fotogramma.
 - Atteso: a ogni mossa, un `drawImage` e una ventina di comandi, contro circa 12 500 segmenti e 8 riempimenti di oggi.
 - Test: un caso in `tests/trendTouch.test.tsx` (o un file nuovo) che conta le chiamate al canvas: una mossa non
   ridisegna le tracce, un dato nuovo sì.
@@ -81,13 +81,30 @@ in questo piano.
   (per esempio `data-sws-paused`) e una regola CSS mette `animation-play-state: paused` su `[data-anim]` e
   `[data-blink]`. Misurato: da 120 a 26 Paint al secondo. Gli altri overlay che coprono tutta la pagina si guardano
   nell'implementazione, e prendono la stessa pausa solo se la coprono tutta.
-- **Il flusso a scatti, 12 al secondo, tutti i tubi insieme**: un orologio solo, una proprietà CSS registrata con
-  `@property` (`--sws-flow-t`, un numero da 0 a 1) animata sulla radice con `steps(10)` in 0,8 s. Ogni tubo calcola
-  `stroke-dashoffset` da quella proprietà, con il segno per il verso. I tubi cambiano tutti nello stesso fotogramma:
-  un Paint per scatto, non uno per tubo. Se un browser non anima la proprietà registrata, il ripiego è `steps(10)` su
-  ogni tubo (misurato con 8 scatti e 4 tubi: 46 Paint al secondo).
+- **Il flusso a scatti, 12 al secondo, tutti i tubi insieme**: `steps(10)` sull'animazione di ogni tubo (un giro di
+  0,8 s), e la fase di ogni tubo allineata all'orologio della pagina quando parte o cambia verso (`syncFlowPhase`,
+  un `animation-delay` negativo). Senza l'allineamento, i tubi che cambiano verso ripartono fuori fase, e ognuno fa i
+  suoi Paint.
+- **Scartato: un orologio solo sulla radice** (una proprietà registrata con `@property`, animata a scatti e letta da
+  ogni tubo). Dava gli stessi fotogrammi, ma ogni oggetto del sinottico eredita la proprietà: a ogni scatto il
+  ricalcolo dello stile di tutta la pagina, da 16 a 56 ms/s nel banco.
 - `prefers-reduced-motion` continua a spegnere tutto (`SvgCanvas.tsx:2132`).
 - Atteso sulla pagina Energy: da 120 a circa 25-40 Paint al secondo; sotto il popup circa 26.
+
+### Fatto il 12-12-2026 — le misure del banco dopo la correzione
+
+Storico vero, editor del ramo, tracce di 15 s ripetute tre volte per lo scatto (5 s per il resto). La base del banco
+di adesso, con tutte le animazioni spente, è di 20 fotogrammi al secondo (40 Paint, 169 raster): i dati arrivano
+circa 20 volte al secondo.
+
+| Caso | Prima | Dopo |
+|---|---|---|
+| Pagina: Paint al secondo (2 per fotogramma) | 120 | 55-60 (scatti allineati); 74-100 senza allineamento |
+| Pagina: raster al secondo | 360 | 206-217 |
+| Popup fermo: Paint / raster al secondo | 120 / 360 | 40 / 169, come senza animazioni |
+| Popup, lettura col mouse: chiamate al canvas | 146 900 `lineTo` e 73 200 `quadraticCurveTo` al secondo | 213 e 90 al secondo |
+| Popup, lettura col mouse: renderer | 105 % | 41 % |
+| Popup, lettura col mouse: mosse servite | 17,6 al secondo | 29,6 al secondo |
 
 ### Il resto della lista di una correzione
 

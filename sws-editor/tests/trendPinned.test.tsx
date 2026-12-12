@@ -5,6 +5,7 @@
  *  tested on the shared fixture (`trendGesture.test.ts`); here the drawing. */
 import { act, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { trendScene } from "./trendScene";
 import type { Sample } from "@/types";
 
 const history = vi.hoisted(() => ({ served: 0, samples: [] as Sample[] }));
@@ -53,11 +54,9 @@ vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
 );
 afterAll(() => { vi.restoreAllMocks(); });
 
-/** The texts of the last complete draw (each one starts by filling the background). */
+/** The texts on the chart now: the last background pass and the last reading pass. */
 function lastTexts(): string[] {
-  let start = 0;
-  calls.forEach((c, i) => { if (c.fn === "fillRect" && c.args[0] === 0 && c.args[1] === 0) start = i; });
-  return calls.slice(start).filter((c) => c.fn === "fillText").map((c) => String(c.args[0]));
+  return trendScene(calls).filter((c) => c.fn === "fillText").map((c) => String(c.args[0]));
 }
 /** The reading window prints «label: value» for each trace. */
 const readingShown = () => lastTexts().some((t) => t.startsWith("a: "));
@@ -159,5 +158,37 @@ describe("the readings with the unit and the decimals of the tag (phase T3)", ()
     });
     const reading = lastTexts().find((t) => t.startsWith("a: "));
     expect(reading).toMatch(/^a: \d+\.\d °C$/);
+  });
+});
+
+/** The panel slow on the charts (plan 2026-12-12): a move of the pointer draws
+ *  only the reading over a copy of the background; the traces are drawn again
+ *  only when the data or the view change. */
+describe("a move redraws only the reading", () => {
+  const traceSegments = () => calls.filter((c) => c.fn === "lineTo").length;
+
+  it("a mouse moving over the chart draws no trace segment", async () => {
+    const { canvas } = await mount();
+    const before = traceSegments();
+    expect(before).toBeGreaterThan(0);
+    let moves = 0;
+    for (let x = 60; x < 340; x += 20) {
+      // One act per move: one render, one reading pass each.
+      await act(async () => { fireEvent.pointerMove(canvas, { pointerId: 9, pointerType: "mouse", clientX: x, clientY: 100 }); });
+      moves++;
+    }
+    // The crosshair is one segment for each move; the traces add none.
+    expect(traceSegments() - before).toBeLessThanOrEqual(moves);
+    expect(readingShown()).toBe(true);
+    expect(calls.filter((c) => c.fn === "drawImage").length).toBeGreaterThanOrEqual(moves);
+  });
+
+  it("a change of the traces draws them again", async () => {
+    const r = render(<TrendCanvas tags={["a"]} windowS={600} width={400} height={200} lineColor="#ff0000" />);
+    await waitFor(() => expect(history.served).toBeGreaterThan(0));
+    await act(async () => { await Promise.resolve(); });
+    const before = traceSegments();
+    await act(async () => { r.rerender(<TrendCanvas tags={["a"]} windowS={600} width={400} height={200} lineColor="#00ff00" />); });
+    expect(traceSegments()).toBeGreaterThan(before + 3);
   });
 });

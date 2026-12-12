@@ -143,6 +143,11 @@ versioni:
         en: "Bar chart: with the «Shared» scale all the bars have one axis with round numbers, with the right ticks for the height."
       - it: "Grafico a barre: la griglia può essere a linee, tratteggiata, a punti o assente, con una linea marcata ogni N. Il colore dei numeri e della griglia ora si vede."
         en: "Bar chart: the grid can be lines, dashed, dots or none, with a marked line every N. The colour of the numbers and of the grid now shows."
+      # Il pannello lento sui grafici (piano 2026-12-12-pannello-lento-sui-grafici).
+      - it: "Trend: leggere i valori col dito non ridisegna più tutto il grafico a ogni mossa. Sul pannello la lettura segue il dito anche su 24 ore."
+        en: "Trend: reading the values with a finger no longer redraws the whole chart at each move. On the panel the reading follows the finger on 24 hours too."
+      - it: "Con la vista espansa di un trend aperta, le animazioni della pagina sotto si fermano. Il flusso nei tubi avanza a piccoli scatti, tutti insieme."
+        en: "With the expanded view of a trend open, the animations of the page under it stop. The flow in the pipes moves in small steps, all together."
       # Registrazione con approvazione (07-12-2026).
       - it: "Cloud: la console mostra in testa le iscrizioni in attesa, con Approva e Rifiuta. Chi si registra da sé abbina 1 pannello."
         en: "Cloud: the console shows the waiting sign-ups on top, with Approve and Refuse. A self-registered user can pair 1 panel."

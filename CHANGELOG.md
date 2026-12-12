@@ -13,6 +13,29 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Corretto — il pannello lento sui grafici (12-12-2026, ramo `fix/pannello-lento-grafici`)
+
+Piano [pannello lento sui grafici](docs/plans/2026-12-12-pannello-lento-sui-grafici.md). Sul TC620, col popup del trend
+di 24 ore della pagina Energy, il processo GPU di Chromium stava al 100 %. Il banco locale (anche con una copia dello
+storico vero) ha trovato due cause.
+
+- **Trend, lo sfondo una volta** (`TrendCanvas.tsx`): assi, griglia, tracce e fasce min/max si disegnano su un canvas
+  fuori pagina, e si ridisegnano solo quando cambiano i dati, la vista o uno stile. Una mossa del dito o del mouse
+  copia lo sfondo e disegna sopra solo la linea, la finestra dei valori, il riquadro di zoom e il valore attuale. Uno
+  spostamento sposta i pixel del grafico; dati ed etichette arrivano al rilascio, come su LVGL. Le misure del canvas si
+  impostano solo quando cambiano. Banco, popup di 24 ore: per ogni mossa da circa 8300 `lineTo` e 4160
+  `quadraticCurveTo` a una copia e una ventina di comandi; renderer dal 105 % al 41 %.
+- **Il flusso nei tubi a scatti** (`SvgCanvas.tsx`): `steps(10)` sul giro di 0,8 s, circa 12 scatti al secondo, e la
+  fase di ogni tubo allineata all'orologio della pagina quando parte o cambia verso. Banco, pagina Energy: da 60 a
+  circa 28 fotogrammi ridipinti al secondo, raster da 360 a circa 210 al secondo. Un orologio unico sulla radice
+  (`@property`) dava gli stessi fotogrammi, ma ogni oggetto lo ereditava e il ricalcolo dello stile passava da 16 a
+  56 ms/s: scartato.
+- **Le animazioni ferme sotto la vista espansa**: la radice del sinottico prende `data-sws-paused`, e una regola mette
+  in pausa `[data-anim]` e `[data-blink]`. Banco, popup fermo: da 60 a 20 fotogrammi al secondo, come senza
+  animazioni.
+- Test: `tests/pipeFlowClock.test.tsx` (nuovo), due casi in `tests/trendPinned.test.tsx`; i test del trend leggono la
+  scena con `tests/trendScene.ts` (l'ultimo sfondo più l'ultimo passo della lettura).
+
 ### Aggiunto — grafico a barre: scala comune, asse tondo, griglia (12-12-2026, ramo `feat/bar-scale-grid`)
 
 Fase B3 del piano [trend e barre](docs/plans/2026-12-10-grafici-trend-e-barre.md). I campi nuovi assenti danno

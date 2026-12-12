@@ -189,6 +189,11 @@ La vista espansa offre:
   «dal … al …», che tornano a «Diretta»
 - I marker di misura, al posto della finestra dei valori e dei vecchi cursori A/B (dal 12-12-2026)
 
+Con la vista espansa aperta, le animazioni della pagina sotto (lampeggi, rotazioni, flusso nei tubi) si fermano, e
+ripartono alla chiusura: la vista copre la pagina, e il pannello non deve ridisegnarla. Una mossa del dito o del
+mouse sul grafico ridisegna solo la linea e la finestra dei valori sopra una copia del grafico; le tracce si
+ridisegnano quando arrivano dati nuovi o cambia la vista (dal 12-12-2026).
+
 ### Marker di misura
 
 Nella vista espansa del web un tocco sul grafico mette un marker: una linea tratteggiata con l'etichetta «M1», «M2», …
