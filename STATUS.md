@@ -12,7 +12,26 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
-## ▶ Riprendere da qui — barre B3 sul ramo `feat/bar-scale-grid`: scala comune, asse tondo, griglia (2026-12-12, `ufficio`)
+## ▶ Riprendere da qui — il pannello lento sui grafici: misure fatte, correzione sul ramo `fix/pannello-lento-grafici` (2026-12-12, `ufficio`)
+
+Stessa sessione, dopo B3. B4 aspetta questa correzione (regola «un'anomalia che rovina l'uso passa davanti»).
+
+- **B3 in `main`** (`65499e63`, ramo eliminato). **Dev.46** costruita e pubblicata (`38e69390`, tag `2.28.0-dev.46`);
+  `main` e il tag pushati col sì del maintainer. **Gateway sulla dev.46** col sì del maintainer (`2027018b`,
+  `deploy/vps/STATO.md`; ripiego dev.45 `aa54db52`). `2027018b` non è ancora pushato.
+- **Il TC620 lento** (sola lettura, dev.44): col popup del trend di 24 ore della pagina Energy aperto e fermo, il
+  thread principale del processo GPU di Chromium sta al 100 %. Chromium acceso da 7,6 giorni, 237 MB del processo GPU
+  nello swap.
+- **Il banco locale** in `tmp/bench-trend/` (fuori da git), con una copia dello storico di CasaDomotica (copiata dal
+  pannello col sì del maintainer, solo in `tmp/`). Due cause: il flusso dei tubi ridipinge tutta la pagina 60 volte al
+  secondo, anche sotto il popup; ogni mossa sul trend ridisegna tutte le tracce (circa 12 500 segmenti a mossa nel
+  popup).
+- **Il piano**: [`docs/plans/2026-12-12-pannello-lento-sui-grafici.md`](docs/plans/2026-12-12-pannello-lento-sui-grafici.md),
+  con la tabella delle misure. Decisione del maintainer: animazioni ferme sotto il popup e flusso a scatti, 12 al secondo,
+  tutti i tubi insieme.
+- **Prossimo passo**: C1 e C2 sul ramo, il banco rifatto, la dev.47, la prova sul TC620; poi B4.
+
+### Prima, nella stessa sessione — barre B3 sul ramo `feat/bar-scale-grid`: scala comune, asse tondo, griglia
 
 Stessa sessione, dopo B2. Il maintainer ha scelto «squash e prosegui con B3»: B2 è in `main` (`b9ef6187`, ramo
 `fix/bar-labels` eliminato). B3 è fatta e committata sul ramo `feat/bar-scale-grid`, non mergiata, senza dev. `main` ha
