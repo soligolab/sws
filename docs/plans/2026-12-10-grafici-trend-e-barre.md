@@ -78,6 +78,8 @@ motori, web e LVGL.
 13. **Extra**: qualità per barra (grigia tratteggiata e «?»), colore per i negativi, binario del fondo scala,
     ordinamento per valore.
 14. **Ordine**: prima il trend (sono difetti d'uso), poi le barre, poi la griglia sul trend.
+    **Cambiato il 12-12-2026**, dopo T4: il maintainer fa prima le barre («Farei prima la fase B»). L'ordine di oggi è
+    **B1-B6, poi T5, poi G1**.
 
 ## Le basi comuni (il modello già in uso nel repo)
 
