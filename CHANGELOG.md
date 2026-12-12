@@ -13,6 +13,35 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Aggiunto — grafico a barre: scala comune, asse tondo, griglia (12-12-2026, ramo `feat/bar-scale-grid`)
+
+Fase B3 del piano [trend e barre](docs/plans/2026-12-10-grafici-trend-e-barre.md). I campi nuovi assenti danno
+l'aspetto di prima; un grafico nuovo dalla palette resta «per serie» e non scrive `bar_scale`.
+
+- `bar_scale: shared`: una scala per tutte le barre, a numeri tondi. La scala viene dal `min`/`max` dell'oggetto (che
+  restano esatti), poi dall'unione dei `min`/`max` delle serie (una serie senza conta 0..100), poi dai valori. Gli
+  estremi che vengono dalle serie o dai valori si arrotondano al passo. Le barre impilate prendono la scala dal totale.
+- Numeri tondi: modulo nuovo `canvas/niceTicks.ts` e `sws-core/src/nice_ticks.rs`, casi in
+  `tests/fixtures/nice-ticks.json`. Il passo è 1, 2, 2,5 o 5 × 10ⁿ, arrotondato per eccesso: il piano diceva
+  1, 2, 5, e il 2,5 è entrato perché 0..100 con 5 tacche dava solo 0, 50, 100. Le tacche stanno solo sui numeri
+  tondi dentro la scala.
+- `bar_ticks` con la scala comune è il numero di tacche voluto; assente, viene dalla lunghezza dell'asse: circa una
+  tacca ogni quattro righe di testo (40 px col corpo 10), da 3 a 11 (`autoTicks`, `auto_ticks`).
+- Griglia: `grid_style` (`lines`, `dashed`, `dots`, `none`), `grid_line_width` (px, scala con la pagina),
+  `grid_major_every` (le tacche sono le linee marcate, fra due tacche N − 1 linee al 50 %), `zero_line`. I campi della
+  griglia sono generici: il trend li prenderà nella fase G1.
+- `axis_color` colora i numeri delle tacche e `grid_color` la griglia, sui due motori: prima nessun motore li leggeva.
+  Le linee degli assi restano `#334155`, e ora stanno sopra la griglia: prima la linea della tacca a 0 copriva l'asse.
+  Le coppie `bar_chart`/`axis_color` e `grid_color` sono nella lista LVGL di `colori-predefiniti.json`.
+- Pannello proprietà: la sezione «Scala» ha «Per serie» o «Comune», il `min`/`max` dell'oggetto con la scala comune o
+  impilata, e le tacche («auto» col campo assente e la scala comune). «Colori» ha il colore dei numeri e della griglia.
+  In «Stile» il blocco «Griglia» è grigio con la scala per serie, con un testo che dice perché. Il `min`/`max` delle
+  serie resta con le barre affiancate anche con la scala comune: entra nell'unione.
+- Manuale (`05_widget_reference.md`): `bar_scale`, i campi della griglia, la scala comune passo per passo.
+- Validatore: la sottopagina «Bar chart scale and grid» (`v_p19`), sette controlli.
+- Test: 12 casi nuovi nel fixture delle barre (36 in tutto), 14 casi di numeri tondi, `autoTicks` nei due linguaggi,
+  due test in `barre.rs` (la griglia a punti lascia dei vuoti, i numeri prendono `axis_color`).
+
 ### Corretto — grafico a barre: un testo non si taglia mai (12-12-2026, ramo `fix/bar-labels`)
 
 Fase B2 del piano [trend e barre](docs/plans/2026-12-10-grafici-trend-e-barre.md), senza campi nuovi. Un testo del

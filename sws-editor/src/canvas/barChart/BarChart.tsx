@@ -42,7 +42,12 @@ export function barLayoutInput(obj: SynopticObject, tagValues: Record<string, Ta
     showLabels: obj.bar_show_labels !== false,
     showThresholds: obj.bar_show_thresholds !== false,
     showLegend: obj.bar_show_legend === true,
-    ticks: obj.bar_ticks ?? 0,
+    ticks: obj.bar_ticks ?? null,
+    sharedScale: obj.bar_scale === "shared",
+    gridStyle: obj.grid_style,
+    gridWidth: obj.grid_line_width,
+    gridMajorEvery: obj.grid_major_every,
+    zeroLine: obj.zero_line !== false,
     decimals: obj.decimals ?? 1,
     unit: obj.unit ?? "",
     min: obj.min,
@@ -90,20 +95,27 @@ export function BarChartContent({ obj, layout, barStyle }: BarChartProps) {
   );
   // The weight is normal on the bar too, as on the panel: the layout
   // measured the text with the normal weight (phase B2).
+  // `axis_color` colours the numbers of the ticks, `grid_color` the grid
+  // (phase B3); the axis lines stay BAR_COLORS.axis.
+  const tickColor = obj.axis_color ?? BAR_COLORS.tick;
   const text = (t: BarText, key?: string) => (
-    <text key={key} x={ox + t.x} y={oy + t.y} textAnchor={t.anchor} fill={TEXT_COLOR[t.role]} fontSize={t.size}
+    <text key={key} x={ox + t.x} y={oy + t.y} textAnchor={t.anchor}
+      fill={t.role === "tick" ? tickColor : TEXT_COLOR[t.role]} fontSize={t.size}
       style={{ pointerEvents: "none" }}>{t.text}</text>
   );
   const color = (i: number) => series[i]?.color ?? PALETTE[i % PALETTE.length];
+  const gridDash = layout.gridDash.length > 0 ? layout.gridDash.join(",") : undefined;
   return (
     <>
+      <g style={{ pointerEvents: "none" }} stroke={obj.grid_color ?? BAR_COLORS.grid} strokeWidth={layout.gridWidth}
+        strokeDasharray={gridDash}>
+        {layout.grid.map((g, i) => (
+          <line key={`g${i}`} x1={ox + g.line.x0} y1={oy + g.line.y0} x2={ox + g.line.x1} y2={oy + g.line.y1}
+            strokeOpacity={g.minor ? 0.5 : undefined} />
+        ))}
+      </g>
       {layout.axes.map((a, i) => line(a, BAR_COLORS.axis, `ax${i}`))}
-      {layout.ticks.map((t, i) => (
-        <g key={`bt${i}`} style={{ pointerEvents: "none" }}>
-          {line(layout.grid[i], BAR_COLORS.grid, "g")}
-          {text(t)}
-        </g>
-      ))}
+      {layout.ticks.map((t, i) => text(t, `bt${i}`))}
       {layout.yTitle && (
         <text x={ox + layout.yTitle.x} y={oy + layout.yTitle.y} textAnchor="middle" dominantBaseline="central"
           fill={BAR_COLORS.label} fontSize={layout.yTitle.size}

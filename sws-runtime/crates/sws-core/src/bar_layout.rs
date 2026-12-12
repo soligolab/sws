@@ -1,5 +1,5 @@
 //! The layout of the bar chart, shared by the web and the LVGL panel (plan
-//! `docs/plans/2026-12-10-grafici-trend-e-barre.md`, phases B1 and B2).
+//! `docs/plans/2026-12-10-grafici-trend-e-barre.md`, phases B1, B2 and B3).
 //!
 //! Twin: `sws-editor/src/canvas/barChart/barLayout.ts`. Both run the cases of
 //! `tests/fixtures/bar-layout.json`. Pure geometry: the plot area, the axes,
@@ -20,10 +20,15 @@
 //! Scales (decision Q28, 12-09-2026): side by side, each series has its own
 //! scale (`min`/`max`, default 0..100); stacked, one shared scale. Ticks, the
 //! zero line and the thresholds show only when one scale describes all bars.
+//! Since phase B3 `bar_scale: shared` gives one round scale to all the bars
+//! ([`crate::nice_ticks`]): the object `min`/`max` stay exact, otherwise the
+//! union of the series (a series without them counts as 0..100), otherwise
+//! the values. Without `bar_ticks` the ticks come from the length of the axis.
 
 use serde::{Deserialize, Serialize};
 
 use crate::geometria_testo::corpo_secondario;
+use crate::nice_ticks::nice_axis;
 use crate::trend_measures::to_fixed;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -52,8 +57,24 @@ pub struct Input {
     pub show_labels: bool,
     pub show_thresholds: bool,
     pub show_legend: bool,
-    /// Number of ticks on the value axis; below 2, no ticks.
-    pub ticks: u32,
+    /// Number of ticks on the value axis; below 2, no ticks. Absent: none
+    /// with the scale per series, from the length of the axis with the
+    /// shared scale.
+    #[serde(default)]
+    pub ticks: Option<u32>,
+    /// `bar_scale: shared` (phase B3): one round scale for all the bars.
+    #[serde(default)]
+    pub shared_scale: bool,
+    /// The grid (phase B3): `grid_style`, `grid_line_width` (px, default 1),
+    /// `grid_major_every` (default 1: the ticks only), `zero_line`.
+    #[serde(default)]
+    pub grid_style: GridStyle,
+    #[serde(default)]
+    pub grid_width: Option<f64>,
+    #[serde(default)]
+    pub grid_major_every: Option<f64>,
+    #[serde(default = "yes")]
+    pub zero_line: bool,
     pub decimals: usize,
     pub unit: String,
     #[serde(default)]
@@ -72,6 +93,33 @@ pub struct Input {
     #[serde(default)]
     pub y_title: String,
     pub font_size: f64,
+}
+
+fn yes() -> bool {
+    true
+}
+
+/// The style of the grid lines (`grid_style`). Absent: lines.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum GridStyle {
+    #[default]
+    Lines,
+    Dashed,
+    Dots,
+    None,
+}
+
+impl GridStyle {
+    /// The value of `grid_style` in the project; an unknown one is `lines`.
+    pub fn from_field(v: Option<&str>) -> Self {
+        match v {
+            Some("dashed") => Self::Dashed,
+            Some("dots") => Self::Dots,
+            Some("none") => Self::None,
+            _ => Self::Lines,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -137,6 +185,14 @@ pub enum ThresholdKind {
     Alarm,
 }
 
+/// A line of the grid: at a tick, or a minor line between two ticks
+/// (`grid_major_every`), drawn with the grid colour at 50 %.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct GridLine {
+    pub line: Line,
+    pub minor: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Threshold {
     pub kind: ThresholdKind,
@@ -167,7 +223,11 @@ pub struct Layout {
     pub plot: Rect,
     /// The value axis, then the zero line when there is one scale.
     pub axes: Vec<Line>,
-    pub grid: Vec<Line>,
+    /// The minor lines first, then the lines at the ticks.
+    pub grid: Vec<GridLine>,
+    /// The width of the grid lines, and the dash pattern (empty: solid).
+    pub grid_width: f64,
+    pub grid_dash: Vec<f64>,
     pub ticks: Vec<Text>,
     pub bars: Vec<Bar>,
     pub thresholds: Vec<Threshold>,
@@ -203,6 +263,15 @@ const CENTRE: f64 = 0.4;
 const LEGEND_MAX: f64 = 0.35;
 /// The names column of a horizontal chart takes at most this part of the width.
 const NAMES_MAX: f64 = 0.4;
+/// The margin of the floor and the ceil of the minor lines.
+const EPS: f64 = 1e-9;
+
+/// The ticks of a shared scale without `bar_ticks`: about one every four
+/// lines of text (40 px at the font 10), from 3 to 11 (decision of the
+/// maintainer, 12-12-2026).
+pub fn auto_ticks(axis_length: f64, font_size: f64) -> u32 {
+    ((axis_length / (4.0 * font_size)).floor() + 1.0).clamp(3.0, 11.0) as u32
+}
 
 /// The scale of one series side by side: its `min`/`max`, default 0..100.
 fn series_scale(s: &LayoutSeries) -> Scale {
@@ -276,12 +345,19 @@ pub fn layout(c: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
         .collect();
     let total: f64 = vals.iter().sum();
     let data_lo = vals.iter().copied().fold(0.0_f64, f64::min);
-    let stacked_scale = Scale {
-        lo: c.min.unwrap_or(data_lo.min(0.0)),
-        hi: c.max.unwrap_or(total.max(1.0)),
-    };
-    let common = if c.stacked {
-        Some(stacked_scale)
+    let data_hi = vals.iter().copied().fold(0.0_f64, f64::max);
+    let shared = c.shared_scale;
+    // With the scale per series, the shared scale is there only when stacked
+    // or when all the series have the same scale. The round shared scale
+    // comes after the bands, because its ticks depend on the length of the
+    // axis.
+    let mut common = if shared {
+        None
+    } else if c.stacked {
+        Some(Scale {
+            lo: c.min.unwrap_or(data_lo.min(0.0)),
+            hi: c.max.unwrap_or(total.max(1.0)),
+        })
     } else if n == 0 {
         None
     } else {
@@ -290,6 +366,11 @@ pub fn layout(c: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
             .iter()
             .all(|s| series_scale(s) == first)
             .then_some(first)
+    };
+    let ticks_visible = if shared {
+        c.ticks.is_none_or(|t| t >= 2)
+    } else {
+        c.ticks.unwrap_or(0) > 1 && common.is_some()
     };
 
     // The legend: two columns, at most LEGEND_MAX of the height. What has no
@@ -307,33 +388,14 @@ pub fn layout(c: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
         0.0
     };
 
-    // The ticks, before the bands: the widest number gives the tick band.
-    let ticks_visible = c.ticks > 1 && common.is_some();
-    let mut tick_values: Vec<(f64, String)> = Vec::new();
-    if let (true, Some(sc)) = (ticks_visible, common) {
-        for i in 0..c.ticks {
-            let f = i as f64 / (c.ticks - 1) as f64;
-            let v = sc.lo + f * (sc.hi - sc.lo);
-            tick_values.push((f, to_fixed(v, if v.abs() < 10.0 { c.decimals } else { 0 })));
-        }
-    }
-
     // The bands. From the left: the Y title, then the ticks (vertical) or the
     // names (horizontal). Under the plot: the names (vertical) or the ticks
-    // (horizontal), then the legend. The tick band is never narrower than
-    // before B2; the names band holds the widest name, up to NAMES_MAX.
+    // (horizontal), then the legend. The names band holds the widest name, up
+    // to NAMES_MAX.
     let title_band = if c.y_title.is_empty() {
         0.0
     } else {
         corpo + 4.0
-    };
-    let tick_band = if !c.horizontal && ticks_visible {
-        let widest = tick_values
-            .iter()
-            .fold(0.0_f64, |m, (_, t)| m.max(measure(t, minor)));
-        (25.0 + minor).max(widest + 8.0)
-    } else {
-        8.0
     };
     let names_band = if c.horizontal && c.show_labels {
         let widest = c
@@ -353,10 +415,82 @@ pub fn layout(c: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
         8.0
     };
     let pad_b = bottom_band + legend_h;
-    let pad_l = title_band + tick_band + names_band;
     let pad_r = 8.0;
-    let plot_w = (c.w - pad_l - pad_r).max(10.0);
     let plot_h = (c.h - pad_t - pad_b).max(10.0);
+    // Horizontal, the band on the left does not depend on the ticks.
+    let axis_length = if c.horizontal {
+        (c.w - (title_band + 8.0 + names_band) - pad_r).max(10.0)
+    } else {
+        plot_h
+    };
+
+    // The scale and its ticks, as parts of the scale. `step_f` is the
+    // distance between two ticks, for the minor lines.
+    let mut tick_values: Vec<(f64, String)> = Vec::new();
+    let mut step_f = 0.0;
+    if shared {
+        let (lo, hi) = if c.stacked {
+            (data_lo.min(0.0), total.max(1.0))
+        } else if c.series.iter().any(|s| s.min.is_some() || s.max.is_some()) {
+            (
+                c.series
+                    .iter()
+                    .fold(f64::INFINITY, |m, s| m.min(series_scale(s).lo)),
+                c.series
+                    .iter()
+                    .fold(f64::NEG_INFINITY, |m, s| m.max(series_scale(s).hi)),
+            )
+        } else {
+            (data_lo.min(0.0), data_hi.max(0.0))
+        };
+        let count = match c.ticks {
+            Some(t) if t >= 2 => t,
+            _ => auto_ticks(axis_length, corpo),
+        };
+        let axis = nice_axis(
+            c.min.unwrap_or(lo),
+            c.max.unwrap_or(hi),
+            count as f64,
+            c.min.is_none(),
+            c.max.is_none(),
+        );
+        common = Some(Scale {
+            lo: axis.lo,
+            hi: axis.hi,
+        });
+        if ticks_visible {
+            let span = axis.hi - axis.lo;
+            tick_values = axis
+                .ticks
+                .into_iter()
+                .map(|t| ((t.value - axis.lo) / span, t.text))
+                .collect();
+            step_f = axis.step / span;
+        }
+    } else if let (true, Some(sc)) = (ticks_visible, common) {
+        let nt = c.ticks.unwrap_or(0);
+        for i in 0..nt {
+            let f = i as f64 / (nt - 1) as f64;
+            let v = sc.lo + f * (sc.hi - sc.lo);
+            tick_values.push((f, to_fixed(v, if v.abs() < 10.0 { c.decimals } else { 0 })));
+        }
+        step_f = 1.0 / (nt - 1) as f64;
+    }
+    // Stacked, the segments use the shared scale: there is always one.
+    let stack_scale = common.unwrap_or(Scale { lo: 0.0, hi: 1.0 });
+
+    // The tick band (vertical): the widest number, never narrower than
+    // before B2.
+    let tick_band = if !c.horizontal && ticks_visible {
+        let widest = tick_values
+            .iter()
+            .fold(0.0_f64, |m, (_, t)| m.max(measure(t, minor)));
+        (25.0 + minor).max(widest + 8.0)
+    } else {
+        8.0
+    };
+    let pad_l = title_band + tick_band + names_band;
+    let plot_w = (c.w - pad_l - pad_r).max(10.0);
     let slot = (if c.horizontal { plot_h } else { plot_w })
         / if c.stacked { 1.0 } else { n.max(1) as f64 };
     let bar_w = slot * (1.0 - c.gap.clamp(0.0, 0.9));
@@ -382,6 +516,8 @@ pub fn layout(c: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
             y1: axis_y,
         }],
         grid: Vec::new(),
+        grid_width: 1.0,
+        grid_dash: Vec::new(),
         ticks: Vec::new(),
         bars: Vec::new(),
         thresholds: Vec::new(),
@@ -395,7 +531,7 @@ pub fn layout(c: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
         }),
     };
 
-    if let Some(sc) = common {
+    if let (Some(sc), true) = (common, c.zero_line) {
         let zf = sc.frac(0.0);
         out.axes.push(if c.horizontal {
             let zx = base_x + plot_w * zf;
@@ -416,15 +552,60 @@ pub fn layout(c: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
         });
     }
 
+    // The grid: style, width, minor lines between the ticks.
+    let gw = c.grid_width.filter(|w| *w > 0.0).unwrap_or(1.0);
+    out.grid_width = gw;
+    out.grid_dash = match c.grid_style {
+        GridStyle::Dashed => vec![4.0 * gw, 3.0 * gw],
+        GridStyle::Dots => vec![gw, 2.0 * gw],
+        _ => Vec::new(),
+    };
+    let show_grid = c.grid_style != GridStyle::None;
+    let every = c.grid_major_every.unwrap_or(1.0).round().max(1.0) as i64;
+    if show_grid && every > 1 && !tick_values.is_empty() && step_f > 0.0 {
+        let sub = step_f / every as f64;
+        let f0 = tick_values[0].0;
+        let last = ((1.0 - f0) / sub + EPS).floor() as i64;
+        for j in ((0.0 - f0) / sub - EPS).ceil() as i64..=last {
+            if j.rem_euclid(every) == 0 {
+                continue;
+            }
+            let f = f0 + j as f64 * sub;
+            out.grid.push(GridLine {
+                minor: true,
+                line: if c.horizontal {
+                    Line {
+                        x0: base_x + plot_w * f,
+                        y0: base_y,
+                        x1: base_x + plot_w * f,
+                        y1: axis_y,
+                    }
+                } else {
+                    Line {
+                        x0: base_x,
+                        y0: axis_y - plot_h * f,
+                        x1: base_x + plot_w,
+                        y1: axis_y - plot_h * f,
+                    }
+                },
+            });
+        }
+    }
+
     for (f, t) in tick_values {
         if c.horizontal {
             let tx = base_x + plot_w * f;
-            out.grid.push(Line {
-                x0: tx,
-                y0: base_y,
-                x1: tx,
-                y1: axis_y + 3.0,
-            });
+            if show_grid {
+                out.grid.push(GridLine {
+                    minor: false,
+                    line: Line {
+                        x0: tx,
+                        y0: base_y,
+                        x1: tx,
+                        y1: axis_y + 3.0,
+                    },
+                });
+            }
             // Under the axis, centred on the tick, but inside the frame.
             let half = measure(&t, minor) / 2.0;
             let (x, anchor) = if tx + half > c.w - 2.0 {
@@ -444,12 +625,17 @@ pub fn layout(c: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
             ));
         } else {
             let ty = axis_y - plot_h * f;
-            out.grid.push(Line {
-                x0: base_x - 3.0,
-                y0: ty,
-                x1: base_x + plot_w,
-                y1: ty,
-            });
+            if show_grid {
+                out.grid.push(GridLine {
+                    minor: false,
+                    line: Line {
+                        x0: base_x - 3.0,
+                        y0: ty,
+                        x1: base_x + plot_w,
+                        y1: ty,
+                    },
+                });
+            }
             out.ticks.push(text(
                 base_x - 5.0,
                 ty + 3.0,
@@ -476,7 +662,7 @@ pub fn layout(c: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
             // One bar made of the segments, from the base: the shared scale.
             // The value sits in the middle of its segment, when it fits there.
             let before: f64 = vals[..i].iter().sum();
-            let (f0, f1) = (stacked_scale.frac(before), stacked_scale.frac(before + v));
+            let (f0, f1) = (stack_scale.frac(before), stack_scale.frac(before + v));
             if c.horizontal {
                 let x0 = base_x + plot_w * f0.min(f1);
                 let seg_w = plot_w * (f1 - f0).abs();
@@ -535,7 +721,10 @@ pub fn layout(c: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
         // inside the end of the bar; when it has no room there either,
         // nowhere. A negative value on a scale that starts at 0 has a bar of
         // no length: its value goes on the other side of the zero.
-        let sc = series_scale(s);
+        let sc = match (shared, common) {
+            (true, Some(sc)) => sc,
+            _ => series_scale(s),
+        };
         let (fv, zf) = (sc.frac(v), sc.frac(0.0));
         if c.horizontal {
             let (vx, zx) = (base_x + plot_w * fv, base_x + plot_w * zf);
@@ -812,6 +1001,14 @@ mod tests {
                 panic!("{}: {e}", k.name);
             }
         }
+    }
+
+    #[test]
+    fn without_bar_ticks_one_tick_every_four_lines_from_3_to_11() {
+        assert_eq!(auto_ticks(172.0, 10.0), 5);
+        assert_eq!(auto_ticks(40.0, 10.0), 3);
+        assert_eq!(auto_ticks(1000.0, 10.0), 11);
+        assert_eq!(auto_ticks(168.0, 14.0), 4);
     }
 
     #[test]

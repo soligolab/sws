@@ -98,6 +98,7 @@
     ["alarm_viewer", "alarm_viewer_bg_color"],
     ["pie_chart", "pie_group_color"],
     ["trend", "axis_color"], ["trend", "grid_color"],
+    ["bar_chart", "axis_color"], ["bar_chart", "grid_color"],
     ["navbutton", "stroke"], ["progress_bar", "fill"], ["progress_bar", "bg_color"],
     ["slider", "fill"], ["checkbox", "fill"], ["radio", "fill"],
     ["gauge", "stroke"], ["gauge", "gauge_sp_color"], ["data_log", "bg_color"],

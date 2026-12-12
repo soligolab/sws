@@ -12,11 +12,34 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
-## ▶ Riprendere da qui — barre B2 sul ramo `fix/bar-labels`: un testo non si taglia mai (2026-12-12, `ufficio`)
+## ▶ Riprendere da qui — barre B3 sul ramo `feat/bar-scale-grid`: scala comune, asse tondo, griglia (2026-12-12, `ufficio`)
 
-Stessa sessione, dopo B1. Il maintainer ha scelto «squash e prosegui con B2»: B1 è in `main` (`c1a684fa`, ramo
-`feat/bar-layout` eliminato). B2 è fatta e committata sul ramo `fix/bar-labels`, non mergiata, senza dev. `main` ha
-T3, T4, B1, l'ordine del piano e un seme nuovo, **non pushati**.
+Stessa sessione, dopo B2. Il maintainer ha scelto «squash e prosegui con B3»: B2 è in `main` (`b9ef6187`, ramo
+`fix/bar-labels` eliminato). B3 è fatta e committata sul ramo `feat/bar-scale-grid`, non mergiata, senza dev. `main` ha
+T3, T4, B1, B2, l'ordine del piano e un seme nuovo, **non pushati**.
+
+- **B3 fatta** (piano [trend e barre](docs/plans/2026-12-10-grafici-trend-e-barre.md), «Fatto il 12-12-2026»):
+  - `bar_scale: shared`: una scala tonda per tutte le barre (dal `min`/`max` dell'oggetto, esatti; poi dall'unione
+    delle serie, una serie senza conta 0..100; poi dai valori). Numeri tondi in un modulo nuovo, scritto due volte
+    (`canvas/niceTicks.ts`, `sws-core/src/nice_ticks.rs`, fixture `nice-ticks.json`): passo 1, 2, 2,5 o 5 × 10ⁿ;
+  - senza `bar_ticks` le tacche vengono dalla lunghezza dell'asse (una ogni 40 px col corpo 10, da 3 a 11);
+  - griglia: `grid_style`, `grid_line_width`, `grid_major_every`, `zero_line`; `axis_color` (numeri) e `grid_color`
+    (griglia) ora letti dai due motori; le linee degli assi sopra la griglia;
+  - pannello: «Scala» per serie o comune, «Colori», il blocco «Griglia» in «Stile» (grigio con la scala per serie).
+- **Validatore**: sottopagina nuova `v_p19` «Bar chart scale and grid», sette controlli nel README. Fotografata col
+  runtime di prova (porte 8597/8598, fermato): web e LVGL in `tmp/b3-shots/` danno gli stessi assi, numeri e stili.
+- **Controlli**: `cargo check`, build dell'editor in `tmp/b3-dist`, `check_static.sh` 59/59, `cargo test` su tutto il
+  workspace (2522), vitest 3781, lint, type-check, clippy, fmt: verdi. Manca la conferma del maintainer.
+- **Il collaudo**: `docs/COLLAUDI_IN_SOSPESO.md`, «Collaudo della fase B3», voci B3-1..B3-5.
+- **CasaDomotica, da dire al maintainer** (niente si tocca senza il suo sì): nessun adeguamento obbligatorio. La pagina
+  Energy ha `axis_color`/`grid_color` ai valori predefiniti: resta uguale. Con `bar_scale: shared` le sue 17 serie
+  avrebbero un asse da −10000 a 10000 (l'unione dei loro `min`/`max`); la proposta è per la fine di B6.
+- **Prossimo passo**: il collaudo e lo squash di B3, poi B4 (gli angoli dei nomi e dei valori); la dev.46 (T3, T4,
+  B1, B2, B3) e il push quando il maintainer lo dice.
+
+### Prima, nella stessa sessione — barre B2: un testo non si taglia mai
+
+B2 è in `main` (`b9ef6187`).
 
 - **B1 in `main`** (`c1a684fa`): la geometria del grafico a barre in una funzione sola, scritta due volte
   (`sws-core/src/bar_layout.rs`, `canvas/barChart/barLayout.ts`); il web disegna con `BarChart.tsx`, il pannello con

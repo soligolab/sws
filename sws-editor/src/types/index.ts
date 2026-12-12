@@ -287,6 +287,16 @@ export interface SynopticObject {
   axis_color?: string;
   /** Chart grid-lines color. Trend today, same sharing intent as axis_color. */
   grid_color?: string;
+  /** Chart grid (phase B3, bar chart; the trend in G1): the style of the
+   *  lines. Absent = lines. */
+  grid_style?: "lines" | "dashed" | "dots" | "none";
+  /** Chart grid: the width of the lines in px. Absent = 1. */
+  grid_line_width?: number;
+  /** Chart grid: one marked line every N. The ticks are the marked lines;
+   *  N−1 thin lines between two ticks, in grid_color at 50 %. Absent = 1. */
+  grid_major_every?: number;
+  /** Chart grid: the line of the zero. Absent = true. */
+  zero_line?: boolean;
   /** Trend (F5.2x): scala Y logaritmica sulla scala condivisa (dominio > 0). */
   trend_log_scale?: boolean;
   /** Data log (F5.4): righe per pagina della tabella storica (default 25). */
@@ -844,8 +854,14 @@ export interface SynopticObject {
   /** F7.2 — "grouped" (default, storico: una barra per serie) o "stacked"
    *  (barra unica composta dai segmenti delle serie: composizione di un totale). */
   bar_mode?: "grouped" | "stacked";
-  /** F7.2 — numero di tacche numerate sull'asse dei valori (0/assente = nessuna). */
+  /** F7.2 — the number of ticks on the value axis. With the scale per series:
+   *  0/absent = none. With `bar_scale: shared` (phase B3): absent = from the
+   *  length of the axis, 0 or 1 = none, otherwise the wanted number (the
+   *  axis takes round numbers, so the count can change by one or two). */
   bar_ticks?: number;
+  /** Phase B3 — "per_series" (default: each series has its own min/max) or
+   *  "shared" (one round scale for all the bars). */
+  bar_scale?: "per_series" | "shared";
   /** F7.2 — legenda sotto il grafico. */
   bar_show_legend?: boolean;
   // ── Alarm viewer / history (F7.5) ─────────────────────────────────────

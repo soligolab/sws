@@ -30,9 +30,9 @@ On 02-12-2026 the maintainer made it the validator of SWS.
   - «Navigation and time» (`v_nav`): `v_p8` and `v_p9`.
   - «Communication» (`v_comm`): `v_p12` and `v_p13`.
   - «Phone» (`v_phone`): `v_p14`.
-  - «Charts» (`v_charts`): `v_p15`, `v_p16`, `v_p17` and `v_p18`.
+  - «Charts» (`v_charts`): `v_p15`, `v_p16`, `v_p17`, `v_p18` and `v_p19`.
   - «Pending checks» (`v_pending`): `v_p6`.
-- **Twenty-six pages** in total: 8 group pages and 18 sub-pages. Each sub-page has captions that say what to look at
+- **Twenty-seven pages** in total: 8 group pages and 19 sub-pages. Each sub-page has captions that say what to look at
   and what is correct.
 - **Languages**: `en` (the default) and `it`. The home page has a language selector (`v_pipes_lang`), and `v_p3` has
   one more (`o_p3_lang`).
@@ -104,7 +104,7 @@ the top row of the footer show it, with no other change.
 | «Navigation and time» | `v_nav` | `v_nav_pages` | `v_p8`, `v_p9` |
 | «Communication» | `v_comm` | `v_comm_pages` | `v_p12`, `v_p13` |
 | «Phone» | `v_phone` | `v_phone_pages` | `v_p14` |
-| «Charts» | `v_charts` | `v_charts_pages` | `v_p15`, `v_p16`, `v_p17`, `v_p18` |
+| «Charts» | `v_charts` | `v_charts_pages` | `v_p15`, `v_p16`, `v_p17`, `v_p18`, `v_p19` |
 | «Pending checks» | `v_pending` | `v_pending_pages` | `v_p6` |
 
 1. **web and LVGL** — `navigatore` (footer of the frame), the bottom row
@@ -122,7 +122,7 @@ the top row of the footer show it, with no other change.
    Correct if: each group page shows a text (`v_pipes_text1`, `v_pipes_text2`, `v_tags_text1`, `v_energy_text1`, `v_nav_text1`, `v_comm_text1`,
    `v_phone_text1`, `v_charts_text1`, `v_pending_text1`) and a button for each sub-page of its group. «Pipes» lists «Stroke width», «Points and
    segments», «Values on the pipe», «Branches» and «Connections and fittings». «Tags» lists «Leaves of an instance»
-   and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators» and «Panel time». «Communication» lists «HTTP probe» and «SSH command». «Phone» lists «Operator on a phone». «Charts» lists «Trend», «Trend markers», «Bar chart» and «Bar chart texts». «Pending checks»
+   and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators» and «Panel time». «Communication» lists «HTTP probe» and «SSH command». «Phone» lists «Operator on a phone». «Charts» lists «Trend», «Trend markers», «Bar chart», «Bar chart texts» and «Bar chart scale and grid». «Pending checks»
    lists «Symbols and quality». The title on the left of the header (`titolo`) is the name of the current page.
 4. **web and LVGL** — `v_pipes_lang`, all the texts of the frame and of the group pages
    On the home page, switch the language en ↔ it.
@@ -1513,6 +1513,52 @@ tags are constant, except `p18.sweep`, which goes from 0 to 100 % and back every
    Correct if: «States» has four thresholds: Warn Low 20, Warn High 80, Alarm Low and Alarm High empty. In «Text» the
    boxes «Values», «Labels» and «Thresholds» are on, «Legend» is off: the boxes show what the chart draws. Add a new
    bar chart from the palette: it has no `min` and no `max` (the YAML of the page shows neither).
+
+## Charts ▸ Bar chart scale and grid (v_p19, phase B3, 12-12-2026)
+
+One scale for all the bars, and the grid. Plan
+[`docs/plans/2026-12-10-grafici-trend-e-barre.md`](../../../docs/plans/2026-12-10-grafici-trend-e-barre.md), phase B3.
+With `bar_scale: shared` the object `min`/`max` stay exact; without them the scale is the union of the series (a series
+without `min`/`max` counts as 0..100); without `min`/`max` in the series, the values. The ends that come from the
+series or the values are rounded. The ticks go only on round numbers (1, 2, 2.5 or 5 × 10ⁿ). Without `bar_ticks` there
+is about one tick every four lines of text (40 px at the font 10), from 3 to 11. The shared layout gives the same
+ticks on the two engines (cases in `tests/fixtures/bar-layout.json` and `tests/fixtures/nice-ticks.json`). The tags
+are constant, except `p19.house`, `p19.grid` and `p19.c`, which move by themselves.
+
+1. **web and LVGL** — `o_p19_per_series` and `o_p19_shared`
+   Look at the two charts for 1 minute.
+   Correct if: `o_p19_per_series` (the default, each series has its own scale) has no tick numbers, no grid and no
+   zero line. `o_p19_shared` has the same four series on one axis: the numbers -10000, -5000, 0, 5000 and 10000 on the
+   left, a grid line at each number, and the zero line in the middle. «Grid» and «Battery» go down from the zero
+   line when they are negative. «Server» (180 W) is a very short bar.
+2. **web and LVGL** — `o_p19_exact`
+   Look at the chart.
+   Correct if: the numbers are 0, 50 and 100. The top of the plot is 130 and has no number: `min` and `max` of the
+   object stay exact, and the ticks go only on the round numbers inside them. «Tank C» moves from 0 to 100.
+3. **web and LVGL** — `o_p19_lines`
+   Look at the chart.
+   Correct if: the numbers are 0, 25, 50, 75 and 100, with a solid grid line at each. The axis lines are drawn over
+   the grid.
+4. **web and LVGL** — `o_p19_dashed`
+   Look at the chart.
+   Correct if: the grid lines are dashed, 2 px wide, in a light grey (`grid_color: #475569`). Between two numbers
+   there is one thinner-looking line at 50 % (a marked line every 2: at 12.5, 37.5, 62.5 and 87.5). The numbers are
+   light blue (`axis_color: #38bdf8`). The axis lines keep their colour.
+5. **web and LVGL** — `o_p19_dots`
+   Look at the chart.
+   Correct if: the bars are horizontal, the numbers 0, 20, 40, 60, 80 and 100 are under the plot, and the grid lines
+   are dotted. Between two numbers there are four lines at 50 % (a marked line every 5).
+6. **web and LVGL** — `o_p19_none`
+   Look at the chart.
+   Correct if: the numbers -50, 0, 50 and 100 are on the left, but there is no grid and no zero line. «Tank B»
+   (always −20 %) goes down from the zero, with no line under it.
+7. **IDE** — the properties panel of a bar chart
+   Select `o_p19_per_series`, then `o_p19_shared`. Open the sections «Scale», «Colours» and «Style».
+   Correct if: with `o_p19_per_series`, «Scale» says «Per series», has no Min and Max of the object, and the grid
+   block in «Style» is grey with a text that says why. With `o_p19_shared`, «Scale» says «Shared», has Min and Max of
+   the object (empty) and «Numbered ticks» shows «auto». The grid block is active: Style «Lines», Width 1, Marked line
+   every 1, Zero line on. «Colours» has «Color of the numbers» and «Grid color». Change the scale to «Per series»:
+   the file loses `bar_scale`.
 
 ## Known defects found while preparing the template
 

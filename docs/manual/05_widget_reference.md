@@ -575,22 +575,41 @@ Istogramma multi-serie con tacche, soglie e legenda. Lo disegnano l'IDE, il view
 | `bar_series` | Array `{tag, label, color, min?, max?}`: una barra (o un segmento) per serie |
 | `bar_mode` | `grouped` (default, barre affiancate) o `stacked` (una barra sola fatta dei segmenti) |
 | `bar_orientation` | `vertical` (default) o `horizontal` |
-| `min`, `max` | Scala dell'oggetto: vale solo con `bar_mode: stacked`. Senza, da 0 (o dal valore più basso) al totale |
+| `bar_scale` | `per_series` (default: ogni serie ha la sua scala) o `shared` (una scala tonda per tutte le barre) |
+| `min`, `max` | Scala dell'oggetto: vale con `bar_scale: shared` e con `bar_mode: stacked`. Un valore scritto resta esatto |
 | `bar_show_values` | Mostra il valore di ogni barra (default acceso) |
 | `bar_show_labels` | Mostra il nome di ogni barra (default acceso) |
 | `bar_show_thresholds` | Mostra le linee delle soglie (default acceso) |
 | `bar_show_legend` | Mostra la legenda sotto il grafico (default spento) |
-| `bar_ticks` | Numero di tacche sull'asse dei valori; sotto 2, niente tacche (default 0) |
+| `bar_ticks` | Numero di tacche sull'asse dei valori; sotto 2, niente tacche. Assente: nessuna con la scala per serie, dalla lunghezza dell'asse con `bar_scale: shared` |
+| `grid_style` | Stile della griglia: `lines` (default), `dashed`, `dots`, `none` |
+| `grid_line_width` | Spessore delle linee della griglia in px (default 1) |
+| `grid_major_every` | Una linea marcata ogni N: le tacche sono le linee marcate, fra due tacche N − 1 linee al 50 % (default 1) |
+| `zero_line` | La linea dello zero (default accesa) |
+| `axis_color`, `grid_color` | Colore dei numeri delle tacche (default `#64748b`) e della griglia (default `#1e293b`). Le linee degli assi restano `#334155` |
 | `bar_gap` | Parte vuota di ogni posto, da 0 a 0,9: 0,2 lascia vuoto il 20 % (default 0,2) |
 | `bar_y_label` | Titolo dell'asse dei valori, ruotato di 90° a sinistra |
 | `warn_low`, `warn_high`, `alarm_low`, `alarm_high` | Soglie, disegnate come linee tratteggiate (avviso ambra, allarme rosso) |
 | `unit`, `decimals` | Unità e decimali dei valori (default 1 decimale) |
 | `font_size` | Corpo del testo: valori, nomi e titolo Y; tacche e legenda un punto meno (default 10) |
 
-**La scala.** Con le barre affiancate ogni serie ha la sua scala: il suo `min`/`max`, da 0 a 100 se non li ha. Con le
-barre impilate la scala è una sola, quella dell'oggetto. Le tacche, la linea dello zero e le soglie si vedono solo
-quando una scala sola descrive tutte le barre: con le barre impilate, o con le serie che hanno tutte lo stesso
-`min`/`max`.
+**La scala.** Con `bar_scale` assente (`per_series`) e le barre affiancate ogni serie ha la sua scala: il suo
+`min`/`max`, da 0 a 100 se non li ha. Con le barre impilate la scala è una sola, quella dell'oggetto. Le tacche, la
+griglia, la linea dello zero e le soglie si vedono solo quando una scala sola descrive tutte le barre: con le barre
+impilate, o con le serie che hanno tutte lo stesso `min`/`max`.
+
+**La scala comune** (`bar_scale: shared`, dal 12-12-2026). Tutte le barre hanno un asse solo, a numeri tondi. La scala
+viene, in quest'ordine:
+
+1. dal `min`/`max` dell'oggetto, che restano esatti;
+2. dall'unione dei `min`/`max` delle serie: dal `min` più piccolo al `max` più grande. Una serie senza `min`/`max`
+   conta come 0..100;
+3. dai valori, se nessuna serie ha `min` o `max`. La scala comprende sempre lo zero.
+
+Le barre impilate prendono la scala dal totale. Gli estremi che vengono dalle serie o dai valori si arrotondano al
+passo delle tacche. Il passo è 1, 2, 2,5 o 5 × 10ⁿ, arrotondato per eccesso: le tacche sono al più quelle chieste, e
+stanno solo sui numeri tondi. Con `min: 0` e `max: 130` e 5 tacche, i numeri sono 0, 50 e 100, e la cima (130) non ha
+numero. Senza `bar_ticks` c'è circa una tacca ogni quattro righe di testo (40 px col corpo 10), da 3 a 11.
 
 **Una disposizione per i due motori** (dal 12-12-2026): l'IDE, il viewer web e il pannello LVGL calcolano le posizioni
 con la stessa funzione (`sws-core/src/bar_layout.rs` e `canvas/barChart/barLayout.ts`). Le fasce dei testi crescono

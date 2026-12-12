@@ -132,6 +132,7 @@ page_layout:
     - id: v_p16
     - id: v_p17
     - id: v_p18
+    - id: v_p19
   - id: v_pending
     children:
     - id: v_p6
@@ -1311,6 +1312,70 @@ languages:
     values:
       en: 'A value goes beyond the end of its bar; with no room there, inside the end, dark; with no room there either, nowhere. A negative value on a scale that starts at 0 goes on the other side of the zero. The legend: at most 35 % of the height, then «+k».'
       it: 'Un valore va oltre la punta della sua barra; se lì non c''è posto, dentro la punta, scuro; se non c''è posto neanche lì, da nessuna parte. Un valore negativo su una scala che parte da 0 va dall''altra parte dello zero. La legenda: al più il 35 % dell''altezza, poi «+k».'
+  - key: t0019
+    values:
+      en: 'Bar chart scale and grid'
+      it: 'Scala e griglia del grafico a barre'
+  - key: t1900
+    values:
+      en: 'One scale for all the bars (phase B3): with «bar_scale: shared» the bars have one axis with round numbers, and the ticks come from the length of the axis. The grid has four styles, a width, a marked line every N and the zero line. Correct if: the checks in the README of the template («Charts ▸ Bar chart scale and grid») are true.'
+      it: 'Una scala per tutte le barre (fase B3): con «bar_scale: shared» le barre hanno un asse solo, a numeri tondi, e le tacche vengono dalla lunghezza dell''asse. La griglia ha quattro stili, uno spessore, una linea marcata ogni N e la linea dello zero. Corretto se: i controlli nel README del template («Charts ▸ Bar chart scale and grid») sono veri.'
+  - key: t1901
+    values:
+      en: 'Per series (the default): four scales, no ticks'
+      it: 'Per serie (il default): quattro scale, niente tacche'
+  - key: t1902
+    values:
+      en: 'Shared: one round axis from the series'
+      it: 'Comune: un asse tondo dalle serie'
+  - key: t1903
+    values:
+      en: 'Shared, min 0 and max 130: ticks only on round numbers'
+      it: 'Comune, min 0 e max 130: tacche solo sui numeri tondi'
+  - key: t1904
+    values:
+      en: 'Grid: lines (the default)'
+      it: 'Griglia: linee (il default)'
+  - key: t1905
+    values:
+      en: 'Dashed, 2 px, a marked line every 2'
+      it: 'Tratteggio, 2 px, una linea marcata ogni 2'
+  - key: t1906
+    values:
+      en: 'Dots, horizontal, a marked line every 5'
+      it: 'Punti, orizzontale, una linea marcata ogni 5'
+  - key: t1907
+    values:
+      en: 'No grid and no zero line'
+      it: 'Niente griglia e niente linea dello zero'
+  - key: t1910
+    values:
+      en: 'House'
+      it: 'Casa'
+  - key: t1911
+    values:
+      en: 'Grid'
+      it: 'Rete'
+  - key: t1912
+    values:
+      en: 'Battery'
+      it: 'Batteria'
+  - key: t1913
+    values:
+      en: 'Server'
+      it: 'Server'
+  - key: t1914
+    values:
+      en: 'Tank A'
+      it: 'Serb. A'
+  - key: t1915
+    values:
+      en: 'Tank B'
+      it: 'Serb. B'
+  - key: t1916
+    values:
+      en: 'Tank C'
+      it: 'Serb. C'
   - key: t0016
     values:
       en: 'Trend markers'
@@ -2098,6 +2163,94 @@ tags:
     period_ms: 60000
     min: 12.5
     max: 12.5
+    enabled: true
+- id: p19.house
+  description: 'From 0 to 6000 W and back every 60 s (page v_p19).'
+  data_type: float
+  unit: W
+  decimals: 0
+  generator:
+    shape: triangle
+    period_ms: 60000
+    min: 0.0
+    max: 6000.0
+    enabled: true
+- id: p19.grid
+  description: 'From -3000 to 3000 W and back every 90 s (page v_p19).'
+  data_type: float
+  unit: W
+  decimals: 0
+  generator:
+    shape: triangle
+    period_ms: 90000
+    min: -3000.0
+    max: 3000.0
+    enabled: true
+- id: p19.battery
+  description: 'Always -1200 W (page v_p19).'
+  data_type: float
+  unit: W
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 60000
+    min: -1200.0
+    max: -1200.0
+    enabled: true
+- id: p19.server
+  description: 'Always 180 W (page v_p19).'
+  data_type: float
+  unit: W
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 60000
+    min: 180.0
+    max: 180.0
+    enabled: true
+- id: p19.a
+  description: 'Always 30 % (page v_p19).'
+  data_type: float
+  unit: '%'
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 60000
+    min: 30.0
+    max: 30.0
+    enabled: true
+- id: p19.b
+  description: 'Always 70 % (page v_p19).'
+  data_type: float
+  unit: '%'
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 60000
+    min: 70.0
+    max: 70.0
+    enabled: true
+- id: p19.c
+  description: 'From 0 to 100 % and back every 60 s (page v_p19).'
+  data_type: float
+  unit: '%'
+  decimals: 0
+  generator:
+    shape: triangle
+    period_ms: 60000
+    min: 0.0
+    max: 100.0
+    enabled: true
+- id: p19.neg
+  description: 'Always -20 % (page v_p19).'
+  data_type: float
+  unit: '%'
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 60000
+    min: -20.0
+    max: -20.0
     enabled: true
 types:
 - id: p3_meter

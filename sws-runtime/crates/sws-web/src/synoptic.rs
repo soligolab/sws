@@ -128,6 +128,18 @@ pub struct SynopticObject {
     pub axis_color: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub grid_color: Option<String>,
+    /// Chart grid (bar chart since phase B3): the style of the lines. Absent = lines.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub grid_style: Option<String>,
+    /// Chart grid: the width of the lines in px. Absent = 1.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub grid_line_width: Option<f64>,
+    /// Chart grid: one marked line every N; N-1 thin lines between two ticks. Absent = 1.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub grid_major_every: Option<f64>,
+    /// Chart grid: the line of the zero. Absent = true.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub zero_line: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub stroke: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -480,8 +492,12 @@ pub struct SynopticObject {
     // F7.2 — bar chart
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bar_mode: Option<String>,
+    /// Bar chart: the number of ticks on the value axis. Per series: absent or 0 = none. Shared scale: absent = from the length of the axis, 0 or 1 = none.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bar_ticks: Option<f64>,
+    /// Bar chart (phase B3): per_series (absent, each series has its own min/max) or shared (one round scale for all the bars).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bar_scale: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bar_show_legend: Option<bool>,
     // F7.3 — pie chart

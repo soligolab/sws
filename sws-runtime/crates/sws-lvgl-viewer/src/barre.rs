@@ -14,7 +14,10 @@
 //! `barChart/barLayout.ts`, cases in `tests/fixtures/bar-layout.json`). Here
 //! only the drawing: shapes in the pixmap, texts as [`Testo`]. Since phase B2
 //! the layout gets the width of the texts from `lvgl_render` (the font of the
-//! panel), so that no text is cut.
+//! panel), so that no text is cut. Since phase B3 the layout gives the
+//! shared round scale and the grid (style, width, minor lines); here the
+//! grid colour (`grid_color`) and the colour of the tick numbers
+//! (`axis_color`).
 
 use resvg::tiny_skia::{FillRule, Paint, PathBuilder, Pixmap, Rect, Stroke, StrokeDash, Transform};
 
@@ -41,7 +44,20 @@ pub struct Config {
     pub etichette: bool,
     pub soglie: bool,
     pub legenda: bool,
-    pub tacche: u32,
+    /// `bar_ticks`; absent: none with the scale per series, from the length
+    /// of the axis with the shared scale (phase B3).
+    pub tacche: Option<u32>,
+    /// `bar_scale: shared` (phase B3).
+    pub shared_scale: bool,
+    /// The grid (phase B3): `grid_style`, `grid_line_width`,
+    /// `grid_major_every`, `zero_line`.
+    pub grid_style: bl::GridStyle,
+    pub grid_width: Option<f64>,
+    pub grid_major_every: Option<f64>,
+    pub zero_line: bool,
+    /// `axis_color`: the numbers of the ticks. `grid_color`: the grid.
+    pub axis_color: Rgb,
+    pub grid_color: Rgb,
     pub decimali: usize,
     pub unita: String,
     pub min: Option<f64>,
@@ -60,8 +76,6 @@ pub struct Config {
 }
 
 const BORDO: Rgb = (0x33, 0x41, 0x55);
-const GRIGLIA: Rgb = (0x1e, 0x29, 0x3b);
-const TACCA: Rgb = (0x64, 0x74, 0x8b);
 const ETICHETTA: Rgb = (0x94, 0xa3, 0xb8);
 const VALORE: Rgb = (0xe2, 0xe8, 0xf0);
 const SU_BARRA: Rgb = (0x0f, 0x17, 0x2a);
@@ -125,9 +139,28 @@ fn linea(px: &mut Pixmap, l: &bl::Line, c: Rgb, tratteggio: Option<Vec<f32>>) {
     }
 }
 
+/// A line of the grid: its width, its dash pattern, and the alpha (the minor
+/// lines are at 50 %).
+fn grid_line(px: &mut Pixmap, l: &bl::Line, c: Rgb, width: f64, dash: &[f64], alpha: f32) {
+    let mut pb = PathBuilder::new();
+    pb.move_to(l.x0 as f32, l.y0 as f32);
+    pb.line_to(l.x1 as f32, l.y1 as f32);
+    let mut st = Stroke {
+        width: width as f32,
+        ..Default::default()
+    };
+    if !dash.is_empty() {
+        st.dash = StrokeDash::new(dash.iter().map(|d| *d as f32).collect(), 0.0);
+    }
+    if let Some(p) = pb.finish() {
+        px.stroke_path(&p, &paint(c, alpha), &st, Transform::identity(), None);
+    }
+}
+
 /// A text of the layout as an LVGL label: the layout gives the baseline,
-/// here the label hangs from the bottom of its line.
-fn testo(sc: &mut Vec<Testo>, t: &bl::Text) {
+/// here the label hangs from the bottom of its line. `tick` is the colour of
+/// the tick numbers (`axis_color`).
+fn testo(sc: &mut Vec<Testo>, t: &bl::Text, tick: Rgb) {
     sc.push(Testo {
         x: t.x as f32,
         y: (t.y + 2.0) as f32,
@@ -136,7 +169,7 @@ fn testo(sc: &mut Vec<Testo>, t: &bl::Text) {
             bl::TextRole::Value => VALORE,
             bl::TextRole::OnBar => SU_BARRA,
             bl::TextRole::Label | bl::TextRole::Legend => ETICHETTA,
-            bl::TextRole::Tick => TACCA,
+            bl::TextRole::Tick => tick,
         },
         px: t.size.round().max(1.0) as u16,
         orizz: match t.anchor {
@@ -172,6 +205,11 @@ fn ingresso(cfg: &Config, valori: &[f64]) -> bl::Input {
         show_thresholds: cfg.soglie,
         show_legend: cfg.legenda,
         ticks: cfg.tacche,
+        shared_scale: cfg.shared_scale,
+        grid_style: cfg.grid_style,
+        grid_width: cfg.grid_width,
+        grid_major_every: cfg.grid_major_every,
+        zero_line: cfg.zero_line,
         decimals: cfg.decimali,
         unit: cfg.unita.clone(),
         min: cfg.min,
@@ -212,21 +250,34 @@ pub fn disegna(cfg: &Config, valori: &[f64], px: &mut Pixmap, misura: Misura) ->
             .and_then(|s| s.colore)
             .unwrap_or(TAVOLOZZA[i % TAVOLOZZA.len()])
     };
+    // The grid under the axes (phase B3): before, the grid line of the
+    // tick at 0 covered the axis.
+    for g in &d.grid {
+        let alpha = if g.minor { 0.5 } else { 1.0 };
+        grid_line(
+            px,
+            &g.line,
+            cfg.grid_color,
+            d.grid_width,
+            &d.grid_dash,
+            alpha,
+        );
+    }
     for a in &d.axes {
         linea(px, a, BORDO, None);
     }
-    for (g, t) in d.grid.iter().zip(&d.ticks) {
-        linea(px, g, GRIGLIA, None);
-        testo(&mut out, t);
+    let tick = cfg.axis_color;
+    for t in &d.ticks {
+        testo(&mut out, t, tick);
     }
     for b in &d.bars {
         let r = &b.rect;
         rett(px, r.x, r.y, r.w, r.h, colore(b.index), b.radius as f32);
         if let Some(t) = &b.value {
-            testo(&mut out, t);
+            testo(&mut out, t, tick);
         }
         if let Some(t) = &b.label {
-            testo(&mut out, t);
+            testo(&mut out, t, tick);
         }
     }
     for s in &d.thresholds {
@@ -240,11 +291,11 @@ pub fn disegna(cfg: &Config, valori: &[f64], px: &mut Pixmap, misura: Misura) ->
         let r = &l.swatch;
         rett(px, r.x, r.y, r.w, r.h, colore(l.index), 1.0);
         if let Some(t) = &l.text {
-            testo(&mut out, t);
+            testo(&mut out, t, tick);
         }
     }
     if let Some(t) = &d.legend_more {
-        testo(&mut out, t);
+        testo(&mut out, t, tick);
     }
     out
 }
@@ -285,7 +336,14 @@ mod tests {
             etichette: true,
             soglie: true,
             legenda: false,
-            tacche: 0,
+            tacche: None,
+            shared_scale: false,
+            grid_style: bl::GridStyle::Lines,
+            grid_width: None,
+            grid_major_every: None,
+            zero_line: true,
+            axis_color: (0x64, 0x74, 0x8b),
+            grid_color: (0x1e, 0x29, 0x3b),
             decimali: 1,
             unita: String::new(),
             min: None,
@@ -335,7 +393,7 @@ mod tests {
     fn impilato_somma_e_scala_condivisa_con_tacche() {
         let mut c = cfg();
         c.impilato = true;
-        c.tacche = 3;
+        c.tacche = Some(3);
         let mut px = Pixmap::new(240, 180).unwrap();
         let t = disegna(&c, &[30.0, 70.0], &mut px, &stima);
         // Scala 0..100 (il totale): tacche 0, 50, 100.
@@ -347,7 +405,7 @@ mod tests {
     #[test]
     fn niente_tacche_ne_soglie_se_le_scale_sono_diverse() {
         let mut c = cfg();
-        c.tacche = 3;
+        c.tacche = Some(3);
         c.warn_high = Some(50.0);
         c.serie[1].max = Some(10.0);
         let mut px = Pixmap::new(240, 180).unwrap();
@@ -394,6 +452,57 @@ mod tests {
         let v = t.iter().find(|x| x.testo == "100.0").unwrap();
         assert_eq!(v.y, 19.0);
         assert_eq!(v.colore, VALORE);
+    }
+
+    /// The columns of the row `y` (±1) where the grid colour (pure green
+    /// in these tests) shows.
+    fn colonne_verdi(px: &Pixmap, y: f64, x0: f64, x1: f64) -> usize {
+        (x0.ceil() as u32 + 1..x1.floor() as u32)
+            .filter(|&x| {
+                (y as u32 - 1..=y as u32 + 1).any(|yy| {
+                    let p = px.pixel(x, yy).unwrap().demultiply();
+                    p.green() > 120 && p.red() < 60 && p.alpha() > 0
+                })
+            })
+            .count()
+    }
+
+    #[test]
+    fn la_griglia_a_punti_lascia_dei_vuoti() {
+        // Phase B3: the shared scale 0..100 (the union of the series) gives
+        // the ticks 0, 50 and 100. The line at 50 is in `grid_color`: solid
+        // with `lines`, about one column in three with `dots`.
+        let mut c = cfg();
+        c.shared_scale = true;
+        c.grid_color = (0, 255, 0);
+        for s in &mut c.serie {
+            s.min = Some(0.0);
+            s.max = Some(100.0);
+        }
+        let d = disposizione(&c, &[10.0, 10.0], &stima);
+        let t = d.ticks.iter().map(|t| t.text.as_str()).collect::<Vec<_>>();
+        assert_eq!(t, ["0", "50", "100"]);
+        let y = d.plot.y + d.plot.h / 2.0;
+        let (x0, x1) = (d.plot.x, d.plot.x + d.plot.w);
+        let mut px = Pixmap::new(240, 180).unwrap();
+        disegna(&c, &[10.0, 10.0], &mut px, &stima);
+        let piene = colonne_verdi(&px, y, x0, x1);
+        assert!(piene as f64 > 0.9 * (x1 - x0 - 2.0), "{piene}");
+        c.grid_style = bl::GridStyle::Dots;
+        disegna(&c, &[10.0, 10.0], &mut px, &stima);
+        let punti = colonne_verdi(&px, y, x0, x1);
+        assert!(punti * 2 < piene && punti * 5 > piene, "{punti} of {piene}");
+    }
+
+    #[test]
+    fn i_numeri_delle_tacche_prendono_axis_color() {
+        let mut c = cfg();
+        c.shared_scale = true;
+        c.axis_color = (1, 2, 3);
+        let mut px = Pixmap::new(240, 180).unwrap();
+        let t = disegna(&c, &[10.0, 60.0], &mut px, &stima);
+        let tacche: Vec<_> = t.iter().filter(|x| x.colore == (1, 2, 3)).collect();
+        assert!(tacche.len() >= 3, "{t:?}");
     }
 
     #[test]

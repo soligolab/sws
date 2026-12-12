@@ -274,6 +274,23 @@ sottopagina del validatore con la sezione «where — objects, action, Correct i
   serie); sezione «Griglia», spenta con la scala per serie e un testo che dice perché.
 - Test: `nice-ticks.json` nei due linguaggi; casi di disposizione; un test a pixel per i punti.
 - Si prova: le stesse serie per serie e comuni; i quattro stili di griglia; la linea marcata ogni N.
+- **Fatto il 12-12-2026** (ramo `feat/bar-scale-grid`, host `ufficio`). Le scelte del maintainer dello stesso giorno:
+  senza `bar_ticks` le tacche vengono dalla lunghezza dell'asse (circa una ogni quattro righe di testo, 40 px col
+  corpo 10, da 3 a 11); con `min`/`max` espliciti le tacche stanno solo sui numeri tondi e gli estremi non tondi
+  restano senza numero; nell'unione una serie senza `min`/`max` conta come 0..100; un grafico nuovo resta per serie.
+  Gli scostamenti dal testo sopra:
+  - il passo è 1, 2, **2,5** o 5 × 10ⁿ, non 1, 2, 5: con 1, 2, 5 la scala 0..100 con 5 tacche dava solo 0, 50, 100.
+    I decimali sono `max(0, extra − esponente)`, con extra = 1 per il 2,5 (25 → 0 decimali, 0,25 → 2);
+  - senza `min`/`max` nelle serie la scala comune comprende sempre lo zero, come l'impilata;
+  - il `min`/`max` delle serie resta nel pannello con le barre affiancate anche con la scala comune: entra
+    nell'unione, e nasconderlo lascerebbe un campo invisibile che cambia l'asse. Il testo sopra la lista delle serie
+    cambia con la scala;
+  - la «Griglia» è un blocco della sezione «Stile», non una sezione nuova: le sezioni sono un elenco comune a tutti i
+    tipi. Il blocco è attivo con la scala comune o con le barre impilate (lì la scala è una sola anche per serie);
+  - le linee degli assi stanno ora sopra la griglia, sui due motori: prima la linea della tacca a 0 copriva l'asse in
+    basso. È l'unico cambio visibile sui grafici di prima con le tacche;
+  - `bar_ticks` passa dalla sezione «Stile» alla sezione «Scala», accanto alla scelta della scala;
+  - nel validatore la sottopagina `v_p19` «Bar chart scale and grid», sette controlli.
 
 **B4 — Barre: gli angoli dei nomi e dei valori** (`feat/bar-label-angles`)
 - `bar_label_angle`, `bar_value_angle`: 0|45|90, assente 0, `CAMPI_FISSI`; solo in verticale.

@@ -493,6 +493,8 @@ pub struct SynopticObject {
     pub bar_show_legend: Option<bool>,
     pub bar_show_thresholds: Option<bool>,
     pub bar_y_label: Option<String>,
+    /// Phase B3: `per_series` (absent) or `shared`.
+    pub bar_scale: Option<String>,
 
     // ── Grafico a torta ──
     pub pie_label_mode: Option<String>,
@@ -509,6 +511,12 @@ pub struct SynopticObject {
 
     // ── Griglia ──
     pub grid_color: Option<String>,
+    /// The chart grid (phase B3, bar chart): `lines` (absent), `dashed`,
+    /// `dots`, `none`; the width in px; a marked line every N; the zero line.
+    pub grid_style: Option<String>,
+    pub grid_line_width: Option<f64>,
+    pub grid_major_every: Option<f64>,
+    pub zero_line: Option<bool>,
     pub grid_gap: Option<f64>,
     pub grid_padding: Option<f64>,
 

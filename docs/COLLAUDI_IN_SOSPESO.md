@@ -28,6 +28,22 @@
 
 ---
 
+## Collaudo della fase B3 del grafico a barre — scala comune, asse tondo, griglia
+
+Piano `docs/plans/2026-12-10-grafici-trend-e-barre.md`, fase B3, ramo `feat/bar-scale-grid` (12-12-2026). Le voci
+sono nel [README di `sws-validator`](../examples/templates/sws-validator/README.md), «Charts ▸ Bar chart scale and
+grid» (pagina `v_p19`, 7 controlli).
+
+- [ ] B3-1 `o_p19_per_series` e `o_p19_shared`: per serie niente tacche né griglia; comune un asse da −10000 a
+  10000 con la linea dello zero (controllo 1)
+- [ ] B3-2 `o_p19_exact`: min 0 e max 130 esatti, numeri 0, 50, 100, la cima senza numero (controllo 2)
+- [ ] B3-3 `o_p19_lines`, `o_p19_dashed`, `o_p19_dots`, `o_p19_none`: i quattro stili, le linee marcate ogni 2 e
+  ogni 5, i colori dei numeri e della griglia, niente linea dello zero (controlli 3-6)
+- [ ] B3-4 IDE: «Scala» per serie o comune, «auto» nelle tacche, il blocco «Griglia» grigio con la scala per serie
+  (controllo 7)
+- [ ] B3-5 i grafici con le tacche di prima (`v_p17`, la CPU di tc620 e plx800): uguali, salvo la linea dell'asse in
+  basso, che ora si vede sopra la griglia
+
 ## Collaudo della fase B2 del grafico a barre — un testo non si taglia mai
 
 Piano `docs/plans/2026-12-10-grafici-trend-e-barre.md`, fase B2, ramo `fix/bar-labels` (12-12-2026). Le voci sono

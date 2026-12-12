@@ -6,6 +6,7 @@ pub mod geometria_testo;
 pub mod geometry;
 pub mod logbus;
 pub mod motori;
+pub mod nice_ticks;
 pub mod page_tree;
 pub mod percorso;
 pub mod pin_tls;

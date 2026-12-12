@@ -1,5 +1,5 @@
 {
- "_comment": "The layout of the bar chart (plan docs/plans/2026-12-10-grafici-trend-e-barre.md, phases B1 and B2). sws-editor canvas/barChart/barLayout.ts and sws-core bar_layout.rs give the same `layout` for each `input`; numbers within 1e-6. Coordinates are relative to the corner of the object; a text `y` is its baseline. The width of a text is the estimate: 0.6 × the size for each character (estimateTextWidth, estimate_width). With the font size 10 the numbers are the ones the web drew before B1. Regenerate the layouts with SWS_RIGENERA_BAR_LAYOUT=1 pnpm exec vitest run tests/barLayout.test.ts, and look at the diff.",
+ "_comment": "The layout of the bar chart (plan docs/plans/2026-12-10-grafici-trend-e-barre.md, phases B1, B2 and B3). sws-editor canvas/barChart/barLayout.ts and sws-core bar_layout.rs give the same `layout` for each `input`; numbers within 1e-6. Coordinates are relative to the corner of the object; a text `y` is its baseline. The width of a text is the estimate: 0.6 × the size for each character (estimateTextWidth, estimate_width). With the font size 10 the numbers are the ones the web drew before B1. Regenerate the layouts with SWS_RIGENERA_BAR_LAYOUT=1 pnpm exec vitest run tests/barLayout.test.ts, and look at the diff.",
  "cases": [
   {
    "name": "the demo o_bar: three series side by side, font 10",
@@ -57,6 +57,8 @@
      }
     ],
     "grid": [],
+    "gridWidth": 1,
+    "gridDash": [],
     "ticks": [],
     "bars": [
      {
@@ -212,6 +214,8 @@
      }
     ],
     "grid": [],
+    "gridWidth": 1,
+    "gridDash": [],
     "ticks": [],
     "bars": [
      {
@@ -437,36 +441,53 @@
     ],
     "grid": [
      {
-      "x0": 45,
-      "y0": 182,
-      "x1": 252,
-      "y1": 182
+      "minor": false,
+      "line": {
+       "x0": 45,
+       "y0": 182,
+       "x1": 252,
+       "y1": 182
+      }
      },
      {
-      "x0": 45,
-      "y0": 141.5,
-      "x1": 252,
-      "y1": 141.5
+      "minor": false,
+      "line": {
+       "x0": 45,
+       "y0": 141.5,
+       "x1": 252,
+       "y1": 141.5
+      }
      },
      {
-      "x0": 45,
-      "y0": 101,
-      "x1": 252,
-      "y1": 101
+      "minor": false,
+      "line": {
+       "x0": 45,
+       "y0": 101,
+       "x1": 252,
+       "y1": 101
+      }
      },
      {
-      "x0": 45,
-      "y0": 60.5,
-      "x1": 252,
-      "y1": 60.5
+      "minor": false,
+      "line": {
+       "x0": 45,
+       "y0": 60.5,
+       "x1": 252,
+       "y1": 60.5
+      }
      },
      {
-      "x0": 45,
-      "y0": 20,
-      "x1": 252,
-      "y1": 20
+      "minor": false,
+      "line": {
+       "x0": 45,
+       "y0": 20,
+       "x1": 252,
+       "y1": 20
+      }
      }
     ],
+    "gridWidth": 1,
+    "gridDash": [],
     "ticks": [
      {
       "x": 43,
@@ -699,6 +720,8 @@
      }
     ],
     "grid": [],
+    "gridWidth": 1,
+    "gridDash": [],
     "ticks": [],
     "bars": [
      {
@@ -839,24 +862,35 @@
     ],
     "grid": [
      {
-      "x0": 50,
-      "y0": 20,
-      "x1": 50,
-      "y1": 108
+      "minor": false,
+      "line": {
+       "x0": 50,
+       "y0": 20,
+       "x1": 50,
+       "y1": 108
+      }
      },
      {
-      "x0": 171,
-      "y0": 20,
-      "x1": 171,
-      "y1": 108
+      "minor": false,
+      "line": {
+       "x0": 171,
+       "y0": 20,
+       "x1": 171,
+       "y1": 108
+      }
      },
      {
-      "x0": 292,
-      "y0": 20,
-      "x1": 292,
-      "y1": 108
+      "minor": false,
+      "line": {
+       "x0": 292,
+       "y0": 20,
+       "x1": 292,
+       "y1": 108
+      }
      }
     ],
+    "gridWidth": 1,
+    "gridDash": [],
     "ticks": [
      {
       "x": 50,
@@ -1006,24 +1040,35 @@
     ],
     "grid": [
      {
-      "x0": 45,
-      "y0": 189,
-      "x1": 352,
-      "y1": 189
+      "minor": false,
+      "line": {
+       "x0": 45,
+       "y0": 189,
+       "x1": 352,
+       "y1": 189
+      }
      },
      {
-      "x0": 45,
-      "y0": 104.5,
-      "x1": 352,
-      "y1": 104.5
+      "minor": false,
+      "line": {
+       "x0": 45,
+       "y0": 104.5,
+       "x1": 352,
+       "y1": 104.5
+      }
      },
      {
-      "x0": 45,
-      "y0": 20,
-      "x1": 352,
-      "y1": 20
+      "minor": false,
+      "line": {
+       "x0": 45,
+       "y0": 20,
+       "x1": 352,
+       "y1": 20
+      }
      }
     ],
+    "gridWidth": 1,
+    "gridDash": [],
     "ticks": [
      {
       "x": 43,
@@ -1356,36 +1401,53 @@
     ],
     "grid": [
      {
-      "x0": 50,
-      "y0": 20,
-      "x1": 50,
-      "y1": 168
+      "minor": false,
+      "line": {
+       "x0": 50,
+       "y0": 20,
+       "x1": 50,
+       "y1": 168
+      }
      },
      {
-      "x0": 115.5,
-      "y0": 20,
-      "x1": 115.5,
-      "y1": 168
+      "minor": false,
+      "line": {
+       "x0": 115.5,
+       "y0": 20,
+       "x1": 115.5,
+       "y1": 168
+      }
      },
      {
-      "x0": 181,
-      "y0": 20,
-      "x1": 181,
-      "y1": 168
+      "minor": false,
+      "line": {
+       "x0": 181,
+       "y0": 20,
+       "x1": 181,
+       "y1": 168
+      }
      },
      {
-      "x0": 246.5,
-      "y0": 20,
-      "x1": 246.5,
-      "y1": 168
+      "minor": false,
+      "line": {
+       "x0": 246.5,
+       "y0": 20,
+       "x1": 246.5,
+       "y1": 168
+      }
      },
      {
-      "x0": 312,
-      "y0": 20,
-      "x1": 312,
-      "y1": 168
+      "minor": false,
+      "line": {
+       "x0": 312,
+       "y0": 20,
+       "x1": 312,
+       "y1": 168
+      }
      }
     ],
+    "gridWidth": 1,
+    "gridDash": [],
     "ticks": [
      {
       "x": 50,
@@ -1566,6 +1628,8 @@
      }
     ],
     "grid": [],
+    "gridWidth": 1,
+    "gridDash": [],
     "ticks": [],
     "bars": [
      {
@@ -1788,30 +1852,44 @@
     ],
     "grid": [
      {
-      "x0": 53,
-      "y0": 230,
-      "x1": 352,
-      "y1": 230
+      "minor": false,
+      "line": {
+       "x0": 53,
+       "y0": 230,
+       "x1": 352,
+       "y1": 230
+      }
      },
      {
-      "x0": 53,
-      "y0": 160,
-      "x1": 352,
-      "y1": 160
+      "minor": false,
+      "line": {
+       "x0": 53,
+       "y0": 160,
+       "x1": 352,
+       "y1": 160
+      }
      },
      {
-      "x0": 53,
-      "y0": 90,
-      "x1": 352,
-      "y1": 90
+      "minor": false,
+      "line": {
+       "x0": 53,
+       "y0": 90,
+       "x1": 352,
+       "y1": 90
+      }
      },
      {
-      "x0": 53,
-      "y0": 20,
-      "x1": 352,
-      "y1": 20
+      "minor": false,
+      "line": {
+       "x0": 53,
+       "y0": 20,
+       "x1": 352,
+       "y1": 20
+      }
      }
     ],
+    "gridWidth": 1,
+    "gridDash": [],
     "ticks": [
      {
       "x": 51,
@@ -2025,6 +2103,8 @@
      }
     ],
     "grid": [],
+    "gridWidth": 1,
+    "gridDash": [],
     "ticks": [],
     "bars": [],
     "thresholds": [],
@@ -2090,24 +2170,35 @@
     ],
     "grid": [
      {
-      "x0": 31,
-      "y0": 192,
-      "x1": 192,
-      "y1": 192
+      "minor": false,
+      "line": {
+       "x0": 31,
+       "y0": 192,
+       "x1": 192,
+       "y1": 192
+      }
      },
      {
-      "x0": 31,
-      "y0": 106,
-      "x1": 192,
-      "y1": 106
+      "minor": false,
+      "line": {
+       "x0": 31,
+       "y0": 106,
+       "x1": 192,
+       "y1": 106
+      }
      },
      {
-      "x0": 31,
-      "y0": 20,
-      "x1": 192,
-      "y1": 20
+      "minor": false,
+      "line": {
+       "x0": 31,
+       "y0": 20,
+       "x1": 192,
+       "y1": 20
+      }
      }
     ],
+    "gridWidth": 1,
+    "gridDash": [],
     "ticks": [
      {
       "x": 29,
@@ -2252,6 +2343,8 @@
      }
     ],
     "grid": [],
+    "gridWidth": 1,
+    "gridDash": [],
     "ticks": [],
     "bars": [
      {
@@ -2367,6 +2460,8 @@
      }
     ],
     "grid": [],
+    "gridWidth": 1,
+    "gridDash": [],
     "ticks": [],
     "bars": [
      {
@@ -2584,6 +2679,8 @@
      }
     ],
     "grid": [],
+    "gridWidth": 1,
+    "gridDash": [],
     "ticks": [],
     "bars": [
      {
@@ -2697,6 +2794,8 @@
      }
     ],
     "grid": [],
+    "gridWidth": 1,
+    "gridDash": [],
     "ticks": [],
     "bars": [
      {
@@ -2850,6 +2949,8 @@
      }
     ],
     "grid": [],
+    "gridWidth": 1,
+    "gridDash": [],
     "ticks": [],
     "bars": [
      {
@@ -3139,6 +3240,8 @@
      }
     ],
     "grid": [],
+    "gridWidth": 1,
+    "gridDash": [],
     "ticks": [],
     "bars": [
      {
@@ -3283,36 +3386,53 @@
     ],
     "grid": [
      {
-      "x0": 50,
-      "y0": 20,
-      "x1": 50,
-      "y1": 138
+      "minor": false,
+      "line": {
+       "x0": 50,
+       "y0": 20,
+       "x1": 50,
+       "y1": 138
+      }
      },
      {
-      "x0": 100.5,
-      "y0": 20,
-      "x1": 100.5,
-      "y1": 138
+      "minor": false,
+      "line": {
+       "x0": 100.5,
+       "y0": 20,
+       "x1": 100.5,
+       "y1": 138
+      }
      },
      {
-      "x0": 151,
-      "y0": 20,
-      "x1": 151,
-      "y1": 138
+      "minor": false,
+      "line": {
+       "x0": 151,
+       "y0": 20,
+       "x1": 151,
+       "y1": 138
+      }
      },
      {
-      "x0": 201.5,
-      "y0": 20,
-      "x1": 201.5,
-      "y1": 138
+      "minor": false,
+      "line": {
+       "x0": 201.5,
+       "y0": 20,
+       "x1": 201.5,
+       "y1": 138
+      }
      },
      {
-      "x0": 252,
-      "y0": 20,
-      "x1": 252,
-      "y1": 138
+      "minor": false,
+      "line": {
+       "x0": 252,
+       "y0": 20,
+       "x1": 252,
+       "y1": 138
+      }
      }
     ],
+    "gridWidth": 1,
+    "gridDash": [],
     "ticks": [
      {
       "x": 50,
@@ -3498,36 +3618,53 @@
     ],
     "grid": [
      {
-      "x0": 46,
-      "y0": 172,
-      "x1": 252,
-      "y1": 172
+      "minor": false,
+      "line": {
+       "x0": 46,
+       "y0": 172,
+       "x1": 252,
+       "y1": 172
+      }
      },
      {
-      "x0": 46,
-      "y0": 134,
-      "x1": 252,
-      "y1": 134
+      "minor": false,
+      "line": {
+       "x0": 46,
+       "y0": 134,
+       "x1": 252,
+       "y1": 134
+      }
      },
      {
-      "x0": 46,
-      "y0": 96,
-      "x1": 252,
-      "y1": 96
+      "minor": false,
+      "line": {
+       "x0": 46,
+       "y0": 96,
+       "x1": 252,
+       "y1": 96
+      }
      },
      {
-      "x0": 46,
-      "y0": 58,
-      "x1": 252,
-      "y1": 58
+      "minor": false,
+      "line": {
+       "x0": 46,
+       "y0": 58,
+       "x1": 252,
+       "y1": 58
+      }
      },
      {
-      "x0": 46,
-      "y0": 20,
-      "x1": 252,
-      "y1": 20
+      "minor": false,
+      "line": {
+       "x0": 46,
+       "y0": 20,
+       "x1": 252,
+       "y1": 20
+      }
      }
     ],
+    "gridWidth": 1,
+    "gridDash": [],
     "ticks": [
      {
       "x": 44,
@@ -3775,6 +3912,8 @@
      }
     ],
     "grid": [],
+    "gridWidth": 1,
+    "gridDash": [],
     "ticks": [],
     "bars": [
      {
@@ -4350,6 +4489,8 @@
      }
     ],
     "grid": [],
+    "gridWidth": 1,
+    "gridDash": [],
     "ticks": [],
     "bars": [
      {
@@ -4461,6 +4602,8 @@
      }
     ],
     "grid": [],
+    "gridWidth": 1,
+    "gridDash": [],
     "ticks": [],
     "bars": [
      {
@@ -4574,6 +4717,8 @@
      }
     ],
     "grid": [],
+    "gridWidth": 1,
+    "gridDash": [],
     "ticks": [],
     "bars": [
      {
@@ -4691,6 +4836,8 @@
      }
     ],
     "grid": [],
+    "gridWidth": 1,
+    "gridDash": [],
     "ticks": [],
     "bars": [
      {
@@ -4826,6 +4973,2831 @@
       }
      }
     ],
+    "legendMore": null,
+    "yTitle": null
+   }
+  },
+  {
+   "name": "B3: one shared scale from the union of the series, ticks from the length of the axis",
+   "input": {
+    "w": 654,
+    "h": 277,
+    "series": [
+     {
+      "label": "Proxmox",
+      "min": 0,
+      "max": 250
+     },
+     {
+      "label": "House",
+      "min": 0,
+      "max": 8000
+     },
+     {
+      "label": "Grid",
+      "min": -8000,
+      "max": 8000
+     },
+     {
+      "label": "Battery",
+      "min": -4000,
+      "max": 4000
+     }
+    ],
+    "values": [
+     180,
+     2650,
+     -1200,
+     900
+    ],
+    "horizontal": false,
+    "stacked": false,
+    "gap": 0.2,
+    "showValues": true,
+    "showLabels": false,
+    "showThresholds": true,
+    "showLegend": true,
+    "decimals": 0,
+    "unit": " W",
+    "yTitle": "",
+    "fontSize": 10,
+    "sharedScale": true
+   },
+   "layout": {
+    "plot": {
+     "x": 40.4,
+     "y": 20,
+     "w": 605.6,
+     "h": 219
+    },
+    "axes": [
+     {
+      "x0": 40.4,
+      "y0": 20,
+      "x1": 40.4,
+      "y1": 239
+     },
+     {
+      "x0": 40.4,
+      "y0": 129.5,
+      "x1": 646,
+      "y1": 129.5
+     }
+    ],
+    "grid": [
+     {
+      "minor": false,
+      "line": {
+       "x0": 37.4,
+       "y0": 239,
+       "x1": 646,
+       "y1": 239
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 37.4,
+       "y0": 184.25,
+       "x1": 646,
+       "y1": 184.25
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 37.4,
+       "y0": 129.5,
+       "x1": 646,
+       "y1": 129.5
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 37.4,
+       "y0": 74.75,
+       "x1": 646,
+       "y1": 74.75
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 37.4,
+       "y0": 20,
+       "x1": 646,
+       "y1": 20
+      }
+     }
+    ],
+    "gridWidth": 1,
+    "gridDash": [],
+    "ticks": [
+     {
+      "x": 35.4,
+      "y": 242,
+      "text": "-10000",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 35.4,
+      "y": 187.25,
+      "text": "-5000",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 35.4,
+      "y": 132.5,
+      "text": "0",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 35.4,
+      "y": 77.75,
+      "text": "5000",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 35.4,
+      "y": 23,
+      "text": "10000",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     }
+    ],
+    "bars": [
+     {
+      "index": 0,
+      "rect": {
+       "x": 55.54,
+       "y": 127.529,
+       "w": 121.12,
+       "h": 1.9710000000000036
+      },
+      "radius": 2,
+      "value": {
+       "x": 116.1,
+       "y": 124.529,
+       "text": "180 W",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": null
+     },
+     {
+      "index": 1,
+      "rect": {
+       "x": 206.94,
+       "y": 100.48250000000002,
+       "w": 121.12,
+       "h": 29.017499999999984
+      },
+      "radius": 2,
+      "value": {
+       "x": 267.5,
+       "y": 97.48250000000002,
+       "text": "2650 W",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": null
+     },
+     {
+      "index": 2,
+      "rect": {
+       "x": 358.34,
+       "y": 129.5,
+       "w": 121.12,
+       "h": 13.139999999999986
+      },
+      "radius": 2,
+      "value": {
+       "x": 418.9,
+       "y": 153.64,
+       "text": "-1200 W",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": null
+     },
+     {
+      "index": 3,
+      "rect": {
+       "x": 509.74,
+       "y": 119.645,
+       "w": 121.12,
+       "h": 9.855000000000004
+      },
+      "radius": 2,
+      "value": {
+       "x": 570.3,
+       "y": 116.645,
+       "text": "900 W",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": null
+     }
+    ],
+    "thresholds": [],
+    "legend": [
+     {
+      "index": 0,
+      "swatch": {
+       "x": 6,
+       "y": 249,
+       "w": 8,
+       "h": 8
+      },
+      "text": {
+       "x": 18,
+       "y": 256,
+       "text": "Proxmox",
+       "anchor": "start",
+       "size": 9,
+       "role": "legend"
+      }
+     },
+     {
+      "index": 1,
+      "swatch": {
+       "x": 333,
+       "y": 249,
+       "w": 8,
+       "h": 8
+      },
+      "text": {
+       "x": 345,
+       "y": 256,
+       "text": "House",
+       "anchor": "start",
+       "size": 9,
+       "role": "legend"
+      }
+     },
+     {
+      "index": 2,
+      "swatch": {
+       "x": 6,
+       "y": 262,
+       "w": 8,
+       "h": 8
+      },
+      "text": {
+       "x": 18,
+       "y": 269,
+       "text": "Grid",
+       "anchor": "start",
+       "size": 9,
+       "role": "legend"
+      }
+     },
+     {
+      "index": 3,
+      "swatch": {
+       "x": 333,
+       "y": 262,
+       "w": 8,
+       "h": 8
+      },
+      "text": {
+       "x": 345,
+       "y": 269,
+       "text": "Battery",
+       "anchor": "start",
+       "size": 9,
+       "role": "legend"
+      }
+     }
+    ],
+    "legendMore": null,
+    "yTitle": null
+   }
+  },
+  {
+   "name": "B3: shared, a series without min/max counts as 0..100",
+   "input": {
+    "w": 290,
+    "h": 220,
+    "series": [
+     {
+      "label": "A",
+      "min": 0,
+      "max": 50
+     },
+     {
+      "label": "B"
+     }
+    ],
+    "values": [
+     20,
+     80
+    ],
+    "horizontal": false,
+    "stacked": false,
+    "gap": 0.2,
+    "showValues": true,
+    "showLabels": true,
+    "showThresholds": true,
+    "showLegend": false,
+    "decimals": 1,
+    "unit": "",
+    "yTitle": "",
+    "fontSize": 10,
+    "sharedScale": true
+   },
+   "layout": {
+    "plot": {
+     "x": 34,
+     "y": 20,
+     "w": 248,
+     "h": 172
+    },
+    "axes": [
+     {
+      "x0": 34,
+      "y0": 20,
+      "x1": 34,
+      "y1": 192
+     },
+     {
+      "x0": 34,
+      "y0": 192,
+      "x1": 282,
+      "y1": 192
+     }
+    ],
+    "grid": [
+     {
+      "minor": false,
+      "line": {
+       "x0": 31,
+       "y0": 192,
+       "x1": 282,
+       "y1": 192
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 31,
+       "y0": 149,
+       "x1": 282,
+       "y1": 149
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 31,
+       "y0": 106,
+       "x1": 282,
+       "y1": 106
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 31,
+       "y0": 63,
+       "x1": 282,
+       "y1": 63
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 31,
+       "y0": 20,
+       "x1": 282,
+       "y1": 20
+      }
+     }
+    ],
+    "gridWidth": 1,
+    "gridDash": [],
+    "ticks": [
+     {
+      "x": 29,
+      "y": 195,
+      "text": "0",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 29,
+      "y": 152,
+      "text": "25",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 29,
+      "y": 109,
+      "text": "50",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 29,
+      "y": 66,
+      "text": "75",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 29,
+      "y": 23,
+      "text": "100",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     }
+    ],
+    "bars": [
+     {
+      "index": 0,
+      "rect": {
+       "x": 46.4,
+       "y": 157.6,
+       "w": 99.2,
+       "h": 34.400000000000006
+      },
+      "radius": 2,
+      "value": {
+       "x": 96,
+       "y": 154.6,
+       "text": "20.0",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 96,
+       "y": 206,
+       "text": "A",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 1,
+      "rect": {
+       "x": 170.4,
+       "y": 54.400000000000006,
+       "w": 99.2,
+       "h": 137.6
+      },
+      "radius": 2,
+      "value": {
+       "x": 220,
+       "y": 51.400000000000006,
+       "text": "80.0",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 220,
+       "y": 206,
+       "text": "B",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     }
+    ],
+    "thresholds": [],
+    "legend": [],
+    "legendMore": null,
+    "yTitle": null
+   }
+  },
+  {
+   "name": "B3: shared without min/max in the series: the scale comes from the values",
+   "input": {
+    "w": 290,
+    "h": 220,
+    "series": [
+     {
+      "label": "A"
+     },
+     {
+      "label": "B"
+     },
+     {
+      "label": "C"
+     }
+    ],
+    "values": [
+     12,
+     47,
+     -3
+    ],
+    "horizontal": false,
+    "stacked": false,
+    "gap": 0.2,
+    "showValues": true,
+    "showLabels": true,
+    "showThresholds": true,
+    "showLegend": false,
+    "decimals": 1,
+    "unit": "",
+    "yTitle": "",
+    "fontSize": 10,
+    "sharedScale": true
+   },
+   "layout": {
+    "plot": {
+     "x": 34,
+     "y": 20,
+     "w": 248,
+     "h": 172
+    },
+    "axes": [
+     {
+      "x0": 34,
+      "y0": 20,
+      "x1": 34,
+      "y1": 192
+     },
+     {
+      "x0": 34,
+      "y0": 149,
+      "x1": 282,
+      "y1": 149
+     }
+    ],
+    "grid": [
+     {
+      "minor": false,
+      "line": {
+       "x0": 31,
+       "y0": 192,
+       "x1": 282,
+       "y1": 192
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 31,
+       "y0": 149,
+       "x1": 282,
+       "y1": 149
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 31,
+       "y0": 106,
+       "x1": 282,
+       "y1": 106
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 31,
+       "y0": 63,
+       "x1": 282,
+       "y1": 63
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 31,
+       "y0": 20,
+       "x1": 282,
+       "y1": 20
+      }
+     }
+    ],
+    "gridWidth": 1,
+    "gridDash": [],
+    "ticks": [
+     {
+      "x": 29,
+      "y": 195,
+      "text": "-20",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 29,
+      "y": 152,
+      "text": "0",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 29,
+      "y": 109,
+      "text": "20",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 29,
+      "y": 66,
+      "text": "40",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 29,
+      "y": 23,
+      "text": "60",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     }
+    ],
+    "bars": [
+     {
+      "index": 0,
+      "rect": {
+       "x": 42.266666666666666,
+       "y": 123.2,
+       "w": 66.13333333333334,
+       "h": 25.799999999999997
+      },
+      "radius": 2,
+      "value": {
+       "x": 75.33333333333334,
+       "y": 120.2,
+       "text": "12.0",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 75.33333333333334,
+       "y": 206,
+       "text": "A",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 1,
+      "rect": {
+       "x": 124.93333333333334,
+       "y": 47.94999999999999,
+       "w": 66.13333333333334,
+       "h": 101.05000000000001
+      },
+      "radius": 2,
+      "value": {
+       "x": 158,
+       "y": 44.94999999999999,
+       "text": "47.0",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 158,
+       "y": 206,
+       "text": "B",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 2,
+      "rect": {
+       "x": 207.60000000000002,
+       "y": 149,
+       "w": 66.13333333333334,
+       "h": 6.449999999999989
+      },
+      "radius": 2,
+      "value": {
+       "x": 240.66666666666669,
+       "y": 166.45,
+       "text": "-3.0",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 240.66666666666669,
+       "y": 206,
+       "text": "C",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     }
+    ],
+    "thresholds": [],
+    "legend": [],
+    "legendMore": null,
+    "yTitle": null
+   }
+  },
+  {
+   "name": "B3: shared with the object min/max: the ends stay exact, ticks only on round numbers",
+   "input": {
+    "w": 290,
+    "h": 220,
+    "series": [
+     {
+      "label": "Tank A"
+     },
+     {
+      "label": "Tank B"
+     },
+     {
+      "label": "Tank C"
+     }
+    ],
+    "values": [
+     30,
+     70,
+     125
+    ],
+    "horizontal": false,
+    "stacked": false,
+    "gap": 0.2,
+    "showValues": true,
+    "showLabels": true,
+    "showThresholds": true,
+    "showLegend": false,
+    "ticks": 5,
+    "decimals": 1,
+    "unit": "",
+    "yTitle": "",
+    "fontSize": 10,
+    "min": 0,
+    "max": 130,
+    "sharedScale": true
+   },
+   "layout": {
+    "plot": {
+     "x": 34,
+     "y": 20,
+     "w": 248,
+     "h": 172
+    },
+    "axes": [
+     {
+      "x0": 34,
+      "y0": 20,
+      "x1": 34,
+      "y1": 192
+     },
+     {
+      "x0": 34,
+      "y0": 192,
+      "x1": 282,
+      "y1": 192
+     }
+    ],
+    "grid": [
+     {
+      "minor": false,
+      "line": {
+       "x0": 31,
+       "y0": 192,
+       "x1": 282,
+       "y1": 192
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 31,
+       "y0": 125.84615384615384,
+       "x1": 282,
+       "y1": 125.84615384615384
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 31,
+       "y0": 59.69230769230768,
+       "x1": 282,
+       "y1": 59.69230769230768
+      }
+     }
+    ],
+    "gridWidth": 1,
+    "gridDash": [],
+    "ticks": [
+     {
+      "x": 29,
+      "y": 195,
+      "text": "0",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 29,
+      "y": 128.84615384615384,
+      "text": "50",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 29,
+      "y": 62.69230769230768,
+      "text": "100",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     }
+    ],
+    "bars": [
+     {
+      "index": 0,
+      "rect": {
+       "x": 42.266666666666666,
+       "y": 152.30769230769232,
+       "w": 66.13333333333334,
+       "h": 39.69230769230768
+      },
+      "radius": 2,
+      "value": {
+       "x": 75.33333333333334,
+       "y": 149.30769230769232,
+       "text": "30.0",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 75.33333333333334,
+       "y": 206,
+       "text": "Tank A",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 1,
+      "rect": {
+       "x": 124.93333333333334,
+       "y": 99.38461538461539,
+       "w": 66.13333333333334,
+       "h": 92.61538461538461
+      },
+      "radius": 2,
+      "value": {
+       "x": 158,
+       "y": 96.38461538461539,
+       "text": "70.0",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 158,
+       "y": 206,
+       "text": "Tank B",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 2,
+      "rect": {
+       "x": 207.60000000000002,
+       "y": 26.615384615384613,
+       "w": 66.13333333333334,
+       "h": 165.3846153846154
+      },
+      "radius": 2,
+      "value": {
+       "x": 240.66666666666669,
+       "y": 23.615384615384613,
+       "text": "125.0",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 240.66666666666669,
+       "y": 206,
+       "text": "Tank C",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     }
+    ],
+    "thresholds": [],
+    "legend": [],
+    "legendMore": null,
+    "yTitle": null
+   }
+  },
+  {
+   "name": "B3: shared and stacked: a round axis on the total",
+   "input": {
+    "w": 290,
+    "h": 220,
+    "series": [
+     {
+      "label": "Tank A"
+     },
+     {
+      "label": "Tank B"
+     },
+     {
+      "label": "Tank C"
+     }
+    ],
+    "values": [
+     30,
+     45,
+     12
+    ],
+    "horizontal": false,
+    "stacked": true,
+    "gap": 0.2,
+    "showValues": true,
+    "showLabels": true,
+    "showThresholds": true,
+    "showLegend": true,
+    "decimals": 1,
+    "unit": "",
+    "yTitle": "",
+    "fontSize": 10,
+    "sharedScale": true
+   },
+   "layout": {
+    "plot": {
+     "x": 34,
+     "y": 20,
+     "w": 248,
+     "h": 142
+    },
+    "axes": [
+     {
+      "x0": 34,
+      "y0": 20,
+      "x1": 34,
+      "y1": 162
+     },
+     {
+      "x0": 34,
+      "y0": 162,
+      "x1": 282,
+      "y1": 162
+     }
+    ],
+    "grid": [
+     {
+      "minor": false,
+      "line": {
+       "x0": 31,
+       "y0": 162,
+       "x1": 282,
+       "y1": 162
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 31,
+       "y0": 91,
+       "x1": 282,
+       "y1": 91
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 31,
+       "y0": 20,
+       "x1": 282,
+       "y1": 20
+      }
+     }
+    ],
+    "gridWidth": 1,
+    "gridDash": [],
+    "ticks": [
+     {
+      "x": 29,
+      "y": 165,
+      "text": "0",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 29,
+      "y": 94,
+      "text": "50",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 29,
+      "y": 23,
+      "text": "100",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     }
+    ],
+    "bars": [
+     {
+      "index": 0,
+      "rect": {
+       "x": 58.8,
+       "y": 119.4,
+       "w": 198.4,
+       "h": 42.6
+      },
+      "radius": 0,
+      "label": null,
+      "value": {
+       "x": 158,
+       "y": 144.70000000000002,
+       "text": "30.0",
+       "anchor": "middle",
+       "size": 10,
+       "role": "onBar"
+      }
+     },
+     {
+      "index": 1,
+      "rect": {
+       "x": 58.8,
+       "y": 55.5,
+       "w": 198.4,
+       "h": 63.9
+      },
+      "radius": 0,
+      "label": null,
+      "value": {
+       "x": 158,
+       "y": 91.45,
+       "text": "45.0",
+       "anchor": "middle",
+       "size": 10,
+       "role": "onBar"
+      }
+     },
+     {
+      "index": 2,
+      "rect": {
+       "x": 58.8,
+       "y": 38.459999999999994,
+       "w": 198.4,
+       "h": 17.04
+      },
+      "radius": 0,
+      "label": null,
+      "value": {
+       "x": 158,
+       "y": 50.97999999999999,
+       "text": "12.0",
+       "anchor": "middle",
+       "size": 10,
+       "role": "onBar"
+      }
+     }
+    ],
+    "thresholds": [],
+    "legend": [
+     {
+      "index": 0,
+      "swatch": {
+       "x": 6,
+       "y": 192,
+       "w": 8,
+       "h": 8
+      },
+      "text": {
+       "x": 18,
+       "y": 199,
+       "text": "Tank A",
+       "anchor": "start",
+       "size": 9,
+       "role": "legend"
+      }
+     },
+     {
+      "index": 1,
+      "swatch": {
+       "x": 151,
+       "y": 192,
+       "w": 8,
+       "h": 8
+      },
+      "text": {
+       "x": 163,
+       "y": 199,
+       "text": "Tank B",
+       "anchor": "start",
+       "size": 9,
+       "role": "legend"
+      }
+     },
+     {
+      "index": 2,
+      "swatch": {
+       "x": 6,
+       "y": 205,
+       "w": 8,
+       "h": 8
+      },
+      "text": {
+       "x": 18,
+       "y": 212,
+       "text": "Tank C",
+       "anchor": "start",
+       "size": 9,
+       "role": "legend"
+      }
+     }
+    ],
+    "legendMore": null,
+    "yTitle": null
+   }
+  },
+  {
+   "name": "B3: shared, horizontal: the ticks come from the width",
+   "input": {
+    "w": 290,
+    "h": 220,
+    "series": [
+     {
+      "label": "Tank A"
+     },
+     {
+      "label": "Tank B"
+     },
+     {
+      "label": "Tank C"
+     }
+    ],
+    "values": [
+     30,
+     70,
+     -20
+    ],
+    "horizontal": true,
+    "stacked": false,
+    "gap": 0.2,
+    "showValues": true,
+    "showLabels": true,
+    "showThresholds": true,
+    "showLegend": false,
+    "decimals": 1,
+    "unit": "",
+    "yTitle": "",
+    "fontSize": 10,
+    "sharedScale": true
+   },
+   "layout": {
+    "plot": {
+     "x": 50,
+     "y": 20,
+     "w": 232,
+     "h": 185
+    },
+    "axes": [
+     {
+      "x0": 50,
+      "y0": 20,
+      "x1": 50,
+      "y1": 205
+     },
+     {
+      "x0": 96.4,
+      "y0": 20,
+      "x1": 96.4,
+      "y1": 205
+     }
+    ],
+    "grid": [
+     {
+      "minor": false,
+      "line": {
+       "x0": 50,
+       "y0": 20,
+       "x1": 50,
+       "y1": 208
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 96.4,
+       "y0": 20,
+       "x1": 96.4,
+       "y1": 208
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 142.8,
+       "y0": 20,
+       "x1": 142.8,
+       "y1": 208
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 189.2,
+       "y0": 20,
+       "x1": 189.2,
+       "y1": 208
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 235.60000000000002,
+       "y0": 20,
+       "x1": 235.60000000000002,
+       "y1": 208
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 282,
+       "y0": 20,
+       "x1": 282,
+       "y1": 208
+      }
+     }
+    ],
+    "gridWidth": 1,
+    "gridDash": [],
+    "ticks": [
+     {
+      "x": 50,
+      "y": 217,
+      "text": "-20",
+      "anchor": "middle",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 96.4,
+      "y": 217,
+      "text": "0",
+      "anchor": "middle",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 142.8,
+      "y": 217,
+      "text": "20",
+      "anchor": "middle",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 189.2,
+      "y": 217,
+      "text": "40",
+      "anchor": "middle",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 235.60000000000002,
+      "y": 217,
+      "text": "60",
+      "anchor": "middle",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 282,
+      "y": 217,
+      "text": "80",
+      "anchor": "middle",
+      "size": 9,
+      "role": "tick"
+     }
+    ],
+    "bars": [
+     {
+      "index": 0,
+      "rect": {
+       "x": 96.4,
+       "y": 26.166666666666664,
+       "w": 69.6,
+       "h": 49.333333333333336
+      },
+      "radius": 2,
+      "value": {
+       "x": 169,
+       "y": 54.83333333333333,
+       "text": "30.0",
+       "anchor": "start",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 4,
+       "y": 54.83333333333333,
+       "text": "Tank A",
+       "anchor": "start",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 1,
+      "rect": {
+       "x": 96.4,
+       "y": 87.83333333333331,
+       "w": 162.4,
+       "h": 49.333333333333336
+      },
+      "radius": 2,
+      "value": {
+       "x": 261.8,
+       "y": 116.49999999999999,
+       "text": "70.0",
+       "anchor": "start",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 4,
+       "y": 116.49999999999999,
+       "text": "Tank B",
+       "anchor": "start",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 2,
+      "rect": {
+       "x": 50,
+       "y": 149.49999999999997,
+       "w": 46.400000000000006,
+       "h": 49.333333333333336
+      },
+      "radius": 2,
+      "value": {
+       "x": 53,
+       "y": 178.16666666666663,
+       "text": "-20.0",
+       "anchor": "start",
+       "size": 10,
+       "role": "onBar"
+      },
+      "label": {
+       "x": 4,
+       "y": 178.16666666666663,
+       "text": "Tank C",
+       "anchor": "start",
+       "size": 10,
+       "role": "label"
+      }
+     }
+    ],
+    "thresholds": [],
+    "legend": [],
+    "legendMore": null,
+    "yTitle": null
+   }
+  },
+  {
+   "name": "B3: dashed grid 2 px, a marked line every 2",
+   "input": {
+    "w": 290,
+    "h": 220,
+    "series": [
+     {
+      "label": "Tank A"
+     },
+     {
+      "label": "Tank B"
+     },
+     {
+      "label": "Tank C"
+     }
+    ],
+    "values": [
+     30,
+     70,
+     45
+    ],
+    "horizontal": false,
+    "stacked": false,
+    "gap": 0.2,
+    "showValues": true,
+    "showLabels": true,
+    "showThresholds": true,
+    "showLegend": false,
+    "decimals": 1,
+    "unit": "",
+    "yTitle": "",
+    "fontSize": 10,
+    "sharedScale": true,
+    "gridStyle": "dashed",
+    "gridWidth": 2,
+    "gridMajorEvery": 2
+   },
+   "layout": {
+    "plot": {
+     "x": 34,
+     "y": 20,
+     "w": 248,
+     "h": 172
+    },
+    "axes": [
+     {
+      "x0": 34,
+      "y0": 20,
+      "x1": 34,
+      "y1": 192
+     },
+     {
+      "x0": 34,
+      "y0": 192,
+      "x1": 282,
+      "y1": 192
+     }
+    ],
+    "grid": [
+     {
+      "minor": true,
+      "line": {
+       "x0": 34,
+       "y0": 170.5,
+       "x1": 282,
+       "y1": 170.5
+      }
+     },
+     {
+      "minor": true,
+      "line": {
+       "x0": 34,
+       "y0": 127.5,
+       "x1": 282,
+       "y1": 127.5
+      }
+     },
+     {
+      "minor": true,
+      "line": {
+       "x0": 34,
+       "y0": 84.5,
+       "x1": 282,
+       "y1": 84.5
+      }
+     },
+     {
+      "minor": true,
+      "line": {
+       "x0": 34,
+       "y0": 41.5,
+       "x1": 282,
+       "y1": 41.5
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 31,
+       "y0": 192,
+       "x1": 282,
+       "y1": 192
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 31,
+       "y0": 149,
+       "x1": 282,
+       "y1": 149
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 31,
+       "y0": 106,
+       "x1": 282,
+       "y1": 106
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 31,
+       "y0": 63,
+       "x1": 282,
+       "y1": 63
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 31,
+       "y0": 20,
+       "x1": 282,
+       "y1": 20
+      }
+     }
+    ],
+    "gridWidth": 2,
+    "gridDash": [
+     8,
+     6
+    ],
+    "ticks": [
+     {
+      "x": 29,
+      "y": 195,
+      "text": "0",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 29,
+      "y": 152,
+      "text": "20",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 29,
+      "y": 109,
+      "text": "40",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 29,
+      "y": 66,
+      "text": "60",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 29,
+      "y": 23,
+      "text": "80",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     }
+    ],
+    "bars": [
+     {
+      "index": 0,
+      "rect": {
+       "x": 42.266666666666666,
+       "y": 127.5,
+       "w": 66.13333333333334,
+       "h": 64.5
+      },
+      "radius": 2,
+      "value": {
+       "x": 75.33333333333334,
+       "y": 124.5,
+       "text": "30.0",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 75.33333333333334,
+       "y": 206,
+       "text": "Tank A",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 1,
+      "rect": {
+       "x": 124.93333333333334,
+       "y": 41.5,
+       "w": 66.13333333333334,
+       "h": 150.5
+      },
+      "radius": 2,
+      "value": {
+       "x": 158,
+       "y": 38.5,
+       "text": "70.0",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 158,
+       "y": 206,
+       "text": "Tank B",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 2,
+      "rect": {
+       "x": 207.60000000000002,
+       "y": 95.25,
+       "w": 66.13333333333334,
+       "h": 96.75
+      },
+      "radius": 2,
+      "value": {
+       "x": 240.66666666666669,
+       "y": 92.25,
+       "text": "45.0",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 240.66666666666669,
+       "y": 206,
+       "text": "Tank C",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     }
+    ],
+    "thresholds": [],
+    "legend": [],
+    "legendMore": null,
+    "yTitle": null
+   }
+  },
+  {
+   "name": "B3: dotted grid, horizontal, a marked line every 5",
+   "input": {
+    "w": 290,
+    "h": 220,
+    "series": [
+     {
+      "label": "Tank A"
+     },
+     {
+      "label": "Tank B"
+     },
+     {
+      "label": "Tank C"
+     }
+    ],
+    "values": [
+     30,
+     70,
+     45
+    ],
+    "horizontal": true,
+    "stacked": false,
+    "gap": 0.2,
+    "showValues": true,
+    "showLabels": true,
+    "showThresholds": true,
+    "showLegend": false,
+    "ticks": 4,
+    "decimals": 1,
+    "unit": "",
+    "yTitle": "",
+    "fontSize": 10,
+    "sharedScale": true,
+    "gridStyle": "dots",
+    "gridMajorEvery": 5
+   },
+   "layout": {
+    "plot": {
+     "x": 50,
+     "y": 20,
+     "w": 232,
+     "h": 185
+    },
+    "axes": [
+     {
+      "x0": 50,
+      "y0": 20,
+      "x1": 50,
+      "y1": 205
+     },
+     {
+      "x0": 50,
+      "y0": 20,
+      "x1": 50,
+      "y1": 205
+     }
+    ],
+    "grid": [
+     {
+      "minor": true,
+      "line": {
+       "x0": 65.46666666666667,
+       "y0": 20,
+       "x1": 65.46666666666667,
+       "y1": 205
+      }
+     },
+     {
+      "minor": true,
+      "line": {
+       "x0": 80.93333333333334,
+       "y0": 20,
+       "x1": 80.93333333333334,
+       "y1": 205
+      }
+     },
+     {
+      "minor": true,
+      "line": {
+       "x0": 96.4,
+       "y0": 20,
+       "x1": 96.4,
+       "y1": 205
+      }
+     },
+     {
+      "minor": true,
+      "line": {
+       "x0": 111.86666666666667,
+       "y0": 20,
+       "x1": 111.86666666666667,
+       "y1": 205
+      }
+     },
+     {
+      "minor": true,
+      "line": {
+       "x0": 142.8,
+       "y0": 20,
+       "x1": 142.8,
+       "y1": 205
+      }
+     },
+     {
+      "minor": true,
+      "line": {
+       "x0": 158.26666666666665,
+       "y0": 20,
+       "x1": 158.26666666666665,
+       "y1": 205
+      }
+     },
+     {
+      "minor": true,
+      "line": {
+       "x0": 173.73333333333335,
+       "y0": 20,
+       "x1": 173.73333333333335,
+       "y1": 205
+      }
+     },
+     {
+      "minor": true,
+      "line": {
+       "x0": 189.2,
+       "y0": 20,
+       "x1": 189.2,
+       "y1": 205
+      }
+     },
+     {
+      "minor": true,
+      "line": {
+       "x0": 220.13333333333333,
+       "y0": 20,
+       "x1": 220.13333333333333,
+       "y1": 205
+      }
+     },
+     {
+      "minor": true,
+      "line": {
+       "x0": 235.60000000000002,
+       "y0": 20,
+       "x1": 235.60000000000002,
+       "y1": 205
+      }
+     },
+     {
+      "minor": true,
+      "line": {
+       "x0": 251.06666666666666,
+       "y0": 20,
+       "x1": 251.06666666666666,
+       "y1": 205
+      }
+     },
+     {
+      "minor": true,
+      "line": {
+       "x0": 266.5333333333333,
+       "y0": 20,
+       "x1": 266.5333333333333,
+       "y1": 205
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 50,
+       "y0": 20,
+       "x1": 50,
+       "y1": 208
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 127.33333333333333,
+       "y0": 20,
+       "x1": 127.33333333333333,
+       "y1": 208
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 204.66666666666666,
+       "y0": 20,
+       "x1": 204.66666666666666,
+       "y1": 208
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 282,
+       "y0": 20,
+       "x1": 282,
+       "y1": 208
+      }
+     }
+    ],
+    "gridWidth": 1,
+    "gridDash": [
+     1,
+     2
+    ],
+    "ticks": [
+     {
+      "x": 50,
+      "y": 217,
+      "text": "0",
+      "anchor": "middle",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 127.33333333333333,
+      "y": 217,
+      "text": "25",
+      "anchor": "middle",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 204.66666666666666,
+      "y": 217,
+      "text": "50",
+      "anchor": "middle",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 282,
+      "y": 217,
+      "text": "75",
+      "anchor": "middle",
+      "size": 9,
+      "role": "tick"
+     }
+    ],
+    "bars": [
+     {
+      "index": 0,
+      "rect": {
+       "x": 50,
+       "y": 26.166666666666664,
+       "w": 92.80000000000001,
+       "h": 49.333333333333336
+      },
+      "radius": 2,
+      "value": {
+       "x": 145.8,
+       "y": 54.83333333333333,
+       "text": "30.0",
+       "anchor": "start",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 4,
+       "y": 54.83333333333333,
+       "text": "Tank A",
+       "anchor": "start",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 1,
+      "rect": {
+       "x": 50,
+       "y": 87.83333333333331,
+       "w": 216.5333333333333,
+       "h": 49.333333333333336
+      },
+      "radius": 2,
+      "value": {
+       "x": 263.5333333333333,
+       "y": 116.49999999999999,
+       "text": "70.0",
+       "anchor": "end",
+       "size": 10,
+       "role": "onBar"
+      },
+      "label": {
+       "x": 4,
+       "y": 116.49999999999999,
+       "text": "Tank B",
+       "anchor": "start",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 2,
+      "rect": {
+       "x": 50,
+       "y": 149.49999999999997,
+       "w": 139.2,
+       "h": 49.333333333333336
+      },
+      "radius": 2,
+      "value": {
+       "x": 192.2,
+       "y": 178.16666666666663,
+       "text": "45.0",
+       "anchor": "start",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 4,
+       "y": 178.16666666666663,
+       "text": "Tank C",
+       "anchor": "start",
+       "size": 10,
+       "role": "label"
+      }
+     }
+    ],
+    "thresholds": [],
+    "legend": [],
+    "legendMore": null,
+    "yTitle": null
+   }
+  },
+  {
+   "name": "B3: no grid and no zero line, the ticks stay",
+   "input": {
+    "w": 290,
+    "h": 220,
+    "series": [
+     {
+      "label": "Tank A"
+     },
+     {
+      "label": "Tank B"
+     },
+     {
+      "label": "Tank C"
+     }
+    ],
+    "values": [
+     30,
+     -10,
+     45
+    ],
+    "horizontal": false,
+    "stacked": false,
+    "gap": 0.2,
+    "showValues": true,
+    "showLabels": true,
+    "showThresholds": true,
+    "showLegend": false,
+    "decimals": 1,
+    "unit": "",
+    "yTitle": "",
+    "fontSize": 10,
+    "sharedScale": true,
+    "gridStyle": "none",
+    "zeroLine": false
+   },
+   "layout": {
+    "plot": {
+     "x": 34,
+     "y": 20,
+     "w": 248,
+     "h": 172
+    },
+    "axes": [
+     {
+      "x0": 34,
+      "y0": 20,
+      "x1": 34,
+      "y1": 192
+     }
+    ],
+    "grid": [],
+    "gridWidth": 1,
+    "gridDash": [],
+    "ticks": [
+     {
+      "x": 29,
+      "y": 195,
+      "text": "-20",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 29,
+      "y": 152,
+      "text": "0",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 29,
+      "y": 109,
+      "text": "20",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 29,
+      "y": 66,
+      "text": "40",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 29,
+      "y": 23,
+      "text": "60",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     }
+    ],
+    "bars": [
+     {
+      "index": 0,
+      "rect": {
+       "x": 42.266666666666666,
+       "y": 84.5,
+       "w": 66.13333333333334,
+       "h": 64.5
+      },
+      "radius": 2,
+      "value": {
+       "x": 75.33333333333334,
+       "y": 81.5,
+       "text": "30.0",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 75.33333333333334,
+       "y": 206,
+       "text": "Tank A",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 1,
+      "rect": {
+       "x": 124.93333333333334,
+       "y": 149,
+       "w": 66.13333333333334,
+       "h": 21.5
+      },
+      "radius": 2,
+      "value": {
+       "x": 158,
+       "y": 181.5,
+       "text": "-10.0",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 158,
+       "y": 206,
+       "text": "Tank B",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 2,
+      "rect": {
+       "x": 207.60000000000002,
+       "y": 52.25,
+       "w": 66.13333333333334,
+       "h": 96.75
+      },
+      "radius": 2,
+      "value": {
+       "x": 240.66666666666669,
+       "y": 49.25,
+       "text": "45.0",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 240.66666666666669,
+       "y": 206,
+       "text": "Tank C",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     }
+    ],
+    "thresholds": [],
+    "legend": [],
+    "legendMore": null,
+    "yTitle": null
+   }
+  },
+  {
+   "name": "B3: shared with bar_ticks 0: no ticks and no grid",
+   "input": {
+    "w": 290,
+    "h": 220,
+    "series": [
+     {
+      "label": "Tank A"
+     },
+     {
+      "label": "Tank B"
+     },
+     {
+      "label": "Tank C"
+     }
+    ],
+    "values": [
+     30,
+     70,
+     45
+    ],
+    "horizontal": false,
+    "stacked": false,
+    "gap": 0.2,
+    "showValues": true,
+    "showLabels": true,
+    "showThresholds": true,
+    "showLegend": false,
+    "ticks": 0,
+    "decimals": 1,
+    "unit": "",
+    "yTitle": "",
+    "fontSize": 10,
+    "sharedScale": true
+   },
+   "layout": {
+    "plot": {
+     "x": 8,
+     "y": 20,
+     "w": 274,
+     "h": 172
+    },
+    "axes": [
+     {
+      "x0": 8,
+      "y0": 20,
+      "x1": 8,
+      "y1": 192
+     },
+     {
+      "x0": 8,
+      "y0": 192,
+      "x1": 282,
+      "y1": 192
+     }
+    ],
+    "grid": [],
+    "gridWidth": 1,
+    "gridDash": [],
+    "ticks": [],
+    "bars": [
+     {
+      "index": 0,
+      "rect": {
+       "x": 17.133333333333333,
+       "y": 127.5,
+       "w": 73.06666666666666,
+       "h": 64.5
+      },
+      "radius": 2,
+      "value": {
+       "x": 53.666666666666664,
+       "y": 124.5,
+       "text": "30.0",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 53.666666666666664,
+       "y": 206,
+       "text": "Tank A",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 1,
+      "rect": {
+       "x": 108.46666666666667,
+       "y": 41.5,
+       "w": 73.06666666666666,
+       "h": 150.5
+      },
+      "radius": 2,
+      "value": {
+       "x": 145,
+       "y": 38.5,
+       "text": "70.0",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 145,
+       "y": 206,
+       "text": "Tank B",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     },
+     {
+      "index": 2,
+      "rect": {
+       "x": 199.79999999999998,
+       "y": 95.25,
+       "w": 73.06666666666666,
+       "h": 96.75
+      },
+      "radius": 2,
+      "value": {
+       "x": 236.33333333333331,
+       "y": 92.25,
+       "text": "45.0",
+       "anchor": "middle",
+       "size": 10,
+       "role": "value"
+      },
+      "label": {
+       "x": 236.33333333333331,
+       "y": 206,
+       "text": "Tank C",
+       "anchor": "middle",
+       "size": 10,
+       "role": "label"
+      }
+     }
+    ],
+    "thresholds": [],
+    "legend": [],
+    "legendMore": null,
+    "yTitle": null
+   }
+  },
+  {
+   "name": "B3: font 14, shared: fewer ticks on the same axis",
+   "input": {
+    "w": 290,
+    "h": 220,
+    "series": [
+     {
+      "label": "Tank A"
+     },
+     {
+      "label": "Tank B"
+     },
+     {
+      "label": "Tank C"
+     }
+    ],
+    "values": [
+     30,
+     70,
+     45
+    ],
+    "horizontal": false,
+    "stacked": false,
+    "gap": 0.2,
+    "showValues": true,
+    "showLabels": true,
+    "showThresholds": true,
+    "showLegend": false,
+    "decimals": 1,
+    "unit": "",
+    "yTitle": "kW",
+    "fontSize": 14,
+    "sharedScale": true
+   },
+   "layout": {
+    "plot": {
+     "x": 56,
+     "y": 20,
+     "w": 226,
+     "h": 168
+    },
+    "axes": [
+     {
+      "x0": 56,
+      "y0": 20,
+      "x1": 56,
+      "y1": 188
+     },
+     {
+      "x0": 56,
+      "y0": 188,
+      "x1": 282,
+      "y1": 188
+     }
+    ],
+    "grid": [
+     {
+      "minor": false,
+      "line": {
+       "x0": 53,
+       "y0": 188,
+       "x1": 282,
+       "y1": 188
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 53,
+       "y0": 132,
+       "x1": 282,
+       "y1": 132
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 53,
+       "y0": 76,
+       "x1": 282,
+       "y1": 76
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 53,
+       "y0": 20,
+       "x1": 282,
+       "y1": 20
+      }
+     }
+    ],
+    "gridWidth": 1,
+    "gridDash": [],
+    "ticks": [
+     {
+      "x": 51,
+      "y": 191,
+      "text": "0",
+      "anchor": "end",
+      "size": 13,
+      "role": "tick"
+     },
+     {
+      "x": 51,
+      "y": 135,
+      "text": "25",
+      "anchor": "end",
+      "size": 13,
+      "role": "tick"
+     },
+     {
+      "x": 51,
+      "y": 79,
+      "text": "50",
+      "anchor": "end",
+      "size": 13,
+      "role": "tick"
+     },
+     {
+      "x": 51,
+      "y": 23,
+      "text": "75",
+      "anchor": "end",
+      "size": 13,
+      "role": "tick"
+     }
+    ],
+    "bars": [
+     {
+      "index": 0,
+      "rect": {
+       "x": 63.53333333333333,
+       "y": 120.8,
+       "w": 60.266666666666666,
+       "h": 67.2
+      },
+      "radius": 2,
+      "value": {
+       "x": 93.66666666666666,
+       "y": 117.8,
+       "text": "30.0",
+       "anchor": "middle",
+       "size": 14,
+       "role": "value"
+      },
+      "label": {
+       "x": 93.66666666666666,
+       "y": 206,
+       "text": "Tank A",
+       "anchor": "middle",
+       "size": 14,
+       "role": "label"
+      }
+     },
+     {
+      "index": 1,
+      "rect": {
+       "x": 138.86666666666665,
+       "y": 31.19999999999999,
+       "w": 60.266666666666666,
+       "h": 156.8
+      },
+      "radius": 2,
+      "value": {
+       "x": 168.99999999999997,
+       "y": 28.19999999999999,
+       "text": "70.0",
+       "anchor": "middle",
+       "size": 14,
+       "role": "value"
+      },
+      "label": {
+       "x": 168.99999999999997,
+       "y": 206,
+       "text": "Tank B",
+       "anchor": "middle",
+       "size": 14,
+       "role": "label"
+      }
+     },
+     {
+      "index": 2,
+      "rect": {
+       "x": 214.2,
+       "y": 87.2,
+       "w": 60.266666666666666,
+       "h": 100.8
+      },
+      "radius": 2,
+      "value": {
+       "x": 244.33333333333331,
+       "y": 84.2,
+       "text": "45.0",
+       "anchor": "middle",
+       "size": 14,
+       "role": "value"
+      },
+      "label": {
+       "x": 244.33333333333331,
+       "y": 206,
+       "text": "Tank C",
+       "anchor": "middle",
+       "size": 14,
+       "role": "label"
+      }
+     }
+    ],
+    "thresholds": [],
+    "legend": [],
+    "legendMore": null,
+    "yTitle": {
+     "x": 9,
+     "y": 104,
+     "size": 14,
+     "text": "kW"
+    }
+   }
+  },
+  {
+   "name": "B3: per series, stacked: the old ticks take the minor lines too",
+   "input": {
+    "w": 290,
+    "h": 220,
+    "series": [
+     {
+      "label": "Tank A"
+     },
+     {
+      "label": "Tank B"
+     },
+     {
+      "label": "Tank C"
+     }
+    ],
+    "values": [
+     30,
+     45,
+     12
+    ],
+    "horizontal": false,
+    "stacked": true,
+    "gap": 0.2,
+    "showValues": true,
+    "showLabels": true,
+    "showThresholds": true,
+    "showLegend": false,
+    "ticks": 5,
+    "decimals": 1,
+    "unit": "",
+    "yTitle": "",
+    "fontSize": 10,
+    "gridMajorEvery": 2
+   },
+   "layout": {
+    "plot": {
+     "x": 34,
+     "y": 20,
+     "w": 248,
+     "h": 172
+    },
+    "axes": [
+     {
+      "x0": 34,
+      "y0": 20,
+      "x1": 34,
+      "y1": 192
+     },
+     {
+      "x0": 34,
+      "y0": 192,
+      "x1": 282,
+      "y1": 192
+     }
+    ],
+    "grid": [
+     {
+      "minor": true,
+      "line": {
+       "x0": 34,
+       "y0": 170.5,
+       "x1": 282,
+       "y1": 170.5
+      }
+     },
+     {
+      "minor": true,
+      "line": {
+       "x0": 34,
+       "y0": 127.5,
+       "x1": 282,
+       "y1": 127.5
+      }
+     },
+     {
+      "minor": true,
+      "line": {
+       "x0": 34,
+       "y0": 84.5,
+       "x1": 282,
+       "y1": 84.5
+      }
+     },
+     {
+      "minor": true,
+      "line": {
+       "x0": 34,
+       "y0": 41.5,
+       "x1": 282,
+       "y1": 41.5
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 31,
+       "y0": 192,
+       "x1": 282,
+       "y1": 192
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 31,
+       "y0": 149,
+       "x1": 282,
+       "y1": 149
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 31,
+       "y0": 106,
+       "x1": 282,
+       "y1": 106
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 31,
+       "y0": 63,
+       "x1": 282,
+       "y1": 63
+      }
+     },
+     {
+      "minor": false,
+      "line": {
+       "x0": 31,
+       "y0": 20,
+       "x1": 282,
+       "y1": 20
+      }
+     }
+    ],
+    "gridWidth": 1,
+    "gridDash": [],
+    "ticks": [
+     {
+      "x": 29,
+      "y": 195,
+      "text": "0.0",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 29,
+      "y": 152,
+      "text": "22",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 29,
+      "y": 109,
+      "text": "44",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 29,
+      "y": 66,
+      "text": "65",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     },
+     {
+      "x": 29,
+      "y": 23,
+      "text": "87",
+      "anchor": "end",
+      "size": 9,
+      "role": "tick"
+     }
+    ],
+    "bars": [
+     {
+      "index": 0,
+      "rect": {
+       "x": 58.8,
+       "y": 132.68965517241378,
+       "w": 198.4,
+       "h": 59.31034482758621
+      },
+      "radius": 0,
+      "label": null,
+      "value": {
+       "x": 158,
+       "y": 166.3448275862069,
+       "text": "30.0",
+       "anchor": "middle",
+       "size": 10,
+       "role": "onBar"
+      }
+     },
+     {
+      "index": 1,
+      "rect": {
+       "x": 58.8,
+       "y": 43.724137931034505,
+       "w": 198.4,
+       "h": 88.9655172413793
+      },
+      "radius": 0,
+      "label": null,
+      "value": {
+       "x": 158,
+       "y": 92.20689655172416,
+       "text": "45.0",
+       "anchor": "middle",
+       "size": 10,
+       "role": "onBar"
+      }
+     },
+     {
+      "index": 2,
+      "rect": {
+       "x": 58.8,
+       "y": 20,
+       "w": 198.4,
+       "h": 23.72413793103449
+      },
+      "radius": 0,
+      "label": null,
+      "value": {
+       "x": 158,
+       "y": 35.862068965517246,
+       "text": "12.0",
+       "anchor": "middle",
+       "size": 10,
+       "role": "onBar"
+      }
+     }
+    ],
+    "thresholds": [],
+    "legend": [],
     "legendMore": null,
     "yTitle": null
    }

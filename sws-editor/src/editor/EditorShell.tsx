@@ -5143,7 +5143,7 @@ export function ObjectProps({
         <div style={{ fontSize: 10, color: "var(--brand-text-subtle, #94a3b8)", marginTop: 6, marginBottom: 2, fontWeight: 700 }}>{t("shell.serie")}</div>
         {obj.bar_mode !== "stacked" && (
           <p style={{ fontSize: 10, color: "var(--brand-text-subtle, #94a3b8)", margin: "0 0 4px" }}>
-            {t("props.barSeriesScaleHint")}
+            {t(obj.bar_scale === "shared" ? "props.barSharedSeriesHint" : "props.barSeriesScaleHint")}
           </p>
         )}
         <span data-field="bar_series" />
@@ -5180,21 +5180,37 @@ export function ObjectProps({
           </select>
         ))}
       </>);
+      // Phase B3: the scale per series (Q28, the default) or one shared
+      // round scale. The object min/max count with the shared scale and when
+      // stacked; the series min/max (section «serie») when side by side.
+      const barShared = obj.bar_scale === "shared";
       metti("scala", <>
-        {/* Q28 (2026-09-12): min/max dell'oggetto contano SOLO in stacked
-            — la somma dei segmenti è per costruzione a scala unica. In
-            grouped ogni serie ha la propria scala (sotto, per riga). */}
-        {obj.bar_mode === "stacked" && (
+        {field(t("props.barScale"), (
+          <select style={{ ...INPUT, cursor: "pointer" }} value={barShared ? "shared" : "per_series"}
+            onChange={(e) => onChange({ bar_scale: e.target.value === "shared" ? "shared" : undefined })}>
+            <option value="per_series">{t("props.barScalePerSeries")}</option>
+            <option value="shared">{t("props.barScaleShared")}</option>
+          </select>
+        ))}
+        {(barShared || obj.bar_mode === "stacked") && (
           <>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
               <div><div style={LABEL}>Min</div><BindableInput obj={obj} propName="min" onChange={onChange}>{numInput("min", 0)}</BindableInput></div>
               <div><div style={LABEL}>Max</div><BindableInput obj={obj} propName="max" onChange={onChange}>{numInput("max", 100)}</BindableInput></div>
             </div>
             <p style={{ fontSize: 10, color: "var(--brand-text-subtle, #94a3b8)", margin: "-2px 0 4px" }}>
-              {t("props.barRangeHint")}
+              {t(barShared ? "props.barSharedRangeHint" : "props.barRangeHint")}
             </p>
           </>
         )}
+        {/* With the shared scale an absent `bar_ticks` is automatic. */}
+        {field(t("props.ticks"), barShared
+          ? <CampoNumero style={INPUT} value={obj.bar_ticks ?? ""} placeholder={t("props.ticksAuto")}
+              onTesto={(e) => onChange({ bar_ticks: e === "" ? undefined : Number(e) })} />
+          : numInput("bar_ticks", 0))}
+        <p style={{ fontSize: 10, color: "var(--brand-text-subtle, #94a3b8)", margin: "-2px 0 4px" }}>
+          {t(barShared ? "props.barTicksSharedHint" : "props.barTicksHint")}
+        </p>
         {field(t("props.unit"), textInput("unit", ""))}
         {field(t("props.decimals"), numInput("decimals", 1))}
       </>);
@@ -5222,6 +5238,14 @@ export function ObjectProps({
           ))}
         </div>
       </>);
+      // Phase B3: `axis_color` colours the numbers of the ticks, `grid_color`
+      // the grid. The axis lines keep their colour.
+      metti("colori", <>
+        {field(t("props.tickNumbersColor"), <BindableInput obj={obj} propName="axis_color" onChange={onChange}>{colorInput("axis_color")}</BindableInput>)}
+        {field(t("props.gridColor"), <BindableInput obj={obj} propName="grid_color" onChange={onChange}>{colorInput("grid_color")}</BindableInput>)}
+      </>);
+      // The grid needs one scale for all the bars: shared, or stacked.
+      const barGridOn = barShared || obj.bar_mode === "stacked";
       metti("stile", <>
         {field(t("props.fontSize"), <BindableInput obj={obj} propName="font_size" onChange={onChange}>{numInput("font_size", 10)}</BindableInput>)}
         {field(t("props.orientation"), (
@@ -5230,10 +5254,32 @@ export function ObjectProps({
             <option value="horizontal">{t("props.horizontal")}</option>
           </select>
         ))}
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
-          <div><div style={LABEL}>{t("props.barGap")}</div>{numInput("bar_gap", 0.2)}</div>
-          <div><div style={LABEL}>{t("props.ticks")}</div>{numInput("bar_ticks", 0)}</div>
-        </div>
+        {field(t("props.barGap"), numInput("bar_gap", 0.2))}
+        <SottoTitolo chiave="gridSection" />
+        {!barGridOn && (
+          <p style={{ fontSize: 10, color: "var(--brand-text-subtle, #94a3b8)", margin: "2px 0 4px" }}>
+            {t("props.barGridHint")}
+          </p>
+        )}
+        <fieldset disabled={!barGridOn} style={{ border: 0, padding: 0, margin: 0, minWidth: 0, opacity: barGridOn ? 1 : 0.5 }}>
+          {field(t("props.gridStyle"), (
+            <select style={{ ...INPUT, cursor: "pointer" }} value={obj.grid_style ?? "lines"}
+              onChange={(e) => onChange({ grid_style: e.target.value === "lines" ? undefined : (e.target.value as "dashed" | "dots" | "none") })}>
+              <option value="lines">{t("props.gridLines")}</option>
+              <option value="dashed">{t("props.gridDashed")}</option>
+              <option value="dots">{t("props.gridDots")}</option>
+              <option value="none">{t("props.gridNone")}</option>
+            </select>
+          ))}
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+            <div><div style={LABEL}>{t("props.gridLineWidth")}</div>{numInput("grid_line_width", 1)}</div>
+            <div><div style={LABEL}>{t("props.gridMajorEvery")}</div>{numInput("grid_major_every", 1)}</div>
+          </div>
+          <label style={{ fontSize: 11, color: "var(--brand-text-muted, #94a3b8)", display: "flex", gap: 3, alignItems: "center", marginTop: 4 }}>
+            <input type="checkbox" checked={obj.zero_line !== false}
+              onChange={(e) => onChange({ zero_line: e.target.checked ? undefined : false })} />{t("props.zeroLine")}
+          </label>
+        </fieldset>
       </>);
     }
 

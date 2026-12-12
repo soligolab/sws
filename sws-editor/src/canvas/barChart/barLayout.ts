@@ -1,5 +1,5 @@
 // The layout of the bar chart, shared by the web and the LVGL panel (plan
-// docs/plans/2026-12-10-grafici-trend-e-barre.md, phases B1 and B2).
+// docs/plans/2026-12-10-grafici-trend-e-barre.md, phases B1, B2 and B3).
 //
 // Pure geometry, no React: the plot area, the axes, the ticks, the bars, the
 // texts, the thresholds and the legend, relative to the corner of the object.
@@ -20,7 +20,12 @@
 // Scales (decision Q28, 12-09-2026): side by side, each series has its own
 // scale (`min`/`max`, default 0..100); stacked, one shared scale. Ticks, the
 // zero line and the thresholds show only when one scale describes all bars.
+// Since phase B3 `bar_scale: shared` gives one round scale to all the bars
+// (`niceTicks.ts`): the object `min`/`max` stay exact, otherwise the union of
+// the series (a series without them counts as 0..100), otherwise the values.
+// Without `bar_ticks` the ticks come from the length of the axis.
 import { corpoSecondario } from "@/canvas/geometriaTesto";
+import { niceAxis } from "@/canvas/niceTicks";
 import { toFixed } from "@/canvas/trendMeasures";
 import { estimateTextWidth, type MeasureText } from "@/canvas/textWidth";
 
@@ -44,8 +49,19 @@ export interface BarLayoutInput {
   showLabels: boolean;
   showThresholds: boolean;
   showLegend: boolean;
-  /** Number of ticks on the value axis; below 2, no ticks. */
-  ticks: number;
+  /** Number of ticks on the value axis; below 2, no ticks. Absent (null):
+   *  none with the scale per series, from the length of the axis with the
+   *  shared scale. */
+  ticks?: number | null;
+  /** `bar_scale: shared` (phase B3): one round scale for all the bars. */
+  sharedScale?: boolean;
+  /** The grid (phase B3): `grid_style` (default lines), `grid_line_width`
+   *  (px, default 1), `grid_major_every` (default 1: the ticks only),
+   *  `zero_line` (default true). */
+  gridStyle?: "lines" | "dashed" | "dots" | "none";
+  gridWidth?: number | null;
+  gridMajorEvery?: number | null;
+  zeroLine?: boolean;
   decimals: number;
   unit: string;
   min?: number | null;
@@ -75,6 +91,9 @@ export interface BarText {
 /** A bar (a segment, when stacked), with its value and its name under it. */
 export interface Bar { index: number; rect: Rect; radius: number; value: BarText | null; label: BarText | null }
 export interface BarThreshold { kind: "warn" | "alarm"; line: Line }
+/** A line of the grid: at a tick, or a minor line between two ticks
+ *  (`grid_major_every`), drawn with the grid colour at 50 %. */
+export interface BarGridLine { line: Line; minor: boolean }
 /** A legend entry. No text when not even one letter and «…» fit. */
 export interface BarLegendItem { index: number; swatch: Rect; text: BarText | null }
 
@@ -82,7 +101,11 @@ export interface BarLayout {
   plot: Rect;
   /** The value axis, then the zero line when there is one scale. */
   axes: Line[];
-  grid: Line[];
+  /** The minor lines first, then the lines at the ticks. */
+  grid: BarGridLine[];
+  /** The width of the grid lines, and the dash pattern (empty: solid). */
+  gridWidth: number;
+  gridDash: number[];
   ticks: BarText[];
   bars: Bar[];
   thresholds: BarThreshold[];
@@ -105,6 +128,15 @@ const CENTRE = 0.4;
 const LEGEND_MAX = 0.35;
 /** The names column of a horizontal chart takes at most this part of the width. */
 const NAMES_MAX = 0.4;
+/** The margin of the floor and the ceil of the minor lines. */
+const EPS = 1e-9;
+
+/** The ticks of a shared scale without `bar_ticks`: about one every four
+ *  lines of text (40 px at the font 10), from 3 to 11 (decision of the
+ *  maintainer, 12-12-2026). */
+export function autoTicks(axisLength: number, fontSize: number): number {
+  return clamp(Math.floor(axisLength / (4 * fontSize)) + 1, 3, 11);
+}
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const frac = (sc: Scale, v: number) => clamp((v - sc.lo) / ((sc.hi - sc.lo) || 1), 0, 1);
@@ -141,13 +173,21 @@ export function barLayout(c: BarLayoutInput, measure: MeasureText = estimateText
   });
   const total = vals.reduce((a, b) => a + b, 0);
   const dataLo = vals.reduce((a, b) => Math.min(a, b), 0);
-  const stackedScale: Scale = { lo: c.min ?? Math.min(0, dataLo), hi: c.max ?? Math.max(total, 1) };
+  const dataHi = vals.reduce((a, b) => Math.max(a, b), 0);
+  const shared = c.sharedScale === true;
+  const ticksSet = c.ticks ?? null;
+  // With the scale per series, the shared scale is there only when stacked or
+  // when all the series have the same scale. The round shared scale comes
+  // after the bands, because its ticks depend on the length of the axis.
   let common: Scale | null = null;
-  if (c.stacked) common = stackedScale;
-  else if (n > 0) {
-    const first = seriesScale(c.series[0]);
-    if (c.series.every((s) => { const sc = seriesScale(s); return sc.lo === first.lo && sc.hi === first.hi; })) common = first;
+  if (!shared) {
+    if (c.stacked) common = { lo: c.min ?? Math.min(0, dataLo), hi: c.max ?? Math.max(total, 1) };
+    else if (n > 0) {
+      const first = seriesScale(c.series[0]);
+      if (c.series.every((s) => { const sc = seriesScale(s); return sc.lo === first.lo && sc.hi === first.hi; })) common = first;
+    }
   }
+  const ticksVisible = shared ? ticksSet === null || ticksSet >= 2 : (ticksSet ?? 0) > 1 && common !== null;
 
   // The legend: two columns, at most LEGEND_MAX of the height. What has no
   // room becomes the last entry, «+k».
@@ -155,35 +195,60 @@ export function barLayout(c: BarLayoutInput, measure: MeasureText = estimateText
   const legendRows = c.showLegend ? Math.min(Math.ceil(n / 2), Math.max(0, Math.floor((c.h * LEGEND_MAX - 4) / legendRow))) : 0;
   const legendH = legendRows > 0 ? legendRows * legendRow + 4 : 0;
 
-  // The ticks, before the bands: the widest number gives the tick band.
-  const ticksVisible = c.ticks > 1 && common !== null;
-  const tickValues: { f: number; text: string }[] = [];
-  if (ticksVisible && common) {
-    for (let i = 0; i < c.ticks; i++) {
-      const f = i / (c.ticks - 1);
-      const v = common.lo + f * (common.hi - common.lo);
-      tickValues.push({ f, text: toFixed(v, Math.abs(v) < 10 ? c.decimals : 0) });
-    }
-  }
-
   // The bands. From the left: the Y title, then the ticks (vertical) or the
   // names (horizontal). Under the plot: the names (vertical) or the ticks
-  // (horizontal), then the legend. The tick band is never narrower than
-  // before B2; the names band holds the widest name, up to NAMES_MAX.
+  // (horizontal), then the legend. The names band holds the widest name, up
+  // to NAMES_MAX.
   const titleBand = c.yTitle !== "" ? corpo + 4 : 0;
-  const tickBand = !c.horizontal && ticksVisible
-    ? Math.max(25 + minor, tickValues.reduce((m, t) => Math.max(m, measure(t.text, minor)), 0) + 8)
-    : 8;
   const namesBand = c.horizontal && c.showLabels
     ? Math.min(Math.max(42, c.series.reduce((m, s) => Math.max(m, measure(s.label, corpo)), 0) + 6), c.w * NAMES_MAX)
     : 0;
   const padT = 20;
   const bottomBand = !c.horizontal && c.showLabels ? 18 + corpo : c.horizontal && ticksVisible ? Math.max(8, minor + 6) : 8;
   const padB = bottomBand + legendH;
-  const padL = titleBand + tickBand + namesBand;
   const padR = 8;
-  const plotW = Math.max(10, c.w - padL - padR);
   const plotH = Math.max(10, c.h - padT - padB);
+  // Horizontal, the band on the left does not depend on the ticks.
+  const axisLength = c.horizontal ? Math.max(10, c.w - (titleBand + 8 + namesBand) - padR) : plotH;
+
+  // The scale and its ticks, as parts of the scale. `stepF` is the distance
+  // between two ticks, for the minor lines.
+  let tickValues: { f: number; text: string }[] = [];
+  let stepF = 0;
+  if (shared) {
+    let lo: number;
+    let hi: number;
+    if (c.stacked) { lo = Math.min(0, dataLo); hi = Math.max(total, 1); }
+    else if (c.series.some((s) => s.min != null || s.max != null)) {
+      lo = c.series.reduce((m, s) => Math.min(m, seriesScale(s).lo), Infinity);
+      hi = c.series.reduce((m, s) => Math.max(m, seriesScale(s).hi), -Infinity);
+    } else { lo = Math.min(0, dataLo); hi = Math.max(0, dataHi); }
+    const count = ticksSet !== null && ticksSet >= 2 ? ticksSet : autoTicks(axisLength, corpo);
+    const axis = niceAxis(c.min ?? lo, c.max ?? hi, count, c.min == null, c.max == null);
+    common = { lo: axis.lo, hi: axis.hi };
+    if (ticksVisible) {
+      const span = axis.hi - axis.lo;
+      tickValues = axis.ticks.map((t) => ({ f: (t.value - axis.lo) / span, text: t.text }));
+      stepF = axis.step / span;
+    }
+  } else if (ticksVisible && common) {
+    const nt = ticksSet ?? 0;
+    for (let i = 0; i < nt; i++) {
+      const f = i / (nt - 1);
+      const v = common.lo + f * (common.hi - common.lo);
+      tickValues.push({ f, text: toFixed(v, Math.abs(v) < 10 ? c.decimals : 0) });
+    }
+    stepF = 1 / (nt - 1);
+  }
+  // Stacked, the segments use the shared scale: there is always one.
+  const stackScale: Scale = common ?? { lo: 0, hi: 1 };
+
+  // The tick band (vertical): the widest number, never narrower than before B2.
+  const tickBand = !c.horizontal && ticksVisible
+    ? Math.max(25 + minor, tickValues.reduce((m, t) => Math.max(m, measure(t.text, minor)), 0) + 8)
+    : 8;
+  const padL = titleBand + tickBand + namesBand;
+  const plotW = Math.max(10, c.w - padL - padR);
   const slot = (c.horizontal ? plotH : plotW) / (c.stacked ? 1 : Math.max(n, 1));
   const barW = slot * (1 - clamp(c.gap, 0, 0.9));
   const baseX = padL;
@@ -194,21 +259,44 @@ export function barLayout(c: BarLayoutInput, measure: MeasureText = estimateText
   const out: BarLayout = {
     plot: { x: baseX, y: baseY, w: plotW, h: plotH },
     axes: [{ x0: baseX, y0: baseY, x1: baseX, y1: axisY }],
-    grid: [], ticks: [], bars: [], thresholds: [], legend: [], legendMore: null,
+    grid: [], gridWidth: 1, gridDash: [], ticks: [], bars: [], thresholds: [], legend: [], legendMore: null,
     yTitle: title !== null ? { x: titleBand / 2, y: baseY + plotH / 2, size: corpo, text: title } : null,
   };
 
-  if (common) {
+  if (common && c.zeroLine !== false) {
     const zf = frac(common, 0);
     out.axes.push(c.horizontal
       ? { x0: baseX + plotW * zf, y0: baseY, x1: baseX + plotW * zf, y1: axisY }
       : { x0: baseX, y0: axisY - plotH * zf, x1: baseX + plotW, y1: axisY - plotH * zf });
   }
 
+  // The grid: style, width, minor lines between the ticks.
+  const gridStyle = c.gridStyle ?? "lines";
+  const gw = typeof c.gridWidth === "number" && c.gridWidth > 0 ? c.gridWidth : 1;
+  out.gridWidth = gw;
+  out.gridDash = gridStyle === "dashed" ? [4 * gw, 3 * gw] : gridStyle === "dots" ? [gw, 2 * gw] : [];
+  const showGrid = gridStyle !== "none";
+  const every = Math.max(1, Math.round(typeof c.gridMajorEvery === "number" ? c.gridMajorEvery : 1));
+  if (showGrid && every > 1 && tickValues.length > 0 && stepF > 0) {
+    const sub = stepF / every;
+    const f0 = tickValues[0].f;
+    const last = Math.floor((1 - f0) / sub + EPS);
+    for (let j = Math.ceil((0 - f0) / sub - EPS); j <= last; j++) {
+      if (((j % every) + every) % every === 0) continue;
+      const f = f0 + j * sub;
+      out.grid.push({
+        minor: true,
+        line: c.horizontal
+          ? { x0: baseX + plotW * f, y0: baseY, x1: baseX + plotW * f, y1: axisY }
+          : { x0: baseX, y0: axisY - plotH * f, x1: baseX + plotW, y1: axisY - plotH * f },
+      });
+    }
+  }
+
   for (const { f, text } of tickValues) {
     if (c.horizontal) {
       const tx = baseX + plotW * f;
-      out.grid.push({ x0: tx, y0: baseY, x1: tx, y1: axisY + 3 });
+      if (showGrid) out.grid.push({ minor: false, line: { x0: tx, y0: baseY, x1: tx, y1: axisY + 3 } });
       // Under the axis, centred on the tick, but inside the frame.
       const half = measure(text, minor) / 2;
       const [x, anchor]: [number, BarText["anchor"]] =
@@ -216,7 +304,7 @@ export function barLayout(c: BarLayoutInput, measure: MeasureText = estimateText
       out.ticks.push({ x, y: axisY + minor + 3, text, anchor, size: minor, role: "tick" });
     } else {
       const ty = axisY - plotH * f;
-      out.grid.push({ x0: baseX - 3, y0: ty, x1: baseX + plotW, y1: ty });
+      if (showGrid) out.grid.push({ minor: false, line: { x0: baseX - 3, y0: ty, x1: baseX + plotW, y1: ty } });
       out.ticks.push({ x: baseX - 5, y: ty + 3, text, anchor: "end", size: minor, role: "tick" });
     }
   }
@@ -231,8 +319,8 @@ export function barLayout(c: BarLayoutInput, measure: MeasureText = estimateText
       // One bar made of the segments, from the base: the shared scale. The
       // value sits in the middle of its segment, when it fits there.
       const before = vals.slice(0, i).reduce((a, b) => a + b, 0);
-      const f0 = frac(stackedScale, before);
-      const f1 = frac(stackedScale, before + v);
+      const f0 = frac(stackScale, before);
+      const f1 = frac(stackScale, before + v);
       if (c.horizontal) {
         const x0 = baseX + plotW * Math.min(f0, f1);
         const segW = plotW * Math.abs(f1 - f0);
@@ -261,7 +349,7 @@ export function barLayout(c: BarLayoutInput, measure: MeasureText = estimateText
     // the end of the bar; when it has no room there either, nowhere. A
     // negative value on a scale that starts at 0 has a bar of no length: its
     // value goes on the other side of the zero.
-    const sc = seriesScale(s);
+    const sc = shared && common ? common : seriesScale(s);
     const fv = frac(sc, v);
     const zf = frac(sc, 0);
     if (c.horizontal) {

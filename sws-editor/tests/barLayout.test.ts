@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { barLayout, fitText, type BarLayout, type BarLayoutInput } from "@/canvas/barChart/barLayout";
+import { autoTicks, barLayout, fitText, type BarLayout, type BarLayoutInput } from "@/canvas/barChart/barLayout";
 import { estimateTextWidth } from "@/canvas/textWidth";
 
 // The same cases as `sws-core/src/bar_layout.rs`: the browser and the panel
@@ -81,5 +81,27 @@ describe("bar chart layout — a text is never cut (phase B2)", () => {
     // column of 91 px.
     const wide = barLayout(input, (t, size) => m(t, size) * 3);
     expect(wide.bars.map((b) => b.label?.text)).toEqual(["Tan…", "Tan…", "Tan…"]);
+  });
+});
+
+describe("bar chart layout — the shared scale and the grid (phase B3)", () => {
+  it("without bar_ticks, about one tick every four lines of text, from 3 to 11", () => {
+    expect(autoTicks(172, 10)).toBe(5);
+    expect(autoTicks(40, 10)).toBe(3);
+    expect(autoTicks(1000, 10)).toBe(11);
+    expect(autoTicks(168, 14)).toBe(4);
+  });
+
+  it("the grid fields do nothing when they are absent", () => {
+    const input = fx.cases[0].input;
+    const set = barLayout({ ...input, gridStyle: "lines", gridWidth: 1, gridMajorEvery: 1, zeroLine: true });
+    expect(set).toEqual(barLayout(input));
+  });
+
+  it("a minor line is never on a tick", () => {
+    const k = fx.cases.find((c) => c.name.startsWith("B3: dashed grid"));
+    expect(k).toBeDefined();
+    const majors = new Set(k!.layout.grid.filter((g) => !g.minor).map((g) => g.line.y0.toFixed(6)));
+    for (const g of k!.layout.grid.filter((x) => x.minor)) expect(majors.has(g.line.y0.toFixed(6))).toBe(false);
   });
 });
