@@ -34,15 +34,29 @@ Piano `docs/plans/2026-12-12-pannello-lento-sui-grafici.md`, ramo `fix/pannello-
 dell'aggiornamento, col popup del trend di 24 ore aperto e fermo, il thread principale del processo GPU stava al
 100 %. Le misure le fa la sessione in sola lettura, come il 12-12.
 
-- [ ] L1 popup del trend di 24 ore aperto e fermo: il thread principale del processo GPU sotto il 50 %
-- [ ] L2 nel popup, il dito che legge da un lato all'altro: la linea e la finestra dei valori seguono il dito senza
-  ritardo visibile
-- [ ] L3 la pagina Energy: il flusso nei tubi avanza a piccoli scatti, tutti i tubi insieme; il pannello risponde
-  ai tocchi
-- [ ] L4 chiuso il popup, lampeggi, rotazioni e flusso della pagina ripartono
-- [ ] L5 uno zoom nel popup, poi uno spostamento col dito: il grafico segue il dito, e al rilascio arrivano dati ed
-  etichette nuovi
-- [ ] L6 dopo qualche giorno, la memoria del processo GPU (RAM e swap): se cresce ancora, un seme a parte
+Collaudo sulla 2.28.0-dev.47 del 12-12-2026: letture via ssh (i tempi di CPU dei thread da `/proc`, 2 misure di
+10 s) e il viewer del pannello in Chrome sul PC.
+
+- [x] L1 popup del trend di 24 ore aperto e fermo: il thread principale del processo GPU sotto il 50 % — confermato
+  il 12-12-2026: 2,4 % (prima 100 %), renderer 4 %, la GPU a 200 MHz (prima 800)
+- [x] L2 nel popup, il dito che legge da un lato all'altro: la linea e la finestra dei valori seguono il dito senza
+  ritardo visibile — confermato dal maintainer il 12-12-2026: renderer 39-43 %, processo GPU 32-35 %
+- [x] L3 la pagina Energy: il flusso nei tubi avanza a piccoli scatti, tutti i tubi insieme; il pannello risponde
+  ai tocchi — confermato dal maintainer il 12-12-2026; nel viewer `steps(10)` e i tubi alla stessa fase. La pagina
+  senza popup costa ancora il 40 % del renderer e il 28 % del processo GPU: sono i dati, 13-20 al secondo, fuori
+  da questo piano
+- [x] L4 chiuso il popup, lampeggi, rotazioni e flusso della pagina ripartono — confermato il 12-12-2026: nel
+  viewer il flusso è `paused` con la vista estesa aperta e `running` dopo la chiusura; sul pannello il processo
+  GPU passa dal 2,4 % al 28 %
+- [x] L5 uno zoom nel popup, poi uno spostamento col dito: il grafico segue il dito, e al rilascio arrivano dati ed
+  etichette nuovi — confermato dal maintainer il 12-12-2026, con un'anomalia (L5a)
+- [ ] L5a durante lo spostamento resta fermo un pezzo di traccia ai bordi, soprattutto a destra: il web non taglia
+  le tracce al riquadro del grafico (LVGL sì, `trend.rs:1311`). Correzione sul ramo `fix/trend-pan-margins`, esce
+  nella dev.48 insieme alla fase B4. Nello stesso ramo: un tubo che si accende dopo una pausa scatta alla fase
+  degli altri
+- [ ] L6 dopo qualche giorno, la memoria del processo GPU (RAM e swap): se cresce ancora, un seme a parte. Il
+  12-12-2026, con Chromium acceso da 7 giorni e 18 ore: 132 MB in RAM e 325 MB nello swap (il 12-12 sulla dev.44:
+  215 + 237)
 
 ## Collaudo della fase B3 del grafico a barre — scala comune, asse tondo, griglia
 

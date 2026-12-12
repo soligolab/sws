@@ -34,8 +34,17 @@ davanti»).
 - **Dev.47** costruita e pubblicata (`1a2fd292`, tag `2.28.0-dev.47`); `main` e il tag pushati col sì del maintainer.
   **Gateway sulla dev.47** col sì del maintainer (`deploy/vps/STATO.md`; ripiego dev.46 `38e69390`). Il commit
   `docs(vps)` della dev.47 non è ancora pushato.
-- **Prossimo passo**: il maintainer aggiorna il TC620 alla dev.47; la sessione misura in sola lettura (voci L1-L6 di
-  `docs/COLLAUDI_IN_SOSPESO.md`). Poi B4.
+- **Collaudo della dev.47 del 12-12 sul TC620: 5 passate, 1 anomalia, 1 aperta.**
+  - L1-L5 passate. Col popup fermo il processo GPU sta al 2,4 % (prima 100 %); la lettura col dito segue il dito.
+  - Anomalia L5a: durante lo spostamento resta fermo un pezzo di traccia ai bordi. Il web non taglia le tracce al
+    riquadro, LVGL sì.
+  - L6 (la memoria dopo qualche giorno) resta aperta.
+  - Misure e voci in `docs/COLLAUDI_IN_SOSPESO.md`.
+- **Prossimo passo** (scelta del maintainer): il ramo `fix/trend-pan-margins`. Contiene due correzioni:
+  - le tracce tagliate al riquadro, come su LVGL;
+  - un tubo che si accende dopo una pausa scatta alla fase degli altri.
+
+  Squash dopo i controlli, poi B4. Le due correzioni escono insieme nella dev.48, senza una build a parte.
 - **In coda**: nella vista espansa il pulsante «⬇ CSV» del canvas è grande e sta sopra il numero più alto dell'asse Y,
   con un altro «⬇ CSV» nella barra (nel piano, «Un'osservazione in coda»).
 
