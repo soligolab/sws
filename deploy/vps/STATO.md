@@ -185,7 +185,16 @@ resta 404: così un bundle che manca non torna come HTML con stato 200.
 (`10.89.0.x`): il limite di 20 richieste/s vale per tutti insieme finché non c'è l'indirizzo vero (seme «indirizzo vero
 dietro Traefik»). Si aggiorna con `scripts/manuale/pubblica.sh`.
 
-**Versione in esecuzione: `aa54db52-amd64` (2.28.0-dev.45)** dall'11-12-2026, ore 20:45, su richiesta del maintainer
+**Versione in esecuzione: `38e69390-amd64` (2.28.0-dev.46)** dal 12-12-2026, ore 12:00 circa, su scelta del maintainer
+(«Sì, gateway sulla dev.46»): T3 e T4 del trend (misure sul server, unità nelle letture, marker nella vista estesa del
+web), B1, B2 e B3 del grafico a barre. Costruita da `main` con `scripts/build_dev.sh --arm64 --push`. Lo schema di
+`identita.db` non cambia (resta la revisione 10). `podman pull`, copia `~/sws-vps/sws-gateway.container.prima-2.28dev46`,
+`sed` del commit in `Image=` e `--gateway-immagine`, `daemon-reload`, `restart`. Verificato: gateway `healthy` dopo
+circa 30 s, `SWS_VERSION` = 2.28.0-dev.46, `/health` 200 da dentro il container, radice 200 da fuori. Ripiego la
+dev.45 (`aa54db52`). La copia del quadlet nel repo (`deploy/vps/quadlet/`) era rimasta alla dev.43: ora è uguale a
+quella del VPS.
+
+Prima: **Versione in esecuzione: `aa54db52-amd64` (2.28.0-dev.45)** dall'11-12-2026, ore 20:45, su richiesta del maintainer
 («aggiorna il gateway»): la console aziende (numeri nella tabella, scheda in tre parti, schermo stretto, cestino di
 aziende e utenti per 30 giorni), costruita dal ramo `feat/company-delete-trash` con `SWS_BUILD_FUORI_RAMO=1`. La dev.44
 non è andata sul gateway. **Lo schema di `identita.db` passa alla revisione 10** (tabelle `company_trash` e
