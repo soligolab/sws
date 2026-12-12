@@ -35,8 +35,15 @@ Stessa sessione, dopo B5.
   pagine del progetto, non quella della pagina aperta. Il maintainer ha scelto di correggere il riepilogo: «Pagine
   nuove: 1280×800», e una riga «Questa pagina: …» quando la pagina aperta ha un'altra misura. **In `main`**
   (`6accc6b9`, ramo `fix/page-size-summary` eliminato); da provare sulla prossima dev (voce PS-1).
-- **Prossimo passo**: in CasaDomotica, pagina Energy, la scala comune, la legenda a destra e i colori automatici
-  (scelta del maintainer); poi la dev con B5, B6 e il riepilogo; poi T5, G1; poi il gauge.
+- **CasaDomotica, pagina Energy, grafico `bar_potenze`** (scelte del maintainer fra le proposte di fine B6):
+  - i colori automatici su tutte e 17 le serie: la tavolozza scura (lo sfondo del grafico è `#1e293b`), ripetuta
+    dopo 8. Prima c'erano 14 colori scelti dal maintainer e tre serie con lo stesso verde. Fatto nel cloud col
+    progetto chiuso (nessun container da togliere), copia `synoptics/Energy.yaml.prima-colori-automatici-2026-12-12`;
+  - la scala comune c'era già: l'aveva messa il maintainer;
+  - **da fare dopo la prossima dev**: la legenda a destra, per colonne (`bar_legend_position: right`,
+    `bar_legend_order: columns`). La dev.48 del cloud e del pannello non conosce i campi di B5: non li disegna, e il
+    primo salvataggio dall'IDE li cancella.
+- **Prossimo passo**: la dev con B5, B6 e il riepilogo; poi la legenda di Energy; poi T5, G1; poi il gauge.
 
 ### Prima, nella stessa sessione — barre B5 in `main`: la legenda
 
