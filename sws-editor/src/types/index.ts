@@ -387,6 +387,8 @@ export interface SynopticObject {
   gauge_tick_width?: number;
   /** The colour of the ticks. */
   gauge_tick_color?: string;
+  /** The colour of the numbers of the scale (13-12-2026). */
+  gauge_number_color?: string;
   /** The numbers of the ticks, and min and max. */
   gauge_tick_labels?: boolean;
   /** The colour of the dial, a disc under the scale. */

@@ -4,9 +4,8 @@
 // same drawing of the canvas (`svgTubo`): a short piece of the pipe with the
 // end piece on its right end.
 
-import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { TendinaFluttuante } from "@/components/TendinaFluttuante";
+import { MenuConAnteprima } from "@/components/MenuConAnteprima";
 import { svgTubo, type StileTubo } from "@/canvas/stiliTubo";
 import { CONTORNO_DISEGNO, useStileProgetto } from "@/symbols/stileProgetto";
 
@@ -36,57 +35,13 @@ export function ScegliEstremita({ id, valore, opzioni, stile, stroke, onChange, 
 }) {
   const { t } = useTranslation();
   const prog = useStileProgetto();
-  const [aperta, setAperta] = useState(false);
-  const ancora = useRef<HTMLButtonElement>(null);
-  const tendina = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!aperta) return;
-    const fuori = (e: MouseEvent) => {
-      const n = e.target as Node;
-      if (!ancora.current?.contains(n) && !tendina.current?.contains(n)) setAperta(false);
-    };
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setAperta(false); };
-    document.addEventListener("mousedown", fuori);
-    document.addEventListener("keydown", esc);
-    return () => { document.removeEventListener("mousedown", fuori); document.removeEventListener("keydown", esc); };
-  }, [aperta]);
   const nome = (v: string) => (v === "none" ? t("props.noneM") : t(`props.estremita.${v}`));
   const anteprima = (v: string, chiave: string) => (
     <svg viewBox="0 0 64 28" width={64} height={28} aria-hidden="true" style={{ flex: "none", display: "block" }}
       dangerouslySetInnerHTML={{ __html: miniatura(`${id}-${chiave}`, stile, v === "auto" ? undefined : v, stroke, prog) }} />
   );
   return (
-    <>
-      <button type="button" ref={ancora} data-testid={testId} aria-haspopup="listbox" aria-expanded={aperta}
-        onClick={() => setAperta((a) => !a)}
-        style={{
-          display: "flex", alignItems: "center", gap: 6, width: "100%", padding: "2px 6px", cursor: "pointer",
-          background: "var(--brand-bg, #0f172a)", color: "inherit", fontSize: 12, textAlign: "left",
-          border: "1px solid var(--brand-surface-2, #334155)", borderRadius: 4,
-        }}>
-        {anteprima(valore, "scelta")}
-        <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{nome(valore)}</span>
-        <span aria-hidden="true">▾</span>
-      </button>
-      {aperta && (
-        <TendinaFluttuante role="listbox" ancora={ancora} rif={tendina} altezzaMax={360} larghezzaMax={260}
-          stile={{
-            background: "var(--brand-bg, #0f172a)", border: "1px solid var(--brand-surface-2, #334155)",
-            borderRadius: 4, boxShadow: "0 6px 18px rgba(0,0,0,.4)", overflowY: "auto",
-          }}>
-          {opzioni.map((v) => (
-            <div key={v} role="option" aria-selected={v === valore} data-testid={testId ? `${testId}-${v}` : undefined}
-              onMouseDown={(e) => { e.preventDefault(); onChange(v); setAperta(false); }}
-              style={{
-                display: "flex", alignItems: "center", gap: 8, padding: "3px 8px", cursor: "pointer", fontSize: 12,
-                background: v === valore ? "var(--brand-surface-2, #334155)" : undefined,
-              }}>
-              {anteprima(v, v)}
-              <span>{nome(v)}</span>
-            </div>
-          ))}
-        </TendinaFluttuante>
-      )}
-    </>
+    <MenuConAnteprima valore={valore} opzioni={opzioni} nome={nome} anteprima={anteprima} onChange={onChange}
+      testId={testId} />
   );
 }

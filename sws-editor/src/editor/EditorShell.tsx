@@ -59,9 +59,15 @@ import { CONTORNO_DISEGNO, useStileProgetto } from "@/symbols/stileProgetto";
 import { NOMI_ICONE_SLIDER } from "@/canvas/slider/icone";
 import { aspettoStile } from "@/canvas/slider/geometria";
 import { gaugeMinorDefault, gaugeRadius } from "@/canvas/gauge/Gauge";
-import { gaugeStyleChangePatch, gaugeStyleDefaults, gaugeStyleName } from "@/canvas/gauge/gaugeStyle";
+import { GAUGE_STYLES, gaugeStyleChangePatch, gaugeStyleDefaults, gaugeStyleName } from "@/canvas/gauge/gaugeStyle";
+import { GaugeThumb } from "@/canvas/gauge/GaugeThumb";
+import {
+  applyGaugePreset, GAUGE_ACCENT_CUSTOM, GAUGE_ACCENTS, gaugeAccentOf, gaugeAccentPatch, GAUGE_PRESET_CUSTOM, GAUGE_PRESETS,
+  gaugePresetOf,
+} from "@/canvas/gauge/gaugePresets";
+import { MenuConAnteprima } from "@/components/MenuConAnteprima";
 import { useAppStore } from "@/store";
-import { coloreAuto, estraiHex, predefinito, regola, coloreDaProgetto, daProgetto } from "@/coloriPredefiniti";
+import { coloreAuto, estraiHex, normalizzaColore, predefinito, regola, coloreDaProgetto, daProgetto } from "@/coloriPredefiniti";
 import { autoSeriesColors } from "@/canvas/barChart/autoColors";
 import { oggettoNuovo } from "./oggettiNuovi";
 import { CampoColore, SelettoreColore } from "./CampoColore";
@@ -81,7 +87,7 @@ import { NavigatorProperties } from "./NavigatorProperties";
 import { CampoTestoTradotto } from "@/editor/CampoTestoTradotto";
 import { CampoFormato } from "@/components/CampoFormato";
 import { AiFieldButton } from "@/components/AiFieldButton";
-import type { AlignMode } from "@/store";
+import type { AlignMode, ObjectEditOptions } from "@/store";
 import type { AlarmSeverity, ButtonAction, FunctionDef, GridCell, PageSizeMode, ProjectTargetKind, RadioOption, SubCellEntry, SubGrid, SynopticObject, SynopticPage, TableRow, TagDef, TypeDef, TextListEntry, TrendTrace, XySeries } from "@/types";
 import { eBoot, paginePerNavigazione } from "@/boot/tipi";
 import { aggiornaPagina } from "@/formatoProgettoAzioni";
@@ -159,6 +165,17 @@ const RIGA_CON_CHIP: React.CSSProperties = {
   rowGap: 2,
   alignItems: "center",
   flexWrap: "wrap",
+};
+
+/** The names of the styles and of the needles of the gauge in the menus. */
+const GAUGE_STYLE_NAMES: Record<string, string> = {
+  classic: "props.gaugeStyleClassic", arc: "props.gaugeStyleArc", ring: "props.gaugeStyleRing",
+  instrument: "props.gaugeStyleInstrument", isa: "props.gaugeStyleIsa",
+};
+const GAUGE_NEEDLES = ["line", "tapered", "triangle", "none"] as const;
+const GAUGE_NEEDLE_NAMES: Record<string, string> = {
+  line: "props.gaugeNeedleLine", tapered: "props.gaugeNeedleTapered",
+  triangle: "props.gaugeNeedleTriangle", none: "props.gaugeNeedleNone",
 };
 
 export const INPUT: React.CSSProperties = {
@@ -819,7 +836,7 @@ export function EditorShell() {
     selectedObjects.length > 0 &&
     selectedObjects.every((o) => o.type === selectedObjects[0].type);
   const batchChange = useCallback(
-    (patch: Partial<SynopticObject>) => updateObjects(selectedIds, patch),
+    (patch: Partial<SynopticObject>, opts?: ObjectEditOptions) => updateObjects(selectedIds, patch, opts),
     [selectedIds, updateObjects],
   );
 
@@ -1533,7 +1550,7 @@ export function EditorShell() {
                 obj={selected}
                 pages={otherPages}
                 functions={functions}
-                onChange={(patch) => updateObject(selected.id, patch)}
+                onChange={(patch, opts) => updateObject(selected.id, patch, opts)}
                 onDelete={() => deleteObject(selected.id)}
               />
             </>
@@ -2953,7 +2970,7 @@ function MultiSelectionProps({
   onAlign: (mode: AlignMode) => void;
   onDuplicate: () => void;
   onDelete: () => void;
-  onBatchChange: (patch: Partial<SynopticObject>) => void;
+  onBatchChange: (patch: Partial<SynopticObject>, opts?: ObjectEditOptions) => void;
   onCreaFaceplate: () => void;
   /** Il gruppo di cui la selezione è esattamente tutti i membri, o `null`. */
   gruppo: string | null;
@@ -3393,7 +3410,7 @@ export function ObjectProps({
   functions: FunctionDef[];
   /** Keys whose values differ across a multi-selection — inputs show as empty with "(vari)" placeholder. */
   mixedKeys?: Set<keyof SynopticObject>;
-  onChange: (p: Partial<SynopticObject>) => void;
+  onChange: (p: Partial<SynopticObject>, opts?: ObjectEditOptions) => void;
   onDelete: () => void;
   /** I bottoni porta-davanti/manda-dietro (`ZOrderBar`): dal 01-11-2026 stanno
    *  nella sezione Layer, accanto allo z-index, invece che sopra la striscia fissa. */
@@ -3455,6 +3472,29 @@ export function ObjectProps({
 
   const field = (label: string, content: React.ReactNode) => (
     <RigaProprieta key={label} etichetta={label}>{content}</RigaProprieta>
+  );
+
+  /** The «Font» field: the text and the gauge (13-12-2026). */
+  const fontFamilyField = () => field(t("props.fontFamily"),
+    <BindableInput obj={obj} propName="font_family" onChange={onChange}>
+      {/* L'elenco dei font (18-10-2026): uguale nel browser e sul
+          pannello. Un nome scritto a mano che non è nell'elenco
+          resta selezionabile com'è, ma vale solo nel browser. */}
+      <select
+        data-testid="prop-font-family"
+        style={{ ...INPUT, cursor: "pointer", fontFamily: cssFamiglia(obj.font_family) }}
+        value={obj.font_family ?? ""}
+        onChange={(e) => onChange({ font_family: e.target.value || undefined })}
+      >
+        <option value="">{t("font.predefinito")}</option>
+        {FAMIGLIE.map((f) => (
+          <option key={f.id} value={f.id} style={{ fontFamily: cssFamiglia(f.id) }}>{t(`font.famiglia.${f.id}`)}</option>
+        ))}
+        {obj.font_family && !famigliaDi(obj.font_family) && (
+          <option value={obj.font_family}>{t("font.soloWeb", { nome: obj.font_family })}</option>
+        )}
+      </select>
+    </BindableInput>,
   );
 
   // Un campo senza valore nel file non si mostra più come se l'avesse
@@ -3988,27 +4028,7 @@ export function ObjectProps({
             </div>
           </>
         )}
-        {field(t("props.fontFamily"),
-          <BindableInput obj={obj} propName="font_family" onChange={onChange}>
-            {/* L'elenco dei font (18-10-2026): uguale nel browser e sul
-                pannello. Un nome scritto a mano che non è nell'elenco
-                resta selezionabile com'è, ma vale solo nel browser. */}
-            <select
-              data-testid="prop-font-family"
-              style={{ ...INPUT, cursor: "pointer", fontFamily: cssFamiglia(obj.font_family) }}
-              value={obj.font_family ?? ""}
-              onChange={(e) => onChange({ font_family: e.target.value || undefined })}
-            >
-              <option value="">{t("font.predefinito")}</option>
-              {FAMIGLIE.map((f) => (
-                <option key={f.id} value={f.id} style={{ fontFamily: cssFamiglia(f.id) }}>{t(`font.famiglia.${f.id}`)}</option>
-              ))}
-              {obj.font_family && !famigliaDi(obj.font_family) && (
-                <option value={obj.font_family}>{t("font.soloWeb", { nome: obj.font_family })}</option>
-              )}
-            </select>
-          </BindableInput>
-        )}
+        {fontFamilyField()}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
           <div>
             <div style={LABEL}>{t("shell.peso")}</div>
@@ -4265,6 +4285,15 @@ export function ObjectProps({
       const arcColorShown = gs.valueArc;
       const minorDefault = gaugeMinorDefault(obj, gs);
       const MUTED: React.CSSProperties = { fontStyle: "italic", color: "var(--brand-text-muted, #94a3b8)" };
+      // The menus with previews (13-12-2026): what a choice writes, and so
+      // what its preview shows.
+      const stylePatch = (v: string): Partial<SynopticObject> => ({
+        ...gaugeStyleChangePatch(obj, obj.gauge_style, gaugeRadius(obj)),
+        gauge_style: v === "classic" ? undefined : v as "arc" | "ring" | "instrument" | "isa",
+      });
+      const needlePatch = (v: string): Partial<SynopticObject> => ({
+        gauge_needle_shape: v === gs.needleShape ? undefined : v as SynopticObject["gauge_needle_shape"],
+      });
       const sceltaStile = (key: keyof SynopticObject, def: string, options: [string, string][]) => (
         <select style={{ ...INPUT, cursor: "pointer", ...(obj[key] === undefined ? MUTED : {}) }}
           value={(obj[key] as string | undefined) ?? def}
@@ -4285,6 +4314,7 @@ export function ObjectProps({
           ["top", t("props.gaugeLabelTop")], ["bottom", t("props.gaugeLabelBottom")],
         ]))}
         {field(t("props.textsColor"), <BindableInput obj={obj} propName="color" onChange={onChange}>{colorInput("color")}</BindableInput>)}
+        {fontFamilyField()}
       </>);
       metti("scala", <>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
@@ -4348,18 +4378,69 @@ export function ObjectProps({
           style={{ ...INPUT, cursor: "pointer", marginBottom: 4 }}>+ {t("props.addZone")}</button>
       </>);
       metti("stile", <>
+        {/* The presets (13-12-2026): the first choice, with a preview. A
+            preset writes the fields and is one step of the history: Ctrl+Z
+            goes back to the gauge of before. */}
+        {(() => {
+          // The form and the accent (13-12-2026): two menus on the same line.
+          // The accent is the only place of the colour of the arc (UI rule
+          // 2); the styles without a value arc have no accent. A binding of
+          // `fill` puts the accent on a line of its own.
+          const presetMenu = (
+            <MenuConAnteprima testId="gauge-preset" valore={gaugePresetOf(obj)} opzioni={GAUGE_PRESETS.map((p) => p.id)}
+              colonne={3} larghezzaMax={330} altezzaMax={460}
+              nome={(v) => (v === GAUGE_PRESET_CUSTOM ? t("props.gaugePresetCustom") : t(`props.gaugePreset.${v}`))}
+              corsivo={gaugePresetOf(obj) === GAUGE_PRESET_CUSTOM}
+              anteprimaScelta={(v) => {
+                const p = GAUGE_PRESETS.find((x) => x.id === v);
+                return <GaugeThumb obj={p ? { ...obj, ...applyGaugePreset(obj, p) } : obj} background={sfondoPagina} width={36} height={32} />;
+              }}
+              anteprima={(v, k) => {
+                const p = GAUGE_PRESETS.find((x) => x.id === v);
+                return <GaugeThumb key={k} obj={p ? { ...obj, ...applyGaugePreset(obj, p) } : obj} background={sfondoPagina} width={88} height={76} />;
+              }}
+              onChange={(v) => {
+                const p = GAUGE_PRESETS.find((x) => x.id === v);
+                if (p) onChange(applyGaugePreset(obj, p), { separate: true, label: "history.applyPreset" });
+              }} />
+          );
+          if (!arcColorShown) return field(t("props.gaugePresetField"), presetMenu);
+          const accent = gaugeAccentOf(obj);
+          const accentMenu = (
+            <BindableInput obj={obj} propName="fill" onChange={onChange}>
+              <MenuConAnteprima testId="gauge-accent" valore={accent} opzioni={GAUGE_ACCENTS.map((a) => a.id)}
+                larghezzaMax={220}
+                nome={(v) => (v === GAUGE_ACCENT_CUSTOM ? t("props.gaugePresetCustom") : t(`props.gaugeAccent.${v}`))}
+                corsivo={accent === GAUGE_ACCENT_CUSTOM}
+                anteprimaScelta={() => (
+                  <span aria-hidden="true" style={{
+                    width: 14, height: 14, borderRadius: 7, flex: "none", border: "1px solid var(--brand-surface-2, #334155)",
+                    background: normalizzaColore(obj.fill) ?? GAUGE_ACCENTS[0].color,
+                  }} />
+                )}
+                anteprima={(v, k) => <GaugeThumb key={k} obj={{ ...obj, ...gaugeAccentPatch(v) }} background={sfondoPagina} />}
+                onChange={(v) => onChange(gaugeAccentPatch(v), { separate: true, label: "history.applyAccent" })}
+                piede={<>
+                  <div style={{ fontSize: 11, marginBottom: 3 }}>{t("props.gaugeAccentOther")}</div>
+                  {colorInput("fill")}
+                </>} />
+            </BindableInput>
+          );
+          if (obj.bindings?.fill !== undefined) {
+            return <>{field(t("props.gaugePresetField"), presetMenu)}{field(t("props.gaugeAccentField"), accentMenu)}</>;
+          }
+          return (
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+              {field(t("props.gaugePresetField"), presetMenu)}
+              {field(t("props.gaugeAccentField"), accentMenu)}
+            </div>
+          );
+        })()}
         {field(t("props.gaugeStyle"),
-          <select style={{ ...INPUT, cursor: "pointer" }} value={style}
-            onChange={(e) => onChange({
-              ...gaugeStyleChangePatch(obj, obj.gauge_style, gaugeRadius(obj)),
-              gauge_style: e.target.value === "classic" ? undefined : e.target.value as "arc" | "ring" | "instrument" | "isa",
-            })}>
-            <option value="classic">{t("props.gaugeStyleClassic")}</option>
-            <option value="arc">{t("props.gaugeStyleArc")}</option>
-            <option value="ring">{t("props.gaugeStyleRing")}</option>
-            <option value="instrument">{t("props.gaugeStyleInstrument")}</option>
-            <option value="isa">{t("props.gaugeStyleIsa")}</option>
-          </select>
+          <MenuConAnteprima testId="gauge-style" valore={style} opzioni={GAUGE_STYLES}
+            nome={(v) => t(GAUGE_STYLE_NAMES[v] ?? "props.gaugeStyleClassic")}
+            anteprima={(v, k) => <GaugeThumb key={k} obj={{ ...obj, ...stylePatch(v) }} background={sfondoPagina} />}
+            onChange={(v) => onChange(stylePatch(v))} />
         )}
         <SottoTitolo chiave="gaugeArc" />
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
@@ -4372,16 +4453,18 @@ export function ObjectProps({
           ["round", t("props.gaugeCapRound")], ["flat", t("props.gaugeCapFlat")],
         ]))}
         {field(t("props.gaugeTrackColor"), styleColorInput("gauge_track_color", gs.trackColor))}
-        {arcColorShown && field(t("props.gaugeArcColor"), <BindableInput obj={obj} propName="fill" onChange={onChange}>{colorInput("fill")}</BindableInput>)}
         {/* The colour of the setpoint goes with the needle, or with the arc
             when the needle is not there: never in two places. */}
         {!needleShown && spColor}
 
         <OptionalPart key={`${obj.id}-needle`} titleKey="gaugeNeedle" shown={needleShown}>
-        {field(t("props.gaugeNeedleShape"), sceltaStile("gauge_needle_shape", gs.needleShape, [
-          ["line", t("props.gaugeNeedleLine")], ["tapered", t("props.gaugeNeedleTapered")],
-          ["triangle", t("props.gaugeNeedleTriangle")], ["none", t("props.gaugeNeedleNone")],
-        ]))}
+        {field(t("props.gaugeNeedleShape"),
+          <MenuConAnteprima testId="gauge-needle" valore={obj.gauge_needle_shape ?? gs.needleShape}
+            opzioni={GAUGE_NEEDLES} corsivo={obj.gauge_needle_shape === undefined}
+            nome={(v) => t(GAUGE_NEEDLE_NAMES[v] ?? "props.gaugeNeedleLine")}
+            anteprima={(v, k) => <GaugeThumb key={k} obj={{ ...obj, ...needlePatch(v) }} background={sfondoPagina} />}
+            onChange={(v) => onChange(needlePatch(v))} />
+        )}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
           <div><div style={LABEL}>{t("props.gaugeNeedleWidth")}</div>{numInput("gauge_needle_width", gs.needleWidth, true)}</div>
           <div><div style={LABEL}>{t("props.gaugeNeedleLength")}</div>{numInput("gauge_needle_length", gs.needleLength, true)}</div>
@@ -4403,6 +4486,7 @@ export function ObjectProps({
           <div><div style={LABEL}>{t("props.gaugeTickWidth")}</div>{numInput("gauge_tick_width", gs.tickWidth, true)}</div>
         </div>
         {field(t("props.gaugeTickColor"), styleColorInput("gauge_tick_color", gs.tickColor))}
+        {field(t("props.gaugeNumberColor"), styleColorInput("gauge_number_color", gs.numberColor))}
         {field(t("props.gaugeTickLabels"),
           <input type="checkbox" checked={obj.gauge_tick_labels ?? gs.tickLabels}
             onChange={(e) => onChange({ gauge_tick_labels: e.target.checked === gs.tickLabels ? undefined : e.target.checked })} />

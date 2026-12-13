@@ -68,7 +68,9 @@ function inventarioDelGruppo(tipo: string, gruppo: GruppoProprieta) {
   apriTutto();
   const sezioni = screen
     .queryAllByRole("button")
-    .filter((b) => b.getAttribute("aria-expanded") !== null)
+    // A menu button (`aria-haspopup`, as `MenuConAnteprima`) also has
+    // `aria-expanded`, but it is a field, not a section.
+    .filter((b) => b.getAttribute("aria-expanded") !== null && b.getAttribute("aria-haspopup") === null)
     .map((b) => (b.textContent ?? "").replace(/^[▼▶]\s*/, "").trim())
     .filter(Boolean);
   // Le etichette di `RigaProprieta`: il div che precede il controllo. Si

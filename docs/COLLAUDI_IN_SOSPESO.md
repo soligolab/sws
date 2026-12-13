@@ -86,6 +86,24 @@ quality» (pagina `v_p22`, 7 controlli).
 - [ ] B6-6 CasaDomotica nel cloud, pagina Energy: le barre senza dato diventano «?» (atteso: il cloud non raggiunge le
   sorgenti di casa). Sul pannello di casa le barre restano colorate
 
+## Collaudo dei preset del gauge — forme, accento, font, il centro che segue gli angoli
+
+Piano `docs/plans/2026-12-13-gauge-anteprime-e-preset.md`, ramo `feat/gauge-presets` (13-12-2026, sessione B). Le
+voci sono nel [README di `sws-validator`](../examples/templates/sws-validator/README.md), «Gauges ▸ Gauge presets»
+(pagina `v_p31`, 7 controlli). Le 18 forme e i 7 accenti sono da rivedere qui: il maintainer dice quali tenere e come.
+
+- [ ] GP1 Righe 1 e 2 di `v_p31`, web e LVGL: ogni gauge è la forma della sua etichetta (lancette affusolate, numeri
+  del cruscotto, lancetta arancio, arco spesso e sottile, anelli, font mono e serif, quadrante scuro e bianco, ISA)
+- [ ] GP2 Semicerchi, quarto di cerchio e tachimetro, web e LVGL: riempiono la casella, niente testo fuori o
+  sovrapposto; il tachimetro ha il quadrante tondo con la scala in alto. E `o_p24_half` di «Gauge basics»
+- [ ] GP3 Riga 3, web e LVGL: i 7 accenti, nessun arco giallo, arancio o rosso
+- [ ] GP4 Riga 4, web e LVGL: tutti i testi di «Mono» monospaziati e di «Serif» con le grazie
+- [ ] GP5 IDE: «Preset» e «Accento» sulla stessa riga in cima a «Stile»; la griglia di tre colonne; niente «Colore
+  dell'arco» nel gruppo «Arco»; «Personalizzato» su `o_p31_mono`; niente «Accento» su strumenti e ISA
+- [ ] GP6 IDE: su `o_p31_acc_blue` «Anello KPI» poi «Semicerchio»: l'accento resta blu; Ctrl+Z due volte, Ctrl+Y una
+- [ ] GP7 IDE: «Accento» → «Viola», poi «Altro colore» `#123456` → «Personalizzato»; Ctrl+Z torna a «Viola»; le
+  anteprime del menù su pagina scura e chiara
+
 ## Collaudo della fase 5 del gauge — lo stile ISA
 
 Piano `docs/plans/2026-12-12-revisione-gauge.md`, fase 5, ramo `feat/gauge-style-isa` (13-12-2026). Le voci sono nel

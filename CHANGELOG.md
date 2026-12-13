@@ -27,6 +27,43 @@ Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
   senza scansione: nessuna pagina ha quell'id. Lo stesso per le finestre (`resolve_page_raw_by_id`).
 - Test: `tests_page_by_id` in `sws-lvgl-viewer/src/client.rs`, con un runtime finto che conta le richieste.
 
+### Aggiunto — gauge: preset e accento con anteprima, il font, il centro che segue gli angoli (13-12-2026, ramo `feat/gauge-presets`)
+
+- Piano [anteprime e preset del gauge](docs/plans/2026-12-13-gauge-anteprime-e-preset.md), sessione B.
+- **Il font**: il gauge legge `font_family` sui due motori. Web: la famiglia va sul gruppo dei testi e nella misura
+  (`measureSynopticText` con la famiglia). LVGL: le etichette del gauge passano da `scrivi_testi_famiglia` con
+  `lvgl_font::per`; `None` disegna come prima. Pannello: il campo «Font» nella sezione Testo del gauge, lo stesso
+  dell'oggetto testo.
+- **Le anteprime**: i menù «Stile del gauge» e «Lancetta ▸ Forma» mostrano ogni voce col gauge disegnato
+  (`GaugeThumb`, lo stesso `gaugeLayout` dell'oggetto, rimpicciolito, col tono della pagina). Il componente comune è
+  `MenuConAnteprima` (elenco o griglia, con un piede); `ScegliEstremita` lo usa e non cambia aspetto.
+- **I preset sono forme**: il menù «Preset», in cima a «Stile», ha 18 forme in una griglia di tre colonne (classici,
+  archi, anelli, strumenti, ISA-101; semicerchi e quarto di cerchio compresi). Un preset riparte pulito: toglie stile,
+  campi di disegno, colore della lancetta e font, poi scrive i suoi, solo quelli diversi dal default dello stile. Non
+  si salva nel progetto: il menù lo riconosce confrontando i campi, altrimenti dice «Personalizzato».
+- **L'accento**, accanto a «Preset» sulla stessa riga: il colore dell'arco del valore (`fill`) fra 7 colori con
+  anteprima (niente giallo, arancio o rosso: sono le soglie), più «Altro colore» e il collegamento a un tag. Prende il
+  posto di «Colore dell'arco» nel gruppo «Arco» (regola UI 2). Cambiare forma tiene l'accento.
+- **Ctrl+Z dopo un preset o un accento** torna al gauge di prima: ogni scelta è un passo della cronologia che non si
+  unisce agli altri (`updateObject(id, patch, { separate, label })`).
+- **Il centro segue gli angoli** (`gaugeGeometryOf`, `geometry_of`): con angoli diversi da quelli dello stile, arco,
+  valore e numeri min e max riempiono la casella fuori dalla fascia dell'etichetta. Con gli angoli dello stile, e con
+  un quadrante (lo strumento), niente cambia.
+- **Il colore dei numeri** è un campo (`gauge_number_color`, «Colore dei numeri» accanto al colore delle tacche),
+  sui due motori. Senza il campo i numeri prendono il colore del testo, poi quello dello stile, come prima. Il preset
+  «Strumento chiaro» scrive numeri scuri: su LVGL, in una pagina scura, erano grigio chiaro sul quadrante bianco.
+- **Corretto** sul ramo: l'anteprima nei menù prendeva il colore del testo dell'IDE, chiaro su una pagina chiara.
+- Validatore: la pagina `v_p31` «Gauge presets» (18 forme, 7 accenti, la riga del font), 7 controlli nel README; il
+  controllo 7 di «Gauge basics» (`o_p24_half`) dice il semicerchio che riempie la casella.
+- Test: vitest (preset, accento, menù, cronologia, anteprima) e 7 casi nuovi nel fixture `gauge-layout.json`, gemelli
+  su Rust; 1 test Rust del font su LVGL.
+
+### Cambiato — gauge: un gauge con angoli suoi cambia posto e misura (13-12-2026, ramo `feat/gauge-presets`)
+
+- Un gauge con `gauge_start_angle` e `gauge_end_angle` diversi da quelli del suo stile ora riempie la casella. Nel
+  fixture cambiano due casi: il semicerchio da −90 a 90 scende nella casella, e un arco con gli angoli del classico
+  (−135…135) diventa più piccolo per starci. I gauge classici con −135…135 scritti nel file non cambiano.
+
 ### Aggiunto — gauge: lo stile ISA (13-12-2026, ramo `feat/gauge-style-isa`)
 
 - Fase 5 del [piano del gauge](docs/plans/2026-12-12-revisione-gauge.md), l'ultima. `gauge_style: isa` (ISA-101, High

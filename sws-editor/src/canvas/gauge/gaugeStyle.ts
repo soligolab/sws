@@ -266,6 +266,7 @@ export const GAUGE_STYLE_FIELDS = {
   gauge_tick_length: "tickLength",
   gauge_tick_width: "tickWidth",
   gauge_tick_color: "tickColor",
+  gauge_number_color: "numberColor",
   gauge_tick_labels: "tickLabels",
   gauge_dial_color: "dialColor",
   gauge_bezel_color: "bezelColor",

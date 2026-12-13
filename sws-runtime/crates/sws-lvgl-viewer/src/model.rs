@@ -555,6 +555,7 @@ pub struct SynopticObject {
     pub gauge_tick_length: Option<f64>,
     pub gauge_tick_width: Option<f64>,
     pub gauge_tick_color: Option<String>,
+    pub gauge_number_color: Option<String>,
     pub gauge_tick_labels: Option<bool>,
     pub gauge_dial_color: Option<String>,
     pub gauge_bezel_color: Option<String>,

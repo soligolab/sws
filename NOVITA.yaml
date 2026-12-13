@@ -59,10 +59,18 @@ versioni:
       # I valori sul tubo (piano docs/archive/2026-12-01-assistente-pipe-e-foglie.md, fase B3): chiavi nuove, senza alias.
       - it: "Tubi: l'etichetta di un tubo ora sta nella lista «Etichette» (pipe_labels). Un tubo con la vecchia etichetta (pipe_label) la perde: riscrivila lì."
         en: "Pipes: the label of a pipe is now in the «Labels» list (pipe_labels). A pipe with the old label (pipe_label) loses it: write it again there."
+      # Il centro del gauge segue gli angoli (piano 2026-12-13-gauge-anteprime-e-preset, parte 5).
+      - it: "Gauge: un gauge con angoli diversi da quelli del suo stile ora riempie la sua casella. Controlla i gauge a semicerchio."
+        en: "Gauge: a gauge with angles other than those of its style now fills its box. Check the half-circle gauges."
     voci:
       # Collaudo della dev.49 sul TC620, 13-12-2026: 3-5 s a ogni cambio pagina col validatore.
       - it: "Pannello LVGL: il cambio pagina è più veloce. Il pannello chiede solo la pagina nuova, non più tutte le pagine del progetto."
         en: "LVGL panel: the page change is faster. The panel gets only the new page, no longer all the pages of the project."
+      # Anteprime e preset del gauge (piano 2026-12-13-gauge-anteprime-e-preset).
+      - it: "Gauge: il menù «Preset» sceglie fra 18 forme, e accanto il menù «Accento» sceglie il colore dell'arco, con l'anteprima. Ctrl+Z torna indietro."
+        en: "Gauge: the «Preset» menu chooses one of 18 forms, and the «Accent» menu beside it the arc colour, with a preview. Ctrl+Z goes back."
+      - it: "Gauge: i menù dello stile e della lancetta mostrano l'anteprima, il font scelto vale anche sul pannello, e un semicerchio riempie la sua casella."
+        en: "Gauge: the style and needle menus show a preview, the chosen font works on the panel too, and a half circle fills its box."
       # PowerCycleBench sul PLX800, 11-12-2026.
       - it: "Console del cloud: la tabella delle aziende mostra utenti, progetti, pannelli e spazio; la scheda è in tre parti."
         en: "Cloud console: the companies table shows users, projects, panels and space; the form has three tabs."

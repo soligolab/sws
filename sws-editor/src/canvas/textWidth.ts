@@ -37,13 +37,14 @@ const widths = new Map<string, number>();
 
 /** The width of a synoptic text without `font_family` (the font the page
  *  gives, `SYNOPTIC_INHERITED_FONT`), measured by the browser. */
-export function measureSynopticText(text: string, size: number): number {
+export function measureSynopticText(text: string, size: number, family?: string): number {
   const c = canvasContext();
   if (!c) return estimateTextWidth(text, size);
-  const key = `${size}|${text}`;
+  // `family` (13-12-2026, the gauge): a CSS family of `cssFamiglia`.
+  const key = `${size}|${family ?? ""}|${text}`;
   const known = widths.get(key);
   if (known !== undefined) return known;
-  c.font = `${size}px ${SYNOPTIC_INHERITED_FONT}`;
+  c.font = `${size}px ${family ?? SYNOPTIC_INHERITED_FONT}`;
   const w = c.measureText(text).width;
   if (widths.size > 4000) widths.clear();
   widths.set(key, w);

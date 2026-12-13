@@ -124,7 +124,7 @@ the top row of the footer show it, with no other change.
    Correct if: each group page shows a text (`v_pipes_text1`, `v_pipes_text2`, `v_tags_text1`, `v_energy_text1`, `v_nav_text1`, `v_comm_text1`,
    `v_phone_text1`, `v_charts_text1`, `v_gauges_text1`, `v_pending_text1`) and a button for each sub-page of its group. «Pipes» lists «Stroke width», «Points and
    segments», «Values on the pipe», «Branches» and «Connections and fittings». «Tags» lists «Leaves of an instance»
-   and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators» and «Panel time». «Communication» lists «HTTP probe» and «SSH command». «Phone» lists «Operator on a phone». «Charts» lists «Trend», «Trend markers», «Bar chart», «Bar chart texts», «Bar chart scale and grid», «Bar chart angles», «Bar chart legend», «Bar chart colours and quality» and «Trend grid». «Gauges» lists «Gauge basics», «Gauge drawing», «Gauge styles», «Gauge styles, light page», «Gauge instrument», «Gauge ISA» and «Gauge ISA, light page». «Pending checks»
+   and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators» and «Panel time». «Communication» lists «HTTP probe» and «SSH command». «Phone» lists «Operator on a phone». «Charts» lists «Trend», «Trend markers», «Bar chart», «Bar chart texts», «Bar chart scale and grid», «Bar chart angles», «Bar chart legend», «Bar chart colours and quality» and «Trend grid». «Gauges» lists «Gauge basics», «Gauge drawing», «Gauge styles», «Gauge styles, light page», «Gauge instrument», «Gauge ISA», «Gauge ISA, light page» and «Gauge presets». «Pending checks»
    lists «Symbols and quality». The title on the left of the header (`titolo`) is the name of the current page.
 4. **web and LVGL** — `v_pipes_lang`, all the texts of the frame and of the group pages
    On the home page, switch the language en ↔ it.
@@ -1774,7 +1774,9 @@ cases in `tests/fixtures/gauge-layout.json`. `p24.level` moves from 0 to 100 and
    with «W» under it and «Oven» at the top.
 7. **web and LVGL** — `o_p24_half`
    Look at the gauge.
-   Correct if: the arc is a half circle, from the left to the right through the top.
+   Correct if: the arc is a half circle, from the left to the right through the top. Since 13-12-2026 (part 5 of the
+   plan of the presets) the half circle fills the box: its ends are low in the box, the numbers 0 and 100 are at their
+   sides and do not go out of the box, and the value is under the centre.
 
 ## Gauges ▸ Gauge drawing (v_p25, phase 2, 13-12-2026)
 
@@ -1949,6 +1951,55 @@ options, and the ISA slider for comparison. `v_p30` has the same five states and
    Select `o_p29_normal`. Open the group «Style».
    Correct if: «Gauge style» shows «ISA-101». «Needle» shows its fields, with «Triangle» in grey italics. «Dial» is
    behind a «+». There is no «Arc color».
+
+## Gauges ▸ Gauge presets (v_p31, 13-12-2026)
+
+The presets of the gauge, the accent and the font. Plan
+[`docs/plans/2026-12-13-gauge-anteprime-e-preset.md`](../../../docs/plans/2026-12-13-gauge-anteprime-e-preset.md),
+parts 1 to 5. A preset is a form: it writes the style, the drawing fields, the needle colour and the font, and it is
+not saved in the project (the IDE knows it by comparing these fields). The colour of the value arc (`fill`) is the
+accent, a menu of its own beside «Preset». Rows 1 and 2 of `v_p31` have the 18 forms at 130×110, at 62 on 0–100 %
+(thresholds 70 and 90, setpoint 75); the label of each gauge is the name of its form. Row 3 has «Modern arc» with the 7
+accents. Row 4 has the style «Classic» with the font `mono` (warning 78) and `serif` (alarm 95). The tags are those of
+«Gauge styles».
+
+1. **web and LVGL** — rows 1 and 2 of `v_p31` (`o_p31_classic` … `o_p31_isa101`)
+   Look at each gauge.
+   Correct if: each gauge is the form of its label. «Tapered classic» and «Dashboard» have a tapered needle;
+   «Dashboard» has 6 numbers and minor ticks. «Arc with needle» has a long orange needle. «Thick arc» and «KPI ring»
+   have a wide track, «Thin arc» a thin track with no numbers, «Quiet ring» a thin ring. «Digital ring» has its texts
+   in a monospaced font, «Pressure gauge» in a serif font. «Dark instrument» has a dark dial, «Light instrument» a white
+   dial with dark numbers and ticks, also on this dark page. «ISA-101» is grey with the triangle pointer.
+2. **web and LVGL** — the forms with other angles: «Half circle with needle», «Half circle», «Quarter circle»,
+   «Speedometer»
+   Look at the four gauges.
+   Correct if: the two half circles and the quarter fill their box, and no number or text goes out of it or touches
+   another. The value of «Quarter circle» is near its centre, at the bottom right, over the label. «Speedometer» has a
+   round dial with the scale on its top half.
+3. **web and LVGL** — row 3 (`o_p31_acc_green` … `o_p31_acc_slate`)
+   Look at the value arcs.
+   Correct if: the arcs are green, blue, cyan, teal, indigo, violet and slate, as the labels. No arc is yellow, orange
+   or red.
+4. **web and LVGL** — row 4 (`o_p31_mono`, `o_p31_serif`)
+   Look at the numbers, the value and the label.
+   Correct if: all the texts of «Mono, warning 78» are monospaced, and all the texts of «Serif, alarm 95» have serifs.
+   On LVGL the fonts are the same families as on web.
+5. **IDE** — the menus «Preset» and «Accent»
+   Select `o_p31_modern_arc`. Open the group «Style».
+   Correct if: the first line of «Style» has «Preset» on the left and «Accent» on the right. «Preset» shows «Modern
+   arc» with a small preview, «Accent» shows «Green» with a green dot. There is no «Arc color» in the group «Arc». The
+   list of «Preset» is a grid of three columns with a preview of each form. For `o_p31_mono` and `o_p31_serif`
+   «Preset» shows «Custom». For the instruments and «ISA-101» there is no «Accent», and «Preset» takes the line.
+6. **IDE** — a form, then Ctrl+Z
+   Select `o_p31_acc_blue`. In «Preset», choose «KPI ring», then «Half circle». Push Ctrl+Z two times, then Ctrl+Y one
+   time.
+   Correct if: the accent stays blue with each form. The first Ctrl+Z gives «KPI ring» again, the second gives «Modern
+   arc». Ctrl+Y gives «KPI ring». The scale, the thresholds and the label do not change.
+7. **IDE** — the accent
+   Select `o_p31_modern_arc`. Open «Accent» and choose «Violet». Then open it again and, in «Other colour», write
+   `#123456`.
+   Correct if: each item of the list shows the gauge with that colour. After «Violet» the arc is violet, and «Preset»
+   still shows «Modern arc». After `#123456` «Accent» shows «Custom». One Ctrl+Z gives «Violet» back.
 
 ## Known defects found while preparing the template
 

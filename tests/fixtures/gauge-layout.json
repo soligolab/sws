@@ -1916,16 +1916,16 @@
     "endAngle": 90
    },
    "layout": {
-    "cx": 100,
-    "cy": 74.4,
-    "r": 62.400000000000006,
+    "cx": 97,
+    "cy": 82.79624636341275,
+    "r": 77.83460419511616,
     "shapes": [
      {
       "kind": "arc",
       "role": "track",
-      "cx": 100,
-      "cy": 74.4,
-      "r": 62.400000000000006,
+      "cx": 97,
+      "cy": 82.79624636341275,
+      "r": 77.83460419511616,
       "start": -90,
       "end": 90,
       "width": 10,
@@ -1936,9 +1936,9 @@
      {
       "kind": "arc",
       "role": "value",
-      "cx": 100,
-      "cy": 74.4,
-      "r": 62.400000000000006,
+      "cx": 97,
+      "cy": 82.79624636341275,
+      "r": 77.83460419511616,
       "start": -90,
       "end": -45,
       "width": 10,
@@ -1949,10 +1949,10 @@
      {
       "kind": "line",
       "role": "needle",
-      "x1": 105.29481557752487,
-      "y1": 79.69481557752488,
-      "x2": 63.81876022024674,
-      "y2": 38.21876022024674,
+      "x1": 103.60448517248051,
+      "y1": 89.40073153589326,
+      "x2": 51.86935132138323,
+      "y2": 37.66559768479597,
       "width": 2,
       "color": "#e2e8f0",
       "cap": "round"
@@ -1960,16 +1960,16 @@
      {
       "kind": "circle",
       "role": "hub",
-      "cx": 100,
-      "cy": 74.4,
+      "cx": 97,
+      "cy": 82.79624636341275,
       "r": 6,
       "color": "#e2e8f0"
      },
      {
       "kind": "circle",
       "role": "hole",
-      "cx": 100,
-      "cy": 74.4,
+      "cx": 97,
+      "cy": 82.79624636341275,
       "r": 3,
       "color": "#0f172a"
      }
@@ -1977,8 +1977,8 @@
     "texts": [
      {
       "role": "min",
-      "x": 23.599999999999994,
-      "y": 78.39999999999999,
+      "x": 5.165395804883843,
+      "y": 86.79624636341273,
       "text": "0",
       "anchor": "middle",
       "size": 10,
@@ -1987,8 +1987,8 @@
      },
      {
       "role": "max",
-      "x": 176.4,
-      "y": 78.4,
+      "x": 188.83460419511616,
+      "y": 86.79624636341275,
       "text": "100",
       "anchor": "middle",
       "size": 10,
@@ -1997,8 +1997,8 @@
      },
      {
       "role": "value",
-      "x": 100,
-      "y": 96.24000000000001,
+      "x": 97,
+      "y": 110.0383578317034,
       "text": "25.0",
       "anchor": "middle",
       "size": 20,
@@ -2023,15 +2023,15 @@
    },
    "layout": {
     "cx": 80,
-    "cy": 86.8,
-    "r": 60.8,
+    "cy": 72.9367559460679,
+    "r": 70.92348164597858,
     "shapes": [
      {
       "kind": "arc",
       "role": "track",
       "cx": 80,
-      "cy": 86.8,
-      "r": 60.8,
+      "cy": 72.9367559460679,
+      "r": 70.92348164597858,
       "start": -135,
       "end": 135,
       "width": 10,
@@ -2043,8 +2043,8 @@
       "kind": "arc",
       "role": "value",
       "cx": 80,
-      "cy": 86.8,
-      "r": 60.8,
+      "cy": 72.9367559460679,
+      "r": 70.92348164597858,
       "start": 67.5,
       "end": 135,
       "width": 10,
@@ -2055,10 +2055,10 @@
      {
       "kind": "line",
       "role": "needle",
-      "x1": 73.25937493079765,
-      "y1": 89.59205832253569,
-      "x2": 126.0609379728827,
-      "y2": 67.72093479600608,
+      "x1": 72.13702963194086,
+      "y1": 76.19370491305577,
+      "x2": 133.7302975150708,
+      "y2": 50.68093800498417,
       "width": 2,
       "color": "#e2e8f0",
       "cap": "round"
@@ -2067,7 +2067,7 @@
       "kind": "circle",
       "role": "hub",
       "cx": 80,
-      "cy": 86.8,
+      "cy": 72.9367559460679,
       "r": 6,
       "color": "#e2e8f0"
      },
@@ -2075,7 +2075,7 @@
       "kind": "circle",
       "role": "hole",
       "cx": 80,
-      "cy": 86.8,
+      "cy": 72.9367559460679,
       "r": 3,
       "color": "#0f172a"
      }
@@ -2083,8 +2083,8 @@
     "texts": [
      {
       "role": "min",
-      "x": 132.89158723275375,
-      "y": 143.69158723275376,
+      "x": 140.04996975384276,
+      "y": 136.98672569991066,
       "text": "0",
       "anchor": "middle",
       "size": 10,
@@ -2093,8 +2093,8 @@
      },
      {
       "role": "max",
-      "x": 27.108412767246236,
-      "y": 143.69158723275376,
+      "x": 19.950030246157226,
+      "y": 136.98672569991066,
       "text": "100",
       "anchor": "middle",
       "size": 10,
@@ -2104,7 +2104,7 @@
      {
       "role": "value",
       "x": 80,
-      "y": 108.08,
+      "y": 97.7599745221604,
       "text": "25.0",
       "anchor": "middle",
       "size": 20,
@@ -6951,19 +6951,19 @@
     "hubSize": 5
    },
    "layout": {
-    "cx": 80,
-    "cy": 81.19999999999999,
-    "r": 60.8,
+    "cx": 79.55012303766904,
+    "cy": 71.55012303766904,
+    "r": 69.54257531615185,
     "shapes": [
      {
       "kind": "arc",
       "role": "track",
-      "cx": 80,
-      "cy": 81.19999999999999,
-      "r": 60.8,
+      "cx": 79.55012303766904,
+      "cy": 71.55012303766904,
+      "r": 69.54257531615185,
       "start": -135,
       "end": 135,
-      "width": 14.6,
+      "width": 16.7,
       "color": "#1e293b",
       "opacity": 1,
       "cap": "round"
@@ -6971,12 +6971,12 @@
      {
       "kind": "arc",
       "role": "value",
-      "cx": 80,
-      "cy": 81.19999999999999,
-      "r": 60.8,
+      "cx": 79.55012303766904,
+      "cy": 71.55012303766904,
+      "r": 69.54257531615185,
       "start": -135,
       "end": -54,
-      "width": 14.6,
+      "width": 16.7,
       "color": "#22c55e",
       "opacity": 1,
       "cap": "round"
@@ -6984,10 +6984,10 @@
      {
       "kind": "line",
       "role": "needle",
-      "x1": 85.90258799095962,
-      "y1": 85.48848120072587,
-      "x2": 39.66564872844263,
-      "y2": 51.89537846170644,
+      "x1": 86.30145806927302,
+      "y1": 76.45525505894176,
+      "x2": 33.416000321708445,
+      "y2": 38.03172089230547,
       "width": 2,
       "color": "#e2e8f0",
       "cap": "round"
@@ -6995,16 +6995,16 @@
      {
       "kind": "circle",
       "role": "hub",
-      "cx": 80,
-      "cy": 81.19999999999999,
+      "cx": 79.55012303766904,
+      "cy": 71.55012303766904,
       "r": 5,
       "color": "#e2e8f0"
      },
      {
       "kind": "circle",
       "role": "hole",
-      "cx": 80,
-      "cy": 81.19999999999999,
+      "cx": 79.55012303766904,
+      "cy": 71.55012303766904,
       "r": 2.5,
       "color": "#0f172a"
      }
@@ -7012,8 +7012,8 @@
     "texts": [
      {
       "role": "min",
-      "x": 25.482067170517176,
-      "y": 139.71793282948278,
+      "x": 18.10779379685524,
+      "y": 136.9924522784828,
       "text": "0",
       "anchor": "middle",
       "size": 10,
@@ -7022,8 +7022,8 @@
      },
      {
       "role": "max",
-      "x": 134.51793282948282,
-      "y": 139.71793282948278,
+      "x": 140.99245227848283,
+      "y": 136.9924522784828,
       "text": "100",
       "anchor": "middle",
       "size": 10,
@@ -7032,8 +7032,8 @@
      },
      {
       "role": "value",
-      "x": 80,
-      "y": 96.11840000000001,
+      "x": 79.55012303766904,
+      "y": 87.43457761010382,
       "text": "30.0",
       "anchor": "middle",
       "size": 20,
@@ -11139,6 +11139,901 @@
       "size": 20,
       "bold": true,
       "color": "#ffffff"
+     }
+    ]
+   }
+  },
+  {
+   "name": "part 5: the classic half circle at 170×140 fills the box, with the value and the unit under the centre",
+   "input": {
+    "w": 170,
+    "h": 140,
+    "min": 0,
+    "max": 100,
+    "value": 62,
+    "needleColor": "#e2e8f0",
+    "valueColor": "#e2e8f0",
+    "startAngle": -90,
+    "endAngle": 90,
+    "unit": "%",
+    "label": "Level"
+   },
+   "layout": {
+    "cx": 82,
+    "cy": 88.60709769949227,
+    "r": 63.021839075360845,
+    "shapes": [
+     {
+      "kind": "arc",
+      "role": "track",
+      "cx": 82,
+      "cy": 88.60709769949227,
+      "r": 63.021839075360845,
+      "start": -90,
+      "end": 90,
+      "width": 10,
+      "color": "#334155",
+      "opacity": 1,
+      "cap": "round"
+     },
+     {
+      "kind": "arc",
+      "role": "value",
+      "cx": 82,
+      "cy": 88.60709769949227,
+      "r": 63.021839075360845,
+      "start": -90,
+      "end": 21.599999999999994,
+      "width": 10,
+      "color": "#22c55e",
+      "opacity": 1,
+      "cap": "round"
+     },
+     {
+      "kind": "line",
+      "role": "needle",
+      "x1": 79.21601364172204,
+      "y1": 95.63864458785675,
+      "x2": 101.02390678156603,
+      "y2": 40.55819396233508,
+      "width": 2,
+      "color": "#e2e8f0",
+      "cap": "round"
+     },
+     {
+      "kind": "circle",
+      "role": "hub",
+      "cx": 82,
+      "cy": 88.60709769949227,
+      "r": 6,
+      "color": "#e2e8f0"
+     },
+     {
+      "kind": "circle",
+      "role": "hole",
+      "cx": 82,
+      "cy": 88.60709769949227,
+      "r": 3,
+      "color": "#0f172a"
+     }
+    ],
+    "texts": [
+     {
+      "role": "min",
+      "x": 4.978160924639155,
+      "y": 92.60709769949226,
+      "text": "0",
+      "anchor": "middle",
+      "size": 10,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "max",
+      "x": 159.02183907536084,
+      "y": 92.60709769949227,
+      "text": "100",
+      "anchor": "middle",
+      "size": 10,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "value",
+      "x": 82,
+      "y": 110.66474137586857,
+      "text": "62.0",
+      "anchor": "middle",
+      "size": 20,
+      "bold": true,
+      "color": "#e2e8f0"
+     },
+     {
+      "role": "unit",
+      "x": 82,
+      "y": 126.66474137586857,
+      "text": "%",
+      "anchor": "middle",
+      "size": 11,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "label",
+      "x": 82,
+      "y": 14,
+      "text": "Level",
+      "anchor": "middle",
+      "size": 11,
+      "bold": false,
+      "color": "#94a3b8"
+     }
+    ]
+   }
+  },
+  {
+   "name": "part 5: the arc half circle at 170×140",
+   "input": {
+    "w": 170,
+    "h": 140,
+    "min": 0,
+    "max": 100,
+    "value": 62,
+    "needleColor": "#e2e8f0",
+    "valueColor": "#e2e8f0",
+    "style": "arc",
+    "startAngle": -90,
+    "endAngle": 90,
+    "unit": "%",
+    "label": "Level"
+   },
+   "layout": {
+    "cx": 82,
+    "cy": 82.17166219747921,
+    "r": 60.71200044402295,
+    "shapes": [
+     {
+      "kind": "arc",
+      "role": "track",
+      "cx": 82,
+      "cy": 82.17166219747921,
+      "r": 60.71200044402295,
+      "start": -90,
+      "end": 90,
+      "width": 14.6,
+      "color": "#1e293b",
+      "opacity": 1,
+      "cap": "round"
+     },
+     {
+      "kind": "arc",
+      "role": "value",
+      "cx": 82,
+      "cy": 82.17166219747921,
+      "r": 60.71200044402295,
+      "start": -90,
+      "end": 21.599999999999994,
+      "width": 14.6,
+      "color": "#22c55e",
+      "opacity": 1,
+      "cap": "round"
+     }
+    ],
+    "texts": [
+     {
+      "role": "min",
+      "x": 4.987999555977055,
+      "y": 86.1716621974792,
+      "text": "0",
+      "anchor": "middle",
+      "size": 10,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "max",
+      "x": 159.01200044402293,
+      "y": 86.17166219747921,
+      "text": "100",
+      "anchor": "middle",
+      "size": 10,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "value",
+      "x": 82,
+      "y": 90.62033824654375,
+      "text": "62.0",
+      "anchor": "middle",
+      "size": 20,
+      "bold": true,
+      "color": "#e2e8f0"
+     },
+     {
+      "role": "unit",
+      "x": 82,
+      "y": 103.54033824654375,
+      "text": "%",
+      "anchor": "middle",
+      "size": 11,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "label",
+      "x": 82,
+      "y": 137,
+      "text": "Level",
+      "anchor": "middle",
+      "size": 11,
+      "bold": false,
+      "color": "#94a3b8"
+     }
+    ]
+   }
+  },
+  {
+   "name": "part 5: the arc quarter from −90 to 0 grows and goes in the middle",
+   "input": {
+    "w": 170,
+    "h": 140,
+    "min": 0,
+    "max": 100,
+    "value": 62,
+    "needleColor": "#e2e8f0",
+    "valueColor": "#e2e8f0",
+    "style": "arc",
+    "startAngle": -90,
+    "endAngle": 0,
+    "unit": "%",
+    "label": "Level"
+   },
+   "layout": {
+    "cx": 128.41263080670188,
+    "cy": 99.94853510256132,
+    "r": 74.82526161340375,
+    "shapes": [
+     {
+      "kind": "arc",
+      "role": "track",
+      "cx": 128.41263080670188,
+      "cy": 99.94853510256132,
+      "r": 74.82526161340375,
+      "start": -90,
+      "end": 0,
+      "width": 18,
+      "color": "#1e293b",
+      "opacity": 1,
+      "cap": "round"
+     },
+     {
+      "kind": "arc",
+      "role": "value",
+      "cx": 128.41263080670188,
+      "cy": 99.94853510256132,
+      "r": 74.82526161340375,
+      "start": -90,
+      "end": -34.2,
+      "width": 18,
+      "color": "#22c55e",
+      "opacity": 1,
+      "cap": "round"
+     }
+    ],
+    "texts": [
+     {
+      "role": "min",
+      "x": 35.58736919329813,
+      "y": 103.94853510256131,
+      "text": "0",
+      "anchor": "middle",
+      "size": 10,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "max",
+      "x": 128.41263080670188,
+      "y": 11.123273489157569,
+      "text": "100",
+      "anchor": "middle",
+      "size": 10,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "value",
+      "x": 128.41263080670188,
+      "y": 109.95672651084243,
+      "text": "62.0",
+      "anchor": "middle",
+      "size": 20,
+      "bold": true,
+      "color": "#e2e8f0"
+     },
+     {
+      "role": "unit",
+      "x": 128.41263080670188,
+      "y": 122.87672651084243,
+      "text": "%",
+      "anchor": "middle",
+      "size": 11,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "label",
+      "x": 128.41263080670188,
+      "y": 137,
+      "text": "Level",
+      "anchor": "middle",
+      "size": 11,
+      "bold": false,
+      "color": "#94a3b8"
+     }
+    ]
+   }
+  },
+  {
+   "name": "part 5: the instrument at 180° keeps its round dial in the same place",
+   "input": {
+    "w": 170,
+    "h": 140,
+    "min": 0,
+    "max": 100,
+    "value": 62,
+    "needleColor": "#e2e8f0",
+    "valueColor": "#e2e8f0",
+    "style": "instrument",
+    "startAngle": -90,
+    "endAngle": 90
+   },
+   "layout": {
+    "cx": 85,
+    "cy": 72.8,
+    "r": 51.744,
+    "shapes": [
+     {
+      "kind": "circle",
+      "role": "dial",
+      "cx": 85,
+      "cy": 72.8,
+      "r": 60.613519999999994,
+      "color": "#1e293b"
+     },
+     {
+      "kind": "arc",
+      "role": "bezel",
+      "cx": 85,
+      "cy": 72.8,
+      "r": 61.613519999999994,
+      "start": 0,
+      "end": 360,
+      "width": 2,
+      "color": "#64748b",
+      "opacity": 1,
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 35.95021122859375,
+      "y1": 56.86275753210646,
+      "x2": 31.2900342987475,
+      "y2": 55.34857425966921,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 54.685563398268,
+      "y1": 31.075757532106458,
+      "x2": 51.80541566203488,
+      "y2": 27.11157425966922,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 85,
+      "y1": 21.226,
+      "x2": 85,
+      "y2": 16.326,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 115.314436601732,
+      "y1": 31.07575753210645,
+      "x2": 118.19458433796511,
+      "y2": 27.11157425966921,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 134.04978877140624,
+      "y1": 56.86275753210646,
+      "x2": 138.7099657012525,
+      "y2": 55.34857425966922,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 38.32600000000001,
+      "y1": 72.8,
+      "x2": 28.52600000000001,
+      "y2": 72.8,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 47.239940804543714,
+      "y1": 45.365711134501105,
+      "x2": 39.311574259669236,
+      "y2": 39.60541566203487,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 70.57694080454371,
+      "y1": 28.41038815844,
+      "x2": 67.54857425966922,
+      "y2": 19.090034298747497,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 99.42305919545629,
+      "y1": 28.410388158440007,
+      "x2": 102.45142574033078,
+      "y2": 19.090034298747504,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 122.7600591954563,
+      "y1": 45.36571113450111,
+      "x2": 130.68842574033079,
+      "y2": 39.60541566203487,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 131.67399999999998,
+      "y1": 72.8,
+      "x2": 141.474,
+      "y2": 72.8,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "rect",
+      "role": "window",
+      "x": 60.754592,
+      "y": 90.984056,
+      "w": 48.490815999999995,
+      "h": 12.85243093333333,
+      "rx": 2,
+      "color": "#0f172a",
+      "stroke": "#64748b",
+      "strokeWidth": 0.8
+     },
+     {
+      "kind": "polygon",
+      "role": "needle",
+      "points": [
+       104.4292015911983,
+       23.72743842448228,
+       87.88230710625358,
+       73.9411861133225,
+       81.1903526291768,
+       82.42207089716034,
+       82.11769289374642,
+       71.65881388667749
+      ],
+      "color": "#e2e8f0"
+     },
+     {
+      "kind": "circle",
+      "role": "hub",
+      "cx": 85,
+      "cy": 72.8,
+      "r": 4.9,
+      "color": "#64748b"
+     }
+    ],
+    "texts": [
+     {
+      "role": "tick",
+      "x": 44.37176784000001,
+      "y": 75.8,
+      "text": "0",
+      "anchor": "middle",
+      "size": 8.4858928,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "tick",
+      "x": 55.421594562154766,
+      "y": 54.3100305388204,
+      "text": "20",
+      "anchor": "middle",
+      "size": 8.4858928,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "tick",
+      "x": 73.39166933865654,
+      "y": 40.07323182949651,
+      "text": "40",
+      "anchor": "middle",
+      "size": 8.4858928,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "tick",
+      "x": 96.60833066134346,
+      "y": 40.073231829496514,
+      "text": "60",
+      "anchor": "middle",
+      "size": 8.4858928,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "tick",
+      "x": 114.57840543784525,
+      "y": 54.3100305388204,
+      "text": "80",
+      "anchor": "middle",
+      "size": 8.4858928,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "tick",
+      "x": 120.53669647999999,
+      "y": 75.8,
+      "text": "100",
+      "anchor": "middle",
+      "size": 8.4858928,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "value",
+      "x": 91.41568,
+      "y": 101.06827104,
+      "text": "62.0",
+      "anchor": "middle",
+      "size": 9.886485333333331,
+      "bold": true,
+      "color": "#e2e8f0"
+     }
+    ]
+   }
+  },
+  {
+   "name": "part 5: the half circle the other way round is the same figure",
+   "input": {
+    "w": 170,
+    "h": 140,
+    "min": 0,
+    "max": 100,
+    "value": 62,
+    "needleColor": "#e2e8f0",
+    "valueColor": "#e2e8f0",
+    "style": "arc",
+    "startAngle": 90,
+    "endAngle": -90
+   },
+   "layout": {
+    "cx": 88,
+    "cy": 92.9016621974792,
+    "r": 60.71200044402295,
+    "shapes": [
+     {
+      "kind": "arc",
+      "role": "track",
+      "cx": 88,
+      "cy": 92.9016621974792,
+      "r": 60.71200044402295,
+      "start": -90,
+      "end": 90,
+      "width": 14.6,
+      "color": "#1e293b",
+      "opacity": 1,
+      "cap": "round"
+     },
+     {
+      "kind": "arc",
+      "role": "value",
+      "cx": 88,
+      "cy": 92.9016621974792,
+      "r": 60.71200044402295,
+      "start": -21.599999999999994,
+      "end": 90,
+      "width": 14.6,
+      "color": "#22c55e",
+      "opacity": 1,
+      "cap": "round"
+     }
+    ],
+    "texts": [
+     {
+      "role": "min",
+      "x": 165.01200044402293,
+      "y": 96.9016621974792,
+      "text": "0",
+      "anchor": "middle",
+      "size": 10,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "max",
+      "x": 10.987999555977055,
+      "y": 96.90166219747918,
+      "text": "100",
+      "anchor": "middle",
+      "size": 10,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "value",
+      "x": 88,
+      "y": 107.81033824654372,
+      "text": "62.0",
+      "anchor": "middle",
+      "size": 20,
+      "bold": true,
+      "color": "#e2e8f0"
+     }
+    ]
+   }
+  },
+  {
+   "name": "part 5: a full turn on the classic becomes smaller to stay in the box",
+   "input": {
+    "w": 170,
+    "h": 140,
+    "min": 0,
+    "max": 100,
+    "value": 62,
+    "needleColor": "#e2e8f0",
+    "valueColor": "#e2e8f0",
+    "startAngle": 0,
+    "endAngle": 360
+   },
+   "layout": {
+    "cx": 85,
+    "cy": 79.5,
+    "r": 58.51506638624301,
+    "shapes": [
+     {
+      "kind": "arc",
+      "role": "track",
+      "cx": 85,
+      "cy": 79.5,
+      "r": 58.51506638624301,
+      "start": 0,
+      "end": 360,
+      "width": 10,
+      "color": "#334155",
+      "opacity": 1,
+      "cap": "round"
+     },
+     {
+      "kind": "arc",
+      "role": "value",
+      "cx": 85,
+      "cy": 79.5,
+      "r": 58.51506638624301,
+      "start": 0,
+      "end": 223.2,
+      "width": 10,
+      "color": "#22c55e",
+      "opacity": 1,
+      "cap": "round"
+     },
+     {
+      "kind": "line",
+      "role": "needle",
+      "x1": 89.80675832175132,
+      "y1": 74.38132228475372,
+      "x2": 52.153818134699264,
+      "y2": 114.47763105418292,
+      "width": 2,
+      "color": "#e2e8f0",
+      "cap": "round"
+     },
+     {
+      "kind": "circle",
+      "role": "hub",
+      "cx": 85,
+      "cy": 79.5,
+      "r": 6,
+      "color": "#e2e8f0"
+     },
+     {
+      "kind": "circle",
+      "role": "hole",
+      "cx": 85,
+      "cy": 79.5,
+      "r": 3,
+      "color": "#0f172a"
+     }
+    ],
+    "texts": [
+     {
+      "role": "min",
+      "x": 85,
+      "y": 10.984933613756994,
+      "text": "0",
+      "anchor": "middle",
+      "size": 10,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "max",
+      "x": 84.99999999999999,
+      "y": 10.984933613756994,
+      "text": "100",
+      "anchor": "middle",
+      "size": 10,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "value",
+      "x": 85,
+      "y": 99.98027323518505,
+      "text": "62.0",
+      "anchor": "middle",
+      "size": 20,
+      "bold": true,
+      "color": "#e2e8f0"
+     }
+    ]
+   }
+  },
+  {
+   "name": "the colour of the numbers wins over the colour of the text",
+   "input": {
+    "w": 200,
+    "h": 170,
+    "min": 0,
+    "max": 100,
+    "value": 40,
+    "needleColor": "#e2e8f0",
+    "valueColor": "#e2e8f0",
+    "color": "#e2e8f0",
+    "numberColor": "#475569"
+   },
+   "layout": {
+    "cx": 100,
+    "cy": 105.4,
+    "r": 76,
+    "shapes": [
+     {
+      "kind": "arc",
+      "role": "track",
+      "cx": 100,
+      "cy": 105.4,
+      "r": 76,
+      "start": -135,
+      "end": 135,
+      "width": 10,
+      "color": "#334155",
+      "opacity": 1,
+      "cap": "round"
+     },
+     {
+      "kind": "arc",
+      "role": "value",
+      "cx": 100,
+      "cy": 105.4,
+      "r": 76,
+      "start": -135,
+      "end": -27,
+      "width": 10,
+      "color": "#22c55e",
+      "opacity": 1,
+      "cap": "round"
+     },
+     {
+      "kind": "line",
+      "role": "needle",
+      "x1": 104.14039335762467,
+      "y1": 113.52597950059791,
+      "x2": 71.70731205623144,
+      "y2": 49.87247341258092,
+      "width": 2,
+      "color": "#e2e8f0",
+      "cap": "round"
+     },
+     {
+      "kind": "circle",
+      "role": "hub",
+      "cx": 100,
+      "cy": 105.4,
+      "r": 6,
+      "color": "#e2e8f0"
+     },
+     {
+      "kind": "circle",
+      "role": "hole",
+      "cx": 100,
+      "cy": 105.4,
+      "r": 3,
+      "color": "#0f172a"
+     }
+    ],
+    "texts": [
+     {
+      "role": "min",
+      "x": 36.360389693210706,
+      "y": 173.03961030678929,
+      "text": "0",
+      "anchor": "middle",
+      "size": 10,
+      "bold": false,
+      "color": "#475569"
+     },
+     {
+      "role": "max",
+      "x": 163.63961030678928,
+      "y": 173.03961030678929,
+      "text": "100",
+      "anchor": "middle",
+      "size": 10,
+      "bold": false,
+      "color": "#475569"
+     },
+     {
+      "role": "value",
+      "x": 100,
+      "y": 132,
+      "text": "40.0",
+      "anchor": "middle",
+      "size": 20,
+      "bold": true,
+      "color": "#e2e8f0"
      }
     ]
    }

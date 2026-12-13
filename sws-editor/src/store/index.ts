@@ -787,7 +787,10 @@ interface AppState {
   /** Che cosa sta nascendo: lo decide la palette, lo usa il primo clic. */
   tipoInDisegno: "polyline" | "pipe";
   setPolilineaInDisegno: (v: string | null, tipo?: "polyline" | "pipe") => void;
-  updateObject: (id: string, patch: Partial<SynopticObject>) => void;
+  /** `opts.separate` (13-12-2026, the presets of the gauge): the change is a
+   *  step of its own in the history, never merged with the one before or after,
+   *  with the label `opts.label`. */
+  updateObject: (id: string, patch: Partial<SynopticObject>, opts?: ObjectEditOptions) => void;
   /** Cattura waypoint dal canvas (MOVIMENTO SU PERCORSO): id dell'oggetto in
    *  cattura, o null. Effimero, non persistito. */
   capturePathTarget: string | null;
@@ -824,7 +827,7 @@ interface AppState {
    *  che «Dividi qui» mette il punto nuovo. */
   segmentoScelto: SegmentoScelto | null;
   setSegmentoScelto: (sg: SegmentoScelto | null) => void;
-  updateObjects: (ids: string[], patch: Partial<SynopticObject>) => void;
+  updateObjects: (ids: string[], patch: Partial<SynopticObject>, opts?: ObjectEditOptions) => void;
   duplicateObject: (id: string) => void;
   duplicateSelection: () => void;
   deleteObject: (id: string) => void;
@@ -1247,6 +1250,14 @@ function ripristinaAlbero(
 /** Quanto a lungo modifiche consecutive allo stesso campo restano una voce
  *  sola di annulla: la pausa di chi smette di scrivere, non di chi pensa. */
 export const UNIONE_MS = 1500;
+
+/** How a change of the properties panel goes in the history. */
+export interface ObjectEditOptions {
+  /** A step of its own: never merged with the step before or after. */
+  separate?: boolean;
+  /** The label of the step (an i18n key of `history.*`). */
+  label?: string;
+}
 
 /** La chiave di unione di una modifica: chi, dove e quali campi. */
 const chiaveUnione = (...parti: unknown[]) => JSON.stringify(parti);
@@ -2426,8 +2437,9 @@ export const useAppStore = create<AppState>((set, get) => {
     setWaypointScelto: (w) => set({ waypointScelto: w, segmentoScelto: null }),
     segmentoScelto: null,
     setSegmentoScelto: (sg) => set({ segmentoScelto: sg, waypointScelto: null }),
-    updateObject: (id, patch) => {
-      pushHistory("history.editObject", undefined, chiaveUnione("oggetto", get().currentPageId, id, Object.keys(patch).sort()));
+    updateObject: (id, patch, opts) => {
+      pushHistory(opts?.label ?? "history.editObject", undefined,
+        opts?.separate ? undefined : chiaveUnione("oggetto", get().currentPageId, id, Object.keys(patch).sort()));
       set((s) => ({
         pages: s.pages.map((p) =>
           p.id === s.currentPageId
@@ -2437,8 +2449,9 @@ export const useAppStore = create<AppState>((set, get) => {
       }));
     },
 
-    updateObjects: (ids, patch) => {
-      pushHistory("history.editObjects", undefined, chiaveUnione("oggetti", get().currentPageId, ids, Object.keys(patch).sort()));
+    updateObjects: (ids, patch, opts) => {
+      pushHistory(opts?.label ?? "history.editObjects", undefined,
+        opts?.separate ? undefined : chiaveUnione("oggetti", get().currentPageId, ids, Object.keys(patch).sort()));
       set((s) => ({
         pages: s.pages.map((p) =>
           p.id === s.currentPageId

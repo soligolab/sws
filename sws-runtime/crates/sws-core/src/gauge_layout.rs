@@ -148,6 +148,10 @@ pub struct Input {
     pub tick_width: Option<f64>,
     #[serde(default)]
     pub tick_color: Option<String>,
+    /// The colour of the numbers of the scale (13-12-2026); `None`: `color`,
+    /// then the style.
+    #[serde(default)]
+    pub number_color: Option<String>,
     #[serde(default)]
     pub tick_labels: Option<bool>,
     #[serde(default)]
@@ -372,10 +376,160 @@ pub fn ease(t: f64) -> f64 {
     1.0 - (1.0 - u).powi(3)
 }
 
+/// A box around a point, in px from the centre: x, y, half width, half
+/// height.
+type FigureBox = [f64; 4];
+
+/// The box of the figure of a gauge around its centre, in px, for a radius
+/// `r`: the arc from `a0` to `a1` and the centre, and the boxes of `parts`
+/// (the value, the numbers at the ends).
+/// Twin of `figureBox`. Returns (x0, x1, y0, y1).
+fn figure_box(
+    a0: f64,
+    a1: f64,
+    r: f64,
+    parts: &dyn Fn(f64, f64, f64) -> Vec<FigureBox>,
+) -> (f64, f64, f64, f64) {
+    let (mut x0, mut x1, mut y0, mut y1) = (0.0f64, 0.0f64, 0.0f64, 0.0f64);
+    let mut add = |x: f64, y: f64| {
+        x0 = x0.min(x);
+        x1 = x1.max(x);
+        y0 = y0.min(y);
+        y1 = y1.max(y);
+    };
+    // A point at the angle a (0 at the top, clockwise): (r·sin a, −r·cos a).
+    let at = |a: f64| {
+        let rad = a * std::f64::consts::PI / 180.0;
+        (r * rad.sin(), -r * rad.cos())
+    };
+    let (lo, hi) = (a0.min(a1), a0.max(a1));
+    let (x, y) = at(lo);
+    add(x, y);
+    let (x, y) = at(hi);
+    add(x, y);
+    let mut k = (lo / 90.0).ceil();
+    while k * 90.0 < hi {
+        let (x, y) = at(k * 90.0);
+        add(x, y);
+        k += 1.0;
+    }
+    for [x, y, hw, hh] in parts(r, a0, a1) {
+        add(x - hw, y - hh);
+        add(x + hw, y + hh);
+    }
+    (x0, x1, y0, y1)
+}
+
 /// The centre and the radius of the scale of a gauge: they depend on the
-/// style and, for the arc and the ring, on the place of the label. Twin of
-/// `gaugeGeometryOf`.
+/// style and, for the arc and the ring, on the place of the label.
+///
+/// Part 5 of the plan of the presets (13-12-2026): with angles other than
+/// those of the style, the figure grows until it fills the box, out of the
+/// band of the label and 2 px from the sides, and it goes in the middle. The
+/// figure is the arc and the centre, the value, and the numbers at the ends
+/// of the scale, with the width of a text estimated (characters × size ×
+/// 0.6). With the angles of the style nothing changes, and a dial or a bezel
+/// (the instrument) keeps its round place. The radius grows to 2 times at
+/// most. Twin of `gaugeGeometryOf`.
 pub fn geometry_of(i: &Input) -> Geometry {
+    let (top, bottom) = label_bands(i);
+    let g = gauge_style::geometry(i.style.as_deref(), i.w, i.h, top, bottom);
+    let dark = i.dark_page != Some(false);
+    let d = gauge_style::defaults(i.style.as_deref(), g.r, dark);
+    let start = finite(i.start_angle).unwrap_or(d.start_angle);
+    let end = finite(i.end_angle).unwrap_or(d.end_angle);
+    if start == d.start_angle && end == d.end_angle {
+        return g;
+    }
+    let bezel_width = clamp(finite(i.bezel_width).unwrap_or(d.bezel_width), 0.0, 20.0);
+    let dial = i.dial_color.clone().or(d.dial_color.clone());
+    let bezel = i.bezel_color.clone().or(d.bezel_color.clone());
+    if dial.is_some_and(|c| !c.is_empty())
+        || (bezel.is_some_and(|c| !c.is_empty()) && bezel_width > 0.0)
+    {
+        return g;
+    }
+    let value_shown = i.show_value != Some(false);
+    let value_position = i.value_position.unwrap_or(d.value_position);
+    let value_size = finite(i.font_size).unwrap_or(20.0);
+    let unit_size = finite(i.unit_font_size).unwrap_or(11.0);
+    let has_unit = i.unit.as_deref().is_some_and(|u| !u.is_empty());
+    let numbers = !d.inside && i.tick_labels.unwrap_or(d.tick_labels);
+    let number_size = corpo_secondario(finite(i.label_font_size).unwrap_or(11.0));
+    let parts = |r: f64, a0: f64, a1: f64| -> Vec<FigureBox> {
+        let mut out = Vec::new();
+        if value_shown && value_position == ValuePosition::Below {
+            // The classic value: its baseline at 0.35·r, the unit under it,
+            // and the part of the letters under the line.
+            let tail = if has_unit {
+                js_round(unit_size * 1.45) + 0.25 * unit_size
+            } else {
+                0.25 * value_size
+            };
+            out.push([0.0, 0.35 * r + tail / 2.0, 0.0, tail / 2.0]);
+        } else if value_shown && value_position == ValuePosition::Center {
+            // The block of the layout: the warning sign, the value, the unit,
+            // and the air of the box of ISA.
+            let pad = if d.value_box { 0.3 } else { 0.0 };
+            let sign_h = if d.warn_sign {
+                1.7 * (0.13 * r).max(3.0) + 2.0
+            } else {
+                0.0
+            };
+            let unit = if has_unit {
+                (0.25 + pad) * value_size + 0.72 * unit_size
+            } else {
+                pad * value_size
+            };
+            out.push([
+                0.0,
+                0.0,
+                0.0,
+                (sign_h + (0.72 + pad) * value_size + unit) / 2.0,
+            ]);
+        }
+        if numbers {
+            // Min and max out of the ends of the track.
+            let t = clamp(
+                finite(i.track_thickness).unwrap_or_else(|| {
+                    gauge_style::defaults(i.style.as_deref(), r, dark).track_thickness
+                }),
+                1.0,
+                r.max(1.0),
+            );
+            let rn = r + t / 2.0 + 9.0;
+            for (a, v) in [(a0, i.min), (a1, i.max)] {
+                let rad = a * std::f64::consts::PI / 180.0;
+                out.push([
+                    rn * rad.sin(),
+                    -rn * rad.cos(),
+                    crate::bar_layout::estimate_width(&number_text(v), number_size) / 2.0,
+                    number_size / 2.0,
+                ]);
+            }
+        }
+        out
+    };
+    // The zone: the box, out of the band of the label, 2 px from the sides.
+    let zone = (2.0, i.w - 2.0, top + 2.0, i.h - bottom - 2.0);
+    let (zw, zh) = ((zone.1 - zone.0).max(1.0), (zone.3 - zone.2).max(1.0));
+    let mut r = g.r;
+    for _ in 0..3 {
+        let b = figure_box(start, end, r, &parts);
+        let scale = (zw / (b.1 - b.0).max(1e-6)).min(zh / (b.3 - b.2).max(1e-6));
+        r = clamp(r * scale, 1.0, 2.0 * g.r);
+    }
+    let b = figure_box(start, end, r, &parts);
+    Geometry {
+        cx: (zone.0 + zone.1) / 2.0 - (b.0 + b.1) / 2.0,
+        cy: (zone.2 + zone.3) / 2.0 - (b.2 + b.3) / 2.0,
+        r,
+    }
+}
+
+/// The heights of the band of the label at the top and at the bottom (0: no
+/// label there).
+fn label_bands(i: &Input) -> (f64, f64) {
     let label_position = i
         .label_position
         .unwrap_or_else(|| gauge_style::defaults(i.style.as_deref(), 0.0, true).label_position);
@@ -384,11 +538,10 @@ pub fn geometry_of(i: &Input) -> Geometry {
     } else {
         0.0
     };
-    let (top, bottom) = match label_position {
+    match label_position {
         LabelPosition::Top => (band, 0.0),
         LabelPosition::Bottom => (0.0, band),
-    };
-    gauge_style::geometry(i.style.as_deref(), i.w, i.h, top, bottom)
+    }
 }
 
 /// The layout. `measure` gives the width in px of a text at a size in px: the
@@ -617,7 +770,11 @@ pub fn layout(i: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
         Some(c) if s.needle_state => c.to_string(),
         _ => i.needle_color.clone(),
     };
-    let number_color = i.color.clone().unwrap_or_else(|| s.number_color.clone());
+    let number_color = i
+        .number_color
+        .clone()
+        .or_else(|| i.color.clone())
+        .unwrap_or_else(|| s.number_color.clone());
     let text_color = i.color.clone().unwrap_or_else(|| s.text_color.clone());
 
     // The dial and its bezel, under everything.

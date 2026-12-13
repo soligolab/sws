@@ -302,6 +302,36 @@ const INPUTS: { name: string; input: GaugeInput }[] = [
     name: "ISA mirrored (flip_h) in alarm, with ticks",
     input: { ...base, style: "isa", w: 200, h: 170, flipH: true, value: 95, alarmHigh: 90, ticks: 6 },
   },
+  // Part 5 of the plan of the presets (13-12-2026): the centre follows the
+  // angles. With the angles of the style the cases above do not change.
+  {
+    name: "part 5: the classic half circle at 170×140 fills the box, with the value and the unit under the centre",
+    input: { ...base, w: 170, h: 140, startAngle: -90, endAngle: 90, value: 62, unit: "%", label: "Level" },
+  },
+  {
+    name: "part 5: the arc half circle at 170×140",
+    input: { ...base, style: "arc", w: 170, h: 140, startAngle: -90, endAngle: 90, value: 62, unit: "%", label: "Level" },
+  },
+  {
+    name: "part 5: the arc quarter from −90 to 0 grows and goes in the middle",
+    input: { ...base, style: "arc", w: 170, h: 140, startAngle: -90, endAngle: 0, value: 62, unit: "%", label: "Level" },
+  },
+  {
+    name: "part 5: the instrument at 180° keeps its round dial in the same place",
+    input: { ...base, style: "instrument", w: 170, h: 140, startAngle: -90, endAngle: 90, value: 62 },
+  },
+  {
+    name: "part 5: the half circle the other way round is the same figure",
+    input: { ...base, style: "arc", w: 170, h: 140, startAngle: 90, endAngle: -90, value: 62 },
+  },
+  {
+    name: "part 5: a full turn on the classic becomes smaller to stay in the box",
+    input: { ...base, w: 170, h: 140, startAngle: 0, endAngle: 360, value: 62 },
+  },
+  {
+    name: "the colour of the numbers wins over the colour of the text",
+    input: { ...base, w: 200, h: 170, value: 40, color: "#e2e8f0", numberColor: "#475569" },
+  },
 ];
 
 /** The styles of the `styles` section, with a radius and the tone of the page. */

@@ -113,6 +113,9 @@ export interface GaugeInput {
   tickLength?: number;
   tickWidth?: number;
   tickColor?: string;
+  /** The colour of the numbers of the scale (13-12-2026); absent: `color`,
+   *  then the style. */
+  numberColor?: string;
   tickLabels?: boolean;
   dialColor?: string;
   bezelColor?: string;
@@ -238,12 +241,115 @@ function num(v: number | null | undefined, d: number): number {
   return finite(v) ? v : d;
 }
 
+/** A box around a point, in px from the centre: x, y, half width, half
+ *  height. */
+type FigureBox = [number, number, number, number];
+
+/** The box of the figure of a gauge around its centre, in px, for a radius
+ *  `r`: the arc from `a0` to `a1` and the centre, and the boxes of `parts`
+ *  (the value, the numbers at the ends).
+ *  Twin of `figure_box`. */
+function figureBox(a0: number, a1: number, r: number, parts: (r: number, a0: number, a1: number) => FigureBox[]) {
+  let x0 = 0;
+  let x1 = 0;
+  let y0 = 0;
+  let y1 = 0;
+  const add = (x: number, y: number) => {
+    x0 = Math.min(x0, x);
+    x1 = Math.max(x1, x);
+    y0 = Math.min(y0, y);
+    y1 = Math.max(y1, y);
+  };
+  // A point at the angle a (0 at the top, clockwise): (r·sin a, −r·cos a).
+  const at = (a: number) => {
+    const rad = (a * Math.PI) / 180;
+    add(r * Math.sin(rad), -r * Math.cos(rad));
+  };
+  const lo = Math.min(a0, a1);
+  const hi = Math.max(a0, a1);
+  at(lo);
+  at(hi);
+  for (let k = Math.ceil(lo / 90); k * 90 < hi; k++) at(k * 90);
+  for (const [x, y, hw, hh] of parts(r, a0, a1)) {
+    add(x - hw, y - hh);
+    add(x + hw, y + hh);
+  }
+  return { x0, x1, y0, y1 };
+}
+
 /** The centre and the radius of the scale of a gauge: they depend on the
- *  style and, for the arc and the ring, on the place of the label. */
+ *  style and, for the arc and the ring, on the place of the label.
+ *
+ *  Part 5 of the plan of the presets (13-12-2026): with angles other than
+ *  those of the style, the figure grows until it fills the box, out of the
+ *  band of the label and 2 px from the sides, and it goes in the middle. The
+ *  figure is the arc and the centre, the value, and the numbers at the ends
+ *  of the scale, with the width of a text estimated (characters × size ×
+ *  0.6). With the angles of the style nothing changes, and a dial or a bezel
+ *  (the instrument) keeps its round place. The radius grows to 2 times at
+ *  most. Twin of `geometry_of`. */
 export function gaugeGeometryOf(i: GaugeInput): GaugeGeometry {
   const labelPosition = i.labelPosition ?? gaugeStyleDefaults(i.style, 0).labelPosition;
   const band = i.label ? num(i.labelFontSize, 11) + 4 : 0;
-  return gaugeGeometry(i.style, i.w, i.h, labelPosition === "top" ? band : 0, labelPosition === "bottom" ? band : 0);
+  const top = labelPosition === "top" ? band : 0;
+  const bottom = labelPosition === "bottom" ? band : 0;
+  const g = gaugeGeometry(i.style, i.w, i.h, top, bottom);
+  const dark = i.darkPage !== false;
+  const d = gaugeStyleDefaults(i.style, g.r, dark);
+  const start = num(i.startAngle, d.startAngle);
+  const end = num(i.endAngle, d.endAngle);
+  if (start === d.startAngle && end === d.endAngle) return g;
+  const bezelWidth = clamp(num(i.bezelWidth, d.bezelWidth), 0, 20);
+  if (i.dialColor ?? d.dialColor) return g;
+  if ((i.bezelColor ?? d.bezelColor) && bezelWidth > 0) return g;
+  const valueShown = i.showValue !== false;
+  const valuePosition = i.valuePosition ?? d.valuePosition;
+  const valueSize = num(i.fontSize, 20);
+  const unitSize = num(i.unitFontSize, 11);
+  const numbers = !d.inside && (i.tickLabels ?? d.tickLabels);
+  const numberSize = corpoSecondario(num(i.labelFontSize, 11));
+  const parts = (r: number, a0: number, a1: number): FigureBox[] => {
+    const out: FigureBox[] = [];
+    if (valueShown && valuePosition === "below") {
+      // The classic value: its baseline at 0.35·r, the unit under it, and the
+      // part of the letters under the line.
+      const tail = i.unit ? Math.round(unitSize * 1.45) + 0.25 * unitSize : 0.25 * valueSize;
+      out.push([0, 0.35 * r + tail / 2, 0, tail / 2]);
+    } else if (valueShown && valuePosition === "center") {
+      // The block of the layout: the warning sign, the value, the unit, and
+      // the air of the box of ISA.
+      const pad = d.valueBox ? 0.3 : 0;
+      const signH = d.warnSign ? 1.7 * Math.max(3, 0.13 * r) + 2 : 0;
+      const blockH = signH + (0.72 + pad) * valueSize + (i.unit ? (0.25 + pad) * valueSize + 0.72 * unitSize : pad * valueSize);
+      out.push([0, 0, 0, blockH / 2]);
+    }
+    if (numbers) {
+      // Min and max out of the ends of the track.
+      const T = clamp(num(i.trackThickness, gaugeStyleDefaults(i.style, r, dark).trackThickness), 1, Math.max(1, r));
+      const rn = r + T / 2 + 9;
+      for (const [a, v] of [[a0, i.min], [a1, i.max]]) {
+        const rad = (a * Math.PI) / 180;
+        out.push([rn * Math.sin(rad), -rn * Math.cos(rad), estimateTextWidth(gaugeNumberText(v), numberSize) / 2, numberSize / 2]);
+      }
+    }
+    return out;
+  };
+  // The zone: the box, out of the band of the label, 2 px from the sides.
+  const zone = { x0: 2, x1: i.w - 2, y0: top + 2, y1: i.h - bottom - 2 };
+  const zw = Math.max(1, zone.x1 - zone.x0);
+  const zh = Math.max(1, zone.y1 - zone.y0);
+  let r = g.r;
+  for (let k = 0; k < 3; k++) {
+    const b = figureBox(start, end, r, parts);
+    const scale = Math.min(zw / Math.max(1e-6, b.x1 - b.x0), zh / Math.max(1e-6, b.y1 - b.y0));
+    r = clamp(r * scale, 1, 2 * g.r);
+  }
+  const b = figureBox(start, end, r, parts);
+  return {
+    cx: (zone.x0 + zone.x1) / 2 - (b.x0 + b.x1) / 2,
+    cy: (zone.y0 + zone.y1) / 2 - (b.y0 + b.y1) / 2,
+    r,
+  };
 }
 
 export function gaugeLayout(i: GaugeInput, measure: GaugeMeasure = estimateTextWidth): GaugeLayout {
@@ -349,7 +455,7 @@ export function gaugeLayout(i: GaugeInput, measure: GaugeMeasure = estimateTextW
   // ISA: no saturated colour in the normal state; in warning and in alarm the
   // needle takes the colour of the threshold.
   const needleColor = s.needleState ? (stateColor ?? i.needleColor) : i.needleColor;
-  const numberColor = i.color ?? s.numberColor;
+  const numberColor = i.numberColor ?? i.color ?? s.numberColor;
   const textColor = i.color ?? s.textColor;
 
   // The dial and its bezel, under everything.

@@ -146,6 +146,7 @@ page_layout:
     - id: v_p28
     - id: v_p29
     - id: v_p30
+    - id: v_p31
   - id: v_pending
     children:
     - id: v_p6
@@ -2001,6 +2002,134 @@ languages:
     values:
       en: 'The gauges of «Gauge ISA» on a light page: the track, the band, the ticks and the numbers take the light tone of the style. Correct if: the checks of the README («Gauges ▸ Gauge ISA») are true.'
       it: 'I gauge di «Gauge ISA» su una pagina chiara: il fondo scala, la banda, le tacche e i numeri prendono il tono chiaro dello stile. Corretto se: i controlli del README («Gauges ▸ Gauge ISA») sono veri.'
+  - key: t0031
+    values:
+      en: 'Gauge presets'
+      it: 'Preset del gauge'
+  - key: t3100
+    values:
+      en: 'The presets of the gauge: the menu «Preset» (the form) and, beside it, the menu «Accent» (the colour of the value arc), at the top of «Style» in the IDE. A preset is not saved in the project. Rows 1 and 2: the 18 forms at 62 (thresholds 70 and 90, setpoint 75). Row 3: the 7 accents. Row 4: the font of the gauge. Correct if: the checks of the README («Gauges ▸ Gauge presets») are true.'
+      it: 'I preset del gauge: il menù «Preset» (la forma) e, accanto, il menù «Accento» (il colore dell''arco del valore), in cima a «Stile» nell''IDE. Un preset non si salva nel progetto. Righe 1 e 2: le 18 forme a 62 (soglie 70 e 90, setpoint 75). Riga 3: i 7 accenti. Riga 4: il font del gauge. Corretto se: i controlli del README («Gauges ▸ Gauge presets») sono veri.'
+  - key: t3101
+    values:
+      en: 'Rows 1 and 2: the 18 forms (the label is the name of the form)'
+      it: 'Righe 1 e 2: le 18 forme (l''etichetta è il nome della forma)'
+  - key: t3102
+    values:
+      en: 'Row 3: «Modern arc» with the 7 accents'
+      it: 'Riga 3: «Arco moderno» con i 7 accenti'
+  - key: t3103
+    values:
+      en: 'Row 4: the font of the gauge (font_family), on the style «Classic»'
+      it: 'Riga 4: il font del gauge (font_family), sullo stile «Classico»'
+  - key: t3120
+    values:
+      en: 'Classic'
+      it: 'Classico'
+  - key: t3121
+    values:
+      en: 'Tapered classic'
+      it: 'Classico affusolato'
+  - key: t3122
+    values:
+      en: 'Dashboard'
+      it: 'Cruscotto'
+  - key: t3123
+    values:
+      en: 'Half circle with needle'
+      it: 'Semicerchio con lancetta'
+  - key: t3124
+    values:
+      en: 'Modern arc'
+      it: 'Arco moderno'
+  - key: t3125
+    values:
+      en: 'Arc with needle'
+      it: 'Arco con lancetta'
+  - key: t3126
+    values:
+      en: 'Thick arc'
+      it: 'Arco spesso'
+  - key: t3127
+    values:
+      en: 'Thin arc'
+      it: 'Arco sottile'
+  - key: t3128
+    values:
+      en: 'Half circle'
+      it: 'Semicerchio'
+  - key: t3129
+    values:
+      en: 'Quarter circle'
+      it: 'Quarto di cerchio'
+  - key: t3130
+    values:
+      en: 'Quiet ring'
+      it: 'Anello sobrio'
+  - key: t3131
+    values:
+      en: 'Digital ring'
+      it: 'Anello digitale'
+  - key: t3132
+    values:
+      en: 'KPI ring'
+      it: 'Anello KPI'
+  - key: t3133
+    values:
+      en: 'Pressure gauge'
+      it: 'Manometro'
+  - key: t3134
+    values:
+      en: 'Dark instrument'
+      it: 'Strumento scuro'
+  - key: t3135
+    values:
+      en: 'Light instrument'
+      it: 'Strumento chiaro'
+  - key: t3136
+    values:
+      en: 'Speedometer'
+      it: 'Tachimetro'
+  - key: t3137
+    values:
+      en: 'ISA-101'
+      it: 'ISA-101'
+  - key: t3140
+    values:
+      en: 'Green'
+      it: 'Verde'
+  - key: t3141
+    values:
+      en: 'Blue'
+      it: 'Blu'
+  - key: t3142
+    values:
+      en: 'Cyan'
+      it: 'Ciano'
+  - key: t3143
+    values:
+      en: 'Teal'
+      it: 'Verde acqua'
+  - key: t3144
+    values:
+      en: 'Indigo'
+      it: 'Indaco'
+  - key: t3145
+    values:
+      en: 'Violet'
+      it: 'Viola'
+  - key: t3146
+    values:
+      en: 'Slate'
+      it: 'Ardesia'
+  - key: t3110
+    values:
+      en: 'Mono, warning 78'
+      it: 'Mono, avviso 78'
+  - key: t3111
+    values:
+      en: 'Serif, alarm 95'
+      it: 'Serif, allarme 95'
   - key: t0016
     values:
       en: 'Trend markers'
@@ -3314,7 +3443,7 @@ tags:
     max: 10000.0
     enabled: true
 - id: p26.normal
-  description: 'Always 62: the normal state (pages v_p26, v_p27, v_p29 and v_p30).'
+  description: 'Always 62: the normal state (pages v_p26, v_p27, v_p29, v_p30 and v_p31).'
   data_type: float
   decimals: 0
   generator:
@@ -3324,7 +3453,7 @@ tags:
     max: 62.0
     enabled: true
 - id: p26.warn
-  description: 'Always 78: the warning state, over 70 (pages v_p26, v_p27, v_p29 and v_p30).'
+  description: 'Always 78: the warning state, over 70 (pages v_p26, v_p27, v_p29, v_p30 and v_p31).'
   data_type: float
   decimals: 0
   generator:
@@ -3334,7 +3463,7 @@ tags:
     max: 78.0
     enabled: true
 - id: p26.alarm
-  description: 'Always 95: the alarm state, over 90 (pages v_p26, v_p27, v_p29 and v_p30).'
+  description: 'Always 95: the alarm state, over 90 (pages v_p26, v_p27, v_p29, v_p30 and v_p31).'
   data_type: float
   decimals: 0
   generator:
@@ -3354,7 +3483,7 @@ tags:
     max: 120.0
     enabled: true
 - id: p26.sp
-  description: 'Always 75: the setpoint (pages v_p26, v_p27, v_p29 and v_p30).'
+  description: 'Always 75: the setpoint (pages v_p26, v_p27, v_p29, v_p30 and v_p31).'
   data_type: float
   decimals: 0
   generator:

@@ -8340,6 +8340,10 @@ pub struct GaugeVivo {
     /// The texts of the last drawing: while the needle moves they do not
     /// change, and the labels are not written again.
     texts: Vec<crate::trend::Testo>,
+    /// `font_family` of the object (13-12-2026, plan
+    /// `docs/plans/2026-12-13-gauge-anteprime-e-preset.md`); `None`: the
+    /// font of the other canvas texts.
+    family: Option<String>,
 }
 
 /// A movement of the needle of the gauge, from where it was to the new value.
@@ -8447,6 +8451,7 @@ fn render_gauge(
         tick_length: obj.gauge_tick_length,
         tick_width: obj.gauge_tick_width,
         tick_color: hex(&obj.gauge_tick_color),
+        number_color: hex(&obj.gauge_number_color),
         tick_labels: obj.gauge_tick_labels,
         dial_color: hex(&obj.gauge_dial_color),
         bezel_color: hex(&obj.gauge_bezel_color),
@@ -8465,8 +8470,16 @@ fn render_gauge(
     // The shapes that go out of the box (the round ends of the track, the
     // mark of out of scale, a dial) are drawn: the canvas is larger than the
     // box by `margin` on each side, as the SVG of the web does not cut them.
-    let measure =
-        |t: &str, size: f64| misura_testo(t, size.round().clamp(6.0, 200.0) as u16, false).0 as f64;
+    let family = gauge_family(obj);
+    let measure = |t: &str, size: f64| {
+        misura_testo_famiglia(
+            t,
+            size.round().clamp(6.0, 200.0) as u16,
+            false,
+            family.as_deref(),
+        )
+        .0 as f64
+    };
     let margin = crate::gauge::margin(&input, &measure);
     let cfg = crate::gauge::Config {
         input,
@@ -8506,6 +8519,7 @@ fn render_gauge(
         needle_at: None,
         drawn_at: None,
         texts: Vec::new(),
+        family,
     });
     aggiorna_gauge(&mut vivo, tags);
     Ok(LiveBinding {
@@ -8579,8 +8593,10 @@ fn aggiorna_gauge(g: &mut GaugeVivo, tags: &TagSnapshot) {
             return;
         }
     }
-    let measure =
-        |t: &str, size: f64| misura_testo(t, size.round().clamp(6.0, 200.0) as u16, false).0 as f64;
+    let family = g.family.as_deref();
+    let measure = |t: &str, size: f64| {
+        misura_testo_famiglia(t, size.round().clamp(6.0, 200.0) as u16, false, family).0 as f64
+    };
     let values = crate::gauge::LiveValues {
         value: valore,
         setpoint,
@@ -8596,7 +8612,7 @@ fn aggiorna_gauge(g: &mut GaugeVivo, tags: &TagSnapshot) {
         invalida_zona(g.canvas, z);
     }
     if testi != g.texts {
-        scrivi_testi(g.canvas, &mut g.etichette, &testi);
+        scrivi_testi_famiglia(g.canvas, &mut g.etichette, &testi, g.family.as_deref());
         g.texts = testi;
     }
 }
@@ -10469,15 +10485,47 @@ fn misura_trend(testo: &str, px: u16) -> (f32, f32) {
     misura_testo(testo, px, false)
 }
 
+/// The family of the texts of a gauge: `font_family`, or `None` when it is
+/// absent or empty.
+fn gauge_family(obj: &SynopticObject) -> Option<String> {
+    obj.font_family
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+}
+
+/// The font of a text in a family (the gauge, 13-12-2026); `None`, or a
+/// family that the panel does not have: the font of `font_testo`.
+fn font_testo_famiglia(
+    px: u16,
+    grassetto: bool,
+    famiglia: Option<&str>,
+) -> *const lvgl_sys::lv_font_t {
+    famiglia
+        .and_then(|f| lvgl_font::per(Some(f), grassetto, px))
+        .unwrap_or_else(|| font_testo(px, grassetto))
+}
+
 /// The size of a text with the font of `font_testo`.
 fn misura_testo(testo: &str, px: u16, grassetto: bool) -> (f32, f32) {
+    misura_testo_famiglia(testo, px, grassetto, None)
+}
+
+/// The size of a text with the font of `font_testo_famiglia`.
+fn misura_testo_famiglia(
+    testo: &str,
+    px: u16,
+    grassetto: bool,
+    famiglia: Option<&str>,
+) -> (f32, f32) {
     let c = text_cstring(testo);
     let mut p = lvgl_sys::lv_point_t { x: 0, y: 0 };
     unsafe {
         lvgl_sys::lv_txt_get_size(
             &mut p,
             c.as_ptr(),
-            font_testo(px, grassetto),
+            font_testo_famiglia(px, grassetto, famiglia),
             0,
             0,
             i16::MAX as lvgl_sys::lv_coord_t,
@@ -10494,6 +10542,16 @@ fn scrivi_testi(
     canvas: core::ptr::NonNull<lvgl_sys::lv_obj_t>,
     etichette: &mut Vec<core::ptr::NonNull<lvgl_sys::lv_obj_t>>,
     testi: &[crate::trend::Testo],
+) {
+    scrivi_testi_famiglia(canvas, etichette, testi, None);
+}
+
+/// `scrivi_testi` in a family of fonts (the gauge, 13-12-2026).
+fn scrivi_testi_famiglia(
+    canvas: core::ptr::NonNull<lvgl_sys::lv_obj_t>,
+    etichette: &mut Vec<core::ptr::NonNull<lvgl_sys::lv_obj_t>>,
+    testi: &[crate::trend::Testo],
+    famiglia: Option<&str>,
 ) {
     use crate::trend::{Orizz, Vert};
     while etichette.len() < testi.len() {
@@ -10522,7 +10580,7 @@ fn scrivi_testi(
             }
             continue;
         };
-        let (lw, lh) = misura_testo(&tx.testo, tx.px, tx.grassetto);
+        let (lw, lh) = misura_testo_famiglia(&tx.testo, tx.px, tx.grassetto, famiglia);
         let x = match tx.orizz {
             Orizz::Sx => tx.x,
             Orizz::Centro => tx.x - lw / 2.0,
@@ -10538,7 +10596,7 @@ fn scrivi_testi(
         // (12-11-2026, Tiny TY). `lv_obj_set_pos` lo controlla già da sé.
         unsafe {
             testo_etichetta(lp, text_cstring(&tx.testo).as_ptr());
-            let font = font_testo(tx.px, tx.grassetto);
+            let font = font_testo_famiglia(tx.px, tx.grassetto, famiglia);
             let attuale = lvgl_sys::lv_obj_get_style_prop(
                 lp,
                 lvgl_sys::LV_PART_MAIN,
@@ -21750,6 +21808,19 @@ mod binding_tests {
     /// Un oggetto che usa SOLO campi nuovi deve comunque interpretarsi: è il
     /// caso di una pagina disegnata con funzioni recenti dell'editor e aperta
     /// su un pannello.
+    #[test]
+    fn the_gauge_takes_the_family_of_the_object() {
+        let o = |v: serde_json::Value| -> SynopticObject { serde_json::from_value(v).unwrap() };
+        let base = serde_json::json!({ "id": "g", "type": "gauge" });
+        assert_eq!(gauge_family(&o(base.clone())), None);
+        let mut v = base.clone();
+        v["font_family"] = serde_json::json!("  ");
+        assert_eq!(gauge_family(&o(v)), None);
+        let mut v = base;
+        v["font_family"] = serde_json::json!(" mono ");
+        assert_eq!(gauge_family(&o(v)).as_deref(), Some("mono"));
+    }
+
     #[test]
     fn un_oggetto_di_soli_campi_nuovi_non_fa_fallire_il_parsing() {
         let raw = json!({

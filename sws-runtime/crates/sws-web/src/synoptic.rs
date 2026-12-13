@@ -503,6 +503,9 @@ pub struct SynopticObject {
     pub gauge_tick_width: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub gauge_tick_color: Option<String>,
+    /// The colour of the numbers of the scale (13-12-2026, the gauge presets).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gauge_number_color: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub gauge_tick_labels: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]

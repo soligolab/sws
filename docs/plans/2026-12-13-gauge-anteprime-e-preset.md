@@ -22,7 +22,17 @@ sua coda. È una decisione del maintainer dello stesso giorno.
    tempo i file del gauge sono di B. Il maintainer l'ha deciso dopo il commit di A `ed8530f9`, che faceva aspettare B
    fino alla fine del collaudo: A aggiorna «Le aree» del piano delle due sessioni.
 
-Ramo `feat/gauge-presets` da `main`, tre commit (uno per parte), uno squash. Protocollo di `main` del piano
+**Le decisioni dopo la tavola dei preset (13-12-2026, pomeriggio).** Il maintainer ha visto i 7 preset nella tavola
+`tmp/gauge-presets/tavola-preset.html` («i preset sono solo 7? mi aspettavo più opzioni») e ha scelto:
+5. **Forma e accento in due menù vicini**, sulla stessa riga: «Preset» sceglie la forma, «Accento» il colore dell'arco
+   (`fill`). Parte 3b.
+6. **L'accento sostituisce «Colore dell'arco»** (regola UI 2, un posto per dato): 7 colori con anteprima, più «Altro
+   colore» e il collegamento a un tag. Il campo esce dal gruppo «Arco».
+7. **Cambiare forma non cambia l'accento.** Il preset non possiede più `fill`, e il riconoscimento lo ignora.
+8. **18 forme**, quarto di cerchio compreso.
+9. **Il centro del gauge segue gli angoli**, sui due motori: parte 5 di questo piano, sullo stesso ramo.
+
+Ramo `feat/gauge-presets` da `main`, un commit per parte, uno squash. Protocollo di `main` del piano
 [lavoro in due sessioni](2026-12-13-lavoro-in-due-sessioni.md).
 
 ## Parte 1 — il gauge legge `font_family`
@@ -81,11 +91,56 @@ Ramo `feat/gauge-presets` da `main`, tre commit (uno per parte), uno squash. Pro
 |---|---|---|---|---|
 | `classic` | classico | dello stile | dello stile | pagina |
 | `modern_arc` | arco | nessuna | arco blu `#3b82f6` | `sans` |
-| `arc_needle` | arco | affusolata, lunga | arco blu, lancetta chiara | `sans` |
-| `quiet_ring` | anello | nessuna | arco grigio-azzurro, traccia sottile | `sans` |
+| `arc_needle` | arco | affusolata, lunga (90 %) | arco blu, lancetta arancio `#f97316` | `sans` |
+| `quiet_ring` | anello | nessuna | arco grigio-azzurro `#64748b` | `sans` |
 | `digital_ring` | anello | nessuna | arco verde `#22c55e` | `mono` |
 | `pressure_gauge` | strumento | affusolata | dello stile | `serif` |
 | `isa101` | ISA-101 | triangolo | dello stile | `sans` |
+
+## Parte 3b — 18 forme e il menù «Accento» (decisioni 5-8)
+
+- **Le forme** (`GAUGE_PRESETS`), nell'ordine del menù, in griglia di tre colonne con l'anteprima sopra il nome:
+  - classici: `classic`, `classic_tapered` (lancetta affusolata 5 px, mozzo 8), `dashboard` (lancetta affusolata lunga
+    95 %, mozzo 10, 6 numeri, 4 tacche minori lunghe 10), `classic_semi` (da −90° a 90°);
+  - archi: `modern_arc`, `arc_needle` (lancetta affusolata lunga 90 %, arancio `#f97316`), `arc_thick` (20 px, punte
+    piatte), `arc_thin` (4 px, senza numeri), `arc_semi` (da −90° a 90°), `quarter` (da −90° a 0°);
+  - anelli: `quiet_ring` (6 px), `digital_ring` (`mono`), `ring_kpi` (16 px, punte tonde);
+  - strumenti: `pressure_gauge` (`serif`), `instrument_dark` (quadrante `#1e293b`, cornice `#64748b`),
+    `instrument_light` (quadrante bianco, cornice `#94a3b8`, tacche e numeri `#475569`), `speedo` (da −90° a 90°);
+  - `isa101`.
+
+  Il font è `sans` dove non è detto altro; il classico resta col font della pagina.
+- **Il preset non possiede `fill`**: lo toglie da `GAUGE_PRESET_FIELDS`. Il riconoscimento non lo guarda.
+- **L'accento** (`GAUGE_ACCENTS`): verde `#22c55e` (il default), blu `#3b82f6`, ciano `#06b6d4`, verde acqua `#14b8a6`,
+  indaco `#6366f1`, viola `#8b5cf6`, ardesia `#64748b`. Niente giallo, arancio o rosso: sono i colori delle soglie. Un
+  `fill` fuori dall'elenco dà «Personalizzato». La scelta scrive `fill` ed è un passo suo della cronologia
+  («Accento del gauge»). In fondo alla tendina c'è «Altro colore» (il `CampoColore` di sempre); il collegamento a un tag
+  resta (`BindableInput` su `fill`): con un collegamento l'accento va su una riga sua.
+- **Dove sta**: la prima riga della sezione «Stile», «Preset» a sinistra e «Accento» a destra. Per gli stili senza arco
+  del valore (strumento, ISA) l'accento non c'è, come oggi «Colore dell'arco», e «Preset» prende la riga intera.
+
+## Parte 5 — il centro del gauge segue gli angoli (decisione 9)
+
+Oggi centro e raggio (`gaugeGeometry`, `gauge_style::geometry`) dipendono solo dallo stile e dalla casella. Con angoli
+diversi da quelli dello stile il disegno resta dov'era: a 180° metà casella è vuota, il quarto di cerchio sta in un
+angolo.
+
+- **La regola** (fatta e vista sulla tavola il 13-12-2026): con angoli diversi da quelli dello stile, la figura si
+  ingrandisce fino a riempire la casella, fuori dalla fascia dell'etichetta e a 2 px dai bordi, e va nel mezzo. La
+  figura è l'arco fra gli angoli più il centro, il valore (sotto il centro nel classico; al centro, col triangolo
+  d'avviso e il riquadro ISA, negli altri) e i numeri min e max alle estremità, con la larghezza del testo stimata
+  (caratteri × corpo × 0,6, uguale sui due motori).
+- **Con gli angoli dello stile non cambia niente**: la funzione restituisce la geometria di oggi, esatta. Neanche con
+  un quadrante o una cornice (lo strumento, il tachimetro): il quadrante resta tondo e al suo posto.
+- **Il raggio cresce al più del doppio.** Le parti in px dipendono dal raggio: tre passi di calcolo, uguali sui due
+  motori.
+- **Sui due motori**: `gaugeGeometryOf` e `geometry_of`, con sei casi nuovi nel fixture `gauge-layout.json`. Due casi
+  che c'erano cambiano, come atteso: il semicerchio da −90 a 90 (scende nella casella) e l'arco con gli angoli del
+  classico (−135…135, più piccolo per stare nella casella).
+- **La prima idea**, scartata dopo la tavola: riempire la zona che la figura dello stile occupa nella casella. Il
+  semicerchio classico restava piccolo, perché i numeri ai lati non avevano posto.
+- **Compatibilità**: un gauge che ha già angoli suoi cambia posto e misura. CasaDomotica: si controlla se ha gauge con
+  `gauge_start_angle` o `gauge_end_angle`, e si propone al maintainer.
 
 ## Fuori da questo piano
 

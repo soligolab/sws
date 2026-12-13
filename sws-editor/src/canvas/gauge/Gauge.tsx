@@ -15,6 +15,7 @@ import { coloreEffettivo, normalizzaColore } from "@/coloriPredefiniti";
 import { maiRicevuto } from "@/canvas/maiRicevuto";
 import { measureSynopticText } from "@/canvas/textWidth";
 import { DarkPage } from "@/canvas/pageTone";
+import { cssFamiglia } from "@/font/famiglie";
 import { gaugeAxis, gaugeEase, gaugeGeometryOf, gaugeLayout, stepIsTwo, type GaugeInput, type GaugeLayout } from "./gaugeLayout";
 import { GAUGE_STYLES, type GaugeStyleDefaults, type GaugeCapName, type GaugeLabelPosition, type GaugeNeedleShape, type GaugeValuePosition } from "./gaugeStyle";
 
@@ -114,6 +115,7 @@ export function gaugeInput(obj: SynopticObject, tagValues: Record<string, TagSta
     tickLength: numberOf(obj.gauge_tick_length),
     tickWidth: numberOf(obj.gauge_tick_width),
     tickColor: normalizzaColore(obj.gauge_tick_color),
+    numberColor: normalizzaColore(obj.gauge_number_color),
     tickLabels: typeof obj.gauge_tick_labels === "boolean" ? obj.gauge_tick_labels : undefined,
     dialColor: normalizzaColore(obj.gauge_dial_color),
     bezelColor: normalizzaColore(obj.gauge_bezel_color),
@@ -187,10 +189,13 @@ export function arcD(cx: number, cy: number, r: number, start: number, end: numb
 
 /** The shapes and the texts of a layout, at the corner (x, y). `motion` is
  *  the transition of the object: the colour of the value arc and of the
- *  setpoint changes slowly. */
-export function GaugeDrawing({ layout, x, y, motion }: { layout: GaugeLayout; x: number; y: number; motion?: CSSProperties }) {
+ *  setpoint changes slowly. `fontFamily` (13-12-2026): the CSS family of the
+ *  texts; absent, the texts take the font of the page. */
+export function GaugeDrawing({ layout, x, y, motion, fontFamily }: {
+  layout: GaugeLayout; x: number; y: number; motion?: CSSProperties; fontFamily?: string;
+}) {
   return (
-    <g transform={`translate(${x} ${y})`} style={NONE}>
+    <g transform={`translate(${x} ${y})`} style={NONE} fontFamily={fontFamily}>
       {layout.shapes.map((s, k) => {
         switch (s.kind) {
           case "arc":
@@ -233,6 +238,7 @@ export function Gauge({ obj, tagValues, motion }: {
 }) {
   const input = gaugeInput(obj, tagValues, useContext(DarkPage));
   const needleValue = useGaugeNeedle(input.value, obj.transition_duration_ms);
-  const layout = gaugeLayout({ ...input, needleValue }, measureSynopticText);
-  return <GaugeDrawing layout={layout} x={obj.x} y={obj.y} motion={motion} />;
+  const family = cssFamiglia(obj.font_family);
+  const layout = gaugeLayout({ ...input, needleValue }, (t, s) => measureSynopticText(t, s, family));
+  return <GaugeDrawing layout={layout} x={obj.x} y={obj.y} motion={motion} fontFamily={family} />;
 }
