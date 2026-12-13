@@ -89,6 +89,14 @@ La coda, in ordine. Un ramo alla volta; ogni voce finisce in `main`, prima di ap
    - il prefisso vale per i nomi, gli alias DNS e la pulizia all'avvio, che tocca solo i propri container;
    - un test.
    Niente VPS, niente quadlet, niente `--deploy` negli script di build: sono di A.
+5. **Il gauge: anteprime nei menù e preset pronti** (aggiunto dal maintainer il 13-12-2026: «Ho detto a B di prendersi
+   in carico anche il seme appena committato»), il seme
+   [`semi/2026-12-13-gauge-anteprime-e-preset.md`](semi/2026-12-13-gauge-anteprime-e-preset.md):
+   1. prima la sessione di plan approfondita col maintainer, come dice il seme;
+   2. il seme diventa piano con `git mv` in `docs/plans/`; per questo file B scrive anche le righe dei due indici
+      (`semi/README.md` la toglie, `docs/plans/README.md` la aggiunge);
+   3. poi il ramo e il lavoro, col protocollo di `main`.
+   Questa voce tocca i file del gauge, che sono di A finché il collaudo della dev.49 non è chiuso: vedi «Le aree».
 
 ## Il protocollo di `main` (due macchine che pushano)
 
@@ -122,7 +130,9 @@ La coda, in ordine. Un ramo alla volta; ogni voce finisce in `main`, prima di ap
   - il gateway: `sws-web/src/gateway/`.
 - **A**:
   - gauge e grafico a barre (`canvas/gauge/`, `canvas/barChart/`, `gauge.rs`, `barre.rs`, `gauge_*.rs`,
-    `bar_layout.rs`), il riepilogo del progetto;
+    `bar_layout.rs`), il riepilogo del progetto. **I file del gauge passano a B** quando B arriva alla voce 5 e il
+    collaudo del gauge (GA1…GA5) è chiuso, con le sue correzioni in `main`. Se B ci arriva prima, B fa la sessione di
+    plan e aspetta il passaggio per il codice; A lo scrive nella «Coda di B»;
   - le pagine e il README del validatore;
   - `deploy/vps/`, `VERSION`, CasaDomotica.
 - **I file caldi di tutte e due**: `lvgl_render.rs`, `SvgCanvas.tsx`, `types/index.ts`, `synoptic.rs`, `model.rs`, i file
@@ -136,7 +146,7 @@ La coda, in ordine. Un ramo alla volta; ogni voce finisce in `main`, prima di ap
 | `CHANGELOG.md`, `NOVITA.yaml` | ogni sessione aggiunge le sue voci sotto `[Unreleased]` e nel blocco 2.28.0; in un conflitto si tengono tutte |
 | `docs/COLLAUDI_IN_SOSPESO.md` | B aggiunge la sezione delle sue voci; A spunta gli esiti |
 | `docs/plans/README.md`, `docs/archive/` | solo A; B scrive «Fatto» nella sezione del suo piano, A aggiorna la riga |
-| questo piano | B scrive solo nella sua sezione «Stato di B»: una riga per voce, con il commit; A il resto, compresa la «Coda di B» |
+| questo piano | B scrive solo nella sua sezione «Stato di B»: una riga per voce, con il commit; A il resto, compresa la «Coda di B» e il passaggio dei file del gauge |
 
 ## L'eccezione a «Un ramo alla volta»
 
