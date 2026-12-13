@@ -22,7 +22,7 @@ On 02-12-2026 the maintainer made it the validator of SWS.
 
 ## What is in it
 
-- **Eight groups of pages** at the root of `page_tree`. Each group has a group page and its sub-pages (see «Groups and
+- **Nine groups of pages** at the root of `page_tree`. Each group has a group page and its sub-pages (see «Groups and
   navigators»):
   - «Pipes» (`v_pipes`, the home page): `v_p1`, `v_p2`, `v_p3`, `v_p4` and `v_p7`.
   - «Tags» (`v_tags`): `v_p5` and `v_p10`.
@@ -31,8 +31,9 @@ On 02-12-2026 the maintainer made it the validator of SWS.
   - «Communication» (`v_comm`): `v_p12` and `v_p13`.
   - «Phone» (`v_phone`): `v_p14`.
   - «Charts» (`v_charts`): from `v_p15` to `v_p23`.
+  - «Gauges» (`v_gauges`): `v_p24`.
   - «Pending checks» (`v_pending`): `v_p6`.
-- **Thirty-one pages** in total: 8 group pages and 23 sub-pages. Each sub-page has captions that say what to look at
+- **Thirty-three pages** in total: 9 group pages and 24 sub-pages. Each sub-page has captions that say what to look at
   and what is correct.
 - **Languages**: `en` (the default) and `it`. The home page has a language selector (`v_pipes_lang`), and `v_p3` has
   one more (`o_p3_lang`).
@@ -86,7 +87,7 @@ default language of the project.
 
 ## Groups and navigators
 
-The root of `page_tree` has 8 group pages. Each group page has a short text and a navigator of its sub-pages
+The root of `page_tree` has 9 group pages. Each group page has a short text and a navigator of its sub-pages
 (`nav_source: children_of_current`). The frame `cornice` adds one navigator to each page, in the footer:
 `navigatore`, with `nav_source: levels`, `nav_lines: 2` and `nav_lines_reversed: true` (since 04-12-2026). Line 1
 has one button for each group, and line 2 has the pages of the group that is lit. `nav_lines_reversed` draws line 1
@@ -105,24 +106,25 @@ the top row of the footer show it, with no other change.
 | «Communication» | `v_comm` | `v_comm_pages` | `v_p12`, `v_p13` |
 | «Phone» | `v_phone` | `v_phone_pages` | `v_p14` |
 | «Charts» | `v_charts` | `v_charts_pages` | from `v_p15` to `v_p23` |
+| «Gauges» | `v_gauges` | `v_gauges_pages` | `v_p24` |
 | «Pending checks» | `v_pending` | `v_pending_pages` | `v_p6` |
 
 1. **web and LVGL** — `navigatore` (footer of the frame), the bottom row
    Look at the footer. Push each button of the bottom row.
-   Correct if: the bottom row has 8 buttons, «Pipes», «Tags», «Energy», «Navigation and time», «Communication», «Phone», «Charts» and «Pending checks», in this order. Each
+   Correct if: the bottom row has 9 buttons, «Pipes», «Tags», «Energy», «Navigation and time», «Communication», «Phone», «Charts», «Gauges» and «Pending checks», in this order. Each
    button opens its group page. On a group page and on each of its sub-pages, the button of that group is blue
    (`#2563eb`). The group stays lit on its sub-pages (decision of the maintainer, 02-12-2026).
 2. **web and LVGL** — `navigatore`, the top row
    Open each group page, then each of its sub-pages.
    Correct if: the top row has the sub-pages of the group that is lit, and only those. On a sub-page, the button of that
-   sub-page is blue. Each row divides the width among its own buttons: 8 groups in the bottom row, 5 pages in the top
+   sub-page is blue. Each row divides the width among its own buttons: 9 groups in the bottom row, 5 pages in the top
    row for «Pipes». The buttons of the groups do not move when the page changes.
-3. **web and LVGL** — `v_pipes_pages`, `v_tags_pages`, `v_energy_pages`, `v_nav_pages`, `v_comm_pages`, `v_phone_pages`, `v_charts_pages`, `v_pending_pages`
+3. **web and LVGL** — `v_pipes_pages`, `v_tags_pages`, `v_energy_pages`, `v_nav_pages`, `v_comm_pages`, `v_phone_pages`, `v_charts_pages`, `v_gauges_pages`, `v_pending_pages`
    Open each group page. Read its text and its navigator.
    Correct if: each group page shows a text (`v_pipes_text1`, `v_pipes_text2`, `v_tags_text1`, `v_energy_text1`, `v_nav_text1`, `v_comm_text1`,
-   `v_phone_text1`, `v_charts_text1`, `v_pending_text1`) and a button for each sub-page of its group. «Pipes» lists «Stroke width», «Points and
+   `v_phone_text1`, `v_charts_text1`, `v_gauges_text1`, `v_pending_text1`) and a button for each sub-page of its group. «Pipes» lists «Stroke width», «Points and
    segments», «Values on the pipe», «Branches» and «Connections and fittings». «Tags» lists «Leaves of an instance»
-   and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators» and «Panel time». «Communication» lists «HTTP probe» and «SSH command». «Phone» lists «Operator on a phone». «Charts» lists «Trend», «Trend markers», «Bar chart», «Bar chart texts», «Bar chart scale and grid», «Bar chart angles», «Bar chart legend» and «Bar chart colours and quality». «Pending checks»
+   and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators» and «Panel time». «Communication» lists «HTTP probe» and «SSH command». «Phone» lists «Operator on a phone». «Charts» lists «Trend», «Trend markers», «Bar chart», «Bar chart texts», «Bar chart scale and grid», «Bar chart angles», «Bar chart legend», «Bar chart colours and quality» and «Trend grid». «Gauges» lists «Gauge basics». «Pending checks»
    lists «Symbols and quality». The title on the left of the header (`titolo`) is the name of the current page.
 4. **web and LVGL** — `v_pipes_lang`, all the texts of the frame and of the group pages
    On the home page, switch the language en ↔ it.
@@ -1732,6 +1734,47 @@ engines (`tests/fixtures/trend-grid.json`). `p23.signed` moves from −40 to 80 
    Select `o_p23_default`. Open the group «Style».
    Correct if: the section «Grid» has the style, the width, «Marked line every» and «Zero line» (off). Turn on «Zero
    line»: the chart in the editor shows the line at 0, and the file gets `zero_line: true`.
+
+## Gauges ▸ Gauge basics (v_p24, phase 1, 13-12-2026)
+
+The gauge drawn from one layout on the two engines. Plan
+[`docs/plans/2026-12-12-revisione-gauge.md`](../../../docs/plans/2026-12-12-revisione-gauge.md), phase 1. No new
+field: the look of the web gauge before phase 1, now also on the LVGL panel. Before, the panel drew an `lv_meter`: it
+rounded the scale and the value to integers, drew on a square, ignored `show_value`, the ticks of the thresholds and
+`bg_color`, and drew the zones at full opacity. The shared module is `gaugeLayout.ts` / `gauge_layout.rs`, with the
+cases in `tests/fixtures/gauge-layout.json`. `p24.level` moves from 0 to 100 and back every 60 s; `p24.hz` is always
+50.3, `p24.over` 130, `p24.under` −20, `p24.sp` 65; `p24.power` moves from 0 to 3000 and back every 90 s.
+
+1. **web and LVGL** — `o_p24_default` and `o_p24_hz`
+   Look at the two gauges, on the web and on the panel.
+   Correct if: the two engines draw the same arc (270°, the opening at the bottom), the same needle and the same
+   texts. `o_p24_hz` shows «50.3», and the needle is a bit to the right of the top, not on it. The numbers 49 and 51
+   are under the ends of the arc.
+2. **web and LVGL** — `o_p24_unknown`
+   Look at the gauge.
+   Correct if: it shows a grey «?» and «kW», only the grey track, and no needle. The hub is there.
+3. **web and LVGL** — `o_p24_over` and `o_p24_under`
+   Look at the two gauges.
+   Correct if: `o_p24_over` shows «130», a full red arc, and a small red triangle after the right end of the arc,
+   pointing down. `o_p24_under` shows «-20», no value arc, the needle at the start, and a small green triangle before
+   the left end of the arc.
+4. **web and LVGL** — `o_p24_full`
+   Look at the gauge for one minute.
+   Correct if: the arc has 5 numbered ticks (0, 25, 50, 75, 100) and three zones (green, yellow, red) that you can see
+   through: they are lighter than the arc of the value. A yellow tick is at 70 and a red tick at 90. A short blue
+   segment crosses the arc at 65. The arc of the value is green under 70, yellow from 70, red from 90.
+5. **web and LVGL** — `o_p24_hidden` and `o_p24_flip`
+   Look at the two gauges.
+   Correct if: `o_p24_hidden` has no value and no unit, only the label «Level». `o_p24_flip` has 100 at the left and
+   0 at the right; the arc of the value grows from the right end; the texts are not mirrored.
+6. **web and LVGL** — `o_p24_colors` and `o_p24_small`
+   Look at the two gauges.
+   Correct if: `o_p24_colors` has a dark blue background with round corners, and the value, the unit, the label and
+   the numbers 0 and 100 are amber. `o_p24_small` (100×100) shows the power without decimals, for example «1493»,
+   with «W» under it and «Oven» at the top.
+7. **web and LVGL** — `o_p24_half`
+   Look at the gauge.
+   Correct if: the arc is a half circle, from the left to the right through the top.
 
 ## Known defects found while preparing the template
 

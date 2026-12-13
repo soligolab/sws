@@ -9,6 +9,7 @@ import { dalTag, descrizioniDeiTag, etichettaDelValore, PREDEFINITI_DAL_TAG, typ
 import { useTranslation } from "react-i18next";
 import { PALETTE, TrendCanvas } from "@/canvas/TrendCanvas";
 import { BarChart } from "@/canvas/barChart/BarChart";
+import { Gauge } from "@/canvas/gauge/Gauge";
 import { TrendExpandedModal } from "@/canvas/TrendExpanded";
 import { XyPlotCanvas, type XyPlotSeriesLive } from "@/canvas/XyPlotCanvas";
 import { altezzaEtichetta, altezzaMinimaSetpoint, corpoAnnotazione, corpoSecondario, passoRiga } from "@/canvas/geometriaTesto";
@@ -356,15 +357,6 @@ interface SelRect {
 function polar(cx: number, cy: number, r: number, angleDeg: number) {
   const rad = ((angleDeg - 90) * Math.PI) / 180;
   return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
-}
-
-/** SVG arc path from startAngle to endAngle (clockwise, degrees from North). */
-function arcPath(cx: number, cy: number, r: number, startDeg: number, endDeg: number): string {
-  const s = polar(cx, cy, r, startDeg);
-  const e = polar(cx, cy, r, endDeg);
-  const sweep = ((endDeg - startDeg) + 360) % 360;
-  const largeArc = sweep > 180 ? 1 : 0;
-  return `M ${s.x.toFixed(2)} ${s.y.toFixed(2)} A ${r} ${r} 0 ${largeArc} 1 ${e.x.toFixed(2)} ${e.y.toFixed(2)}`;
 }
 
 function clamp(v: number, lo: number, hi: number) {
@@ -5538,141 +5530,22 @@ function SvgObjectCorpo(p: ObjProps) {
   // ── GAUGE ───────────────────────────────────────────────────────────────────
 
   if (obj.type === "gauge") {
+    // The drawing comes from the layout shared with the LVGL panel
+    // (`gauge/gaugeLayout.ts` and `sws-core/src/gauge_layout.rs`, phase 1 of
+    // the gauge plan): here the frame, the selection and the mouse. The flips
+    // are in the layout (the texts do not turn upside down): the transform
+    // keeps the rotation only.
     const w = obj.width ?? 160; const h = obj.height ?? 140;
-    // I corpi del testo (25-10-2026): valore, unità ed etichetta hanno un campo
-    // ciascuno («un campo per testo»), tacche e min/max seguono l'etichetta.
-    const corpoValore = obj.font_size ?? 20;
-    const corpoUnita = obj.unit_font_size ?? 11;
-    const corpoEtichetta = obj.label_font_size ?? 11;
-    const cx = obj.x + w / 2;
-    const cy = obj.y + h * 0.62;
-    const R = Math.min(w * 0.38, h * 0.52);
-    // F7.6 — apertura dell'arco configurabile (prima fissa a ∓135°): un gauge
-    // a 180° o a 360° si ottiene cambiando questi due angoli, e tutto il resto
-    // (tacche, zone, lancette, etichette) si ricalcola dallo sweep.
-    const START = obj.gauge_start_angle ?? -135;
-    const END   = obj.gauge_end_angle   ?? 135;
-    const SWEEP = END - START;
     const tv = obj.tag ? tagValues[obj.tag] : undefined;
-    const min = obj.min ?? 0; const max = obj.max ?? 100;
-    const rawVal = tv ? Number(tv.value) : min;
-    const pct = clamp((rawVal - min) / (max - min), 0, 1);
-    const valueAngle = START + pct * SWEEP;
-    /** Angolo sull'arco di un valore in unità del tag. */
-    const angleOf = (v: number) => START + clamp((v - min) / (max - min), 0, 1) * SWEEP;
-    const arcColor =
-      thresholdColor(rawVal, obj.alarm_low, obj.warn_low, obj.warn_high, obj.alarm_high)
-      ?? (obj.fill ?? "#22c55e");
-
-    const needleTip  = polar(cx, cy, R * 0.82, valueAngle);
-    const needleBase = polar(cx, cy, R * 0.12, valueAngle + 180);
-
-    // Threshold tick helpers
-    const thresholdTick = (value: number, color: string) => {
-      const angle = angleOf(value);
-      const inner = polar(cx, cy, R - 8, angle);
-      const outer = polar(cx, cy, R + 2, angle);
-      return <line key={`t${value}`} x1={inner.x} y1={inner.y} x2={outer.x} y2={outer.y}
-        stroke={color} strokeWidth={2} style={{ pointerEvents: "none" }} />;
-    };
-
     return (
       <g onMouseDown={handleMouseDown} onClick={(e) => e.stopPropagation()}
          style={{ cursor: editCursor }}>
         {selRect(obj.x, obj.y, w, h)}
-        {applyTransform(obj, w, h, <>
+        {applyTransform({ ...obj, flip_h: false, flip_v: false }, w, h, <>
           {/* Invisible hit-area: <g> has no own geometry — without this rect clicks fall through */}
           <rect x={obj.x} y={obj.y} width={w} height={h} fill="transparent" />
           {bgLayer(obj.x, obj.y, w, h, 4)}
-          {/* Background arc */}
-          <path d={arcPath(cx, cy, R, START, END)}
-            fill="none" stroke="#334155" strokeWidth={10} strokeLinecap="round"
-            style={{ pointerEvents: "none" }} />
-          {/* F7.6 — zone colorate sul fondo scala (verde/giallo/rosso di
-              processo): disegnate sopra il fondo e sotto l'arco del valore,
-              così restano leggibili anche a valore alto. */}
-          {(obj.gauge_zones ?? []).map((z, i) => (
-            <path key={`gz${i}`} d={arcPath(cx, cy, R, angleOf(z.from), angleOf(z.to))}
-              fill="none" stroke={z.color} strokeWidth={10} opacity={0.55}
-              style={{ pointerEvents: "none" }} />
-          ))}
-          {/* F7.6 — tacche maggiori con etichetta numerica. */}
-          {!!obj.gauge_ticks && obj.gauge_ticks > 1 && Array.from({ length: obj.gauge_ticks }, (_, i) => {
-            const frac = i / (obj.gauge_ticks! - 1);
-            const a = START + frac * SWEEP;
-            const v = min + frac * (max - min);
-            const p1 = polar(cx, cy, R - 7, a);
-            const p2 = polar(cx, cy, R + 1, a);
-            const pl = polar(cx, cy, R + 13, a);
-            return (
-              <g key={`gt${i}`} style={{ pointerEvents: "none" }}>
-                <line x1={p1.x} y1={p1.y} x2={p2.x} y2={p2.y} stroke="#64748b" strokeWidth={1} />
-                <text x={pl.x} y={pl.y + 3} textAnchor="middle" fill={obj.color ?? "#64748b"} fontSize={corpoAnnotazione(corpoEtichetta)}>
-                  {Number.isInteger(v) ? v : v.toFixed(1)}
-                </text>
-              </g>
-            );
-          })}
-          {/* Value arc */}
-          {pct > 0 && (
-            <path d={arcPath(cx, cy, R, START, valueAngle)}
-              fill="none" stroke={arcColor} strokeWidth={10} strokeLinecap="round"
-              style={{ pointerEvents: "none", ...transitionStyle(obj) }} />
-          )}
-          {/* Threshold ticks */}
-          {obj.warn_low  !== undefined && thresholdTick(obj.warn_low,  "#eab308")}
-          {obj.warn_high !== undefined && thresholdTick(obj.warn_high, "#eab308")}
-          {obj.alarm_low  !== undefined && thresholdTick(obj.alarm_low,  "#ef4444")}
-          {obj.alarm_high !== undefined && thresholdTick(obj.alarm_high, "#ef4444")}
-          {/* F7.6 — secondo indicatore (setpoint): lancetta sottile sull'arco,
-              per confrontare a occhio valore e riferimento. */}
-          {(() => {
-            const spTv = obj.gauge_sp_tag ? tagValues[obj.gauge_sp_tag] : undefined;
-            const spVal = spTv ? Number(spTv.value) : undefined;
-            if (spVal === undefined || !Number.isFinite(spVal)) return null;
-            const a = angleOf(spVal);
-            const i1 = polar(cx, cy, R - 12, a);
-            const i2 = polar(cx, cy, R + 6, a);
-            return <line x1={i1.x} y1={i1.y} x2={i2.x} y2={i2.y}
-              stroke={obj.gauge_sp_color ?? "#f59e0b"} strokeWidth={2.5} strokeLinecap="round"
-              style={{ pointerEvents: "none", ...transitionStyle(obj) }} />;
-          })()}
-          {/* Needle */}
-          <line x1={needleBase.x} y1={needleBase.y} x2={needleTip.x} y2={needleTip.y}
-            stroke={coloreEffettivo(obj, "stroke")} strokeWidth={2} strokeLinecap="round"
-            style={{ pointerEvents: "none" }} />
-          {/* Hub */}
-          <circle cx={cx} cy={cy} r={6} fill={coloreEffettivo(obj, "stroke")} style={{ pointerEvents: "none" }} />
-          <circle cx={cx} cy={cy} r={3} fill="#0f172a" style={{ pointerEvents: "none" }} />
-          {/* Min / max labels — nascoste con le tacche numerate attive: la prima
-              e l'ultima tacca portano già gli stessi due numeri. */}
-          {!obj.gauge_ticks && (() => {
-            const minP = polar(cx, cy, R + 14, START);
-            const maxP = polar(cx, cy, R + 14, END);
-            return <>
-              <text x={minP.x} y={minP.y + 4} textAnchor="middle" fill={obj.color ?? "#64748b"} fontSize={corpoSecondario(corpoEtichetta)}
-                style={{ pointerEvents: "none" }}>{min}</text>
-              <text x={maxP.x} y={maxP.y + 4} textAnchor="middle" fill={obj.color ?? "#64748b"} fontSize={corpoSecondario(corpoEtichetta)}
-                style={{ pointerEvents: "none" }}>{max}</text>
-            </>;
-          })()}
-          {/* Value display — F0.2: show_value era offerto nel pannello ma ignorato. */}
-          {obj.show_value !== false && (
-            <text x={cx} y={cy + R * 0.35} textAnchor="middle"
-              fill={coloreEffettivo(obj, "color")} fontSize={corpoValore} fontWeight={700}
-              style={{ pointerEvents: "none" }}>
-              {typeof rawVal === "number" ? rawVal.toFixed(obj.decimals ?? 1) : rawVal}
-            </text>
-          )}
-          {obj.show_value !== false && obj.unit && (
-            <text x={cx} y={cy + R * 0.35 + Math.round(corpoUnita * 1.45)} textAnchor="middle" fill={obj.color ?? "#94a3b8"} fontSize={corpoUnita}
-              style={{ pointerEvents: "none" }}>{obj.unit}</text>
-          )}
-          {/* Label */}
-          {obj.label && (
-            <text x={cx} y={obj.y + corpoEtichetta + 3} textAnchor="middle" fill={obj.color ?? "#94a3b8"} fontSize={corpoEtichetta}
-              style={{ pointerEvents: "none" }}>{obj.label}</text>
-          )}
+          <Gauge obj={obj} tagValues={tagValues} motion={transitionStyle(obj)} />
         </>)}
         {/* Quality dot — axis-aligned */}
         {!qualityDotOutside && tv && obj.quality_dot !== false && <QDot x={obj.x + w - 10} y={obj.y + 10} quality={tv.quality} goodColor={obj.quality_dot_good_color} badColor={obj.quality_dot_bad_color} uncertainColor={obj.quality_dot_uncertain_color} />}

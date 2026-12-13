@@ -12,7 +12,28 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
-## ▶ Riprendere da qui — G1 in `main`: la griglia del trend e i numeri tondi; poi il gauge (2026-12-13, `ufficio`)
+## ▶ Riprendere da qui — gauge fase 1 in `main`: una disposizione per i due motori; poi la fase 2 (2026-12-13, `ufficio`)
+
+Stessa sessione, dopo G1. Il maintainer: «Implementa G1 e gauge», con lo squash a ogni fase e il collaudo alla fine su
+una dev sola.
+
+- **Gauge fase 1 in `main`** (ramo `feat/gauge-layout` eliminato; [piano del gauge](docs/plans/2026-12-12-revisione-gauge.md),
+  fase 1 «Fatto il 13-12-2026»).
+  - Modulo comune `canvas/gauge/gaugeLayout.ts` + `sws-core/src/gauge_layout.rs`, fixture `tests/fixtures/gauge-layout.json`
+    (19 casi). Web da `canvas/gauge/Gauge.tsx`; LVGL da `gauge.rs` (canvas tiny-skia), via `lv_meter` e `angoli_gauge`.
+  - Difetti corretti: decimali veri, geometria del web su LVGL, `show_value`, tacche delle soglie, zone a 0,55, colore
+    del testo, `bg_color`, setpoint come segmento, «?» per il valore che manca, triangolo di fuori scala, testi diritti
+    con gli specchi. Manuale riscritto.
+  - Validatore: il gruppo nuovo «Gauges» con `v_p24` «Gauge basics», sette controlli. Istantanee web e LVGL in
+    `tmp/gauge-shots/`, uguali.
+  - Controlli: `cargo test` 2538, vitest 3890, `check_static.sh` 59/59, lint, type-check, clippy, fmt: verdi. Manca la
+    conferma del maintainer: voci GA1-1…GA1-8 in `docs/COLLAUDI_IN_SOSPESO.md`.
+  - CasaDomotica: nessun adeguamento. Cambia da solo: sui pannelli LVGL i gauge prendono l'aspetto dell'IDE; nel cloud
+    i gauge senza dato mostrano «?».
+- **Prossimo passo**: fase 2 del gauge (parametri di disegno e pannello per parti, ramo `feat/gauge-drawing-params`);
+  poi le fasi 3-5. Alla fine la dev con B5, B6, il riepilogo, G1 e il gauge; la legenda di Energy dopo quella dev.
+
+### Prima, nella stessa sessione — G1 in `main`: la griglia del trend e i numeri tondi (2026-12-13, `ufficio`)
 
 Stessa sessione, dopo B6. Il maintainer: «Implementa G1 e gauge», con lo squash a ogni fase e il collaudo alla fine su
 una dev sola.

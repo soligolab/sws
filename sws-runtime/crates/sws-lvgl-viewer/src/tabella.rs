@@ -353,6 +353,7 @@ pub fn disegna(
             orizz: o,
             vert: Vert::Mezzo,
             angolo: 0.0,
+            grassetto: false,
         });
     };
 
@@ -372,6 +373,7 @@ pub fn disegna(
             orizz: Orizz::Centro,
             vert: Vert::Mezzo,
             angolo: 0.0,
+            grassetto: false,
         });
     }
     for (k, &i) in vis.iter().enumerate() {
@@ -429,6 +431,7 @@ pub fn disegna(
                         orizz: Orizz::Centro,
                         vert: Vert::Mezzo,
                         angolo: 0.0,
+                        grassetto: false,
                     });
                     testo_in(&mut sc, c, ym, &cel.testo, cel.colore, riserva);
                 }
@@ -508,6 +511,7 @@ pub fn disegna(
                     orizz: Orizz::Sx,
                     vert: Vert::Mezzo,
                     angolo: 0.0,
+                    grassetto: false,
                 });
             }
             sc.bersagli.push((r, Bersaglio::Filtro(c)));

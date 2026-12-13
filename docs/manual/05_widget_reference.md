@@ -429,16 +429,38 @@ Come il pulsante lingua ma a tendina, con tutte le lingue dichiarate nel progett
 
 ### Gauge (`gauge`)
 
-Manometro analogico a semicerchio.
+Strumento analogico ad arco: un arco di fondo, l'arco del valore e una lancetta. L'arco è di 270° (da −135° a 135°,
+con l'apertura in basso); gli angoli si cambiano. Il browser e il pannello LVGL disegnano il gauge con la stessa
+disposizione: stessa geometria, stessi decimali, stessi colori.
 
 | Proprietà | Descrizione |
 |-----------|-------------|
 | `tag` | Tag da visualizzare |
-| `min, max` | Range |
-| `unit` | Unità di misura visualizzata |
-| `warn_low/high` | Soglie warning (giallo) |
-| `alarm_low/high` | Soglie allarme (rosso) |
-| `format` | Formato valore centrale |
+| `min, max` | Range (default 0..100) |
+| `decimals` | Decimali del valore (default 1) |
+| `unit` | Unità di misura, sotto il valore |
+| `label` | Etichetta, in alto |
+| `show_value` | Mostra il valore e l'unità (default vero) |
+| `warn_low/high` | Soglie warning: tacca gialla sull'arco, arco giallo oltre la soglia |
+| `alarm_low/high` | Soglie allarme: tacca rossa sull'arco, arco rosso oltre la soglia |
+| `fill` | Colore dell'arco del valore (default `#22c55e`) |
+| `stroke` | Colore della lancetta e del perno |
+| `color` | Colore del valore; anche unità, etichetta e numeri della scala, se scritto |
+| `bg_color` | Sfondo del riquadro, con gli angoli di 4 px |
+| `gauge_start_angle`, `gauge_end_angle` | Inizio e fine dell'arco in gradi da nord, in senso orario (default −135, 135) |
+| `gauge_ticks` | Numero di tacche numerate; 0 o 1: solo minimo e massimo alle estremità |
+| `gauge_zones` | Fasce colorate sull'arco (`from`, `to`, `color`), a opacità 0,55 |
+| `gauge_sp_tag`, `gauge_sp_color` | Tag del setpoint, disegnato come un segmento corto attraverso l'arco |
+| `font_size`, `unit_font_size`, `label_font_size` | Corpi del valore (20), dell'unità (11) e dell'etichetta (11); i numeri della scala seguono l'etichetta |
+
+**Il valore che manca.** Un tag mai ricevuto, un valore che non è un numero o un gauge senza tag mostrano «?» al
+posto del valore, senza arco del valore e senza lancetta. Un valore con qualità Bad resta disegnato: lo grigia
+l'effetto generico (`bad_value_style`).
+
+**Il fuori scala.** Sopra `max` l'arco è pieno, sotto `min` è vuoto. Il valore mostra il numero vero, e un piccolo
+triangolo pieno, del colore dell'arco, sta dopo l'estremità superata.
+
+**Gli specchi.** `flip_h` e `flip_v` specchiano l'arco: il valore cresce dall'altra parte. I testi restano diritti.
 
 ---
 

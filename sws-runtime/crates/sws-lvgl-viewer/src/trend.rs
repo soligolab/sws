@@ -710,6 +710,8 @@ pub struct Testo {
     /// A turned text (bar chart, phase B4): the angle in degrees,
     /// counterclockwise, around the anchor point. 0: not turned.
     pub angolo: f32,
+    /// A bold text (the value of the gauge, phase 1 of the gauge plan).
+    pub grassetto: bool,
 }
 
 /// La mappatura dell'ultimo disegno, per tradurre un tocco in tempo e valore.
@@ -1058,6 +1060,7 @@ pub fn disegna_fondo(
             orizz: o,
             vert: v,
             angolo: 0.0,
+            grassetto: false,
         })
     };
 
@@ -1669,6 +1672,7 @@ pub fn disegna_dito(
                 orizz: Orizz::Dx,
                 vert: Vert::Alto,
                 angolo: 0.0,
+                grassetto: false,
             });
         }
     }
@@ -1824,6 +1828,7 @@ fn leggi<Y: Fn(f64) -> f32>(
             orizz: Orizz::Sx,
             vert: Vert::Alto,
             angolo: 0.0,
+            grassetto: false,
         });
     }
     Some(toccato.unione(Rett {
@@ -1984,6 +1989,7 @@ fn pulsanti(
                 orizz: Orizz::Centro,
                 vert: Vert::Mezzo,
                 angolo: 0.0,
+                grassetto: false,
             });
             sc.pulsanti.push((r, Pulsante::Preset(*s)));
             x += pw + gap;
@@ -2029,6 +2035,7 @@ fn pulsanti(
                 orizz: Orizz::Centro,
                 vert: Vert::Mezzo,
                 angolo: 0.0,
+                grassetto: false,
             });
         }
     }

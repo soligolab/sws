@@ -76,6 +76,22 @@ quality» (pagina `v_p22`, 7 controlli).
 - [ ] B6-6 CasaDomotica nel cloud, pagina Energy: le barre senza dato diventano «?» (atteso: il cloud non raggiunge le
   sorgenti di casa). Sul pannello di casa le barre restano colorate
 
+## Collaudo della fase 1 del gauge — una disposizione per i due motori
+
+Piano `docs/plans/2026-12-12-revisione-gauge.md`, fase 1, ramo `feat/gauge-layout` (13-12-2026). Le voci sono nel
+[README di `sws-validator`](../examples/templates/sws-validator/README.md), «Gauges ▸ Gauge basics» (pagina `v_p24`, 7
+controlli).
+
+- [ ] GA1-1 `o_p24_default` e `o_p24_hz`, web e LVGL: stessa geometria; «50.3» con la lancetta poco a destra della cima
+- [ ] GA1-2 `o_p24_unknown`: «?» grigio, solo il fondo scala, niente lancetta
+- [ ] GA1-3 `o_p24_over` e `o_p24_under`: «130» con l'arco rosso pieno e il triangolo dopo la fine; «-20» col
+  triangolo verde prima dell'inizio
+- [ ] GA1-4 `o_p24_full`: 5 tacche numerate, zone trasparenti, tacche delle soglie a 70 e 90, il segmento blu a 65
+- [ ] GA1-5 `o_p24_hidden` e `o_p24_flip`: niente valore né unità; 100 a sinistra, l'arco cresce da destra, testi diritti
+- [ ] GA1-6 `o_p24_colors`, `o_p24_small`, `o_p24_half`: sfondo e testi ambra; 100×100 senza decimali; mezzo cerchio
+- [ ] GA1-7 `homeassistant-pro`, `pro3_rete_hz_g` sul pannello LVGL: la lancetta si muove sui decimali, non su 49/50/51
+- [ ] GA1-8 CasaDomotica sul pannello di casa, pagine Energy e Garage: i gauge uguali all'IDE; nel cloud «?» (atteso)
+
 ## Collaudo della fase G1 — la griglia del trend e i numeri tondi
 
 Piano `docs/plans/2026-12-10-grafici-trend-e-barre.md`, fase G1, ramo `feat/trend-grid` (12-12-2026). Le voci sono nel

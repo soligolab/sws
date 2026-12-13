@@ -253,6 +253,7 @@ fn testo(sc: &mut Vec<Testo>, t: &bl::Text, tick: Rgb) {
             orizz: Orizz::Centro,
             vert: Vert::Mezzo,
             angolo: a as f32,
+            grassetto: false,
         });
         return;
     }
@@ -269,6 +270,7 @@ fn testo(sc: &mut Vec<Testo>, t: &bl::Text, tick: Rgb) {
         },
         vert: Vert::Basso,
         angolo: 0.0,
+        grassetto: false,
     });
 }
 

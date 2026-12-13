@@ -3,6 +3,12 @@
 Scritta il 12-12-2026, prima revisione. I fatti qui sotto sono stati misurati quel giorno: **riverificali al passo 1**
 e correggi la scheda, con la data, se qualcosa è cambiato.
 
+**Aggiornamento del 13-12-2026 (fase 1 del piano fatta).** Il gauge non è più inline in `SvgCanvas.tsx` e su LVGL non è
+più un `lv_meter`: i due motori disegnano dalla disposizione comune (`canvas/gauge/gaugeLayout.ts`,
+`sws-core/src/gauge_layout.rs`, fixture `tests/fixtures/gauge-layout.json`); il web da `canvas/gauge/Gauge.tsx`, LVGL da
+`sws-lvgl-viewer/src/gauge.rs` (canvas tiny-skia). I difetti LVGL elencati sotto (interi, quadrato, `show_value`,
+soglie, zone piene, testi grigi, `bg_color`, setpoint lungo) sono corretti; «?» e il segno di fuori scala ci sono.
+
 ## Cosa vuole il maintainer
 
 Richiesta del 12-12-2026, in chat, dopo la fase B4 del grafico a barre:

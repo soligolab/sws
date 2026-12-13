@@ -2,6 +2,7 @@ pub mod alarm;
 pub mod bar_layout;
 pub mod data_ora;
 pub mod free_symbol;
+pub mod gauge_layout;
 pub mod geometria_testo;
 pub mod geometry;
 pub mod logbus;

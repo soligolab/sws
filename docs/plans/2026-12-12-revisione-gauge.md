@@ -171,6 +171,22 @@ la sezione «where — objects, action, Correct if» nel suo `README.md`; `CHANG
 4. Test: il fixture in vitest e in Rust con gli stessi casi; un test a pixel in `gauge.rs`; `tempi::misura("canvas.gauge")`.
 5. Si prova: il 49–51 Hz di `homeassistant-pro` che si muove a 50,3; `show_value: false` su LVGL; i gemelli uguali
    nell'IDE e nell'istantanea LVGL; un gauge senza tag che mostra «?».
+- **Fatto il 13-12-2026** (ramo `feat/gauge-layout`, host `ufficio`). Come è stato fatto:
+  - la disposizione dà le forme in ordine di disegno (archi, linee, cerchi, il triangolo) e i testi; gli archi hanno
+    `start <= end`, così ogni motore li disegna nello stesso verso. Il fixture ha 19 casi; i test delle regole stanno
+    in `gaugeLayout.test.ts` e in `gauge_layout.rs`;
+  - gli specchi stanno nella disposizione (`mirror`): le forme come in uno specchio, i testi al posto specchiato ma
+    diritti. Il web toglie gli specchi da `applyTransform` e tiene solo la rotazione;
+  - «?» quando il tag non c'è, è mai ricevuto (`maiRicevuto` / `mai_ricevuto`) o il valore non è un numero (un testo
+    vuoto non vale 0): `gaugeNumberOf` e `numero_gauge`, gemelli;
+  - LVGL: `gauge.rs` disegna gli archi con curve di Bézier di al più 45°; i testi con `scrivi_testi`, e `trend::Testo`
+    ha ora il campo `grassetto` (il valore). Il canvas ha `LV_OBJ_FLAG_OVERFLOW_VISIBLE`: i numeri di min e max, nella
+    geometria classica, escono dal riquadro anche sul web;
+  - `bg_color` resta sul web in `bgLayer` (con `bg_image`); su LVGL è un rettangolo con gli angoli di 4 px nel canvas.
+    `bg_image` sul gauge LVGL non c'era e non c'è;
+  - `LV_USE_METER` resta acceso in `lv_conf.h`: nessun widget lo usa più, ma spegnerlo tocca la build C e il binding;
+  - validatore: il gruppo «Gauges» (`v_gauges`) e `v_p24` «Gauge basics», sette controlli; istantanee web e LVGL in
+    `tmp/gauge-shots/`, uguali. Voci di collaudo GA1-1…GA1-8.
 
 **Fase 2 — I parametri di disegno e il pannello per parti** (`feat/gauge-drawing-params`; costo M)
 1. Tutti i campi della tabella tranne `gauge_style`, con `gaugeStyle.ts`/`gauge_style.rs` che per ora conosce solo il

@@ -13,6 +13,27 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Cambiato — gauge: una disposizione per i due motori, e i difetti (13-12-2026, ramo `feat/gauge-layout`)
+
+- Fase 1 del [piano del gauge](docs/plans/2026-12-12-revisione-gauge.md). Un modulo comune,
+  `canvas/gauge/gaugeLayout.ts` e `sws-core/src/gauge_layout.rs`, con il fixture `tests/fixtures/gauge-layout.json`
+  (19 casi), dà ai due motori gli stessi archi, tacche, lancetta e testi. Senza campi nuovi è il gauge web di prima.
+  Il web disegna da `canvas/gauge/Gauge.tsx`.
+- LVGL: il gauge si disegna su un canvas con tiny-skia (`gauge.rs`), sul modello del grafico a barre; a ogni valore
+  si ridisegnano solo i pixel cambiati (`tempi::misura("canvas.gauge")`). Via `lv_meter`, `angoli_gauge` e il vecchio
+  `LiveKind::Gauge`. Prima il pannello arrotondava scala, valore, zone e setpoint agli interi, usava un quadrato di
+  lato `min(w, h)`, ignorava `show_value`, le tacche delle soglie e `bg_color`, disegnava le zone piene e valore e unità
+  sempre grigi.
+- I due motori: un tag mai ricevuto, un valore non numerico o un gauge senza tag mostrano «?» (grigio), senza arco del
+  valore né lancetta; prima il web scriveva «NaN» o il minimo. Fuori scala, un piccolo triangolo del colore dell'arco
+  segna l'estremità superata. Gli specchi (`flip_h`, `flip_v`) stanno nella disposizione: i testi restano diritti.
+  `gauge_ticks: 1` mostra minimo e massimo, come 0. Un arco di 360° si disegna anche sul web.
+- I testi dei widget disegnati in proprio su LVGL (`trend::Testo`) possono essere in grassetto (il valore del gauge).
+- Cambia senza toccare i file: i gauge sui pannelli LVGL prendono l'aspetto dell'IDE; «?» al posto del minimo per un
+  tag mai ricevuto (nel cloud i gauge di CasaDomotica mostrano «?»: il cloud non raggiunge le sorgenti di casa).
+- Manuale: la sezione «Gauge» riscritta (270°, non un semicerchio; via `format`, che il gauge non legge).
+- Validatore: il gruppo nuovo «Gauges» (`v_gauges`) con `v_p24` «Gauge basics», sette controlli.
+
 ### Aggiunto — trend: la griglia del grafico a barre e i numeri tondi (12-12-2026, ramo `feat/trend-grid`)
 
 - Fase G1 del [piano trend e barre](docs/plans/2026-12-10-grafici-trend-e-barre.md). Un modulo comune,

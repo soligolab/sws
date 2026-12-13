@@ -137,6 +137,9 @@ page_layout:
     - id: v_p21
     - id: v_p22
     - id: v_p23
+  - id: v_gauges
+    children:
+    - id: v_p24
   - id: v_pending
     children:
     - id: v_p6
@@ -1212,6 +1215,14 @@ languages:
     values:
       en: 'Charts: the trend and the bar chart. Each page shows how to read the values, zoom and compare, on the web and on the LVGL panel.'
       it: 'Grafici: il trend e il grafico a barre. Ogni pagina mostra come leggere i valori, zoomare e confrontare, sul web e sul pannello LVGL.'
+  - key: t0992
+    values:
+      en: 'Gauges'
+      it: 'Gauge'
+  - key: t0993
+    values:
+      en: 'Gauges: the gauge on the web and on the LVGL panel. Each page shows a part of the gauge plan, with what to look at.'
+      it: 'Gauge: il gauge sul web e sul pannello LVGL. Ogni pagina mostra una parte del piano del gauge, con cosa guardare.'
   - key: t1500
     values:
       en: 'The values window. Wait 2 minutes for the history. Tap the trend, tap far from the line, tap on the line, drag, then hold 0.5 s and drag. Then the zooms: ↶, ⟲ and a drag inside a zoom. Correct if: the checks in the README of the template («Charts ▸ Trend») are true.'
@@ -1700,6 +1711,70 @@ languages:
     values:
       en: 'Signed value'
       it: 'Valore con segno'
+  - key: t0024
+    values:
+      en: 'Gauge basics'
+      it: 'Gauge di base'
+  - key: t2400
+    values:
+      en: 'Gauge basics (phase 1): the web and the LVGL panel draw the gauge from the same layout. No new field: the look of the web, now also on the panel. Correct if: the checks of the README («Gauges ▸ Gauge basics») are true.'
+      it: 'Gauge di base (fase 1): il web e il pannello LVGL disegnano il gauge dalla stessa disposizione. Nessun campo nuovo: l''''aspetto del web, ora anche sul pannello. Corretto se: i controlli del README («Gauges ▸ Gauge basics») sono veri.'
+  - key: t2401
+    values:
+      en: 'Default: moves from 0 to 100'
+      it: 'Predefinito: va da 0 a 100'
+  - key: t2402
+    values:
+      en: '49–51 Hz: the needle at 50.3, not on 50'
+      it: '49–51 Hz: la lancetta a 50,3, non su 50'
+  - key: t2403
+    values:
+      en: 'No tag: «?», no needle'
+      it: 'Senza tag: «?», niente lancetta'
+  - key: t2404
+    values:
+      en: '130 on 0–100: full red arc, a mark after the end'
+      it: '130 su 0–100: arco rosso pieno, un segno dopo la fine'
+  - key: t2405
+    values:
+      en: '−20 on 0–100: a mark before the start'
+      it: '−20 su 0–100: un segno prima dell''''inizio'
+  - key: t2406
+    values:
+      en: 'Ticks, zones, thresholds 70 and 90, setpoint 65'
+      it: 'Tacche, zone, soglie 70 e 90, setpoint 65'
+  - key: t2407
+    values:
+      en: 'show_value false: no value, no unit'
+      it: 'show_value falso: niente valore né unità'
+  - key: t2408
+    values:
+      en: 'flip_h: grows from the right, texts readable'
+      it: 'flip_h: cresce da destra, testi leggibili'
+  - key: t2409
+    values:
+      en: 'bg_color and color: amber texts on a background'
+      it: 'bg_color e color: testi ambra su uno sfondo'
+  - key: t2410
+    values:
+      en: '100×100, 0–3000 W, no decimals'
+      it: '100×100, 0–3000 W, senza decimali'
+  - key: t2411
+    values:
+      en: 'A half circle from −90 to 90'
+      it: 'Un mezzo cerchio da −90 a 90'
+  - key: t2412
+    values:
+      en: 'Level'
+      it: 'Livello'
+  - key: t2413
+    values:
+      en: 'Grid'
+      it: 'Rete'
+  - key: t2414
+    values:
+      en: 'Oven'
+      it: 'Forno'
   - key: t0016
     values:
       en: 'Trend markers'
@@ -2891,6 +2966,66 @@ tags:
     period_ms: 120000
     min: -40.0
     max: 80.0
+    enabled: true
+- id: p24.level
+  description: 'Moves by itself from 0 to 100 and back every 60 s (page v_p24).'
+  data_type: float
+  decimals: 1
+  generator:
+    shape: triangle
+    period_ms: 60000
+    min: 0.0
+    max: 100.0
+    enabled: true
+- id: p24.hz
+  description: 'Always 50.3 (page v_p24).'
+  data_type: float
+  decimals: 1
+  generator:
+    shape: square
+    period_ms: 60000
+    min: 50.3
+    max: 50.3
+    enabled: true
+- id: p24.over
+  description: 'Always 130, over the scale of its gauge (page v_p24).'
+  data_type: float
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 60000
+    min: 130.0
+    max: 130.0
+    enabled: true
+- id: p24.under
+  description: 'Always −20, under the scale of its gauge (page v_p24).'
+  data_type: float
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 60000
+    min: -20.0
+    max: -20.0
+    enabled: true
+- id: p24.sp
+  description: 'Always 65: the setpoint of o_p24_full (page v_p24).'
+  data_type: float
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 60000
+    min: 65.0
+    max: 65.0
+    enabled: true
+- id: p24.power
+  description: 'Moves by itself from 0 to 3000 W and back every 90 s (page v_p24).'
+  data_type: float
+  decimals: 0
+  generator:
+    shape: triangle
+    period_ms: 90000
+    min: 0.0
+    max: 3000.0
     enabled: true
 types:
 - id: p3_meter

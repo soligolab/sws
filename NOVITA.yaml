@@ -161,6 +161,11 @@ versioni:
         en: "Trend: the numbers of the value axis are round (0, 25, 50…), and the grid lines are on them."
       - it: "Trend: la griglia del grafico a barre: tratteggio o punti, spessore, una linea marcata ogni N, la linea dello zero."
         en: "Trend: the grid of the bar chart: dashes or dots, width, a marked line every N, the zero line."
+      # Gauge, fase 1 (13-12-2026).
+      - it: "Gauge: sul pannello è uguale all'IDE, con i decimali veri (49–51 Hz si muove a 50,3), le soglie, le zone, lo sfondo e il colore del testo."
+        en: "Gauge: on the panel it is the same as in the IDE, with the true decimals (49–51 Hz moves to 50.3), the thresholds, the zones, the background and the text colour."
+      - it: "Gauge: un tag mai arrivato o un valore non numerico mostrano «?», senza lancetta. Fuori scala, un triangolo segna l'estremità superata."
+        en: "Gauge: a tag never received or a value that is not a number shows «?», without a needle. Out of the scale, a triangle marks the end that the value passed."
       # Il pannello lento sui grafici (piano 2026-12-12-pannello-lento-sui-grafici).
       - it: "Trend: leggere i valori col dito non ridisegna più tutto il grafico a ogni mossa. Sul pannello la lettura segue il dito anche su 24 ore."
         en: "Trend: reading the values with a finger no longer redraws the whole chart at each move. On the panel the reading follows the finger on 24 hours too."

@@ -30,7 +30,7 @@ use crate::effects;
 use crate::lvgl_font;
 use cstr_core::CString;
 use lvgl::style::Style;
-use lvgl::widgets::{Bar, Btn, Chart, Checkbox, Label, Led, Line, Meter, Slider};
+use lvgl::widgets::{Bar, Btn, Chart, Checkbox, Label, Led, Line, Slider};
 use lvgl::{Color, LvError, NativeObject, Part, Widget};
 use sws_core::geometria_testo::{altezza_etichetta, altezza_valore, passo_riga};
 use sws_core::tag::{TagQuality, TagValue};
@@ -382,39 +382,9 @@ pub enum LiveKind {
         static_color_hex: Option<String>,
         color_style: Option<Style>,
     },
-    /// Ago e arco seguono il tag dal vivo; il colore dell'arco resta quello
-    /// fissato alla creazione (nessun setter LVGL per il colore di un
-    /// indicatore già creato — vedi `render_gauge`). `value_ptr` è il child
-    /// `Label` col valore numerico, aggiornato come un `Text` qualunque.
-    Gauge {
-        ptr: core::ptr::NonNull<lvgl_sys::lv_obj_t>,
-        needle_indic: *mut lvgl_sys::lv_meter_indicator_t,
-        arc_indic: *mut lvgl_sys::lv_meter_indicator_t,
-        value_ptr: core::ptr::NonNull<lvgl_sys::lv_obj_t>,
-        tag: Option<String>,
-        min: f64,
-        max: f64,
-        unit: Option<String>,
-        /// Le soglie, per ricolorare l'arco quando il valore cambia fascia.
-        ///
-        /// Fino al 2026-08-31 il colore si decideva **una volta sola**, alla
-        /// creazione, dal primo valore letto: un gauge che entrava in allarme
-        /// restava del colore con cui era nato, e la fascia di soglia — cioè
-        /// l'unica cosa per cui le soglie esistono — non si vedeva mai. Nel
-        /// browser cambiava colore; sul pannello no.
-        soglie: (Option<f64>, Option<f64>, Option<f64>, Option<f64>),
-        /// Il colore dichiarato dall'oggetto, usato quando nessuna soglia
-        /// morde. Tenuto come RGB già risolto: `parse_hex_color` a ogni frame
-        /// sarebbe lavoro rifatto per niente.
-        rgb_base: (u8, u8, u8),
-        /// L'ultimo colore mandato a LVGL, per non invalidare il widget
-        /// trenta volte al secondo quando non è cambiato niente.
-        rgb_arco: (u8, u8, u8),
-        /// `decimals` del progetto (Fase 3, 30-09-2026: era sempre 1).
-        decimali: usize,
-        /// La lancetta del setpoint (`gauge_sp_tag`) e il suo tag.
-        sp: Option<(*mut lvgl_sys::lv_meter_indicator_t, String)>,
-    },
+    /// The gauge drawn in its own canvas (phase 1 of the gauge plan,
+    /// 13-12-2026): before it was an `lv_meter`.
+    Gauge(Box<GaugeVivo>),
     /// Cerchio colorato (come `led`, ma `lv_obj` normale: legge `bg_color`
     /// dallo `Style` senza le sorprese di `lv_led`) + label testo a fianco,
     /// entrambi ricalcolati da `match_text_list_entry` a ogni frame.
@@ -8338,365 +8308,172 @@ fn render_line(
     Ok(())
 }
 
-/// Ago + arco valore su una scala 270° (stesso range del gauge web,
-/// `lv_meter_set_scale_range`: `rotation` è l'offset dalle ore 3 in senso
-/// orario — verificato in `lv_meter.h`, non assunto dal nome — `rotation=135,
-/// angle_range=270` lascia il varco in basso, stesso aspetto del gauge web).
+/// The gauge on the panel: canvas and buffer, the gauge of the project, its
+/// tags, and the values of the last drawing (to draw again only when they
+/// change).
+pub struct GaugeVivo {
+    canvas: core::ptr::NonNull<lvgl_sys::lv_obj_t>,
+    buf: Vec<u8>,
+    pixmap: resvg::tiny_skia::Pixmap,
+    cfg: crate::gauge::Config,
+    tag: Option<String>,
+    sp_tag: Option<String>,
+    /// The value and the setpoint of the last drawing; `None` before the
+    /// first one.
+    ultimi: Option<(Option<f64>, Option<f64>)>,
+    etichette: Vec<core::ptr::NonNull<lvgl_sys::lv_obj_t>>,
+}
+
+/// `gauge`: drawn in its own canvas (`gauge.rs`) from the layout shared with
+/// the web (phase 1 of `docs/plans/2026-12-12-revisione-gauge.md`).
 ///
-/// L'arco segue le soglie **dal vivo**, come nel web, dal 2026-08-31. Era una
-/// semplificazione dichiarata: il colore si prendeva alla creazione dal primo
-/// valore letto, quindi un gauge che entrava in allarme restava del colore con
-/// cui era nato — e la fascia di soglia, cioè l'unica cosa per cui le soglie
-/// esistono, non si vedeva mai.
-///
-/// La ragione che l'aveva motivata era vera ma non decisiva: `lv_meter`
-/// davvero non espone un setter per il colore di un indicatore già creato
-/// (verificato in `lv_meter.h`). Il colore è però un campo pubblico della
-/// struct dell'indicatore, riletto da LVGL a ogni disegno: scriverlo e
-/// invalidare il widget fa il mestiere del setter mancante. Vedi il ramo
-/// `LiveKind::Gauge` di `update_bindings`.
+/// Before 13-12-2026 it was an `lv_meter`: integers only (a 49–51 Hz gauge
+/// moved only on 49, 50 or 51), a square of side `min(w, h)` instead of the
+/// geometry of the web, `show_value` ignored, no ticks of the thresholds, the
+/// zones at full opacity, value and unit always grey, `bg_color` not drawn,
+/// the setpoint as a long needle. The flips (before `angoli_gauge`) are in
+/// the layout.
 fn render_gauge(
     screen: &mut lvgl::Obj,
     obj: &SynopticObject,
     tags: &TagSnapshot,
 ) -> anyhow::Result<LiveBinding> {
-    // I corpi del testo come sul web (25-10-2026, piano corpi-e-parita-lvgl):
-    // valore, unità ed etichetta hanno un campo ciascuno; tacche e min/max
-    // seguono l'etichetta. Prima qui erano 11 per l'etichetta e 14 ereditati
-    // per tutto il resto, contro 20/11/9/10 del web.
-    let corpo_valore = obj
-        .font_size
-        .unwrap_or(corpo_predefinito("gauge", "font_size"))
-        .round()
-        .clamp(6.0, 200.0);
-    let corpo_unita = obj
-        .unit_font_size
-        .unwrap_or(corpo_predefinito("gauge", "unit_font_size"))
-        .round()
-        .clamp(6.0, 200.0);
-    let corpo_etichetta = obj
-        .label_font_size
-        .unwrap_or(corpo_predefinito("gauge", "label_font_size"))
-        .round()
-        .clamp(6.0, 200.0);
-    if let Some(l) = obj.label.as_deref().filter(|l| !l.is_empty()) {
-        etichetta_piccola_corpo(
-            screen,
-            l,
-            obj.x.unwrap_or(0.0),
-            obj.y.unwrap_or(0.0) + corpo_etichetta + 3.0,
-            Some(obj.width.unwrap_or(180.0)),
+    let w = obj.width.unwrap_or(160.0).round().clamp(20.0, 2048.0) as u32;
+    let h = obj.height.unwrap_or(140.0).round().clamp(20.0, 2048.0) as u32;
+    let esad = |c: (u8, u8, u8)| format!("#{:02x}{:02x}{:02x}", c.0, c.1, c.2);
+    // The same colours as `gaugeInput` of the web: `stroke` and `color` as the
+    // engine draws them (with the table of the defaults and the automatic tone
+    // of the page), the others explicit only.
+    let input = sws_core::gauge_layout::Input {
+        w: w as f64,
+        h: h as f64,
+        min: obj.min.unwrap_or(0.0),
+        max: obj.max.unwrap_or(100.0),
+        value: None,
+        setpoint: None,
+        start_angle: obj.gauge_start_angle,
+        end_angle: obj.gauge_end_angle,
+        flip_h: obj.flip_h == Some(true),
+        flip_v: obj.flip_v == Some(true),
+        ticks: obj.gauge_ticks,
+        zones: obj
+            .gauge_zones
+            .iter()
+            .flatten()
+            .map(|z| sws_core::gauge_layout::Zone {
+                from: z.from,
+                to: z.to,
+                color: z.color.clone(),
+            })
+            .collect(),
+        warn_low: obj.warn_low,
+        warn_high: obj.warn_high,
+        alarm_low: obj.alarm_low,
+        alarm_high: obj.alarm_high,
+        fill: obj.fill.as_deref().and_then(parse_hex_color).map(esad),
+        needle_color: esad(colore_campo(obj.stroke.as_deref(), "gauge", "stroke")),
+        sp_color: obj
+            .gauge_sp_color
+            .as_deref()
+            .and_then(parse_hex_color)
+            .map(esad),
+        color: obj.color.as_deref().and_then(parse_hex_color).map(esad),
+        value_color: esad(
             obj.color
                 .as_deref()
                 .and_then(parse_hex_color)
-                .unwrap_or(GRIGIO_ETICHETTA),
-            corpo_etichetta as u16,
-        )?;
-    }
-    let mut meter = Meter::create(screen).map_err(|e| anyhow::anyhow!("Meter::create: {e:?}"))?;
-    // Fase 2 (30-09-2026): il web non ha un disco dietro il quadrante; il
-    // tema di LVGL lo disegnava bianco, con i numeri scuri sopra.
-    unsafe {
-        let p = meter
-            .raw()
-            .map_err(|e| anyhow::anyhow!("raw: {e:?}"))?
-            .as_ptr();
-        stile::trasparente(p, stile::MAIN);
-        stile::bordo(p, None, 0.0, stile::MAIN);
-        stile::testo(p, (0x94, 0xa3, 0xb8), stile::MAIN);
-        stile::testo(p, (0x94, 0xa3, 0xb8), lvgl_sys::LV_PART_TICKS);
-        // I numeri del quadrante: 9 con le tacche, 10 per il solo min/max.
-        let corpo_tacche = if obj.gauge_ticks.map(|t| t.round() > 1.0).unwrap_or(false) {
-            sws_core::geometria_testo::corpo_annotazione(corpo_etichetta)
-        } else {
-            sws_core::geometria_testo::corpo_secondario(corpo_etichetta)
-        };
-        stile::font(p, corpo_tacche as u16, lvgl_sys::LV_PART_TICKS);
-    }
-    // `lv_meter` non forza mai una forma circolare da solo: segue fedelmente
-    // il box assegnato, quindi width != height produce uno sfondo ovale (non
-    // un vero cerchio) — scoperto sul primo test su hardware reale
-    // (tc620-a-p3-c6-07aff9.local, 2026-08-10) con la demo del repo, che ha
-    // width:220/height:190. Forza un quadrato (il lato minore) centrato nel
-    // box originale invece di toccare le dimensioni dichiarate dall'oggetto
-    // — un gauge resta circolare qualunque box gli venga assegnato, come
-    // probabilmente fa già l'SVG web (un cerchio vero, non legato a un
-    // rettangolo contenitore).
-    let box_x = obj.x.unwrap_or(0.0);
-    let box_y = obj.y.unwrap_or(0.0);
-    let box_w = obj.width.unwrap_or(160.0);
-    let box_h = obj.height.unwrap_or(140.0);
-    let side = box_w.min(box_h);
-    let x = (box_x + (box_w - side) / 2.0).round() as i16;
-    let y = (box_y + (box_h - side) / 2.0).round() as i16;
-    let side = side.round() as i16;
-    meter
-        .set_pos(x, y)
-        .map_err(|e| anyhow::anyhow!("set_pos: {e:?}"))?;
-    meter
-        .set_size(side, side)
-        .map_err(|e| anyhow::anyhow!("set_size: {e:?}"))?;
-    let ptr = meter.raw().map_err(|e| anyhow::anyhow!("raw: {e:?}"))?;
-
-    let min = obj.min.unwrap_or(0.0);
-    let max = obj.max.unwrap_or(100.0);
-    let tv = lookup(tags, &obj.tag);
-    let raw = tv
-        .map(|t| tag_value_as_f64(&t.value))
-        .unwrap_or(min)
-        .clamp(min.min(max), min.max(max));
-
-    // Colore di partenza dell'arco. Non è più l'unico che avrà: dal
-    // 2026-08-31 `update_bindings` lo ricalcola a ogni cambio di fascia, così
-    // un gauge che entra in allarme cambia colore anche sul pannello.
-    let arc_rgb = threshold_color(
-        raw,
-        obj.alarm_low,
-        obj.warn_low,
-        obj.warn_high,
-        obj.alarm_high,
-    )
-    .or_else(|| obj.fill.as_deref().and_then(parse_hex_color))
-    .unwrap_or((34, 197, 94)); // #22c55e, stesso default del web
-
-    let (needle_indic, arc_indic, scala) = unsafe {
-        let scale = lvgl_sys::lv_meter_add_scale(ptr.as_ptr());
-        // Fase 3 (30-09-2026): angoli e tacche del progetto. Il web misura da
-        // mezzogiorno in senso orario, LVGL da ore tre: ampiezza = fine −
-        // inizio, rotazione = inizio − 90. Col predefinito (−135…135) viene il
-        // 270/135 che qui era cablato.
-        let (ampiezza, rotazione, scambia) = angoli_gauge(
-            obj.gauge_start_angle,
-            obj.gauge_end_angle,
-            obj.flip_h == Some(true),
-            obj.flip_v == Some(true),
-        );
-        let (da, a_) = if scambia { (max, min) } else { (min, max) };
-        lvgl_sys::lv_meter_set_scale_range(
-            ptr.as_ptr(),
-            scale,
-            da.round() as i32,
-            a_.round() as i32,
-            ampiezza,
-            rotazione,
-        );
-        // Come il web: con `gauge_ticks` = n, n tacche numerate; senza, nessuna
-        // tacca e solo i numeri di minimo e massimo alle estremità (qui
-        // c'erano sempre 21 tacche e 6 numeri).
-        let tacche = obj.gauge_ticks.map(|t| t.round() as u16).filter(|t| *t > 1);
-        let grigio = Color::from_rgb((0x64, 0x74, 0x8b)).into();
-        match tacche {
-            Some(n) => {
-                lvgl_sys::lv_meter_set_scale_ticks(ptr.as_ptr(), scale, n, 1, 8, grigio);
-                lvgl_sys::lv_meter_set_scale_major_ticks(ptr.as_ptr(), scale, 1, 1, 8, grigio, 12);
-            }
-            None => {
-                lvgl_sys::lv_meter_set_scale_ticks(ptr.as_ptr(), scale, 2, 0, 0, grigio);
-                lvgl_sys::lv_meter_set_scale_major_ticks(ptr.as_ptr(), scale, 1, 0, 0, grigio, 14);
-            }
-        }
-
-        // Fasce colorate fisse (gauge_zones, Q trovata nella verifica F9c del
-        // 2026-09-12): un arco per fascia, aggiunto PRIMA di quello del
-        // valore corrente così resta sotto — stesso ordine z del web
-        // (`SvgCanvas.tsx`: fondo, zone, arco valore). Zone fuori scala non
-        // filtrate: `lv_meter_set_indicator_*_value` le clampa da sé,
-        // coerente con `raw` sopra.
-        // Il fondo della scala, l'arco grigio intero del web (`#334155`, 10 px):
-        // senza, un gauge a zero mostrava solo la lancetta (piano parità LVGL
-        // §1.2, 11-11-2026). Primo, così resta sotto zone e valore.
-        let fondo = lvgl_sys::lv_meter_add_arc(
-            ptr.as_ptr(),
-            scale,
-            10,
-            Color::from_rgb((0x33, 0x41, 0x55)).into(),
-            0,
-        );
-        lvgl_sys::lv_meter_set_indicator_start_value(ptr.as_ptr(), fondo, min.round() as i32);
-        lvgl_sys::lv_meter_set_indicator_end_value(ptr.as_ptr(), fondo, max.round() as i32);
-
-        for zone in obj.gauge_zones.iter().flatten() {
-            let Some(rgb) = parse_hex_color(&zone.color) else {
-                continue;
-            };
-            let zone_arc =
-                lvgl_sys::lv_meter_add_arc(ptr.as_ptr(), scale, 10, Color::from_rgb(rgb).into(), 0);
-            lvgl_sys::lv_meter_set_indicator_start_value(
-                ptr.as_ptr(),
-                zone_arc,
-                zone.from.round() as i32,
-            );
-            lvgl_sys::lv_meter_set_indicator_end_value(
-                ptr.as_ptr(),
-                zone_arc,
-                zone.to.round() as i32,
-            );
-        }
-
-        let arc =
-            lvgl_sys::lv_meter_add_arc(ptr.as_ptr(), scale, 10, Color::from_rgb(arc_rgb).into(), 0);
-        lvgl_sys::lv_meter_set_indicator_start_value(ptr.as_ptr(), arc, min.round() as i32);
-        lvgl_sys::lv_meter_set_indicator_end_value(ptr.as_ptr(), arc, raw.round() as i32);
-
-        let needle = lvgl_sys::lv_meter_add_needle_line(
-            ptr.as_ptr(),
-            scale,
-            3,
-            // Fase 2 (30-09-2026): `stroke` del gauge, non un grigio fisso.
-            Color::from_rgb(colore_campo(obj.stroke.as_deref(), "gauge", "stroke")).into(),
-            -8,
-        );
-        lvgl_sys::lv_meter_set_indicator_value(ptr.as_ptr(), needle, raw.round() as i32);
-
-        (needle, arc, scale)
+                .or_else(colori_predefiniti::testo_pagina)
+                .unwrap_or((0xe2, 0xe8, 0xf0)),
+        ),
+        decimals: obj.decimals.map(|d| d as f64),
+        unit: obj.unit.clone(),
+        label: obj.label.clone(),
+        show_value: obj.show_value,
+        font_size: Some(
+            obj.font_size
+                .unwrap_or(corpo_predefinito("gauge", "font_size")),
+        ),
+        unit_font_size: Some(
+            obj.unit_font_size
+                .unwrap_or(corpo_predefinito("gauge", "unit_font_size")),
+        ),
+        label_font_size: Some(
+            obj.label_font_size
+                .unwrap_or(corpo_predefinito("gauge", "label_font_size")),
+        ),
     };
-    // Il setpoint (`gauge_sp_tag`): una lancetta sottile nel colore
-    // `gauge_sp_color`, come sul web (Fase 3; su LVGL non esisteva).
-    let sp = match obj.gauge_sp_tag.as_deref().filter(|t| !t.is_empty()) {
-        Some(t) => unsafe {
-            let ind = lvgl_sys::lv_meter_add_needle_line(
-                ptr.as_ptr(),
-                scala,
-                2,
-                Color::from_rgb(colore_campo(
-                    obj.gauge_sp_color.as_deref(),
-                    "gauge",
-                    "gauge_sp_color",
-                ))
-                .into(),
-                0,
-            );
-            let v = lookup(tags, &Some(t.to_string()))
-                .map(|x| tag_value_as_f64(&x.value))
-                .unwrap_or(min);
-            lvgl_sys::lv_meter_set_indicator_value(ptr.as_ptr(), ind, v.round() as i32);
-            Some((ind, t.to_string()))
-        },
-        None => None,
+    let cfg = crate::gauge::Config {
+        input,
+        sfondo: obj.bg_color.as_deref().and_then(parse_hex_color),
     };
-    let decimali = obj.decimals.unwrap_or(1) as usize;
-
-    // Testo valore, centrato in basso nel quadrante (stesso posto del web) —
-    // widget figlio separato, aggiornato dal vivo come qualunque altro Text.
-    //
-    // Si allinea invece di calcolare la x, per due motivi che prima davano
-    // entrambi lo stesso sintomo (etichetta in basso a destra, fuori dal
-    // cerchio — visto sul WP630 il 2026-08-26):
-    //
-    // 1. il padre è il **quadrato** (`side`), non il box dichiarato. Usare
-    //    `w`/`h` del box su un gauge 220x190 metteva l'etichetta a 110-20=90
-    //    dentro un padre largo 190: né centrata né dove si credeva.
-    // 2. il `-20` era un'ipotesi sulla metà della larghezza del testo. Ma il
-    //    testo cambia — "0.0" e "100.0 bar" non sono larghi uguale — e con
-    //    l'unità di misura sbordava. Nessun numero fisso può indovinarlo.
-    //
-    // `LV_ALIGN_TOP_MID` lo centra sulla larghezza vera, qualunque essa sia;
-    // l'offset verticale resta quello di prima, ma calcolato sul lato del
-    // quadrato, che è ciò che il cerchio occupa davvero.
-    let mut value_label =
-        Label::create(&mut meter).map_err(|e| anyhow::anyhow!("Label::create: {e:?}"))?;
+    let (canvas, buf) = canvas_alfa(screen, obj, w, h)?;
+    // The numbers of min and max hang under the ends of the arc, and in the
+    // classic geometry they can go out of the box (on the web the SVG does
+    // not cut them): the labels are seen out of the canvas too.
     unsafe {
-        lvgl_sys::lv_obj_align(
-            value_label
-                .raw()
-                .map_err(|e| anyhow::anyhow!("raw: {e:?}"))?
-                .as_ptr(),
-            lvgl_sys::LV_ALIGN_TOP_MID as lvgl_sys::lv_align_t,
-            0,
-            (side as f64 * 0.72) as lvgl_sys::lv_coord_t,
+        lvgl_sys::lv_obj_add_flag(
+            canvas.as_ptr(),
+            lvgl_sys::LV_OBJ_FLAG_OVERFLOW_VISIBLE as lvgl_sys::lv_obj_flag_t,
         );
     }
-    // Valore e unità in due etichette, come il web (25-10-2026): erano una
-    // sola, `"{valore} {unità}"`, e l'unità non poteva avere il suo corpo.
-    value_label
-        .set_text(&text_cstring(&format!("{raw:.decimali$}")))
-        .map_err(|e| anyhow::anyhow!("set_text: {e:?}"))?;
-    let value_ptr = value_label
-        .raw()
-        .map_err(|e| anyhow::anyhow!("raw: {e:?}"))?;
-    unsafe { stile::font_grassetto(value_ptr.as_ptr(), corpo_valore as u16, stile::MAIN) };
-    if let Some(u) = obj.unit.as_deref().filter(|u| !u.is_empty()) {
-        let mut unit_label =
-            Label::create(&mut meter).map_err(|e| anyhow::anyhow!("Label::create: {e:?}"))?;
-        unit_label
-            .set_text(&text_cstring(u))
-            .map_err(|e| anyhow::anyhow!("set_text: {e:?}"))?;
-        let up = unit_label
-            .raw()
-            .map_err(|e| anyhow::anyhow!("raw: {e:?}"))?
-            .as_ptr();
-        unsafe {
-            stile::font(up, corpo_unita as u16, stile::MAIN);
-            // Sotto il valore: la sua altezza di riga più un respiro.
-            lvgl_sys::lv_obj_align(
-                up,
-                lvgl_sys::LV_ALIGN_TOP_MID as lvgl_sys::lv_align_t,
-                0,
-                (side as f64 * 0.72 + corpo_valore * 1.25) as lvgl_sys::lv_coord_t,
-            );
-        }
-    }
-
+    let pixmap =
+        resvg::tiny_skia::Pixmap::new(w, h).ok_or_else(|| anyhow::anyhow!("pixmap {w}x{h}"))?;
+    let mut vivo = Box::new(GaugeVivo {
+        canvas,
+        buf,
+        pixmap,
+        cfg,
+        tag: obj.tag.clone().filter(|t| !t.is_empty()),
+        sp_tag: obj.gauge_sp_tag.clone().filter(|t| !t.is_empty()),
+        ultimi: None,
+        etichette: Vec::new(),
+    });
+    aggiorna_gauge(&mut vivo, tags);
     Ok(LiveBinding {
-        kind: LiveKind::Gauge {
-            ptr,
-            needle_indic,
-            arc_indic,
-            value_ptr,
-            tag: obj.tag.clone(),
-            min,
-            max,
-            // L'unità ha la sua etichetta: il valore si aggiorna da solo.
-            unit: None,
-            soglie: (obj.alarm_low, obj.warn_low, obj.warn_high, obj.alarm_high),
-            rgb_base: obj
-                .fill
-                .as_deref()
-                .and_then(parse_hex_color)
-                .unwrap_or((34, 197, 94)),
-            rgb_arco: arc_rgb,
-            decimali,
-            sp,
-        },
+        kind: LiveKind::Gauge(vivo),
     })
 }
 
-/// Angoli del gauge dal web a LVGL: (ampiezza, rotazione) in gradi. Il web
-/// misura da mezzogiorno in senso orario, LVGL da ore tre.
-///
-/// `flip_h`/`flip_v` specchiano l'arco (02-10-2026). Un `lv_meter` non si può
-/// ribaltare come un'immagine — LVGL 8.3 non ha uno specchio di stile — ma
-/// l'arco è descritto da due angoli, e riflettere due numeri è esatto quanto
-/// ribaltare dei pixel: attorno all'asse verticale un angolo misurato da
-/// mezzogiorno diventa il suo opposto, attorno a quello orizzontale diventa
-/// `180 − θ`.
-///
-/// Non basta però girare l'arco: va invertito anche **il verso in cui cresce
-/// il valore**, altrimenti lo specchio sposterebbe il disegno lasciando il
-/// minimo dove stava — un quadrante speculare che si legge come prima. Il
-/// verso lo decide l'ordine di `min`/`max` passati a
-/// `lv_meter_set_scale_range`, e per questo la funzione dice **anche** se gli
-/// estremi vanno scambiati.
-fn angoli_gauge(
-    inizio: Option<f64>,
-    fine: Option<f64>,
-    flip_h: bool,
-    flip_v: bool,
-) -> (u32, u32, bool) {
-    let (mut a, mut b) = (inizio.unwrap_or(-135.0), fine.unwrap_or(135.0));
-    if flip_h {
-        a = -a;
-        b = -b;
+/// The number of a tag for the gauge, or `None` when it was never received
+/// or is not a number. An empty text is not 0. Twin of `gaugeNumberOf` in
+/// `Gauge.tsx`.
+fn numero_gauge(t: Option<&TagSnapshotValue>) -> Option<f64> {
+    let t = t?;
+    if mai_ricevuto(t) {
+        return None;
     }
-    if flip_v {
-        a = 180.0 - a;
-        b = 180.0 - b;
+    let v = match &t.value {
+        TagValue::Bool(b) => {
+            if *b {
+                1.0
+            } else {
+                0.0
+            }
+        }
+        TagValue::Int(i) => *i as f64,
+        TagValue::Float(f) => *f,
+        TagValue::Str(s) => s.trim().parse::<f64>().ok()?,
+        TagValue::Array(_) | TagValue::Struct(_) => return None,
+    };
+    v.is_finite().then_some(v)
+}
+
+/// Draws the gauge again when the value or the setpoint changed: only the
+/// pixels that changed, as the bar chart.
+fn aggiorna_gauge(g: &mut GaugeVivo, tags: &TagSnapshot) {
+    let valore = numero_gauge(lookup(tags, &g.tag));
+    let setpoint = numero_gauge(lookup(tags, &g.sp_tag));
+    if g.ultimi == Some((valore, setpoint)) {
+        return;
     }
-    let ampiezza = (b - a).abs().clamp(1.0, 360.0).round() as u32;
-    let rotazione = ((a.min(b) - 90.0).rem_euclid(360.0)).round() as u32;
-    // Uno specchio solo inverte il verso; due lo rimettono come prima, perché
-    // insieme sono una rotazione di mezzo giro e una rotazione non ribalta.
-    (ampiezza, rotazione, flip_h != flip_v)
+    let testi = crate::tempi::misura("canvas.gauge", || {
+        crate::gauge::disegna(&g.cfg, valore, setpoint, &mut g.pixmap)
+    });
+    g.ultimi = Some((valore, setpoint));
+    if let Some(z) = pixmap_in_buffer_alfa_changed(&g.pixmap, &mut g.buf) {
+        invalida_zona(g.canvas, z);
+    }
+    scrivi_testi(g.canvas, &mut g.etichette, &testi);
 }
 
 /// Stesso modello dati di `text_list` (`value`→`label`→`color`, con match per
@@ -10552,14 +10329,30 @@ fn font_trend(px: u16) -> *const lvgl_sys::lv_font_t {
     lvgl_font::at_size(px).unwrap_or(unsafe { &lvgl_sys::lv_font_montserrat_14 as *const _ })
 }
 
+/// The font of a text of `scrivi_testi`: bold when asked (the value of the
+/// gauge), otherwise the font of the trend.
+fn font_testo(px: u16, grassetto: bool) -> *const lvgl_sys::lv_font_t {
+    if grassetto {
+        if let Some(f) = lvgl_font::per(None, true, px) {
+            return f;
+        }
+    }
+    font_trend(px)
+}
+
 fn misura_trend(testo: &str, px: u16) -> (f32, f32) {
+    misura_testo(testo, px, false)
+}
+
+/// The size of a text with the font of `font_testo`.
+fn misura_testo(testo: &str, px: u16, grassetto: bool) -> (f32, f32) {
     let c = text_cstring(testo);
     let mut p = lvgl_sys::lv_point_t { x: 0, y: 0 };
     unsafe {
         lvgl_sys::lv_txt_get_size(
             &mut p,
             c.as_ptr(),
-            font_trend(px),
+            font_testo(px, grassetto),
             0,
             0,
             i16::MAX as lvgl_sys::lv_coord_t,
@@ -10604,7 +10397,7 @@ fn scrivi_testi(
             }
             continue;
         };
-        let (lw, lh) = misura_trend(&tx.testo, tx.px);
+        let (lw, lh) = misura_testo(&tx.testo, tx.px, tx.grassetto);
         let x = match tx.orizz {
             Orizz::Sx => tx.x,
             Orizz::Centro => tx.x - lw / 2.0,
@@ -10620,7 +10413,7 @@ fn scrivi_testi(
         // (12-11-2026, Tiny TY). `lv_obj_set_pos` lo controlla già da sé.
         unsafe {
             testo_etichetta(lp, text_cstring(&tx.testo).as_ptr());
-            let font = font_trend(tx.px);
+            let font = font_testo(tx.px, tx.grassetto);
             let attuale = lvgl_sys::lv_obj_get_style_prop(
                 lp,
                 lvgl_sys::LV_PART_MAIN,
@@ -20163,67 +19956,7 @@ pub fn update_bindings(
                     }
                 }
             }
-            LiveKind::Gauge {
-                ptr,
-                needle_indic,
-                arc_indic,
-                value_ptr,
-                tag,
-                min,
-                max,
-                unit,
-                soglie,
-                rgb_base,
-                rgb_arco,
-                decimali,
-                sp,
-            } => {
-                let raw = lookup(tags, tag)
-                    .map(|t| tag_value_as_f64(&t.value))
-                    .unwrap_or(*min)
-                    .clamp(min.min(*max), min.max(*max));
-                let unit_suffix = unit.as_deref().map(|u| format!(" {u}")).unwrap_or_default();
-                // Il colore dell'arco segue la fascia di soglia, dal vivo.
-                //
-                // `lv_meter` non espone un setter per il colore di un
-                // indicatore già creato, ma il colore è un campo pubblico
-                // della struct che LVGL rilegge a ogni disegno: scriverlo e
-                // invalidare il widget fa esattamente ciò che servirebbe a un
-                // setter. Ricreare l'indicatore a ogni cambio di fascia
-                // funzionerebbe pure, ma lascerebbe dietro il vecchio (LVGL
-                // non li dealloca fino alla distruzione del meter).
-                let voluto = threshold_color(raw, soglie.0, soglie.1, soglie.2, soglie.3)
-                    .unwrap_or(*rgb_base);
-                unsafe {
-                    // Solo se il valore cambia: LVGL invalida l'ago a ogni
-                    // chiamata, anche con lo stesso valore (12-11-2026, Tiny TY).
-                    let v = raw.round() as i32;
-                    if !needle_indic.is_null() && (**needle_indic).start_value != v {
-                        lvgl_sys::lv_meter_set_indicator_value(ptr.as_ptr(), *needle_indic, v);
-                    }
-                    if !arc_indic.is_null() && (**arc_indic).end_value != v {
-                        lvgl_sys::lv_meter_set_indicator_end_value(ptr.as_ptr(), *arc_indic, v);
-                    }
-                    if voluto != *rgb_arco && !arc_indic.is_null() {
-                        (**arc_indic).type_data.arc.color = Color::from_rgb(voluto).into();
-                        lvgl_sys::lv_obj_invalidate(ptr.as_ptr());
-                        *rgb_arco = voluto;
-                    }
-                    let d = *decimali;
-                    testo_etichetta(
-                        value_ptr.as_ptr(),
-                        text_cstring(&format!("{raw:.d$}{unit_suffix}")).as_ptr(),
-                    );
-                    if let Some((ind, t)) = sp {
-                        if let Some(v) = tags.get(t.as_str()).map(|x| tag_value_as_f64(&x.value)) {
-                            let v = v.round() as i32;
-                            if !ind.is_null() && (**ind).start_value != v {
-                                lvgl_sys::lv_meter_set_indicator_value(ptr.as_ptr(), *ind, v);
-                            }
-                        }
-                    }
-                }
-            }
+            LiveKind::Gauge(g) => aggiorna_gauge(g, tags),
             LiveKind::StateLamp {
                 lamp_ptr,
                 lamp_style,
@@ -22406,68 +22139,8 @@ mod binding_tests {
 
     // ── Fase 3 dei predefiniti espliciti (30-09-2026) ───────────────────────
 
-    #[test]
-    fn gli_angoli_del_gauge_passano_dal_web_a_lvgl() {
-        // Il predefinito dà il 270/135 che era cablato.
-        assert_eq!(angoli_gauge(None, None, false, false), (270, 135, false));
-        // Mezzo quadrante in alto: da −90 (ore 9) a 90 (ore 3).
-        assert_eq!(
-            angoli_gauge(Some(-90.0), Some(90.0), false, false),
-            (180, 180, false)
-        );
-        // Cerchio intero da mezzogiorno.
-        assert_eq!(
-            angoli_gauge(Some(0.0), Some(360.0), false, false),
-            (360, 270, false)
-        );
-    }
-
-    #[test]
-    fn un_quadrante_simmetrico_specchiato_cambia_verso_non_forma() {
-        // Il predefinito −135…135 è simmetrico attorno all'asse verticale: lo
-        // specchio orizzontale lo lascia dov'è. Ma il valore deve crescere
-        // dall'altra parte, altrimenti il gauge «specchiato» si leggerebbe
-        // esattamente come prima — ed è il verso, non il disegno, la cosa che
-        // qualcuno vuole quando specchia uno strumento.
-        let (amp, rot, scambia) = angoli_gauge(None, None, true, false);
-        assert_eq!((amp, rot), (270, 135), "un arco simmetrico non si sposta");
-        assert!(
-            scambia,
-            "ma gli estremi sì: il minimo passa dall'altra parte"
-        );
-    }
-
-    #[test]
-    fn un_quadrante_asimmetrico_si_sposta_davvero() {
-        // Da mezzogiorno a ore 3 (0…90): specchiato in orizzontale diventa da
-        // ore 9 a mezzogiorno (−90…0), cioè rotazione 180 invece di 270.
-        assert_eq!(
-            angoli_gauge(Some(0.0), Some(90.0), false, false),
-            (90, 270, false)
-        );
-        assert_eq!(
-            angoli_gauge(Some(0.0), Some(90.0), true, false),
-            (90, 180, true)
-        );
-    }
-
-    #[test]
-    fn lo_specchio_verticale_ribalta_attorno_allorizzontale() {
-        // 0…90 (da mezzogiorno a ore 3) diventa 180…90, cioè il quadrante in
-        // basso a destra: `180 − θ`.
-        assert_eq!(
-            angoli_gauge(Some(0.0), Some(90.0), false, true),
-            (90, 0, true)
-        );
-    }
-
-    #[test]
-    fn due_specchi_non_invertono_il_verso() {
-        // Insieme sono una rotazione di mezzo giro, e una rotazione non
-        // ribalta: il minimo resta il minimo.
-        let (_, _, scambia) = angoli_gauge(Some(0.0), Some(90.0), true, true);
-        assert!(!scambia);
-    }
+    // The angles and the flips of the gauge (before `angoli_gauge`) are tested
+    // in `sws_core::gauge_layout` since phase 1 of the gauge plan.
 
     fn valore(v: TagValue) -> TagSnapshotValue {
         TagSnapshotValue {
