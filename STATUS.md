@@ -48,7 +48,10 @@
      60 s: l'avviso esce dopo ogni build di immagine, nel cloud e sui pannelli;
   5. **la console fra circa 900 e 1150 px di finestra**: la colonna «Azienda» a una lettera per riga, il Salva a capo.
      `NARROW_WIDTH` guarda la finestra e non lo spazio del contenuto (`console/ElencoEScheda.tsx`), anche per
-     «Persone».
+     «Persone»;
+  6. **la console, «Pannelli», non si aggiorna da sola**: il 13-12 il TY570 `ty570-1ad-p1-087a9b` si è ricollegato
+     alle 16:32:50, e la pagina del maintainer, caricata prima, lo mostrava ancora grigio con le 07:41:49. Il pallino e
+     l'ultima connessione si aggiornano solo ricaricando la pagina (`console/Pannelli.tsx`).
 - **Semi nuovi o cresciuti**: [lo `state_lamp` con «ON»/«OFF»](docs/plans/semi/2026-12-13-state-lamp-testo-on-off.md)
   (le luci di Garage: nessuna voce corrisponde, bianco sul web e scuro su LVGL); tre dettagli del gauge nel seme
   [parametri di disegno](docs/plans/semi/2026-12-12-parametri-di-disegno-degli-oggetti.md).
@@ -57,7 +60,7 @@
   gauge a semicerchio della casa cambiano posto e misura. A li controlla sulla dev che li contiene e li propone al
   maintainer. Proposte per la casa ancora aperte: la legenda della pagina Energy, lo stile arco o ISA per i gauge della
   potenza.
-- **Prossimo passo**: il ramo `fix/collaudo-dev49` con le cinque correzioni; poi una dev che le porti, col lavoro di B
+- **Prossimo passo**: il ramo `fix/collaudo-dev49` con le sei correzioni; poi una dev che le porti, col lavoro di B
   e `d45b92b8`, e il collaudo di PG-1…PG-3 col validatore sul TC620. Da decidere col maintainer: il selettore della
   lingua anche nella pagina dei progetti (oggi solo nel menu utente dentro un progetto).
 
