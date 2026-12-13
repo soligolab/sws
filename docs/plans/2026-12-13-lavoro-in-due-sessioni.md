@@ -58,6 +58,13 @@ Lo stato di partenza:
 4. **Il collaudo della dev.49** con `/test-changes`: sul TC620 (l'aggiornamento «Aggiorna ora» lo fa il maintainer) e
    nell'IDE del cloud. Prima le voci nuove: GA1…GA5 del gauge, B5, B6, G1, il riepilogo. Poi le vecchie che la dev
    porta: T1-T4, console aziende, valori live fase 4, template tradotti.
+   **In corso dal 13-12-2026** (validatore sul TC620, CasaDomotica in una copia di sicurezza; STATUS.md):
+   - passati: parte e risponde, CasaDomotica sul TC620 e nel cloud (GA1-8 web, GA2-7, GA3-7, G1-6, PS-1, B6-6),
+     GA1…GA5 sul validatore, web e LVGL uguali. Il piano del gauge è in archivio;
+   - un'anomalia, corretta in `main` con `d45b92b8`: il cambio pagina LVGL scaricava tutte le pagine (3-5 s col
+     validatore). Voci PG-1…PG-3, sulla prossima dev;
+   - da fare: G1 (`v_p23`), B5 (`v_p21`), B6 (`v_p22`), poi CasaDomotica di nuovo sul TC620 (con la parte LVGL di
+     GA1-8), poi le voci vecchie.
 5. **Le anomalie del collaudo**:
    - gauge, barre e riepilogo: si correggono qui, su un ramo `fix/…`, poi squash e push;
    - trend: vanno nella coda di B (la sezione «Coda di B» di questo piano), perché B tiene i file del trend per T5.
@@ -130,9 +137,9 @@ La coda, in ordine. Un ramo alla volta; ogni voce finisce in `main`, prima di ap
   - il gateway: `sws-web/src/gateway/`.
 - **A**:
   - gauge e grafico a barre (`canvas/gauge/`, `canvas/barChart/`, `gauge.rs`, `barre.rs`, `gauge_*.rs`,
-    `bar_layout.rs`), il riepilogo del progetto. **I file del gauge passano a B** quando B arriva alla voce 5 e il
-    collaudo del gauge (GA1…GA5) è chiuso, con le sue correzioni in `main`. Se B ci arriva prima, B fa la sessione di
-    plan e aspetta il passaggio per il codice; A lo scrive nella «Coda di B»;
+    `bar_layout.rs`), il riepilogo del progetto. **I file del gauge sono passati a B il 13-12-2026** (decisione del
+    maintainer, nello «Stato di B»); il collaudo GA1…GA5 della dev.49 è chiuso lo stesso giorno senza anomalie del
+    gauge, e il piano del gauge è in archivio;
   - le pagine e il README del validatore;
   - `deploy/vps/`, `VERSION`, CasaDomotica.
 - **I file caldi di tutte e due**: `lvgl_render.rs`, `SvgCanvas.tsx`, `types/index.ts`, `synoptic.rs`, `model.rs`, i file

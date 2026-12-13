@@ -1,4 +1,4 @@
-# Gauges ▸ Gauge instrument (13-12-2026, plan docs/plans/2026-12-12-revisione-gauge.md, phase 4).
+# Gauges ▸ Gauge instrument (13-12-2026, plan docs/archive/2026-12-12-revisione-gauge.md, phase 4).
 # The style «instrument» on a dark page:
 #   o_p28_*         200×200 on 0..120 bar in the five states of the plan's table (thresholds 70 and 90, setpoint 75);
 #   o_p28_s100 …    the sizes and the options: 100×100 (no minor ticks, no numbers), 100×100 and 180×180 on

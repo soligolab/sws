@@ -66,7 +66,7 @@ Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
 ### Aggiunto — gauge: lo stile ISA (13-12-2026, ramo `feat/gauge-style-isa`)
 
-- Fase 5 del [piano del gauge](docs/plans/2026-12-12-revisione-gauge.md), l'ultima. `gauge_style: isa` (ISA-101, High
+- Fase 5 del [piano del gauge](docs/archive/2026-12-12-revisione-gauge.md), l'ultima. `gauge_style: isa` (ISA-101, High
   Performance HMI): un fondo scala grigio di 2 px, la banda grigia più scura del campo normale appena dentro (7 px, fra
   le soglie più vicine; senza soglie non c'è), le tacche delle soglie grigie, il puntatore a triangolo fuori dal fondo
   scala, il valore al centro e l'etichetta in basso. Il raggio è `min(0,38·w, 0,42·h)`, al centro a 0,56 dell'altezza.
@@ -94,7 +94,7 @@ Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
 ### Aggiunto — gauge: lo stile strumento (13-12-2026, ramo `feat/gauge-style-instrument`)
 
-- Fase 4 del [piano del gauge](docs/plans/2026-12-12-revisione-gauge.md). `gauge_style: instrument`, un manometro:
+- Fase 4 del [piano del gauge](docs/archive/2026-12-12-revisione-gauge.md). `gauge_style: instrument`, un manometro:
   il quadrante con la ghiera, le tacche e i numeri all'interno della scala, la lancetta affusolata, il perno del
   colore della ghiera senza foro. L'etichetta e l'unità stanno sopra il perno, il valore in una finestrella sotto. Il
   quadrante è 0,44 del lato più corto, al centro a 0,52 dell'altezza (`gaugeGeometry` / `gauge_style::geometry`).
@@ -123,7 +123,7 @@ Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
 ### Aggiunto — gauge: gli stili arco e anello (13-12-2026, ramo `feat/gauge-styles-arc-ring`)
 
-- Fase 3 del [piano del gauge](docs/plans/2026-12-12-revisione-gauge.md). Campo nuovo `gauge_style`: `classic`
+- Fase 3 del [piano del gauge](docs/archive/2026-12-12-revisione-gauge.md). Campo nuovo `gauge_style`: `classic`
   (assente, l'aspetto di prima), `arc` e `ring`. Lo stile dà il valore di ogni parametro di disegno che il file non
   scrive (`gaugeStyle.ts` / `gauge_style.rs`) e la geometria (`gaugeGeometry` / `gauge_style::geometry`).
   - **Arco**: da −120° a 120°, spessore 0,24·R, estremi tondi, senza lancetta né perno; il valore grande al centro,
@@ -156,7 +156,7 @@ Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
 ### Aggiunto — gauge: i parametri di disegno e il pannello per parti (13-12-2026, ramo `feat/gauge-drawing-params`)
 
-- Fase 2 del [piano del gauge](docs/plans/2026-12-12-revisione-gauge.md). Diciotto campi nuovi, tutti facoltativi:
+- Fase 2 del [piano del gauge](docs/archive/2026-12-12-revisione-gauge.md). Diciotto campi nuovi, tutti facoltativi:
   `gauge_track_thickness`, `_track_cap`, `_track_color`, `_zone_opacity` (arco); `gauge_needle_shape` (`line`,
   `tapered`, `triangle`, `none`), `_needle_width`, `_needle_length`, `_hub_size` (lancetta); `gauge_minor_ticks`,
   `_tick_length`, `_tick_width`, `_tick_color`, `_tick_labels` (tacche e numeri); `gauge_dial_color`, `_bezel_color`,
@@ -182,7 +182,7 @@ Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
 ### Cambiato — gauge: una disposizione per i due motori, e i difetti (13-12-2026, ramo `feat/gauge-layout`)
 
-- Fase 1 del [piano del gauge](docs/plans/2026-12-12-revisione-gauge.md). Un modulo comune,
+- Fase 1 del [piano del gauge](docs/archive/2026-12-12-revisione-gauge.md). Un modulo comune,
   `canvas/gauge/gaugeLayout.ts` e `sws-core/src/gauge_layout.rs`, con il fixture `tests/fixtures/gauge-layout.json`
   (19 casi), dà ai due motori gli stessi archi, tacche, lancetta e testi. Senza campi nuovi è il gauge web di prima.
   Il web disegna da `canvas/gauge/Gauge.tsx`.

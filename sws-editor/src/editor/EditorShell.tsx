@@ -4265,7 +4265,7 @@ export function ObjectProps({
 
     /* Gauge */
     if (obj.type === "gauge") {
-      // Phase 2 of docs/plans/2026-12-12-revisione-gauge.md: one sub-block
+      // Phase 2 of docs/archive/2026-12-12-revisione-gauge.md: one sub-block
       // for each part, with its colours and its measures. An absent field
       // shows the value of the style in grey; choosing that value writes
       // «absent», so that a change of style changes it too. Phase 3: the

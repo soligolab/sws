@@ -1,4 +1,4 @@
-# Gauges ▸ Gauge styles (13-12-2026, plan docs/plans/2026-12-12-revisione-gauge.md, phase 3).
+# Gauges ▸ Gauge styles (13-12-2026, plan docs/archive/2026-12-12-revisione-gauge.md, phase 3).
 # The styles arc and ring, on a dark page, in the five states of the plan's table (thresholds 70 and 90, setpoint 75):
 #   o_p26_arc_*     arc: normal 62, warning 78, alarm 95, never received, out of the scale 120;
 #   o_p26_ring_*    ring: the same five states;

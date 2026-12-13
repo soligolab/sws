@@ -1,5 +1,5 @@
 //! The gauge of the panel, drawn as the web draws it (phase 1 of
-//! `docs/plans/2026-12-12-revisione-gauge.md`, 13-12-2026).
+//! `docs/archive/2026-12-12-revisione-gauge.md`, 13-12-2026).
 //!
 //! Before, the panel used an `lv_meter`: it rounded the scale, the value, the
 //! zones and the setpoint to integers (a 49–51 Hz gauge moved only on 49, 50

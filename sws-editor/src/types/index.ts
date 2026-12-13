@@ -359,7 +359,7 @@ export interface SynopticObject {
    *  lancetta sottile sull'arco, oltre al valore. */
   gauge_sp_tag?: string;
   gauge_sp_color?: string;
-  // Phase 2 of docs/plans/2026-12-12-revisione-gauge.md: the drawing fields.
+  // Phase 2 of docs/archive/2026-12-12-revisione-gauge.md: the drawing fields.
   // Absent: the value of the style (`canvas/gauge/gaugeStyle.ts`).
   /** The style (phase 3): it gives the default of every drawing field. Absent: classic. */
   gauge_style?: "classic" | "arc" | "ring" | "instrument" | "isa";

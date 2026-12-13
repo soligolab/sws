@@ -1,4 +1,4 @@
-# Gauges ▸ Gauge drawing (13-12-2026, plan docs/plans/2026-12-12-revisione-gauge.md, phase 2).
+# Gauges ▸ Gauge drawing (13-12-2026, plan docs/archive/2026-12-12-revisione-gauge.md, phase 2).
 # The drawing fields of the gauge, on the web and on the LVGL panel. An absent field takes the value of the style
 # (only «classic» in phase 2: the look of phase 1).
 #   o_p25_thick     a flat track of 20 px, its own colour, a red zone at 30 %, threshold and setpoint across it;

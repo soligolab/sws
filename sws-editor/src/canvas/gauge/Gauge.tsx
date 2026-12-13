@@ -1,6 +1,6 @@
 // The gauge in SVG, from the layout shared with the LVGL panel
 // (`gaugeLayout.ts`, twin `sws-core/src/gauge_layout.rs`; phases 1 and 2 of
-// docs/plans/2026-12-12-revisione-gauge.md). `SvgCanvas.tsx` keeps the frame:
+// docs/archive/2026-12-12-revisione-gauge.md). `SvgCanvas.tsx` keeps the frame:
 // the selection, the mouse, the transparent hit rect, the background, the
 // rotation and the quality dot. The flips are in the layout, so that the
 // texts do not turn upside down.

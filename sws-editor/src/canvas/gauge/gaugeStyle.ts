@@ -1,5 +1,5 @@
 // The default of each drawing field of the gauge, by style (phases 2 to 5 of
-// docs/plans/2026-12-12-revisione-gauge.md). A field that is absent in the
+// docs/archive/2026-12-12-revisione-gauge.md). A field that is absent in the
 // project takes the value of the style, and the properties panel shows it in
 // grey: changing the style does not write anything in the file (the model of
 // the slider, `aspettoStile`).

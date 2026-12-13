@@ -1,7 +1,7 @@
 # Seme — i parametri di disegno degli oggetti, con lo stile come default
 
 **Seme, non piano d'esecuzione.** Nato il 12-12-2026 dalla revisione del gauge
-([piano](../2026-12-12-revisione-gauge.md)). **Quando si comincia questo lavoro, il primo passo è una sessione di plan
+([piano](../../archive/2026-12-12-revisione-gauge.md)). **Quando si comincia questo lavoro, il primo passo è una sessione di plan
 approfondita per sviscerarne tutti i dettagli.**
 
 ## L'idea

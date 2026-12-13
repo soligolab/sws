@@ -1,4 +1,4 @@
-# Gauges ▸ Gauge basics (13-12-2026, plan docs/plans/2026-12-12-revisione-gauge.md, phase 1).
+# Gauges ▸ Gauge basics (13-12-2026, plan docs/archive/2026-12-12-revisione-gauge.md, phase 1).
 # The gauge drawn from the layout shared by the web and the LVGL panel. No new field: the look of the web before
 # phase 1, now also on the panel, with the defects of phase 1 corrected:
 #   o_p24_default  the default gauge on p24.level (0..100, a triangle every 60 s);

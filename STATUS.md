@@ -12,6 +12,31 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
+## ▶ Riprendere da qui — collaudo della dev.49 in corso: il validatore è sul TC620, CasaDomotica in una copia (2026-12-13, `ufficio`, sessione A)
+
+- **Attenzione, il TC620 di casa non fa girare CasaDomotica.** Per il collaudo c'è il progetto `validatore-dev49`
+  (deploy «Nuovo progetto» dall'IDE del cloud), col viewer LVGL acceso. CasaDomotica è in una copia di sicurezza fatta
+  col runtime fermo (36 s), con lo stesso `sha256` `07b024d0…abaf81` in due posti:
+  - sul pannello: `/data/user/sws/casadomotica-prima-validatore-2026-12-13.tar.gz` (dentro `projects/` e `config/`
+    senza `istantanea` e `cache`);
+  - su `ufficio`: `tmp/test-changes/2026-12-13/casadomotica-prima-validatore-2026-12-13.tar.gz`.
+  Il ritorno: runtime fermo, `projects/` dalla copia, runtime acceso; poi la parte LVGL di GA1-8 e il motore di nuovo
+  web.
+- **Collaudo della dev.49 sul TC620 e nel cloud, 11 test passati, 1 anomalia**:
+  - CasaDomotica prima del deploy: parte e risponde, i gauge (GA1-8 web, GA2-7), i trend (G1-6), l'IDE (GA3-7, PS-1,
+    B6-6);
+  - il validatore: GA1…GA5 tutti passati. Web e LVGL confrontati da Claude con le istantanee coi dati del TC620
+    (`tmp/test-changes/2026-12-13/confronto-v_p2*.png`); l'IDE controllato in Chrome. Il piano del gauge è in
+    archivio, e i file del gauge sono di B;
+  - **l'anomalia**: col viewer LVGL il cambio pagina durava 3-5 s, perché il viewer scaricava tutte le pagine fino
+    all'id giusto. Corretta in `main` con `d45b92b8` (una richiesta per id). Voci PG-1…PG-3, sulla prossima dev.
+  - Restano aperti GA1-7 (`homeassistant-pro` su un pannello LVGL) e la parte LVGL di GA1-8.
+- **Nella prossima dev entra anche il lavoro di B**: i preset del gauge (`28302f32`, voci GP1…GP7). B segnala una
+  compatibilità per CasaDomotica: un gauge con angoli diversi da quelli del suo stile ora riempie la casella, quindi i
+  gauge a semicerchio della casa cambiano posto e misura. A li controlla e li propone al maintainer.
+- **Prossimo passo**: il collaudo continua con G1 (`v_p23`), B5 (`v_p21`), B6 (`v_p22`); poi CasaDomotica di nuovo sul
+  TC620; poi le voci vecchie della dev (T1-T4, console aziende, valori live, template tradotti).
+
 ## ▶ Riprendere da qui — dev.49 sul gateway; il lavoro passa a due sessioni (2026-12-13, `ufficio`, sessione A)
 
 - **La dev.49** (`a24ccf9b`, tag `2.28.0-dev.49`, pushati): B5, B6, il riepilogo, G1 e il piano del gauge (fasi 1-5).
@@ -32,7 +57,7 @@
 Stessa sessione, dopo la fase 4. Il maintainer: «Implementa G1 e gauge», con lo squash a ogni fase e il collaudo alla
 fine su una dev sola. La sessione non era interattiva: le scelte della fase sono di default, scritte nel piano.
 
-- **Gauge fase 5 in `main`** (ramo `feat/gauge-style-isa` eliminato; [piano del gauge](docs/plans/2026-12-12-revisione-gauge.md),
+- **Gauge fase 5 in `main`** (ramo `feat/gauge-style-isa` eliminato; [piano del gauge](docs/archive/2026-12-12-revisione-gauge.md),
   fase 5 «Fatto il 13-12-2026»).
   - `gauge_style: isa` (ISA-101): fondo scala grigio di 2 px, la banda grigia del campo normale fra le soglie più
     vicine, tacche grigie alle soglie, puntatore a triangolo fuori dal fondo scala, valore al centro, etichetta in
@@ -58,7 +83,7 @@ fine su una dev sola. La sessione non era interattiva: le scelte della fase sono
 Stessa sessione, dopo la fase 3. Il maintainer: «Implementa G1 e gauge», con lo squash a ogni fase e il collaudo alla
 fine su una dev sola. La sessione non era interattiva: le scelte della fase sono di default, scritte nel piano.
 
-- **Gauge fase 4 in `main`** (ramo `feat/gauge-style-instrument` eliminato; [piano del gauge](docs/plans/2026-12-12-revisione-gauge.md),
+- **Gauge fase 4 in `main`** (ramo `feat/gauge-style-instrument` eliminato; [piano del gauge](docs/archive/2026-12-12-revisione-gauge.md),
   fase 4 «Fatto il 13-12-2026»).
   - `gauge_style: instrument`, un manometro: quadrante con ghiera, bande gialla e rossa delle soglie nella scala (niente
     fondo scala né arco del valore), tacche e numeri dentro, lancetta affusolata, perno senza foro; etichetta e unità
@@ -85,7 +110,7 @@ fine su una dev sola. La sessione non era interattiva: le scelte della fase sono
 Stessa sessione, dopo la fase 2. Il maintainer: «Implementa G1 e gauge», con lo squash a ogni fase e il collaudo alla
 fine su una dev sola. La sessione non era interattiva: le scelte della fase sono di default, scritte nel piano.
 
-- **Gauge fase 3 in `main`** (ramo `feat/gauge-styles-arc-ring` eliminato; [piano del gauge](docs/plans/2026-12-12-revisione-gauge.md),
+- **Gauge fase 3 in `main`** (ramo `feat/gauge-styles-arc-ring` eliminato; [piano del gauge](docs/archive/2026-12-12-revisione-gauge.md),
   fase 3 «Fatto il 13-12-2026»).
   - Campo `gauge_style`: `classic` (assente), `arc`, `ring`. Geometria e default per stile (`gaugeStyle.ts` /
     `gauge_style.rs`); il valore grande al centro che si riduce fino a starci (mai sotto 6 px); il triangolo con «!»
@@ -109,7 +134,7 @@ fine su una dev sola. La sessione non era interattiva: le scelte della fase sono
 Stessa sessione, dopo la fase 1. Il maintainer: «Implementa G1 e gauge», con lo squash a ogni fase e il collaudo alla
 fine su una dev sola.
 
-- **Gauge fase 2 in `main`** (ramo `feat/gauge-drawing-params` eliminato; [piano del gauge](docs/plans/2026-12-12-revisione-gauge.md),
+- **Gauge fase 2 in `main`** (ramo `feat/gauge-drawing-params` eliminato; [piano del gauge](docs/archive/2026-12-12-revisione-gauge.md),
   fase 2 «Fatto il 13-12-2026»).
   - 18 campi nuovi per arco, lancetta, tacche e numeri, quadrante e testo; un campo assente prende il valore dello stile
     (`gaugeStyle.ts` / `gauge_style.rs`, per ora solo il classico = l'aspetto della fase 1). Fixture: 34 casi e `styles`.
@@ -130,7 +155,7 @@ fine su una dev sola.
 Stessa sessione, dopo G1. Il maintainer: «Implementa G1 e gauge», con lo squash a ogni fase e il collaudo alla fine su
 una dev sola.
 
-- **Gauge fase 1 in `main`** (ramo `feat/gauge-layout` eliminato; [piano del gauge](docs/plans/2026-12-12-revisione-gauge.md),
+- **Gauge fase 1 in `main`** (ramo `feat/gauge-layout` eliminato; [piano del gauge](docs/archive/2026-12-12-revisione-gauge.md),
   fase 1 «Fatto il 13-12-2026»).
   - Modulo comune `canvas/gauge/gaugeLayout.ts` + `sws-core/src/gauge_layout.rs`, fixture `tests/fixtures/gauge-layout.json`
     (19 casi). Web da `canvas/gauge/Gauge.tsx`; LVGL da `gauge.rs` (canvas tiny-skia), via `lv_meter` e `angoli_gauge`.
@@ -237,7 +262,7 @@ Stessa sessione, dopo il collaudo della dev.47 e la correzione L5a (`f1ec8dc4`, 
   `main` e il tag pushati col sì del maintainer. **Gateway sulla dev.48** (`deploy/vps/STATO.md`; ripiego la dev.47
   `1a2fd292`). Il TC620 si aggiorna con «Aggiorna ora» (lo fa il maintainer): lì si collaudano L5a e B4-1…B4-5.
 - **Piano del gauge scritto** (12-12-2026, da `/revisione-oggetto gauge`):
-  [`docs/plans/2026-12-12-revisione-gauge.md`](docs/plans/2026-12-12-revisione-gauge.md), con la tavola negli
+  [`docs/archive/2026-12-12-revisione-gauge.md`](docs/archive/2026-12-12-revisione-gauge.md), con la tavola negli
   allegati. Cinque fasi: base comune TS + Rust e i difetti (LVGL su canvas, via `lv_meter`), i parametri di disegno
   col pannello per parti (richiesta del maintainer: «più controllo da ide dei parametri disegno»), gli stili arco e
   anello, strumento, ISA. Il seme per gli altri oggetti:

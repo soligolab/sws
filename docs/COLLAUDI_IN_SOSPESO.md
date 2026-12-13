@@ -83,8 +83,9 @@ quality» (pagina `v_p22`, 7 controlli).
   lunghezza B, A, C, e un tocco su «A» non riordina (controlli 4-5)
 - [ ] B6-5 `o_p22_auto` e IDE: la tavolozza chiara sullo sfondo chiaro; «Colori automatici» su un grafico scuro scrive
   la tavolozza scura; colore sotto lo zero, ordine, binario e qualità nel pannello (controlli 6-7)
-- [ ] B6-6 CasaDomotica nel cloud, pagina Energy: le barre senza dato diventano «?» (atteso: il cloud non raggiunge le
+- [x] B6-6 CasaDomotica nel cloud, pagina Energy: le barre senza dato diventano «?» (atteso: il cloud non raggiunge le
   sorgenti di casa). Sul pannello di casa le barre restano colorate
+  — confermato dal maintainer il 13-12-2026, IDE del cloud e TC620 (test 4)
 
 ## Collaudo dei preset del gauge — forme, accento, font, il centro che segue gli angoli
 
@@ -106,97 +107,134 @@ voci sono nel [README di `sws-validator`](../examples/templates/sws-validator/RE
 
 ## Collaudo della fase 5 del gauge — lo stile ISA
 
-Piano `docs/plans/2026-12-12-revisione-gauge.md`, fase 5, ramo `feat/gauge-style-isa` (13-12-2026). Le voci sono nel
+Piano `docs/archive/2026-12-12-revisione-gauge.md`, fase 5, ramo `feat/gauge-style-isa` (13-12-2026). Le voci sono nel
 [README di `sws-validator`](../examples/templates/sws-validator/README.md), «Gauges ▸ Gauge ISA» (pagine `v_p29` e
 `v_p30`, 8 controlli).
 
-- [ ] GA5-1 `o_p29_normal`, web e LVGL: fondo scala grigio sottile, banda grigia più scura da 0 a 70, tacche grigie a
+- [x] GA5-1 `o_p29_normal`, web e LVGL: fondo scala grigio sottile, banda grigia più scura da 0 a 70, tacche grigie a
   70 e 90, setpoint ambra a 75; puntatore grigio a triangolo fuori dal fondo scala; «62» e «%» al centro senza
   riquadro; «Level» in basso; niente verde, giallo o rosso
-- [ ] GA5-2 I cinque stati di `v_p29`: in avviso puntatore giallo, bordo giallo attorno al valore e «!» sopra; in
+  — verificato da Claude il 13-12-2026 (web dal viewer del TC620 e LVGL coi suoi dati, `tmp/test-changes/2026-12-13/`; IDE del cloud), su richiesta del maintainer (test 11)
+- [x] GA5-2 I cinque stati di `v_p29`: in avviso puntatore giallo, bordo giallo attorno al valore e «!» sopra; in
   allarme puntatore rosso, riquadro pieno rosso col valore bianco; il valore non si sposta; «?» senza puntatore né
   riquadro; 120 col puntatore a 100, il riquadro rosso e il triangolo dopo l'estremità
-- [ ] GA5-3 I piccoli (70×85 e 100×100): valore, unità ed etichetta che non toccano banda e numeri; sopra 200 W
+  — verificato da Claude il 13-12-2026 (web dal viewer del TC620 e LVGL coi suoi dati, `tmp/test-changes/2026-12-13/`; IDE del cloud), su richiesta del maintainer (test 11)
+- [x] GA5-3 I piccoli (70×85 e 100×100): valore, unità ed etichetta che non toccano banda e numeri; sopra 200 W
   puntatore giallo e riquadro
-- [ ] GA5-4 Quattro soglie: la banda solo da 30 a 70, quattro tacche grigie (10, 30, 70, 90)
-- [ ] GA5-5 Lo specchiato (flip_h): scala da destra a sinistra, testi diritti, puntatore rosso in basso a sinistra
-- [ ] GA5-6 Lo slider ISA accanto: grigio e piatto come «Normal 62»
-- [ ] GA5-7 `v_p30`: fondo scala e tacche grigio medio, banda grigio chiaro, testi e puntatore scuri; avviso e allarme
+  — verificato da Claude il 13-12-2026 (web dal viewer del TC620 e LVGL coi suoi dati, `tmp/test-changes/2026-12-13/`; IDE del cloud), su richiesta del maintainer (test 11)
+- [x] GA5-4 Quattro soglie: la banda solo da 30 a 70, quattro tacche grigie (10, 30, 70, 90)
+  — verificato da Claude il 13-12-2026 (web dal viewer del TC620 e LVGL coi suoi dati, `tmp/test-changes/2026-12-13/`; IDE del cloud), su richiesta del maintainer (test 11)
+- [x] GA5-5 Lo specchiato (flip_h): scala da destra a sinistra, testi diritti, puntatore rosso in basso a sinistra
+  — verificato da Claude il 13-12-2026 (web dal viewer del TC620 e LVGL coi suoi dati, `tmp/test-changes/2026-12-13/`; IDE del cloud), su richiesta del maintainer (test 11)
+- [x] GA5-6 Lo slider ISA accanto: grigio e piatto come «Normal 62»
+  — verificato da Claude il 13-12-2026 (web dal viewer del TC620 e LVGL coi suoi dati, `tmp/test-changes/2026-12-13/`; IDE del cloud), su richiesta del maintainer (test 11)
+- [x] GA5-7 `v_p30`: fondo scala e tacche grigio medio, banda grigio chiaro, testi e puntatore scuri; avviso e allarme
   come in `v_p29`
-- [ ] GA5-8 IDE: «ISA-101» nello stile; la lancetta senza «+» con «Triangolo» in grigio; il quadrante dietro il «+»;
+  — verificato da Claude il 13-12-2026 (web dal viewer del TC620 e LVGL coi suoi dati, `tmp/test-changes/2026-12-13/`; IDE del cloud), su richiesta del maintainer (test 11)
+- [x] GA5-8 IDE: «ISA-101» nello stile; la lancetta senza «+» con «Triangolo» in grigio; il quadrante dietro il «+»;
   niente «Colore dell'arco». E in `v_p25` i numeri di `o_p25_triangle` fuori dal puntatore
+  — verificato da Claude il 13-12-2026 (web dal viewer del TC620 e LVGL coi suoi dati, `tmp/test-changes/2026-12-13/`; IDE del cloud), su richiesta del maintainer (test 11)
 
 ## Collaudo della fase 4 del gauge — lo stile strumento
 
-Piano `docs/plans/2026-12-12-revisione-gauge.md`, fase 4, ramo `feat/gauge-style-instrument` (13-12-2026). Le voci sono
+Piano `docs/archive/2026-12-12-revisione-gauge.md`, fase 4, ramo `feat/gauge-style-instrument` (13-12-2026). Le voci sono
 nel [README di `sws-validator`](../examples/templates/sws-validator/README.md), «Gauges ▸ Gauge instrument» (pagine
 `v_p28` e `v_p27`, 7 controlli).
 
-- [ ] GA4-1 `o_p28_normal`, web e LVGL: quadrante scuro con ghiera, numeri 0, 20 … 120 dentro le tacche, una tacca
+- [x] GA4-1 `o_p28_normal`, web e LVGL: quadrante scuro con ghiera, numeri 0, 20 … 120 dentro le tacche, una tacca
   minore fra due numeri; bande gialla 70–90 e rossa 90–120; lancetta affusolata, perno senza foro; «Pressure» e
   «bar» sopra il perno, «62» nella finestrella, che non tocca lo 0 e il 120
-- [ ] GA4-2 I cinque stati di `v_p28`: bordo grigio, giallo, rosso; il triangolo «!» nella finestrella, a sinistra del
+  — verificato da Claude il 13-12-2026 (web dal viewer del TC620 e LVGL coi suoi dati, `tmp/test-changes/2026-12-13/`; IDE del cloud), su richiesta del maintainer (test 10)
+- [x] GA4-2 I cinque stati di `v_p28`: bordo grigio, giallo, rosso; il triangolo «!» nella finestrella, a sinistra del
   valore, che non si sposta; «?» senza lancetta; 140 con la lancetta a fine scala e il triangolo dopo l'estremità
-- [ ] GA4-3 I due 100×100: senza tacche minori né numeri, valore ed etichetta che non si toccano; sopra 200 W il bordo
+  — verificato da Claude il 13-12-2026 (web dal viewer del TC620 e LVGL coi suoi dati, `tmp/test-changes/2026-12-13/`; IDE del cloud), su richiesta del maintainer (test 10)
+- [x] GA4-3 I due 100×100: senza tacche minori né numeri, valore ed etichetta che non si toccano; sopra 200 W il bordo
   giallo e il triangolo
-- [ ] GA4-4 «0–250 W»: 0, 50 … 250 con quattro tacche minori, «Power» che non tocca 100 e 150; «0–100»: 0, 20 … 100
+  — verificato da Claude il 13-12-2026 (web dal viewer del TC620 e LVGL coi suoi dati, `tmp/test-changes/2026-12-13/`; IDE del cloud), su richiesta del maintainer (test 10)
+- [x] GA4-4 «0–250 W»: 0, 50 … 250 con quattro tacche minori, «Power» che non tocca 100 e 150; «0–100»: 0, 20 … 100
   con una tacca minore
-- [ ] GA4-5 Lo specchiato (flip_h): scala da destra a sinistra, testi diritti, triangolo nella finestrella a destra del
+  — verificato da Claude il 13-12-2026 (web dal viewer del TC620 e LVGL coi suoi dati, `tmp/test-changes/2026-12-13/`; IDE del cloud), su richiesta del maintainer (test 10)
+- [x] GA4-5 Lo specchiato (flip_h): scala da destra a sinistra, testi diritti, triangolo nella finestrella a destra del
   valore
-- [ ] GA4-6 `v_p27`, riga «Instrument»: quadrante bianco, finestrella grigio chiaro, testi scuri, sul web e sul
+  — verificato da Claude il 13-12-2026 (web dal viewer del TC620 e LVGL coi suoi dati, `tmp/test-changes/2026-12-13/`; IDE del cloud), su richiesta del maintainer (test 10)
+- [x] GA4-6 `v_p27`, riga «Instrument»: quadrante bianco, finestrella grigio chiaro, testi scuri, sul web e sul
   pannello
-- [ ] GA4-7 IDE: «Strumento» nello stile; lancetta e quadrante senza «+»; niente «Colore dell'arco»; tacche minori 1 in
+  — verificato da Claude il 13-12-2026 (web dal viewer del TC620 e LVGL coi suoi dati, `tmp/test-changes/2026-12-13/`; IDE del cloud), su richiesta del maintainer (test 10)
+- [x] GA4-7 IDE: «Strumento» nello stile; lancetta e quadrante senza «+»; niente «Colore dell'arco»; tacche minori 1 in
   grigio su 0–120, 4 su 0–250
+  — verificato da Claude il 13-12-2026 (web dal viewer del TC620 e LVGL coi suoi dati, `tmp/test-changes/2026-12-13/`; IDE del cloud), su richiesta del maintainer (test 10)
 
 ## Collaudo della fase 3 del gauge — gli stili arco e anello
 
-Piano `docs/plans/2026-12-12-revisione-gauge.md`, fase 3, ramo `feat/gauge-styles-arc-ring` (13-12-2026). Le voci sono
+Piano `docs/archive/2026-12-12-revisione-gauge.md`, fase 3, ramo `feat/gauge-styles-arc-ring` (13-12-2026). Le voci sono
 nel [README di `sws-validator`](../examples/templates/sws-validator/README.md), «Gauges ▸ Gauge styles» (pagine `v_p26`
 e `v_p27`, 6 controlli).
 
-- [ ] GA3-1 Riga «Arc» di `v_p26`, web e LVGL: arco aperto in basso, spesso, senza lancetta; valore grande al centro;
+- [x] GA3-1 Riga «Arc» di `v_p26`, web e LVGL: arco aperto in basso, spesso, senza lancetta; valore grande al centro;
   soglie e setpoint fuori dall'arco
-- [ ] GA3-2 I cinque stati, web e LVGL: verde senza segno; giallo e rosso col triangolo «!»; «?» grigio senza arco;
+  — confermato dal maintainer il 13-12-2026, con il confronto web e LVGL di Claude (test 9)
+- [x] GA3-2 I cinque stati, web e LVGL: verde senza segno; giallo e rosso col triangolo «!»; «?» grigio senza arco;
   120 con l'arco pieno e il triangolo dopo l'estremità
-- [ ] GA3-3 Riga «Ring» di `v_p26`: anello intero, estremi piatti, senza minimo e massimo; «Level» sotto l'anello senza
+  — confermato dal maintainer il 13-12-2026, con il confronto web e LVGL di Claude (test 9)
+- [x] GA3-3 Riga «Ring» di `v_p26`: anello intero, estremi piatti, senza minimo e massimo; «Level» sotto l'anello senza
   toccarlo
-- [ ] GA3-4 Le misure piccole: valore e «W» dentro il cerchio a 70 px; «7999» dentro l'arco 100×100; sopra 200 W il
+  — confermato dal maintainer il 13-12-2026, con il confronto web e LVGL di Claude (test 9)
+- [x] GA3-4 Le misure piccole: valore e «W» dentro il cerchio a 70 px; «7999» dentro l'arco 100×100; sopra 200 W il
   triangolo giallo anche a 70 px
-- [ ] GA3-5 `v_p27`, pagina chiara: fondo scala grigio chiaro, testi scuri, sul web e sul pannello
-- [ ] GA3-6 IDE: «Stile del gauge» in cima a «Stile»; «+ Lancetta» e «+ Quadrante» sull'arco; da classico ad arco su un
+  — confermato dal maintainer il 13-12-2026, con il confronto web e LVGL di Claude (test 9)
+- [x] GA3-5 `v_p27`, pagina chiara: fondo scala grigio chiaro, testi scuri, sul web e sul pannello
+  — confermato dal maintainer il 13-12-2026, con il confronto web e LVGL di Claude (test 9)
+- [x] GA3-6 IDE: «Stile del gauge» in cima a «Stile»; «+ Lancetta» e «+ Quadrante» sull'arco; da classico ad arco su un
   gauge di `v_p25` gli angoli −135/135 spariscono dal file
-- [ ] GA3-7 CasaDomotica nell'IDE dopo l'aggiornamento: i gauge restano classici e uguali a prima (nessun file
+  — confermato dal maintainer il 13-12-2026 il punto 1; il punto 2 lo copre `sws-editor/tests/gaugeStylesPanel.test.tsx` (test 9)
+- [x] GA3-7 CasaDomotica nell'IDE dopo l'aggiornamento: i gauge restano classici e uguali a prima (nessun file
   cambia)
+  — confermato dal maintainer il 13-12-2026, IDE del cloud (test 4)
 
 ## Collaudo della fase 2 del gauge — i parametri di disegno e il pannello per parti
 
-Piano `docs/plans/2026-12-12-revisione-gauge.md`, fase 2, ramo `feat/gauge-drawing-params` (13-12-2026). Le voci sono
+Piano `docs/archive/2026-12-12-revisione-gauge.md`, fase 2, ramo `feat/gauge-drawing-params` (13-12-2026). Le voci sono
 nel [README di `sws-validator`](../examples/templates/sws-validator/README.md), «Gauges ▸ Gauge drawing» (pagina `v_p25`,
 6 controlli).
 
-- [ ] GA2-1 `o_p25_thick`, web e LVGL: arco piatto di 20 px; zona rossa pallida; soglia 70 e setpoint 40 attraverso l'arco
-- [ ] GA2-2 `o_p25_tapered`, `o_p25_triangle`, `o_p25_bare`: lancetta affusolata; triangolo fuori dall'arco; solo l'arco
-- [ ] GA2-3 `o_p25_moving` sul pannello LVGL (TC620): la lancetta scorre in 1,5 s, senza scatti; si misura `canvas.gauge`
-- [ ] GA2-4 `o_p25_ticks` e `o_p25_dial`: 0, 50, 100… con le minori; quadrante con cornice intero anche sul pannello
-- [ ] GA2-5 `o_p25_small`, `o_p25_crowd`, `o_p25_nolabels`: niente numeri sotto 120 px; numeri che non si toccano; senza numeri
-- [ ] GA2-6 IDE, pannello di un gauge: quattro parti in «Stile»; i campi assenti in grigio; 10 nello spessore scrive «assente»
-- [ ] GA2-7 I 100×100 di CasaDomotica sul pannello di casa: uguali a prima (nessuno usa i campi nuovi)
+- [x] GA2-1 `o_p25_thick`, web e LVGL: arco piatto di 20 px; zona rossa pallida; soglia 70 e setpoint 40 attraverso l'arco
+  — confermato dal maintainer il 13-12-2026, con il confronto web e LVGL di Claude (test 8)
+- [x] GA2-2 `o_p25_tapered`, `o_p25_triangle`, `o_p25_bare`: lancetta affusolata; triangolo fuori dall'arco; solo l'arco
+  — confermato dal maintainer il 13-12-2026, con il confronto web e LVGL di Claude (test 8)
+- [x] GA2-3 `o_p25_moving` sul pannello LVGL (TC620): la lancetta scorre in 1,5 s, senza scatti; si misura `canvas.gauge`
+  — confermato dal maintainer il 13-12-2026, con il confronto web e LVGL di Claude (test 8)
+- [x] GA2-4 `o_p25_ticks` e `o_p25_dial`: 0, 50, 100… con le minori; quadrante con cornice intero anche sul pannello
+  — confermato dal maintainer il 13-12-2026, con il confronto web e LVGL di Claude (test 8)
+- [x] GA2-5 `o_p25_small`, `o_p25_crowd`, `o_p25_nolabels`: niente numeri sotto 120 px; numeri che non si toccano; senza numeri
+  — confermato dal maintainer il 13-12-2026, con il confronto web e LVGL di Claude (test 8)
+- [x] GA2-6 IDE, pannello di un gauge: quattro parti in «Stile»; i campi assenti in grigio; 10 nello spessore scrive «assente»
+  — confermato dal maintainer il 13-12-2026, con il confronto web e LVGL di Claude (test 8)
+- [x] GA2-7 I 100×100 di CasaDomotica sul pannello di casa: uguali a prima (nessuno usa i campi nuovi)
+  — confermato dal maintainer il 13-12-2026, CasaDomotica sul TC620 col viewer web (test 2)
 
 ## Collaudo della fase 1 del gauge — una disposizione per i due motori
 
-Piano `docs/plans/2026-12-12-revisione-gauge.md`, fase 1, ramo `feat/gauge-layout` (13-12-2026). Le voci sono nel
+Piano `docs/archive/2026-12-12-revisione-gauge.md`, fase 1, ramo `feat/gauge-layout` (13-12-2026). Le voci sono nel
 [README di `sws-validator`](../examples/templates/sws-validator/README.md), «Gauges ▸ Gauge basics» (pagina `v_p24`, 7
 controlli).
 
-- [ ] GA1-1 `o_p24_default` e `o_p24_hz`, web e LVGL: stessa geometria; «50.3» con la lancetta poco a destra della cima
-- [ ] GA1-2 `o_p24_unknown`: «?» grigio, solo il fondo scala, niente lancetta
-- [ ] GA1-3 `o_p24_over` e `o_p24_under`: «130» con l'arco rosso pieno e il triangolo dopo la fine; «-20» col
+- [x] GA1-1 `o_p24_default` e `o_p24_hz`, web e LVGL: stessa geometria; «50.3» con la lancetta poco a destra della cima
+  — confermato dal maintainer il 13-12-2026, TC620 col viewer LVGL e browser del PC (test 7)
+- [x] GA1-2 `o_p24_unknown`: «?» grigio, solo il fondo scala, niente lancetta
+  — confermato dal maintainer il 13-12-2026, TC620 col viewer LVGL e browser del PC (test 7)
+- [x] GA1-3 `o_p24_over` e `o_p24_under`: «130» con l'arco rosso pieno e il triangolo dopo la fine; «-20» col
   triangolo verde prima dell'inizio
-- [ ] GA1-4 `o_p24_full`: 5 tacche numerate, zone trasparenti, tacche delle soglie a 70 e 90, il segmento blu a 65
-- [ ] GA1-5 `o_p24_hidden` e `o_p24_flip`: niente valore né unità; 100 a sinistra, l'arco cresce da destra, testi diritti
-- [ ] GA1-6 `o_p24_colors`, `o_p24_small`, `o_p24_half`: sfondo e testi ambra; 100×100 senza decimali; mezzo cerchio
+  — confermato dal maintainer il 13-12-2026, TC620 col viewer LVGL e browser del PC (test 7)
+- [x] GA1-4 `o_p24_full`: 5 tacche numerate, zone trasparenti, tacche delle soglie a 70 e 90, il segmento blu a 65
+  — confermato dal maintainer il 13-12-2026, TC620 col viewer LVGL e browser del PC (test 7)
+- [x] GA1-5 `o_p24_hidden` e `o_p24_flip`: niente valore né unità; 100 a sinistra, l'arco cresce da destra, testi diritti
+  — confermato dal maintainer il 13-12-2026, TC620 col viewer LVGL e browser del PC (test 7)
+- [x] GA1-6 `o_p24_colors`, `o_p24_small`, `o_p24_half`: sfondo e testi ambra; 100×100 senza decimali; mezzo cerchio
+  — confermato dal maintainer il 13-12-2026, TC620 col viewer LVGL e browser del PC (test 7)
 - [ ] GA1-7 `homeassistant-pro`, `pro3_rete_hz_g` sul pannello LVGL: la lancetta si muove sui decimali, non su 49/50/51
+  — 13-12-2026: non provato, serve `homeassistant-pro` su un pannello LVGL
 - [ ] GA1-8 CasaDomotica sul pannello di casa, pagine Energy e Garage: i gauge uguali all'IDE; nel cloud «?» (atteso)
+  — 13-12-2026: il web sul TC620 e l'IDE passano (test 2 e 4); la parte LVGL si guarda quando CasaDomotica torna sul TC620
 
 ## Collaudo della fase G1 — la griglia del trend e i numeri tondi
 
@@ -209,14 +247,16 @@ controlli).
 - [ ] G1-3 `o_p23_dashed` e `o_p23_dots`: tratteggio di 2 px; punti con la scala fissa 0..100 e quattro linee sottili
 - [ ] G1-4 `o_p23_none` e `o_p23_own`: niente griglia ma numeri e zero; la colonna arancione della scala propria tonda
 - [ ] G1-5 IDE: la sezione «Griglia» del trend; «Linea dello zero» scrive `zero_line: true`
-- [ ] G1-6 CasaDomotica, pagine Energy e Garage: i trend hanno numeri tondi, le tracce stanno dentro il grafico
+- [x] G1-6 CasaDomotica, pagine Energy e Garage: i trend hanno numeri tondi, le tracce stanno dentro il grafico
+  — confermato dal maintainer il 13-12-2026, CasaDomotica sul TC620 col viewer web (test 3)
 
 ## Collaudo della misura nel riepilogo del progetto
 
 Ramo `fix/page-size-summary` (12-12-2026). Nato dalla pagina-finestra «Energy dati» di CasaDomotica (1200×800).
 
-- [ ] PS-1 IDE, pagina «Energy dati», niente selezionato: in fondo al pannello «Pagine nuove: 1280×800 · …» e sotto
+- [x] PS-1 IDE, pagina «Energy dati», niente selezionato: in fondo al pannello «Pagine nuove: 1280×800 · …» e sotto
   «Questa pagina: 1200×800». Su una pagina da 1280×800 la seconda riga non c'è
+  — confermato dal maintainer il 13-12-2026, IDE del cloud (test 4)
 
 ## Collaudo della fase B5 del grafico a barre — la legenda
 

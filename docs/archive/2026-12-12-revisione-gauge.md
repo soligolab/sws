@@ -1,5 +1,9 @@
 # Il gauge: una base comune per i due motori, i difetti, i parametri di disegno e quattro stili nuovi
 
+**Fatto, archiviato il 13-12-2026.** Le cinque fasi sono nella dev.49. Il collaudo sul TC620 e nell'IDE del cloud,
+il 13-12-2026, ha passato GA1…GA5: web e LVGL uguali. Restano in `docs/COLLAUDI_IN_SOSPESO.md` GA1-7 e la parte LVGL
+di GA1-8. Il lavoro dopo (preset, accento, font) sta nel piano `2026-12-13-gauge-anteprime-e-preset.md`.
+
 **Piano d'esecuzione, approvato il 12-12-2026.** Nato da `/revisione-oggetto gauge`. La tavola con le istantanee di
 oggi, l'anatomia, la matrice stili × stati × sfondo e le misure piccole di casa è in
 [`allegati/2026-12-12-revisione-gauge/tavola.html`](allegati/2026-12-12-revisione-gauge/tavola.html). La scheda
@@ -59,7 +63,7 @@ il gauge non legge. Il colore dell'arco (`fill`) non ha un campo con il suo nome
    Stati). Ogni parte tiene i suoi colori e le sue misure. Le sezioni che lo stile non usa si nascondono.
 10. **Animazione su LVGL**: con `transition_duration_ms > 0` la lancetta scorre anche sul pannello.
 11. **Gli altri oggetti**: lo stesso controllo dei parametri di disegno va in un **seme a parte**
-    ([parametri di disegno degli oggetti](semi/2026-12-12-parametri-di-disegno-degli-oggetti.md)).
+    ([parametri di disegno degli oggetti](../plans/semi/2026-12-12-parametri-di-disegno-degli-oggetti.md)).
 
 ## La base comune
 
@@ -345,7 +349,7 @@ la sezione «where — objects, action, Correct if» nel suo `README.md`; `CHANG
 
 ## Ordine
 
-Il piano parte dopo G1, la fase del [piano trend e barre](2026-12-10-grafici-trend-e-barre.md) che resta prima di
+Il piano parte dopo G1, la fase del [piano trend e barre](../plans/2026-12-10-grafici-trend-e-barre.md) che resta prima di
 lui. T5 (marker e misure su LVGL) viene dopo questo piano: il maintainer, 12-12-2026, «T5 possiamo rimandarla dopo i
 gauge, lvgl non è urgente». Le fasi vanno in ordine: la 1 è la base di tutte; la 2 porta i
 campi che gli stili usano.

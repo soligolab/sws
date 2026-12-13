@@ -1,4 +1,4 @@
-// The layout of the gauge (phases 1 to 5 of docs/plans/2026-12-12-revisione-gauge.md).
+// The layout of the gauge (phases 1 to 5 of docs/archive/2026-12-12-revisione-gauge.md).
 //
 // The browser and the panel draw the gauge from this layout: the web in SVG
 // (`Gauge.tsx`), LVGL on a canvas (`sws-lvgl-viewer/src/gauge.rs`). The twin

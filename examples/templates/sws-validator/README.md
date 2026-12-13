@@ -1738,7 +1738,7 @@ engines (`tests/fixtures/trend-grid.json`). `p23.signed` moves from −40 to 80 
 ## Gauges ▸ Gauge basics (v_p24, phase 1, 13-12-2026)
 
 The gauge drawn from one layout on the two engines. Plan
-[`docs/plans/2026-12-12-revisione-gauge.md`](../../../docs/plans/2026-12-12-revisione-gauge.md), phase 1. No new
+[`docs/archive/2026-12-12-revisione-gauge.md`](../../../docs/archive/2026-12-12-revisione-gauge.md), phase 1. No new
 field: the look of the web gauge before phase 1, now also on the LVGL panel. Before, the panel drew an `lv_meter`: it
 rounded the scale and the value to integers, drew on a square, ignored `show_value`, the ticks of the thresholds and
 `bg_color`, and drew the zones at full opacity. The shared module is `gaugeLayout.ts` / `gauge_layout.rs`, with the
@@ -1781,7 +1781,7 @@ cases in `tests/fixtures/gauge-layout.json`. `p24.level` moves from 0 to 100 and
 ## Gauges ▸ Gauge drawing (v_p25, phase 2, 13-12-2026)
 
 The drawing fields of the gauge, on the two engines. Plan
-[`docs/plans/2026-12-12-revisione-gauge.md`](../../../docs/plans/2026-12-12-revisione-gauge.md), phase 2. An absent
+[`docs/archive/2026-12-12-revisione-gauge.md`](../../../docs/archive/2026-12-12-revisione-gauge.md), phase 2. An absent
 field takes the value of the style; phase 2 knows only the classic style, the look of phase 1. The defaults are in
 `gaugeStyle.ts` / `gauge_style.rs`, the layout in `gaugeLayout.ts` / `gauge_layout.rs`, with the cases in
 `tests/fixtures/gauge-layout.json`. `p25.level` moves from 0 to 100 and back every 60 s; `p25.sp` is always 40;
@@ -1825,7 +1825,7 @@ field takes the value of the style; phase 2 knows only the classic style, the lo
 ## Gauges ▸ Gauge styles (v_p26 and v_p27, phase 3, 13-12-2026)
 
 The styles «arc» and «ring», on the two engines. Plan
-[`docs/plans/2026-12-12-revisione-gauge.md`](../../../docs/plans/2026-12-12-revisione-gauge.md), phase 3. The
+[`docs/archive/2026-12-12-revisione-gauge.md`](../../../docs/archive/2026-12-12-revisione-gauge.md), phase 3. The
 gauges write `gauge_style` and no drawing field: each field takes the value of the style (`gaugeStyle.ts` /
 `gauge_style.rs`). The rows have the five states of the plan: thresholds 70 (warning) and 90 (alarm), setpoint 75.
 `p26.normal` is always 62, `p26.warn` 78, `p26.alarm` 95, `p26.over` 120, `p26.sp` 75; `p26.never` has no source.
@@ -1865,7 +1865,7 @@ light page.
 ## Gauges ▸ Gauge instrument (v_p28 and v_p27, phase 4, 13-12-2026)
 
 The style «instrument», on the two engines. Plan
-[`docs/plans/2026-12-12-revisione-gauge.md`](../../../docs/plans/2026-12-12-revisione-gauge.md), phase 4. The
+[`docs/archive/2026-12-12-revisione-gauge.md`](../../../docs/archive/2026-12-12-revisione-gauge.md), phase 4. The
 gauges write `gauge_style: instrument` and no drawing field. Row 1 of `v_p28` has the five states of the plan on
 0–120 bar: thresholds 70 (warning) and 90 (alarm), setpoint 75. `p28.over` is always 140; the other tags are those of
 «Gauge styles». Row 2 has the sizes and the options. `v_p27` has the same five states at 170×170 on a light page.
@@ -1910,7 +1910,7 @@ gauges write `gauge_style: instrument` and no drawing field. Row 1 of `v_p28` ha
 ## Gauges ▸ Gauge ISA (v_p29 and v_p30, phase 5, 13-12-2026)
 
 The style «isa» (ISA-101, high performance HMI), on the two engines. Plan
-[`docs/plans/2026-12-12-revisione-gauge.md`](../../../docs/plans/2026-12-12-revisione-gauge.md), phase 5. The
+[`docs/archive/2026-12-12-revisione-gauge.md`](../../../docs/archive/2026-12-12-revisione-gauge.md), phase 5. The
 gauges write `gauge_style: isa` and no drawing field. Row 1 of `v_p29` has the five states of the plan on 0–100 %:
 thresholds 70 (warning) and 90 (alarm), setpoint 75. The tags are those of «Gauge styles». Row 2 has the sizes and the
 options, and the ISA slider for comparison. `v_p30` has the same five states and a part of row 2 on a light page.

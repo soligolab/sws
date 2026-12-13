@@ -1,4 +1,4 @@
-# Gauges ▸ Gauge ISA (13-12-2026, plan docs/plans/2026-12-12-revisione-gauge.md, phase 5).
+# Gauges ▸ Gauge ISA (13-12-2026, plan docs/archive/2026-12-12-revisione-gauge.md, phase 5).
 # The style «isa» (ISA-101, high performance HMI) on a dark page:
 #   o_p29_*         170×140 on 0..100 % in the five states of the plan's table (thresholds 70 and 90, setpoint 75);
 #   o_p29_s70 …     the sizes and the options: 70×85 and 100×100 on 0..250 W (warning at 200), four thresholds (the

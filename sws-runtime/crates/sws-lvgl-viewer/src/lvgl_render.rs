@@ -8358,7 +8358,7 @@ pub struct NeedleMove {
 const GAUGE_FRAME: std::time::Duration = std::time::Duration::from_millis(33);
 
 /// `gauge`: drawn in its own canvas (`gauge.rs`) from the layout shared with
-/// the web (phase 1 of `docs/plans/2026-12-12-revisione-gauge.md`).
+/// the web (phase 1 of `docs/archive/2026-12-12-revisione-gauge.md`).
 ///
 /// Before 13-12-2026 it was an `lv_meter`: integers only (a 49–51 Hz gauge
 /// moved only on 49, 50 or 51), a square of side `min(w, h)` instead of the

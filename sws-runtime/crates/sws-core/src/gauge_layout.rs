@@ -1,5 +1,5 @@
 //! The layout of the gauge, shared by the web and the LVGL panel (plan
-//! `docs/plans/2026-12-12-revisione-gauge.md`, phases 1 to 4).
+//! `docs/archive/2026-12-12-revisione-gauge.md`, phases 1 to 4).
 //!
 //! Twin: `sws-editor/src/canvas/gauge/gaugeLayout.ts`. Both run the cases of
 //! `tests/fixtures/gauge-layout.json`. Pure geometry: the dial, the arcs, the

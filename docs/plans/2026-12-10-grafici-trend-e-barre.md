@@ -81,7 +81,7 @@ motori, web e LVGL.
     **Cambiato il 12-12-2026**, dopo T4: il maintainer fa prima le barre («Farei prima la fase B»). L'ordine di oggi è
     **B1-B6, poi T5, poi G1**.
     **Cambiato ancora il 12-12-2026**, dopo B6: T5 va dopo il piano del gauge. Il maintainer: «T5 possiamo rimandarla
-    dopo i gauge, lvgl non è urgente». L'ordine di oggi è **G1, poi il [piano del gauge](2026-12-12-revisione-gauge.md),
+    dopo i gauge, lvgl non è urgente». L'ordine di oggi è **G1, poi il [piano del gauge](../archive/2026-12-12-revisione-gauge.md),
     poi T5**. Il piano resta vivo per T5, che è lavoro vero (un ramo).
 
 ## Le basi comuni (il modello già in uso nel repo)
