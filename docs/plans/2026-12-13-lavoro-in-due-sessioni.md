@@ -240,7 +240,16 @@ Una riga per voce: la voce, il commit di squash in `main`, cosa va collaudato.
     spazio ora mostra «50 W» invece di «50W»; l'energia legge le unità con le maiuscole, quindi un tag di potenza con
     `unit: mw` (minuscolo) ora vale W, non più MW. Un `unit: ""` su un oggetto nasconde ancora l'unità del tag: si
     toglie con «dal tag» nell'IDE.
-  Parte 4 dei quattro semi (navigatore a riga singola): ramo `feat/nav-drill` aperto.
+- Parte 4 dei quattro semi, il navigatore a riga singola: **in `main` con `427840f1`** (13-12-2026, pushato). Il ramo
+  è eliminato. Da collaudare sulla prossima dev: ND-1…ND-5 di `docs/COLLAUDI_IN_SOSPESO.md` e i controlli 9-11 di
+  «Navigation and time ▸ Navigators» del validatore. Per A:
+  - B ha scritto la prova F (`o_p8_drill`, chiave `t0806`) e i controlli 9-11 del validatore, e ha messo
+    `nav_source: drill` nei 12 navigatori dei template che non lo scrivevano;
+  - **CasaDomotica, da adeguare** (voce di compatibilità in `NOVITA.yaml`): ogni navigatore **senza** `nav_source` ora
+    è la riga singola, non più «tutte le pagine». Se la casa deve restare com'è, ci va `nav_source: all`; se va bene la
+    riga singola, `nav_source: drill` esplicito. Sul pannello LVGL un gruppo acceso ora apre la sua pagina;
+  - la regola di «indietro» su un gruppo in cima è nel piano dei quattro semi, parte 4 («Come è andata»).
+  Parte 5 dei quattro semi (deploy a caldo): ramo `feat/hot-deploy` aperto.
 
 ## Verifica
 
