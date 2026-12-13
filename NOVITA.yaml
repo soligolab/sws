@@ -60,6 +60,9 @@ versioni:
       - it: "Tubi: l'etichetta di un tubo ora sta nella lista «Etichette» (pipe_labels). Un tubo con la vecchia etichetta (pipe_label) la perde: riscrivila lì."
         en: "Pipes: the label of a pipe is now in the «Labels» list (pipe_labels). A pipe with the old label (pipe_label) loses it: write it again there."
     voci:
+      # Collaudo della dev.49 sul TC620, 13-12-2026: 3-5 s a ogni cambio pagina col validatore.
+      - it: "Pannello LVGL: il cambio pagina è più veloce. Il pannello chiede solo la pagina nuova, non più tutte le pagine del progetto."
+        en: "LVGL panel: the page change is faster. The panel gets only the new page, no longer all the pages of the project."
       # PowerCycleBench sul PLX800, 11-12-2026.
       - it: "Console del cloud: la tabella delle aziende mostra utenti, progetti, pannelli e spazio; la scheda è in tre parti."
         en: "Cloud console: the companies table shows users, projects, panels and space; the form has three tabs."

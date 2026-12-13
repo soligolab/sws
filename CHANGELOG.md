@@ -13,6 +13,20 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Corretto — LVGL: il cambio pagina chiede una pagina sola (13-12-2026, ramo `fix/lvgl-page-by-id`)
+
+- **Il difetto.** A ogni cambio pagina il viewer LVGL chiedeva l'elenco delle pagine e poi le scaricava una per una,
+  ognuna composta con la cornice e con un client HTTP nuovo, fino all'id giusto (`resolve_page_by_id`). Sul TC620,
+  con le 39 pagine del validatore, il giro costava fino a 4,8 s: il maintainer ha visto 3-5 s a ogni tocco del menù
+  (collaudo della dev.49). La scansione risale ad agosto 2026, quando il runtime trovava una pagina solo per nome del
+  file.
+- **La correzione.** Il runtime trova una pagina anche per id dal 04-11-2026 (`trova_file_pagina`). Il viewer chiede
+  la pagina per id con una richiesta sola, e la prende se la risposta ha quell'id. La scansione resta solo come
+  ripiego, quando la risposta è un'altra pagina: il runtime cerca prima il nome del file e il nome della pagina, poi
+  l'id, quindi un file o una pagina che si chiama come l'id di un'altra pagina passa davanti. Un 404 finisce lì,
+  senza scansione: nessuna pagina ha quell'id. Lo stesso per le finestre (`resolve_page_raw_by_id`).
+- Test: `tests_page_by_id` in `sws-lvgl-viewer/src/client.rs`, con un runtime finto che conta le richieste.
+
 ### Aggiunto — gauge: lo stile ISA (13-12-2026, ramo `feat/gauge-style-isa`)
 
 - Fase 5 del [piano del gauge](docs/plans/2026-12-12-revisione-gauge.md), l'ultima. `gauge_style: isa` (ISA-101, High

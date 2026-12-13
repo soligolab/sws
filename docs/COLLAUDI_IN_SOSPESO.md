@@ -28,6 +28,16 @@
 
 ---
 
+## Collaudo della correzione «il cambio pagina LVGL chiede una pagina sola» — sul TC620, prossima dev
+
+Ramo `fix/lvgl-page-by-id` (13-12-2026). Nato dal collaudo della dev.49 sul TC620 col validatore (39 pagine): 3-5 s
+a ogni cambio pagina col viewer LVGL, perché il viewer scaricava le pagine una per una fino all'id giusto. Misura
+prima della correzione: 39 pagine in fila 4,8 s, una pagina per id 0,17 s.
+
+- [ ] PG-1 viewer LVGL, validatore: un tocco nel menù di Gauges e di Charts dà la pagina nuova in meno di 1 s
+- [ ] PG-2 una finestra (popup) del validatore si apre come prima, col suo contenuto
+- [ ] PG-3 CasaDomotica col viewer LVGL: il cambio pagina è veloce e le pagine sono quelle giuste
+
 ## Collaudo della correzione «pannello lento sui grafici» — sul TC620, pagina Energy di CasaDomotica
 
 Piano `docs/plans/2026-12-12-pannello-lento-sui-grafici.md`, ramo `fix/pannello-lento-grafici` (12-12-2026). Prima

@@ -193,15 +193,25 @@ pub async fn resolve_page_raw_by_id(
     base_url: &str,
     target_page_id: &str,
 ) -> anyhow::Result<serde_json::Value> {
-    let names = list_synoptics(base_url).await?;
+    let has_id =
+        |v: &serde_json::Value| v.get("id").and_then(|i| i.as_str()) == Some(target_page_id);
+    // One request first, as in `resolve_page_by_id`; the scan only when the
+    // answer is another page.
+    let direct = fetch_page_raw(base_url, target_page_id).await?;
+    if has_id(&direct) {
+        return Ok(direct);
+    }
+    let Ok(names) = list_synoptics(base_url).await else {
+        return Ok(direct);
+    };
     for name in &names {
         if let Ok(v) = fetch_page_raw(base_url, name).await {
-            if v.get("id").and_then(|i| i.as_str()) == Some(target_page_id) {
+            if has_id(&v) {
                 return Ok(v);
             }
         }
     }
-    fetch_page_raw(base_url, target_page_id).await
+    Ok(direct)
 }
 
 /// `GET /api/faceplates/:id` — stesso endpoint anonymous-readable usato
@@ -1107,11 +1117,28 @@ pub fn soglie_scrittura(d: &Definizioni) -> std::collections::HashMap<String, St
     soglie
 }
 
+/// The page whose **id** is `target_page_id`, not its file name.
+///
+/// The runtime finds a page by file name, then page name, then id
+/// (`trova_file_pagina` in `sws-web`, since 04-11-2026), so one request is
+/// enough. The answer counts only when it has that id. A file name or a page
+/// name equal to the id of another page comes first, and gives that other
+/// page. Only then the old scan runs, which gets every page one by one. On
+/// the TC620 the scan took 4.8 s on the 39 pages of the validator, at each
+/// page change (collaudo of 13-12-2026).
+///
+/// A 404 needs no scan: the runtime looks at the ids too, so no page has it.
 pub async fn resolve_page_by_id(
     base_url: &str,
     target_page_id: &str,
 ) -> anyhow::Result<SynopticPage> {
-    let names = list_synoptics(base_url).await?;
+    let direct = fetch_page(base_url, target_page_id).await?;
+    if direct.id.as_deref() == Some(target_page_id) {
+        return Ok(direct);
+    }
+    let Ok(names) = list_synoptics(base_url).await else {
+        return Ok(direct);
+    };
     for name in &names {
         if let Ok(page) = fetch_page(base_url, name).await {
             if page.id.as_deref() == Some(target_page_id) {
@@ -1119,7 +1146,7 @@ pub async fn resolve_page_by_id(
             }
         }
     }
-    fetch_page(base_url, target_page_id).await
+    Ok(direct)
 }
 
 /// Scrive un valore su un tag — stesso endpoint REST usato dall'editor web
@@ -2695,5 +2722,102 @@ mod kpi_window_tests {
         assert_eq!(k.delta, None);
         let k = kpi_window(Some(&st(2, 5.0, 1000)), Some(&st(2, 0.0, 1000)));
         assert_eq!(k.delta, None, "a previous mean of zero gives no percent");
+    }
+}
+
+/// A page change asks for the page by id with one request (13-12-2026). Before,
+/// the viewer got every page one by one: 4.8 s on the TC620 with the 39 pages
+/// of the validator.
+#[cfg(test)]
+mod tests_page_by_id {
+    use super::{resolve_page_by_id, resolve_page_raw_by_id};
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Arc;
+
+    fn page(id: &str) -> String {
+        format!(r#"{{"id":"{id}","name":"{id}","objects":[]}}"#)
+    }
+
+    /// A fake runtime with three page files. `v_c` is also the name of a file
+    /// that holds another page (`v_other`): the page `v_c` is in `Gamma`.
+    async fn fake_runtime() -> (String, Arc<AtomicUsize>) {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", l.local_addr().unwrap());
+        let requests = Arc::new(AtomicUsize::new(0));
+        let counter = requests.clone();
+        tokio::spawn(async move {
+            while let Ok((mut s, _)) = l.accept().await {
+                counter.fetch_add(1, Ordering::SeqCst);
+                let mut buf = vec![0u8; 4096];
+                let n = s.read(&mut buf).await.unwrap_or(0);
+                let request = String::from_utf8_lossy(&buf[..n]).to_string();
+                let target = request.split_whitespace().nth(1).unwrap_or("");
+                let path = target.split('?').next().unwrap_or("");
+                let body = match path {
+                    "/api/synoptics" => Some(r#"["Alpha","Beta","Gamma"]"#.to_string()),
+                    "/api/synoptics/Alpha" => Some(page("v_a")),
+                    "/api/synoptics/Beta" | "/api/synoptics/v_b" => Some(page("v_b")),
+                    "/api/synoptics/Gamma" => Some(page("v_c")),
+                    "/api/synoptics/v_c" => Some(page("v_other")),
+                    _ => None,
+                };
+                let answer = match body {
+                    Some(b) => format!(
+                        "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{b}",
+                        b.len()
+                    ),
+                    None => "HTTP/1.1 404 Not Found\r\ncontent-length: 0\r\nconnection: close\r\n\r\n"
+                        .to_string(),
+                };
+                let _ = s.write_all(answer.as_bytes()).await;
+            }
+        });
+        (base, requests)
+    }
+
+    #[test]
+    fn a_page_change_asks_for_the_page_once() {
+        let _ = rustls::crypto::ring::default_provider().install_default();
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        rt.block_on(async {
+            let (base, requests) = fake_runtime().await;
+            let p = resolve_page_by_id(&base, "v_b").await.unwrap();
+            assert_eq!(p.id.as_deref(), Some("v_b"));
+            assert_eq!(requests.load(Ordering::SeqCst), 1, "one request, no scan");
+
+            let v = resolve_page_raw_by_id(&base, "v_b").await.unwrap();
+            assert_eq!(v["id"], "v_b");
+            assert_eq!(requests.load(Ordering::SeqCst), 2, "the raw page too");
+        });
+    }
+
+    #[test]
+    fn another_page_under_that_name_falls_back_to_the_scan() {
+        let _ = rustls::crypto::ring::default_provider().install_default();
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        rt.block_on(async {
+            let (base, requests) = fake_runtime().await;
+            let p = resolve_page_by_id(&base, "v_c").await.unwrap();
+            assert_eq!(
+                p.id.as_deref(),
+                Some("v_c"),
+                "the page of Gamma, not v_other"
+            );
+            let v = resolve_page_raw_by_id(&base, "v_c").await.unwrap();
+            assert_eq!(v["id"], "v_c");
+            // No page has the id: the answer for the name, as before.
+            let p = resolve_page_by_id(&base, "Alpha").await.unwrap();
+            assert_eq!(p.id.as_deref(), Some("v_a"));
+            // A 404 is the end: the runtime looks at the ids too, no scan.
+            let before = requests.load(Ordering::SeqCst);
+            assert!(resolve_page_by_id(&base, "missing").await.is_err());
+            assert!(resolve_page_raw_by_id(&base, "missing").await.is_err());
+            assert_eq!(
+                requests.load(Ordering::SeqCst) - before,
+                2,
+                "one request each"
+            );
+        });
     }
 }
