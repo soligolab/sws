@@ -185,7 +185,17 @@ resta 404: così un bundle che manca non torna come HTML con stato 200.
 (`10.89.0.x`): il limite di 20 richieste/s vale per tutti insieme finché non c'è l'indirizzo vero (seme «indirizzo vero
 dietro Traefik»). Si aggiorna con `scripts/manuale/pubblica.sh`.
 
-**Versione in esecuzione: `96e6aba1-amd64` (2.28.0-dev.48)** dal 12-12-2026, ore 19:10 circa, su scelta del maintainer
+**Versione in esecuzione: `a24ccf9b-amd64` (2.28.0-dev.49)** dal 13-12-2026, ore 07:40 circa, su richiesta del maintainer
+(«Prepara la build e fai push»): la legenda del grafico a barre (B5), qualità per barra, colori, binario e ordinamento
+(B6), il riepilogo del progetto con la misura della pagina, la griglia del trend (G1) e il piano del gauge (fasi 1-5:
+base comune, parametri di disegno, stili arco, anello, strumento e ISA). Costruita da `main` con `scripts/build_dev.sh
+--arm64 --push` (38 min). Né `identita.db` né il codice del gateway cambiano. `podman pull`, copia
+`~/sws-vps/sws-gateway.container.prima-2.28dev49`, `sed` del commit in `Image=` e `--gateway-immagine`,
+`daemon-reload`, `restart`. Verificato: gateway `healthy`, `SWS_VERSION` = 2.28.0-dev.49, `/health` 200 da dentro il
+container, radice 200 da fuori. Ripiego la dev.48 (`96e6aba1`). Tolte le 46 immagini `<commit>-amd64` più vecchie del
+ripiego: il disco del VPS è passato da 22 a 17 GB usati.
+
+Prima: **Versione in esecuzione: `96e6aba1-amd64` (2.28.0-dev.48)** dal 12-12-2026, ore 19:10 circa, su scelta del maintainer
 («Sì, amd64 + arm64», poi il gateway): la fase B4 del grafico a barre (nomi a 45° e 90°, valori in verticale) e la
 correzione L5a del trend (le tracce tagliate al riquadro). Costruita da `main` con `scripts/build_dev.sh --arm64
 --push`. Lo schema di `identita.db` non cambia (resta la revisione 10). `podman pull`, copia
