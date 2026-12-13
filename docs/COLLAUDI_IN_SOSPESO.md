@@ -76,6 +76,20 @@ quality» (pagina `v_p22`, 7 controlli).
 - [ ] B6-6 CasaDomotica nel cloud, pagina Energy: le barre senza dato diventano «?» (atteso: il cloud non raggiunge le
   sorgenti di casa). Sul pannello di casa le barre restano colorate
 
+## Collaudo della fase 2 del gauge — i parametri di disegno e il pannello per parti
+
+Piano `docs/plans/2026-12-12-revisione-gauge.md`, fase 2, ramo `feat/gauge-drawing-params` (13-12-2026). Le voci sono
+nel [README di `sws-validator`](../examples/templates/sws-validator/README.md), «Gauges ▸ Gauge drawing» (pagina `v_p25`,
+6 controlli).
+
+- [ ] GA2-1 `o_p25_thick`, web e LVGL: arco piatto di 20 px; zona rossa pallida; soglia 70 e setpoint 40 attraverso l'arco
+- [ ] GA2-2 `o_p25_tapered`, `o_p25_triangle`, `o_p25_bare`: lancetta affusolata; triangolo fuori dall'arco; solo l'arco
+- [ ] GA2-3 `o_p25_moving` sul pannello LVGL (TC620): la lancetta scorre in 1,5 s, senza scatti; si misura `canvas.gauge`
+- [ ] GA2-4 `o_p25_ticks` e `o_p25_dial`: 0, 50, 100… con le minori; quadrante con cornice intero anche sul pannello
+- [ ] GA2-5 `o_p25_small`, `o_p25_crowd`, `o_p25_nolabels`: niente numeri sotto 120 px; numeri che non si toccano; senza numeri
+- [ ] GA2-6 IDE, pannello di un gauge: quattro parti in «Stile»; i campi assenti in grigio; 10 nello spessore scrive «assente»
+- [ ] GA2-7 I 100×100 di CasaDomotica sul pannello di casa: uguali a prima (nessuno usa i campi nuovi)
+
 ## Collaudo della fase 1 del gauge — una disposizione per i due motori
 
 Piano `docs/plans/2026-12-12-revisione-gauge.md`, fase 1, ramo `feat/gauge-layout` (13-12-2026). Le voci sono nel

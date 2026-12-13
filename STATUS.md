@@ -12,7 +12,30 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
-## ▶ Riprendere da qui — gauge fase 1 in `main`: una disposizione per i due motori; poi la fase 2 (2026-12-13, `ufficio`)
+## ▶ Riprendere da qui — gauge fase 2 in `main`: i parametri di disegno e il pannello per parti; poi la fase 3 (2026-12-13, `ufficio`)
+
+Stessa sessione, dopo la fase 1. Il maintainer: «Implementa G1 e gauge», con lo squash a ogni fase e il collaudo alla
+fine su una dev sola.
+
+- **Gauge fase 2 in `main`** (ramo `feat/gauge-drawing-params` eliminato; [piano del gauge](docs/plans/2026-12-12-revisione-gauge.md),
+  fase 2 «Fatto il 13-12-2026»).
+  - 18 campi nuovi per arco, lancetta, tacche e numeri, quadrante e testo; un campo assente prende il valore dello stile
+    (`gaugeStyle.ts` / `gauge_style.rs`, per ora solo il classico = l'aspetto della fase 1). Fixture: 34 casi e `styles`.
+  - Tacche tonde (`niceAxis`), minori, niente minori né numeri sotto 120 px, numeri che non si toccano e non toccano
+    l'arco. La lancetta scorre con `transition_duration_ms`, sul web e su LVGL (un ridisegno ogni 33 ms al più).
+  - Su LVGL il canvas ha un margine per le forme fuori dal riquadro: il quadrante non è più tagliato.
+  - Pannello: le parti «Arco», «Lancetta», «Tacche e numeri», «Quadrante» nella sezione «Stile»; la sezione «Colori» del
+    gauge non c'è più (i colori stanno nella loro parte).
+  - Validatore: `v_p25` «Gauge drawing», sei controlli. Istantanee web e LVGL in `tmp/gauge-shots/` (`*-v_p25.png`),
+    uguali; la pagina della fase 1 non cambia.
+  - Controlli: `cargo test` 2545, vitest 3916, `check_static.sh` 59/59, lint, type-check, clippy, fmt: verdi. Manca la
+    conferma del maintainer: voci GA2-1…GA2-7 in `docs/COLLAUDI_IN_SOSPESO.md`.
+  - CasaDomotica: nessun adeguamento. I suoi gauge non usano `gauge_ticks` né i campi nuovi: non cambiano.
+- **Prossimo passo**: fase 3 del gauge (stili arco e anello, ramo `feat/gauge-styles-arc-ring`). Attenzione:
+  `predefinitiCampi.ts` scrive `gauge_start_angle: -135` / `gauge_end_angle: 135` in ogni gauge, e lo stile arco vuole
+  −120..120 come default. Poi le fasi 4 e 5. Alla fine la dev con B5, B6, il riepilogo, G1 e il gauge.
+
+### Prima, nella stessa sessione — gauge fase 1 in `main`: una disposizione per i due motori (2026-12-13, `ufficio`)
 
 Stessa sessione, dopo G1. Il maintainer: «Implementa G1 e gauge», con lo squash a ogni fase e il collaudo alla fine su
 una dev sola.

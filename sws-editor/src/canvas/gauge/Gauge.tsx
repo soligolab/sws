@@ -1,17 +1,21 @@
 // The gauge in SVG, from the layout shared with the LVGL panel
-// (`gaugeLayout.ts`, twin `sws-core/src/gauge_layout.rs`; phase 1 of
+// (`gaugeLayout.ts`, twin `sws-core/src/gauge_layout.rs`; phases 1 and 2 of
 // docs/plans/2026-12-12-revisione-gauge.md). `SvgCanvas.tsx` keeps the frame:
 // the selection, the mouse, the transparent hit rect, the background, the
 // rotation and the quality dot. The flips are in the layout, so that the
 // texts do not turn upside down.
 //
 // The same drawing in edit mode and in the viewer (UI rule 1): the content
-// does not take the mouse (`pointerEvents: "none"`).
-import type { CSSProperties } from "react";
+// does not take the mouse (`pointerEvents: "none"`). With
+// `transition_duration_ms` the needle and the value arc move to a new value
+// (`useGaugeNeedle`); the panel does the same (`GaugeVivo` in LVGL).
+import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import type { SynopticObject, TagState } from "@/types";
-import { coloreEffettivo } from "@/coloriPredefiniti";
+import { coloreEffettivo, normalizzaColore } from "@/coloriPredefiniti";
 import { maiRicevuto } from "@/canvas/maiRicevuto";
-import { gaugeLayout, type GaugeInput, type GaugeLayout } from "./gaugeLayout";
+import { measureSynopticText } from "@/canvas/textWidth";
+import { gaugeEase, gaugeLayout, gaugeRadiusOf, type GaugeInput, type GaugeLayout } from "./gaugeLayout";
+import type { GaugeCapName, GaugeLabelPosition, GaugeNeedleShape, GaugeValuePosition } from "./gaugeStyle";
 
 const NONE: CSSProperties = { pointerEvents: "none" };
 
@@ -28,6 +32,28 @@ export function gaugeNumberOf(tv: TagState | undefined): number | null {
     return Number.isFinite(v) ? v : null;
   }
   return null;
+}
+
+/** A value of a list, or undefined (the style) for another text: the twin
+ *  `from_field` of `gauge_style.rs` does the same. */
+function oneOf<T extends string>(v: unknown, allowed: readonly T[]): T | undefined {
+  return typeof v === "string" && (allowed as readonly string[]).includes(v) ? (v as T) : undefined;
+}
+
+/** A number of the object, or undefined (the style). */
+function numberOf(v: unknown): number | undefined {
+  return typeof v === "number" && Number.isFinite(v) ? v : undefined;
+}
+
+const CAPS: readonly GaugeCapName[] = ["round", "flat"];
+const NEEDLES: readonly GaugeNeedleShape[] = ["line", "tapered", "triangle", "none"];
+const VALUE_POSITIONS: readonly GaugeValuePosition[] = ["below", "center"];
+const LABEL_POSITIONS: readonly GaugeLabelPosition[] = ["top", "bottom"];
+
+/** The radius of the scale of a gauge of the project: the defaults of a
+ *  style can depend on it. */
+export function gaugeRadius(obj: SynopticObject): number {
+  return gaugeRadiusOf(obj.width ?? 160, obj.height ?? 140);
 }
 
 /** The input of the layout for a gauge of the project. */
@@ -61,7 +87,71 @@ export function gaugeInput(obj: SynopticObject, tagValues: Record<string, TagSta
     fontSize: obj.font_size,
     unitFontSize: obj.unit_font_size,
     labelFontSize: obj.label_font_size,
+    trackThickness: numberOf(obj.gauge_track_thickness),
+    trackCap: oneOf(obj.gauge_track_cap, CAPS),
+    trackColor: normalizzaColore(obj.gauge_track_color),
+    zoneOpacity: numberOf(obj.gauge_zone_opacity),
+    needleShape: oneOf(obj.gauge_needle_shape, NEEDLES),
+    needleWidth: numberOf(obj.gauge_needle_width),
+    needleLength: numberOf(obj.gauge_needle_length),
+    hubSize: numberOf(obj.gauge_hub_size),
+    minorTicks: numberOf(obj.gauge_minor_ticks),
+    tickLength: numberOf(obj.gauge_tick_length),
+    tickWidth: numberOf(obj.gauge_tick_width),
+    tickColor: normalizzaColore(obj.gauge_tick_color),
+    tickLabels: typeof obj.gauge_tick_labels === "boolean" ? obj.gauge_tick_labels : undefined,
+    dialColor: normalizzaColore(obj.gauge_dial_color),
+    bezelColor: normalizzaColore(obj.gauge_bezel_color),
+    bezelWidth: numberOf(obj.gauge_bezel_width),
+    valuePosition: oneOf(obj.gauge_value_position, VALUE_POSITIONS),
+    labelPosition: oneOf(obj.gauge_label_position, LABEL_POSITIONS),
   };
+}
+
+function reducedMotion(): boolean {
+  return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+}
+
+/** Where the needle is drawn: it moves to a new `value` in `ms`, fast at the
+ *  start and slow at the end (`gaugeEase`). A value that changes while the
+ *  needle moves starts a new movement from where the needle is. Without
+ *  `ms`, with a value not known or with `prefers-reduced-motion`, the needle
+ *  jumps. */
+export function useGaugeNeedle(value: number | null, ms: number | undefined): number | null {
+  const [moving, setMoving] = useState<number | null>(null);
+  const drawn = useRef<number | null>(value);
+  // A layout effect: the first position of the movement is set before the
+  // browser paints, so the needle does not show the new value for a frame.
+  useLayoutEffect(() => {
+    const from = drawn.current;
+    drawn.current = value;
+    const duration = ms ?? 0;
+    if (value === null || from === null || from === value || !(duration > 0) || reducedMotion()) {
+      setMoving(null);
+      return;
+    }
+    drawn.current = from;
+    setMoving(from);
+    // The start is the first frame, not `performance.now()`: the time that
+    // `requestAnimationFrame` gives can come before (see the slider).
+    let start: number | null = null;
+    let raf = 0;
+    const step = (t: number) => {
+      start ??= t;
+      const k = gaugeEase((t - start) / duration);
+      const v = from + (value - from) * k;
+      drawn.current = v;
+      if (k < 1) {
+        setMoving(v);
+        raf = requestAnimationFrame(step);
+      } else {
+        setMoving(null);
+      }
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [value, ms]);
+  return moving ?? value;
 }
 
 /** An SVG arc, clockwise from `start` to `end` (degrees from north). A full
@@ -81,7 +171,8 @@ export function arcD(cx: number, cy: number, r: number, start: number, end: numb
 }
 
 /** The shapes and the texts of a layout, at the corner (x, y). `motion` is
- *  the transition of the object, on the value arc and on the setpoint. */
+ *  the transition of the object: the colour of the value arc and of the
+ *  setpoint changes slowly. */
 export function GaugeDrawing({ layout, x, y, motion }: { layout: GaugeLayout; x: number; y: number; motion?: CSSProperties }) {
   return (
     <g transform={`translate(${x} ${y})`} style={NONE}>
@@ -120,6 +211,8 @@ export function Gauge({ obj, tagValues, motion }: {
   tagValues: Record<string, TagState | undefined>;
   motion?: CSSProperties;
 }) {
-  const layout = gaugeLayout(gaugeInput(obj, tagValues));
+  const input = gaugeInput(obj, tagValues);
+  const needleValue = useGaugeNeedle(input.value, obj.transition_duration_ms);
+  const layout = gaugeLayout({ ...input, needleValue }, measureSynopticText);
   return <GaugeDrawing layout={layout} x={obj.x} y={obj.y} motion={motion} />;
 }

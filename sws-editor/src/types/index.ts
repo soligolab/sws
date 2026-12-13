@@ -359,6 +359,44 @@ export interface SynopticObject {
    *  lancetta sottile sull'arco, oltre al valore. */
   gauge_sp_tag?: string;
   gauge_sp_color?: string;
+  // Phase 2 of docs/plans/2026-12-12-revisione-gauge.md: the drawing fields.
+  // Absent: the value of the style (`canvas/gauge/gaugeStyle.ts`).
+  /** The width of the track and of the value arc, px. */
+  gauge_track_thickness?: number;
+  /** The ends of the track and of the value arc. */
+  gauge_track_cap?: "round" | "flat";
+  /** The colour of the track. */
+  gauge_track_color?: string;
+  /** The opacity of the zones, 0-100. */
+  gauge_zone_opacity?: number;
+  /** The shape of the needle. */
+  gauge_needle_shape?: "line" | "tapered" | "triangle" | "none";
+  /** The width of the needle, px. */
+  gauge_needle_width?: number;
+  /** The length of the needle, percent of the radius. */
+  gauge_needle_length?: number;
+  /** The radius of the hub, px; 0: no hub. */
+  gauge_hub_size?: number;
+  /** The minor ticks between two numbered ticks. */
+  gauge_minor_ticks?: number;
+  /** The length of the ticks, px; the minor ticks are half as long. */
+  gauge_tick_length?: number;
+  /** The width of the ticks, px. */
+  gauge_tick_width?: number;
+  /** The colour of the ticks. */
+  gauge_tick_color?: string;
+  /** The numbers of the ticks, and min and max. */
+  gauge_tick_labels?: boolean;
+  /** The colour of the dial, a disc under the scale. */
+  gauge_dial_color?: string;
+  /** The colour of the ring around the dial. */
+  gauge_bezel_color?: string;
+  /** The width of the ring around the dial, px. */
+  gauge_bezel_width?: number;
+  /** Where the value is: under the centre, or in the centre. */
+  gauge_value_position?: "below" | "center";
+  /** Where the label is. */
+  gauge_label_position?: "top" | "bottom";
   /** Forma del led. Default "circle". */
   led_shape?: "circle" | "square" | "triangle";
   /** Spazio tra le celle e margine interno della griglia, in px. */

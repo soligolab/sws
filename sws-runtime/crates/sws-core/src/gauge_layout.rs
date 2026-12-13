@@ -1,26 +1,32 @@
 //! The layout of the gauge, shared by the web and the LVGL panel (plan
-//! `docs/plans/2026-12-12-revisione-gauge.md`, phase 1).
+//! `docs/plans/2026-12-12-revisione-gauge.md`, phases 1 and 2).
 //!
 //! Twin: `sws-editor/src/canvas/gauge/gaugeLayout.ts`. Both run the cases of
-//! `tests/fixtures/gauge-layout.json`. Pure geometry: the arcs, the ticks, the
-//! needle, the hub and the texts, relative to the corner of the object, in the
-//! order of drawing. The renderers (`Gauge.tsx`, LVGL `gauge.rs`) only draw
-//! what this gives.
+//! `tests/fixtures/gauge-layout.json`. Pure geometry: the dial, the arcs, the
+//! ticks, the needle, the hub and the texts, relative to the corner of the
+//! object, in the order of drawing. The renderers (`Gauge.tsx`, LVGL
+//! `gauge.rs`) only draw what this gives.
 //!
-//! Without the new fields of phase 2 the layout is the web gauge of before
+//! Without the drawing fields the layout is the web gauge of before
 //! (12-12-2026): centre at 0.62 of the height, radius `min(0.38·w, 0.52·h)`,
-//! a track of 10 px, a needle of 2 px. Phase 1 adds «?» for a value that is
+//! a track of 10 px, a needle of 2 px. Phase 1 added «?» for a value that is
 //! not known, the mark of a value out of the scale, the true decimals, and
 //! the flips inside the layout (the texts do not turn upside down). Before,
 //! the panel drew an `lv_meter` that rounded the scale and the value to
-//! integers, on a square of side `min(w, h)`.
+//! integers, on a square of side `min(w, h)`. Phase 2 adds the drawing
+//! fields: an absent field takes the value of the style (`gauge_style.rs`).
+//! The ticks of `gauge_ticks` have round values (`nice_axis`), with minor
+//! ticks between them; under 120 px of side there are no minor ticks and no
+//! tick numbers, and a number that touches another one is not drawn.
 //!
 //! An angle is in degrees from north, clockwise. An arc goes clockwise from
 //! `start` to `end`, with `start <= end`. A text `y` is its baseline.
 
 use serde::{Deserialize, Serialize};
 
+use crate::gauge_style::{self, CapName, LabelPosition, NeedleShape, ValuePosition};
 use crate::geometria_testo::{corpo_annotazione, corpo_secondario};
+use crate::nice_ticks::nice_axis;
 use crate::trend_measures::to_fixed;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -41,9 +47,17 @@ pub struct Input {
     /// number.
     #[serde(default)]
     pub value: Option<f64>,
+    /// Where the needle and the value arc are while they move to `value`
+    /// (`transition_duration_ms`); `None`: at `value`. The text and the
+    /// colour follow `value`.
+    #[serde(default)]
+    pub needle_value: Option<f64>,
     /// The value of `gauge_sp_tag`; `None` when there is none.
     #[serde(default)]
     pub setpoint: Option<f64>,
+    /// `gauge_style`; `None`: classic.
+    #[serde(default)]
+    pub style: Option<String>,
     #[serde(default)]
     pub start_angle: Option<f64>,
     #[serde(default)]
@@ -52,7 +66,8 @@ pub struct Input {
     pub flip_h: bool,
     #[serde(default)]
     pub flip_v: bool,
-    /// `gauge_ticks`: the number of numbered ticks; 0 or 1: only min and max.
+    /// `gauge_ticks`: about how many numbered ticks, with round values; 0 or
+    /// 1: only min and max.
     #[serde(default)]
     pub ticks: Option<f64>,
     #[serde(default)]
@@ -94,6 +109,43 @@ pub struct Input {
     pub unit_font_size: Option<f64>,
     #[serde(default)]
     pub label_font_size: Option<f64>,
+    // The drawing fields of phase 2: `None`, the value of the style.
+    #[serde(default)]
+    pub track_thickness: Option<f64>,
+    #[serde(default)]
+    pub track_cap: Option<CapName>,
+    #[serde(default)]
+    pub track_color: Option<String>,
+    #[serde(default)]
+    pub zone_opacity: Option<f64>,
+    #[serde(default)]
+    pub needle_shape: Option<NeedleShape>,
+    #[serde(default)]
+    pub needle_width: Option<f64>,
+    #[serde(default)]
+    pub needle_length: Option<f64>,
+    #[serde(default)]
+    pub hub_size: Option<f64>,
+    #[serde(default)]
+    pub minor_ticks: Option<f64>,
+    #[serde(default)]
+    pub tick_length: Option<f64>,
+    #[serde(default)]
+    pub tick_width: Option<f64>,
+    #[serde(default)]
+    pub tick_color: Option<String>,
+    #[serde(default)]
+    pub tick_labels: Option<bool>,
+    #[serde(default)]
+    pub dial_color: Option<String>,
+    #[serde(default)]
+    pub bezel_color: Option<String>,
+    #[serde(default)]
+    pub bezel_width: Option<f64>,
+    #[serde(default)]
+    pub value_position: Option<ValuePosition>,
+    #[serde(default)]
+    pub label_position: Option<LabelPosition>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -106,9 +158,12 @@ pub enum Cap {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ShapeRole {
+    Dial,
+    Bezel,
     Track,
     Zone,
     Value,
+    MinorTick,
     Tick,
     Threshold,
     Setpoint,
@@ -212,12 +267,9 @@ pub struct Layout {
     pub texts: Vec<Text>,
 }
 
-/// The fixed colours of the classic gauge (the web of before). Twin of
-/// `GAUGE_COLORS`.
+/// The fixed colours of the gauge. Twin of `GAUGE_COLORS`.
 pub mod colors {
-    pub const TRACK: &str = "#334155";
     pub const FILL: &str = "#22c55e";
-    pub const TICK: &str = "#64748b";
     pub const NUMBER: &str = "#64748b";
     pub const TEXT: &str = "#94a3b8";
     pub const UNKNOWN: &str = "#94a3b8";
@@ -227,8 +279,9 @@ pub mod colors {
     pub const ALARM: &str = "#ef4444";
 }
 
-const TRACK_WIDTH: f64 = 10.0;
-const ZONE_OPACITY: f64 = 0.55;
+/// Under this side (px) there are no minor ticks and no tick numbers. Twin of
+/// `GAUGE_SMALL_SIDE`.
+pub const SMALL_SIDE: f64 = 120.0;
 
 fn is_integer(v: f64) -> bool {
     v.is_finite() && v.fract() == 0.0
@@ -260,13 +313,36 @@ fn finite(v: Option<f64>) -> Option<f64> {
     v.filter(|x| x.is_finite())
 }
 
-pub fn layout(i: &Input) -> Layout {
+/// `Math.max(lo, Math.min(hi, v))` of the twin: never a panic, also with
+/// `lo > hi`.
+fn clamp(v: f64, lo: f64, hi: f64) -> f64 {
+    lo.max(hi.min(v))
+}
+
+/// `Math.round` of JS: the half goes up, also below zero.
+fn js_round(v: f64) -> f64 {
+    (v + 0.5).floor()
+}
+
+/// The ease of the movement of the needle (`transition_duration_ms`): fast at
+/// the start, slow at the end, as the CSS `ease-out` of the other objects.
+/// `t` from 0 to 1. Twin of `gaugeEase`.
+pub fn ease(t: f64) -> f64 {
+    let u = clamp(t, 0.0, 1.0);
+    1.0 - (1.0 - u).powi(3)
+}
+
+/// The layout. `measure` gives the width in px of a text at a size in px: the
+/// panel measures with its font, the fixture uses
+/// `bar_layout::estimate_width`.
+pub fn layout(i: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
     let (w, h) = (i.w, i.h);
     let cx = w / 2.0;
     let cy = h * 0.62;
     let r = (w * 0.38).min(h * 0.52);
-    let start_a = i.start_angle.unwrap_or(-135.0);
-    let end_a = i.end_angle.unwrap_or(135.0);
+    let s = gauge_style::defaults(i.style.as_deref(), r);
+    let start_a = finite(i.start_angle).unwrap_or(s.start_angle);
+    let end_a = finite(i.end_angle).unwrap_or(s.end_angle);
     let sweep = end_a - start_a;
     let (min, max) = (i.min, i.max);
     let span = max - min;
@@ -274,7 +350,7 @@ pub fn layout(i: &Input) -> Layout {
         if span == 0.0 {
             0.0
         } else {
-            ((v - min) / span).clamp(0.0, 1.0)
+            clamp((v - min) / span, 0.0, 1.0)
         }
     };
     let angle_of = |v: f64| start_a + frac(v) * sweep;
@@ -282,17 +358,80 @@ pub fn layout(i: &Input) -> Layout {
         let rad = (a - 90.0) * std::f64::consts::PI / 180.0;
         (cx + rr * rad.cos(), cy + rr * rad.sin())
     };
-    let label_size = i.label_font_size.unwrap_or(11.0);
-    let value_size = i.font_size.unwrap_or(20.0);
-    let unit_size = i.unit_font_size.unwrap_or(11.0);
-    let decimals = i.decimals.unwrap_or(1.0).round().clamp(0.0, 10.0) as usize;
+    let label_size = finite(i.label_font_size).unwrap_or(11.0);
+    let value_size = finite(i.font_size).unwrap_or(20.0);
+    let unit_size = finite(i.unit_font_size).unwrap_or(11.0);
+    let decimals = clamp(js_round(finite(i.decimals).unwrap_or(1.0)), 0.0, 10.0) as usize;
+
+    // The drawing fields, inside sensible limits.
+    let t_w = clamp(
+        finite(i.track_thickness).unwrap_or(s.track_thickness),
+        1.0,
+        r.max(1.0),
+    );
+    let cap = if i.track_cap.unwrap_or(s.track_cap) == CapName::Flat {
+        Cap::Butt
+    } else {
+        Cap::Round
+    };
+    let track_color = i.track_color.clone().unwrap_or(s.track_color);
+    let zone_opacity = clamp(finite(i.zone_opacity).unwrap_or(s.zone_opacity), 0.0, 100.0) / 100.0;
+    let needle_shape = i.needle_shape.unwrap_or(s.needle_shape);
+    let needle_width = clamp(
+        finite(i.needle_width).unwrap_or(s.needle_width),
+        0.5,
+        (r / 2.0).max(0.5),
+    );
+    let needle_length = clamp(
+        finite(i.needle_length).unwrap_or(s.needle_length),
+        10.0,
+        130.0,
+    ) / 100.0
+        * r;
+    let hub = clamp(finite(i.hub_size).unwrap_or(s.hub_size), 0.0, r / 2.0);
+    let small = w.min(h) < SMALL_SIDE;
+    let minor = if small {
+        0.0
+    } else {
+        clamp(
+            js_round(finite(i.minor_ticks).unwrap_or(s.minor_ticks)),
+            0.0,
+            9.0,
+        )
+    };
+    let tick_length = clamp(
+        finite(i.tick_length).unwrap_or(s.tick_length),
+        0.0,
+        r.max(0.0),
+    );
+    let tick_width = clamp(finite(i.tick_width).unwrap_or(s.tick_width), 0.5, 10.0);
+    let tick_color = i.tick_color.clone().unwrap_or(s.tick_color);
+    let tick_labels = i.tick_labels.unwrap_or(s.tick_labels);
+    let dial_color = i.dial_color.clone().or(s.dial_color);
+    let bezel_color = i.bezel_color.clone().or(s.bezel_color);
+    let bezel_width = clamp(finite(i.bezel_width).unwrap_or(s.bezel_width), 0.0, 20.0);
+    let value_position = i.value_position.unwrap_or(s.value_position);
+    let label_position = i.label_position.unwrap_or(s.label_position);
+
+    // The radii of the parts, from the track: with the track of 10 px they
+    // are the numbers of before (ticks from R−7 to R+1, numbers at R+13).
+    let inner = r - t_w / 2.0;
+    let outer = r + t_w / 2.0;
+    let tick_in = inner - 2.0;
+    let scale_out = outer.max(tick_in + tick_length);
+    let numbers_r = scale_out + 8.0;
+    let dial_r = outer + 4.0;
+
     let mut shapes: Vec<Shape> = Vec::new();
     let mut texts: Vec<Text> = Vec::new();
 
+    #[allow(clippy::too_many_arguments)]
     let arc = |shapes: &mut Vec<Shape>,
                role: ShapeRole,
                a: f64,
                b: f64,
+               rr: f64,
+               width: f64,
                color: &str,
                opacity: f64,
                cap: Cap| {
@@ -304,10 +443,10 @@ pub fn layout(i: &Input) -> Layout {
             role,
             cx,
             cy,
-            r,
+            r: rr,
             start,
             end,
-            width: TRACK_WIDTH,
+            width,
             color: color.to_string(),
             opacity,
             cap,
@@ -335,9 +474,33 @@ pub fn layout(i: &Input) -> Layout {
             cap,
         });
     };
+    // A number that touches one already written is not written (with 2 px
+    // of air).
+    let mut boxes: Vec<(f64, f64, f64, f64)> = Vec::new();
+    let mut fits = |x: f64, y: f64, text: &str, size: f64| {
+        let half = measure(text, size) / 2.0;
+        let b = (
+            x - half - 1.0,
+            x + half + 1.0,
+            y - size * 0.8 - 1.0,
+            y + size * 0.2 + 1.0,
+        );
+        if boxes
+            .iter()
+            .any(|o| b.0 < o.1 && o.0 < b.1 && b.2 < o.3 && o.2 < b.3)
+        {
+            return false;
+        }
+        boxes.push(b);
+        true
+    };
 
     let known = finite(i.value);
     let value = known.unwrap_or(0.0);
+    let shown = match (known, finite(i.needle_value)) {
+        (Some(_), Some(n)) => n,
+        _ => value,
+    };
     let arc_color: String = known
         .and_then(|v| threshold_color(v, i))
         .map(str::to_string)
@@ -346,15 +509,44 @@ pub fn layout(i: &Input) -> Layout {
     let number_color = i.color.clone().unwrap_or_else(|| colors::NUMBER.into());
     let text_color = i.color.clone().unwrap_or_else(|| colors::TEXT.into());
 
+    // The dial and its bezel, under everything.
+    if let Some(c) = dial_color.as_ref().filter(|c| !c.is_empty()) {
+        shapes.push(Shape::Circle {
+            role: ShapeRole::Dial,
+            cx,
+            cy,
+            r: dial_r,
+            color: c.clone(),
+        });
+    }
+    if let Some(c) = bezel_color
+        .as_deref()
+        .filter(|c| !c.is_empty() && bezel_width > 0.0)
+    {
+        arc(
+            &mut shapes,
+            ShapeRole::Bezel,
+            0.0,
+            360.0,
+            dial_r + bezel_width / 2.0,
+            bezel_width,
+            c,
+            1.0,
+            Cap::Butt,
+        );
+    }
+
     // The track, the zones over it, then the ticks with their numbers.
     arc(
         &mut shapes,
         ShapeRole::Track,
         start_a,
         end_a,
-        colors::TRACK,
+        r,
+        t_w,
+        &track_color,
         1.0,
-        Cap::Round,
+        cap,
     );
     for z in &i.zones {
         if !z.from.is_finite() || !z.to.is_finite() {
@@ -365,40 +557,72 @@ pub fn layout(i: &Input) -> Layout {
             ShapeRole::Zone,
             angle_of(z.from),
             angle_of(z.to),
+            r,
+            t_w,
             &z.color,
-            ZONE_OPACITY,
+            zone_opacity,
             Cap::Butt,
         );
     }
-    let ticks = i.ticks.unwrap_or(0.0).round();
-    if ticks > 1.0 {
-        let n = ticks as usize;
-        for k in 0..n {
-            let f = k as f64 / (n - 1) as f64;
-            let a = start_a + f * sweep;
-            let v = min + f * span;
+    let ticks = js_round(finite(i.ticks).unwrap_or(0.0));
+    let lo = min.min(max);
+    let hi = min.max(max);
+    if ticks > 1.0 && span != 0.0 {
+        let axis = nice_axis(lo, hi, ticks, false, false);
+        if minor > 0.0 {
+            let step = axis.step / (minor + 1.0);
+            let m = minor as i64 + 1;
+            let first = (lo / step - 1e-9).ceil() as i64;
+            let last = (hi / step + 1e-9).floor() as i64;
+            for k in first..=last {
+                if k % m == 0 {
+                    continue;
+                }
+                radial(
+                    &mut shapes,
+                    ShapeRole::MinorTick,
+                    angle_of(k as f64 * step),
+                    tick_in,
+                    tick_in + tick_length / 2.0,
+                    tick_width,
+                    &tick_color,
+                    Cap::Butt,
+                );
+            }
+        }
+        for t in &axis.ticks {
+            let a = angle_of(t.value);
             radial(
                 &mut shapes,
                 ShapeRole::Tick,
                 a,
-                r - 7.0,
-                r + 1.0,
-                1.0,
-                colors::TICK,
+                tick_in,
+                tick_in + tick_length,
+                tick_width,
+                &tick_color,
                 Cap::Butt,
             );
-            let (x, y) = polar(r + 13.0, a);
+            if !tick_labels || small {
+                continue;
+            }
+            // The middle of the number goes out of the scale by half of its
+            // box in that direction: a wide number at the side does not touch
+            // the track. At the top it is R + 13, as before phase 2.
+            let size = corpo_annotazione(label_size);
+            let rad = a * std::f64::consts::PI / 180.0;
+            let half =
+                rad.sin().abs() * measure(&t.text, size) / 2.0 + rad.cos().abs() * size / 2.0;
+            let (x, y) = polar(scale_out + 3.5 + half, a);
+            if !fits(x, y + 3.0, &t.text, size) {
+                continue;
+            }
             texts.push(Text {
                 role: TextRole::Tick,
                 x,
                 y: y + 3.0,
-                text: if is_integer(v) {
-                    to_fixed(v, 0)
-                } else {
-                    to_fixed(v, 1)
-                },
+                text: t.text.clone(),
                 anchor: Anchor::Middle,
-                size: corpo_annotazione(label_size),
+                size,
                 bold: false,
                 color: number_color.clone(),
             });
@@ -406,7 +630,7 @@ pub fn layout(i: &Input) -> Layout {
     }
 
     // The value arc, from the start of the scale to the value.
-    let pct = frac(value);
+    let pct = frac(shown);
     let value_angle = start_a + pct * sweep;
     if known.is_some() && pct > 0.0 {
         arc(
@@ -414,24 +638,26 @@ pub fn layout(i: &Input) -> Layout {
             ShapeRole::Value,
             start_a,
             value_angle,
+            r,
+            t_w,
             &arc_color,
             1.0,
-            Cap::Round,
+            cap,
         );
     }
 
     // The mark of a value out of the scale: a small triangle after the end of
     // the arc that the value passed, in the colour of the arc.
-    if known.is_some() && span != 0.0 && (value > min.max(max) || value < min.min(max)) {
+    if known.is_some() && span != 0.0 && (value > hi || value < lo) {
         let at_end = (value > max) == (max > min);
         let a = if at_end { end_a } else { start_a };
-        let s = if sweep == 0.0 { 1.0 } else { sweep.signum() };
-        let dir = if at_end { 1.0 } else { -1.0 } * s;
+        let sg = if sweep == 0.0 { 1.0 } else { sweep.signum() };
+        let dir = if at_end { 1.0 } else { -1.0 } * sg;
         let rad = a * std::f64::consts::PI / 180.0;
         let (tx, ty) = (rad.cos() * dir, rad.sin() * dir);
         let (nx, ny) = (rad.sin(), -rad.cos());
         let (ex, ey) = polar(r, a);
-        let base = TRACK_WIDTH / 2.0 + 3.0;
+        let base = t_w / 2.0 + 3.0;
         let (bx, by) = (ex + tx * base, ey + ty * base);
         let (px, py) = (bx + tx * 7.0, by + ty * 7.0);
         shapes.push(Shape::Polygon {
@@ -448,7 +674,7 @@ pub fn layout(i: &Input) -> Layout {
         });
     }
 
-    // The ticks of the thresholds.
+    // The ticks of the thresholds, across the track.
     for (v, c) in [
         (i.warn_low, colors::WARN),
         (i.warn_high, colors::WARN),
@@ -460,8 +686,8 @@ pub fn layout(i: &Input) -> Layout {
                 &mut shapes,
                 ShapeRole::Threshold,
                 angle_of(v),
-                r - 8.0,
-                r + 2.0,
+                inner - 3.0,
+                outer - 3.0,
                 2.0,
                 c,
                 Cap::Butt,
@@ -469,14 +695,14 @@ pub fn layout(i: &Input) -> Layout {
         }
     }
 
-    // The setpoint: a short segment across the arc.
+    // The setpoint: a short segment across the track.
     if let Some(sp) = finite(i.setpoint) {
         radial(
             &mut shapes,
             ShapeRole::Setpoint,
             angle_of(sp),
-            r - 12.0,
-            r + 6.0,
+            inner - 7.0,
+            outer + 1.0,
             2.5,
             i.sp_color.as_deref().unwrap_or(colors::SETPOINT),
             Cap::Round,
@@ -485,39 +711,87 @@ pub fn layout(i: &Input) -> Layout {
 
     // The needle and the hub. A value not known has no needle.
     if known.is_some() {
-        let (x2, y2) = polar(r * 0.82, value_angle);
-        let (x1, y1) = polar(r * 0.12, value_angle + 180.0);
-        shapes.push(Shape::Line {
-            role: ShapeRole::Needle,
-            x1,
-            y1,
-            x2,
-            y2,
-            width: 2.0,
+        let rad = value_angle * std::f64::consts::PI / 180.0;
+        let (nx, ny) = (rad.cos(), rad.sin());
+        match needle_shape {
+            NeedleShape::Line => {
+                let (x2, y2) = polar(needle_length, value_angle);
+                let (x1, y1) = polar(r * 0.12, value_angle + 180.0);
+                shapes.push(Shape::Line {
+                    role: ShapeRole::Needle,
+                    x1,
+                    y1,
+                    x2,
+                    y2,
+                    width: needle_width,
+                    color: i.needle_color.clone(),
+                    cap: Cap::Round,
+                });
+            }
+            NeedleShape::Tapered => {
+                // A thin kite: wide at the hub, a point at the tip, a short
+                // tail.
+                let (tx, ty) = polar(needle_length, value_angle);
+                let (bx, by) = polar(r * 0.2, value_angle + 180.0);
+                shapes.push(Shape::Polygon {
+                    role: ShapeRole::Needle,
+                    points: vec![
+                        tx,
+                        ty,
+                        cx + nx * needle_width,
+                        cy + ny * needle_width,
+                        bx,
+                        by,
+                        cx - nx * needle_width,
+                        cy - ny * needle_width,
+                    ],
+                    color: i.needle_color.clone(),
+                });
+            }
+            NeedleShape::Triangle => {
+                // A pointer out of the track, its point towards the centre.
+                let size = (4.0 * needle_width).max(8.0);
+                let (tx, ty) = polar(outer + 1.0, value_angle);
+                let (bx, by) = polar(outer + 1.0 + size, value_angle);
+                let half = size * 0.55;
+                shapes.push(Shape::Polygon {
+                    role: ShapeRole::Needle,
+                    points: vec![
+                        tx,
+                        ty,
+                        bx + nx * half,
+                        by + ny * half,
+                        bx - nx * half,
+                        by - ny * half,
+                    ],
+                    color: i.needle_color.clone(),
+                });
+            }
+            NeedleShape::None => {}
+        }
+    }
+    if hub > 0.0 {
+        shapes.push(Shape::Circle {
+            role: ShapeRole::Hub,
+            cx,
+            cy,
+            r: hub,
             color: i.needle_color.clone(),
-            cap: Cap::Round,
+        });
+        shapes.push(Shape::Circle {
+            role: ShapeRole::Hole,
+            cx,
+            cy,
+            r: hub / 2.0,
+            color: colors::HOLE.into(),
         });
     }
-    shapes.push(Shape::Circle {
-        role: ShapeRole::Hub,
-        cx,
-        cy,
-        r: 6.0,
-        color: i.needle_color.clone(),
-    });
-    shapes.push(Shape::Circle {
-        role: ShapeRole::Hole,
-        cx,
-        cy,
-        r: 3.0,
-        color: colors::HOLE.into(),
-    });
 
     // Min and max under the ends of the arc, when there are no ticks. Before,
     // `gauge_ticks: 1` drew neither the ticks nor min and max.
-    if ticks.is_nan() || ticks <= 1.0 {
+    if ticks <= 1.0 && tick_labels {
         for (role, a, v) in [(TextRole::Min, start_a, min), (TextRole::Max, end_a, max)] {
-            let (x, y) = polar(r + 14.0, a);
+            let (x, y) = polar(numbers_r + 1.0, a);
             texts.push(Text {
                 role,
                 x,
@@ -531,8 +805,12 @@ pub fn layout(i: &Input) -> Layout {
         }
     }
 
-    // The value, the unit under it, the label at the top.
+    // The value, the unit under it, the label at the top or at the bottom.
     if i.show_value != Some(false) {
+        let y = match value_position {
+            ValuePosition::Center => cy + value_size * 0.35,
+            ValuePosition::Below => cy + r * 0.35,
+        };
         texts.push(Text {
             role: if known.is_some() {
                 TextRole::Value
@@ -540,7 +818,7 @@ pub fn layout(i: &Input) -> Layout {
                 TextRole::Unknown
             },
             x: cx,
-            y: cy + r * 0.35,
+            y,
             text: match known {
                 Some(v) => to_fixed(v, decimals),
                 None => "?".into(),
@@ -558,7 +836,7 @@ pub fn layout(i: &Input) -> Layout {
             texts.push(Text {
                 role: TextRole::Unit,
                 x: cx,
-                y: cy + r * 0.35 + (unit_size * 1.45).round(),
+                y: y + js_round(unit_size * 1.45),
                 text: u.to_string(),
                 anchor: Anchor::Middle,
                 size: unit_size,
@@ -571,7 +849,10 @@ pub fn layout(i: &Input) -> Layout {
         texts.push(Text {
             role: TextRole::Label,
             x: cx,
-            y: label_size + 3.0,
+            y: match label_position {
+                LabelPosition::Bottom => h - (label_size * 0.25).max(3.0),
+                LabelPosition::Top => label_size + 3.0,
+            },
             text: l.to_string(),
             anchor: Anchor::Middle,
             size: label_size,
@@ -726,6 +1007,10 @@ mod tests {
     use super::*;
     use serde_json::Value;
 
+    fn lay(i: &Input) -> Layout {
+        layout(i, &crate::bar_layout::estimate_width)
+    }
+
     #[derive(Deserialize)]
     struct Case {
         name: String,
@@ -782,7 +1067,7 @@ mod tests {
                 .unwrap();
         assert!(fx.cases.len() >= 15);
         for k in fx.cases {
-            let got = serde_json::to_value(layout(&k.input)).unwrap();
+            let got = serde_json::to_value(lay(&k.input)).unwrap();
             if let Err(e) = same(&got, &k.layout, "layout") {
                 panic!("{}: {e}", k.name);
             }
@@ -811,7 +1096,7 @@ mod tests {
 
     #[test]
     fn the_value_has_the_true_decimals() {
-        let l = layout(&Input {
+        let l = lay(&Input {
             min: 49.0,
             max: 51.0,
             value: Some(50.3),
@@ -823,7 +1108,7 @@ mod tests {
 
     #[test]
     fn a_value_not_known_is_a_question_mark_without_needle() {
-        let l = layout(&Input {
+        let l = lay(&Input {
             value: Some(f64::NAN),
             ..base()
         });
@@ -831,7 +1116,7 @@ mod tests {
         assert!(!l.shapes.iter().any(|s| s.role() == ShapeRole::Needle));
         assert_eq!(
             l,
-            layout(&Input {
+            lay(&Input {
                 value: None,
                 ..base()
             })
@@ -863,7 +1148,7 @@ mod tests {
         };
         let track = |fh, fv| {
             arc_of(
-                &layout(&Input {
+                &lay(&Input {
                     flip_h: fh,
                     flip_v: fv,
                     ..quarter.clone()
@@ -883,7 +1168,7 @@ mod tests {
         // mirrored once does not move, but the minimum goes to the other end.
         let v = |fh, fv| {
             arc_of(
-                &layout(&Input {
+                &lay(&Input {
                     flip_h: fh,
                     flip_v: fv,
                     value: Some(25.0),
@@ -898,6 +1183,28 @@ mod tests {
         assert_eq!(v(true, false), (67.5, 135.0));
         // Two mirrors are a half turn: the value arc turns by 180°.
         assert_eq!(v(true, true), (45.0, 112.5));
+    }
+
+    #[test]
+    fn the_ease_of_the_needle() {
+        assert_eq!(ease(0.0), 0.0);
+        assert_eq!(ease(1.0), 1.0);
+        assert!((ease(0.5) - 0.875).abs() < 1e-12);
+        assert_eq!(ease(2.0), 1.0);
+    }
+
+    #[test]
+    fn the_needle_on_its_way_moves_the_arc_not_the_text() {
+        let l = lay(&Input {
+            value: Some(80.0),
+            needle_value: Some(30.0),
+            alarm_high: Some(75.0),
+            ..base()
+        });
+        assert_eq!(text(&l, TextRole::Value).as_deref(), Some("80.0"));
+        let (s, e) = arc_of(&l, ShapeRole::Value).unwrap();
+        assert_eq!(s, -135.0);
+        assert!((e - (-135.0 + 0.3 * 270.0)).abs() < 1e-9);
     }
 
     #[test]

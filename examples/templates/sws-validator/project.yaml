@@ -140,6 +140,7 @@ page_layout:
   - id: v_gauges
     children:
     - id: v_p24
+    - id: v_p25
   - id: v_pending
     children:
     - id: v_p6
@@ -1775,6 +1776,66 @@ languages:
     values:
       en: 'Oven'
       it: 'Forno'
+  - key: t0025
+    values:
+      en: 'Gauge drawing'
+      it: 'Disegno del gauge'
+  - key: t2500
+    values:
+      en: 'Gauge drawing (phase 2): the arc, the needle, the ticks and the dial have their fields. An absent field takes the value of the style. Correct if: the checks of the README («Gauges ▸ Gauge drawing») are true.'
+      it: 'Disegno del gauge (fase 2): l''''arco, la lancetta, le tacche e il quadrante hanno i loro campi. Un campo assente prende il valore dello stile. Corretto se: i controlli del README («Gauges ▸ Gauge drawing») sono veri.'
+  - key: t2501
+    values:
+      en: 'Flat track of 20 px, red zone at 30 %, threshold 70, setpoint 40'
+      it: 'Arco piatto di 20 px, zona rossa al 30 %, soglia 70, setpoint 40'
+  - key: t2502
+    values:
+      en: 'Track of 4 px, tapered needle of 3 px at 90 %, hub 8 px'
+      it: 'Arco di 4 px, lancetta affusolata di 3 px al 90 %, perno di 8 px'
+  - key: t2503
+    values:
+      en: 'Triangle pointer out of the arc, no hub'
+      it: 'Puntatore a triangolo fuori dall''''arco, senza perno'
+  - key: t2504
+    values:
+      en: 'No needle, no hub; value in the centre, label at the bottom'
+      it: 'Senza lancetta né perno; valore al centro, etichetta in basso'
+  - key: t2505
+    values:
+      en: 'The needle moves in 1.5 s (20 ↔ 80 every 4 s)'
+      it: 'La lancetta scorre in 1,5 s (20 ↔ 80 ogni 4 s)'
+  - key: t2506
+    values:
+      en: '0–250 W, gauge_ticks 6: 0, 50, 100…; 4 minor ticks'
+      it: '0–250 W, gauge_ticks 6: 0, 50, 100…; 4 tacche minori'
+  - key: t2507
+    values:
+      en: 'Dial with a bezel of 3 px, 1 minor tick'
+      it: 'Quadrante con cornice di 3 px, 1 tacca minore'
+  - key: t2508
+    values:
+      en: '100×100: no minor ticks, no tick numbers'
+      it: '100×100: niente tacche minori né numeri'
+  - key: t2509
+    values:
+      en: '0–10000, gauge_ticks 21: numbers that touch are not drawn'
+      it: '0–10000, gauge_ticks 21: i numeri che si toccano non si disegnano'
+  - key: t2510
+    values:
+      en: 'gauge_tick_labels false: ticks without numbers'
+      it: 'gauge_tick_labels falso: tacche senza numeri'
+  - key: t2511
+    values:
+      en: 'Room'
+      it: 'Stanza'
+  - key: t2512
+    values:
+      en: 'Power'
+      it: 'Potenza'
+  - key: t2513
+    values:
+      en: 'Oven'
+      it: 'Forno'
   - key: t0016
     values:
       en: 'Trend markers'
@@ -3026,6 +3087,66 @@ tags:
     period_ms: 90000
     min: 0.0
     max: 3000.0
+    enabled: true
+- id: p25.level
+  description: 'Moves by itself from 0 to 100 and back every 60 s (page v_p25).'
+  data_type: float
+  decimals: 1
+  generator:
+    shape: triangle
+    period_ms: 60000
+    min: 0.0
+    max: 100.0
+    enabled: true
+- id: p25.sp
+  description: 'Always 40: the setpoint of o_p25_thick (page v_p25).'
+  data_type: float
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 60000
+    min: 40.0
+    max: 40.0
+    enabled: true
+- id: p25.step
+  description: 'Jumps from 20 to 80 and back every 4 s: the needle of o_p25_moving moves (page v_p25).'
+  data_type: float
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 8000
+    min: 20.0
+    max: 80.0
+    enabled: true
+- id: p25.power
+  description: 'Moves by itself from 0 to 250 W and back every 90 s (page v_p25).'
+  data_type: float
+  decimals: 0
+  generator:
+    shape: triangle
+    period_ms: 90000
+    min: 0.0
+    max: 250.0
+    enabled: true
+- id: p25.house
+  description: 'Moves by itself from 0 to 3000 W and back every 90 s (page v_p25).'
+  data_type: float
+  decimals: 0
+  generator:
+    shape: triangle
+    period_ms: 90000
+    min: 0.0
+    max: 3000.0
+    enabled: true
+- id: p25.big
+  description: 'Moves by itself from 0 to 10000 W and back every 120 s (page v_p25).'
+  data_type: float
+  decimals: 0
+  generator:
+    shape: triangle
+    period_ms: 120000
+    min: 0.0
+    max: 10000.0
     enabled: true
 types:
 - id: p3_meter

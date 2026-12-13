@@ -448,10 +448,38 @@ disposizione: stessa geometria, stessi decimali, stessi colori.
 | `color` | Colore del valore; anche unità, etichetta e numeri della scala, se scritto |
 | `bg_color` | Sfondo del riquadro, con gli angoli di 4 px |
 | `gauge_start_angle`, `gauge_end_angle` | Inizio e fine dell'arco in gradi da nord, in senso orario (default −135, 135) |
-| `gauge_ticks` | Numero di tacche numerate; 0 o 1: solo minimo e massimo alle estremità |
-| `gauge_zones` | Fasce colorate sull'arco (`from`, `to`, `color`), a opacità 0,55 |
+| `gauge_ticks` | Circa quante tacche numerate: i valori sono tondi (0, 50, 100…). 0 o 1: solo minimo e massimo alle estremità |
+| `gauge_zones` | Fasce colorate sull'arco (`from`, `to`, `color`) |
 | `gauge_sp_tag`, `gauge_sp_color` | Tag del setpoint, disegnato come un segmento corto attraverso l'arco |
 | `font_size`, `unit_font_size`, `label_font_size` | Corpi del valore (20), dell'unità (11) e dell'etichetta (11); i numeri della scala seguono l'etichetta |
+| `transition_duration_ms` | La lancetta e l'arco scorrono fino al valore nuovo in questo tempo, sui due motori |
+
+**I parametri di disegno.** Un campo assente prende il valore dello stile, e il pannello delle proprietà lo mostra in
+grigio. Scegliere il valore dello stile scrive «assente». Oggi c'è solo lo stile classico; i valori fra parentesi sono i
+suoi.
+
+| Parte | Proprietà | Descrizione |
+|-------|-----------|-------------|
+| Arco | `gauge_track_thickness` | Spessore del fondo scala e dell'arco del valore, px (10). Tacche, soglie e setpoint lo seguono |
+| Arco | `gauge_track_cap` | Estremi dell'arco: `round` o `flat` (`round`) |
+| Arco | `gauge_track_color` | Colore del fondo scala (`#334155`) |
+| Arco | `gauge_zone_opacity` | Opacità delle zone, 0–100 (55) |
+| Lancetta | `gauge_needle_shape` | `line`, `tapered` (affusolata, con la coda), `triangle` (un puntatore fuori dall'arco) o `none` (`line`) |
+| Lancetta | `gauge_needle_width` | Spessore della lancetta, px (2) |
+| Lancetta | `gauge_needle_length` | Lunghezza della lancetta, in % del raggio (82) |
+| Lancetta | `gauge_hub_size` | Raggio del perno, px; 0: niente perno (6) |
+| Tacche e numeri | `gauge_minor_ticks` | Tacche minori fra due tacche numerate (0) |
+| Tacche e numeri | `gauge_tick_length` | Lunghezza delle tacche, px; le minori sono lunghe la metà (8) |
+| Tacche e numeri | `gauge_tick_width` | Spessore delle tacche, px (1) |
+| Tacche e numeri | `gauge_tick_color` | Colore delle tacche (`#64748b`) |
+| Tacche e numeri | `gauge_tick_labels` | I numeri delle tacche, e il minimo e il massimo (vero) |
+| Quadrante | `gauge_dial_color` | Colore di un disco sotto la scala (nessuno) |
+| Quadrante | `gauge_bezel_color`, `gauge_bezel_width` | Colore e spessore, px, dell'anello attorno al disco (nessuno, 0) |
+| Testo | `gauge_value_position` | `below` (sotto il centro) o `center` (`below`) |
+| Testo | `gauge_label_position` | `top` o `bottom` (`top`) |
+
+**Le misure piccole.** Il disegno si adatta da solo. Sotto i 120 px di lato non ci sono le tacche minori né i numeri
+delle tacche; il minimo e il massimo, senza tacche, restano. Un numero che tocca un altro numero non si disegna.
 
 **Il valore che manca.** Un tag mai ricevuto, un valore che non è un numero o un gauge senza tag mostrano «?» al
 posto del valore, senza arco del valore e senza lancetta. Un valore con qualità Bad resta disegnato: lo grigia

@@ -13,6 +13,32 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Aggiunto — gauge: i parametri di disegno e il pannello per parti (13-12-2026, ramo `feat/gauge-drawing-params`)
+
+- Fase 2 del [piano del gauge](docs/plans/2026-12-12-revisione-gauge.md). Diciotto campi nuovi, tutti facoltativi:
+  `gauge_track_thickness`, `_track_cap`, `_track_color`, `_zone_opacity` (arco); `gauge_needle_shape` (`line`,
+  `tapered`, `triangle`, `none`), `_needle_width`, `_needle_length`, `_hub_size` (lancetta); `gauge_minor_ticks`,
+  `_tick_length`, `_tick_width`, `_tick_color`, `_tick_labels` (tacche e numeri); `gauge_dial_color`, `_bezel_color`,
+  `_bezel_width` (quadrante); `gauge_value_position`, `gauge_label_position` (testo). Un campo assente prende il valore
+  dello stile: `canvas/gauge/gaugeStyle.ts` e `sws-core/src/gauge_style.rs`, che per ora conoscono solo il classico,
+  cioè l'aspetto della fase 1. Tacche, soglie, setpoint e segno di fuori scala seguono lo spessore dell'arco.
+- Le tacche di `gauge_ticks` hanno valori tondi (`niceAxis`, come `bar_ticks`): 0–250 con 6 tacche dà 0, 50, 100…
+  Le tacche minori stanno fra due tacche numerate. Sotto i 120 px di lato non ci sono le tacche minori né i numeri
+  delle tacche; un numero che tocca un altro numero non si disegna; un numero largo si allontana dall'arco quanto
+  serve. Il minimo e il massimo, senza tacche, restano dov'erano.
+- Con `transition_duration_ms` la lancetta e l'arco scorrono fino al valore nuovo, sui due motori, con la stessa
+  curva (`gaugeEase` / `gauge_layout::ease`). Sul web un `requestAnimationFrame` (`useGaugeNeedle`); su LVGL un
+  ridisegno circa ogni 33 ms, solo dei pixel cambiati, con i testi riscritti solo quando cambiano. Prima il web non
+  muoveva la lancetta (la transizione CSS non tocca la geometria) e LVGL non aveva l'animazione.
+- LVGL: il canvas del gauge è più grande del riquadro di quanto escono le forme (`gauge::margin`), così il pannello
+  disegna come il web anche il quadrante, il segno di fuori scala e le estremità dell'arco.
+- Pannello delle proprietà: nella sezione «Stile» le parti «Arco», «Lancetta», «Tacche e numeri» e «Quadrante», ognuna
+  con i suoi colori e le sue misure; il colore dell'arco (`fill`) e quello della lancetta (`stroke`) stanno nella loro
+  parte, la sezione «Colori» del gauge non c'è più. Un campo vuoto mostra in grigio il valore dello stile; scegliere
+  quel valore scrive «assente». `CampoColore` ha lo stato «stile».
+- Il fixture `tests/fixtures/gauge-layout.json` ha 34 casi e la sezione `styles`.
+- Manuale: la tabella dei parametri di disegno e le misure piccole. Validatore: `v_p25` «Gauge drawing», sei controlli.
+
 ### Cambiato — gauge: una disposizione per i due motori, e i difetti (13-12-2026, ramo `feat/gauge-layout`)
 
 - Fase 1 del [piano del gauge](docs/plans/2026-12-12-revisione-gauge.md). Un modulo comune,

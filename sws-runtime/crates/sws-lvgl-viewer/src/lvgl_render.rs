@@ -8322,7 +8322,29 @@ pub struct GaugeVivo {
     /// first one.
     ultimi: Option<(Option<f64>, Option<f64>)>,
     etichette: Vec<core::ptr::NonNull<lvgl_sys::lv_obj_t>>,
+    /// `transition_duration_ms`: the needle moves to a new value in this
+    /// time (phase 2 of the gauge plan); 0: it jumps.
+    transition_ms: f64,
+    /// The movement of the needle, while it is on its way.
+    movement: Option<NeedleMove>,
+    /// Where the needle is in the last drawing.
+    needle_at: Option<f64>,
+    drawn_at: Option<std::time::Instant>,
+    /// The texts of the last drawing: while the needle moves they do not
+    /// change, and the labels are not written again.
+    texts: Vec<crate::trend::Testo>,
 }
+
+/// A movement of the needle of the gauge, from where it was to the new value.
+#[derive(Debug, Clone, Copy)]
+pub struct NeedleMove {
+    from: f64,
+    to: f64,
+    start: std::time::Instant,
+}
+
+/// While the needle moves, a drawing about every 33 ms (30 for second).
+const GAUGE_FRAME: std::time::Duration = std::time::Duration::from_millis(33);
 
 /// `gauge`: drawn in its own canvas (`gauge.rs`) from the layout shared with
 /// the web (phase 1 of `docs/plans/2026-12-12-revisione-gauge.md`).
@@ -8341,6 +8363,7 @@ fn render_gauge(
     let w = obj.width.unwrap_or(160.0).round().clamp(20.0, 2048.0) as u32;
     let h = obj.height.unwrap_or(140.0).round().clamp(20.0, 2048.0) as u32;
     let esad = |c: (u8, u8, u8)| format!("#{:02x}{:02x}{:02x}", c.0, c.1, c.2);
+    let hex = |c: &Option<String>| c.as_deref().and_then(parse_hex_color).map(esad);
     // The same colours as `gaugeInput` of the web: `stroke` and `color` as the
     // engine draws them (with the table of the defaults and the automatic tone
     // of the page), the others explicit only.
@@ -8401,23 +8424,64 @@ fn render_gauge(
             obj.label_font_size
                 .unwrap_or(corpo_predefinito("gauge", "label_font_size")),
         ),
+        // The drawing fields (phase 2): `None` is the value of the style, as
+        // `gaugeInput` of the web.
+        track_thickness: obj.gauge_track_thickness,
+        track_cap: sws_core::gauge_style::CapName::from_field(obj.gauge_track_cap.as_deref()),
+        track_color: hex(&obj.gauge_track_color),
+        zone_opacity: obj.gauge_zone_opacity,
+        needle_shape: sws_core::gauge_style::NeedleShape::from_field(
+            obj.gauge_needle_shape.as_deref(),
+        ),
+        needle_width: obj.gauge_needle_width,
+        needle_length: obj.gauge_needle_length,
+        hub_size: obj.gauge_hub_size,
+        minor_ticks: obj.gauge_minor_ticks,
+        tick_length: obj.gauge_tick_length,
+        tick_width: obj.gauge_tick_width,
+        tick_color: hex(&obj.gauge_tick_color),
+        tick_labels: obj.gauge_tick_labels,
+        dial_color: hex(&obj.gauge_dial_color),
+        bezel_color: hex(&obj.gauge_bezel_color),
+        bezel_width: obj.gauge_bezel_width,
+        value_position: sws_core::gauge_style::ValuePosition::from_field(
+            obj.gauge_value_position.as_deref(),
+        ),
+        label_position: sws_core::gauge_style::LabelPosition::from_field(
+            obj.gauge_label_position.as_deref(),
+        ),
+        ..Default::default()
     };
+    // The shapes that go out of the box (the round ends of the track, the
+    // mark of out of scale, a dial) are drawn: the canvas is larger than the
+    // box by `margin` on each side, as the SVG of the web does not cut them.
+    let measure =
+        |t: &str, size: f64| misura_testo(t, size.round().clamp(6.0, 200.0) as u16, false).0 as f64;
+    let margin = crate::gauge::margin(&input, &measure);
     let cfg = crate::gauge::Config {
         input,
         sfondo: obj.bg_color.as_deref().and_then(parse_hex_color),
+        margin,
     };
-    let (canvas, buf) = canvas_alfa(screen, obj, w, h)?;
+    let m = margin as u32;
+    let (cw, ch) = (w + 2 * m, h + 2 * m);
+    let (canvas, buf) = canvas_alfa(screen, obj, cw, ch)?;
     // The numbers of min and max hang under the ends of the arc, and in the
     // classic geometry they can go out of the box (on the web the SVG does
     // not cut them): the labels are seen out of the canvas too.
     unsafe {
+        lvgl_sys::lv_obj_set_pos(
+            canvas.as_ptr(),
+            (obj.x.unwrap_or(0.0).round() - margin as f64) as i16,
+            (obj.y.unwrap_or(0.0).round() - margin as f64) as i16,
+        );
         lvgl_sys::lv_obj_add_flag(
             canvas.as_ptr(),
             lvgl_sys::LV_OBJ_FLAG_OVERFLOW_VISIBLE as lvgl_sys::lv_obj_flag_t,
         );
     }
     let pixmap =
-        resvg::tiny_skia::Pixmap::new(w, h).ok_or_else(|| anyhow::anyhow!("pixmap {w}x{h}"))?;
+        resvg::tiny_skia::Pixmap::new(cw, ch).ok_or_else(|| anyhow::anyhow!("pixmap {cw}x{ch}"))?;
     let mut vivo = Box::new(GaugeVivo {
         canvas,
         buf,
@@ -8427,6 +8491,11 @@ fn render_gauge(
         sp_tag: obj.gauge_sp_tag.clone().filter(|t| !t.is_empty()),
         ultimi: None,
         etichette: Vec::new(),
+        transition_ms: obj.transition_duration_ms.unwrap_or(0) as f64,
+        movement: None,
+        needle_at: None,
+        drawn_at: None,
+        texts: Vec::new(),
     });
     aggiorna_gauge(&mut vivo, tags);
     Ok(LiveBinding {
@@ -8459,21 +8528,67 @@ fn numero_gauge(t: Option<&TagSnapshotValue>) -> Option<f64> {
 }
 
 /// Draws the gauge again when the value or the setpoint changed: only the
-/// pixels that changed, as the bar chart.
+/// pixels that changed, as the bar chart. With `transition_duration_ms` the
+/// needle and the value arc move to a new value (phase 2 of the gauge plan),
+/// with the ease of the web (`gauge_layout::ease`) and a drawing about every
+/// 33 ms; a new value while the needle moves starts from where it is. This
+/// runs at each turn of the main loop.
 fn aggiorna_gauge(g: &mut GaugeVivo, tags: &TagSnapshot) {
     let valore = numero_gauge(lookup(tags, &g.tag));
     let setpoint = numero_gauge(lookup(tags, &g.sp_tag));
-    if g.ultimi == Some((valore, setpoint)) {
-        return;
+    let now = std::time::Instant::now();
+    let new_value = g.ultimi.map(|u| u.0) != Some(valore);
+    if new_value {
+        g.movement = match (g.needle_at, valore) {
+            (Some(from), Some(to)) if g.transition_ms > 0.0 && from != to => Some(NeedleMove {
+                from,
+                to,
+                start: now,
+            }),
+            _ => None,
+        };
     }
+    let needle = g.movement.and_then(|m| {
+        let k = sws_core::gauge_layout::ease(
+            now.duration_since(m.start).as_secs_f64() * 1000.0 / g.transition_ms,
+        );
+        (k < 1.0).then_some(m.from + (m.to - m.from) * k)
+    });
+    if needle.is_none() {
+        g.movement = None;
+    }
+    let drawn = needle.or(valore);
+    if g.ultimi == Some((valore, setpoint)) {
+        if g.needle_at == drawn {
+            return;
+        }
+        if needle.is_some()
+            && g.drawn_at
+                .is_some_and(|t| now.duration_since(t) < GAUGE_FRAME)
+        {
+            return;
+        }
+    }
+    let measure =
+        |t: &str, size: f64| misura_testo(t, size.round().clamp(6.0, 200.0) as u16, false).0 as f64;
+    let values = crate::gauge::LiveValues {
+        value: valore,
+        setpoint,
+        needle,
+    };
     let testi = crate::tempi::misura("canvas.gauge", || {
-        crate::gauge::disegna(&g.cfg, valore, setpoint, &mut g.pixmap)
+        crate::gauge::disegna(&g.cfg, values, &measure, &mut g.pixmap)
     });
     g.ultimi = Some((valore, setpoint));
+    g.needle_at = drawn;
+    g.drawn_at = Some(now);
     if let Some(z) = pixmap_in_buffer_alfa_changed(&g.pixmap, &mut g.buf) {
         invalida_zona(g.canvas, z);
     }
-    scrivi_testi(g.canvas, &mut g.etichette, &testi);
+    if testi != g.texts {
+        scrivi_testi(g.canvas, &mut g.etichette, &testi);
+        g.texts = testi;
+    }
 }
 
 /// Stesso modello dati di `text_list` (`value`→`label`→`color`, con match per

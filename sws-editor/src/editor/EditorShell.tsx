@@ -58,6 +58,8 @@ import { AnteprimaLib } from "@/symbols/lib/AnteprimaLib";
 import { CONTORNO_DISEGNO, useStileProgetto } from "@/symbols/stileProgetto";
 import { NOMI_ICONE_SLIDER } from "@/canvas/slider/icone";
 import { aspettoStile } from "@/canvas/slider/geometria";
+import { gaugeRadius } from "@/canvas/gauge/Gauge";
+import { gaugeStyleDefaults } from "@/canvas/gauge/gaugeStyle";
 import { useAppStore } from "@/store";
 import { coloreAuto, estraiHex, predefinito, regola, coloreDaProgetto, daProgetto } from "@/coloriPredefiniti";
 import { autoSeriesColors } from "@/canvas/barChart/autoColors";
@@ -3470,7 +3472,9 @@ export function ObjectProps({
       {t(`props.vuoto.${motivo}`)}
     </span>
   );
-  const numInput = (key: keyof SynopticObject, fallback: number) => {
+  /** `dalloStile`: the fallback is the value of the style (the gauge, phase 2
+   *  of its plan), and writing that same value writes «absent». */
+  const numInput = (key: keyof SynopticObject, fallback: number, dalloStile = false) => {
     const motivo = statoVuoto(key);
     const assente = !mixedKeys.has(key) && obj[key] === undefined;
     const ereditato = ereditatoDalTag(key);
@@ -3483,7 +3487,7 @@ export function ObjectProps({
         value={mixedKeys.has(key) || motivo ? "" : (obj[key] !== undefined ? (obj[key] as number) : fallback)}
         placeholder={mixedKeys.has(key) ? t("props.vari") : undefined}
         title={assente && !motivo ? (typeof ereditato === "number" ? t("props.dalTag", { tag: obj.tag }) : t("props.valoreNonSalvato")) : undefined}
-        onTesto={(e) => onChange({ [key]: e === "" ? undefined : Number(e) } as Partial<SynopticObject>)}
+        onTesto={(e) => onChange({ [key]: e === "" || (dalloStile && Number(e) === fallback) ? undefined : Number(e) } as Partial<SynopticObject>)}
       />
     );
     return motivo
@@ -3573,6 +3577,20 @@ export function ObjectProps({
       sfondo={sfondoPagina}
       mixed={mixedKeys.has(key)}
       daProgetto={daProgetto(obj.type, key) ? coloreDaProgetto(obj.type, key) : undefined}
+      onChange={(v) => onChange({ [key]: v } as Partial<SynopticObject>)}
+    />
+  );
+  /** A colour that, absent, takes the colour of the style of the object (the
+   *  gauge, phase 2 of its plan; the table is `gaugeStyle.ts`, twin in Rust).
+   *  It is not a fallback written in the panel: `fromStyle` comes from the
+   *  style, and null says that the style draws nothing. */
+  const styleColorInput = (key: keyof SynopticObject, fromStyle: string | null) => (
+    <CampoColore
+      valore={obj[key]}
+      regola={regola(obj.type, key)}
+      sfondo={sfondoPagina}
+      mixed={mixedKeys.has(key)}
+      dalloStile={fromStyle}
       onChange={(v) => onChange({ [key]: v } as Partial<SynopticObject>)}
     />
   );
@@ -4212,12 +4230,32 @@ export function ObjectProps({
 
     /* Gauge */
     if (obj.type === "gauge") {
+      // Phase 2 of docs/plans/2026-12-12-revisione-gauge.md: one sub-block
+      // for each part, with its colours and its measures. An absent field
+      // shows the value of the style in grey; choosing that value writes
+      // «absent», so that a change of style changes it too.
+      const gs = gaugeStyleDefaults(undefined, gaugeRadius(obj));
+      const MUTED: React.CSSProperties = { fontStyle: "italic", color: "var(--brand-text-muted, #94a3b8)" };
+      const sceltaStile = (key: keyof SynopticObject, def: string, options: [string, string][]) => (
+        <select style={{ ...INPUT, cursor: "pointer", ...(obj[key] === undefined ? MUTED : {}) }}
+          value={(obj[key] as string | undefined) ?? def}
+          onChange={(e) => onChange({ [key]: e.target.value === def ? undefined : e.target.value } as Partial<SynopticObject>)}>
+          {options.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+        </select>
+      );
       metti("testo", <>
         {field(t("props.label"), <BindableInput obj={obj} propName="label" onChange={onChange}>{textInput("label")}</BindableInput>)}
         {field(t("props.showValue"),
           <input type="checkbox" checked={obj.show_value !== false}
             onChange={(e) => onChange({ show_value: e.target.checked ? undefined : false })} />
         )}
+        {field(t("props.gaugeValuePosition"), sceltaStile("gauge_value_position", gs.valuePosition, [
+          ["below", t("props.gaugeValueBelow")], ["center", t("props.gaugeValueCenter")],
+        ]))}
+        {field(t("props.gaugeLabelPosition"), sceltaStile("gauge_label_position", gs.labelPosition, [
+          ["top", t("props.gaugeLabelTop")], ["bottom", t("props.gaugeLabelBottom")],
+        ]))}
+        {field(t("props.textsColor"), <BindableInput obj={obj} propName="color" onChange={onChange}>{colorInput("color")}</BindableInput>)}
       </>);
       metti("scala", <>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
@@ -4280,31 +4318,54 @@ export function ObjectProps({
           }}
           style={{ ...INPUT, cursor: "pointer", marginBottom: 4 }}>+ {t("props.addZone")}</button>
       </>);
-      metti("colori", <>
-        {field(t("props.needleColor"), <BindableInput obj={obj} propName="stroke" onChange={onChange}>{colorInput("stroke")}</BindableInput>)}
-        {field(t("props.textsColor"), <BindableInput obj={obj} propName="color" onChange={onChange}>{colorInput("color")}</BindableInput>)}
-        {/* F7.6 — secondo indicatore (setpoint). */}
-        {/* Il tag del setpoint sta in «Collegamenti» (01-11-2026). */}
-        {obj.gauge_sp_tag && (<>
-          <div style={{ fontSize: 10, color: "var(--brand-text-subtle, #94a3b8)", marginTop: 6, marginBottom: 2, fontWeight: 700 }}>
-            {t("props.secondIndicator")}
-          </div>
-          {field(t("props.color"), colorInput("gauge_sp_color"))}
-        </>)}
-      </>);
       metti("stile", <>
-        {/* F7.6 — quadrante: apertura dell'arco e tacche numerate. */}
-        <div style={{ fontSize: 10, color: "var(--brand-text-subtle, #94a3b8)", marginTop: 6, marginBottom: 2, fontWeight: 700 }}>
-          {t("props.dial")}
-        </div>
+        <SottoTitolo chiave="gaugeArc" />
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
-          <div><div style={LABEL}>{t("props.startAngle")}</div>{numInput("gauge_start_angle", -135)}</div>
-          <div><div style={LABEL}>{t("props.endAngle")}</div>{numInput("gauge_end_angle", 135)}</div>
+          <div><div style={LABEL}>{t("props.startAngle")}</div>{numInput("gauge_start_angle", gs.startAngle)}</div>
+          <div><div style={LABEL}>{t("props.endAngle")}</div>{numInput("gauge_end_angle", gs.endAngle)}</div>
+          <div><div style={LABEL}>{t("props.gaugeTrackThickness")}</div>{numInput("gauge_track_thickness", gs.trackThickness, true)}</div>
+          <div><div style={LABEL}>{t("props.gaugeZoneOpacity")}</div>{numInput("gauge_zone_opacity", gs.zoneOpacity, true)}</div>
         </div>
+        {field(t("props.gaugeTrackCap"), sceltaStile("gauge_track_cap", gs.trackCap, [
+          ["round", t("props.gaugeCapRound")], ["flat", t("props.gaugeCapFlat")],
+        ]))}
+        {field(t("props.gaugeTrackColor"), styleColorInput("gauge_track_color", gs.trackColor))}
+        {field(t("props.gaugeArcColor"), <BindableInput obj={obj} propName="fill" onChange={onChange}>{colorInput("fill")}</BindableInput>)}
+
+        <SottoTitolo chiave="gaugeNeedle" />
+        {field(t("props.gaugeNeedleShape"), sceltaStile("gauge_needle_shape", gs.needleShape, [
+          ["line", t("props.gaugeNeedleLine")], ["tapered", t("props.gaugeNeedleTapered")],
+          ["triangle", t("props.gaugeNeedleTriangle")], ["none", t("props.gaugeNeedleNone")],
+        ]))}
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+          <div><div style={LABEL}>{t("props.gaugeNeedleWidth")}</div>{numInput("gauge_needle_width", gs.needleWidth, true)}</div>
+          <div><div style={LABEL}>{t("props.gaugeNeedleLength")}</div>{numInput("gauge_needle_length", gs.needleLength, true)}</div>
+          <div><div style={LABEL}>{t("props.gaugeHubSize")}</div>{numInput("gauge_hub_size", gs.hubSize, true)}</div>
+        </div>
+        {field(t("props.needleColor"), <BindableInput obj={obj} propName="stroke" onChange={onChange}>{colorInput("stroke")}</BindableInput>)}
+        {/* The tag of the setpoint is in «Collegamenti» (01-11-2026). */}
+        {obj.gauge_sp_tag && field(t("props.gaugeSetpointColor"), colorInput("gauge_sp_color"))}
+
+        <SottoTitolo chiave="gaugeTicksNumbers" />
         {field(t("props.ticks"), numInput("gauge_ticks", 0))}
         <p style={{ fontSize: 10, color: "var(--brand-text-subtle, #94a3b8)", margin: "-2px 0 4px" }}>
           {t("props.ticksHint")}
         </p>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+          <div><div style={LABEL}>{t("props.gaugeMinorTicks")}</div>{numInput("gauge_minor_ticks", gs.minorTicks, true)}</div>
+          <div><div style={LABEL}>{t("props.gaugeTickLength")}</div>{numInput("gauge_tick_length", gs.tickLength, true)}</div>
+          <div><div style={LABEL}>{t("props.gaugeTickWidth")}</div>{numInput("gauge_tick_width", gs.tickWidth, true)}</div>
+        </div>
+        {field(t("props.gaugeTickColor"), styleColorInput("gauge_tick_color", gs.tickColor))}
+        {field(t("props.gaugeTickLabels"),
+          <input type="checkbox" checked={obj.gauge_tick_labels ?? gs.tickLabels}
+            onChange={(e) => onChange({ gauge_tick_labels: e.target.checked === gs.tickLabels ? undefined : e.target.checked })} />
+        )}
+
+        <SottoTitolo chiave="gaugeDial" />
+        {field(t("props.gaugeDialColor"), styleColorInput("gauge_dial_color", gs.dialColor))}
+        {field(t("props.gaugeBezelColor"), styleColorInput("gauge_bezel_color", gs.bezelColor))}
+        {field(t("props.gaugeBezelWidth"), numInput("gauge_bezel_width", gs.bezelWidth, true))}
       </>);
     }
 

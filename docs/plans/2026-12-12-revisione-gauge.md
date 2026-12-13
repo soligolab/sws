@@ -198,6 +198,29 @@ la sezione «where — objects, action, Correct if» nel suo `README.md`; `CHANG
    rettangolo che cambia. Si misura con `tempi::misura` sul TC620.
 4. Si prova: lo spessore dell'arco da 4 a 20 px; la lancetta triangolo e senza perno; 0–250 W con `gauge_ticks: 6` dà
    0, 50, 100…; i 100×100 di CasaDomotica senza numeri sovrapposti; l'animazione sul pannello.
+- **Fatto il 13-12-2026** (ramo `feat/gauge-drawing-params`, host `ufficio`). Come è stato fatto:
+  - i 18 campi della tabella, senza `gauge_style`; `gaugeStyle.ts` / `gauge_style.rs` danno i default del classico, e
+    il fixture ha la sezione `styles`. Lo spessore dell'arco sposta tacche, soglie, setpoint e segno di fuori scala:
+    con 10 px sono i numeri della fase 1. Il fixture ha 34 casi;
+  - le tacche con `niceAxis`; le minori ai multipli di passo/(m+1); sotto 120 px niente minori né numeri delle tacche
+    (min e max, senza tacche, restano); un numero che tocca un altro non si scrive. **In più del piano**: il centro di un
+    numero delle tacche sta fuori dalla scala di mezzo il suo riquadro in quella direzione (in cima R + 13, come
+    prima): «8000» ai lati toccava l'arco. Min e max restano dov'erano, perché CasaDomotica li usa;
+  - la disposizione riceve la funzione della larghezza dei testi: il web `measureSynopticText`, LVGL `misura_testo`, il
+    fixture la stima di `bar_layout::estimate_width`;
+  - l'animazione con `needleValue` / `needle_value`: la lancetta e l'arco si muovono, il testo e il colore seguono il
+    valore vero. Web: `useGaugeNeedle` (`requestAnimationFrame`, un layout effect perché il primo fotogramma non salti;
+    spenta con `prefers-reduced-motion`). LVGL: `NeedleMove` in `GaugeVivo`, un ridisegno ogni 33 ms al più, i testi
+    riscritti solo quando cambiano. La misura sul TC620 è nel collaudo (GA2-3);
+  - **in più del piano**: su LVGL il canvas è più grande del riquadro di quanto escono le forme (`gauge::margin`, dalle
+    disposizioni di undici valori). Senza, il quadrante di un gauge 220×190 era tagliato di 23 px in basso;
+  - pannello: nella sezione «Stile» le parti «Arco», «Lancetta», «Tacche e numeri», «Quadrante» (`SottoTitolo`), e il
+    colore del testo e le posizioni nella sezione «Testo». La sezione «Colori» del gauge non c'è più. `numInput` ha il
+    terzo argomento `dalloStile` (il valore dello stile scrive «assente»); `styleColorInput` e lo stato «stile» di
+    `CampoColore` per i colori. Le sezioni per parte come voci di `SEZIONI_TIPO` non ci sono: sono sottotitoli della
+    sezione «Stile», perché la tabella delle sezioni è comune a tutti i tipi;
+  - validatore: `v_p25` «Gauge drawing», sei controlli; istantanee web e LVGL in `tmp/gauge-shots/`, uguali. Voci di
+    collaudo GA2-1…GA2-7.
 
 **Fase 3 — Gli stili arco e anello** (`feat/gauge-styles-arc-ring`; costo M)
 - `gauge_style` con `classic`, `arc`, `ring` nel pannello (strumento e ISA si aggiungono nelle loro fasi). I default

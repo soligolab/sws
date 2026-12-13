@@ -166,6 +166,11 @@ versioni:
         en: "Gauge: on the panel it is the same as in the IDE, with the true decimals (49–51 Hz moves to 50.3), the thresholds, the zones, the background and the text colour."
       - it: "Gauge: un tag mai arrivato o un valore non numerico mostrano «?», senza lancetta. Fuori scala, un triangolo segna l'estremità superata."
         en: "Gauge: a tag never received or a value that is not a number shows «?», without a needle. Out of the scale, a triangle marks the end that the value passed."
+      # Gauge, fase 2 (13-12-2026).
+      - it: "Gauge: spessore dell'arco, forma della lancetta, perno, tacche minori, quadrante e cornice si scelgono nel pannello, una parte alla volta."
+        en: "Gauge: the arc width, the needle shape, the hub, the minor ticks, the dial and the bezel are set in the panel, one part at a time."
+      - it: "Gauge: le tacche hanno numeri tondi e non si sovrappongono; con la durata della transizione la lancetta scorre, anche sul pannello."
+        en: "Gauge: the ticks have round numbers that do not overlap; with a transition time the needle moves smoothly, also on the panel."
       # Il pannello lento sui grafici (piano 2026-12-12-pannello-lento-sui-grafici).
       - it: "Trend: leggere i valori col dito non ridisegna più tutto il grafico a ogni mossa. Sul pannello la lettura segue il dito anche su 24 ore."
         en: "Trend: reading the values with a finger no longer redraws the whole chart at each move. On the panel the reading follows the finger on 24 hours too."

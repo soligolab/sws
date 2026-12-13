@@ -37,6 +37,8 @@ export const CAMPI_SCALATI: Record<string, number> = {
   stroke_width: MINIMO_SPESSORE, spark_stroke_width: MINIMO_SPESSORE, symbol_outline_width: MINIMO_SPESSORE,
   corner_radius: 0, grid_gap: 0, grid_padding: 0, nav_gap: 0, nav_btn_size: 0,
   pie_explode_px: 0, slider_track_thickness: MINIMO_SPESSORE, grid_line_width: MINIMO_SPESSORE,
+  gauge_track_thickness: MINIMO_SPESSORE, gauge_needle_width: MINIMO_SPESSORE, gauge_hub_size: 0,
+  gauge_tick_length: 0, gauge_tick_width: MINIMO_SPESSORE, gauge_bezel_width: 0,
 };
 
 /** I campi di posizione: punti nella pagina, si scalano e si spostano. */
@@ -50,7 +52,7 @@ export const CAMPI_FISSI = [
   "bar_gap", "bar_label_angle", "bar_legend_columns", "bar_ticks", "blink_fade_depth", "blink_rate_ms", "brightness", "datalog_page_size", "decimals",
   // `faceplate_zoom` is a factor: `scalaOggetto` multiplies it on its own.
   "faceplate_zoom",
-  "fill_level", "fill_level_min", "fill_level_max", "gauge_end_angle", "gauge_start_angle", "gauge_ticks", "grid_cols", "grid_major_every", "grid_rows", "line_height",
+  "fill_level", "fill_level_min", "fill_level_max", "gauge_end_angle", "gauge_minor_ticks", "gauge_needle_length", "gauge_start_angle", "gauge_ticks", "gauge_zone_opacity", "grid_cols", "grid_major_every", "grid_rows", "line_height",
   "marker_size", "max", "min",
   // `nav_lines` is a count of lines of buttons (03-12-2026), not a measure.
   "nav_lines",

@@ -1,5 +1,85 @@
 {
- "_comment": "The layout of the gauge (plan docs/plans/2026-12-12-revisione-gauge.md, phase 1). sws-editor canvas/gauge/gaugeLayout.ts and sws-core gauge_layout.rs give the same `layout` for each `input`; numbers within 1e-6. Coordinates are relative to the corner of the object; an angle is in degrees from north, clockwise; an arc goes clockwise from `start` to `end`; a text `y` is its baseline. Without flips and with a known value in the scale, the numbers are the ones the web drew before phase 1. Regenerate the layouts with SWS_RIGENERA_GAUGE_LAYOUT=1 pnpm exec vitest run tests/gaugeLayout.test.ts, and look at the diff.",
+ "_comment": "The layout of the gauge (plan docs/plans/2026-12-12-revisione-gauge.md, phases 1 and 2). sws-editor canvas/gauge/gaugeLayout.ts and sws-core gauge_layout.rs give the same `layout` for each `input`, with the width of a text estimated as characters × size × 0.6; numbers within 1e-6. canvas/gauge/gaugeStyle.ts and sws-core gauge_style.rs give the same `defaults` for each style of `styles`. Coordinates are relative to the corner of the object; an angle is in degrees from north, clockwise; an arc goes clockwise from `start` to `end`; a text `y` is its baseline. Without flips and drawing fields, with a known value in the scale, the numbers are the ones the web drew before phase 1 (the tick numbers are round since phase 2). Regenerate the layouts with SWS_RIGENERA_GAUGE_LAYOUT=1 pnpm exec vitest run tests/gaugeLayout.test.ts, and look at the diff.",
+ "styles": [
+  {
+   "style": null,
+   "r": 60.8,
+   "defaults": {
+    "startAngle": -135,
+    "endAngle": 135,
+    "trackThickness": 10,
+    "trackCap": "round",
+    "trackColor": "#334155",
+    "zoneOpacity": 55,
+    "needleShape": "line",
+    "needleWidth": 2,
+    "needleLength": 82,
+    "hubSize": 6,
+    "minorTicks": 0,
+    "tickLength": 8,
+    "tickWidth": 1,
+    "tickColor": "#64748b",
+    "tickLabels": true,
+    "dialColor": null,
+    "bezelColor": null,
+    "bezelWidth": 0,
+    "valuePosition": "below",
+    "labelPosition": "top"
+   }
+  },
+  {
+   "style": "classic",
+   "r": 40,
+   "defaults": {
+    "startAngle": -135,
+    "endAngle": 135,
+    "trackThickness": 10,
+    "trackCap": "round",
+    "trackColor": "#334155",
+    "zoneOpacity": 55,
+    "needleShape": "line",
+    "needleWidth": 2,
+    "needleLength": 82,
+    "hubSize": 6,
+    "minorTicks": 0,
+    "tickLength": 8,
+    "tickWidth": 1,
+    "tickColor": "#64748b",
+    "tickLabels": true,
+    "dialColor": null,
+    "bezelColor": null,
+    "bezelWidth": 0,
+    "valuePosition": "below",
+    "labelPosition": "top"
+   }
+  },
+  {
+   "style": "unknown",
+   "r": 100,
+   "defaults": {
+    "startAngle": -135,
+    "endAngle": 135,
+    "trackThickness": 10,
+    "trackCap": "round",
+    "trackColor": "#334155",
+    "zoneOpacity": 55,
+    "needleShape": "line",
+    "needleWidth": 2,
+    "needleLength": 82,
+    "hubSize": 6,
+    "minorTicks": 0,
+    "tickLength": 8,
+    "tickWidth": 1,
+    "tickColor": "#64748b",
+    "tickLabels": true,
+    "dialColor": null,
+    "bezelColor": null,
+    "bezelWidth": 0,
+    "valuePosition": "below",
+    "labelPosition": "top"
+   }
+  }
+ ],
  "cases": [
   {
    "name": "the default gauge, 160×140, value 42.5",
@@ -617,10 +697,10 @@
      {
       "kind": "line",
       "role": "tick",
-      "x1": 39.23082780963544,
-      "y1": 88.48644908083412,
-      "x2": 31.839791549545154,
-      "y2": 85.42498162191339,
+      "x1": 80.68644908083414,
+      "y1": 47.03082780963544,
+      "x2": 77.6249816219134,
+      "y2": 39.63979154954515,
       "width": 1,
       "color": "#64748b",
       "cap": "butt"
@@ -628,32 +708,10 @@
      {
       "kind": "line",
       "role": "tick",
-      "x1": 110,
-      "y1": 41.2,
-      "x2": 110,
-      "y2": 33.2,
-      "width": 1,
-      "color": "#64748b",
-      "cap": "butt"
-     },
-     {
-      "kind": "line",
-      "role": "tick",
-      "x1": 180.76917219036454,
-      "y1": 88.48644908083412,
-      "x2": 188.16020845045483,
-      "y2": 85.4249816219134,
-      "width": 1,
-      "color": "#64748b",
-      "cap": "butt"
-     },
-     {
-      "kind": "line",
-      "role": "tick",
-      "x1": 164.16437943888954,
-      "y1": 171.96437943888952,
-      "x2": 169.82123368838194,
-      "y2": 177.6212336883819,
+      "x1": 186.6,
+      "y1": 117.8,
+      "x2": 194.6,
+      "y2": 117.8,
       "width": 1,
       "color": "#64748b",
       "cap": "butt"
@@ -757,8 +815,8 @@
     "texts": [
      {
       "role": "tick",
-      "x": 41.693484937379495,
-      "y": 189.10651506262047,
+      "x": 41.27546545271896,
+      "y": 189.524534547281,
       "text": "0",
       "anchor": "middle",
       "size": 9,
@@ -767,9 +825,9 @@
      },
      {
       "role": "tick",
-      "x": 20.753237159409707,
-      "y": 83.83278043353232,
-      "text": "30",
+      "x": 72.37305393070918,
+      "y": 29.960516488837087,
+      "text": "50",
       "anchor": "middle",
       "size": 9,
       "bold": false,
@@ -777,29 +835,9 @@
      },
      {
       "role": "tick",
-      "x": 110,
-      "y": 24.200000000000003,
-      "text": "60",
-      "anchor": "middle",
-      "size": 9,
-      "bold": false,
-      "color": "#cbd5e1"
-     },
-     {
-      "role": "tick",
-      "x": 199.2467628405903,
-      "y": 83.83278043353232,
-      "text": "90",
-      "anchor": "middle",
-      "size": 9,
-      "bold": false,
-      "color": "#cbd5e1"
-     },
-     {
-      "role": "tick",
-      "x": 178.3065150626205,
-      "y": 189.10651506262047,
-      "text": "120",
+      "x": 210.2,
+      "y": 120.8,
+      "text": "100",
       "anchor": "middle",
       "size": 9,
       "bold": false,
@@ -839,7 +877,7 @@
    }
   },
   {
-   "name": "ticks that are not integers have one decimal",
+   "name": "ticks on 0…1 have round values with one decimal",
    "input": {
     "w": 160,
     "h": 140,
@@ -883,21 +921,10 @@
      {
       "kind": "line",
       "role": "tick",
-      "x1": 41.95765517216375,
-      "y1": 48.75765517216374,
-      "x2": 36.30080092267137,
-      "y2": 43.10080092267136,
-      "width": 1,
-      "color": "#64748b",
-      "cap": "butt"
-     },
-     {
-      "kind": "line",
-      "role": "tick",
-      "x1": 118.04234482783626,
-      "y1": 48.757655172163744,
-      "x2": 123.69919907732864,
-      "y2": 43.10080092267137,
+      "x1": 80,
+      "y1": 33,
+      "x2": 80,
+      "y2": 25,
       "width": 1,
       "color": "#64748b",
       "cap": "butt"
@@ -957,9 +984,9 @@
     "texts": [
      {
       "role": "tick",
-      "x": 27.815519548432782,
-      "y": 141.9844804515672,
-      "text": "0",
+      "x": 24.697500063772246,
+      "y": 145.10249993622773,
+      "text": "0.0",
       "anchor": "middle",
       "size": 9,
       "bold": false,
@@ -967,9 +994,9 @@
      },
      {
       "role": "tick",
-      "x": 27.815519548432796,
-      "y": 37.615519548432786,
-      "text": "0.3",
+      "x": 80,
+      "y": 16,
+      "text": "0.5",
       "anchor": "middle",
       "size": 9,
       "bold": false,
@@ -977,19 +1004,9 @@
      },
      {
       "role": "tick",
-      "x": 132.1844804515672,
-      "y": 37.61551954843279,
-      "text": "0.7",
-      "anchor": "middle",
-      "size": 9,
-      "bold": false,
-      "color": "#64748b"
-     },
-     {
-      "role": "tick",
-      "x": 132.1844804515672,
-      "y": 141.9844804515672,
-      "text": "1",
+      "x": 135.30249993622775,
+      "y": 145.10249993622773,
+      "text": "1.0",
       "anchor": "middle",
       "size": 9,
       "bold": false,
@@ -1845,8 +1862,8 @@
     "texts": [
      {
       "role": "tick",
-      "x": 132.18448045156723,
-      "y": 141.9844804515672,
+      "x": 132.60249993622776,
+      "y": 142.40249993622774,
       "text": "0",
       "anchor": "middle",
       "size": 9,
@@ -1865,8 +1882,8 @@
      },
      {
       "role": "tick",
-      "x": 27.815519548432803,
-      "y": 141.9844804515672,
+      "x": 24.697500063772253,
+      "y": 145.10249993622773,
       "text": "100",
       "anchor": "middle",
       "size": 9,
@@ -2444,6 +2461,2853 @@
       "x": 80,
       "y": 108.08,
       "text": "1.25",
+      "anchor": "middle",
+      "size": 20,
+      "bold": true,
+      "color": "#e2e8f0"
+     }
+    ]
+   }
+  },
+  {
+   "name": "0–250 W with gauge_ticks 6: round numbers 0, 50, 100…",
+   "input": {
+    "w": 220,
+    "h": 190,
+    "min": 0,
+    "max": 250,
+    "value": 180,
+    "needleColor": "#e2e8f0",
+    "valueColor": "#e2e8f0",
+    "decimals": 0,
+    "unit": "W",
+    "ticks": 6
+   },
+   "layout": {
+    "cx": 110,
+    "cy": 117.8,
+    "r": 83.6,
+    "shapes": [
+     {
+      "kind": "arc",
+      "role": "track",
+      "cx": 110,
+      "cy": 117.8,
+      "r": 83.6,
+      "start": -135,
+      "end": 135,
+      "width": 10,
+      "color": "#334155",
+      "opacity": 1,
+      "cap": "round"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 55.83562056111045,
+      "y1": 171.96437943888952,
+      "x2": 50.17876631161807,
+      "y2": 177.6212336883819,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 34.34307311041246,
+      "y1": 105.81711997791831,
+      "x2": 26.441566385651356,
+      "y2": 104.56564425759646,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 75.22432771995072,
+      "y1": 49.54890024717102,
+      "x2": 71.59240372203435,
+      "y2": 42.42084805366407,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 144.7756722800493,
+      "y1": 49.548900247171034,
+      "x2": 148.40759627796567,
+      "y2": 42.42084805366409,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 185.65692688958757,
+      "y1": 105.81711997791831,
+      "x2": 193.55843361434864,
+      "y2": 104.56564425759646,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 164.16437943888954,
+      "y1": 171.96437943888952,
+      "x2": 169.82123368838194,
+      "y2": 177.6212336883819,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "arc",
+      "role": "value",
+      "cx": 110,
+      "cy": 117.8,
+      "r": 83.6,
+      "start": -135,
+      "end": 59.400000000000006,
+      "width": 10,
+      "color": "#22c55e",
+      "opacity": 1,
+      "cap": "round"
+     },
+     {
+      "kind": "line",
+      "role": "needle",
+      "x1": 101.36503598509644,
+      "y1": 122.90670348280773,
+      "x2": 169.00558743517433,
+      "y2": 82.90419286748056,
+      "width": 2,
+      "color": "#e2e8f0",
+      "cap": "round"
+     },
+     {
+      "kind": "circle",
+      "role": "hub",
+      "cx": 110,
+      "cy": 117.8,
+      "r": 6,
+      "color": "#e2e8f0"
+     },
+     {
+      "kind": "circle",
+      "role": "hole",
+      "cx": 110,
+      "cy": 117.8,
+      "r": 3,
+      "color": "#0f172a"
+     }
+    ],
+    "texts": [
+     {
+      "role": "tick",
+      "x": 41.27546545271896,
+      "y": 189.524534547281,
+      "text": "0",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "tick",
+      "x": 13.070762999847275,
+      "y": 105.44791704664647,
+      "text": "50",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "tick",
+      "x": 64.69771700842864,
+      "y": 31.889263477374712,
+      "text": "100",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "tick",
+      "x": 155.3022829915714,
+      "y": 31.889263477374726,
+      "text": "150",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "tick",
+      "x": 209.5631632971512,
+      "y": 105.0307441042403,
+      "text": "200",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "tick",
+      "x": 181.42453454728104,
+      "y": 192.224534547281,
+      "text": "250",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "value",
+      "x": 110,
+      "y": 147.06,
+      "text": "180",
+      "anchor": "middle",
+      "size": 20,
+      "bold": true,
+      "color": "#e2e8f0"
+     },
+     {
+      "role": "unit",
+      "x": 110,
+      "y": 163.06,
+      "text": "W",
+      "anchor": "middle",
+      "size": 11,
+      "bold": false,
+      "color": "#94a3b8"
+     }
+    ]
+   }
+  },
+  {
+   "name": "four minor ticks between two major ones, longer ticks of 2 px",
+   "input": {
+    "w": 240,
+    "h": 200,
+    "min": 0,
+    "max": 100,
+    "value": 63,
+    "needleColor": "#e2e8f0",
+    "valueColor": "#e2e8f0",
+    "ticks": 6,
+    "minorTicks": 4,
+    "tickLength": 12,
+    "tickWidth": 2,
+    "tickColor": "#94a3b8"
+   },
+   "layout": {
+    "cx": 120,
+    "cy": 124,
+    "r": 91.2,
+    "shapes": [
+     {
+      "kind": "arc",
+      "role": "track",
+      "cx": 120,
+      "cy": 124,
+      "r": 91.2,
+      "start": -135,
+      "end": 135,
+      "width": 10,
+      "color": "#334155",
+      "opacity": 1,
+      "cap": "round"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 50.35981564608187,
+      "y1": 171.32742041514936,
+      "x2": 45.397332200434505,
+      "y2": 174.69992068226216,
+      "width": 2,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 42.72506051740879,
+      "y1": 157.43985239144854,
+      "x2": 37.21853276330491,
+      "y2": 159.82273973525724,
+      "width": 2,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 37.827808644757454,
+      "y1": 142.36766092558884,
+      "x2": 31.972308073124964,
+      "y2": 143.6765203739681,
+      "width": 2,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 35.84154761720539,
+      "y1": 126.64478591437842,
+      "x2": 29.844508255011007,
+      "y2": 126.83325046884718,
+      "width": 2,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 40.77783925405423,
+      "y1": 95.47826711534643,
+      "x2": 35.13255464032888,
+      "y2": 93.44583959387468,
+      "width": 2,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 47.52552132626795,
+      "y1": 81.13871279381873,
+      "x2": 42.361069164244284,
+      "y2": 78.0844642993165,
+      "width": 2,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 56.84064793711531,
+      "y1": 68.31754093974851,
+      "x2": 52.339981519332554,
+      "y2": 64.3496697478066,
+      "width": 2,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 68.3932260824194,
+      "y1": 57.46894795796686,
+      "x2": 64.71578376050154,
+      "y2": 52.72801788371271,
+      "width": 2,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 96.5089488714969,
+      "y1": 43.1432716660014,
+      "x2": 94.83500223526153,
+      "y2": 37.38150955193973,
+      "width": 2,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 112.0760800185811,
+      "y1": 40.17368258042066,
+      "x2": 111.51143013867001,
+      "y2": 34.200310792802185,
+      "width": 2,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 127.9239199814189,
+      "y1": 40.17368258042066,
+      "x2": 128.48856986132998,
+      "y2": 34.200310792802185,
+      "width": 2,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 143.49105112850313,
+      "y1": 43.1432716660014,
+      "x2": 145.16499776473853,
+      "y2": 37.38150955193974,
+      "width": 2,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 171.60677391758065,
+      "y1": 57.46894795796689,
+      "x2": 175.2842162394985,
+      "y2": 52.72801788371274,
+      "width": 2,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 183.15935206288472,
+      "y1": 68.31754093974854,
+      "x2": 187.66001848066747,
+      "y2": 64.34966974780662,
+      "width": 2,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 192.47447867373205,
+      "y1": 81.13871279381874,
+      "x2": 197.63893083575573,
+      "y2": 78.08446429931652,
+      "width": 2,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 199.22216074594579,
+      "y1": 95.47826711534645,
+      "x2": 204.86744535967114,
+      "y2": 93.4458395938747,
+      "width": 2,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 204.15845238279462,
+      "y1": 126.64478591437837,
+      "x2": 210.15549174498898,
+      "y2": 126.83325046884714,
+      "width": 2,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 202.17219135524255,
+      "y1": 142.36766092558886,
+      "x2": 208.02769192687504,
+      "y2": 143.67652037396812,
+      "width": 2,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 197.2749394825912,
+      "y1": 157.43985239144854,
+      "x2": 202.7814672366951,
+      "y2": 159.82273973525722,
+      "width": 2,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 189.64018435391813,
+      "y1": 171.3274204151494,
+      "x2": 194.6026677995655,
+      "y2": 174.69992068226216,
+      "width": 2,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 60.46160902409268,
+      "y1": 183.5383909759073,
+      "x2": 51.97632764985411,
+      "y2": 192.0236723501459,
+      "width": 2,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 36.83664172188941,
+      "y1": 110.82821804361255,
+      "x2": 24.98438163474775,
+      "y2": 108.95100446312978,
+      "width": 2,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 81.77399992193017,
+      "y1": 48.97725066333942,
+      "x2": 76.32611392505561,
+      "y2": 38.28517237307901,
+      "width": 2,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 158.22600007806983,
+      "y1": 48.97725066333943,
+      "x2": 163.6738860749444,
+      "y2": 38.28517237307902,
+      "width": 2,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 203.1633582781106,
+      "y1": 110.82821804361257,
+      "x2": 215.01561836525224,
+      "y2": 108.95100446312979,
+      "width": 2,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 179.5383909759073,
+      "y1": 183.5383909759073,
+      "x2": 188.0236723501459,
+      "y2": 192.0236723501459,
+      "width": 2,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "arc",
+      "role": "value",
+      "cx": 120,
+      "cy": 124,
+      "r": 91.2,
+      "start": -135,
+      "end": 35.099999999999994,
+      "width": 10,
+      "color": "#22c55e",
+      "opacity": 1,
+      "cap": "round"
+     },
+     {
+      "kind": "line",
+      "role": "needle",
+      "x1": 113.70714252163836,
+      "y1": 132.95383050749945,
+      "x2": 163.00119276880451,
+      "y2": 62.81549153208705,
+      "width": 2,
+      "color": "#e2e8f0",
+      "cap": "round"
+     },
+     {
+      "kind": "circle",
+      "role": "hub",
+      "cx": 120,
+      "cy": 124,
+      "r": 6,
+      "color": "#e2e8f0"
+     },
+     {
+      "kind": "circle",
+      "role": "hole",
+      "cx": 120,
+      "cy": 124,
+      "r": 3,
+      "color": "#0f172a"
+     }
+    ],
+    "texts": [
+     {
+      "role": "tick",
+      "x": 45.9014539157012,
+      "y": 201.0985460842988,
+      "text": "0",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "tick",
+      "x": 15.56433161132422,
+      "y": 110.45901511234071,
+      "text": "20",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "tick",
+      "x": 71.80387911981323,
+      "y": 32.40978683594929,
+      "text": "40",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "tick",
+      "x": 168.19612088018678,
+      "y": 32.409786835949305,
+      "text": "60",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "tick",
+      "x": 224.4356683886758,
+      "y": 110.45901511234072,
+      "text": "80",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "tick",
+      "x": 196.79854608429878,
+      "y": 203.79854608429878,
+      "text": "100",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "value",
+      "x": 120,
+      "y": 155.92,
+      "text": "63.0",
+      "anchor": "middle",
+      "size": 20,
+      "bold": true,
+      "color": "#e2e8f0"
+     }
+    ]
+   }
+  },
+  {
+   "name": "under 120 px: no minor ticks and no tick numbers",
+   "input": {
+    "w": 100,
+    "h": 100,
+    "min": 0,
+    "max": 3000,
+    "value": 800,
+    "needleColor": "#e2e8f0",
+    "valueColor": "#e2e8f0",
+    "decimals": 0,
+    "ticks": 5,
+    "minorTicks": 4
+   },
+   "layout": {
+    "cx": 50,
+    "cy": 62,
+    "r": 38,
+    "shapes": [
+     {
+      "kind": "arc",
+      "role": "track",
+      "cx": 50,
+      "cy": 62,
+      "r": 38,
+      "start": -135,
+      "end": 135,
+      "width": 10,
+      "color": "#334155",
+      "opacity": 1,
+      "cap": "round"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 28.07968978321702,
+      "y1": 83.92031021678298,
+      "x2": 22.42283553372464,
+      "y2": 89.57716446627535,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 28.079689783217027,
+      "y1": 40.07968978321702,
+      "x2": 22.422835533724648,
+      "y2": 34.422835533724644,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 71.92031021678298,
+      "y1": 40.07968978321703,
+      "x2": 77.57716446627535,
+      "y2": 34.42283553372465,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 71.92031021678298,
+      "y1": 83.92031021678298,
+      "x2": 77.57716446627535,
+      "y2": 89.57716446627535,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "arc",
+      "role": "value",
+      "cx": 50,
+      "cy": 62,
+      "r": 38,
+      "start": -135,
+      "end": -63,
+      "width": 10,
+      "color": "#22c55e",
+      "opacity": 1,
+      "cap": "round"
+     },
+     {
+      "kind": "line",
+      "role": "needle",
+      "x1": 54.062989750298954,
+      "y1": 64.07019667881234,
+      "x2": 22.236236706290462,
+      "y2": 47.85365602811572,
+      "width": 2,
+      "color": "#e2e8f0",
+      "cap": "round"
+     },
+     {
+      "kind": "circle",
+      "role": "hub",
+      "cx": 50,
+      "cy": 62,
+      "r": 6,
+      "color": "#e2e8f0"
+     },
+     {
+      "kind": "circle",
+      "role": "hole",
+      "cx": 50,
+      "cy": 62,
+      "r": 3,
+      "color": "#0f172a"
+     }
+    ],
+    "texts": [
+     {
+      "role": "value",
+      "x": 50,
+      "y": 75.3,
+      "text": "800",
+      "anchor": "middle",
+      "size": 20,
+      "bold": true,
+      "color": "#e2e8f0"
+     }
+    ]
+   }
+  },
+  {
+   "name": "numbers that touch one another are not drawn",
+   "input": {
+    "w": 130,
+    "h": 130,
+    "min": 0,
+    "max": 10000,
+    "value": 4200,
+    "needleColor": "#e2e8f0",
+    "valueColor": "#e2e8f0",
+    "decimals": 0,
+    "ticks": 21
+   },
+   "layout": {
+    "cx": 65,
+    "cy": 80.6,
+    "r": 49.4,
+    "shapes": [
+     {
+      "kind": "arc",
+      "role": "track",
+      "cx": 65,
+      "cy": 80.6,
+      "r": 49.4,
+      "start": -135,
+      "end": 135,
+      "width": 10,
+      "color": "#334155",
+      "opacity": 1,
+      "cap": "round"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 35.01867247769038,
+      "y1": 110.5813275223096,
+      "x2": 29.361818228197997,
+      "y2": 116.23818177180198,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 28.84805703138649,
+      "y1": 102.75393914395622,
+      "x2": 22.02693571655375,
+      "y2": 106.93392766168381,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 24.675203709085494,
+      "y1": 93.70232056149777,
+      "x2": 17.066751578724265,
+      "y2": 96.17445651649736,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 22.730705049715375,
+      "y1": 83.92666565886061,
+      "x2": 14.75536637985035,
+      "y2": 84.55433842468338,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 23.122014358766165,
+      "y1": 73.9671786822942,
+      "x2": 15.220507634005067,
+      "y2": 72.71570296197235,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 25.827507821521444,
+      "y1": 64.37422246772019,
+      "x2": 18.436471561431148,
+      "y2": 61.31275500879946,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 30.697679438502234,
+      "y1": 55.67790530279913,
+      "x2": 24.225543483502655,
+      "y2": 50.975623284459346,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 37.46340275080021,
+      "y1": 48.35878705855868,
+      "x2": 32.26781836415875,
+      "y2": 42.27553933375843,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 45.750802811043215,
+      "y1": 42.8213233744132,
+      "x2": 42.11887881312684,
+      "y2": 35.69327118090625,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 55.10191657250962,
+      "y1": 39.37151537513851,
+      "x2": 53.23435366166238,
+      "y2": 31.592556011957093,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 65,
+      "y1": 38.199999999999996,
+      "x2": 65,
+      "y2": 30.199999999999996,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 74.89808342749039,
+      "y1": 39.37151537513851,
+      "x2": 76.76564633833763,
+      "y2": 31.5925560119571,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 84.24919718895678,
+      "y1": 42.821323374413204,
+      "x2": 87.88112118687316,
+      "y2": 35.69327118090626,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 92.53659724919979,
+      "y1": 48.35878705855868,
+      "x2": 97.73218163584124,
+      "y2": 42.27553933375843,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 99.30232056149777,
+      "y1": 55.67790530279913,
+      "x2": 105.77445651649735,
+      "y2": 50.975623284459346,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 104.17249217847856,
+      "y1": 64.37422246772019,
+      "x2": 111.56352843856885,
+      "y2": 61.31275500879947,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 106.87798564123383,
+      "y1": 73.9671786822942,
+      "x2": 114.77949236599494,
+      "y2": 72.71570296197235,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 107.26929495028463,
+      "y1": 83.92666565886061,
+      "x2": 115.24463362014964,
+      "y2": 84.55433842468338,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 105.3247962909145,
+      "y1": 93.70232056149777,
+      "x2": 112.93324842127574,
+      "y2": 96.17445651649734,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 101.15194296861351,
+      "y1": 102.75393914395622,
+      "x2": 107.97306428344625,
+      "y2": 106.93392766168381,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 94.98132752230961,
+      "y1": 110.5813275223096,
+      "x2": 100.638181771802,
+      "y2": 116.23818177180198,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "arc",
+      "role": "value",
+      "cx": 65,
+      "cy": 80.6,
+      "r": 49.4,
+      "start": -135,
+      "end": -21.60000000000001,
+      "width": 10,
+      "color": "#22c55e",
+      "opacity": 1,
+      "cap": "round"
+     },
+     {
+      "kind": "line",
+      "role": "needle",
+      "x1": 67.18224234831477,
+      "y1": 86.11171500834554,
+      "x2": 50.08801061984906,
+      "y2": 42.93661410963871,
+      "width": 2,
+      "color": "#e2e8f0",
+      "cap": "round"
+     },
+     {
+      "kind": "circle",
+      "role": "hub",
+      "cx": 65,
+      "cy": 80.6,
+      "r": 6,
+      "color": "#e2e8f0"
+     },
+     {
+      "kind": "circle",
+      "role": "hole",
+      "cx": 65,
+      "cy": 80.6,
+      "r": 3,
+      "color": "#0f172a"
+     }
+    ],
+    "texts": [
+     {
+      "role": "tick",
+      "x": 20.45851736929889,
+      "y": 128.1414826307011,
+      "text": "0",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "tick",
+      "x": -1.1573808807721662,
+      "y": 105.09583609934519,
+      "text": "1000",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "tick",
+      "x": -3.8070082087023565,
+      "y": 89.01522898752039,
+      "text": "1500",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "tick",
+      "x": -3.4181483457959274,
+      "y": 72.76362986621,
+      "text": "2000",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "tick",
+      "x": 0.6980081915194205,
+      "y": 56.96524290532366,
+      "text": "2500",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "tick",
+      "x": 8.949347094401745,
+      "y": 42.8768169416156,
+      "text": "3000",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "tick",
+      "x": 20.619405346560555,
+      "y": 31.637000006203927,
+      "text": "3500",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "tick",
+      "x": 49.8734700389463,
+      "y": 20.593468230957136,
+      "text": "4500",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "tick",
+      "x": 80.12652996105372,
+      "y": 20.593468230957143,
+      "text": "5500",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "tick",
+      "x": 109.38059465343945,
+      "y": 31.637000006203927,
+      "text": "6500",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "tick",
+      "x": 121.05065290559827,
+      "y": 42.87681694161561,
+      "text": "7000",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "tick",
+      "x": 129.30199180848058,
+      "y": 56.96524290532368,
+      "text": "7500",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "tick",
+      "x": 133.41814834579594,
+      "y": 72.76362986621001,
+      "text": "8000",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "tick",
+      "x": 133.80700820870237,
+      "y": 89.0152289875204,
+      "text": "8500",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "tick",
+      "x": 131.15738088077217,
+      "y": 105.09583609934516,
+      "text": "9000",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "tick",
+      "x": 124.22417889411932,
+      "y": 119.89262350325663,
+      "text": "9500",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "tick",
+      "x": 114.9414826307011,
+      "y": 133.5414826307011,
+      "text": "10000",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "value",
+      "x": 65,
+      "y": 97.88999999999999,
+      "text": "4200",
+      "anchor": "middle",
+      "size": 20,
+      "bold": true,
+      "color": "#e2e8f0"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a flat track of 20 px: zones, thresholds and setpoint follow it",
+   "input": {
+    "w": 220,
+    "h": 190,
+    "min": 0,
+    "max": 100,
+    "value": 55,
+    "needleColor": "#e2e8f0",
+    "valueColor": "#e2e8f0",
+    "ticks": 5,
+    "trackThickness": 20,
+    "trackCap": "flat",
+    "trackColor": "#1e293b",
+    "zoneOpacity": 30,
+    "zones": [
+     {
+      "from": 80,
+      "to": 100,
+      "color": "#ef4444"
+     }
+    ],
+    "warnHigh": 70,
+    "setpoint": 40
+   },
+   "layout": {
+    "cx": 110,
+    "cy": 117.8,
+    "r": 83.6,
+    "shapes": [
+     {
+      "kind": "arc",
+      "role": "track",
+      "cx": 110,
+      "cy": 117.8,
+      "r": 83.6,
+      "start": -135,
+      "end": 135,
+      "width": 20,
+      "color": "#1e293b",
+      "opacity": 1,
+      "cap": "butt"
+     },
+     {
+      "kind": "arc",
+      "role": "zone",
+      "cx": 110,
+      "cy": 117.8,
+      "r": 83.6,
+      "start": 81,
+      "end": 135,
+      "width": 20,
+      "color": "#ef4444",
+      "opacity": 0.3,
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 59.37115446704319,
+      "y1": 168.42884553295679,
+      "x2": 53.71430021755081,
+      "y2": 174.08569978244918,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 43.85022547219188,
+      "y1": 90.39986624265956,
+      "x2": 36.45918921210158,
+      "y2": 87.33839878373884,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 110,
+      "y1": 46.2,
+      "x2": 110,
+      "y2": 38.2,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 176.14977452780812,
+      "y1": 90.39986624265957,
+      "x2": 183.5408107878984,
+      "y2": 87.33839878373885,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 160.6288455329568,
+      "y1": 168.42884553295679,
+      "x2": 166.28569978244917,
+      "y2": 174.08569978244918,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "arc",
+      "role": "value",
+      "cx": 110,
+      "cy": 117.8,
+      "r": 83.6,
+      "start": -135,
+      "end": 13.5,
+      "width": 20,
+      "color": "#22c55e",
+      "opacity": 1,
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "threshold",
+      "x1": 167.1165998028713,
+      "y1": 76.3023611881514,
+      "x2": 183.29693969037024,
+      "y2": 64.54665614230194,
+      "width": 2,
+      "color": "#eab308",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "setpoint",
+      "x1": 79.76423271734619,
+      "y1": 58.4589654890547,
+      "x2": 67.05249872463888,
+      "y2": 33.5107828117804,
+      "width": 2.5,
+      "color": "#f59e0b",
+      "cap": "round"
+     },
+     {
+      "kind": "line",
+      "role": "needle",
+      "x1": 107.65807610979756,
+      "y1": 127.55481504142949,
+      "x2": 126.00314658305003,
+      "y2": 51.14209721689848,
+      "width": 2,
+      "color": "#e2e8f0",
+      "cap": "round"
+     },
+     {
+      "kind": "circle",
+      "role": "hub",
+      "cx": 110,
+      "cy": 117.8,
+      "r": 6,
+      "color": "#e2e8f0"
+     },
+     {
+      "kind": "circle",
+      "role": "hole",
+      "cx": 110,
+      "cy": 117.8,
+      "r": 3,
+      "color": "#0f172a"
+     }
+    ],
+    "texts": [
+     {
+      "role": "tick",
+      "x": 37.739931546786224,
+      "y": 193.06006845321377,
+      "text": "0",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "tick",
+      "x": 14.091118826280649,
+      "y": 81.07324066581583,
+      "text": "25",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "tick",
+      "x": 110,
+      "y": 19.200000000000003,
+      "text": "50",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "tick",
+      "x": 205.90888117371935,
+      "y": 81.07324066581583,
+      "text": "75",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "tick",
+      "x": 184.96006845321375,
+      "y": 195.76006845321376,
+      "text": "100",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "value",
+      "x": 110,
+      "y": 147.06,
+      "text": "55.0",
+      "anchor": "middle",
+      "size": 20,
+      "bold": true,
+      "color": "#e2e8f0"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a thin track of 4 px",
+   "input": {
+    "w": 160,
+    "h": 140,
+    "min": 0,
+    "max": 100,
+    "value": 70,
+    "needleColor": "#e2e8f0",
+    "valueColor": "#e2e8f0",
+    "trackThickness": 4
+   },
+   "layout": {
+    "cx": 80,
+    "cy": 86.8,
+    "r": 60.8,
+    "shapes": [
+     {
+      "kind": "arc",
+      "role": "track",
+      "cx": 80,
+      "cy": 86.8,
+      "r": 60.8,
+      "start": -135,
+      "end": 135,
+      "width": 4,
+      "color": "#334155",
+      "opacity": 1,
+      "cap": "round"
+     },
+     {
+      "kind": "arc",
+      "role": "value",
+      "cx": 80,
+      "cy": 86.8,
+      "r": 60.8,
+      "start": -135,
+      "end": 54,
+      "width": 4,
+      "color": "#22c55e",
+      "opacity": 1,
+      "cap": "round"
+     },
+     {
+      "kind": "line",
+      "role": "needle",
+      "x1": 74.09741200904038,
+      "y1": 91.08848120072588,
+      "x2": 120.33435127155738,
+      "y2": 57.49537846170646,
+      "width": 2,
+      "color": "#e2e8f0",
+      "cap": "round"
+     },
+     {
+      "kind": "circle",
+      "role": "hub",
+      "cx": 80,
+      "cy": 86.8,
+      "r": 6,
+      "color": "#e2e8f0"
+     },
+     {
+      "kind": "circle",
+      "role": "hole",
+      "cx": 80,
+      "cy": 86.8,
+      "r": 3,
+      "color": "#0f172a"
+     }
+    ],
+    "texts": [
+     {
+      "role": "min",
+      "x": 27.815519548432782,
+      "y": 142.9844804515672,
+      "text": "0",
+      "anchor": "middle",
+      "size": 10,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "max",
+      "x": 132.1844804515672,
+      "y": 142.9844804515672,
+      "text": "100",
+      "anchor": "middle",
+      "size": 10,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "value",
+      "x": 80,
+      "y": 108.08,
+      "text": "70.0",
+      "anchor": "middle",
+      "size": 20,
+      "bold": true,
+      "color": "#e2e8f0"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a tapered needle of 3 px, 90 % of the radius",
+   "input": {
+    "w": 200,
+    "h": 180,
+    "min": 0,
+    "max": 100,
+    "value": 66,
+    "needleColor": "#e2e8f0",
+    "valueColor": "#e2e8f0",
+    "needleShape": "tapered",
+    "needleWidth": 3,
+    "needleLength": 90,
+    "hubSize": 8
+   },
+   "layout": {
+    "cx": 100,
+    "cy": 111.6,
+    "r": 76,
+    "shapes": [
+     {
+      "kind": "arc",
+      "role": "track",
+      "cx": 100,
+      "cy": 111.6,
+      "r": 76,
+      "start": -135,
+      "end": 135,
+      "width": 10,
+      "color": "#334155",
+      "opacity": 1,
+      "cap": "round"
+     },
+     {
+      "kind": "arc",
+      "role": "value",
+      "cx": 100,
+      "cy": 111.6,
+      "r": 76,
+      "start": -135,
+      "end": 43.20000000000002,
+      "width": 10,
+      "color": "#22c55e",
+      "opacity": 1,
+      "cap": "round"
+     },
+     {
+      "kind": "polygon",
+      "role": "needle",
+      "points": [
+       146.82302204552232,
+       61.738545884375455,
+       102.18690588226423,
+       113.65364131778605,
+       89.59488398988393,
+       122.68032313680544,
+       97.81309411773577,
+       109.54635868221393
+      ],
+      "color": "#e2e8f0"
+     },
+     {
+      "kind": "circle",
+      "role": "hub",
+      "cx": 100,
+      "cy": 111.6,
+      "r": 8,
+      "color": "#e2e8f0"
+     },
+     {
+      "kind": "circle",
+      "role": "hole",
+      "cx": 100,
+      "cy": 111.6,
+      "r": 4,
+      "color": "#0f172a"
+     }
+    ],
+    "texts": [
+     {
+      "role": "min",
+      "x": 36.360389693210706,
+      "y": 179.23961030678927,
+      "text": "0",
+      "anchor": "middle",
+      "size": 10,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "max",
+      "x": 163.63961030678928,
+      "y": 179.23961030678927,
+      "text": "100",
+      "anchor": "middle",
+      "size": 10,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "value",
+      "x": 100,
+      "y": 138.2,
+      "text": "66.0",
+      "anchor": "middle",
+      "size": 20,
+      "bold": true,
+      "color": "#e2e8f0"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a triangle pointer out of the track, without hub",
+   "input": {
+    "w": 200,
+    "h": 180,
+    "min": 0,
+    "max": 100,
+    "value": 30,
+    "needleColor": "#e2e8f0",
+    "valueColor": "#e2e8f0",
+    "needleShape": "triangle",
+    "hubSize": 0
+   },
+   "layout": {
+    "cx": 100,
+    "cy": 111.6,
+    "r": 76,
+    "shapes": [
+     {
+      "kind": "arc",
+      "role": "track",
+      "cx": 100,
+      "cy": 111.6,
+      "r": 76,
+      "start": -135,
+      "end": 135,
+      "width": 10,
+      "color": "#334155",
+      "opacity": 1,
+      "cap": "round"
+     },
+     {
+      "kind": "arc",
+      "role": "value",
+      "cx": 100,
+      "cy": 111.6,
+      "r": 76,
+      "start": -135,
+      "end": -54,
+      "width": 10,
+      "color": "#22c55e",
+      "opacity": 1,
+      "cap": "round"
+     },
+     {
+      "kind": "polygon",
+      "role": "needle",
+      "points": [
+       33.66060646125432,
+       63.401609312017186,
+       29.774725616341627,
+       55.13965251842763,
+       24.602215396167864,
+       62.25900206892717
+      ],
+      "color": "#e2e8f0"
+     }
+    ],
+    "texts": [
+     {
+      "role": "min",
+      "x": 36.360389693210706,
+      "y": 179.23961030678927,
+      "text": "0",
+      "anchor": "middle",
+      "size": 10,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "max",
+      "x": 163.63961030678928,
+      "y": 179.23961030678927,
+      "text": "100",
+      "anchor": "middle",
+      "size": 10,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "value",
+      "x": 100,
+      "y": 138.2,
+      "text": "30.0",
+      "anchor": "middle",
+      "size": 20,
+      "bold": true,
+      "color": "#e2e8f0"
+     }
+    ]
+   }
+  },
+  {
+   "name": "no needle and no hub: only the value arc",
+   "input": {
+    "w": 160,
+    "h": 140,
+    "min": 0,
+    "max": 100,
+    "value": 30,
+    "needleColor": "#e2e8f0",
+    "valueColor": "#e2e8f0",
+    "needleShape": "none",
+    "hubSize": 0
+   },
+   "layout": {
+    "cx": 80,
+    "cy": 86.8,
+    "r": 60.8,
+    "shapes": [
+     {
+      "kind": "arc",
+      "role": "track",
+      "cx": 80,
+      "cy": 86.8,
+      "r": 60.8,
+      "start": -135,
+      "end": 135,
+      "width": 10,
+      "color": "#334155",
+      "opacity": 1,
+      "cap": "round"
+     },
+     {
+      "kind": "arc",
+      "role": "value",
+      "cx": 80,
+      "cy": 86.8,
+      "r": 60.8,
+      "start": -135,
+      "end": -54,
+      "width": 10,
+      "color": "#22c55e",
+      "opacity": 1,
+      "cap": "round"
+     }
+    ],
+    "texts": [
+     {
+      "role": "min",
+      "x": 27.108412767246236,
+      "y": 143.69158723275376,
+      "text": "0",
+      "anchor": "middle",
+      "size": 10,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "max",
+      "x": 132.89158723275375,
+      "y": 143.69158723275376,
+      "text": "100",
+      "anchor": "middle",
+      "size": 10,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "value",
+      "x": 80,
+      "y": 108.08,
+      "text": "30.0",
+      "anchor": "middle",
+      "size": 20,
+      "bold": true,
+      "color": "#e2e8f0"
+     }
+    ]
+   }
+  },
+  {
+   "name": "a dial with a bezel of 3 px",
+   "input": {
+    "w": 200,
+    "h": 200,
+    "min": 0,
+    "max": 100,
+    "value": 40,
+    "needleColor": "#e2e8f0",
+    "valueColor": "#e2e8f0",
+    "ticks": 6,
+    "dialColor": "#1e293b",
+    "bezelColor": "#64748b",
+    "bezelWidth": 3
+   },
+   "layout": {
+    "cx": 100,
+    "cy": 124,
+    "r": 76,
+    "shapes": [
+     {
+      "kind": "circle",
+      "role": "dial",
+      "cx": 100,
+      "cy": 124,
+      "r": 85,
+      "color": "#1e293b"
+     },
+     {
+      "kind": "arc",
+      "role": "bezel",
+      "cx": 100,
+      "cy": 124,
+      "r": 86.5,
+      "start": 0,
+      "end": 360,
+      "width": 3,
+      "color": "#64748b",
+      "opacity": 1,
+      "cap": "butt"
+     },
+     {
+      "kind": "arc",
+      "role": "track",
+      "cx": 100,
+      "cy": 124,
+      "r": 76,
+      "start": -135,
+      "end": 135,
+      "width": 10,
+      "color": "#334155",
+      "opacity": 1,
+      "cap": "round"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 51.20963209812821,
+      "y1": 172.79036790187178,
+      "x2": 45.55277784863583,
+      "y2": 178.44722215136414,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 31.849504498935502,
+      "y1": 113.20602191222406,
+      "x2": 23.947997774174397,
+      "y2": 111.95454619190221,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 68.67465551797127,
+      "y1": 62.52054983100261,
+      "x2": 65.0427315200549,
+      "y2": 55.392497637495666,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 131.32534448202873,
+      "y1": 62.520549831002626,
+      "x2": 134.9572684799451,
+      "y2": 55.39249763749568,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 168.1504955010645,
+      "y1": 113.20602191222407,
+      "x2": 176.05200222582562,
+      "y2": 111.95454619190222,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 148.79036790187178,
+      "y1": 172.79036790187178,
+      "x2": 154.44722215136417,
+      "y2": 178.44722215136414,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "arc",
+      "role": "value",
+      "cx": 100,
+      "cy": 124,
+      "r": 76,
+      "start": -135,
+      "end": -27,
+      "width": 10,
+      "color": "#22c55e",
+      "opacity": 1,
+      "cap": "round"
+     },
+     {
+      "kind": "line",
+      "role": "needle",
+      "x1": 104.14039335762467,
+      "y1": 132.1259795005979,
+      "x2": 71.70731205623144,
+      "y2": 68.47247341258091,
+      "width": 2,
+      "color": "#e2e8f0",
+      "cap": "round"
+     },
+     {
+      "kind": "circle",
+      "role": "hub",
+      "cx": 100,
+      "cy": 124,
+      "r": 6,
+      "color": "#e2e8f0"
+     },
+     {
+      "kind": "circle",
+      "role": "hole",
+      "cx": 100,
+      "cy": 124,
+      "r": 3,
+      "color": "#0f172a"
+     }
+    ],
+    "texts": [
+     {
+      "role": "tick",
+      "x": 36.64947698973672,
+      "y": 190.35052301026326,
+      "text": "0",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "tick",
+      "x": 10.577194388370316,
+      "y": 112.83681898095222,
+      "text": "20",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "tick",
+      "x": 58.704534715854344,
+      "y": 45.95308600361248,
+      "text": "40",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "tick",
+      "x": 141.29546528414568,
+      "y": 45.9530860036125,
+      "text": "60",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "tick",
+      "x": 189.4228056116297,
+      "y": 112.83681898095223,
+      "text": "80",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "tick",
+      "x": 166.05052301026328,
+      "y": 193.05052301026325,
+      "text": "100",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "value",
+      "x": 100,
+      "y": 150.6,
+      "text": "40.0",
+      "anchor": "middle",
+      "size": 20,
+      "bold": true,
+      "color": "#e2e8f0"
+     }
+    ]
+   }
+  },
+  {
+   "name": "the value in the centre, the label at the bottom",
+   "input": {
+    "w": 160,
+    "h": 140,
+    "min": 0,
+    "max": 100,
+    "value": 21.4,
+    "needleColor": "#e2e8f0",
+    "valueColor": "#e2e8f0",
+    "unit": "°C",
+    "label": "Room",
+    "valuePosition": "center",
+    "labelPosition": "bottom"
+   },
+   "layout": {
+    "cx": 80,
+    "cy": 86.8,
+    "r": 60.8,
+    "shapes": [
+     {
+      "kind": "arc",
+      "role": "track",
+      "cx": 80,
+      "cy": 86.8,
+      "r": 60.8,
+      "start": -135,
+      "end": 135,
+      "width": 10,
+      "color": "#334155",
+      "opacity": 1,
+      "cap": "round"
+     },
+     {
+      "kind": "arc",
+      "role": "value",
+      "cx": 80,
+      "cy": 86.8,
+      "r": 60.8,
+      "start": -135,
+      "end": -77.22,
+      "width": 10,
+      "color": "#22c55e",
+      "opacity": 1,
+      "cap": "round"
+     },
+     {
+      "kind": "line",
+      "role": "needle",
+      "x1": 87.1152534918177,
+      "y1": 88.41393424499763,
+      "x2": 31.379101139245762,
+      "y2": 75.77144932584943,
+      "width": 2,
+      "color": "#e2e8f0",
+      "cap": "round"
+     },
+     {
+      "kind": "circle",
+      "role": "hub",
+      "cx": 80,
+      "cy": 86.8,
+      "r": 6,
+      "color": "#e2e8f0"
+     },
+     {
+      "kind": "circle",
+      "role": "hole",
+      "cx": 80,
+      "cy": 86.8,
+      "r": 3,
+      "color": "#0f172a"
+     }
+    ],
+    "texts": [
+     {
+      "role": "min",
+      "x": 27.108412767246236,
+      "y": 143.69158723275376,
+      "text": "0",
+      "anchor": "middle",
+      "size": 10,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "max",
+      "x": 132.89158723275375,
+      "y": 143.69158723275376,
+      "text": "100",
+      "anchor": "middle",
+      "size": 10,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "value",
+      "x": 80,
+      "y": 93.8,
+      "text": "21.4",
+      "anchor": "middle",
+      "size": 20,
+      "bold": true,
+      "color": "#e2e8f0"
+     },
+     {
+      "role": "unit",
+      "x": 80,
+      "y": 109.8,
+      "text": "°C",
+      "anchor": "middle",
+      "size": 11,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "label",
+      "x": 80,
+      "y": 137,
+      "text": "Room",
+      "anchor": "middle",
+      "size": 11,
+      "bold": false,
+      "color": "#94a3b8"
+     }
+    ]
+   }
+  },
+  {
+   "name": "tick_labels false: ticks without numbers, no min and max",
+   "input": {
+    "w": 200,
+    "h": 180,
+    "min": 0,
+    "max": 100,
+    "value": 50,
+    "needleColor": "#e2e8f0",
+    "valueColor": "#e2e8f0",
+    "ticks": 5,
+    "tickLabels": false
+   },
+   "layout": {
+    "cx": 100,
+    "cy": 111.6,
+    "r": 76,
+    "shapes": [
+     {
+      "kind": "arc",
+      "role": "track",
+      "cx": 100,
+      "cy": 111.6,
+      "r": 76,
+      "start": -135,
+      "end": 135,
+      "width": 10,
+      "color": "#334155",
+      "opacity": 1,
+      "cap": "round"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 51.20963209812821,
+      "y1": 160.39036790187177,
+      "x2": 45.55277784863583,
+      "y2": 166.04722215136414,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 36.25231225672122,
+      "y1": 85.1948431668088,
+      "x2": 28.861275996630923,
+      "y2": 82.13337570788806,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 100,
+      "y1": 42.599999999999994,
+      "x2": 100,
+      "y2": 34.599999999999994,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 163.7476877432788,
+      "y1": 85.1948431668088,
+      "x2": 171.13872400336908,
+      "y2": 82.13337570788808,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 148.79036790187178,
+      "y1": 160.39036790187177,
+      "x2": 154.44722215136417,
+      "y2": 166.04722215136414,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "arc",
+      "role": "value",
+      "cx": 100,
+      "cy": 111.6,
+      "r": 76,
+      "start": -135,
+      "end": 0,
+      "width": 10,
+      "color": "#22c55e",
+      "opacity": 1,
+      "cap": "round"
+     },
+     {
+      "kind": "line",
+      "role": "needle",
+      "x1": 100,
+      "y1": 120.72,
+      "x2": 100,
+      "y2": 49.28,
+      "width": 2,
+      "color": "#e2e8f0",
+      "cap": "round"
+     },
+     {
+      "kind": "circle",
+      "role": "hub",
+      "cx": 100,
+      "cy": 111.6,
+      "r": 6,
+      "color": "#e2e8f0"
+     },
+     {
+      "kind": "circle",
+      "role": "hole",
+      "cx": 100,
+      "cy": 111.6,
+      "r": 3,
+      "color": "#0f172a"
+     }
+    ],
+    "texts": [
+     {
+      "role": "value",
+      "x": 100,
+      "y": 138.2,
+      "text": "50.0",
+      "anchor": "middle",
+      "size": 20,
+      "bold": true,
+      "color": "#e2e8f0"
+     }
+    ]
+   }
+  },
+  {
+   "name": "tick_labels false without ticks: no min and max",
+   "input": {
+    "w": 160,
+    "h": 140,
+    "min": 0,
+    "max": 100,
+    "value": 50,
+    "needleColor": "#e2e8f0",
+    "valueColor": "#e2e8f0",
+    "tickLabels": false
+   },
+   "layout": {
+    "cx": 80,
+    "cy": 86.8,
+    "r": 60.8,
+    "shapes": [
+     {
+      "kind": "arc",
+      "role": "track",
+      "cx": 80,
+      "cy": 86.8,
+      "r": 60.8,
+      "start": -135,
+      "end": 135,
+      "width": 10,
+      "color": "#334155",
+      "opacity": 1,
+      "cap": "round"
+     },
+     {
+      "kind": "arc",
+      "role": "value",
+      "cx": 80,
+      "cy": 86.8,
+      "r": 60.8,
+      "start": -135,
+      "end": 0,
+      "width": 10,
+      "color": "#22c55e",
+      "opacity": 1,
+      "cap": "round"
+     },
+     {
+      "kind": "line",
+      "role": "needle",
+      "x1": 80,
+      "y1": 94.096,
+      "x2": 80,
+      "y2": 36.944,
+      "width": 2,
+      "color": "#e2e8f0",
+      "cap": "round"
+     },
+     {
+      "kind": "circle",
+      "role": "hub",
+      "cx": 80,
+      "cy": 86.8,
+      "r": 6,
+      "color": "#e2e8f0"
+     },
+     {
+      "kind": "circle",
+      "role": "hole",
+      "cx": 80,
+      "cy": 86.8,
+      "r": 3,
+      "color": "#0f172a"
+     }
+    ],
+    "texts": [
+     {
+      "role": "value",
+      "x": 80,
+      "y": 108.08,
+      "text": "50.0",
+      "anchor": "middle",
+      "size": 20,
+      "bold": true,
+      "color": "#e2e8f0"
+     }
+    ]
+   }
+  },
+  {
+   "name": "the needle on its way: at 30 while the value is 80 in alarm",
+   "input": {
+    "w": 160,
+    "h": 140,
+    "min": 0,
+    "max": 100,
+    "value": 80,
+    "needleColor": "#e2e8f0",
+    "valueColor": "#e2e8f0",
+    "needleValue": 30,
+    "alarmHigh": 75
+   },
+   "layout": {
+    "cx": 80,
+    "cy": 86.8,
+    "r": 60.8,
+    "shapes": [
+     {
+      "kind": "arc",
+      "role": "track",
+      "cx": 80,
+      "cy": 86.8,
+      "r": 60.8,
+      "start": -135,
+      "end": 135,
+      "width": 10,
+      "color": "#334155",
+      "opacity": 1,
+      "cap": "round"
+     },
+     {
+      "kind": "arc",
+      "role": "value",
+      "cx": 80,
+      "cy": 86.8,
+      "r": 60.8,
+      "start": -135,
+      "end": -54,
+      "width": 10,
+      "color": "#ef4444",
+      "opacity": 1,
+      "cap": "round"
+     },
+     {
+      "kind": "line",
+      "role": "threshold",
+      "x1": 128.78083931659594,
+      "y1": 66.59431477112327,
+      "x2": 138.01963464170882,
+      "y2": 62.76748044747236,
+      "width": 2,
+      "color": "#ef4444",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "needle",
+      "x1": 85.90258799095962,
+      "y1": 91.08848120072588,
+      "x2": 39.66564872844263,
+      "y2": 57.49537846170645,
+      "width": 2,
+      "color": "#e2e8f0",
+      "cap": "round"
+     },
+     {
+      "kind": "circle",
+      "role": "hub",
+      "cx": 80,
+      "cy": 86.8,
+      "r": 6,
+      "color": "#e2e8f0"
+     },
+     {
+      "kind": "circle",
+      "role": "hole",
+      "cx": 80,
+      "cy": 86.8,
+      "r": 3,
+      "color": "#0f172a"
+     }
+    ],
+    "texts": [
+     {
+      "role": "min",
+      "x": 27.108412767246236,
+      "y": 143.69158723275376,
+      "text": "0",
+      "anchor": "middle",
+      "size": 10,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "max",
+      "x": 132.89158723275375,
+      "y": 143.69158723275376,
+      "text": "100",
+      "anchor": "middle",
+      "size": 10,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "value",
+      "x": 80,
+      "y": 108.08,
+      "text": "80.0",
+      "anchor": "middle",
+      "size": 20,
+      "bold": true,
+      "color": "#e2e8f0"
+     }
+    ]
+   }
+  },
+  {
+   "name": "flip_h with minor ticks and a triangle pointer",
+   "input": {
+    "w": 220,
+    "h": 190,
+    "min": 0,
+    "max": 100,
+    "value": 35,
+    "needleColor": "#e2e8f0",
+    "valueColor": "#e2e8f0",
+    "flipH": true,
+    "ticks": 5,
+    "minorTicks": 1,
+    "needleShape": "triangle"
+   },
+   "layout": {
+    "cx": 110,
+    "cy": 117.8,
+    "r": 83.6,
+    "shapes": [
+     {
+      "kind": "arc",
+      "role": "track",
+      "cx": 110,
+      "cy": 117.8,
+      "r": 83.6,
+      "start": -135,
+      "end": 135,
+      "width": 10,
+      "color": "#334155",
+      "opacity": 1,
+      "cap": "round"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 185.12815247888744,
+      "y1": 132.7439186664354,
+      "x2": 189.05129360050037,
+      "y2": 133.52427995449992,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 152.55667984930153,
+      "y1": 54.109427697625044,
+      "x2": 154.77896078137994,
+      "y2": 50.78354924841487,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 67.44332015069847,
+      "y1": 54.10942769762504,
+      "x2": 65.22103921862006,
+      "y2": 50.78354924841486,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 34.87184752111256,
+      "y1": 132.74391866643543,
+      "x2": 30.948706399499628,
+      "y2": 133.52427995449995,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 164.16437943888954,
+      "y1": 171.96437943888952,
+      "x2": 169.82123368838194,
+      "y2": 177.6212336883819,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 180.76917219036454,
+      "y1": 88.48644908083412,
+      "x2": 188.16020845045483,
+      "y2": 85.42498162191339,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 110,
+      "y1": 41.2,
+      "x2": 110,
+      "y2": 33.2,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 39.23082780963546,
+      "y1": 88.48644908083412,
+      "x2": 31.83979154954517,
+      "y2": 85.4249816219134,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 55.83562056111046,
+      "y1": 171.96437943888952,
+      "x2": 50.17876631161806,
+      "y2": 177.6212336883819,
+      "width": 1,
+      "color": "#64748b",
+      "cap": "butt"
+     },
+     {
+      "kind": "arc",
+      "role": "value",
+      "cx": 110,
+      "cy": 117.8,
+      "r": 83.6,
+      "start": 40.5,
+      "end": 135,
+      "width": 10,
+      "color": "#22c55e",
+      "opacity": 1,
+      "cap": "round"
+     },
+     {
+      "kind": "polygon",
+      "role": "needle",
+      "points": [
+       168.19054513038444,
+       49.66762548223723,
+       170.04034326838578,
+       40.72680634478416,
+       176.73191576566606,
+       46.44194917008978
+      ],
+      "color": "#e2e8f0"
+     },
+     {
+      "kind": "circle",
+      "role": "hub",
+      "cx": 110,
+      "cy": 117.8,
+      "r": 6,
+      "color": "#e2e8f0"
+     },
+     {
+      "kind": "circle",
+      "role": "hole",
+      "cx": 110,
+      "cy": 117.8,
+      "r": 3,
+      "color": "#0f172a"
+     }
+    ],
+    "texts": [
+     {
+      "role": "tick",
+      "x": 178.72453454728105,
+      "y": 189.524534547281,
+      "text": "0",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "tick",
+      "x": 201.28948351116293,
+      "y": 82.98665782764127,
+      "text": "25",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "tick",
+      "x": 110,
+      "y": 24.200000000000003,
+      "text": "50",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "tick",
+      "x": 18.710516488837072,
+      "y": 82.98665782764128,
+      "text": "75",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "tick",
+      "x": 38.57546545271896,
+      "y": 192.224534547281,
+      "text": "100",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#64748b"
+     },
+     {
+      "role": "value",
+      "x": 110,
+      "y": 147.06,
+      "text": "35.0",
       "anchor": "middle",
       "size": 20,
       "bold": true,

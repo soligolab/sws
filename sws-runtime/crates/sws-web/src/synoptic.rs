@@ -474,6 +474,44 @@ pub struct SynopticObject {
     pub gauge_sp_tag: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub gauge_sp_color: Option<String>,
+    // Phase 2 of the gauge plan: the drawing fields. Absent: the value of
+    // the style (`sws-core/src/gauge_style.rs`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gauge_track_thickness: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gauge_track_cap: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gauge_track_color: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gauge_zone_opacity: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gauge_needle_shape: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gauge_needle_width: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gauge_needle_length: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gauge_hub_size: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gauge_minor_ticks: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gauge_tick_length: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gauge_tick_width: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gauge_tick_color: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gauge_tick_labels: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gauge_dial_color: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gauge_bezel_color: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gauge_bezel_width: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gauge_value_position: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gauge_label_position: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub led_shape: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]

@@ -31,9 +31,9 @@ On 02-12-2026 the maintainer made it the validator of SWS.
   - «Communication» (`v_comm`): `v_p12` and `v_p13`.
   - «Phone» (`v_phone`): `v_p14`.
   - «Charts» (`v_charts`): from `v_p15` to `v_p23`.
-  - «Gauges» (`v_gauges`): `v_p24`.
+  - «Gauges» (`v_gauges`): `v_p24` and `v_p25`.
   - «Pending checks» (`v_pending`): `v_p6`.
-- **Thirty-three pages** in total: 9 group pages and 24 sub-pages. Each sub-page has captions that say what to look at
+- **Thirty-four pages** in total: 9 group pages and 25 sub-pages. Each sub-page has captions that say what to look at
   and what is correct.
 - **Languages**: `en` (the default) and `it`. The home page has a language selector (`v_pipes_lang`), and `v_p3` has
   one more (`o_p3_lang`).
@@ -106,7 +106,7 @@ the top row of the footer show it, with no other change.
 | «Communication» | `v_comm` | `v_comm_pages` | `v_p12`, `v_p13` |
 | «Phone» | `v_phone` | `v_phone_pages` | `v_p14` |
 | «Charts» | `v_charts` | `v_charts_pages` | from `v_p15` to `v_p23` |
-| «Gauges» | `v_gauges` | `v_gauges_pages` | `v_p24` |
+| «Gauges» | `v_gauges` | `v_gauges_pages` | `v_p24`, `v_p25` |
 | «Pending checks» | `v_pending` | `v_pending_pages` | `v_p6` |
 
 1. **web and LVGL** — `navigatore` (footer of the frame), the bottom row
@@ -124,7 +124,7 @@ the top row of the footer show it, with no other change.
    Correct if: each group page shows a text (`v_pipes_text1`, `v_pipes_text2`, `v_tags_text1`, `v_energy_text1`, `v_nav_text1`, `v_comm_text1`,
    `v_phone_text1`, `v_charts_text1`, `v_gauges_text1`, `v_pending_text1`) and a button for each sub-page of its group. «Pipes» lists «Stroke width», «Points and
    segments», «Values on the pipe», «Branches» and «Connections and fittings». «Tags» lists «Leaves of an instance»
-   and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators» and «Panel time». «Communication» lists «HTTP probe» and «SSH command». «Phone» lists «Operator on a phone». «Charts» lists «Trend», «Trend markers», «Bar chart», «Bar chart texts», «Bar chart scale and grid», «Bar chart angles», «Bar chart legend», «Bar chart colours and quality» and «Trend grid». «Gauges» lists «Gauge basics». «Pending checks»
+   and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators» and «Panel time». «Communication» lists «HTTP probe» and «SSH command». «Phone» lists «Operator on a phone». «Charts» lists «Trend», «Trend markers», «Bar chart», «Bar chart texts», «Bar chart scale and grid», «Bar chart angles», «Bar chart legend», «Bar chart colours and quality» and «Trend grid». «Gauges» lists «Gauge basics» and «Gauge drawing». «Pending checks»
    lists «Symbols and quality». The title on the left of the header (`titolo`) is the name of the current page.
 4. **web and LVGL** — `v_pipes_lang`, all the texts of the frame and of the group pages
    On the home page, switch the language en ↔ it.
@@ -1775,6 +1775,49 @@ cases in `tests/fixtures/gauge-layout.json`. `p24.level` moves from 0 to 100 and
 7. **web and LVGL** — `o_p24_half`
    Look at the gauge.
    Correct if: the arc is a half circle, from the left to the right through the top.
+
+## Gauges ▸ Gauge drawing (v_p25, phase 2, 13-12-2026)
+
+The drawing fields of the gauge, on the two engines. Plan
+[`docs/plans/2026-12-12-revisione-gauge.md`](../../../docs/plans/2026-12-12-revisione-gauge.md), phase 2. An absent
+field takes the value of the style; phase 2 knows only the classic style, the look of phase 1. The defaults are in
+`gaugeStyle.ts` / `gauge_style.rs`, the layout in `gaugeLayout.ts` / `gauge_layout.rs`, with the cases in
+`tests/fixtures/gauge-layout.json`. `p25.level` moves from 0 to 100 and back every 60 s; `p25.sp` is always 40;
+`p25.step` jumps from 20 to 80 and back every 4 s; `p25.power` moves from 0 to 250, `p25.house` from 0 to 3000 and
+`p25.big` from 0 to 10000.
+
+1. **web and LVGL** — `o_p25_thick`
+   Look at the gauge.
+   Correct if: the track is 20 px wide, dark blue, with flat ends; the arc of the value is as wide, with flat ends.
+   The red zone from 80 to 100 is pale (30 %). The yellow tick at 70 and the amber setpoint at 40 cross the whole
+   track. The numbers 0, 25, 50, 75, 100 are out of the track, not on it.
+2. **web and LVGL** — `o_p25_tapered`, `o_p25_triangle` and `o_p25_bare`
+   Look at the three gauges.
+   Correct if: `o_p25_tapered` has a thin track (4 px) and a needle wide at the hub and pointed at the tip, longer
+   than the default; the hub is larger. `o_p25_triangle` has no needle and no hub: a small triangle out of the track
+   points at the value. `o_p25_bare` has only the arc: the value is in the centre and «Room» is at the bottom.
+3. **web and LVGL** — `o_p25_moving`
+   Look at the gauge for 10 s.
+   Correct if: every 4 s the needle and the arc move from 20 to 80 (or back) in about 1.5 s, fast at the start and
+   slow at the end. The number changes at once, the needle follows it. On the panel the movement is smooth, not in
+   steps.
+4. **web and LVGL** — `o_p25_ticks` and `o_p25_dial`
+   Look at the two gauges.
+   Correct if: `o_p25_ticks` has the numbers 0, 50, 100, 150, 200, 250, with four short ticks between two numbers;
+   the ticks are longer (12 px), 2 px wide and light grey. `o_p25_dial` has a dark disc under the scale with a grey
+   ring of 3 px around it, one short tick between two numbers, and a tapered needle.
+5. **web and LVGL** — `o_p25_small`, `o_p25_crowd` and `o_p25_nolabels`
+   Look at the three gauges.
+   Correct if: `o_p25_small` (100×100) has the ticks but no minor ticks and no numbers on the scale; 0 and 3000 are
+   not there either, because the ticks are on. `o_p25_crowd` has numbers that never touch: some numbers are not
+   there (for example 4000 and 5000), the others are round. `o_p25_nolabels` has 5 ticks and no number at all, not even 0 and
+   100.
+6. **IDE** — the properties panel of a gauge
+   Select `o_p25_thick`. Open the group «Style».
+   Correct if: the section «Style» has four parts, «Arc», «Needle», «Ticks and numbers» and «Dial», each with its
+   colours and its measures. The fields that `o_p25_thick` does not write (for example the needle width) show the
+   value of the style in grey italics. Write 10 in «Thickness (px)» of the arc: the field becomes grey, and the file
+   has no `gauge_track_thickness` (10 is the value of the style).
 
 ## Known defects found while preparing the template
 

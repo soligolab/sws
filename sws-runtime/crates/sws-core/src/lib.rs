@@ -3,6 +3,7 @@ pub mod bar_layout;
 pub mod data_ora;
 pub mod free_symbol;
 pub mod gauge_layout;
+pub mod gauge_style;
 pub mod geometria_testo;
 pub mod geometry;
 pub mod logbus;
