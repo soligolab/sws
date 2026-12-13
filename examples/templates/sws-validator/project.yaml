@@ -143,6 +143,7 @@ page_layout:
     - id: v_p25
     - id: v_p26
     - id: v_p27
+    - id: v_p28
   - id: v_pending
     children:
     - id: v_p6
@@ -1914,6 +1915,54 @@ languages:
     values:
       en: 'The arc and the ring of «Gauge styles» on a light page: the track and the ticks take the light tone of the style. Correct if: the checks of the README («Gauges ▸ Gauge styles») are true.'
       it: 'L''arco e l''anello di «Gauge styles» su una pagina chiara: il fondo scala e le tacche prendono il tono chiaro dello stile. Corretto se: i controlli del README («Gauges ▸ Gauge styles») sono veri.'
+  - key: t0028
+    values:
+      en: 'Gauge instrument'
+      it: 'Strumento del gauge'
+  - key: t2800
+    values:
+      en: 'Gauge instrument (phase 4): a dial with a bezel, the bands of the thresholds in the scale, the ticks and the numbers inside, the unit over the hub and the value in a window under it. Row 1: the five states of the plan (thresholds 70 and 90, setpoint 75). Row 2: the sizes and the options. Correct if: the checks of the README («Gauges ▸ Gauge instrument») are true.'
+      it: 'Strumento del gauge (fase 4): un quadrante con la ghiera, le bande delle soglie nella scala, le tacche e i numeri all''interno, l''unità sopra il perno e il valore in una finestrella sotto. Riga 1: i cinque stati del piano (soglie 70 e 90, setpoint 75). Riga 2: le misure e le opzioni. Corretto se: i controlli del README («Gauges ▸ Gauge instrument») sono veri.'
+  - key: t2801
+    values:
+      en: 'Instrument 200×200 on 0–120 bar'
+      it: 'Strumento 200×200 su 0–120 bar'
+  - key: t2802
+    values:
+      en: '100×100: no minor ticks, no numbers'
+      it: '100×100: senza tacche minori né numeri'
+  - key: t2803
+    values:
+      en: '100×100 on 0–250 W, warning at 200'
+      it: '100×100 su 0–250 W, avviso a 200'
+  - key: t2804
+    values:
+      en: '0–250 W: a step of 50, four minor ticks'
+      it: '0–250 W: passo 50, quattro tacche minori'
+  - key: t2805
+    values:
+      en: '0–100: a step of 20, one minor tick'
+      it: '0–100: passo 20, una tacca minore'
+  - key: t2806
+    values:
+      en: 'Mirrored (flip_h), alarm 95'
+      it: 'Specchiato (flip_h), allarme 95'
+  - key: t2807
+    values:
+      en: 'Pressure'
+      it: 'Pressione'
+  - key: t2808
+    values:
+      en: 'Sizes and options'
+      it: 'Misure e opzioni'
+  - key: t2809
+    values:
+      en: 'Out of the scale 140'
+      it: 'Fuori scala 140'
+  - key: t2810
+    values:
+      en: 'Instrument'
+      it: 'Strumento'
   - key: t0016
     values:
       en: 'Trend markers'
@@ -3299,9 +3348,19 @@ tags:
     max: 7999.0
     enabled: true
 - id: p26.never
-  description: 'No source writes it: never received (pages v_p26 and v_p27).'
+  description: 'No source writes it: never received (pages v_p26, v_p27 and v_p28).'
   data_type: float
   decimals: 0
+- id: p28.over
+  description: 'Always 140: out of the scale 0..120 (pages v_p27 and v_p28).'
+  data_type: float
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 60000
+    min: 140.0
+    max: 140.0
+    enabled: true
 types:
 - id: p3_meter
   description: 'A meter: one power value, written by the slider of page 3.'

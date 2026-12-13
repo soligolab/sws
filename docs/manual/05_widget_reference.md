@@ -447,9 +447,9 @@ disposizione: stessa geometria, stessi decimali, stessi colori.
 | `stroke` | Colore della lancetta e del perno |
 | `color` | Colore del valore; anche unità, etichetta e numeri della scala, se scritto |
 | `bg_color` | Sfondo del riquadro, con gli angoli di 4 px |
-| `gauge_style` | Lo stile: `classic` (assente), `arc` o `ring`. Vedi sotto |
+| `gauge_style` | Lo stile: `classic` (assente), `arc`, `ring` o `instrument`. Vedi sotto |
 | `gauge_start_angle`, `gauge_end_angle` | Inizio e fine dell'arco in gradi da nord, in senso orario (dallo stile; il classico −135, 135) |
-| `gauge_ticks` | Circa quante tacche numerate: i valori sono tondi (0, 50, 100…). 0 o 1: solo minimo e massimo alle estremità |
+| `gauge_ticks` | Circa quante tacche numerate: i valori sono tondi (0, 50, 100…), e la scala finisce su un numero se un conteggio vicino lo permette (0–120 con 6 dà 0, 20 … 120). 0 o 1: solo minimo e massimo alle estremità (dallo stile: il classico 0, lo strumento 6) |
 | `gauge_zones` | Fasce colorate sull'arco (`from`, `to`, `color`) |
 | `gauge_sp_tag`, `gauge_sp_color` | Tag del setpoint, disegnato come un segmento corto attraverso l'arco |
 | `font_size`, `unit_font_size`, `label_font_size` | Corpi del valore (20), dell'unità (11) e dell'etichetta (11); i numeri della scala seguono l'etichetta |
@@ -462,6 +462,7 @@ disposizione: stessa geometria, stessi decimali, stessi colori.
 | `classic` (assente) | L'arco di 270° con la lancetta, il valore sotto il centro, l'etichetta in alto |
 | `arc` | Un arco spesso aperto in basso (da −120° a 120°), senza lancetta; il valore grande al centro, l'etichetta nell'apertura in basso |
 | `ring` | Un anello di 360° con gli estremi piatti, senza lancetta, senza minimo e massimo; il valore al centro, l'etichetta sotto l'anello |
+| `instrument` | Un manometro: il quadrante con la ghiera, le bande delle soglie nella scala, le tacche e i numeri all'interno, la lancetta affusolata; l'etichetta e l'unità sopra il perno, il valore in una finestrella sotto |
 
 Negli stili `arc` e `ring`:
 - le tacche delle soglie e il setpoint (un piccolo triangolo) stanno fuori dall'arco;
@@ -471,6 +472,21 @@ Negli stili `arc` e `ring`:
 - il fondo scala, le tacche, l'unità e l'etichetta seguono lo sfondo della pagina: scuri su una pagina chiara, chiari su
   una pagina scura.
 
+Nello stile `instrument`:
+- non c'è il fondo scala né l'arco del valore: la scala è fatta dalle tacche e dalle bande delle soglie. La banda gialla
+  va dalla soglia di avviso a quella di allarme (o alla fine della scala), la rossa dalla soglia di allarme alla fine;
+  lo stesso in basso con `warn_low` e `alarm_low`. Le soglie non hanno le tacche;
+- senza `gauge_minor_ticks`, una tacca minore fra due numeri quando il passo è 2·10ⁿ (20, 200…), quattro negli altri
+  casi;
+- il bordo della finestrella prende il colore della soglia in avviso e in allarme, con il triangolo «!» dentro, a
+  sinistra del valore. Il posto del triangolo c'è sempre: il valore non si sposta quando arriva l'avviso;
+- la finestrella sta sotto il perno, stretta quanto chiedono i numeri di fondo scala accanto, oppure sotto quei numeri,
+  larga 0,8 del quadrante: vince il posto dove il valore è più grande. Il valore diventa più piccolo finché il valore
+  più largo della scala ci sta, mai sotto i 6 px;
+- l'etichetta diventa più piccola finché non tocca i numeri della scala, mai sotto i 6 px; poi si accorcia con «…»;
+- con `gauge_value_position: center` il valore va al centro come nell'arco, senza finestrella;
+- il quadrante, la ghiera, la finestrella, le tacche e i testi seguono lo sfondo della pagina.
+
 Cambiare stile nel pannello toglie dal file i parametri uguali al valore dello stile di prima: per esempio gli angoli
 −135 e 135, che l'IDE scriveva in ogni gauge fino alla 2.28.0-dev.48.
 
@@ -478,16 +494,25 @@ Cambiare stile nel pannello toglie dal file i parametri uguali al valore dello s
 grigio. Scegliere il valore dello stile scrive «assente». Le parti che lo stile non usa (la lancetta e il quadrante
 dell'arco e dell'anello) stanno dietro un pulsante «+». I valori fra parentesi sono quelli del classico; R è il raggio.
 
-| Parametro | Arco | Anello |
-|-----------|------|--------|
-| Angoli | −120, 120 | 0, 360 |
-| `gauge_track_thickness` | 0,24·R | 0,2·R |
-| `gauge_track_cap` | `round` | `flat` |
-| `gauge_track_color` | `#1e293b` (pagina scura), `#cbd5e1` (pagina chiara) | come l'arco |
-| `gauge_needle_shape`, `gauge_hub_size` | `none`, 0 | `none`, 0 |
-| `gauge_tick_color` | `#94a3b8` (pagina scura), `#475569` (pagina chiara) | come l'arco |
-| `gauge_tick_labels` | vero | falso |
-| `gauge_value_position`, `gauge_label_position` | `center`, `bottom` | `center`, `bottom` |
+| Parametro | Arco | Anello | Strumento |
+|-----------|------|--------|-----------|
+| Angoli | −120, 120 | 0, 360 | −135, 135 |
+| `gauge_track_thickness` | 0,24·R | 0,2·R | 0,083·R (le bande) |
+| `gauge_track_cap` | `round` | `flat` | `flat` |
+| `gauge_track_color` | `#1e293b` (pagina scura), `#cbd5e1` (pagina chiara) | come l'arco | nessuno |
+| `gauge_needle_shape`, `gauge_hub_size` | `none`, 0 | `none`, 0 | `tapered`, 0,095·R |
+| `gauge_needle_width`, `gauge_needle_length` | — | — | 0,06·R, 102 |
+| `gauge_minor_ticks` | 0 | 0 | 1 o 4, secondo il passo |
+| `gauge_tick_length`, `gauge_tick_width` | 8, 1 | 8, 1 | 0,19·R, 1,5 |
+| `gauge_tick_color` | `#94a3b8` (pagina scura), `#475569` (pagina chiara) | come l'arco | come l'arco |
+| `gauge_tick_labels` | vero | falso | vero |
+| `gauge_ticks` | 0 | 0 | 6 |
+| `gauge_dial_color` | nessuno | nessuno | `#1e293b` (pagina scura), `#ffffff` (pagina chiara) |
+| `gauge_bezel_color`, `gauge_bezel_width` | nessuno, 0 | nessuno, 0 | `#64748b` (pagina scura), `#94a3b8` (pagina chiara), 2 |
+| `gauge_value_position`, `gauge_label_position` | `center`, `bottom` | `center`, `bottom` | `below`, `top` |
+
+Nello strumento il raggio del quadrante è circa 0,44 del lato più corto, centrato a 0,52 dell'altezza; il perno ha il
+colore della ghiera, senza foro. Il colore dell'arco (`fill`) non serve, e il pannello non lo mostra.
 
 | Parte | Proprietà | Descrizione |
 |-------|-----------|-------------|

@@ -1,19 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { gaugeEase, gaugeLayout, gaugeNumberText, type GaugeInput, type GaugeLayout } from "@/canvas/gauge/gaugeLayout";
+import { gaugeAxis, gaugeEase, gaugeLayout, gaugeNumberText, type GaugeInput, type GaugeLayout } from "@/canvas/gauge/gaugeLayout";
 import { gaugeStyleChangePatch, gaugeStyleDefaults, type GaugeStyleDefaults } from "@/canvas/gauge/gaugeStyle";
 import { estimateTextWidth } from "@/canvas/textWidth";
 
 // The same cases as `sws-core/src/gauge_layout.rs` and `gauge_style.rs`: the
-// browser and the panel draw the gauge with the same layout (phases 1 to 3 of
+// browser and the panel draw the gauge with the same layout (phases 1 to 4 of
 // the gauge plan). With
 // SWS_RIGENERA_GAUGE_LAYOUT=1 the layouts are written again from the inputs:
 // look at the diff before the commit.
 const path = resolve(__dirname, "../../tests/fixtures/gauge-layout.json");
 
 const COMMENT =
-  "The layout of the gauge (plan docs/plans/2026-12-12-revisione-gauge.md, phases 1 to 3). sws-editor canvas/gauge/gaugeLayout.ts and sws-core gauge_layout.rs give the same `layout` for each `input`, with the width of a text estimated as characters × size × 0.6; numbers within 1e-6. canvas/gauge/gaugeStyle.ts and sws-core gauge_style.rs give the same `defaults` for each style of `styles`, at a radius and on a dark or a light page. Coordinates are relative to the corner of the object; an angle is in degrees from north, clockwise; an arc goes clockwise from `start` to `end`; a text `y` is its baseline. Without flips and drawing fields, with a known value in the scale, the numbers are the ones the web drew before phase 1 (the tick numbers are round since phase 2). Regenerate the layouts with SWS_RIGENERA_GAUGE_LAYOUT=1 pnpm exec vitest run tests/gaugeLayout.test.ts, and look at the diff.";
+  "The layout of the gauge (plan docs/plans/2026-12-12-revisione-gauge.md, phases 1 to 4). sws-editor canvas/gauge/gaugeLayout.ts and sws-core gauge_layout.rs give the same `layout` for each `input`, with the width of a text estimated as characters × size × 0.6; numbers within 1e-6. canvas/gauge/gaugeStyle.ts and sws-core gauge_style.rs give the same `defaults` for each style of `styles`, at a radius and on a dark or a light page. Coordinates are relative to the corner of the object; an angle is in degrees from north, clockwise; an arc goes clockwise from `start` to `end`; a text `y` is its baseline. Without flips and drawing fields, with a known value in the scale, the numbers are the ones the web drew before phase 1 (the tick numbers are round since phase 2). Regenerate the layouts with SWS_RIGENERA_GAUGE_LAYOUT=1 pnpm exec vitest run tests/gaugeLayout.test.ts, and look at the diff.";
 
 const base: GaugeInput = {
   w: 160,
@@ -228,6 +228,39 @@ const INPUTS: { name: string; input: GaugeInput }[] = [
     name: "the arc with the angles and the needle of the classic, written in the file",
     input: { ...base, style: "arc", value: 30, startAngle: -135, endAngle: 135, needleShape: "line", hubSize: 5 },
   },
+  // Phase 4: the instrument.
+  {
+    name: "the instrument: 200×200, 0–120, thresholds 70 and 90, value 62",
+    input: { ...base, style: "instrument", w: 200, h: 200, max: 120, value: 62, decimals: 0, warnHigh: 70, alarmHigh: 90, unit: "bar", label: "Pressure", setpoint: 75 },
+  },
+  {
+    name: "the instrument in warning: the border of the window and the sign",
+    input: { ...base, style: "instrument", w: 200, h: 200, max: 120, value: 78, decimals: 0, warnHigh: 70, alarmHigh: 90, unit: "bar", label: "Pressure" },
+  },
+  {
+    name: "the instrument in alarm on a light page",
+    input: { ...base, style: "instrument", darkPage: false, w: 200, h: 200, max: 120, value: 95, decimals: 0, warnHigh: 70, alarmHigh: 90, unit: "bar", valueColor: "#0f172a" },
+  },
+  {
+    name: "the instrument at 100 px: no minor ticks, no numbers, small texts",
+    input: { ...base, style: "instrument", w: 100, h: 100, max: 120, value: 62, decimals: 0, warnHigh: 70, alarmHigh: 90, unit: "bar", label: "Pressure" },
+  },
+  {
+    name: "the instrument on 0–10: a step of 2, one minor tick",
+    input: { ...base, style: "instrument", w: 180, h: 180, max: 10, value: 3.5, warnLow: 2, alarmLow: 1, unit: "V" },
+  },
+  {
+    name: "the instrument without a value: «?» in the window, no needle",
+    input: { ...base, style: "instrument", w: 160, h: 160, value: null, unit: "%" },
+  },
+  {
+    name: "the instrument with the value in the centre and the label at the top",
+    input: { ...base, style: "instrument", w: 200, h: 200, value: 40, valuePosition: "center", labelPosition: "top", label: "Flow" },
+  },
+  {
+    name: "the instrument mirrored (flip_h) in alarm",
+    input: { ...base, style: "instrument", w: 200, h: 200, flipH: true, value: 95, alarmHigh: 90 },
+  },
 ];
 
 /** The styles of the `styles` section, with a radius and the tone of the page. */
@@ -239,6 +272,8 @@ const STYLES: { style: string | null; r: number; darkPage: boolean }[] = [
   { style: "arc", r: 38, darkPage: false },
   { style: "ring", r: 36, darkPage: true },
   { style: "ring", r: 50.5, darkPage: false },
+  { style: "instrument", r: 73.9, darkPage: true },
+  { style: "instrument", r: 66.5, darkPage: false },
 ];
 
 /** The same JSON, with numbers within 1e-6. */
@@ -562,5 +597,153 @@ describe("gauge styles — arc and ring (phase 3)", () => {
     const d = gaugeStyleDefaults("arc", 38, true);
     expect(gaugeStyleChangePatch({ gauge_track_color: "#CBD5E1", gauge_track_thickness: d.trackThickness }, "arc", 38))
       .toEqual({ gauge_track_color: undefined, gauge_track_thickness: undefined });
+  });
+});
+
+describe("gauge styles — the instrument (phase 4)", () => {
+  const inst: GaugeInput = { ...base, style: "instrument", w: 200, h: 200, max: 120, value: 62, decimals: 0, warnHigh: 70, alarmHigh: 90, unit: "bar", label: "Pressure" };
+  const shape = (l: GaugeLayout, role: string) => l.shapes.find((s) => s.role === role);
+  const textOf = (l: GaugeLayout, role: string) => l.texts.find((t) => t.role === role);
+  const d = (l: GaugeLayout, x: number, y: number) => Math.hypot(x - l.cx, y - l.cy);
+
+  it("a dial with a bezel, no track and no value arc, a tapered needle and a hub without a hole", () => {
+    const l = gaugeLayout(inst);
+    expect(shape(l, "dial")).toMatchObject({ kind: "circle", color: "#1e293b" });
+    expect(shape(l, "bezel")).toMatchObject({ kind: "arc", width: 2, color: "#64748b" });
+    expect(shape(l, "track")).toBeUndefined();
+    expect(shape(l, "value")).toBeUndefined();
+    expect(shape(l, "needle")).toMatchObject({ kind: "polygon" });
+    expect(shape(l, "hub")).toMatchObject({ color: "#64748b" });
+    expect(shape(l, "hole")).toBeUndefined();
+  });
+
+  it("the bands of the thresholds: yellow from 70 to 90, red from 90 to the end, no threshold ticks", () => {
+    const l = gaugeLayout(inst);
+    const bands = l.shapes.filter((s) => s.role === "band") as { start: number; end: number; color: string }[];
+    expect(bands.map((b) => b.color)).toEqual(["#eab308", "#ef4444"]);
+    expect(bands[0].start).toBeCloseTo(-135 + (70 / 120) * 270, 6);
+    expect(bands[1].end).toBeCloseTo(135, 6);
+    expect(l.shapes.some((s) => s.role === "threshold")).toBe(false);
+  });
+
+  it("the ticks and the numbers are inside the dial, with minor ticks", () => {
+    const l = gaugeLayout(inst);
+    const dial = shape(l, "dial") as { r: number };
+    const ticks = l.shapes.filter((s) => s.role === "tick") as { x1: number; y1: number; x2: number; y2: number }[];
+    expect(ticks.length).toBeGreaterThan(3);
+    for (const t of ticks) expect(d(l, t.x2, t.y2)).toBeLessThan(dial.r);
+    // 0–120: the step is 20 (a step of 2·10ⁿ), so one minor tick, at the tens.
+    expect(l.shapes.filter((s) => s.role === "minorTick").length).toBe(ticks.length - 1);
+    const nums = l.texts.filter((t) => t.role === "tick");
+    for (const n of nums) expect(d(l, n.x, n.y - n.size * 0.35)).toBeLessThan(d(l, ticks[0].x1, ticks[0].y1));
+  });
+
+  it("the scale ends on a number: 0–120 asked with 6 ticks has 0, 20 … 120", () => {
+    const l = gaugeLayout(inst);
+    expect(l.texts.filter((t) => t.role === "tick").map((t) => t.text)).toEqual(["0", "20", "40", "60", "80", "100", "120"]);
+    expect(gaugeAxis(0, 100, 6).ticks.map((t) => t.value)).toEqual([0, 20, 40, 60, 80, 100]);
+    // No count near the one asked gives the two ends: the count asked.
+    expect(gaugeAxis(0, 97, 6).ticks.map((t) => t.value)).toEqual([0, 20, 40, 60, 80]);
+  });
+
+  it("a step of 5·10ⁿ has four minor ticks", () => {
+    const l = gaugeLayout({ ...inst, max: 250, warnHigh: undefined, alarmHigh: undefined });
+    const ticks = l.shapes.filter((s) => s.role === "tick").length;
+    expect(l.texts.filter((t) => t.role === "tick").map((t) => t.text)).toEqual(["0", "50", "100", "150", "200", "250"]);
+    expect(l.shapes.filter((s) => s.role === "minorTick").length).toBe(4 * (ticks - 1));
+  });
+
+  it("a step of 2 has one minor tick, halves", () => {
+    const l = gaugeLayout({ ...inst, max: 10, warnHigh: undefined, alarmHigh: undefined });
+    const ticks = l.shapes.filter((s) => s.role === "tick").length;
+    expect(l.shapes.filter((s) => s.role === "minorTick").length).toBe(ticks - 1);
+  });
+
+  it("the unit over the hub, the value in a window under it, the label inside the dial", () => {
+    const l = gaugeLayout(inst);
+    const win = shape(l, "window") as { x: number; y: number; w: number; h: number; stroke: string };
+    const v = textOf(l, "value")!;
+    expect(textOf(l, "unit")!.y).toBeLessThan(l.cy);
+    expect(win.y).toBeGreaterThan(l.cy);
+    expect(v.y).toBeGreaterThan(win.y);
+    expect(v.y).toBeLessThan(win.y + win.h);
+    expect(estimateTextWidth(v.text, v.size)).toBeLessThan(win.w);
+    const dial = shape(l, "dial") as { r: number };
+    expect(textOf(l, "label")!.y).toBeLessThan(l.cy + dial.r);
+    // The window is under the needle.
+    expect(l.shapes.findIndex((s) => s.role === "window")).toBeLessThan(l.shapes.findIndex((s) => s.role === "needle"));
+  });
+
+  it("the window takes the colour of the threshold, with the sign in it at the left of the value", () => {
+    const n = gaugeLayout(inst);
+    const normal = shape(n, "window") as { stroke: string; strokeWidth: number };
+    expect(normal).toMatchObject({ stroke: "#64748b", strokeWidth: 0.8 });
+    const l = gaugeLayout({ ...inst, value: 78 });
+    const win = shape(l, "window") as { x: number; y: number; w: number; h: number; stroke: string; strokeWidth: number };
+    expect(win).toMatchObject({ stroke: "#eab308", strokeWidth: 1.6 });
+    const p = (shape(l, "warn") as { points: number[] }).points;
+    const v = textOf(l, "value")!;
+    // The triangle is in the window, at the left of the value, and does not touch it.
+    expect(Math.min(p[0], p[2], p[4])).toBeGreaterThan(win.x);
+    expect(Math.max(p[0], p[2], p[4])).toBeLessThan(v.x - estimateTextWidth(v.text, v.size) / 2);
+    expect(Math.min(p[1], p[3], p[5])).toBeGreaterThan(win.y);
+    expect(Math.max(p[1], p[3], p[5])).toBeLessThan(win.y + win.h);
+    // The value does not move when the warning comes.
+    expect(v.x).toBeCloseTo(textOf(n, "value")!.x, 9);
+    expect(v.x + estimateTextWidth(v.text, v.size) / 2).toBeLessThan(win.x + win.w);
+  });
+
+  it("the window does not touch the numbers of the scale, also at 170 px", () => {
+    for (const side of [200, 170, 140]) {
+      const l = gaugeLayout({ ...inst, w: side, h: side, value: 140 });
+      const win = shape(l, "window") as { x: number; y: number; w: number; h: number };
+      for (const n of l.texts.filter((t) => t.role === "tick")) {
+        const hw = estimateTextWidth(n.text, n.size) / 2;
+        const apart = n.x + hw < win.x || n.x - hw > win.x + win.w || n.y < win.y || n.y - n.size * 0.8 > win.y + win.h;
+        expect(apart, `${side}: «${n.text}»`).toBe(true);
+      }
+    }
+  });
+
+  it("at 100 px: no minor ticks, no numbers, the label over the unit, small texts", () => {
+    const l = gaugeLayout({ ...inst, w: 100, h: 100 });
+    expect(l.shapes.some((s) => s.role === "minorTick")).toBe(false);
+    expect(l.texts.some((t) => t.role === "tick")).toBe(false);
+    const label = textOf(l, "label")!;
+    const unit = textOf(l, "unit")!;
+    expect(label.y).toBeLessThan(unit.y - unit.size * 0.8);
+    expect(label.size).toBeLessThan(11);
+  });
+
+  it("the label at the top does not touch the numbers of the scale", () => {
+    for (const max of [120, 250, 1000]) {
+      const l = gaugeLayout({ ...inst, w: 180, h: 180, max, warnHigh: undefined, alarmHigh: undefined, label: "Power of the line" });
+      const label = textOf(l, "label")!;
+      const lw = estimateTextWidth(label.text, label.size) / 2;
+      for (const n of l.texts.filter((t) => t.role === "tick")) {
+        const hw = estimateTextWidth(n.text, n.size) / 2;
+        const apart = n.x + hw < label.x - lw || n.x - hw > label.x + lw || n.y < label.y - label.size * 0.8 || n.y - n.size * 0.8 > label.y + label.size * 0.2;
+        expect(apart, `${max}: «${n.text}»`).toBe(true);
+      }
+    }
+  });
+
+  it("with the label at the bottom, the window stays under the hub and does not touch it", () => {
+    for (const side of [200, 100]) {
+      const l = gaugeLayout({ ...inst, w: side, h: side, labelPosition: "bottom" });
+      const win = shape(l, "window") as { y: number; h: number };
+      const label = textOf(l, "label")!;
+      expect(label.y).toBeGreaterThan(l.cy);
+      expect(win.y + win.h).toBeLessThan(label.y - label.size * 0.8);
+    }
+  });
+
+  it("the window goes under the numbers of the ends when the value is larger there", () => {
+    // 160 px with one decimal: under the hub the window would be narrow.
+    const l = gaugeLayout({ ...inst, w: 160, h: 160, decimals: 1 });
+    const win = shape(l, "window") as { y: number; w: number };
+    const ends = l.texts.filter((t) => t.text === "0" || t.text === "120");
+    for (const n of ends) expect(win.y).toBeGreaterThan(n.y);
+    expect(textOf(l, "value")!.size).toBeGreaterThan(10);
   });
 });

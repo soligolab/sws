@@ -1,4 +1,4 @@
-//! The default of each drawing field of the gauge, by style (phases 2 and 3
+//! The default of each drawing field of the gauge, by style (phases 2 to 4
 //! of `docs/plans/2026-12-12-revisione-gauge.md`).
 //!
 //! A field that is absent in the project takes the value of the style, and the
@@ -9,6 +9,9 @@
 //! needle, the marks of the thresholds out of the track, the warning sign.
 //! Some of their colours are «auto»: they follow the luminance of the page
 //! background (dark or light page), as the text of the objects does (Q18).
+//! Phase 4 adds the instrument: a dial with a bezel, the bands of the
+//! thresholds in the scale, the ticks and the numbers inside, the value in a
+//! window under the hub, a tapered needle.
 //! Twin: `sws-editor/src/canvas/gauge/gaugeStyle.ts`. Both run the `styles`
 //! cases of `tests/fixtures/gauge-layout.json`.
 
@@ -20,6 +23,7 @@ pub enum StyleName {
     Classic,
     Arc,
     Ring,
+    Instrument,
 }
 
 impl StyleName {
@@ -28,18 +32,30 @@ impl StyleName {
         match style {
             Some("arc") => Self::Arc,
             Some("ring") => Self::Ring,
+            Some("instrument") => Self::Instrument,
             _ => Self::Classic,
         }
     }
 }
 
-/// Where the marks of the thresholds and the setpoint go: across the track
-/// (classic) or out of it. Twin of `GaugeMarks`.
+/// How the thresholds show: ticks across the track (classic), ticks out of it
+/// with the setpoint as a triangle (arc, ring), or bands of colour in the
+/// scale, from the threshold to the end (instrument). Twin of `GaugeMarks`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Marks {
     Across,
     Outside,
+    Bands,
+}
+
+/// The colour of the hub: the one of the needle, with a hole (classic), or
+/// the one of the bezel, without a hole (instrument). Twin of `GaugeHubColor`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum HubColor {
+    Needle,
+    Bezel,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -127,7 +143,8 @@ pub struct Defaults {
     /// Px.
     pub track_thickness: f64,
     pub track_cap: CapName,
-    pub track_color: String,
+    /// `None`: no track (the instrument).
+    pub track_color: Option<String>,
     /// 0-100.
     pub zone_opacity: f64,
     pub needle_shape: NeedleShape,
@@ -153,6 +170,8 @@ pub struct Defaults {
     pub bezel_width: f64,
     pub value_position: ValuePosition,
     pub label_position: LabelPosition,
+    /// `gauge_ticks`: about how many numbered ticks.
+    pub ticks: f64,
     // Not fields: what the style does.
     /// The unit and the label, without `color`.
     pub text_color: String,
@@ -162,6 +181,16 @@ pub struct Defaults {
     /// A triangle with «!» over the value, in warning and in alarm: the
     /// meaning is not only in the colour (ISA-101).
     pub warn_sign: bool,
+    /// The arc of the value, from the start of the scale to the value.
+    pub value_arc: bool,
+    /// The ticks, their numbers and the label inside the scale (instrument).
+    pub inside: bool,
+    /// Without `gauge_minor_ticks`: 1 minor tick when the step is 2·10ⁿ,
+    /// otherwise 4 (instrument).
+    pub minor_auto: bool,
+    /// The fill of the window of the value under the hub; `None`: no window.
+    pub window_color: Option<String>,
+    pub hub_color: HubColor,
 }
 
 /// A value at 0.1 px, as `Math.round(v * 10) / 10` of the twin: the default
@@ -178,7 +207,7 @@ pub fn defaults(style: Option<&str>, r: f64, dark_page: bool) -> Defaults {
         end_angle: 135.0,
         track_thickness: 10.0,
         track_cap: CapName::Round,
-        track_color: "#334155".into(),
+        track_color: Some("#334155".into()),
         zone_opacity: 55.0,
         needle_shape: NeedleShape::Line,
         needle_width: 2.0,
@@ -194,21 +223,58 @@ pub fn defaults(style: Option<&str>, r: f64, dark_page: bool) -> Defaults {
         bezel_width: 0.0,
         value_position: ValuePosition::Below,
         label_position: LabelPosition::Top,
+        ticks: 0.0,
         text_color: "#94a3b8".into(),
         number_color: "#64748b".into(),
         marks: Marks::Across,
         warn_sign: false,
+        value_arc: true,
+        inside: false,
+        minor_auto: false,
+        window_color: None,
+        hub_color: HubColor::Needle,
     };
     let name = StyleName::of(style);
     if name == StyleName::Classic {
         return classic;
     }
     let tone = |dark: &str, light: &str| if dark_page { dark } else { light }.to_string();
+    if name == StyleName::Instrument {
+        // The drawing of the table of the plan: the radius of the dial is
+        // about 1.19 times the radius of the scale (the middle of the bands).
+        return Defaults {
+            track_thickness: tenth(0.0833 * r),
+            track_cap: CapName::Flat,
+            track_color: None,
+            needle_shape: NeedleShape::Tapered,
+            needle_width: tenth(0.06 * r),
+            needle_length: 102.0,
+            hub_size: tenth(0.095 * r),
+            minor_ticks: 4.0,
+            tick_length: tenth(0.19 * r),
+            tick_width: 1.5,
+            tick_color: tone("#94a3b8", "#475569"),
+            dial_color: Some(tone("#1e293b", "#ffffff")),
+            bezel_color: Some(tone("#64748b", "#94a3b8")),
+            bezel_width: 2.0,
+            ticks: 6.0,
+            text_color: tone("#94a3b8", "#475569"),
+            number_color: tone("#94a3b8", "#475569"),
+            marks: Marks::Bands,
+            warn_sign: true,
+            value_arc: false,
+            inside: true,
+            minor_auto: true,
+            window_color: Some(tone("#0f172a", "#e2e8f0")),
+            hub_color: HubColor::Bezel,
+            ..classic
+        };
+    }
     let modern = Defaults {
         start_angle: -120.0,
         end_angle: 120.0,
         track_thickness: tenth(0.24 * r),
-        track_color: tone("#1e293b", "#cbd5e1"),
+        track_color: Some(tone("#1e293b", "#cbd5e1")),
         needle_shape: NeedleShape::None,
         hub_size: 0.0,
         tick_color: tone("#94a3b8", "#475569"),
@@ -269,6 +335,12 @@ pub fn geometry(
                 r: (w * 0.38).min(area_h * 0.44).max(1.0),
             }
         }
+        // A dial of radius 0.44·min(w, h), the scale at 0.84 of it.
+        StyleName::Instrument => Geometry {
+            cx,
+            cy: h * 0.52,
+            r: (0.3696 * w.min(h)).max(1.0),
+        },
         StyleName::Ring => {
             let area_h = (h - label_top - label_bottom).max(1.0);
             Geometry {

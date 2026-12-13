@@ -13,6 +13,35 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Aggiunto — gauge: lo stile strumento (13-12-2026, ramo `feat/gauge-style-instrument`)
+
+- Fase 4 del [piano del gauge](docs/plans/2026-12-12-revisione-gauge.md). `gauge_style: instrument`, un manometro:
+  il quadrante con la ghiera, le tacche e i numeri all'interno della scala, la lancetta affusolata, il perno del
+  colore della ghiera senza foro. L'etichetta e l'unità stanno sopra il perno, il valore in una finestrella sotto. Il
+  quadrante è 0,44 del lato più corto, al centro a 0,52 dell'altezza (`gaugeGeometry` / `gauge_style::geometry`).
+- **Le soglie sono bande nella scala**: gialla dall'avviso all'allarme (o alla fine), rossa dall'allarme alla fine;
+  lo stesso in basso. Niente fondo scala e niente arco del valore. Il bordo della finestrella prende il colore della
+  soglia, con il triangolo «!» dentro, a sinistra del valore (fuori toccava i numeri di fondo scala); il suo posto c'è
+  sempre, così il valore non si sposta. Forme nuove della disposizione: l'arco `band` e il rettangolo `window`
+  (`kind: "rect"`, disegnato anche su LVGL con `tiny-skia`, e contato nel margine del canvas).
+- **La finestrella non tocca i numeri**: sotto il perno è stretta quanto chiedono i numeri di fondo scala accanto,
+  oppure va sotto quei numeri, larga 0,8 del quadrante; vince il posto col valore più grande. L'etichetta diventa più
+  piccola finché non tocca i numeri, poi si accorcia con «…» (`fitText` / `fit_text` del grafico a barre).
+- **Le tacche dello strumento**: 6 tacche numerate (`gauge_ticks`, assente = 6); senza `gauge_minor_ticks`, una tacca
+  minore per un passo di 2·10ⁿ e quattro per gli altri. Nel pannello il grigio mostra il numero vero.
+- **La scala finisce su un numero** (`gaugeAxis` / `gauge_axis`, per tutti gli stili con `gauge_ticks`): si prova il
+  conteggio chiesto, poi uno in più, poi uno in meno, e si tiene il primo asse con un numero alle due estremità. 0–120
+  con 6 tacche dava 0, 25 … 100 e ora dà 0, 20 … 120. Nessun caso del fixture cambia.
+- Le dimensioni seguono la tavola del piano: lancetta 102 % del raggio della scala e larga 0,06·R, perno 0,095·R,
+  tacche 0,19·R, bande 0,083·R. I testi dentro il quadrante non superano una parte del suo raggio (i numeri 0,14,
+  l'etichetta 0,13, l'unità 0,15), e il valore si riduce finché il più largo della scala sta nella finestrella.
+- Pannello: l'opzione «Strumento»; «Colore dell'arco» solo se lo stile ha l'arco del valore (l'editor scrive `fill`
+  in ogni gauge, quindi il campo scritto non dice niente).
+- Validatore: la pagina `v_p28` «Gauge instrument» (i cinque stati a 200×200 su 0–120 bar, le misure e le opzioni), e
+  la riga «Instrument» in `v_p27` (pagina chiara). Tag nuovo `p28.over` (140). 7 controlli nel README.
+- Test: 8 casi nuovi nel fixture `gauge-layout.json` (55) e 2 stili; 13 test di regola in vitest, 3 in Rust, 2 del
+  pannello, 1 a pixel su LVGL.
+
 ### Aggiunto — gauge: gli stili arco e anello (13-12-2026, ramo `feat/gauge-styles-arc-ring`)
 
 - Fase 3 del [piano del gauge](docs/plans/2026-12-12-revisione-gauge.md). Campo nuovo `gauge_style`: `classic`

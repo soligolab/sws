@@ -15,8 +15,8 @@ import { coloreEffettivo, normalizzaColore } from "@/coloriPredefiniti";
 import { maiRicevuto } from "@/canvas/maiRicevuto";
 import { measureSynopticText } from "@/canvas/textWidth";
 import { DarkPage } from "@/canvas/pageTone";
-import { gaugeEase, gaugeGeometryOf, gaugeLayout, type GaugeInput, type GaugeLayout } from "./gaugeLayout";
-import { GAUGE_STYLES, type GaugeCapName, type GaugeLabelPosition, type GaugeNeedleShape, type GaugeValuePosition } from "./gaugeStyle";
+import { gaugeAxis, gaugeEase, gaugeGeometryOf, gaugeLayout, stepIsTwo, type GaugeInput, type GaugeLayout } from "./gaugeLayout";
+import { GAUGE_STYLES, type GaugeStyleDefaults, type GaugeCapName, type GaugeLabelPosition, type GaugeNeedleShape, type GaugeValuePosition } from "./gaugeStyle";
 
 const NONE: CSSProperties = { pointerEvents: "none" };
 
@@ -55,6 +55,17 @@ const LABEL_POSITIONS: readonly GaugeLabelPosition[] = ["top", "bottom"];
  *  style can depend on it. */
 export function gaugeRadius(obj: SynopticObject): number {
   return gaugeGeometryOf(gaugeInput(obj, {})).r;
+}
+
+/** The minor ticks that a gauge draws without `gauge_minor_ticks`: the
+ *  number of the style, or, in the instrument, 1 for a step of 2·10ⁿ and 4
+ *  for the others (as `gaugeLayout` does). */
+export function gaugeMinorDefault(obj: SynopticObject, gs: GaugeStyleDefaults): number {
+  const ticks = Math.round(obj.gauge_ticks ?? gs.ticks);
+  const lo = Math.min(obj.min ?? 0, obj.max ?? 100);
+  const hi = Math.max(obj.min ?? 0, obj.max ?? 100);
+  if (!gs.minorAuto || !(ticks > 1) || hi === lo) return gs.minorTicks;
+  return stepIsTwo(gaugeAxis(lo, hi, ticks).step) ? 1 : 4;
 }
 
 /** The input of the layout for a gauge of the project, on a dark or a light
@@ -197,6 +208,11 @@ export function GaugeDrawing({ layout, x, y, motion }: { layout: GaugeLayout; x:
             return <circle key={k} cx={s.cx} cy={s.cy} r={s.r} fill={s.color} style={NONE} />;
           case "polygon":
             return <polygon key={k} points={s.points.join(" ")} fill={s.color} style={NONE} />;
+          case "rect":
+            return (
+              <rect key={k} x={s.x} y={s.y} width={s.w} height={s.h} rx={s.rx} fill={s.color} stroke={s.stroke}
+                strokeWidth={s.strokeWidth} style={{ ...NONE, ...motion }} />
+            );
         }
       })}
       {layout.texts.map((t, k) => (

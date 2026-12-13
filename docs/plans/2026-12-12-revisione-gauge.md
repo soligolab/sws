@@ -257,6 +257,35 @@ la sezione «where — objects, action, Correct if» nel suo `README.md`; `CHANG
   perno; la finestra del valore sotto il perno; la lancetta affusolata con la coda; sotto i 120 px niente minori né
   numeri.
 - Si prova: 0–120 con soglie 70 e 90, a 200 px e a 100 px.
+- **Fatto il 13-12-2026** (ramo `feat/gauge-style-instrument`, host `ufficio`). Come è stato fatto (la sessione non era
+  interattiva: le scelte qui sotto sono di default e si possono rivedere al collaudo):
+  - **R della tabella è il raggio del quadrante, nel codice è il raggio della scala** (il mezzo delle bande), circa
+    1/1,19 del quadrante. Per questo i numeri nel codice sono diversi da quelli della tabella, con lo stesso disegno:
+    lancetta 102 % (86 % del quadrante), larga 0,06·R; perno 0,095·R (0,08); bande 0,083·R (0,07); tacche 0,19·R. Il
+    quadrante è 0,44 del lato più corto, al centro a 0,52 dell'altezza;
+  - lo stile ha sei proprietà che non sono campi: `valueArc` (lo strumento non ha l'arco del valore), `inside` (tacche,
+    numeri ed etichetta dentro la scala), `minorAuto` (le minori secondo il passo), `windowColor` (la finestrella),
+    `hubColor` (il perno del colore della ghiera, senza foro), e `marks: "bands"`. Il fondo scala dello strumento è
+    «nessuno» (`trackColor` nullo); un `gauge_track_color` scritto lo disegna sotto le bande;
+  - le bande: gialla dall'avviso all'allarme (o alla fine della scala), rossa dall'allarme alla fine; in basso lo
+    stesso. Le soglie non hanno le tacche. Il setpoint resta un segmento attraverso la scala;
+  - la finestrella è una forma nuova della disposizione (`kind: "rect"`, ruolo `window`), messa sotto la lancetta. Il
+    bordo è grigio sottile, o del colore della soglia e più spesso. LVGL la disegna con `tiny-skia` e la conta nel
+    margine del canvas;
+  - **diverso dalla tavola, dopo le istantanee**: il triangolo «!» sta dentro la finestrella, a sinistra del valore, e
+    il suo posto c'è sempre (a destra della finestrella copriva il «120» di fondo scala). La finestrella sta sotto il
+    perno, stretta quanto chiedono i numeri di fondo scala accanto, oppure sotto quei numeri, larga 0,8 del quadrante:
+    vince il posto col valore più grande. **L'etichetta dello strumento sta in alto** (`gauge_label_position: top`,
+    sopra l'unità), non in basso come nella tabella: in basso, con la finestrella e i numeri di fondo scala, a 160 px
+    il valore con un decimale scendeva a 6 px. L'etichetta si riduce finché non tocca i numeri, poi si accorcia con
+    «…» (`fitText` / `fit_text`);
+  - **in più del piano**: la scala finisce su un numero, per tutti gli stili con `gauge_ticks` (`gaugeAxis` /
+    `gauge_axis`: il conteggio chiesto, poi uno in più, poi uno in meno). 0–120 con 6 tacche dava 0, 25 … 100, senza il
+    fondo scala. Nessun caso del fixture è cambiato;
+  - pannello: «Colore dell'arco» si vede solo se lo stile ha l'arco del valore (l'editor scrive `fill` in ogni
+    gauge); il grigio delle tacche minori mostra 1 o 4 secondo il passo (`gaugeMinorDefault`);
+  - validatore: `v_p28` «Gauge instrument» e la riga «Instrument» di `v_p27`, sette controlli; tag nuovo `p28.over`.
+    Istantanee web e LVGL in `tmp/gauge-shots/`. Voci di collaudo GA4-1…GA4-7.
 
 **Fase 5 — Lo stile ISA** (`feat/gauge-style-isa`; costo S-M)
 - Fondo scala grigio di 2 px; la fascia normale (dal minimo all'avviso) in grigio più scuro; le tacche delle soglie

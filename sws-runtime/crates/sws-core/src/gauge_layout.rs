@@ -1,5 +1,5 @@
 //! The layout of the gauge, shared by the web and the LVGL panel (plan
-//! `docs/plans/2026-12-12-revisione-gauge.md`, phases 1 to 3).
+//! `docs/plans/2026-12-12-revisione-gauge.md`, phases 1 to 4).
 //!
 //! Twin: `sws-editor/src/canvas/gauge/gaugeLayout.ts`. Both run the cases of
 //! `tests/fixtures/gauge-layout.json`. Pure geometry: the dial, the arcs, the
@@ -21,18 +21,22 @@
 //! adds the styles arc and ring (`gauge_style.rs`): their own centre and
 //! radius, the value large in the centre and made smaller until it fits in
 //! the circle, the marks of the thresholds and the setpoint out of the
-//! track, and a warning sign over the value in warning and in alarm.
+//! track, and a warning sign over the value in warning and in alarm. Phase 4
+//! adds the instrument: a dial, the bands of the thresholds in the scale, the
+//! ticks and the numbers inside, the unit over the hub and the value in a
+//! window under it, with the border of the colour of the threshold.
 //!
 //! An angle is in degrees from north, clockwise. An arc goes clockwise from
 //! `start` to `end`, with `start <= end`. A text `y` is its baseline.
 
 use serde::{Deserialize, Serialize};
 
+use crate::bar_layout::fit_text;
 use crate::gauge_style::{
-    self, CapName, Geometry, LabelPosition, Marks, NeedleShape, ValuePosition,
+    self, CapName, Geometry, HubColor, LabelPosition, Marks, NeedleShape, ValuePosition,
 };
 use crate::geometria_testo::{corpo_annotazione, corpo_secondario};
-use crate::nice_ticks::nice_axis;
+use crate::nice_ticks::{nice_axis, NiceAxis};
 use crate::trend_measures::to_fixed;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -172,6 +176,8 @@ pub enum ShapeRole {
     Bezel,
     Track,
     Zone,
+    /// The band of a threshold in the scale (instrument).
+    Band,
     Value,
     MinorTick,
     Tick,
@@ -185,6 +191,8 @@ pub enum ShapeRole {
     Warn,
     /// The «!» in the warning sign: a line and a dot.
     WarnMark,
+    /// The window of the value under the hub (instrument).
+    Window,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -225,6 +233,19 @@ pub enum Shape {
         points: Vec<f64>,
         color: String,
     },
+    Rect {
+        role: ShapeRole,
+        x: f64,
+        y: f64,
+        w: f64,
+        h: f64,
+        /// The radius of the corners.
+        rx: f64,
+        color: String,
+        stroke: String,
+        #[serde(rename = "strokeWidth")]
+        stroke_width: f64,
+    },
 }
 
 impl Shape {
@@ -233,7 +254,8 @@ impl Shape {
             Shape::Arc { role, .. }
             | Shape::Line { role, .. }
             | Shape::Circle { role, .. }
-            | Shape::Polygon { role, .. } => *role,
+            | Shape::Polygon { role, .. }
+            | Shape::Rect { role, .. } => *role,
         }
     }
 }
@@ -407,7 +429,7 @@ pub fn layout(i: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
     } else {
         Cap::Round
     };
-    let track_color = i.track_color.clone().unwrap_or(s.track_color);
+    let track_color = i.track_color.clone().or(s.track_color.clone());
     let zone_opacity = clamp(finite(i.zone_opacity).unwrap_or(s.zone_opacity), 0.0, 100.0) / 100.0;
     let needle_shape = i.needle_shape.unwrap_or(s.needle_shape);
     let needle_width = clamp(
@@ -423,15 +445,6 @@ pub fn layout(i: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
         * r;
     let hub = clamp(finite(i.hub_size).unwrap_or(s.hub_size), 0.0, r / 2.0);
     let small = w.min(h) < SMALL_SIDE;
-    let minor = if small {
-        0.0
-    } else {
-        clamp(
-            js_round(finite(i.minor_ticks).unwrap_or(s.minor_ticks)),
-            0.0,
-            9.0,
-        )
-    };
     let tick_length = clamp(
         finite(i.tick_length).unwrap_or(s.tick_length),
         0.0,
@@ -448,12 +461,50 @@ pub fn layout(i: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
 
     // The radii of the parts, from the track: with the track of 10 px they
     // are the numbers of before (ticks from R−7 to R+1, numbers at R+13).
+    // Inside (the instrument) the ticks go in from a little out of the track,
+    // the numbers are inside them, and the dial holds them.
+    let inside = s.inside;
     let inner = r - t_w / 2.0;
     let outer = r + t_w / 2.0;
-    let tick_in = inner - 2.0;
-    let scale_out = outer.max(tick_in + tick_length);
+    let tick_out = outer + 0.6 * t_w;
+    let tick_in = if inside {
+        tick_out - tick_length
+    } else {
+        inner - 2.0
+    };
+    let scale_out = if inside {
+        tick_out
+    } else {
+        outer.max(tick_in + tick_length)
+    };
     let numbers_r = scale_out + 8.0;
-    let dial_r = outer + 4.0;
+    let dial_r = if inside {
+        tick_out + 0.08 * r
+    } else {
+        outer + 4.0
+    };
+    // The size of a text inside the dial: never larger than a part of it.
+    let inside_size = |size: f64, part: f64| {
+        if inside {
+            size.min((part * dial_r).max(6.0))
+        } else {
+            size
+        }
+    };
+    // Where the middle of a number goes: out of the scale, or inside the
+    // ticks, by half of its box in that direction.
+    let number_at = |a: f64, text: &str, size: f64| {
+        let rad = a * std::f64::consts::PI / 180.0;
+        let half = rad.sin().abs() * measure(text, size) / 2.0 + rad.cos().abs() * size / 2.0;
+        polar(
+            if inside {
+                (tick_in - 3.5 - half).max(0.0)
+            } else {
+                scale_out + 3.5 + half
+            },
+            a,
+        )
+    };
 
     let mut shapes: Vec<Shape> = Vec::new();
     let mut texts: Vec<Text> = Vec::new();
@@ -510,14 +561,18 @@ pub fn layout(i: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
     // A number that touches one already written is not written (with 2 px
     // of air).
     let mut boxes: Vec<(f64, f64, f64, f64)> = Vec::new();
-    let mut fits = |x: f64, y: f64, text: &str, size: f64| {
+    // Left, right, top, bottom.
+    let box_of = |x: f64, y: f64, text: &str, size: f64| {
         let half = measure(text, size) / 2.0;
-        let b = (
+        (
             x - half - 1.0,
             x + half + 1.0,
             y - size * 0.8 - 1.0,
             y + size * 0.2 + 1.0,
-        );
+        )
+    };
+    let mut fits = |x: f64, y: f64, text: &str, size: f64| {
+        let b = box_of(x, y, text, size);
         if boxes
             .iter()
             .any(|o| b.0 < o.1 && o.0 < b.1 && b.2 < o.3 && o.2 < b.3)
@@ -569,18 +624,21 @@ pub fn layout(i: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
         );
     }
 
-    // The track, the zones over it, then the ticks with their numbers.
-    arc(
-        &mut shapes,
-        ShapeRole::Track,
-        start_a,
-        end_a,
-        r,
-        t_w,
-        &track_color,
-        1.0,
-        cap,
-    );
+    // The track, the zones over it, the bands of the thresholds, then the
+    // ticks with their numbers.
+    if let Some(c) = track_color.as_deref().filter(|c| !c.is_empty()) {
+        arc(
+            &mut shapes,
+            ShapeRole::Track,
+            start_a,
+            end_a,
+            r,
+            t_w,
+            c,
+            1.0,
+            cap,
+        );
+    }
     for z in &i.zones {
         if !z.from.is_finite() || !z.to.is_finite() {
             continue;
@@ -597,14 +655,66 @@ pub fn layout(i: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
             Cap::Butt,
         );
     }
-    let ticks = js_round(finite(i.ticks).unwrap_or(0.0));
+    if s.marks == Marks::Bands {
+        // From each threshold to the end of the scale on its side, as on a
+        // manometer: yellow from the warning to the alarm, red after the
+        // alarm.
+        let mut band = |a: f64, b: f64, color: &str| {
+            arc(
+                &mut shapes,
+                ShapeRole::Band,
+                angle_of(a),
+                angle_of(b),
+                r,
+                t_w,
+                color,
+                1.0,
+                Cap::Butt,
+            )
+        };
+        let (wl, wh) = (finite(i.warn_low), finite(i.warn_high));
+        let (al, ah) = (finite(i.alarm_low), finite(i.alarm_high));
+        if let Some(v) = wh {
+            band(v, ah.unwrap_or(max), colors::WARN);
+        }
+        if let Some(v) = ah {
+            band(v, max, colors::ALARM);
+        }
+        if let Some(v) = wl {
+            band(al.unwrap_or(min), v, colors::WARN);
+        }
+        if let Some(v) = al {
+            band(min, v, colors::ALARM);
+        }
+    }
+    let ticks = js_round(finite(i.ticks).unwrap_or(s.ticks));
     let lo = min.min(max);
     let hi = min.max(max);
     if ticks > 1.0 && span != 0.0 {
-        let axis = nice_axis(lo, hi, ticks, false, false);
+        let axis = gauge_axis(lo, hi, ticks);
+        // Without the field, the instrument has 1 minor tick for a step of
+        // 2·10ⁿ (halves), 4 for the others (fifths).
+        let minor = if small {
+            0.0
+        } else if let Some(m) = finite(i.minor_ticks) {
+            clamp(js_round(m), 0.0, 9.0)
+        } else if s.minor_auto {
+            if step_is_two(axis.step) {
+                1.0
+            } else {
+                4.0
+            }
+        } else {
+            clamp(js_round(s.minor_ticks), 0.0, 9.0)
+        };
         if minor > 0.0 {
             let step = axis.step / (minor + 1.0);
             let m = minor as i64 + 1;
+            let (m1, m2) = if inside {
+                (tick_out - tick_length / 2.0, tick_out)
+            } else {
+                (tick_in, tick_in + tick_length / 2.0)
+            };
             let first = (lo / step - 1e-9).ceil() as i64;
             let last = (hi / step + 1e-9).floor() as i64;
             for k in first..=last {
@@ -615,8 +725,8 @@ pub fn layout(i: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
                     &mut shapes,
                     ShapeRole::MinorTick,
                     angle_of(k as f64 * step),
-                    tick_in,
-                    tick_in + tick_length / 2.0,
+                    m1,
+                    m2,
                     tick_width,
                     &tick_color,
                     Cap::Butt,
@@ -641,11 +751,8 @@ pub fn layout(i: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
             // The middle of the number goes out of the scale by half of its
             // box in that direction: a wide number at the side does not touch
             // the track. At the top it is R + 13, as before phase 2.
-            let size = corpo_annotazione(label_size);
-            let rad = a * std::f64::consts::PI / 180.0;
-            let half =
-                rad.sin().abs() * measure(&t.text, size) / 2.0 + rad.cos().abs() * size / 2.0;
-            let (x, y) = polar(scale_out + 3.5 + half, a);
+            let size = inside_size(corpo_annotazione(label_size), 0.14);
+            let (x, y) = number_at(a, &t.text, size);
             if !fits(x, y + 3.0, &t.text, size) {
                 continue;
             }
@@ -665,7 +772,7 @@ pub fn layout(i: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
     // The value arc, from the start of the scale to the value.
     let pct = frac(shown);
     let value_angle = start_a + pct * sweep;
-    if known.is_some() && pct > 0.0 {
+    if s.value_arc && known.is_some() && pct > 0.0 {
         arc(
             &mut shapes,
             ShapeRole::Value,
@@ -707,15 +814,17 @@ pub fn layout(i: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
         });
     }
 
-    // The ticks of the thresholds, across the track or out of it.
+    // The ticks of the thresholds, across the track or out of it; the bands
+    // need none.
     let outside = s.marks == Marks::Outside;
+    let bands = s.marks == Marks::Bands;
     for (v, c) in [
         (i.warn_low, colors::WARN),
         (i.warn_high, colors::WARN),
         (i.alarm_low, colors::ALARM),
         (i.alarm_high, colors::ALARM),
     ] {
-        if let Some(v) = finite(v) {
+        if let Some(v) = finite(v).filter(|_| !bands) {
             let (r1, r2) = if outside {
                 (outer + 1.0, outer + 5.0)
             } else {
@@ -761,6 +870,9 @@ pub fn layout(i: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
             );
         }
     }
+
+    // The window of the value goes here, under the needle (see below).
+    let window_at = shapes.len();
 
     // The needle and the hub. A value not known has no needle.
     if known.is_some() {
@@ -823,35 +935,59 @@ pub fn layout(i: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
             NeedleShape::None => {}
         }
     }
+    // The colour of the bezel, empty or absent: the one of the needle.
+    let bezel_or_needle = bezel_color
+        .clone()
+        .filter(|c| !c.is_empty())
+        .unwrap_or_else(|| i.needle_color.clone());
     if hub > 0.0 {
-        shapes.push(Shape::Circle {
-            role: ShapeRole::Hub,
-            cx,
-            cy,
-            r: hub,
-            color: i.needle_color.clone(),
-        });
-        shapes.push(Shape::Circle {
-            role: ShapeRole::Hole,
-            cx,
-            cy,
-            r: hub / 2.0,
-            color: colors::HOLE.into(),
-        });
+        if s.hub_color == HubColor::Bezel {
+            shapes.push(Shape::Circle {
+                role: ShapeRole::Hub,
+                cx,
+                cy,
+                r: hub,
+                color: bezel_or_needle,
+            });
+        } else {
+            shapes.push(Shape::Circle {
+                role: ShapeRole::Hub,
+                cx,
+                cy,
+                r: hub,
+                color: i.needle_color.clone(),
+            });
+            shapes.push(Shape::Circle {
+                role: ShapeRole::Hole,
+                cx,
+                cy,
+                r: hub / 2.0,
+                color: colors::HOLE.into(),
+            });
+        }
     }
 
     // Min and max under the ends of the arc, when there are no ticks. Before,
     // `gauge_ticks: 1` drew neither the ticks nor min and max.
     if ticks <= 1.0 && tick_labels {
         for (role, a, v) in [(TextRole::Min, start_a, min), (TextRole::Max, end_a, max)] {
-            let (x, y) = polar(numbers_r + 1.0, a);
+            let size = inside_size(corpo_secondario(label_size), 0.14);
+            let (x, y) = if inside {
+                number_at(a, &number_text(v), size)
+            } else {
+                polar(numbers_r + 1.0, a)
+            };
+            // Inside, the window of the value keeps away from them.
+            if inside {
+                boxes.push(box_of(x, y + 3.0, &number_text(v), size));
+            }
             texts.push(Text {
                 role,
                 x,
-                y: y + 4.0,
+                y: y + if inside { 3.0 } else { 4.0 },
                 text: number_text(v),
                 anchor: Anchor::Middle,
-                size: corpo_secondario(label_size),
+                size,
                 bold: false,
                 color: number_color.clone(),
             });
@@ -862,21 +998,151 @@ pub fn layout(i: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
     // In the centre the value, the unit and the place of the warning sign are
     // one block in the middle of the circle, made smaller until the widest
     // value of the scale fits in it (never under 6 px).
-    let sign = (0.13 * r).max(3.0);
-    let warn_color = if s.warn_sign {
-        known.and_then(|v| threshold_color(v, i))
+    let sign = if inside {
+        (0.1 * r).max(3.0)
     } else {
-        None
+        (0.13 * r).max(3.0)
     };
+    let state_color = known.and_then(|v| threshold_color(v, i));
+    let warn_color = if s.warn_sign { state_color } else { None };
     let unit = i.unit.as_deref().filter(|u| !u.is_empty());
+    let label = i.label.as_deref().filter(|l| !l.is_empty());
+    let mut warn_x = cx;
     let mut warn_y = cy;
+    let mut value_x = cx;
+    let mut windowed = false;
+    // The label: at the top or at the bottom of the box, or inside the dial.
+    let mut ls = inside_size(label_size, 0.13);
+    let label_y = match (inside, label_position) {
+        (true, LabelPosition::Bottom) => cy + 0.73 * dial_r,
+        (true, LabelPosition::Top) => cy - 0.36 * dial_r,
+        (false, LabelPosition::Bottom) => h - (label_size * 0.25).max(3.0),
+        (false, LabelPosition::Top) => label_size + 3.0,
+    };
+    let mut label_text = label.map(str::to_string);
+    if let Some(l) = label.filter(|_| inside) {
+        // Inside the dial the label becomes smaller until it does not touch
+        // the numbers of the scale at its sides (never under 6 px); then it
+        // is shortened with «…», or not drawn (the rule of the texts of the
+        // bar chart, `fit_text`).
+        let mut half = f64::INFINITY;
+        for &(bl, br, bt, bb) in &boxes {
+            if bb <= label_y - 0.8 * ls || bt >= label_y + 0.2 * ls {
+                continue;
+            }
+            if bl > cx {
+                half = half.min(bl - cx - 1.0);
+            } else if br < cx {
+                half = half.min(cx - br - 1.0);
+            }
+        }
+        let lw = measure(l, ls);
+        if half.is_finite() && lw > 0.0 {
+            ls = ls.min((ls * 2.0 * half.max(0.0) / lw).max(6.0));
+            label_text = fit_text(l, ls, 2.0 * half.max(0.0), measure);
+        }
+    }
     if i.show_value != Some(false) {
         let text = match known {
             Some(v) => to_fixed(v, decimals),
             None => "?".into(),
         };
-        let (y, uy, vs, us) = match value_position {
-            ValuePosition::Center => {
+        let window = s
+            .window_color
+            .clone()
+            .filter(|c| !c.is_empty() && value_position == ValuePosition::Below);
+        let (y, uy, vs, us) = match (window, value_position) {
+            (Some(fill), _) => {
+                // The window under the hub (the instrument), the unit over the
+                // hub. The warning sign and the value are one group in the
+                // middle of the window: the place of the sign is there also
+                // without a warning, so the value does not move when the
+                // warning comes. Out of the window the sign would touch the
+                // numbers at the ends of the scale. The value becomes smaller
+                // until the widest value of the scale fits beside the sign and
+                // the window does not touch the label.
+                let limit = if label_text.is_some() && label_position == LabelPosition::Bottom {
+                    label_y - 0.8 * ls
+                } else {
+                    cy + 0.9 * dial_r
+                };
+                let widest = measure(&text, value_size)
+                    .max(measure(&to_fixed(min, decimals), value_size))
+                    .max(measure(&to_fixed(max, decimals), value_size));
+                let sign_w = if s.warn_sign { 1.9 * sign + 3.0 } else { 0.0 };
+                let size_in = |top: f64, width: f64| {
+                    let by_width = if widest > 0.0 {
+                        value_size * (width - 6.0 - sign_w) / widest
+                    } else {
+                        value_size
+                    };
+                    value_size.min(by_width.min((limit - top - 2.0) / 1.3).max(6.0))
+                };
+                // Two places, and the one with the larger value wins (the
+                // first one if the same). Under the hub, as wide as the
+                // numbers of the scale at its sides let it (the ends of the
+                // scale), with 2 px of air; or under those numbers, 0.8 of the
+                // dial wide.
+                let full = 0.4 * dial_r;
+                let mut wy = cy + 0.3 * dial_r;
+                let mut half = full;
+                let mut under = wy;
+                for &(l, r, t, b) in &boxes {
+                    if b <= wy || t >= limit {
+                        continue;
+                    }
+                    if l > cx {
+                        half = half.min(l - cx - 1.0);
+                    } else if r < cx {
+                        half = half.min(cx - r - 1.0);
+                    }
+                    if l < cx + full && r > cx - full {
+                        under = under.max(b + 1.0);
+                    }
+                }
+                let mut vs = size_in(wy, 2.0 * half.max(0.0));
+                if size_in(under, 2.0 * full) > vs {
+                    wy = under;
+                    half = full;
+                    vs = size_in(wy, 2.0 * full);
+                }
+                let ww = 2.0 * half.max(0.0);
+                let us = inside_size(unit_size, 0.15);
+                let wh = 1.3 * vs;
+                shapes.insert(
+                    window_at,
+                    Shape::Rect {
+                        role: ShapeRole::Window,
+                        x: cx - ww / 2.0,
+                        y: wy,
+                        w: ww,
+                        h: wh,
+                        rx: 2.0,
+                        color: fill,
+                        stroke: state_color.map_or_else(
+                            || {
+                                bezel_color
+                                    .clone()
+                                    .filter(|c| !c.is_empty())
+                                    .unwrap_or_else(|| tick_color.clone())
+                            },
+                            str::to_string,
+                        ),
+                        stroke_width: if state_color.is_some() { 1.6 } else { 0.8 },
+                    },
+                );
+                let widest_now = if widest > 0.0 {
+                    widest * vs / value_size
+                } else {
+                    0.0
+                };
+                value_x = cx + sign_w / 2.0;
+                warn_x = cx - (sign_w + widest_now) / 2.0 + 0.95 * sign;
+                warn_y = wy + wh / 2.0 + 0.15 * sign;
+                windowed = true;
+                (wy + 1.02 * vs, cy - 0.18 * dial_r, vs, us)
+            }
+            (None, ValuePosition::Center) => {
                 let ri = (inner - 2.0).max(1.0);
                 let widest = measure(&text, value_size)
                     .max(measure(&to_fixed(min, decimals), value_size))
@@ -909,19 +1175,21 @@ pub fn layout(i: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
                 let y = cy - block_h / 2.0 + sign_h + 0.72 * vs;
                 (y, y + 0.25 * vs + 0.72 * us, vs, us)
             }
-            ValuePosition::Below => {
+            (None, ValuePosition::Below) => {
                 let y = cy + r * 0.35;
                 (y, y + js_round(unit_size * 1.45), value_size, unit_size)
             }
         };
-        warn_y = y - 0.72 * vs - 2.0 - 0.7 * sign;
+        if !windowed {
+            warn_y = y - 0.72 * vs - 2.0 - 0.7 * sign;
+        }
         texts.push(Text {
             role: if known.is_some() {
                 TextRole::Value
             } else {
                 TextRole::Unknown
             },
-            x: cx,
+            x: value_x,
             y,
             text,
             anchor: Anchor::Middle,
@@ -946,17 +1214,14 @@ pub fn layout(i: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
             });
         }
     }
-    if let Some(l) = i.label.as_deref().filter(|l| !l.is_empty()) {
+    if let Some(l) = label_text {
         texts.push(Text {
             role: TextRole::Label,
             x: cx,
-            y: match label_position {
-                LabelPosition::Bottom => h - (label_size * 0.25).max(3.0),
-                LabelPosition::Top => label_size + 3.0,
-            },
-            text: l.to_string(),
+            y: label_y,
+            text: l,
             anchor: Anchor::Middle,
-            size: label_size,
+            size: ls,
             bold: false,
             color: text_color,
         });
@@ -977,11 +1242,36 @@ pub fn layout(i: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
     // The warning sign goes after the flips: it stays upright, at the
     // mirrored place.
     if let Some(c) = warn_color {
-        let x = if i.flip_h { w - cx } else { cx };
+        let x = if i.flip_h { w - warn_x } else { warn_x };
         let y = if i.flip_v { h - warn_y } else { warn_y };
         done.shapes.extend(warn_sign(x, y, sign, c));
     }
     done
+}
+
+/// The numbered ticks of the scale. The ends of a gauge are fixed, so the
+/// count asked, then one more, then one less: the first axis with a number at
+/// the two ends. If none has them, the count asked. Twin of `gaugeAxis`.
+pub fn gauge_axis(lo: f64, hi: f64, count: f64) -> NiceAxis {
+    let tol = 1e-9 * (hi - lo).max(1.0);
+    for c in [count, count + 1.0, count - 1.0] {
+        if c < 2.0 {
+            continue;
+        }
+        let a = nice_axis(lo, hi, c, false, false);
+        if let (Some(f), Some(l)) = (a.ticks.first(), a.ticks.last()) {
+            if a.ticks.len() > 1 && (f.value - lo).abs() <= tol && (l.value - hi).abs() <= tol {
+                return a;
+            }
+        }
+    }
+    nice_axis(lo, hi, count, false, false)
+}
+
+/// The step of an axis is 2·10ⁿ.
+fn step_is_two(step: f64) -> bool {
+    let p = 10f64.powf(step.log10().floor());
+    (step / p - 2.0).abs() < 1e-6
 }
 
 /// The warning sign: a triangle of the colour of the threshold, its middle
@@ -1108,6 +1398,27 @@ fn mirror(l: Layout, w: f64, h: f64, fh: bool, fv: bool) -> Layout {
                 cy: my(cy),
                 r,
                 color,
+            },
+            Shape::Rect {
+                role,
+                x,
+                y,
+                w: rw,
+                h: rh,
+                rx,
+                color,
+                stroke,
+                stroke_width,
+            } => Shape::Rect {
+                role,
+                x: if fh { w - x - rw } else { x },
+                y: if fv { h - y - rh } else { y },
+                w: rw,
+                h: rh,
+                rx,
+                color,
+                stroke,
+                stroke_width,
             },
             Shape::Polygon {
                 role,
@@ -1430,5 +1741,98 @@ mod tests {
         assert_eq!(track(None), "#1e293b");
         assert_eq!(track(Some(true)), "#1e293b");
         assert_eq!(track(Some(false)), "#cbd5e1");
+    }
+
+    fn instrument() -> Input {
+        Input {
+            style: Some("instrument".into()),
+            w: 200.0,
+            h: 200.0,
+            max: 120.0,
+            value: Some(62.0),
+            decimals: Some(0.0),
+            warn_high: Some(70.0),
+            alarm_high: Some(90.0),
+            unit: Some("bar".into()),
+            label: Some("Pressure".into()),
+            ..base()
+        }
+    }
+
+    #[test]
+    fn the_instrument_has_bands_a_dial_and_no_track() {
+        let l = lay(&instrument());
+        assert!(shape(&l, ShapeRole::Track).is_none());
+        assert!(shape(&l, ShapeRole::Value).is_none());
+        assert!(shape(&l, ShapeRole::Hole).is_none());
+        assert!(shape(&l, ShapeRole::Threshold).is_none());
+        let bands: Vec<&str> = l
+            .shapes
+            .iter()
+            .filter_map(|s| match s {
+                Shape::Arc {
+                    role: ShapeRole::Band,
+                    color,
+                    ..
+                } => Some(color.as_str()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(bands, [colors::WARN, colors::ALARM]);
+        let ticks: Vec<String> = l
+            .texts
+            .iter()
+            .filter(|t| t.role == TextRole::Tick)
+            .map(|t| t.text.clone())
+            .collect();
+        assert_eq!(ticks, ["0", "20", "40", "60", "80", "100", "120"]);
+    }
+
+    #[test]
+    fn the_window_is_under_the_needle_and_takes_the_threshold_colour() {
+        let pos = |l: &Layout, role| l.shapes.iter().position(|s| s.role() == role);
+        let l = lay(&instrument());
+        assert!(pos(&l, ShapeRole::Window) < pos(&l, ShapeRole::Needle));
+        let Some(Shape::Rect {
+            stroke_width, y, ..
+        }) = shape(&l, ShapeRole::Window)
+        else {
+            panic!("no window");
+        };
+        assert_eq!(*stroke_width, 0.8);
+        assert!(*y > l.cy);
+        let l = lay(&Input {
+            value: Some(78.0),
+            ..instrument()
+        });
+        let Some(Shape::Rect { x, stroke, .. }) = shape(&l, ShapeRole::Window) else {
+            panic!("no window");
+        };
+        assert_eq!(stroke, colors::WARN);
+        let Some(Shape::Polygon { points, .. }) = shape(&l, ShapeRole::Warn) else {
+            panic!("no sign");
+        };
+        // The sign is in the window, at the left of the value.
+        let value_x = l
+            .texts
+            .iter()
+            .find(|t| t.role == TextRole::Value)
+            .map(|t| t.x)
+            .unwrap();
+        assert!(points[4] > *x && points[2] < value_x);
+    }
+
+    #[test]
+    fn the_axis_of_a_gauge_ends_on_a_number() {
+        let values = |a: NiceAxis| a.ticks.iter().map(|t| t.value).collect::<Vec<_>>();
+        assert_eq!(
+            values(gauge_axis(0.0, 100.0, 6.0)),
+            [0.0, 20.0, 40.0, 60.0, 80.0, 100.0]
+        );
+        assert_eq!(
+            values(gauge_axis(0.0, 97.0, 6.0)),
+            [0.0, 20.0, 40.0, 60.0, 80.0]
+        );
+        assert!(step_is_two(20.0) && step_is_two(0.2) && !step_is_two(25.0) && !step_is_two(5.0));
     }
 }

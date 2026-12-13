@@ -1,4 +1,4 @@
-// The default of each drawing field of the gauge, by style (phases 2 and 3 of
+// The default of each drawing field of the gauge, by style (phases 2 to 4 of
 // docs/plans/2026-12-12-revisione-gauge.md). A field that is absent in the
 // project takes the value of the style, and the properties panel shows it in
 // grey: changing the style does not write anything in the file (the model of
@@ -7,21 +7,28 @@
 // Phase 3 adds the arc and the ring: the value large in the centre, no needle,
 // the marks of the thresholds out of the track, the warning sign. Some of their
 // colours are «auto»: they follow the luminance of the page background (dark
-// or light page), as the text of the objects does (Q18). The twin is
+// or light page), as the text of the objects does (Q18). Phase 4 adds the
+// instrument: a dial with a bezel, the bands of the thresholds in the scale,
+// the ticks and the numbers inside, the value in a window under the hub, a
+// tapered needle. The twin is
 // `sws-core/src/gauge_style.rs`; both run the `styles` cases of
 // `tests/fixtures/gauge-layout.json`.
 
-export type GaugeStyleName = "classic" | "arc" | "ring";
+export type GaugeStyleName = "classic" | "arc" | "ring" | "instrument";
 export type GaugeCapName = "round" | "flat";
 export type GaugeNeedleShape = "line" | "tapered" | "triangle" | "none";
 export type GaugeValuePosition = "below" | "center";
 export type GaugeLabelPosition = "top" | "bottom";
-/** Where the marks of the thresholds and the setpoint go: across the track
- *  (classic) or out of it. */
-export type GaugeMarks = "across" | "outside";
+/** How the thresholds show: ticks across the track (classic), ticks out of
+ *  it with the setpoint as a triangle (arc, ring), or bands of colour in the
+ *  scale, from the threshold to the end (instrument). */
+export type GaugeMarks = "across" | "outside" | "bands";
+/** The colour of the hub: the one of the needle, with a hole (classic), or the
+ *  one of the bezel, without a hole (instrument). */
+export type GaugeHubColor = "needle" | "bezel";
 
 /** The styles, in the order of the panel. */
-export const GAUGE_STYLES: readonly GaugeStyleName[] = ["classic", "arc", "ring"];
+export const GAUGE_STYLES: readonly GaugeStyleName[] = ["classic", "arc", "ring", "instrument"];
 
 export interface GaugeStyleDefaults {
   startAngle: number;
@@ -29,7 +36,8 @@ export interface GaugeStyleDefaults {
   /** Px. */
   trackThickness: number;
   trackCap: GaugeCapName;
-  trackColor: string;
+  /** Null: no track (the instrument). */
+  trackColor: string | null;
   /** 0-100. */
   zoneOpacity: number;
   needleShape: GaugeNeedleShape;
@@ -54,6 +62,8 @@ export interface GaugeStyleDefaults {
   bezelWidth: number;
   valuePosition: GaugeValuePosition;
   labelPosition: GaugeLabelPosition;
+  /** `gauge_ticks`: about how many numbered ticks. */
+  ticks: number;
   // Not fields: what the style does.
   /** The unit and the label, without `color`. */
   textColor: string;
@@ -63,11 +73,21 @@ export interface GaugeStyleDefaults {
   /** A triangle with «!» over the value, in warning and in alarm: the meaning
    *  is not only in the colour (ISA-101). */
   warnSign: boolean;
+  /** The arc of the value, from the start of the scale to the value. */
+  valueArc: boolean;
+  /** The ticks, their numbers and the label inside the scale (instrument). */
+  inside: boolean;
+  /** Without `gauge_minor_ticks`: 1 minor tick when the step is 2·10ⁿ,
+   *  otherwise 4 (instrument). */
+  minorAuto: boolean;
+  /** The fill of the window of the value under the hub; null: no window. */
+  windowColor: string | null;
+  hubColor: GaugeHubColor;
 }
 
 /** The style of `gauge_style`: an unknown or absent text is the classic. */
 export function gaugeStyleName(style: string | undefined): GaugeStyleName {
-  return style === "arc" || style === "ring" ? style : "classic";
+  return style === "arc" || style === "ring" || style === "instrument" ? style : "classic";
 }
 
 /** A value at 0.1 px: the default of a size that follows the radius. */
@@ -99,13 +119,51 @@ export function gaugeStyleDefaults(style: string | undefined, r: number, darkPag
     bezelWidth: 0,
     valuePosition: "below",
     labelPosition: "top",
+    ticks: 0,
     textColor: "#94a3b8",
     numberColor: "#64748b",
     marks: "across",
     warnSign: false,
+    valueArc: true,
+    inside: false,
+    minorAuto: false,
+    windowColor: null,
+    hubColor: "needle",
   };
   const name = gaugeStyleName(style);
   if (name === "classic") return classic;
+  const tone = (dark: string, light: string) => (darkPage ? dark : light);
+  if (name === "instrument") {
+    // The drawing of the table of the plan: the radius of the dial is about
+    // 1.19 times the radius of the scale (the middle of the bands).
+    return {
+      ...classic,
+      trackThickness: tenth(0.0833 * r),
+      trackCap: "flat",
+      trackColor: null,
+      needleShape: "tapered",
+      needleWidth: tenth(0.06 * r),
+      needleLength: 102,
+      hubSize: tenth(0.095 * r),
+      minorTicks: 4,
+      tickLength: tenth(0.19 * r),
+      tickWidth: 1.5,
+      tickColor: tone("#94a3b8", "#475569"),
+      dialColor: tone("#1e293b", "#ffffff"),
+      bezelColor: tone("#64748b", "#94a3b8"),
+      bezelWidth: 2,
+      ticks: 6,
+      textColor: tone("#94a3b8", "#475569"),
+      numberColor: tone("#94a3b8", "#475569"),
+      marks: "bands",
+      warnSign: true,
+      valueArc: false,
+      inside: true,
+      minorAuto: true,
+      windowColor: tone("#0f172a", "#e2e8f0"),
+      hubColor: "bezel",
+    };
+  }
   const modern: GaugeStyleDefaults = {
     ...classic,
     startAngle: -120,
@@ -142,6 +200,8 @@ export function gaugeGeometry(style: string | undefined, w: number, h: number, l
   const name = gaugeStyleName(style);
   const cx = w / 2;
   if (name === "classic") return { cx, cy: h * 0.62, r: Math.min(w * 0.38, h * 0.52) };
+  // The instrument: a dial of radius 0.44·min(w, h), the scale at 0.84 of it.
+  if (name === "instrument") return { cx, cy: h * 0.52, r: Math.max(1, 0.3696 * Math.min(w, h)) };
   if (name === "arc") {
     const areaH = Math.max(1, h - labelTop);
     return { cx, cy: labelTop + areaH * 0.58, r: Math.max(1, Math.min(w * 0.38, areaH * 0.44)) };
@@ -172,6 +232,7 @@ export const GAUGE_STYLE_FIELDS = {
   gauge_bezel_width: "bezelWidth",
   gauge_value_position: "valuePosition",
   gauge_label_position: "labelPosition",
+  gauge_ticks: "ticks",
 } as const satisfies Record<string, keyof GaugeStyleDefaults>;
 
 export type GaugeStyleField = keyof typeof GAUGE_STYLE_FIELDS;

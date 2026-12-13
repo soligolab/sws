@@ -20,6 +20,13 @@ numeri, Quadrante nella sezione «Stile».
 soglie e il setpoint fuori dall'arco; i colori «auto» dal tono della pagina (`DarkPage` sul web,
 `colori_predefiniti::dark_page` su LVGL). Le regole degli angoli −135/135 sono uscite da `predefiniti-campi.json`.
 
+**Aggiornamento del 13-12-2026 (fase 4 fatta).** `gauge_style: instrument`: quadrante con ghiera, bande delle soglie
+nella scala (niente fondo scala né arco del valore), tacche e numeri dentro, lancetta affusolata, perno senza foro;
+l'etichetta e l'unità sopra il perno, il valore in una finestrella (`kind: "rect"`) col bordo del colore della soglia
+e il triangolo «!» dentro. Le tacche
+minori seguono il passo (1 per 2·10ⁿ, 4 per gli altri); la scala con `gauge_ticks` finisce su un numero
+(`gaugeAxis` / `gauge_axis`). Nel codice R è il raggio della scala, non del quadrante come nella tabella del piano.
+
 ## Cosa vuole il maintainer
 
 Richiesta del 12-12-2026, in chat, dopo la fase B4 del grafico a barre:

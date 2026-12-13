@@ -1,5 +1,5 @@
 {
- "_comment": "The layout of the gauge (plan docs/plans/2026-12-12-revisione-gauge.md, phases 1 to 3). sws-editor canvas/gauge/gaugeLayout.ts and sws-core gauge_layout.rs give the same `layout` for each `input`, with the width of a text estimated as characters × size × 0.6; numbers within 1e-6. canvas/gauge/gaugeStyle.ts and sws-core gauge_style.rs give the same `defaults` for each style of `styles`, at a radius and on a dark or a light page. Coordinates are relative to the corner of the object; an angle is in degrees from north, clockwise; an arc goes clockwise from `start` to `end`; a text `y` is its baseline. Without flips and drawing fields, with a known value in the scale, the numbers are the ones the web drew before phase 1 (the tick numbers are round since phase 2). Regenerate the layouts with SWS_RIGENERA_GAUGE_LAYOUT=1 pnpm exec vitest run tests/gaugeLayout.test.ts, and look at the diff.",
+ "_comment": "The layout of the gauge (plan docs/plans/2026-12-12-revisione-gauge.md, phases 1 to 4). sws-editor canvas/gauge/gaugeLayout.ts and sws-core gauge_layout.rs give the same `layout` for each `input`, with the width of a text estimated as characters × size × 0.6; numbers within 1e-6. canvas/gauge/gaugeStyle.ts and sws-core gauge_style.rs give the same `defaults` for each style of `styles`, at a radius and on a dark or a light page. Coordinates are relative to the corner of the object; an angle is in degrees from north, clockwise; an arc goes clockwise from `start` to `end`; a text `y` is its baseline. Without flips and drawing fields, with a known value in the scale, the numbers are the ones the web drew before phase 1 (the tick numbers are round since phase 2). Regenerate the layouts with SWS_RIGENERA_GAUGE_LAYOUT=1 pnpm exec vitest run tests/gaugeLayout.test.ts, and look at the diff.",
  "styles": [
   {
    "style": null,
@@ -26,10 +26,16 @@
     "bezelWidth": 0,
     "valuePosition": "below",
     "labelPosition": "top",
+    "ticks": 0,
     "textColor": "#94a3b8",
     "numberColor": "#64748b",
     "marks": "across",
-    "warnSign": false
+    "warnSign": false,
+    "valueArc": true,
+    "inside": false,
+    "minorAuto": false,
+    "windowColor": null,
+    "hubColor": "needle"
    }
   },
   {
@@ -57,10 +63,16 @@
     "bezelWidth": 0,
     "valuePosition": "below",
     "labelPosition": "top",
+    "ticks": 0,
     "textColor": "#94a3b8",
     "numberColor": "#64748b",
     "marks": "across",
-    "warnSign": false
+    "warnSign": false,
+    "valueArc": true,
+    "inside": false,
+    "minorAuto": false,
+    "windowColor": null,
+    "hubColor": "needle"
    }
   },
   {
@@ -88,10 +100,16 @@
     "bezelWidth": 0,
     "valuePosition": "below",
     "labelPosition": "top",
+    "ticks": 0,
     "textColor": "#94a3b8",
     "numberColor": "#64748b",
     "marks": "across",
-    "warnSign": false
+    "warnSign": false,
+    "valueArc": true,
+    "inside": false,
+    "minorAuto": false,
+    "windowColor": null,
+    "hubColor": "needle"
    }
   },
   {
@@ -119,10 +137,16 @@
     "bezelWidth": 0,
     "valuePosition": "center",
     "labelPosition": "bottom",
+    "ticks": 0,
     "textColor": "#94a3b8",
     "numberColor": "#94a3b8",
     "marks": "outside",
-    "warnSign": true
+    "warnSign": true,
+    "valueArc": true,
+    "inside": false,
+    "minorAuto": false,
+    "windowColor": null,
+    "hubColor": "needle"
    }
   },
   {
@@ -150,10 +174,16 @@
     "bezelWidth": 0,
     "valuePosition": "center",
     "labelPosition": "bottom",
+    "ticks": 0,
     "textColor": "#475569",
     "numberColor": "#475569",
     "marks": "outside",
-    "warnSign": true
+    "warnSign": true,
+    "valueArc": true,
+    "inside": false,
+    "minorAuto": false,
+    "windowColor": null,
+    "hubColor": "needle"
    }
   },
   {
@@ -181,10 +211,16 @@
     "bezelWidth": 0,
     "valuePosition": "center",
     "labelPosition": "bottom",
+    "ticks": 0,
     "textColor": "#94a3b8",
     "numberColor": "#94a3b8",
     "marks": "outside",
-    "warnSign": true
+    "warnSign": true,
+    "valueArc": true,
+    "inside": false,
+    "minorAuto": false,
+    "windowColor": null,
+    "hubColor": "needle"
    }
   },
   {
@@ -212,10 +248,90 @@
     "bezelWidth": 0,
     "valuePosition": "center",
     "labelPosition": "bottom",
+    "ticks": 0,
     "textColor": "#475569",
     "numberColor": "#475569",
     "marks": "outside",
-    "warnSign": true
+    "warnSign": true,
+    "valueArc": true,
+    "inside": false,
+    "minorAuto": false,
+    "windowColor": null,
+    "hubColor": "needle"
+   }
+  },
+  {
+   "style": "instrument",
+   "r": 73.9,
+   "darkPage": true,
+   "defaults": {
+    "startAngle": -135,
+    "endAngle": 135,
+    "trackThickness": 6.2,
+    "trackCap": "flat",
+    "trackColor": null,
+    "zoneOpacity": 55,
+    "needleShape": "tapered",
+    "needleWidth": 4.4,
+    "needleLength": 102,
+    "hubSize": 7,
+    "minorTicks": 4,
+    "tickLength": 14,
+    "tickWidth": 1.5,
+    "tickColor": "#94a3b8",
+    "tickLabels": true,
+    "dialColor": "#1e293b",
+    "bezelColor": "#64748b",
+    "bezelWidth": 2,
+    "valuePosition": "below",
+    "labelPosition": "top",
+    "ticks": 6,
+    "textColor": "#94a3b8",
+    "numberColor": "#94a3b8",
+    "marks": "bands",
+    "warnSign": true,
+    "valueArc": false,
+    "inside": true,
+    "minorAuto": true,
+    "windowColor": "#0f172a",
+    "hubColor": "bezel"
+   }
+  },
+  {
+   "style": "instrument",
+   "r": 66.5,
+   "darkPage": false,
+   "defaults": {
+    "startAngle": -135,
+    "endAngle": 135,
+    "trackThickness": 5.5,
+    "trackCap": "flat",
+    "trackColor": null,
+    "zoneOpacity": 55,
+    "needleShape": "tapered",
+    "needleWidth": 4,
+    "needleLength": 102,
+    "hubSize": 6.3,
+    "minorTicks": 4,
+    "tickLength": 12.6,
+    "tickWidth": 1.5,
+    "tickColor": "#475569",
+    "tickLabels": true,
+    "dialColor": "#ffffff",
+    "bezelColor": "#94a3b8",
+    "bezelWidth": 2,
+    "valuePosition": "below",
+    "labelPosition": "top",
+    "ticks": 6,
+    "textColor": "#475569",
+    "numberColor": "#475569",
+    "marks": "bands",
+    "warnSign": true,
+    "valueArc": false,
+    "inside": true,
+    "minorAuto": true,
+    "windowColor": "#e2e8f0",
+    "hubColor": "bezel"
    }
   }
  ],
@@ -6814,6 +6930,2503 @@
       "text": "30.0",
       "anchor": "middle",
       "size": 20,
+      "bold": true,
+      "color": "#e2e8f0"
+     }
+    ]
+   }
+  },
+  {
+   "name": "the instrument: 200×200, 0–120, thresholds 70 and 90, value 62",
+   "input": {
+    "w": 200,
+    "h": 200,
+    "min": 0,
+    "max": 120,
+    "value": 62,
+    "needleColor": "#e2e8f0",
+    "valueColor": "#e2e8f0",
+    "style": "instrument",
+    "decimals": 0,
+    "warnHigh": 70,
+    "alarmHigh": 90,
+    "unit": "bar",
+    "label": "Pressure",
+    "setpoint": 75
+   },
+   "layout": {
+    "cx": 100,
+    "cy": 104,
+    "r": 73.92,
+    "shapes": [
+     {
+      "kind": "circle",
+      "role": "dial",
+      "cx": 100,
+      "cy": 104,
+      "r": 86.6536,
+      "color": "#1e293b"
+     },
+     {
+      "kind": "arc",
+      "role": "bezel",
+      "cx": 100,
+      "cy": 104,
+      "r": 87.6536,
+      "start": 0,
+      "end": 360,
+      "width": 2,
+      "color": "#64748b",
+      "opacity": 1,
+      "cap": "butt"
+     },
+     {
+      "kind": "arc",
+      "role": "band",
+      "cx": 100,
+      "cy": 104,
+      "r": 73.92,
+      "start": 22.5,
+      "end": 67.5,
+      "width": 6.2,
+      "color": "#eab308",
+      "opacity": 1,
+      "cap": "butt"
+     },
+     {
+      "kind": "arc",
+      "role": "band",
+      "cx": 100,
+      "cy": 104,
+      "r": 73.92,
+      "start": 67.5,
+      "end": 135,
+      "width": 6.2,
+      "color": "#ef4444",
+      "opacity": 1,
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 31.873123272617704,
+      "y1": 132.21907630260168,
+      "x2": 25.405966545038694,
+      "y2": 134.8978603291573,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 31.87312327261772,
+      "y1": 75.78092369739826,
+      "x2": 25.40596654503871,
+      "y2": 73.10213967084265,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 71.7809236973983,
+      "y1": 35.87312327261772,
+      "x2": 69.10213967084266,
+      "y2": 29.40596654503871,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 128.21907630260174,
+      "y1": 35.87312327261772,
+      "x2": 130.89786032915734,
+      "y2": 29.40596654503871,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 168.1268767273823,
+      "y1": 75.78092369739828,
+      "x2": 174.59403345496128,
+      "y2": 73.10213967084266,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 168.1268767273823,
+      "y1": 132.2190763026017,
+      "x2": 174.59403345496128,
+      "y2": 134.89786032915734,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 52.80769342360981,
+      "y1": 151.19230657639017,
+      "x2": 42.908198486998145,
+      "y2": 161.09180151300183,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 33.260000000000005,
+      "y1": 103.99999999999999,
+      "x2": 19.260000000000005,
+      "y2": 103.99999999999999,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 52.80769342360983,
+      "y1": 56.80769342360982,
+      "x2": 42.90819848699816,
+      "y2": 46.90819848699815,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 100,
+      "y1": 37.260000000000005,
+      "x2": 100,
+      "y2": 23.260000000000005,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 147.1923065763902,
+      "y1": 56.80769342360983,
+      "x2": 157.09180151300185,
+      "y2": 46.90819848699816,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 166.74,
+      "y1": 104,
+      "x2": 180.74,
+      "y2": 104,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 147.1923065763902,
+      "y1": 151.19230657639017,
+      "x2": 157.09180151300185,
+      "y2": 161.09180151300183,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "setpoint",
+      "x1": 135.45649227131102,
+      "y1": 50.935609342851556,
+      "x2": 143.34558958018937,
+      "y2": 39.12874084815543,
+      "width": 2.5,
+      "color": "#f59e0b",
+      "cap": "round"
+     },
+     {
+      "kind": "rect",
+      "role": "window",
+      "x": 65.33856,
+      "y": 149.21743284223726,
+      "w": 69.32288,
+      "h": 26,
+      "rx": 2,
+      "color": "#0f172a",
+      "stroke": "#64748b",
+      "strokeWidth": 0.8
+     },
+     {
+      "kind": "polygon",
+      "role": "needle",
+      "points": [
+       105.91569028332634,
+       28.83402810425612,
+       104.38643626842577,
+       104.34522002120252,
+       98.84006072875954,
+       118.73842586191057,
+       95.61356373157423,
+       103.65477997879748
+      ],
+      "color": "#e2e8f0"
+     },
+     {
+      "kind": "circle",
+      "role": "hub",
+      "cx": 100,
+      "cy": 104,
+      "r": 7,
+      "color": "#64748b"
+     }
+    ],
+    "texts": [
+     {
+      "role": "tick",
+      "x": 58.88256715776273,
+      "y": 148.11743284223726,
+      "text": "0",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "tick",
+      "x": 42.160000000000004,
+      "y": 107,
+      "text": "20",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "tick",
+      "x": 60.23256715776274,
+      "y": 67.23256715776273,
+      "text": "40",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "tick",
+      "x": 100,
+      "y": 48.260000000000005,
+      "text": "60",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "tick",
+      "x": 139.76743284223727,
+      "y": 67.23256715776273,
+      "text": "80",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "tick",
+      "x": 155.14,
+      "y": 107,
+      "text": "100",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "tick",
+      "x": 138.41743284223725,
+      "y": 145.41743284223725,
+      "text": "120",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "value",
+      "x": 108.5224,
+      "y": 169.61743284223726,
+      "text": "62",
+      "anchor": "middle",
+      "size": 20,
+      "bold": true,
+      "color": "#e2e8f0"
+     },
+     {
+      "role": "unit",
+      "x": 100,
+      "y": 88.40235200000001,
+      "text": "bar",
+      "anchor": "middle",
+      "size": 11,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "label",
+      "x": 100,
+      "y": 72.804704,
+      "text": "Pressure",
+      "anchor": "middle",
+      "size": 11,
+      "bold": false,
+      "color": "#94a3b8"
+     }
+    ]
+   }
+  },
+  {
+   "name": "the instrument in warning: the border of the window and the sign",
+   "input": {
+    "w": 200,
+    "h": 200,
+    "min": 0,
+    "max": 120,
+    "value": 78,
+    "needleColor": "#e2e8f0",
+    "valueColor": "#e2e8f0",
+    "style": "instrument",
+    "decimals": 0,
+    "warnHigh": 70,
+    "alarmHigh": 90,
+    "unit": "bar",
+    "label": "Pressure"
+   },
+   "layout": {
+    "cx": 100,
+    "cy": 104,
+    "r": 73.92,
+    "shapes": [
+     {
+      "kind": "circle",
+      "role": "dial",
+      "cx": 100,
+      "cy": 104,
+      "r": 86.6536,
+      "color": "#1e293b"
+     },
+     {
+      "kind": "arc",
+      "role": "bezel",
+      "cx": 100,
+      "cy": 104,
+      "r": 87.6536,
+      "start": 0,
+      "end": 360,
+      "width": 2,
+      "color": "#64748b",
+      "opacity": 1,
+      "cap": "butt"
+     },
+     {
+      "kind": "arc",
+      "role": "band",
+      "cx": 100,
+      "cy": 104,
+      "r": 73.92,
+      "start": 22.5,
+      "end": 67.5,
+      "width": 6.2,
+      "color": "#eab308",
+      "opacity": 1,
+      "cap": "butt"
+     },
+     {
+      "kind": "arc",
+      "role": "band",
+      "cx": 100,
+      "cy": 104,
+      "r": 73.92,
+      "start": 67.5,
+      "end": 135,
+      "width": 6.2,
+      "color": "#ef4444",
+      "opacity": 1,
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 31.873123272617704,
+      "y1": 132.21907630260168,
+      "x2": 25.405966545038694,
+      "y2": 134.8978603291573,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 31.87312327261772,
+      "y1": 75.78092369739826,
+      "x2": 25.40596654503871,
+      "y2": 73.10213967084265,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 71.7809236973983,
+      "y1": 35.87312327261772,
+      "x2": 69.10213967084266,
+      "y2": 29.40596654503871,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 128.21907630260174,
+      "y1": 35.87312327261772,
+      "x2": 130.89786032915734,
+      "y2": 29.40596654503871,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 168.1268767273823,
+      "y1": 75.78092369739828,
+      "x2": 174.59403345496128,
+      "y2": 73.10213967084266,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 168.1268767273823,
+      "y1": 132.2190763026017,
+      "x2": 174.59403345496128,
+      "y2": 134.89786032915734,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 52.80769342360981,
+      "y1": 151.19230657639017,
+      "x2": 42.908198486998145,
+      "y2": 161.09180151300183,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 33.260000000000005,
+      "y1": 103.99999999999999,
+      "x2": 19.260000000000005,
+      "y2": 103.99999999999999,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 52.80769342360983,
+      "y1": 56.80769342360982,
+      "x2": 42.90819848699816,
+      "y2": 46.90819848699815,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 100,
+      "y1": 37.260000000000005,
+      "x2": 100,
+      "y2": 23.260000000000005,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 147.1923065763902,
+      "y1": 56.80769342360983,
+      "x2": 157.09180151300185,
+      "y2": 46.90819848699816,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 166.74,
+      "y1": 104,
+      "x2": 180.74,
+      "y2": 104,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 147.1923065763902,
+      "y1": 151.19230657639017,
+      "x2": 157.09180151300185,
+      "y2": 161.09180151300183,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "rect",
+      "role": "window",
+      "x": 65.33856,
+      "y": 149.21743284223726,
+      "w": 69.32288,
+      "h": 26,
+      "rx": 2,
+      "color": "#0f172a",
+      "stroke": "#eab308",
+      "strokeWidth": 1.6
+     },
+     {
+      "kind": "polygon",
+      "role": "needle",
+      "points": [
+       148.96734372721852,
+       46.66660684330261,
+       103.34578624864014,
+       106.8575714126528,
+       90.39856005348656,
+       115.24184179543086,
+       96.65421375135986,
+       101.1424285873472
+      ],
+      "color": "#e2e8f0"
+     },
+     {
+      "kind": "circle",
+      "role": "hub",
+      "cx": 100,
+      "cy": 104,
+      "r": 7,
+      "color": "#64748b"
+     },
+     {
+      "kind": "polygon",
+      "role": "warn",
+      "points": [
+       80.5,
+       155.93423284223726,
+       87.5224,
+       168.50063284223725,
+       73.4776,
+       168.50063284223725
+      ],
+      "color": "#eab308"
+     },
+     {
+      "kind": "line",
+      "role": "warnMark",
+      "x1": 80.5,
+      "y1": 159.99983284223725,
+      "x2": 80.5,
+      "y2": 164.80463284223725,
+      "width": 1.6262400000000001,
+      "color": "#111827",
+      "cap": "butt"
+     },
+     {
+      "kind": "circle",
+      "role": "warnMark",
+      "cx": 80.5,
+      "cy": 166.65263284223727,
+      "r": 0.96096,
+      "color": "#111827"
+     }
+    ],
+    "texts": [
+     {
+      "role": "tick",
+      "x": 58.88256715776273,
+      "y": 148.11743284223726,
+      "text": "0",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "tick",
+      "x": 42.160000000000004,
+      "y": 107,
+      "text": "20",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "tick",
+      "x": 60.23256715776274,
+      "y": 67.23256715776273,
+      "text": "40",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "tick",
+      "x": 100,
+      "y": 48.260000000000005,
+      "text": "60",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "tick",
+      "x": 139.76743284223727,
+      "y": 67.23256715776273,
+      "text": "80",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "tick",
+      "x": 155.14,
+      "y": 107,
+      "text": "100",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "tick",
+      "x": 138.41743284223725,
+      "y": 145.41743284223725,
+      "text": "120",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "value",
+      "x": 108.5224,
+      "y": 169.61743284223726,
+      "text": "78",
+      "anchor": "middle",
+      "size": 20,
+      "bold": true,
+      "color": "#e2e8f0"
+     },
+     {
+      "role": "unit",
+      "x": 100,
+      "y": 88.40235200000001,
+      "text": "bar",
+      "anchor": "middle",
+      "size": 11,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "label",
+      "x": 100,
+      "y": 72.804704,
+      "text": "Pressure",
+      "anchor": "middle",
+      "size": 11,
+      "bold": false,
+      "color": "#94a3b8"
+     }
+    ]
+   }
+  },
+  {
+   "name": "the instrument in alarm on a light page",
+   "input": {
+    "w": 200,
+    "h": 200,
+    "min": 0,
+    "max": 120,
+    "value": 95,
+    "needleColor": "#e2e8f0",
+    "valueColor": "#0f172a",
+    "style": "instrument",
+    "darkPage": false,
+    "decimals": 0,
+    "warnHigh": 70,
+    "alarmHigh": 90,
+    "unit": "bar"
+   },
+   "layout": {
+    "cx": 100,
+    "cy": 104,
+    "r": 73.92,
+    "shapes": [
+     {
+      "kind": "circle",
+      "role": "dial",
+      "cx": 100,
+      "cy": 104,
+      "r": 86.6536,
+      "color": "#ffffff"
+     },
+     {
+      "kind": "arc",
+      "role": "bezel",
+      "cx": 100,
+      "cy": 104,
+      "r": 87.6536,
+      "start": 0,
+      "end": 360,
+      "width": 2,
+      "color": "#94a3b8",
+      "opacity": 1,
+      "cap": "butt"
+     },
+     {
+      "kind": "arc",
+      "role": "band",
+      "cx": 100,
+      "cy": 104,
+      "r": 73.92,
+      "start": 22.5,
+      "end": 67.5,
+      "width": 6.2,
+      "color": "#eab308",
+      "opacity": 1,
+      "cap": "butt"
+     },
+     {
+      "kind": "arc",
+      "role": "band",
+      "cx": 100,
+      "cy": 104,
+      "r": 73.92,
+      "start": 67.5,
+      "end": 135,
+      "width": 6.2,
+      "color": "#ef4444",
+      "opacity": 1,
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 31.873123272617704,
+      "y1": 132.21907630260168,
+      "x2": 25.405966545038694,
+      "y2": 134.8978603291573,
+      "width": 1.5,
+      "color": "#475569",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 31.87312327261772,
+      "y1": 75.78092369739826,
+      "x2": 25.40596654503871,
+      "y2": 73.10213967084265,
+      "width": 1.5,
+      "color": "#475569",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 71.7809236973983,
+      "y1": 35.87312327261772,
+      "x2": 69.10213967084266,
+      "y2": 29.40596654503871,
+      "width": 1.5,
+      "color": "#475569",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 128.21907630260174,
+      "y1": 35.87312327261772,
+      "x2": 130.89786032915734,
+      "y2": 29.40596654503871,
+      "width": 1.5,
+      "color": "#475569",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 168.1268767273823,
+      "y1": 75.78092369739828,
+      "x2": 174.59403345496128,
+      "y2": 73.10213967084266,
+      "width": 1.5,
+      "color": "#475569",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 168.1268767273823,
+      "y1": 132.2190763026017,
+      "x2": 174.59403345496128,
+      "y2": 134.89786032915734,
+      "width": 1.5,
+      "color": "#475569",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 52.80769342360981,
+      "y1": 151.19230657639017,
+      "x2": 42.908198486998145,
+      "y2": 161.09180151300183,
+      "width": 1.5,
+      "color": "#475569",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 33.260000000000005,
+      "y1": 103.99999999999999,
+      "x2": 19.260000000000005,
+      "y2": 103.99999999999999,
+      "width": 1.5,
+      "color": "#475569",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 52.80769342360983,
+      "y1": 56.80769342360982,
+      "x2": 42.90819848699816,
+      "y2": 46.90819848699815,
+      "width": 1.5,
+      "color": "#475569",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 100,
+      "y1": 37.260000000000005,
+      "x2": 100,
+      "y2": 23.260000000000005,
+      "width": 1.5,
+      "color": "#475569",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 147.1923065763902,
+      "y1": 56.80769342360983,
+      "x2": 157.09180151300185,
+      "y2": 46.90819848699816,
+      "width": 1.5,
+      "color": "#475569",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 166.74,
+      "y1": 104,
+      "x2": 180.74,
+      "y2": 104,
+      "width": 1.5,
+      "color": "#475569",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 147.1923065763902,
+      "y1": 151.19230657639017,
+      "x2": 157.09180151300185,
+      "y2": 161.09180151300183,
+      "width": 1.5,
+      "color": "#475569",
+      "cap": "butt"
+     },
+     {
+      "kind": "rect",
+      "role": "window",
+      "x": 65.33856,
+      "y": 149.21743284223726,
+      "w": 69.32288,
+      "h": 26,
+      "rx": 2,
+      "color": "#e2e8f0",
+      "stroke": "#ef4444",
+      "strokeWidth": 1.6
+     },
+     {
+      "kind": "polygon",
+      "role": "needle",
+      "points": [
+       173.94964088595492,
+       89.29050186449915,
+       100.85839741687097,
+       108.31545523377422,
+       85.50007041451865,
+       106.88421532068644,
+       99.14160258312903,
+       99.68454476622578
+      ],
+      "color": "#e2e8f0"
+     },
+     {
+      "kind": "circle",
+      "role": "hub",
+      "cx": 100,
+      "cy": 104,
+      "r": 7,
+      "color": "#94a3b8"
+     },
+     {
+      "kind": "polygon",
+      "role": "warn",
+      "points": [
+       80.5,
+       155.93423284223726,
+       87.5224,
+       168.50063284223725,
+       73.4776,
+       168.50063284223725
+      ],
+      "color": "#ef4444"
+     },
+     {
+      "kind": "line",
+      "role": "warnMark",
+      "x1": 80.5,
+      "y1": 159.99983284223725,
+      "x2": 80.5,
+      "y2": 164.80463284223725,
+      "width": 1.6262400000000001,
+      "color": "#111827",
+      "cap": "butt"
+     },
+     {
+      "kind": "circle",
+      "role": "warnMark",
+      "cx": 80.5,
+      "cy": 166.65263284223727,
+      "r": 0.96096,
+      "color": "#111827"
+     }
+    ],
+    "texts": [
+     {
+      "role": "tick",
+      "x": 58.88256715776273,
+      "y": 148.11743284223726,
+      "text": "0",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#475569"
+     },
+     {
+      "role": "tick",
+      "x": 42.160000000000004,
+      "y": 107,
+      "text": "20",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#475569"
+     },
+     {
+      "role": "tick",
+      "x": 60.23256715776274,
+      "y": 67.23256715776273,
+      "text": "40",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#475569"
+     },
+     {
+      "role": "tick",
+      "x": 100,
+      "y": 48.260000000000005,
+      "text": "60",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#475569"
+     },
+     {
+      "role": "tick",
+      "x": 139.76743284223727,
+      "y": 67.23256715776273,
+      "text": "80",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#475569"
+     },
+     {
+      "role": "tick",
+      "x": 155.14,
+      "y": 107,
+      "text": "100",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#475569"
+     },
+     {
+      "role": "tick",
+      "x": 138.41743284223725,
+      "y": 145.41743284223725,
+      "text": "120",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#475569"
+     },
+     {
+      "role": "value",
+      "x": 108.5224,
+      "y": 169.61743284223726,
+      "text": "95",
+      "anchor": "middle",
+      "size": 20,
+      "bold": true,
+      "color": "#0f172a"
+     },
+     {
+      "role": "unit",
+      "x": 100,
+      "y": 88.40235200000001,
+      "text": "bar",
+      "anchor": "middle",
+      "size": 11,
+      "bold": false,
+      "color": "#475569"
+     }
+    ]
+   }
+  },
+  {
+   "name": "the instrument at 100 px: no minor ticks, no numbers, small texts",
+   "input": {
+    "w": 100,
+    "h": 100,
+    "min": 0,
+    "max": 120,
+    "value": 62,
+    "needleColor": "#e2e8f0",
+    "valueColor": "#e2e8f0",
+    "style": "instrument",
+    "decimals": 0,
+    "warnHigh": 70,
+    "alarmHigh": 90,
+    "unit": "bar",
+    "label": "Pressure"
+   },
+   "layout": {
+    "cx": 50,
+    "cy": 52,
+    "r": 36.96,
+    "shapes": [
+     {
+      "kind": "circle",
+      "role": "dial",
+      "cx": 50,
+      "cy": 52,
+      "r": 43.3268,
+      "color": "#1e293b"
+     },
+     {
+      "kind": "arc",
+      "role": "bezel",
+      "cx": 50,
+      "cy": 52,
+      "r": 44.3268,
+      "start": 0,
+      "end": 360,
+      "width": 2,
+      "color": "#64748b",
+      "opacity": 1,
+      "cap": "butt"
+     },
+     {
+      "kind": "arc",
+      "role": "band",
+      "cx": 50,
+      "cy": 52,
+      "r": 36.96,
+      "start": 22.5,
+      "end": 67.5,
+      "width": 3.1,
+      "color": "#eab308",
+      "opacity": 1,
+      "cap": "butt"
+     },
+     {
+      "kind": "arc",
+      "role": "band",
+      "cx": 50,
+      "cy": 52,
+      "r": 36.96,
+      "start": 67.5,
+      "end": 135,
+      "width": 3.1,
+      "color": "#ef4444",
+      "opacity": 1,
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 26.403846711804906,
+      "y1": 75.59615328819508,
+      "x2": 21.454099243499073,
+      "y2": 80.54590075650091,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 16.630000000000003,
+      "y1": 51.99999999999999,
+      "x2": 9.630000000000003,
+      "y2": 51.99999999999999,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 26.403846711804913,
+      "y1": 28.40384671180491,
+      "x2": 21.45409924349908,
+      "y2": 23.454099243499076,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 50,
+      "y1": 18.630000000000003,
+      "x2": 50,
+      "y2": 11.630000000000003,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 73.5961532881951,
+      "y1": 28.403846711804913,
+      "x2": 78.54590075650093,
+      "y2": 23.45409924349908,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 83.37,
+      "y1": 52,
+      "x2": 90.37,
+      "y2": 52,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 73.5961532881951,
+      "y1": 75.59615328819508,
+      "x2": 78.54590075650093,
+      "y2": 80.54590075650091,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "rect",
+      "role": "window",
+      "x": 32.66928,
+      "y": 64.99804,
+      "w": 34.66144,
+      "h": 13.461528888888887,
+      "rx": 2,
+      "color": "#0f172a",
+      "stroke": "#64748b",
+      "strokeWidth": 0.8
+     },
+     {
+      "kind": "polygon",
+      "role": "needle",
+      "points": [
+       52.95784514166317,
+       14.41701405212806,
+       52.193218134212884,
+       52.17261001060126,
+       49.42003036437977,
+       59.369212930955285,
+       47.806781865787116,
+       51.82738998939874
+      ],
+      "color": "#e2e8f0"
+     },
+     {
+      "kind": "circle",
+      "role": "hub",
+      "cx": 50,
+      "cy": 52,
+      "r": 3.5,
+      "color": "#64748b"
+     }
+    ],
+    "texts": [
+     {
+      "role": "value",
+      "x": 55.0112,
+      "y": 75.56016266666667,
+      "text": "62",
+      "anchor": "middle",
+      "size": 10.355022222222221,
+      "bold": true,
+      "color": "#e2e8f0"
+     },
+     {
+      "role": "unit",
+      "x": 50,
+      "y": 44.201176000000004,
+      "text": "bar",
+      "anchor": "middle",
+      "size": 6.49902,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "label",
+      "x": 50,
+      "y": 36.402352,
+      "text": "Pressure",
+      "anchor": "middle",
+      "size": 6,
+      "bold": false,
+      "color": "#94a3b8"
+     }
+    ]
+   }
+  },
+  {
+   "name": "the instrument on 0–10: a step of 2, one minor tick",
+   "input": {
+    "w": 180,
+    "h": 180,
+    "min": 0,
+    "max": 10,
+    "value": 3.5,
+    "needleColor": "#e2e8f0",
+    "valueColor": "#e2e8f0",
+    "style": "instrument",
+    "warnLow": 2,
+    "alarmLow": 1,
+    "unit": "V"
+   },
+   "layout": {
+    "cx": 90,
+    "cy": 93.60000000000001,
+    "r": 66.52799999999999,
+    "shapes": [
+     {
+      "kind": "circle",
+      "role": "dial",
+      "cx": 90,
+      "cy": 93.60000000000001,
+      "r": 77.90023999999998,
+      "color": "#1e293b"
+     },
+     {
+      "kind": "arc",
+      "role": "bezel",
+      "cx": 90,
+      "cy": 93.60000000000001,
+      "r": 78.90023999999998,
+      "start": 0,
+      "end": 360,
+      "width": 2,
+      "color": "#64748b",
+      "opacity": 1,
+      "cap": "butt"
+     },
+     {
+      "kind": "arc",
+      "role": "band",
+      "cx": 90,
+      "cy": 93.60000000000001,
+      "r": 66.52799999999999,
+      "start": -108,
+      "end": -81,
+      "width": 5.5,
+      "color": "#eab308",
+      "opacity": 1,
+      "cap": "butt"
+     },
+     {
+      "kind": "arc",
+      "role": "band",
+      "cx": 90,
+      "cy": 93.60000000000001,
+      "r": 66.52799999999999,
+      "start": -135,
+      "end": -108,
+      "width": 5.5,
+      "color": "#ef4444",
+      "opacity": 1,
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 26.96587621298982,
+      "y1": 114.08102835318279,
+      "x2": 20.97422016033036,
+      "y2": 116.02783541774497,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 36.379971646817246,
+      "y1": 54.64276904855947,
+      "x2": 31.283164582255083,
+      "y2": 50.939721959116895,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 90,
+      "y1": 27.322000000000017,
+      "x2": 90,
+      "y2": 21.02200000000002,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 143.62002835318276,
+      "y1": 54.64276904855948,
+      "x2": 148.71683541774493,
+      "y2": 50.9397219591169,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 153.03412378701017,
+      "y1": 114.08102835318277,
+      "x2": 159.02577983966964,
+      "y2": 116.02783541774494,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 47.58914947799325,
+      "y1": 136.01085052200673,
+      "x2": 38.67960403504275,
+      "y2": 144.92039596495724,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 30.760428707784847,
+      "y1": 84.21737365581704,
+      "x2": 18.315555616286105,
+      "y2": 82.24629939631012,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 62.77055780662147,
+      "y1": 40.15921069223009,
+      "x2": 57.05027750990318,
+      "y2": 28.93252848745665,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 117.22944219337853,
+      "y1": 40.1592106922301,
+      "x2": 122.94972249009683,
+      "y2": 28.932528487456665,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 149.23957129221515,
+      "y1": 84.21737365581704,
+      "x2": 161.6844443837139,
+      "y2": 82.24629939631014,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 132.41085052200674,
+      "y1": 136.01085052200673,
+      "x2": 141.32039596495724,
+      "y2": 144.92039596495724,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "rect",
+      "role": "window",
+      "x": 58.839904000000004,
+      "y": 135.38597678785385,
+      "w": 62.32019199999999,
+      "h": 22.034930666666668,
+      "rx": 2,
+      "color": "#0f172a",
+      "stroke": "#64748b",
+      "strokeWidth": 0.8
+     },
+     {
+      "kind": "polygon",
+      "role": "needle",
+      "points": [
+       45.92939064550334,
+       41.99994615897237,
+       93.04162386240013,
+       91.00220780667928,
+       98.64129595186209,
+       103.71765761588779,
+       86.95837613759987,
+       96.19779219332074
+      ],
+      "color": "#e2e8f0"
+     },
+     {
+      "kind": "circle",
+      "role": "hub",
+      "cx": 90,
+      "cy": 93.60000000000001,
+      "r": 6.3,
+      "color": "#64748b"
+     }
+    ],
+    "texts": [
+     {
+      "role": "tick",
+      "x": 53.66402321214617,
+      "y": 132.93597678785383,
+      "text": "0",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "tick",
+      "x": 37.546552434209914,
+      "y": 88.29219006419993,
+      "text": "2",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "tick",
+      "x": 66.73630270245867,
+      "y": 50.94242328695362,
+      "text": "4",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "tick",
+      "x": 113.26369729754133,
+      "y": 50.94242328695363,
+      "text": "6",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "tick",
+      "x": 142.4534475657901,
+      "y": 88.29219006419993,
+      "text": "8",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "tick",
+      "x": 124.98597678785382,
+      "y": 131.58597678785384,
+      "text": "10",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "value",
+      "x": 97.82016,
+      "y": 152.67492238785385,
+      "text": "3.5",
+      "anchor": "middle",
+      "size": 16.949946666666666,
+      "bold": true,
+      "color": "#e2e8f0"
+     },
+     {
+      "role": "unit",
+      "x": 90,
+      "y": 79.57795680000001,
+      "text": "V",
+      "anchor": "middle",
+      "size": 11,
+      "bold": false,
+      "color": "#94a3b8"
+     }
+    ]
+   }
+  },
+  {
+   "name": "the instrument without a value: «?» in the window, no needle",
+   "input": {
+    "w": 160,
+    "h": 160,
+    "min": 0,
+    "max": 100,
+    "value": null,
+    "needleColor": "#e2e8f0",
+    "valueColor": "#e2e8f0",
+    "style": "instrument",
+    "unit": "%"
+   },
+   "layout": {
+    "cx": 80,
+    "cy": 83.2,
+    "r": 59.135999999999996,
+    "shapes": [
+     {
+      "kind": "circle",
+      "role": "dial",
+      "cx": 80,
+      "cy": 83.2,
+      "r": 69.25688,
+      "color": "#1e293b"
+     },
+     {
+      "kind": "arc",
+      "role": "bezel",
+      "cx": 80,
+      "cy": 83.2,
+      "r": 70.25688,
+      "start": 0,
+      "end": 360,
+      "width": 2,
+      "color": "#64748b",
+      "opacity": 1,
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 23.958043720791785,
+      "y1": 101.40913541053817,
+      "x2": 18.632127229538924,
+      "y2": 103.13963057903788,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 32.32786458946186,
+      "y1": 48.56416622341373,
+      "x2": 27.79736942096215,
+      "y2": 45.272568810575876,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 80,
+      "y1": 24.274000000000008,
+      "x2": 80,
+      "y2": 18.674000000000007,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 127.67213541053815,
+      "y1": 48.564166223413736,
+      "x2": 132.20263057903787,
+      "y2": 45.27256881057588,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 136.04195627920822,
+      "y1": 101.40913541053816,
+      "x2": 141.36787277046108,
+      "y2": 103.13963057903786,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 42.292823786446164,
+      "y1": 120.90717621355383,
+      "x2": 34.373227837156826,
+      "y2": 128.82677216284316,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 27.330531549423696,
+      "y1": 74.85797571726465,
+      "x2": 16.268422134758154,
+      "y2": 73.10590970881405,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 55.790502610888936,
+      "y1": 35.686186091131106,
+      "x2": 50.705809013806004,
+      "y2": 25.70691302022138,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 104.20949738911108,
+      "y1": 35.686186091131106,
+      "x2": 109.294190986194,
+      "y2": 25.706913020221386,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 132.66946845057632,
+      "y1": 74.85797571726465,
+      "x2": 143.73157786524186,
+      "y2": 73.10590970881407,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 117.70717621355382,
+      "y1": 120.90717621355383,
+      "x2": 125.62677216284317,
+      "y2": 128.82677216284316,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "rect",
+      "role": "window",
+      "x": 52.297247999999996,
+      "y": 118.9323024794009,
+      "w": 55.405504,
+      "h": 15.240187733333334,
+      "rx": 2,
+      "color": "#0f172a",
+      "stroke": "#64748b",
+      "strokeWidth": 0.8
+     },
+     {
+      "kind": "circle",
+      "role": "hub",
+      "cx": 80,
+      "cy": 83.2,
+      "r": 5.6,
+      "color": "#64748b"
+     }
+    ],
+    "texts": [
+     {
+      "role": "tick",
+      "x": 48.36769752059908,
+      "y": 117.83230247940091,
+      "text": "0",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "tick",
+      "x": 36.750581572847224,
+      "y": 79.34996506805372,
+      "text": "20",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "tick",
+      "x": 60.3127374161313,
+      "y": 47.56157162826081,
+      "text": "40",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "tick",
+      "x": 99.6872625838687,
+      "y": 47.561571628260815,
+      "text": "60",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "tick",
+      "x": 123.24941842715279,
+      "y": 79.34996506805372,
+      "text": "80",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "tick",
+      "x": 108.9323024794009,
+      "y": 115.1323024794009,
+      "text": "100",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "unknown",
+      "x": 87.11792,
+      "y": 130.8899882394009,
+      "text": "?",
+      "anchor": "middle",
+      "size": 11.723221333333333,
+      "bold": true,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "unit",
+      "x": 80,
+      "y": 70.73376160000001,
+      "text": "%",
+      "anchor": "middle",
+      "size": 10.388532,
+      "bold": false,
+      "color": "#94a3b8"
+     }
+    ]
+   }
+  },
+  {
+   "name": "the instrument with the value in the centre and the label at the top",
+   "input": {
+    "w": 200,
+    "h": 200,
+    "min": 0,
+    "max": 100,
+    "value": 40,
+    "needleColor": "#e2e8f0",
+    "valueColor": "#e2e8f0",
+    "style": "instrument",
+    "valuePosition": "center",
+    "labelPosition": "top",
+    "label": "Flow"
+   },
+   "layout": {
+    "cx": 100,
+    "cy": 104,
+    "r": 73.92,
+    "shapes": [
+     {
+      "kind": "circle",
+      "role": "dial",
+      "cx": 100,
+      "cy": 104,
+      "r": 86.6536,
+      "color": "#1e293b"
+     },
+     {
+      "kind": "arc",
+      "role": "bezel",
+      "cx": 100,
+      "cy": 104,
+      "r": 87.6536,
+      "start": 0,
+      "end": 360,
+      "width": 2,
+      "color": "#64748b",
+      "opacity": 1,
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 29.86909248839538,
+      "y1": 126.78691316520865,
+      "x2": 23.211696874329306,
+      "y2": 128.95003212583327,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 40.343086834791386,
+      "y1": 60.65671549595302,
+      "x2": 34.67996787416675,
+      "y2": 56.54221872990571,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 100,
+      "y1": 30.260000000000005,
+      "x2": 100,
+      "y2": 23.260000000000005,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 159.6569131652086,
+      "y1": 60.65671549595304,
+      "x2": 165.32003212583325,
+      "y2": 56.54221872990572,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 170.13090751160462,
+      "y1": 126.78691316520862,
+      "x2": 176.7883031256707,
+      "y2": 128.95003212583325,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 52.80769342360981,
+      "y1": 151.19230657639017,
+      "x2": 42.908198486998145,
+      "y2": 161.09180151300183,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 34.08168014868052,
+      "y1": 93.55956380321499,
+      "x2": 20.25404338034859,
+      "y2": 91.36948129265176,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 69.70067404738265,
+      "y1": 44.53422457566833,
+      "x2": 63.344807051029,
+      "y2": 32.06013323703118,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 130.29932595261735,
+      "y1": 44.53422457566834,
+      "x2": 136.655192948971,
+      "y2": 32.060133237031195,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 165.9183198513195,
+      "y1": 93.55956380321499,
+      "x2": 179.74595661965142,
+      "y2": 91.36948129265176,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 147.1923065763902,
+      "y1": 151.19230657639017,
+      "x2": 157.09180151300185,
+      "y2": 161.09180151300183,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "polygon",
+      "role": "needle",
+      "points": [
+       65.76984270443776,
+       36.81953368663575,
+       103.92042870642882,
+       102.00244180114599,
+       106.71179554814947,
+       117.17264045360083,
+       96.07957129357118,
+       105.99755819885401
+      ],
+      "color": "#e2e8f0"
+     },
+     {
+      "kind": "circle",
+      "role": "hub",
+      "cx": 100,
+      "cy": 104,
+      "r": 7,
+      "color": "#64748b"
+     }
+    ],
+    "texts": [
+     {
+      "role": "tick",
+      "x": 58.88256715776273,
+      "y": 148.11743284223726,
+      "text": "0",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "tick",
+      "x": 43.50173017210405,
+      "y": 98.05155315400405,
+      "text": "20",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "tick",
+      "x": 74.22290885262501,
+      "y": 56.40961011279804,
+      "text": "40",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "tick",
+      "x": 125.77709114737499,
+      "y": 56.40961011279805,
+      "text": "60",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "tick",
+      "x": 156.49826982789597,
+      "y": 98.05155315400407,
+      "text": "80",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "tick",
+      "x": 138.41743284223725,
+      "y": 145.41743284223725,
+      "text": "100",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "value",
+      "x": 100,
+      "y": 118.48320000000001,
+      "text": "40.0",
+      "anchor": "middle",
+      "size": 20,
+      "bold": true,
+      "color": "#e2e8f0"
+     },
+     {
+      "role": "label",
+      "x": 100,
+      "y": 72.804704,
+      "text": "Flow",
+      "anchor": "middle",
+      "size": 11,
+      "bold": false,
+      "color": "#94a3b8"
+     }
+    ]
+   }
+  },
+  {
+   "name": "the instrument mirrored (flip_h) in alarm",
+   "input": {
+    "w": 200,
+    "h": 200,
+    "min": 0,
+    "max": 100,
+    "value": 95,
+    "needleColor": "#e2e8f0",
+    "valueColor": "#e2e8f0",
+    "style": "instrument",
+    "flipH": true,
+    "alarmHigh": 90
+   },
+   "layout": {
+    "cx": 100,
+    "cy": 104,
+    "r": 73.92,
+    "shapes": [
+     {
+      "kind": "circle",
+      "role": "dial",
+      "cx": 100,
+      "cy": 104,
+      "r": 86.6536,
+      "color": "#1e293b"
+     },
+     {
+      "kind": "arc",
+      "role": "bezel",
+      "cx": 100,
+      "cy": 104,
+      "r": 87.6536,
+      "start": 0,
+      "end": 360,
+      "width": 2,
+      "color": "#64748b",
+      "opacity": 1,
+      "cap": "butt"
+     },
+     {
+      "kind": "arc",
+      "role": "band",
+      "cx": 100,
+      "cy": 104,
+      "r": 73.92,
+      "start": -135,
+      "end": -108,
+      "width": 6.2,
+      "color": "#ef4444",
+      "opacity": 1,
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 170.13090751160462,
+      "y1": 126.78691316520865,
+      "x2": 176.7883031256707,
+      "y2": 128.95003212583327,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 159.6569131652086,
+      "y1": 60.65671549595302,
+      "x2": 165.32003212583325,
+      "y2": 56.54221872990571,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 100,
+      "y1": 30.260000000000005,
+      "x2": 100,
+      "y2": 23.260000000000005,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 40.34308683479139,
+      "y1": 60.65671549595304,
+      "x2": 34.67996787416675,
+      "y2": 56.54221872990572,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "minorTick",
+      "x1": 29.86909248839538,
+      "y1": 126.78691316520862,
+      "x2": 23.211696874329306,
+      "y2": 128.95003212583325,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 147.1923065763902,
+      "y1": 151.19230657639017,
+      "x2": 157.09180151300185,
+      "y2": 161.09180151300183,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 165.9183198513195,
+      "y1": 93.55956380321499,
+      "x2": 179.7459566196514,
+      "y2": 91.36948129265176,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 130.29932595261735,
+      "y1": 44.53422457566833,
+      "x2": 136.655192948971,
+      "y2": 32.06013323703118,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 69.70067404738265,
+      "y1": 44.53422457566834,
+      "x2": 63.344807051028994,
+      "y2": 32.060133237031195,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 34.081680148680505,
+      "y1": 93.55956380321499,
+      "x2": 20.254043380348577,
+      "y2": 91.36948129265176,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "line",
+      "role": "tick",
+      "x1": 52.807693423609805,
+      "y1": 151.19230657639017,
+      "x2": 42.908198486998145,
+      "y2": 161.09180151300183,
+      "width": 1.5,
+      "color": "#94a3b8",
+      "cap": "butt"
+     },
+     {
+      "kind": "rect",
+      "role": "window",
+      "x": 65.33856,
+      "y": 149.21743284223726,
+      "w": 69.32288,
+      "h": 20.053834666666667,
+      "rx": 2,
+      "color": "#0f172a",
+      "stroke": "#ef4444",
+      "strokeWidth": 1.6
+     },
+     {
+      "kind": "polygon",
+      "role": "needle",
+      "points": [
+       35.71229583196441,
+       143.395555781879,
+       102.29899368475017,
+       107.75161672315801,
+       112.6054321898109,
+       96.27538121923942,
+       97.70100631524983,
+       100.24838327684199
+      ],
+      "color": "#e2e8f0"
+     },
+     {
+      "kind": "circle",
+      "role": "hub",
+      "cx": 100,
+      "cy": 104,
+      "r": 7,
+      "color": "#64748b"
+     },
+     {
+      "kind": "polygon",
+      "role": "warn",
+      "points": [
+       124.63904,
+       152.9611501755706,
+       131.66144,
+       165.52755017557058,
+       117.61663999999999,
+       165.52755017557058
+      ],
+      "color": "#ef4444"
+     },
+     {
+      "kind": "line",
+      "role": "warnMark",
+      "x1": 124.63904,
+      "y1": 157.02675017557058,
+      "x2": 124.63904,
+      "y2": 161.83155017557058,
+      "width": 1.6262400000000001,
+      "color": "#111827",
+      "cap": "butt"
+     },
+     {
+      "kind": "circle",
+      "role": "warnMark",
+      "cx": 124.63904,
+      "cy": 163.6795501755706,
+      "r": 0.96096,
+      "color": "#111827"
+     }
+    ],
+    "texts": [
+     {
+      "role": "tick",
+      "x": 141.11743284223726,
+      "y": 148.11743284223726,
+      "text": "0",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "tick",
+      "x": 156.49826982789597,
+      "y": 98.05155315400405,
+      "text": "20",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "tick",
+      "x": 125.77709114737499,
+      "y": 56.40961011279804,
+      "text": "40",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "tick",
+      "x": 74.22290885262501,
+      "y": 56.40961011279805,
+      "text": "60",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "tick",
+      "x": 43.50173017210403,
+      "y": 98.05155315400407,
+      "text": "80",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "tick",
+      "x": 61.58256715776275,
+      "y": 145.41743284223725,
+      "text": "100",
+      "anchor": "middle",
+      "size": 9,
+      "bold": false,
+      "color": "#94a3b8"
+     },
+     {
+      "role": "value",
+      "x": 91.4776,
+      "y": 164.95198004223727,
+      "text": "95.0",
+      "anchor": "middle",
+      "size": 15.426026666666665,
       "bold": true,
       "color": "#e2e8f0"
      }

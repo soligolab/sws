@@ -176,6 +176,11 @@ versioni:
         en: "Gauge: two new styles, «Arc» and «Ring», with the large value in the centre that fits also at 70 px."
       - it: "Gauge ad arco e ad anello: in avviso e in allarme un triangolo con «!» sopra il valore; i colori seguono la pagina chiara o scura."
         en: "Arc and ring gauges: in warning and in alarm a triangle with «!» over the value; the colours follow the light or dark page."
+      # Gauge, fase 4 (13-12-2026).
+      - it: "Gauge: lo stile «Strumento», un manometro con quadrante, bande gialle e rosse delle soglie e il valore in una finestrella."
+        en: "Gauge: the «Instrument» style, a manometer with a dial, yellow and red bands for the thresholds, and the value in a small window."
+      - it: "Gauge: la scala con le tacche numerate finisce su un numero (0–120 mostra 0, 20 … 120)."
+        en: "Gauge: the scale with numbered ticks ends on a number (0–120 shows 0, 20 … 120)."
       # Il pannello lento sui grafici (piano 2026-12-12-pannello-lento-sui-grafici).
       - it: "Trend: leggere i valori col dito non ridisegna più tutto il grafico a ogni mossa. Sul pannello la lettura segue il dito anche su 24 ore."
         en: "Trend: reading the values with a finger no longer redraws the whole chart at each move. On the panel the reading follows the finger on 24 hours too."

@@ -76,6 +76,28 @@ quality» (pagina `v_p22`, 7 controlli).
 - [ ] B6-6 CasaDomotica nel cloud, pagina Energy: le barre senza dato diventano «?» (atteso: il cloud non raggiunge le
   sorgenti di casa). Sul pannello di casa le barre restano colorate
 
+## Collaudo della fase 4 del gauge — lo stile strumento
+
+Piano `docs/plans/2026-12-12-revisione-gauge.md`, fase 4, ramo `feat/gauge-style-instrument` (13-12-2026). Le voci sono
+nel [README di `sws-validator`](../examples/templates/sws-validator/README.md), «Gauges ▸ Gauge instrument» (pagine
+`v_p28` e `v_p27`, 7 controlli).
+
+- [ ] GA4-1 `o_p28_normal`, web e LVGL: quadrante scuro con ghiera, numeri 0, 20 … 120 dentro le tacche, una tacca
+  minore fra due numeri; bande gialla 70–90 e rossa 90–120; lancetta affusolata, perno senza foro; «Pressure» e
+  «bar» sopra il perno, «62» nella finestrella, che non tocca lo 0 e il 120
+- [ ] GA4-2 I cinque stati di `v_p28`: bordo grigio, giallo, rosso; il triangolo «!» nella finestrella, a sinistra del
+  valore, che non si sposta; «?» senza lancetta; 140 con la lancetta a fine scala e il triangolo dopo l'estremità
+- [ ] GA4-3 I due 100×100: senza tacche minori né numeri, valore ed etichetta che non si toccano; sopra 200 W il bordo
+  giallo e il triangolo
+- [ ] GA4-4 «0–250 W»: 0, 50 … 250 con quattro tacche minori, «Power» che non tocca 100 e 150; «0–100»: 0, 20 … 100
+  con una tacca minore
+- [ ] GA4-5 Lo specchiato (flip_h): scala da destra a sinistra, testi diritti, triangolo nella finestrella a destra del
+  valore
+- [ ] GA4-6 `v_p27`, riga «Instrument»: quadrante bianco, finestrella grigio chiaro, testi scuri, sul web e sul
+  pannello
+- [ ] GA4-7 IDE: «Strumento» nello stile; lancetta e quadrante senza «+»; niente «Colore dell'arco»; tacche minori 1 in
+  grigio su 0–120, 4 su 0–250
+
 ## Collaudo della fase 3 del gauge — gli stili arco e anello
 
 Piano `docs/plans/2026-12-12-revisione-gauge.md`, fase 3, ramo `feat/gauge-styles-arc-ring` (13-12-2026). Le voci sono

@@ -58,7 +58,7 @@ import { AnteprimaLib } from "@/symbols/lib/AnteprimaLib";
 import { CONTORNO_DISEGNO, useStileProgetto } from "@/symbols/stileProgetto";
 import { NOMI_ICONE_SLIDER } from "@/canvas/slider/icone";
 import { aspettoStile } from "@/canvas/slider/geometria";
-import { gaugeRadius } from "@/canvas/gauge/Gauge";
+import { gaugeMinorDefault, gaugeRadius } from "@/canvas/gauge/Gauge";
 import { gaugeStyleChangePatch, gaugeStyleDefaults, gaugeStyleName } from "@/canvas/gauge/gaugeStyle";
 import { useAppStore } from "@/store";
 import { coloreAuto, estraiHex, predefinito, regola, coloreDaProgetto, daProgetto } from "@/coloriPredefiniti";
@@ -4259,6 +4259,11 @@ export function ObjectProps({
       const dialShown = classic || gs.dialColor !== null
         || [obj.gauge_dial_color, obj.gauge_bezel_color, obj.gauge_bezel_width].some((v) => v !== undefined);
       const spColor = obj.gauge_sp_tag ? field(t("props.gaugeSetpointColor"), colorInput("gauge_sp_color")) : null;
+      // Phase 4: the instrument has no value arc, so no colour of the arc (the
+      // editor writes `fill` in every gauge: it cannot tell). Its minor ticks
+      // follow the step of the scale (1 for a step of 2·10ⁿ, otherwise 4).
+      const arcColorShown = gs.valueArc;
+      const minorDefault = gaugeMinorDefault(obj, gs);
       const MUTED: React.CSSProperties = { fontStyle: "italic", color: "var(--brand-text-muted, #94a3b8)" };
       const sceltaStile = (key: keyof SynopticObject, def: string, options: [string, string][]) => (
         <select style={{ ...INPUT, cursor: "pointer", ...(obj[key] === undefined ? MUTED : {}) }}
@@ -4347,11 +4352,12 @@ export function ObjectProps({
           <select style={{ ...INPUT, cursor: "pointer" }} value={style}
             onChange={(e) => onChange({
               ...gaugeStyleChangePatch(obj, obj.gauge_style, gaugeRadius(obj)),
-              gauge_style: e.target.value === "classic" ? undefined : e.target.value as "arc" | "ring",
+              gauge_style: e.target.value === "classic" ? undefined : e.target.value as "arc" | "ring" | "instrument",
             })}>
             <option value="classic">{t("props.gaugeStyleClassic")}</option>
             <option value="arc">{t("props.gaugeStyleArc")}</option>
             <option value="ring">{t("props.gaugeStyleRing")}</option>
+            <option value="instrument">{t("props.gaugeStyleInstrument")}</option>
           </select>
         )}
         <SottoTitolo chiave="gaugeArc" />
@@ -4365,7 +4371,7 @@ export function ObjectProps({
           ["round", t("props.gaugeCapRound")], ["flat", t("props.gaugeCapFlat")],
         ]))}
         {field(t("props.gaugeTrackColor"), styleColorInput("gauge_track_color", gs.trackColor))}
-        {field(t("props.gaugeArcColor"), <BindableInput obj={obj} propName="fill" onChange={onChange}>{colorInput("fill")}</BindableInput>)}
+        {arcColorShown && field(t("props.gaugeArcColor"), <BindableInput obj={obj} propName="fill" onChange={onChange}>{colorInput("fill")}</BindableInput>)}
         {/* The colour of the setpoint goes with the needle, or with the arc
             when the needle is not there: never in two places. */}
         {!needleShown && spColor}
@@ -4386,12 +4392,12 @@ export function ObjectProps({
         </OptionalPart>
 
         <SottoTitolo chiave="gaugeTicksNumbers" />
-        {field(t("props.ticks"), numInput("gauge_ticks", 0))}
+        {field(t("props.ticks"), numInput("gauge_ticks", gs.ticks, true))}
         <p style={{ fontSize: 10, color: "var(--brand-text-subtle, #94a3b8)", margin: "-2px 0 4px" }}>
           {t("props.ticksHint")}
         </p>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
-          <div><div style={LABEL}>{t("props.gaugeMinorTicks")}</div>{numInput("gauge_minor_ticks", gs.minorTicks, true)}</div>
+          <div><div style={LABEL}>{t("props.gaugeMinorTicks")}</div>{numInput("gauge_minor_ticks", minorDefault, true)}</div>
           <div><div style={LABEL}>{t("props.gaugeTickLength")}</div>{numInput("gauge_tick_length", gs.tickLength, true)}</div>
           <div><div style={LABEL}>{t("props.gaugeTickWidth")}</div>{numInput("gauge_tick_width", gs.tickWidth, true)}</div>
         </div>

@@ -12,7 +12,34 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
-## ▶ Riprendere da qui — gauge fase 3 in `main`: gli stili arco e anello; poi la fase 4 (2026-12-13, `ufficio`)
+## ▶ Riprendere da qui — gauge fase 4 in `main`: lo stile strumento; poi la fase 5 (2026-12-13, `ufficio`)
+
+Stessa sessione, dopo la fase 3. Il maintainer: «Implementa G1 e gauge», con lo squash a ogni fase e il collaudo alla
+fine su una dev sola. La sessione non era interattiva: le scelte della fase sono di default, scritte nel piano.
+
+- **Gauge fase 4 in `main`** (ramo `feat/gauge-style-instrument` eliminato; [piano del gauge](docs/plans/2026-12-12-revisione-gauge.md),
+  fase 4 «Fatto il 13-12-2026»).
+  - `gauge_style: instrument`, un manometro: quadrante con ghiera, bande gialla e rossa delle soglie nella scala (niente
+    fondo scala né arco del valore), tacche e numeri dentro, lancetta affusolata, perno senza foro; etichetta e unità
+    sopra il perno, il valore in una finestrella col bordo del colore della soglia e il triangolo «!» dentro.
+  - Forme nuove della disposizione: l'arco `band` e il rettangolo `window` (`kind: "rect"`), anche su LVGL.
+  - Le tacche minori seguono il passo (1 per 2·10ⁿ, 4 per gli altri). **Per tutti gli stili** con `gauge_ticks` la
+    scala finisce su un numero (`gaugeAxis` / `gauge_axis`): 0–120 con 6 tacche dà 0, 20 … 120. Nessun caso vecchio
+    del fixture cambia.
+  - **Scelte diverse dalla tavola, da rivedere al collaudo se non piacciono**: l'etichetta dello strumento in alto
+    (in basso, a 160 px, il valore scendeva a 6 px); il triangolo dentro la finestrella (fuori copriva il «120»); la
+    finestrella sotto i numeri di fondo scala quando lì il valore viene più grande. L'etichetta si riduce e poi si
+    accorcia con «…» finché non tocca i numeri.
+  - Validatore: `v_p28` «Gauge instrument» e la riga «Instrument» in `v_p27`. Istantanee web e LVGL in
+    `tmp/gauge-shots/` (`web-v_p28.png`, `lvgl-v_p28.png`, `compare-v_p28.png`, `compare-v_p27-instrument.png`),
+    uguali.
+  - Controlli: `cargo test` 2552, vitest 3972, `check_static.sh` 59/59, lint, type-check, clippy, fmt: verdi. Manca la
+    conferma del maintainer: voci GA4-1…GA4-7 in `docs/COLLAUDI_IN_SOSPESO.md`.
+  - CasaDomotica: nessun adeguamento obbligatorio, i suoi gauge restano classici e non usano `gauge_ticks`.
+- **Prossimo passo**: fase 5 del gauge (lo stile ISA, ramo `feat/gauge-style-isa`). Alla fine la dev con B5, B6, il
+  riepilogo, G1 e il gauge; poi la legenda di Energy in CasaDomotica (col sì del maintainer); poi T5.
+
+### Prima, nella stessa sessione — gauge fase 3 in `main`: gli stili arco e anello (2026-12-13, `ufficio`)
 
 Stessa sessione, dopo la fase 2. Il maintainer: «Implementa G1 e gauge», con lo squash a ogni fase e il collaudo alla
 fine su una dev sola. La sessione non era interattiva: le scelte della fase sono di default, scritte nel piano.
@@ -34,8 +61,7 @@ fine su una dev sola. La sessione non era interattiva: le scelte della fase sono
     conferma del maintainer: voci GA3-1…GA3-7 in `docs/COLLAUDI_IN_SOSPESO.md`.
   - CasaDomotica: nessun adeguamento obbligatorio, i suoi gauge restano classici. **Proposta** (solo col sì del
     maintainer e con la copia di sicurezza): lo stile arco per i gauge delle potenze di Energy e Garage.
-- **Prossimo passo**: fase 4 del gauge (lo stile strumento, ramo `feat/gauge-style-instrument`), poi la fase 5 (ISA).
-  Alla fine la dev con B5, B6, il riepilogo, G1 e il gauge.
+- Dopo: la fase 4 (fatta, sopra).
 
 ### Prima, nella stessa sessione — gauge fase 2 in `main`: i parametri di disegno e il pannello per parti (2026-12-13, `ufficio`)
 

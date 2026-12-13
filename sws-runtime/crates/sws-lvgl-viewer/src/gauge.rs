@@ -105,20 +105,26 @@ fn riempi(px: &mut Pixmap, pb: PathBuilder, c: Rgb, t: Transform) {
     }
 }
 
+/// A rectangle with corners of radius `r`, as an SVG `<rect rx>`.
+fn rettangolo(x: f32, y: f32, w: f32, h: f32, r: f32) -> PathBuilder {
+    let mut pb = PathBuilder::new();
+    pb.move_to(x + r, y);
+    pb.line_to(x + w - r, y);
+    pb.quad_to(x + w, y, x + w, y + r);
+    pb.line_to(x + w, y + h - r);
+    pb.quad_to(x + w, y + h, x + w - r, y + h);
+    pb.line_to(x + r, y + h);
+    pb.quad_to(x, y + h, x, y + h - r);
+    pb.line_to(x, y + r);
+    pb.quad_to(x, y, x + r, y);
+    pb.close();
+    pb
+}
+
 /// The background with corners of 4 px, as `bgLayer(…, 4)` on the web.
 fn sfondo(px: &mut Pixmap, w: f32, h: f32, c: Rgb, t: Transform) {
     let r = 4.0f32.min(w / 2.0).min(h / 2.0);
-    let mut pb = PathBuilder::new();
-    pb.move_to(r, 0.0);
-    pb.line_to(w - r, 0.0);
-    pb.quad_to(w, 0.0, w, r);
-    pb.line_to(w, h - r);
-    pb.quad_to(w, h, w - r, h);
-    pb.line_to(r, h);
-    pb.quad_to(0.0, h, 0.0, h - r);
-    pb.line_to(0.0, r);
-    pb.quad_to(0.0, 0.0, r, 0.0);
-    pb.close();
+    let pb = rettangolo(0.0, 0.0, w, h, r);
     if r <= 0.0 {
         if let Some(rc) = Rect::from_xywh(0.0, 0.0, w, h) {
             px.fill_rect(rc, &paint(c, 1.0), t, None);
@@ -230,6 +236,17 @@ pub fn margin(input: &gl::Input, measure: Measure) -> f32 {
                         add(p[0], p[1], 0.0);
                     }
                 }
+                gl::Shape::Rect {
+                    x,
+                    y,
+                    w,
+                    h,
+                    stroke_width,
+                    ..
+                } => {
+                    add(x, y, stroke_width / 2.0);
+                    add(x + w, y + h, stroke_width / 2.0);
+                }
             }
         }
     }
@@ -312,6 +329,35 @@ pub fn disegna(cfg: &Config, v: LiveValues, measure: Measure, px: &mut Pixmap) -
                 }
                 pb.close();
                 riempi(px, pb, c, t);
+            }
+            gl::Shape::Rect {
+                x,
+                y,
+                w,
+                h,
+                rx,
+                color,
+                stroke,
+                stroke_width,
+                ..
+            } => {
+                // The fill, then the border over it, half in and half out of
+                // the edge, as SVG does.
+                let (x, y, w, h) = (*x as f32, *y as f32, *w as f32, *h as f32);
+                let r = (*rx as f32).min(w / 2.0).min(h / 2.0).max(0.0);
+                let Some(p) = rettangolo(x, y, w, h, r).finish() else {
+                    continue;
+                };
+                if let Some(c) = parse_hex_color(color) {
+                    px.fill_path(&p, &paint(c, 1.0), FillRule::Winding, t, None);
+                }
+                if let Some(c) = parse_hex_color(stroke).filter(|_| *stroke_width > 0.0) {
+                    let st = Stroke {
+                        width: *stroke_width as f32,
+                        ..Default::default()
+                    };
+                    px.stroke_path(&p, &paint(c, 1.0), &st, t, None);
+                }
             }
         }
     }
@@ -518,5 +564,28 @@ mod tests {
             colore(&px, d.cx as f32 + m2, bottom as f32 + m2),
             (0x64, 0x74, 0x8b, 255)
         );
+    }
+
+    #[test]
+    fn the_instrument_draws_its_window() {
+        let mut c = cfg();
+        c.input.style = Some("instrument".into());
+        c.input.w = 200.0;
+        c.input.h = 200.0;
+        c.input.max = 120.0;
+        c.input.warn_high = Some(70.0);
+        c.input.unit = Some("bar".into());
+        c.input.dark_page = Some(true);
+        let d = disposizione(&c, vv(Some(78.0), None), EST);
+        let Some(gl::Shape::Rect { x, y, h, .. }) =
+            d.shapes.iter().find(|s| s.role() == gl::ShapeRole::Window)
+        else {
+            panic!("no window");
+        };
+        let mut px = Pixmap::new(200, 200).unwrap();
+        disegna(&c, vv(Some(78.0), None), EST, &mut px);
+        // The border on the left side is the yellow of the threshold.
+        let (r, g, b, _) = colore(&px, *x as f32 - 0.5, (*y + *h / 2.0) as f32);
+        assert!(r > 180 && g > 140 && b < 60, "{r} {g} {b}");
     }
 }

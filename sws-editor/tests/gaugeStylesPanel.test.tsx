@@ -59,4 +59,33 @@ describe("the style of the gauge in the properties panel", () => {
     fireEvent.change(hand.style, { target: { value: "classic" } });
     expect(hand.onChange).toHaveBeenLastCalledWith({ gauge_style: undefined });
   });
+
+  it("the instrument shows the needle and the dial, without the colour of the value arc", () => {
+    const { style, plus, r } = panel(gauge({ gauge_style: "instrument" }));
+    expect(style.value).toBe("instrument");
+    expect(plus("gaugeNeedle")).toBeUndefined();
+    expect(plus("gaugeDial")).toBeUndefined();
+    expect(r.container.textContent).not.toContain(i18n.t("props.gaugeArcColor"));
+    r.unmount();
+    // The editor writes `fill` in every gauge: still no colour of the arc.
+    const withFill = panel(gauge({ gauge_style: "instrument", fill: "#22c55e" }));
+    expect(withFill.r.container.textContent).not.toContain(i18n.t("props.gaugeArcColor"));
+    withFill.r.unmount();
+    const arc = panel(gauge({ gauge_style: "arc", fill: "#22c55e" }));
+    expect(arc.r.container.textContent).toContain(i18n.t("props.gaugeArcColor"));
+  });
+
+  it("the grey minor ticks of the instrument follow the step of the scale", () => {
+    const minor = (extra: Partial<SynopticObject>) => {
+      const { r } = panel(gauge({ gauge_style: "instrument", ...extra }));
+      const label = [...r.container.querySelectorAll("div")].find((d) => d.textContent === i18n.t("props.gaugeMinorTicks"))!;
+      const value = label.parentElement!.querySelector("input")!.value;
+      r.unmount();
+      return value;
+    };
+    // 0–100 in 6 ticks: a step of 20, one minor tick; 0–250: a step of 50, four.
+    expect(minor({})).toBe("1");
+    expect(minor({ max: 250 })).toBe("4");
+    expect(minor({ gauge_minor_ticks: 2 })).toBe("2");
+  });
 });

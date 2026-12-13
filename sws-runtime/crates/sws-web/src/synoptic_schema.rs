@@ -504,7 +504,7 @@ pub const FIELD_ENUMS: &[(&str, &[&str])] = &[
         "gauge_needle_shape",
         &["line", "tapered", "triangle", "none"],
     ),
-    ("gauge_style", &["classic", "arc", "ring"]),
+    ("gauge_style", &["classic", "arc", "ring", "instrument"]),
     ("gauge_track_cap", &["round", "flat"]),
     ("gauge_value_position", &["below", "center"]),
     ("grid_style", &["lines", "dashed", "dots", "none"]),

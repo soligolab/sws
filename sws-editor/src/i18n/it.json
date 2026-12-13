@@ -1292,6 +1292,7 @@
     "gaugeStyleClassic": "Classico",
     "gaugeStyleArc": "Arco",
     "gaugeStyleRing": "Anello",
+    "gaugeStyleInstrument": "Strumento",
     "partNotInStyle": "Lo stile non usa questa parte. Fai clic per aggiungerla.",
     "gaugeArc": "Arco",
     "gaugeNeedle": "Lancetta",

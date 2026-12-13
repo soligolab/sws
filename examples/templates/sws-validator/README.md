@@ -33,7 +33,7 @@ On 02-12-2026 the maintainer made it the validator of SWS.
   - «Charts» (`v_charts`): from `v_p15` to `v_p23`.
   - «Gauges» (`v_gauges`): from `v_p24` to `v_p27`.
   - «Pending checks» (`v_pending`): `v_p6`.
-- **Thirty-six pages** in total: 9 group pages and 27 sub-pages. Each sub-page has captions that say what to look at
+- **Thirty-seven pages** in total: 9 group pages and 28 sub-pages. Each sub-page has captions that say what to look at
   and what is correct.
 - **Languages**: `en` (the default) and `it`. The home page has a language selector (`v_pipes_lang`), and `v_p3` has
   one more (`o_p3_lang`).
@@ -124,7 +124,7 @@ the top row of the footer show it, with no other change.
    Correct if: each group page shows a text (`v_pipes_text1`, `v_pipes_text2`, `v_tags_text1`, `v_energy_text1`, `v_nav_text1`, `v_comm_text1`,
    `v_phone_text1`, `v_charts_text1`, `v_gauges_text1`, `v_pending_text1`) and a button for each sub-page of its group. «Pipes» lists «Stroke width», «Points and
    segments», «Values on the pipe», «Branches» and «Connections and fittings». «Tags» lists «Leaves of an instance»
-   and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators» and «Panel time». «Communication» lists «HTTP probe» and «SSH command». «Phone» lists «Operator on a phone». «Charts» lists «Trend», «Trend markers», «Bar chart», «Bar chart texts», «Bar chart scale and grid», «Bar chart angles», «Bar chart legend», «Bar chart colours and quality» and «Trend grid». «Gauges» lists «Gauge basics», «Gauge drawing», «Gauge styles» and «Gauge styles, light page». «Pending checks»
+   and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators» and «Panel time». «Communication» lists «HTTP probe» and «SSH command». «Phone» lists «Operator on a phone». «Charts» lists «Trend», «Trend markers», «Bar chart», «Bar chart texts», «Bar chart scale and grid», «Bar chart angles», «Bar chart legend», «Bar chart colours and quality» and «Trend grid». «Gauges» lists «Gauge basics», «Gauge drawing», «Gauge styles», «Gauge styles, light page» and «Gauge instrument». «Pending checks»
    lists «Symbols and quality». The title on the left of the header (`titolo`) is the name of the current page.
 4. **web and LVGL** — `v_pipes_lang`, all the texts of the frame and of the group pages
    On the home page, switch the language en ↔ it.
@@ -1858,6 +1858,51 @@ light page.
    and «Dial» are two buttons with «+»: a click on one shows its fields. Choose «Classic»: the gauge becomes the
    classic one, and the file has no `gauge_style`. Open an old gauge of `v_p25` (it has `gauge_start_angle: -135`
    and `gauge_end_angle: 135`) and choose «Arc»: the arc opens from −120° to 120°, and the file has no angles.
+
+## Gauges ▸ Gauge instrument (v_p28 and v_p27, phase 4, 13-12-2026)
+
+The style «instrument», on the two engines. Plan
+[`docs/plans/2026-12-12-revisione-gauge.md`](../../../docs/plans/2026-12-12-revisione-gauge.md), phase 4. The
+gauges write `gauge_style: instrument` and no drawing field. Row 1 of `v_p28` has the five states of the plan on
+0–120 bar: thresholds 70 (warning) and 90 (alarm), setpoint 75. `p28.over` is always 140; the other tags are those of
+«Gauge styles». Row 2 has the sizes and the options. `v_p27` has the same five states at 170×170 on a light page.
+
+1. **web and LVGL** — the gauge «Normal 62» of `v_p28` (`o_p28_normal`)
+   Look at the gauge.
+   Correct if: a dark dial with a grey bezel. The scale goes from −135° to 135°, with the numbers 0, 20 … 120 inside
+   the ticks and one minor tick between two numbers. A yellow band goes from 70 to 90, a red band from 90 to 120;
+   there is no track under the rest of the scale. The needle is thin and pointed, on a grey hub without a hole. The
+   label «Pressure» and the unit «bar» are over the hub. The value «62» is in a dark window under the hub, with a thin
+   grey border; the window does not touch the numbers 0 and 120. The setpoint at 75 is an amber mark across the
+   scale.
+2. **web and LVGL** — the five states, in row 1 of `v_p28`
+   Look at each column.
+   Correct if: «Normal 62» has a grey border on the window and no sign. «Warning 78» has a yellow border and a yellow
+   triangle with «!» in the window, at the left of the value. The value is at the same place in the five gauges.
+   «Alarm 95» has a red border and a red triangle. «Never received»
+   shows «?» in the window, with no needle and no sign. «Out of the scale 140» has the needle at 120, the number 140,
+   the red border, the red triangle, and a small red triangle after the end of the scale.
+3. **web and LVGL** — the two gauges of 100×100 in row 2
+   Look at them, then wait for `p26.power` to go over 200 W.
+   Correct if: there are no minor ticks and no numbers. The value, the unit and the label fit in the dial and do not
+   touch.
+   Over 200 W the border of the window becomes yellow and the triangle shows.
+4. **web and LVGL** — «0–250 W» and «0–100» in row 2
+   Look at the ticks.
+   Correct if: «0–250 W» has the numbers 0, 50 … 250 and four minor ticks between two numbers; the label «Power» does
+   not touch the numbers 100 and 150. «0–100» has the numbers 0, 20 … 100 and one minor tick between two numbers.
+5. **web and LVGL** — «Mirrored (flip_h), alarm 95» in row 2
+   Look at the gauge.
+   Correct if: the scale goes from right to left (0 at the bottom right). The texts are not mirrored. The red triangle
+   is in the window, at the right of the value.
+6. **web and LVGL** — the row «Instrument» of `v_p27`
+   Open «Gauge styles, light page».
+   Correct if: the dial is white with a light grey bezel, the window is light grey, the numbers and the texts are dark.
+   The colours of the bands, of the borders and of the signs are those of `v_p28`.
+7. **IDE** — the properties panel
+   Select `o_p28_normal`. Open the group «Style».
+   Correct if: «Gauge style» shows «Instrument». «Needle» and «Dial» show their fields, with no «+». There is no
+   «Arc color». «Numbered ticks» shows 6 and «Minor ticks» shows 1, in grey italics. Select «0–250 W»: «Minor ticks» shows 4.
 
 ## Known defects found while preparing the template
 
