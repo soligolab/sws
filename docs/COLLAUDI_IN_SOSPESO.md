@@ -481,7 +481,8 @@ Rami ancora da mergiare (09-12-2026), annidati: `feat/template-descriptions-i18n
 - [x] **Template nella lingua dell'IDE**: con l'IDE in inglese, «New project» mostra nome e descrizione dei template in
   inglese («PLX800 demo»); in italiano, in italiano («Demo PLX800»).
   — confermato dal maintainer il 13-12-2026, IDE del cloud: l'inglese da Claude, l'italiano dal maintainer (dev.49,
-  test 16). Nella pagina dei progetti il selettore della lingua non c'è: sta solo nel menu utente dentro un progetto
+  test 16). Nella pagina dei progetti il selettore della lingua non c'è: sta solo nel menu utente dentro un progetto.
+  Il maintainer, 13-12-2026: il selettore va anche lì; è la correzione 7 del ramo `fix/collaudo-dev49` (STATUS.md)
 - [ ] **Sonda HTTP**: i 7 controlli di «Communication ▸ HTTP probe» nel README di `sws-validator` (pagina `v_p12`), sul
   web e sull'LVGL.
 - [ ] **Comando SSH**: i 6 controlli di «Communication ▸ SSH command» nel README di `sws-validator` (pagina `v_p13`);

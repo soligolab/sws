@@ -51,7 +51,11 @@
      «Persone»;
   6. **la console, «Pannelli», non si aggiorna da sola**: il 13-12 il TY570 `ty570-1ad-p1-087a9b` si è ricollegato
      alle 16:32:50, e la pagina del maintainer, caricata prima, lo mostrava ancora grigio con le 07:41:49. Il pallino e
-     l'ultima connessione si aggiornano solo ricaricando la pagina (`console/Pannelli.tsx`).
+     l'ultima connessione si aggiornano solo ricaricando la pagina (`console/Pannelli.tsx`);
+  7. **il selettore della lingua anche nella pagina dei progetti** (decisione del maintainer, 13-12-2026). Oggi la
+     lingua si sceglie solo nel menu utente dentro un progetto (e nelle preferenze dell'IDE): dalla pagina dei
+     progetti non si cambia, e i template seguono la lingua dell'IDE. La chiave è `sws.uiLang`, già sincronizzata
+     con le preferenze dell'account.
 - **Semi nuovi o cresciuti**: [lo `state_lamp` con «ON»/«OFF»](docs/plans/semi/2026-12-13-state-lamp-testo-on-off.md)
   (le luci di Garage: nessuna voce corrisponde, bianco sul web e scuro su LVGL); tre dettagli del gauge nel seme
   [parametri di disegno](docs/plans/semi/2026-12-12-parametri-di-disegno-degli-oggetti.md).
@@ -60,9 +64,13 @@
   gauge a semicerchio della casa cambiano posto e misura. A li controlla sulla dev che li contiene e li propone al
   maintainer. Proposte per la casa ancora aperte: la legenda della pagina Energy, lo stile arco o ISA per i gauge della
   potenza.
-- **Prossimo passo**: il ramo `fix/collaudo-dev49` con le sei correzioni; poi una dev che le porti, col lavoro di B
-  e `d45b92b8`, e il collaudo di PG-1…PG-3 col validatore sul TC620. Da decidere col maintainer: il selettore della
-  lingua anche nella pagina dei progetti (oggi solo nel menu utente dentro un progetto).
+- **Prossimo passo**: il ramo `fix/collaudo-dev49` con le sette correzioni; poi una dev che le porti, col lavoro di B
+  e `d45b92b8`, e il collaudo di PG-1…PG-3 col validatore sul TC620.
+- **Chiusura con `/finalizza-giornata`** (13-12-2026, sera): il maintainer riprende da un altro account. Nessun ramo
+  aperto, niente di non committato, `main` in pari con origin. Verdi: `cargo check`, `cargo fmt --check`,
+  `cargo clippy -- -D warnings`, `cargo audit` (solo avvisi: `serde_derive` 1.0.229 ritirato, 24 avvisi consentiti),
+  `pnpm lint`, `pnpm type-check`, la build web (in `tmp/`, per non toccare le istanze in esecuzione),
+  `check_static.sh` (59 guardie). Il progetto `test` resta aperto nel cloud: il maintainer non ha detto di chiuderlo.
 
 ## ▶ Riprendere da qui — dev.49 sul gateway; il lavoro passa a due sessioni (2026-12-13, `ufficio`, sessione A)
 

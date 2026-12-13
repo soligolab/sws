@@ -66,9 +66,9 @@ Lo stato di partenza:
    - le voci vecchie, fino al test 18: template tradotti, azioni sulla riga, pagina adattata, console «Aziende».
      Il maintainer ha fermato il collaudo lì: il cestino della console, le due aziende, i valori live fase 4, il trend
      T1-T4 e le sonde li prova più avanti;
-   - sei correzioni in un ramo `fix/collaudo-dev49` di A: l'ordine delle barre sulla lunghezza vera, il numero di
+   - sette correzioni in un ramo `fix/collaudo-dev49` di A: l'ordine delle barre sulla lunghezza vera, il numero di
      4 cifre su LVGL, il campo «max», il falso «Stale page», la console a larghezza intermedia, l'elenco «Pannelli»
-     della console che non si aggiorna da solo.
+     della console che non si aggiorna da solo, il selettore della lingua anche nella pagina dei progetti.
 5. **Le anomalie del collaudo**:
    - gauge, barre e riepilogo: si correggono qui, su un ramo `fix/…`, poi squash e push;
    - trend: vanno nella coda di B (la sezione «Coda di B» di questo piano), perché B tiene i file del trend per T5.
