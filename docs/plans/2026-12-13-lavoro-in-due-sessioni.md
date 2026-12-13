@@ -91,7 +91,7 @@ La coda, in ordine. Un ramo alla volta; ogni voce finisce in `main`, prima di ap
    Niente VPS, niente quadlet, niente `--deploy` negli script di build: sono di A.
 5. **Il gauge: anteprime nei menù e preset pronti** (aggiunto dal maintainer il 13-12-2026: «Ho detto a B di prendersi
    in carico anche il seme appena committato»), il seme
-   [`semi/2026-12-13-gauge-anteprime-e-preset.md`](semi/2026-12-13-gauge-anteprime-e-preset.md):
+   [`2026-12-13-gauge-anteprime-e-preset.md`](2026-12-13-gauge-anteprime-e-preset.md) (era il seme):
    1. prima la sessione di plan approfondita col maintainer, come dice il seme;
    2. il seme diventa piano con `git mv` in `docs/plans/`; per questo file B scrive anche le righe dei due indici
       (`semi/README.md` la toglie, `docs/plans/README.md` la aggiunge);
@@ -181,7 +181,10 @@ della voce dopo. Un'anomalia che rovina l'uso passa davanti, come dice `CLAUDE.m
 
 Una riga per voce: la voce, il commit di squash in `main`, cosa va collaudato.
 
-- (vuoto)
+- Voce 5, il gauge: sessione di plan fatta il 13-12-2026, piano
+  [`2026-12-13-gauge-anteprime-e-preset.md`](2026-12-13-gauge-anteprime-e-preset.md). Il maintainer la mette **prima
+  di T5**, e decide che le anomalie di GA1…GA5 vanno nella «Coda di B»: i file del gauge sono di B da adesso. Ramo
+  `feat/gauge-presets` aperto.
 
 ## Verifica
 
