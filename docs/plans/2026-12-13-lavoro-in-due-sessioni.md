@@ -224,7 +224,14 @@ Una riga per voce: la voce, il commit di squash in `main`, cosa va collaudato.
   - **CasaDomotica**: i trend hanno una fascia in alto alta quanto i pulsanti (28-48 px), quindi il grafico è più basso.
     Niente da adeguare nel progetto; da guardare sulla pagina Energy (CSV-3);
   - B ha scritto il controllo 16 nel `README.md` del validatore.
-  Parte 2 del piano dei quattro semi (ordinamento dei Progetti): ramo `feat/project-sort` aperto.
+- Parte 2 dei quattro semi, l'ordinamento dei Progetti: **in `main` con `70620949`** (13-12-2026, pushato). Il ramo è
+  eliminato. Da collaudare sulla prossima dev: PS2-1…PS2-6 di `docs/COLLAUDI_IN_SOSPESO.md` (IDE locale e cloud). Per
+  A: la correzione 7 di `fix/collaudo-dev49` (la lingua nella pagina dei progetti) tocca `WelcomeScreen.tsx`: il
+  rebase la trova cambiata (via `raggruppa`, `perAzienda`, `filtraEOrdina`; nuovi `filtraProgetti` e
+  `projectListPrefs.ts`). Il gateway registra l'apertura: nel cloud la colonna «Aperto» si riempie dalla dev che lo
+  porta. CasaDomotica: niente.
+- Seme nuovo, chiesto dal maintainer: [i cloni da un backup dBUS](semi/2026-12-13-cloni-da-backup-dbus.md) (`3b595f11`).
+  Parte 3 dei quattro semi (unità a tendina): ramo `feat/unit-picker` aperto.
 
 ## Verifica
 
