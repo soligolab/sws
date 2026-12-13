@@ -63,6 +63,9 @@ versioni:
       - it: "Gauge: un gauge con angoli diversi da quelli del suo stile ora riempie la sua casella. Controlla i gauge a semicerchio."
         en: "Gauge: a gauge with angles other than those of its style now fills its box. Check the half-circle gauges."
     voci:
+      # L'ordinamento salvato dei Progetti (piano 2026-12-13-quattro-semi-in-una-sessione, parte 2).
+      - it: "Progetti: l'elenco ricorda l'ordinamento e il filtro WEB/LVGL. La prima volta l'ultimo progetto aperto sta in cima."
+        en: "Projects: the list keeps its sort and the WEB/LVGL filter. The first time, the last opened project is at the top."
       # Il «⬇ CSV» sopra l'asse (piano 2026-12-13-quattro-semi-in-una-sessione, parte 1).
       - it: "Trend: il grafico parte sotto la riga dei pulsanti. «⬇ CSV» e ⤢ non coprono più il numero più alto dell'asse."
         en: "Trend: the plot starts under the row of buttons. «⬇ CSV» and ⤢ no longer cover the top number of the axis."

@@ -699,7 +699,8 @@ pub async fn list_projects(
                 has_project_yaml: true,
                 last_modified_ms,
                 path: reg_entry.path.to_string_lossy().to_string(),
-                last_opened_ms: Some(reg_entry.last_opened_ms),
+                // 0 = never opened (a copy, `register_unopened`).
+                last_opened_ms: (reg_entry.last_opened_ms > 0).then_some(reg_entry.last_opened_ms),
                 external,
                 storico_byte: None,
                 motore: None,
@@ -2902,8 +2903,11 @@ pub async fn rename_project(
             *lock = Some(new_dir.clone());
         }
     }
-    s.known_projects.remove(&chiave_vecchia).await;
-    s.known_projects.touch(&chiave_nuova, &new_dir).await;
+    // A rename keeps the date of the last opening (13-12-2026): it is not an
+    // opening, and the project must not jump to the top of «Opened».
+    s.known_projects
+        .move_entry(&chiave_vecchia, &chiave_nuova, &new_dir)
+        .await;
     audit_rename(&s, chi.as_ref(), &chiave_vecchia, &chiave_nuova);
     info!(old = %chiave_vecchia, new = %chiave_nuova, "project renamed");
     Json(serde_json::json!({ "name": new_name })).into_response()
@@ -3058,7 +3062,12 @@ pub async fn duplicate_project(
                 .into_response();
         }
     }
-    s.known_projects.touch(&chiave_dst, &dst_dir).await;
+    // The copy is born never opened (13-12-2026): it goes to the bottom of
+    // «Opened» until someone opens it. The entry is for a copy made next to an
+    // external project, which no scan finds.
+    s.known_projects
+        .register_unopened(&chiave_dst, &dst_dir)
+        .await;
     crate::gateway::progetti::segui_duplicazione(&s.projects_root, &src_dir, &dst_dir).await;
     info!(src = %src_name, dst = %dst_name, new_plant = req.new_plant, "project duplicated");
     (

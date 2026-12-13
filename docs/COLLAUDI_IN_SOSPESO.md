@@ -28,6 +28,23 @@
 
 ---
 
+## Collaudo dell'ordinamento salvato dei Progetti — IDE locale e cloud, prossima dev
+
+Ramo `feat/project-sort` (13-12-2026, sessione B), parte 2 del
+[piano dei quattro semi](plans/2026-12-13-quattro-semi-in-una-sessione.md).
+
+- [ ] PS2-1 la prima apertura della pagina dei progetti: l'ultimo aperto in cima, colonna «Aperto» con ▾
+- [ ] PS2-2 un clic su «Nome» ordina dalla A; un secondo clic dalla Z; un clic su «Dimensione» dal più grande
+- [ ] PS2-3 ricaricata la pagina, ordinamento e filtro WEB/LVGL restano; in un altro browser con lo stesso account
+  anche
+- [ ] PS2-4 la finestra stretta (meno di 1240 px): «Ordina per» mostra lo stesso ordinamento della tabella
+- [ ] PS2-5 nel cloud: aprire un progetto e tornare all'elenco, il progetto è in cima; un rinomina non lo sposta; un
+  duplicato va in fondo
+- [ ] PS2-6 un utente con due aziende vede la colonna «Azienda»; con un'azienda sola no; l'amministratore di
+  piattaforma vede ancora la riga «Altre aziende»
+
+---
+
 ## Collaudo del «⬇ CSV» fuori dall'asse — web e LVGL, prossima dev
 
 Ramo `fix/trend-csv-button` (13-12-2026, sessione B), parte 1 del

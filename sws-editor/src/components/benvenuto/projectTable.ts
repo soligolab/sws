@@ -1,14 +1,15 @@
 /** Sorting and per-column filtering of the project table (07-12-2026). */
 import type { ProjectListEntry } from "@/types";
 
-export type SortKey = "name" | "saved" | "version" | "engine" | "screen" | "tags" | "sources" | "size";
+export const SORT_KEYS = ["name", "saved", "opened", "company", "version", "engine", "screen", "tags", "sources", "size"] as const;
+export type SortKey = (typeof SORT_KEYS)[number];
 export type Sort = { key: SortKey; dir: "asc" | "desc" };
 
 /** The filters of the columns that have no filter of their own in the page.
  *  The name and the engine use the state of the search and of the engine
  *  filter, so one value has one place. */
-export type ColumnFilters = { saved: string; version: string; screen: string; tags: string; sources: string; size: string };
-export const NO_FILTERS: ColumnFilters = { saved: "", version: "", screen: "", tags: "", sources: "", size: "" };
+export type ColumnFilters = { saved: string; opened: string; company: string; version: string; screen: string; tags: string; sources: string; size: string };
+export const NO_FILTERS: ColumnFilters = { saved: "", opened: "", company: "", version: "", screen: "", tags: "", sources: "", size: "" };
 
 export function formatSize(bytes: number | undefined): string {
   if (bytes === undefined) return "—";
@@ -32,6 +33,8 @@ export function filterColumns(list: ProjectListEntry[], f: ColumnFilters, date: 
   const has = (value: string, text: string) => value.toLowerCase().includes(text.trim().toLowerCase());
   return list.filter((p) =>
     (!f.saved.trim() || has(date(p.last_modified_ms), f.saved))
+    && (!f.opened.trim() || has(date(p.last_opened_ms), f.opened))
+    && (!f.company.trim() || has(p.azienda ?? "", f.company))
     && (!f.version.trim() || has(p.version ?? "", f.version.replace(/^v/i, "")))
     && (!f.screen || (p.risoluzione ?? "") === f.screen)
     && matchesNumber(p.tag_count, f.tags)
@@ -45,12 +48,15 @@ export function screensOf(list: ProjectListEntry[]): string[] {
     .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 }
 
-/** A project without the value goes last, in both directions. */
+/** A project without the value goes last, in both directions: a project never
+ *  opened is at the bottom of «Opened». */
 export function sortProjects(list: ProjectListEntry[], sort: Sort | null): ProjectListEntry[] {
   if (!sort) return list;
   const value = (p: ProjectListEntry): string | number | undefined => ({
     name: p.name,
     saved: p.last_modified_ms ?? undefined,
+    opened: p.last_opened_ms ?? undefined,
+    company: p.azienda,
     version: p.version,
     engine: p.motore ?? undefined,
     screen: p.risoluzione ?? undefined,

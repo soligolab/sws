@@ -13,6 +13,20 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Cambiato — Progetti: un ordinamento solo, salvato; via i gruppi (13-12-2026, ramo `feat/project-sort`)
+
+- Parte 2 del [piano dei quattro semi](docs/plans/2026-12-13-quattro-semi-in-una-sessione.md), sessione B. La tabella e
+  la finestra stretta hanno **un ordinamento solo** (`projectListPrefs.ts`). La prima volta: l'ultimo aperto in cima.
+  Un clic su una colonna ordina dal più grande per date e numeri, dalla A per i testi; il secondo inverte.
+- **Si salva** con il filtro WEB / LVGL / Tutti nelle preferenze dell'account (`projectSort`, `projectEngine` in
+  `IdePrefs`), e nel browser senza account. Le chiavi vecchie `sws.welcome.ordine` e `sws.welcome.raggruppa` si
+  leggono una volta e si tolgono.
+- **Colonne nuove**: «Aperto», e «Azienda» solo quando l'elenco ha più di un'azienda. Via «Raggruppa per tecnologia e
+  risoluzione» e i titoli per azienda; resta lo stacco «Altre aziende» per chi amministra la piattaforma.
+- **L'apertura nel cloud si conta**: il gateway registra l'apertura quando una finestra si collega al progetto (il
+  WebSocket dei tag). Un rinomina tiene la data (`ProjectRegistry::move_entry`); un duplicato nasce mai aperto
+  (`register_unopened`, `last_opened_ms` 0 = mai).
+
 ### Corretto — trend: «⬇ CSV» e ⤢ non coprono più l'asse (13-12-2026, ramo `fix/trend-csv-button`)
 
 - Parte 1 del [piano dei quattro semi](docs/plans/2026-12-13-quattro-semi-in-una-sessione.md), sessione B. Il

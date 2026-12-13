@@ -6,10 +6,12 @@ import { api } from "../src/api/client";
 import { useAppStore } from "../src/store";
 import { applica, avviaPreferenzeAccount, azzeraPreferenzeAccount, caricaDallAccount, raccogli } from "../src/auth/accountPreferences";
 import { leggiPersonalizzate } from "../src/scorciatoie/registro";
+import { readProjectList, resetProjectListCache, writeProjectList } from "../src/components/benvenuto/projectListPrefs";
 
 beforeEach(() => {
   vi.useFakeTimers();
   localStorage.clear();
+  resetProjectListCache();
   azzeraPreferenzeAccount();
   useAppStore.setState({ authUser: "mauro@example.org", authToken: "t", themeMode: "dark", disposizioneIde: "classica", misuraIcone: 24, ideStyle: "colorful" });
   void i18n.changeLanguage("en");
@@ -67,8 +69,25 @@ describe("account preferences", () => {
     expect(put.mock.calls[0][0]).toMatchObject({ iconSize: 16, layout: "vscode", theme: "dark" });
   });
 
+  it("the order of the projects page travels with the account (13-12-2026)", async () => {
+    vi.spyOn(api, "getIdePreferences").mockResolvedValue({
+      prefs: { v: 1, projectSort: { key: "name", dir: "asc" }, projectEngine: "web" },
+    });
+    const put = vi.spyOn(api, "putIdePreferences").mockResolvedValue(undefined);
+    avviaPreferenzeAccount();
+    await caricaDallAccount();
+    expect(readProjectList()).toEqual({ sort: { key: "name", dir: "asc" }, engine: "web" });
+    vi.advanceTimersByTime(5000);
+    expect(put).not.toHaveBeenCalled();
+    writeProjectList({ sort: { key: "size", dir: "desc" } });
+    vi.advanceTimersByTime(1100);
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(put.mock.calls[0][0]).toMatchObject({ projectSort: { key: "size", dir: "desc" }, projectEngine: "web" });
+  });
+
   it("a key that is not valid leaves the local value", () => {
-    applica({ theme: "pink", iconSize: 99, layout: 3, soberColors: { dark: {} }, shortcuts: [1] });
+    applica({ theme: "pink", iconSize: 99, layout: 3, soberColors: { dark: {} }, shortcuts: [1], projectSort: { key: "x" }, projectEngine: 2 });
+    expect(readProjectList().sort).toEqual({ key: "opened", dir: "desc" });
     const st = useAppStore.getState();
     expect([st.themeMode, st.misuraIcone, st.disposizioneIde]).toEqual(["dark", 24, "classica"]);
   });

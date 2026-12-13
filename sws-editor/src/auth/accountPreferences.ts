@@ -18,6 +18,10 @@ import { setUiLang } from "@/i18n";
 import { DISPOSIZIONI_IDE, MISURE_ICONE, useAppStore, type DisposizioneIde, type MisuraIcone } from "@/store";
 import { leggiPersonalizzate, salvaPersonalizzate, type Personalizzate } from "@/scorciatoie/registro";
 import { DEFAULT_SOBER, IDE_STYLES, type IdeStyle, type SoberColorSet, type ThemeMode } from "@/theme";
+import {
+  PROJECT_LIST_EVENT, readProjectList, validEngine, validSort, writeProjectList, type EngineFilter,
+} from "@/components/benvenuto/projectListPrefs";
+import type { Sort } from "@/components/benvenuto/projectTable";
 
 /** What travels: the IDE owns these keys, the server keeps them as they are. */
 export interface IdePrefs {
@@ -31,6 +35,9 @@ export interface IdePrefs {
   /** The status bar (phase 2c, 10-12-2026). */
   statusBar: boolean;
   shortcuts: Personalizzate;
+  /** The order of the projects page and its engine filter (13-12-2026). */
+  projectSort: Sort;
+  projectEngine: EngineFilter;
 }
 
 /** Where the preferences are saved: in the account, or only in this browser. */
@@ -70,6 +77,8 @@ export function raccogli(): IdePrefs {
     iconSize: st.misuraIcone,
     statusBar: st.barraStato,
     shortcuts: leggiPersonalizzate(),
+    projectSort: readProjectList().sort,
+    projectEngine: readProjectList().engine,
   };
 }
 
@@ -97,6 +106,8 @@ export function applica(p: Record<string, unknown>): void {
     st.setMisuraIcone(p.iconSize as MisuraIcone);
   }
   if (typeof p.statusBar === "boolean" && p.statusBar !== st.barraStato) st.setBarraStato(p.statusBar);
+  if (validSort(p.projectSort)) writeProjectList({ sort: p.projectSort });
+  if (validEngine(p.projectEngine)) writeProjectList({ engine: p.projectEngine });
   if (p.shortcuts && typeof p.shortcuts === "object" && !Array.isArray(p.shortcuts)) {
     const s = Object.fromEntries(Object.entries(p.shortcuts as Record<string, unknown>).filter(([, v]) => typeof v === "string")) as Personalizzate;
     if (JSON.stringify(s) !== JSON.stringify(leggiPersonalizzate())) salvaPersonalizzate(s);
@@ -169,7 +180,10 @@ export function avviaPreferenzeAccount(): void {
     prima = st;
   });
   i18n.on("languageChanged", cambiata);
-  try { window.addEventListener("sws:scorciatoie", cambiata); } catch { /* tests without a window */ }
+  try {
+    window.addEventListener("sws:scorciatoie", cambiata);
+    window.addEventListener(PROJECT_LIST_EVENT, cambiata);
+  } catch { /* tests without a window */ }
 }
 
 /** For the tests: back to the start. */

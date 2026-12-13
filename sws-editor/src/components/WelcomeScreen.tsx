@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { IconaUI } from "@/ui/IconaUI";
-import { filterColumns, formatSize, NO_FILTERS, screensOf, sortProjects, type ColumnFilters, type Sort, type SortKey } from "@/components/benvenuto/projectTable";
+import { filterColumns, formatSize, NO_FILTERS, screensOf, sortProjects, type ColumnFilters, type SortKey } from "@/components/benvenuto/projectTable";
+import { clickSort, firstDir, useProjectList, writeProjectList, type EngineFilter } from "@/components/benvenuto/projectListPrefs";
 import { AnteprimaProgetto } from "@/components/benvenuto/AnteprimaProgetto";
 import { MARGINE_PAGINA_BENVENUTO, TEXT_SCALE, TOUCH_MIN, campoAmpio, pulsantePrimario, pulsanteSecondario, schedaCliccabile } from "@/ui/base";
 import { VersioneRuntime } from "@/components/VersioneRuntime";
@@ -72,57 +73,14 @@ export function giorniAllaCancellazione(scadeMs: number, oraMs: number): number 
 }
 
 
-export type Gruppo = { titolo?: string; altra: boolean; elenco: ProjectListEntry[] };
+/** A block of the list: your projects, then those of the other companies. */
+export type Gruppo = { altra: boolean; elenco: ProjectListEntry[] };
 
-/** Il titolo di un gruppo: «WEB · 1024×600», «LVGL», oppure niente. */
-export function titoloGruppo(p: ProjectListEntry): string | undefined {
-  const motore = p.motore ? p.motore.toUpperCase() : undefined;
-  const pezzi = [motore, p.risoluzione || undefined].filter(Boolean);
-  return pezzi.length ? pezzi.join(" · ") : undefined;
-}
-
-/**
- * Raggruppa i progetti per **tecnologia e risoluzione** (maintainer,
- * 12-10-2026): un progetto LVGL e uno web si somigliano nell'elenco e si
- * scoprono diversi solo dopo averli aperti.
- *
- * **Lo stacco delle aziende altrui resta**, e sta fuori dal raggruppamento.
- * Quello non e' un modo di ordinare: e' la riga che dice «da qui in giu' non e'
- * tuo» a chi amministra la piattaforma (scelta del maintainer, 07-10-2026).
- * Mescolare i progetti di un altro cliente fra i propri perche' hanno la stessa
- * risoluzione sarebbe proprio il guasto che quella riga evita.
- *
- * L'azienda, che prima era il titolo del gruppo, ora sta su ogni scheda: senza,
- * cambiando il criterio si sarebbe persa un'informazione invece di
- * aggiungerne due.
- *
- * Un progetto di cui non si sa niente (runtime piu' vecchio, `project.yaml`
- * illeggibile) finisce in un gruppo senza titolo, che va **in fondo**: e' il
- * posto giusto per «non classificato», e tiene la schermata identica a prima
- * su un'installazione che quei campi non li manda.
- */
-export function raggruppa(progetti: ProjectListEntry[]): Gruppo[] {
-  const gruppi = new Map<string, Gruppo>();
-  for (const p of progetti) {
-    const altra = p.altra_azienda === true;
-    const titolo = titoloGruppo(p);
-    const k = `${altra ? "1" : "0"}\u0000${titolo ?? ""}`;
-    const g = gruppi.get(k);
-    if (g) g.elenco.push(p);
-    else gruppi.set(k, { titolo, altra, elenco: [p] });
-  }
-  return [...gruppi.values()].sort((a, b) => {
-    if (a.altra !== b.altra) return a.altra ? 1 : -1;
-    // Senza titolo in fondo: «non si sa» non e' una categoria da leggere per
-    // prima.
-    if (a.titolo === undefined) return 1;
-    if (b.titolo === undefined) return -1;
-    return a.titolo.localeCompare(b.titolo);
-  });
-}
-
-/** The flat list: no technology groups, only the split of other companies'
- *  projects (that split is never merged, see `raggruppa`). */
+/** The list in two blocks: the projects of your companies, then those of the
+ *  others. The split stays: it is the line that says «from here down it is not
+ *  yours» to who runs the platform (choice of the maintainer, 07-10-2026). The
+ *  groups by technology and resolution and the company headings are gone
+ *  (13-12-2026): the company is a column you can sort. */
 export function senzaRaggruppare(progetti: ProjectListEntry[]): Gruppo[] {
   const mie = progetti.filter((p) => p.altra_azienda !== true);
   const altrui = progetti.filter((p) => p.altra_azienda === true);
@@ -132,36 +90,21 @@ export function senzaRaggruppare(progetti: ProjectListEntry[]): Gruppo[] {
   return out;
 }
 
-export type OrdineProgetti = "nome" | "modifica" | "apertura";
-
-/** Search by name or company, filter by engine, then sort. */
-export function filtraEOrdina(
+/** Search by name or company, and filter by engine. The order is `sortProjects`. */
+export function filtraProgetti(
   progetti: ProjectListEntry[],
   query: string,
-  motore: "tutti" | "web" | "lvgl",
-  ordine: OrdineProgetti,
+  motore: EngineFilter,
 ): ProjectListEntry[] {
   const q = query.trim().toLowerCase();
-  const fuori = progetti.filter((p) =>
+  return progetti.filter((p) =>
     (motore === "tutti" || p.motore === motore) &&
     (!q || p.name.toLowerCase().includes(q) || (p.azienda ?? "").toLowerCase().includes(q)));
-  const chiave = (p: ProjectListEntry) =>
-    ordine === "apertura" ? (p.last_opened_ms ?? 0) : (p.last_modified_ms ?? 0);
-  return [...fuori].sort((a, b) =>
-    ordine === "nome" ? a.name.localeCompare(b.name) : chiave(b) - chiave(a));
 }
 
-/** Splits a list by company, in the order of first appearance (07-12-2026,
- *  direction A of the new look). The company is a heading of the table; a
- *  project of the implicit company has no heading. */
-export function perAzienda(progetti: ProjectListEntry[]): { azienda?: string; elenco: ProjectListEntry[] }[] {
-  const out = new Map<string, { azienda?: string; elenco: ProjectListEntry[] }>();
-  for (const p of progetti) {
-    const k = p.azienda ?? "";
-    if (!out.has(k)) out.set(k, { azienda: p.azienda, elenco: [] });
-    out.get(k)!.elenco.push(p);
-  }
-  return [...out.values()];
+/** The company column shows only when the list has more than one company. */
+export function piuAziende(progetti: ProjectListEntry[]): boolean {
+  return new Set(progetti.map((p) => p.azienda ?? "")).size > 1;
 }
 
 /** The window width, to pick the layout (inline styles have no media query). */
@@ -180,10 +123,13 @@ function useMisuraFinestra(): { larghezza: number; altezza: number } {
 
 /** Below this width the sidebar becomes a row and the table loses its columns. */
 const LARGHEZZA_COLONNE = 1240;
-const COLONNE = `128px minmax(0,1fr) 120px 66px 58px 92px 46px 52px 68px ${TOUCH_MIN * 4 + 6}px`;
+/** The grid of the table; the company column only when there is more than one. */
+function colonneTabella(conAzienda: boolean): string {
+  return `128px minmax(0,1fr) ${conAzienda ? "110px " : ""}120px 120px 66px 58px 92px 46px 52px 68px ${TOUCH_MIN * 4 + 6}px`;
+}
 
-const RAGGRUPPA_SALVATO = "sws.welcome.raggruppa";
-const ORDINE_SALVATO = "sws.welcome.ordine";
+/** The orders of the narrow list: the three columns it can show. */
+const ORDINI_STRETTI = ["name", "saved", "opened"] as const;
 
 export function WelcomeScreen({ onProjectOpened }: WelcomeScreenProps) {
   const { t } = useTranslation();
@@ -192,19 +138,11 @@ export function WelcomeScreen({ onProjectOpened }: WelcomeScreenProps) {
   // A short window (a 800×480 panel): the title block gives its room to the list.
   const basso = altezza < 700;
   const [query, setQuery] = useState("");
-  const [filtroMotore, setFiltroMotore] = useState<"tutti" | "web" | "lvgl">("tutti");
-  const [ordine, setOrdine] = useState<OrdineProgetti>(() => {
-    try {
-      const v = localStorage.getItem(ORDINE_SALVATO);
-      return v === "modifica" || v === "apertura" ? v : "nome";
-    } catch { return "nome"; }
-  });
-  const [raggruppaTech, setRaggruppaTech] = useState<boolean>(() => {
-    try { return localStorage.getItem(RAGGRUPPA_SALVATO) === "1"; } catch { return false; }
-  });
+  // The order and the engine filter are saved (13-12-2026): in the account,
+  // and in this browser. One sort for the table and for the narrow list.
+  const { sort, engine: filtroMotore } = useProjectList();
+  const setFiltroMotore = (engine: EngineFilter) => writeProjectList({ engine });
   const [sezione, setSezione] = useState<Sezione>("tutti");
-  /** Chosen by a click on a column header; `null` = the order of `ordine`. */
-  const [sort, setSort] = useState<Sort | null>(null);
   const [filters, setFilters] = useState<ColumnFilters>(NO_FILTERS);
   const [projects, setProjects]   = useState<ProjectListEntry[]>([]);
   const [loading, setLoading]     = useState(true);
@@ -326,7 +264,7 @@ export function WelcomeScreen({ onProjectOpened }: WelcomeScreenProps) {
   const nelCestino = projects.filter((p) => p.cestino);
   // The live list: not archived, not in the trash, then search + filter + sort.
   const vivi = projects.filter((p) => !p.archiviato && !p.cestino);
-  const visibili = filtraEOrdina(vivi, query, filtroMotore, ordine);
+  const visibili = filtraProgetti(vivi, query, filtroMotore);
 
   const handleDelete = async (p: ProjectListEntry) => {
     const confirmMsg = p.external
@@ -408,17 +346,19 @@ export function WelcomeScreen({ onProjectOpened }: WelcomeScreenProps) {
   const tenue = "var(--brand-text-muted, #94a3b8)";
   const colonne = larghezza >= LARGHEZZA_COLONNE;
   // The column filters exist only where the columns do.
-  const shown = colonne ? sortProjects(filterColumns(visibili, filters, formatDate), sort) : visibili;
+  const conAzienda = piuAziende(vivi);
+  const COLONNE = colonneTabella(conAzienda);
+  const shown = sortProjects(colonne ? filterColumns(visibili, filters, formatDate) : visibili, sort);
   const clearFilters = () => { setQuery(""); setFiltroMotore("tutti"); setFilters(NO_FILTERS); };
   const filtering = !!query || filtroMotore !== "tutti" || (colonne && Object.values(filters).some((v) => v.trim()));
 
   const header = (key: SortKey, text: string) => {
-    const on = sort?.key === key;
+    const on = sort.key === key;
     return (
       <button type="button" data-testid={`sort-${key}`} aria-pressed={on}
-        onClick={() => setSort(!on ? { key, dir: "asc" } : sort!.dir === "asc" ? { key, dir: "desc" } : null)}
+        onClick={() => writeProjectList({ sort: clickSort(sort, key) })}
         style={{ background: "none", border: "none", padding: 0, cursor: "pointer", textAlign: "left", font: "inherit", textTransform: "inherit", letterSpacing: "inherit", color: on ? "var(--brand-text, #e2e8f0)" : "inherit", whiteSpace: "nowrap" }}>
-        {text}{on ? (sort!.dir === "asc" ? " ▴" : " ▾") : ""}
+        {text}{on ? (sort.dir === "asc" ? " ▴" : " ▾") : ""}
       </button>
     );
   };
@@ -505,7 +445,9 @@ export function WelcomeScreen({ onProjectOpened }: WelcomeScreenProps) {
           {colonne ? (
             <>
               {nome}
+              {conAzienda && <span style={{ color: tenue, fontSize: 13, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{p.azienda ?? ""}</span>}
               <span style={{ color: tenue, fontSize: 13, fontVariantNumeric: "tabular-nums" }}>{salvato}</span>
+              <span data-testid="aperto" style={{ color: tenue, fontSize: 13, fontVariantNumeric: "tabular-nums" }}>{p.last_opened_ms ? formatDate(p.last_opened_ms) : "—"}</span>
               <span style={{ fontFamily: FONT_IDE_MONO, fontSize: TEXT_SCALE.mono }}>{p.version ? `v${p.version}` : "—"}</span>
               <span>{p.motore ? <span style={distintivo}>{p.motore.toUpperCase()}</span> : null}</span>
               <span style={{ color: tenue, fontSize: 13 }}>{p.risoluzione ?? "—"}</span>
@@ -517,7 +459,8 @@ export function WelcomeScreen({ onProjectOpened }: WelcomeScreenProps) {
             <div style={{ minWidth: 0 }}>
               {nome}
               <div style={{ color: tenue, fontSize: 12, marginTop: 2 }}>
-                {[salvato, p.version ? `v${p.version}` : null, p.motore?.toUpperCase()].filter(Boolean).join(" · ")}
+                {[sort.key === "opened" && p.last_opened_ms ? `${t("welcome.colAperto")} ${formatDate(p.last_opened_ms)}` : salvato,
+                  p.version ? `v${p.version}` : null, p.motore?.toUpperCase(), conAzienda ? p.azienda : null].filter(Boolean).join(" · ")}
                 <br />
                 {[p.tag_count !== undefined ? `${p.tag_count} ${t("welcome.colTag")}` : null,
                   p.source_count !== undefined ? `${p.source_count} ${t("welcome.colDriver")}` : null,
@@ -556,10 +499,6 @@ export function WelcomeScreen({ onProjectOpened }: WelcomeScreenProps) {
       </div>
     );
   };
-
-  const intestazione = (testo: string) => (
-    <div style={{ padding: "10px 16px 6px", borderBottom: linea, fontSize: 11, textTransform: "uppercase", letterSpacing: 0.8, color: tenue }}>{testo}</div>
-  );
 
   return (
     <div style={{
@@ -613,15 +552,6 @@ export function WelcomeScreen({ onProjectOpened }: WelcomeScreenProps) {
           {voceVista("tutti", t("welcome.vistaTutti"), vivi.length)}
           {voceVista("archiviati", t("welcome.vistaArchiviati"), archiviati.length, "archiviati-toggle")}
           {voceVista("cestino", t("welcome.vistaCestino"), nelCestino.length, "cestino-toggle")}
-          {sezione === "tutti" && projects.length > 0 && (
-            <label style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 12px", fontSize: 12, color: tenue, cursor: "pointer" }}>
-              <input type="checkbox" checked={raggruppaTech} onChange={(e) => {
-                setRaggruppaTech(e.target.checked);
-                try { localStorage.setItem(RAGGRUPPA_SALVATO, e.target.checked ? "1" : "0"); } catch { /* private window */ }
-              }} />
-              {t("welcome.raggruppa")}
-            </label>
-          )}
           {laterale && <div style={{ borderTop: linea, margin: "10px 0" }} />}
           {gateway && voceAzione(t("welcome.abbinaPannello"), () => setPairing(""))}
           {voceAzione(t("welcome.installRuntime"), () => setShowInstalla(true))}
@@ -648,16 +578,18 @@ export function WelcomeScreen({ onProjectOpened }: WelcomeScreenProps) {
                     </button>
                   ))}
                 </div>
-                <select value={ordine} aria-label={t("welcome.ordine")} title={t("welcome.ordine")}
+                <select data-testid="ordine-progetti" value={(ORDINI_STRETTI as readonly string[]).includes(sort.key) ? sort.key : ""}
+                  aria-label={t("welcome.ordine")} title={t("welcome.ordine")}
                   onChange={(e) => {
-                    const v = e.target.value as OrdineProgetti;
-                    setOrdine(v);
-                    try { localStorage.setItem(ORDINE_SALVATO, v); } catch { /* private window */ }
+                    const key = e.target.value as SortKey;
+                    if (key) writeProjectList({ sort: { key, dir: firstDir(key) } });
                   }}
                   style={{ ...INPUT, width: "auto", padding: "6px 8px", fontSize: 13 }}>
-                  <option value="nome">{t("welcome.ordineNome")}</option>
-                  <option value="modifica">{t("welcome.ordineModifica")}</option>
-                  <option value="apertura">{t("welcome.ordineApertura")}</option>
+                  {/* A sort chosen on a column of the wide table that this list does not show. */}
+                  {!(ORDINI_STRETTI as readonly string[]).includes(sort.key) && <option value="">{t("welcome.ordineAltro")}</option>}
+                  <option value="name">{t("welcome.ordineNome")}</option>
+                  <option value="saved">{t("welcome.ordineModifica")}</option>
+                  <option value="opened">{t("welcome.ordineApertura")}</option>
                 </select>
               </>
             )}
@@ -713,7 +645,8 @@ export function WelcomeScreen({ onProjectOpened }: WelcomeScreenProps) {
                   // The header and the filters stay in view while the rows scroll.
                   <div style={{ position: "sticky", top: stretto ? -12 : -20, zIndex: 10, background: "var(--brand-surface, #1e293b)", borderBottom: linea, borderRadius: "8px 8px 0 0" }}>
                     <div style={{ display: "grid", gridTemplateColumns: COLONNE, gap: 12, padding: "10px 16px 6px", fontSize: 11, textTransform: "uppercase", letterSpacing: 0.8, color: tenue }}>
-                      <span />{header("name", t("welcome.colNome"))}{header("saved", t("welcome.colSalvato"))}{header("version", t("welcome.colVersione"))}
+                      <span />{header("name", t("welcome.colNome"))}{conAzienda && header("company", t("welcome.colAzienda"))}
+                      {header("saved", t("welcome.colSalvato"))}{header("opened", t("welcome.colAperto"))}{header("version", t("welcome.colVersione"))}
                       {header("engine", t("welcome.colMotore"))}{header("screen", t("welcome.colSchermo"))}{header("tags", t("welcome.colTag"))}
                       {header("sources", t("welcome.colDriver"))}{header("size", t("welcome.colDimensione"))}<span />
                     </div>
@@ -721,10 +654,12 @@ export function WelcomeScreen({ onProjectOpened }: WelcomeScreenProps) {
                       <span />
                       <input type="search" data-testid="cerca-progetti" value={query} onChange={(e) => setQuery(e.target.value)}
                         placeholder={t("welcome.cerca")} aria-label={t("welcome.cerca")} style={campoFiltro} />
+                      {conAzienda && filtro("company", t("welcome.colAzienda"))}
                       {filtro("saved", t("welcome.colSalvato"))}
+                      {filtro("opened", t("welcome.colAperto"))}
                       {filtro("version", t("welcome.colVersione"))}
                       <select data-testid="filter-engine" aria-label={t("welcome.colMotore")} value={filtroMotore}
-                        onChange={(e) => setFiltroMotore(e.target.value as "tutti" | "web" | "lvgl")} style={{ ...campoFiltro, padding: "3px 2px" }}>
+                        onChange={(e) => setFiltroMotore(e.target.value as EngineFilter)} style={{ ...campoFiltro, padding: "3px 2px" }}>
                         <option value="tutti">{t("welcome.tutti")}</option><option value="web">WEB</option><option value="lvgl">LVGL</option>
                       </select>
                       <select data-testid="filter-screen" aria-label={t("welcome.colSchermo")} value={filters.screen}
@@ -744,23 +679,16 @@ export function WelcomeScreen({ onProjectOpened }: WelcomeScreenProps) {
                 {colonne && shown.length === 0 && (
                   <div style={{ padding: 32, textAlign: "center", color: tenue }}>{t("welcome.nessunRisultato")}</div>
                 )}
-                {/* Companies are headings (choice of the maintainer, 07-10-2026).
-                    Before the first company that is not yours there is one
-                    notice, said once and not on every row. */}
-                {(raggruppaTech ? raggruppa(shown) : senzaRaggruppare(shown)).map((g, i, tutti) => (
-                  <div key={`${g.altra ? "1" : "0"}-${g.titolo ?? ""}`}>
+                {/* Before the first company that is not yours there is one
+                    notice, said once and not on every row (07-10-2026). */}
+                {senzaRaggruppare(shown).map((g, i, tutti) => (
+                  <div key={g.altra ? "1" : "0"}>
                     {g.altra && !tutti[i - 1]?.altra && (
                       <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "14px 16px 6px", borderBottom: linea, fontSize: 11, color: tenue }}>
                         <IconaUI nome="bandiera" px={13} /><span>{t("welcome.altreAziende")}</span>
                       </div>
                     )}
-                    {raggruppaTech && intestazione(g.titolo ?? t("welcome.senzaFormato"))}
-                    {perAzienda(g.elenco).map((az) => (
-                      <div key={az.azienda ?? ""}>
-                        {az.azienda && intestazione(az.azienda)}
-                        {az.elenco.map(riga)}
-                      </div>
-                    ))}
+                    {g.elenco.map(riga)}
                   </div>
                 ))}
               </div>

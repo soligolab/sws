@@ -714,6 +714,25 @@ cornice) è cambiata, coi valori che l'editor mostra in quel momento: larga 400 
 cartella del progetto come `anteprima.png`, quindi segue il progetto quando lo si rinomina, lo si duplica o lo si
 archivia; non va in Git e non va al pannello. Un progetto mai salvato da questa versione mostra l'icona.
 
+## L'ordine dell'elenco dei progetti
+
+Dal 13-12-2026 l'elenco ha **un ordinamento solo**, per la tabella e per la finestra stretta:
+
+- la prima volta, il progetto **aperto più di recente** in cima (colonna «Aperto»). Un progetto mai aperto va in fondo;
+- un clic sul titolo di una colonna ordina per quella colonna: date e numeri dal più grande, testi dalla A. Un secondo
+  clic sulla stessa colonna inverte l'ordine;
+- nella finestra stretta il menù «Ordina per» sceglie fra nome, ultima modifica e ultima apertura.
+
+L'IDE ricorda l'ordinamento e il filtro WEB / LVGL / Tutti: nell'account, se c'è, altrimenti nel browser. Gli altri
+filtri non si ricordano.
+
+Un progetto si dice **aperto** quando una finestra dell'IDE ci lavora: nel cloud, quando la finestra si collega al
+progetto. Rinominarlo non cambia la data; la copia di un duplicato nasce mai aperta.
+
+I gruppi per tecnologia e risoluzione e i titoli per azienda non ci sono più. Quando l'elenco ha progetti di più
+aziende, l'azienda è una colonna, e si ordina come le altre. Per chi amministra la piattaforma, i progetti delle altre
+aziende restano sotto la riga «Altre aziende».
+
 ## Archiviare un progetto
 
 Dalla schermata dei progetti, sulla scheda di un progetto chiuso: **🗄 Archivia**, con gli stessi permessi di

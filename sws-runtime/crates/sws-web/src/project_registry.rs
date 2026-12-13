@@ -126,6 +126,41 @@ impl ProjectRegistry {
         self.persist().await;
     }
 
+    /// Record a project that was never opened: a copy (13-12-2026). The scan
+    /// of the projects root finds a copy made there, but not one made next to
+    /// an external project. `last_opened_ms` 0 means «never».
+    pub async fn register_unopened(&self, chiave: &str, path: &Path) {
+        {
+            let mut map = self.entries.write().await;
+            map.entry(chiave.to_string())
+                .or_insert_with(|| KnownProjectEntry {
+                    path: path.to_path_buf(),
+                    last_opened_ms: 0,
+                });
+        }
+        self.persist().await;
+    }
+
+    /// Move an entry to a new key and a new folder, keeping when it was last
+    /// opened (plan 2026-12-13-quattro-semi-in-una-sessione, part 2): a rename
+    /// is not an opening. Without an entry, nothing happens: the project was
+    /// never opened, and the list shows it as such.
+    pub async fn move_entry(&self, old_key: &str, new_key: &str, new_path: &Path) {
+        {
+            let mut map = self.entries.write().await;
+            if let Some(entry) = map.remove(old_key) {
+                map.insert(
+                    new_key.to_string(),
+                    KnownProjectEntry {
+                        path: new_path.to_path_buf(),
+                        last_opened_ms: entry.last_opened_ms,
+                    },
+                );
+            }
+        }
+        self.persist().await;
+    }
+
     /// Move an entry from `old_name` to `new_name`, keeping its path/timestamp
     /// (used for external rename, which doesn't move the folder on disk).
     pub async fn rename_key(&self, old_name: &str, new_name: &str) {
@@ -271,6 +306,30 @@ mod tests {
         // E sparisce anche dal file.
         let riletto = ProjectRegistry::load(&cfg, &cfg).await;
         assert!(riletto.snapshot().await.is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_rename_keeps_the_last_opening_and_a_copy_is_never_opened() {
+        let cfg = cartella("cfg4");
+        let prj = cartella("prj4");
+        let nuovo = cartella("prj4b");
+        let copia = cartella("prj4c");
+        let reg = ProjectRegistry::load(&cfg, &cfg).await;
+        reg.touch("-/casa", &prj).await;
+        let quando = reg.snapshot().await["-/casa"].last_opened_ms;
+        reg.move_entry("-/casa", "-/villa", &nuovo).await;
+        let voci = reg.snapshot().await;
+        assert!(!voci.contains_key("-/casa"));
+        assert_eq!(voci["-/villa"].last_opened_ms, quando);
+        assert_eq!(voci["-/villa"].path, nuovo);
+        // A project never opened has no entry: a rename does not make one.
+        reg.move_entry("-/mai", "-/mai2", &nuovo).await;
+        assert!(!reg.snapshot().await.contains_key("-/mai2"));
+        reg.register_unopened("-/copia", &copia).await;
+        assert_eq!(reg.snapshot().await["-/copia"].last_opened_ms, 0);
+        // It does not overwrite an opening.
+        reg.register_unopened("-/villa", &copia).await;
+        assert_eq!(reg.snapshot().await["-/villa"].last_opened_ms, quando);
     }
 
     #[tokio::test]

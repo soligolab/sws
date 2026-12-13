@@ -259,9 +259,11 @@ pub async fn inoltra_al_progetto(
     // L'autorizzazione è la **stessa** del resto dell'IDE: un progetto di
     // un'altra azienda non esiste (404, non 403). Scrivere qui una seconda
     // regola vorrebbe dire due regole da tenere d'accordo.
-    if let Err(r) = crate::projects::risolvi_progetto(&s, chi.as_ref(), &azienda, &progetto).await {
-        return r;
-    }
+    let risolto =
+        match crate::projects::risolvi_progetto(&s, chi.as_ref(), &azienda, &progetto).await {
+            Ok(p) => p,
+            Err(r) => return r,
+        };
 
     let aperto = match assicura_aperto(&s, &azienda, &progetto).await {
         Ok(a) => a,
@@ -283,6 +285,11 @@ pub async fn inoltra_al_progetto(
         // lavoro, quindi è il segnale giusto — una richiesta HTTP no, perché
         // una pagina ferma non ne fa.
         regia.collegato(&aperto.riferimento).await;
+        // An IDE window on the project is an opening (plan
+        // 2026-12-13-quattro-semi-in-una-sessione, part 2): the list of the
+        // projects sorts by it. The tag WebSocket and not the page: the page
+        // comes before the login, the socket only with a session.
+        s.known_projects.touch(&risolto.chiave, &risolto.dir).await;
         let poi = s.regia.clone().expect("verificata sopra");
         let riferimento = aperto.riferimento.clone();
         return inoltro::inoltra_ws(
