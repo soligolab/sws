@@ -231,7 +231,16 @@ Una riga per voce: la voce, il commit di squash in `main`, cosa va collaudato.
   `projectListPrefs.ts`). Il gateway registra l'apertura: nel cloud la colonna «Aperto» si riempie dalla dev che lo
   porta. CasaDomotica: niente.
 - Seme nuovo, chiesto dal maintainer: [i cloni da un backup dBUS](semi/2026-12-13-cloni-da-backup-dbus.md) (`3b595f11`).
-  Parte 3 dei quattro semi (unità a tendina): ramo `feat/unit-picker` aperto.
+- Parte 3 dei quattro semi, le unità a tendina: **in `main` con `15f4b577`** (13-12-2026, pushato). Il ramo è
+  eliminato. Da collaudare sulla prossima dev: UM-1…UM-7 di `docs/COLLAUDI_IN_SOSPESO.md` e la sezione «IDE ▸ Units of
+  measure» del validatore. Per A:
+  - B ha scritto la sezione nel `README.md` del validatore e ha tolto lo spazio in testa alle unità dei sei sinottici
+    delle barre (`' W'` → `'W'`, `v_p17`…`v_p22`);
+  - **CasaDomotica, da controllare** (voce di compatibilità in `NOVITA.yaml`): un grafico a barre con un'unità senza
+    spazio ora mostra «50 W» invece di «50W»; l'energia legge le unità con le maiuscole, quindi un tag di potenza con
+    `unit: mw` (minuscolo) ora vale W, non più MW. Un `unit: ""` su un oggetto nasconde ancora l'unità del tag: si
+    toglie con «dal tag» nell'IDE.
+  Parte 4 dei quattro semi (navigatore a riga singola): ramo `feat/nav-drill` aperto.
 
 ## Verifica
 
