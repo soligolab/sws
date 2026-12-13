@@ -17,6 +17,7 @@ venga riletto come vero.
 
 | Piano | Stato | Evidenza |
 |---|---|---|
+| [2026-12-09-descrizione-template-tradotta.md](2026-12-09-descrizione-template-tradotta.md) | fatto | **13-12-2026**: in `main` dal 10-12-2026 (`b0b4e6a0`): `label` e `description` dei 18 template come mappa `{en, it}`, `GET /api/templates?lang=`, la guardia in `check_templates.sh`. Resta la voce di collaudo «Template nella lingua dell'IDE» in `docs/COLLAUDI_IN_SOSPESO.md` |
 | [2026-12-10-fase-2c-implementazione.md](2026-12-10-fase-2c-implementazione.md) | fatto | **10-12-2026**: le aree 1-3 della fase 2c in `main` con la 2b, collaudate su IDE 8460 e un telefono (C1-C7); le voci rimaste (C7 punti 8, 10, 11 e C8) sono in `docs/COLLAUDI_IN_SOSPESO.md`, da provare con la dev |
 | [2026-12-07-dev36-registrazione-e-console.md](2026-12-07-dev36-registrazione-e-console.md) | fatto | **09-12-2026**: la dev.36 (approvazione, limite pannelli, rifiuto, promemoria, logo, console) sul gateway dall'08-12; journal a 12 mesi applicato; caselle `privacy@` e `security@` attive. Resta al maintainer il limite di pannelli degli spazi della dev.35, dalla console |
 | [2026-12-06-build-una-gamba-alla-volta.md](2026-12-06-build-una-gamba-alla-volta.md) | fatto | **09-12-2026**: provato dalle dev .37-.40, una gamba alla volta e il limite di memoria, nessuna build fermata dalla RAM |

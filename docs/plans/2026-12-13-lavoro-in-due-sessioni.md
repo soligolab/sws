@@ -1,0 +1,187 @@
+# Il lavoro in due sessioni: il codice di là, i collaudi e i piani di qua (piano, 13-12-2026)
+
+> **Piano approvato dal maintainer il 13-12-2026**, sessione A su `ufficio`. Stato: **in corso**. La sessione B parte
+> con il messaggio di avvio qui sotto.
+
+## Context
+
+Il maintainer, 13-12-2026: «Ho a disposizione un'altra sessione Claude che lavora già su questo codice, la mia idea è
+di fare un piano che divide il lavoro e affida a lei la parte di codice restante per la prossima build mentre qua
+facciamo i test e organizziamo i plan». Oggi c'è una sessione sola. Fa codice, build, collaudi e piani uno dopo
+l'altro, e quindi il collaudo ferma il codice. Il risultato atteso è questo: il codice che resta nei piani vivi va
+avanti su un'altra macchina; qui si fanno collaudi, piani, build e allineamento del cloud. Le due sessioni non si
+pestano i piedi su `main`.
+
+Lo stato di partenza:
+- `main` e origin sono a `a24ccf9b`, la `2.28.0-dev.49`, pushata col tag;
+- la build della dev.49 è riuscita (amd64 e arm64, 38 min, tutte e due su ghcr.io);
+- il gateway del cloud era sulla dev.48 (`96e6aba1-amd64`); alle 07:40 è passato alla dev.49 (punto 1 di A).
+
+## Le decisioni del maintainer (13-12-2026)
+
+1. **La sessione B sta su un'altra macchina** (elitedesk o il portatile). Questa è la sessione A, su `ufficio`.
+2. **A B va il codice che resta**, in quest'ordine: T5, il pulsante «⬇ CSV» del trend, `energy_view` su LVGL, il codice
+   del portale di sviluppo. T5 è il primo lavoro fatto così («poi chiudiamo questo plan»: il piano trend e barre).
+3. **Ogni sessione finisce il suo lavoro, fa lo squash in `main` e il push.** Il maintainer controlla tutte e due le
+   sessioni e fa da tramite.
+4. **Le dev le costruisce solo A**, su `ufficio`: versione, tag, immagini, gateway del cloud e TC620.
+5. **Il «⬇ CSV» si sposta nel canvas**, in un posto dove non copre l'asse Y. Non si toglie.
+
+## Chi fa cosa
+
+### Sessione A — `ufficio` (questa)
+
+1. **Subito, il gateway del cloud sulla dev.49** (memoria «fine task: pubblica e allinea»):
+   1. `podman pull` dell'immagine amd64 del commit `a24ccf9b`; il tag esatto si legge in `tmp/build-2.28.0-dev.49-amd64.log`.
+   2. Copia di sicurezza `~/sws-vps/sws-gateway.container.prima-2.28dev49`.
+   3. `sed` del commit in `Image=` e `--gateway-immagine`, poi `daemon-reload` e `restart`.
+   4. La verifica: gateway `healthy`, `SWS_VERSION` 2.28.0-dev.49, `/health` 200.
+   5. L'immagine della dev.47 (`1a2fd292`) esce dal VPS; la dev.48 resta come ripiego.
+   6. Si aggiornano la copia del quadlet in `deploy/vps/quadlet/` e `deploy/vps/STATO.md`, con un commit meta.
+   - **Fatto il 13-12-2026** (`82853276`): `a24ccf9b-amd64`, gateway `healthy`; tolte dal VPS le 46 immagini più vecchie
+     del ripiego (da 22 a 17 GB usati).
+2. **Questo piano nel repo**, la riga nell'indice e l'eccezione in `CLAUDE.md` (vedi sotto). Nello stesso commit meta,
+   la pulizia dell'indice:
+   - archiviare i piani già chiusi: i template tradotti (in `main` dal 10-12, `b0b4e6a0`) e la prima fascia (P2, P3,
+     P4 e P6 fatti; C5, C7 e C8 sono già nel piano delle sessioni CRA);
+   - aggiornare le righe vecchie: trend e barre, pannello lento, valori live.
+   - Push di `main`.
+   - **Fatto il 13-12-2026**, con una differenza: **la prima fascia resta in `docs/plans/`**. È citata da 20 file, anche
+     da un commento del codice (`sws-web/src/security_txt.rs`), e spostarla vorrebbe un commit che tocca il codice. La
+     sua riga ora dice che le funzioni sono fatte e che resta la sola parte CRA, parcheggiata.
+3. **Il piano breve di `energy_view` su LVGL** (fase 3 del [piano energia](2026-11-01-gestione-energia.md)), prima che B
+   ci arrivi:
+   - le misure da fare: `components/EnergyView.tsx`, `canvas/energyViewModel.ts`, `GET /api/energy/summary`, il canvas
+     delle barre LVGL (`barre.rs`) come modello, il polling in `client.rs`;
+   - le decisioni chieste al maintainer a risposta multipla;
+   - poi un commit meta e il push.
+4. **Il collaudo della dev.49** con `/test-changes`: sul TC620 (l'aggiornamento «Aggiorna ora» lo fa il maintainer) e
+   nell'IDE del cloud. Prima le voci nuove: GA1…GA5 del gauge, B5, B6, G1, il riepilogo. Poi le vecchie che la dev
+   porta: T1-T4, console aziende, valori live fase 4, template tradotti.
+5. **Le anomalie del collaudo**:
+   - gauge, barre e riepilogo: si correggono qui, su un ramo `fix/…`, poi squash e push;
+   - trend: vanno nella coda di B (la sezione «Coda di B» di questo piano), perché B tiene i file del trend per T5.
+6. **Le dev**: A costruisce quando il maintainer lo dice, dopo che A o B hanno messo lavoro in `main`. Prima
+   `./scripts/session_start.sh`, per avere in `main` il lavoro di B. Poi `versione.sh`, il commit `chore(dev)`, il tag e
+   `build_dev.sh --push`. La gamba arm64 c'è quando il lavoro tocca il pannello. Poi il gateway del cloud.
+7. **La parte VPS del portale** (quadlet `sws-gateway-dev`, Traefik), dopo il codice di B. Il DNS su Cloudflare lo fa
+   il maintainer, prima del router.
+8. **CasaDomotica**: la legenda della pagina Energy, solo col sì del maintainer e con la copia di sicurezza.
+9. I piani si archiviano dopo i loro collaudi.
+
+### Sessione B — l'altra macchina
+
+La coda, in ordine. Un ramo alla volta; ogni voce finisce in `main`, prima di aprire la voce dopo.
+
+1. **T5 — marker e misure su LVGL** (`feat/trend-markers-lvgl`): la fase T5 del
+   [piano trend e barre](2026-12-10-grafici-trend-e-barre.md), come è scritta lì. Il collaudo sul pannello lo fa A.
+   Dopo, A archivia il piano trend e barre.
+2. **Il «⬇ CSV» della vista estesa** (`fix/trend-csv-button`): il pulsante disegnato nel canvas
+   (`TrendCanvas.tsx:1602`) copre il numero più alto dell'asse Y. Si sposta fuori dall'area del grafico, accanto agli
+   altri pulsanti disegnati, e non tocca più l'asse. Il «⬇ CSV» della barra del popup (`TrendExpanded.tsx:358`)
+   resta. Un'istantanea prima e dopo va al maintainer prima dello squash.
+3. **`energy_view` su LVGL** (`feat/energy-view-lvgl`), seguendo il piano breve di A. Se quel piano non c'è ancora,
+   B passa alla voce 4 e torna qui dopo.
+4. **Il codice del portale di sviluppo** (`feat/dev-portal-prefix`), la parte 3 del
+   [piano dev, rc e release](2026-11-22-dev-rc-release-e-portale-di-sviluppo.md), solo il codice:
+   - `--gateway-prefisso`: il default è `sws-p-`, il gateway dev usa `sws-d-`. Oggi c'è la costante `NOME_PREFISSO` in
+     `sws-web/src/gateway/podman.rs:42`;
+   - il prefisso vale per i nomi, gli alias DNS e la pulizia all'avvio, che tocca solo i propri container;
+   - un test.
+   Niente VPS, niente quadlet, niente `--deploy` negli script di build: sono di A.
+
+## Il protocollo di `main` (due macchine che pushano)
+
+1. **All'inizio di ogni voce**: `./scripts/session_start.sh` (mai `git pull` o `git fetch` a mano), poi il ramo dal
+   `main` appena allineato.
+2. **Prima dello squash**:
+   1. di nuovo `./scripts/session_start.sh`;
+   2. `git rebase main` del ramo (i conflitti dei file comuni: vedi sotto);
+   3. gli schemi e i fixture generati si rigenerano, non si uniscono a mano (`gen_synoptic_schema.py`, i fixture con
+      la loro variabile di rigenerazione);
+   4. la definition of done sul ramo: `cargo check`, la build web, `check_static.sh`, `cargo test`, vitest; per un ramo
+      con Rust anche `cargo fmt --check` e `cargo clippy -- -D warnings`.
+3. **Lo squash**:
+   1. `git merge --squash`, il commit con `-s`;
+   2. il controllo degli alberi `main^{tree}` = `<ramo>^{tree}`, poi `git branch -D`;
+   3. **subito** `git push origin main`, nominando il ramo prima. Il push è autorizzato dal maintainer per il lavoro di
+      questo piano (risposta del 13-12-2026).
+4. **Se il push è rifiutato** (l'altra sessione ha pushato prima):
+   1. `./scripts/session_start.sh`;
+   2. il solo commit di squash locale sopra `origin/main`, con il rimedio che lo script propone;
+   3. i controlli veloci, poi di nuovo il push.
+   Mai `--force`, mai un merge su `main`.
+5. **Solo A** scrive `VERSION`, crea i tag di versione, costruisce, tocca il VPS, i pannelli e CasaDomotica.
+
+## Le aree: chi tocca quali file
+
+- **B**:
+  - il trend: `TrendCanvas.tsx`, `TrendExpanded.tsx`, `trendMarkers.ts`, `trendMeasures.ts`,
+    `sws-lvgl-viewer/src/trend.rs`, `TrendFeed` in `client.rs`;
+  - l'energia su LVGL: i file nuovi in `sws-lvgl-viewer/src/`, e l'aggancio in `lvgl_render.rs`;
+  - il gateway: `sws-web/src/gateway/`.
+- **A**:
+  - gauge e grafico a barre (`canvas/gauge/`, `canvas/barChart/`, `gauge.rs`, `barre.rs`, `gauge_*.rs`,
+    `bar_layout.rs`), il riepilogo del progetto;
+  - le pagine e il README del validatore;
+  - `deploy/vps/`, `VERSION`, CasaDomotica.
+- **I file caldi di tutte e due**: `lvgl_render.rs`, `SvgCanvas.tsx`, `types/index.ts`, `synoptic.rs`, `model.rs`, i file
+  di lingua. Lì si fanno modifiche piccole e si fa il rebase spesso.
+
+## I file comuni
+
+| File | Regola |
+|---|---|
+| `STATUS.md` | ogni sessione scrive il suo blocco «▶ Riprendere da qui — … (data, host)»; in un conflitto si tengono tutti e due, il più nuovo in cima |
+| `CHANGELOG.md`, `NOVITA.yaml` | ogni sessione aggiunge le sue voci sotto `[Unreleased]` e nel blocco 2.28.0; in un conflitto si tengono tutte |
+| `docs/COLLAUDI_IN_SOSPESO.md` | B aggiunge la sezione delle sue voci; A spunta gli esiti |
+| `docs/plans/README.md`, `docs/archive/` | solo A; B scrive «Fatto» nella sezione del suo piano, A aggiorna la riga |
+| questo piano | B scrive solo nella sua sezione «Stato di B»: una riga per voce, con il commit; A il resto, compresa la «Coda di B» |
+
+## L'eccezione a «Un ramo alla volta»
+
+La regola di `CLAUDE.md` vuole un ramo aperto alla volta. Con due sessioni ci sono due rami, uno per sessione. Il
+rischio che la regola ferma è il conflitto di significato fra rami paralleli. Qui lo limitano tre cose: le aree
+divise, il rebase su `main` prima di ogni squash, la definition of done dopo il rebase. Un paragrafo breve in `CLAUDE.md`,
+sotto la regola, dice l'eccezione e rimanda a questo piano. Esce quando il piano si chiude, se il maintainer non decide
+altro.
+
+## Il messaggio di avvio per la sessione B
+
+Il maintainer lo incolla nella sessione B, dopo il push del commit meta del punto 2 di A:
+
+> Sei la sessione B del piano `docs/plans/2026-12-13-lavoro-in-due-sessioni.md`. La sessione A è su `ufficio`, e fa
+> collaudi, piani, build e cloud.
+> 1. Lancia `./scripts/session_start.sh`. Leggi `CLAUDE.md`, poi quel piano, e la tua coda nella sezione «Sessione B».
+> 2. Fai le voci in ordine, un ramo alla volta, col protocollo di `main` del piano. Il push di `main` dopo ogni squash
+>    è autorizzato per questo lavoro.
+> 3. Non toccare `VERSION`, i tag di versione, le build, il VPS, i pannelli, CasaDomotica, `docs/plans/README.md`.
+>    Non correggere i file di A (gauge, barre, validatore): un difetto che trovi lì scrivilo nella tua sezione del piano.
+> 4. Dopo ogni push scrivi una riga nella sezione «Stato di B» del piano (stessa push), e dimmi cosa va collaudato.
+> 5. Prima di ogni decisione che non è nel piano chiedi al maintainer, a risposta multipla.
+
+## Coda di B (la scrive A)
+
+Le anomalie del collaudo che toccano i file di B, in ordine di arrivo. B le fa dopo la voce che ha in corso, prima
+della voce dopo. Un'anomalia che rovina l'uso passa davanti, come dice `CLAUDE.md`.
+
+- (vuota)
+
+## Stato di B (la scrive B)
+
+Una riga per voce: la voce, il commit di squash in `main`, cosa va collaudato.
+
+- (vuoto)
+
+## Verifica
+
+1. Dopo ogni push di una sessione, `session_start.sh` dell'altra trova `main` in pari, senza divergenze.
+2. A ogni squash il controllo degli alberi passa; la CI di `main` resta verde.
+3. Ogni dev di A contiene il lavoro di B fino al suo ultimo push: `git log <dev precedente>..<dev nuova>`.
+4. Il collaudo di ogni voce di B si fa qui, sulla dev che la contiene, con `/test-changes`.
+
+## Chiusura
+
+Il piano si chiude quando la coda di B è vuota e i collaudi delle sue voci sono passati. Allora il piano va in
+archivio, e l'eccezione esce da `CLAUDE.md`. Se il maintainer vuole tenere il modo di lavoro, l'eccezione diventa una
+regola sua.

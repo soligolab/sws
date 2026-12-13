@@ -1,7 +1,8 @@
 # La descrizione dei template nella lingua dell'IDE (piano, 09-12-2026)
 
 > Nato come seme il 09-12-2026, diventato piano lo stesso giorno: il maintainer ha scelto la forma e le lingue
-> (sezione «Decisioni»). Stato: **in corso**, ramo `feat/template-descriptions-i18n` da `main`.
+> (sezione «Decisioni»). Stato: **fatto**, in `main` dal 10-12-2026 (`b0b4e6a0`, nella dev.41 e dopo); archiviato il
+> 13-12-2026. Resta la voce di collaudo «Template nella lingua dell'IDE» in `docs/COLLAUDI_IN_SOSPESO.md`.
 
 ## L'idea
 

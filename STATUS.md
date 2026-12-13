@@ -12,7 +12,22 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
-## ▶ Riprendere da qui — gauge fase 5 in `main`: lo stile ISA; il piano del gauge è finito nel codice (2026-12-13, `ufficio`)
+## ▶ Riprendere da qui — dev.49 sul gateway; il lavoro passa a due sessioni (2026-12-13, `ufficio`, sessione A)
+
+- **La dev.49** (`a24ccf9b`, tag `2.28.0-dev.49`, pushati): B5, B6, il riepilogo, G1 e il piano del gauge (fasi 1-5).
+  Build `build_dev.sh --arm64 --push`, 38 min. **Il gateway del cloud è sulla dev.49** (`82853276`, ripiego la dev.48);
+  sul VPS tolte 46 immagini vecchie. Il TC620 va aggiornato dal maintainer («Aggiorna ora»), poi il collaudo.
+- **Il lavoro in due sessioni** ([piano](docs/plans/2026-12-13-lavoro-in-due-sessioni.md), approvato il 13-12-2026):
+  - la **sessione A** (questa, `ufficio`) fa collaudi, piani, build delle dev, cloud e CasaDomotica;
+  - la **sessione B** (un'altra macchina) fa T5, il «⬇ CSV» del trend spostato nel canvas, `energy_view` su LVGL e il
+    codice del portale di sviluppo;
+  - ogni sessione squasha e pusha `main` col protocollo del piano. L'eccezione a «Un ramo alla volta» è in `CLAUDE.md`.
+- Indice dei piani pulito: i template tradotti in archivio; le righe di trend e barre, pannello lento, valori live e
+  prima fascia aggiornate.
+- **Prossimo passo di A**: il piano breve di `energy_view` su LVGL (prima che B ci arrivi), poi il collaudo della
+  dev.49 con `/test-changes` sul TC620 e nel cloud.
+
+### Prima, nella stessa sessione — gauge fase 5 in `main`: lo stile ISA; il piano del gauge è finito nel codice (2026-12-13, `ufficio`)
 
 Stessa sessione, dopo la fase 4. Il maintainer: «Implementa G1 e gauge», con lo squash a ogni fase e il collaudo alla
 fine su una dev sola. La sessione non era interattiva: le scelte della fase sono di default, scritte nel piano.

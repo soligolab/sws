@@ -665,7 +665,7 @@ Fase 1 del piano `docs/plans/2026-12-09-banco-cicli-alimentazione-plx800.md` (ba
   `GET /api/templates?lang=` sceglie la lingua (ripiego: inglese, poi italiano), e la finestra «Nuovo progetto» manda
   quella dell'IDE. Prima la descrizione era in italiano anche con l'IDE in inglese.
 - I 18 template hanno il testo inglese e quello italiano; `check_templates.sh` li vuole tutti e due.
-- Piano: `docs/plans/2026-12-09-descrizione-template-tradotta.md`.
+- Piano: `docs/archive/2026-12-09-descrizione-template-tradotta.md`.
 
 ### Aggiunto — il tag si modifica dalla scheda del dispositivo Modbus (09-12-2026, ramo `feat/device-tag-properties`)
 

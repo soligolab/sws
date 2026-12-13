@@ -291,6 +291,12 @@ riportata. Il lavoro si fa comunque un ramo alla volta: una correzione è un `fi
 squashato lì e poi riportato in `main` con `git cherry-pick`; una funzione nuova è un ramo da `main`.
 Il ramo di release si elimina dopo la release e il riporto.
 
+Fanno eccezione, dal 13-12-2026, **due sessioni su due macchine**, come dice il piano
+[lavoro in due sessioni](docs/plans/2026-12-13-lavoro-in-due-sessioni.md). Parole del maintainer: «affida a lei la
+parte di codice restante per la prossima build mentre qua facciamo i test e organizziamo i plan». Ogni sessione tiene
+un ramo alla volta, nella sua area di file. Prima di ogni squash, la sessione fa il rebase del ramo su `main` e poi la
+definition of done. Solo la sessione A (`ufficio`) costruisce le dev. L'eccezione esce quando il piano si chiude.
+
 ## Dev, rc e release (regola del maintainer, 2026-11-22)
 
 Le **rc** servono solo a finalizzare una release: correzioni e prestazioni, col profilo Rust pieno, e
