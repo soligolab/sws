@@ -185,6 +185,15 @@ Una riga per voce: la voce, il commit di squash in `main`, cosa va collaudato.
   [`2026-12-13-gauge-anteprime-e-preset.md`](2026-12-13-gauge-anteprime-e-preset.md). Il maintainer la mette **prima
   di T5**, e decide che le anomalie di GA1…GA5 vanno nella «Coda di B»: i file del gauge sono di B da adesso. Ramo
   `feat/gauge-presets` aperto.
+- Voce 5, il gauge: **in `main` con `28302f32`** (13-12-2026, pushato). Il ramo è eliminato. Da collaudare sulla prossima
+  dev: GP1…GP7 di `docs/COLLAUDI_IN_SOSPESO.md` (18 forme, accento, font, Ctrl+Z, colore dei numeri, il centro che segue
+  gli angoli) e il controllo 7 di «Gauge basics» del validatore (`o_p24_half`). Per A:
+  - B ha scritto la pagina `v_p31` «Gauge presets» del validatore e la sua sezione nel `README.md` (area di A);
+  - **CasaDomotica**: un gauge con `gauge_start_angle` / `gauge_end_angle` diversi da quelli del suo stile ora riempie
+    la casella, quindi cambia posto e misura. A controlla i gauge a semicerchio della casa (voce di compatibilità in
+    `NOVITA.yaml`).
+  - Campo nuovo `gauge_number_color` (assente = come prima).
+- Voce 1, T5: ramo `feat/trend-markers-lvgl` da aprire dopo questa riga.
 
 ## Verifica
 
