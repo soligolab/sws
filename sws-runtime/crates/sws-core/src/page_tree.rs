@@ -201,17 +201,22 @@ pub enum NavSource {
     /// Line 1 the top pages, line k the children of the lit page of line k−1
     /// (03-12-2026).
     Levels,
+    /// One line that goes down the tree (13-12-2026): the children of the
+    /// current page, or its sisters with it lit; «back» opens the page above.
+    Drill,
 }
 
 impl NavSource {
-    /// Il valore scritto in `nav_source`; uno sconosciuto o assente vale «tutte».
+    /// The value written in `nav_source`. An unknown or absent value is
+    /// `Drill` (13-12-2026; before it was `All`, now written as `all`).
     pub fn da_testo(t: Option<&str>) -> Self {
         match t {
+            Some("all") => NavSource::All,
             Some("roots") => NavSource::Roots,
             Some("children_of") => NavSource::ChildrenOf,
             Some("children_of_current") => NavSource::ChildrenOfCurrent,
             Some("levels") => NavSource::Levels,
-            _ => NavSource::All,
+            _ => NavSource::Drill,
         }
     }
 }
@@ -235,6 +240,11 @@ pub struct NavConfig {
     pub links: Vec<NavLink>,
     /// Lines of buttons, 1–4 (`nav_lines`): the levels shown with `Levels`.
     pub linee: usize,
+    /// The home page of the project (`Drill`: «back» of a top group).
+    pub home: Option<String>,
+    /// The text of «back» (`Drill`), already in the language: `nav_back_label`
+    /// or the system text `nav_back`.
+    pub back_label: String,
 }
 
 /// `nav_lines` as a number of lines, 1–4 (`lineeNavigatore` on the web).
@@ -258,6 +268,8 @@ pub struct NavVoce {
     /// The line of the button with `NavSource::Levels` (0 = top pages); 0 with
     /// the other sources, where the geometry fills the lines in order.
     pub linea: usize,
+    /// The «back» button of `NavSource::Drill`: `id` is the page it opens.
+    pub indietro: bool,
 }
 
 /// Le voci di un navigatore di pagine: quali pagine, in che ordine, con che
@@ -293,6 +305,8 @@ pub fn voci_navigatore(
                     Vec::new()
                 },
                 linee: 1,
+                home: None,
+                back_label: String::new(),
             };
             let riga = voci_navigatore(albero, pagine, corrente, &riga_cfg, risolvi);
             let accesa = riga
@@ -336,6 +350,18 @@ pub fn voci_navigatore(
         }
         NavSource::All => elenco = appiattisci(&alb),
         NavSource::Levels => {} // handled above
+        // Drill (13-12-2026): the children of the current page; for a page
+        // without children, its sisters (it is lit). No breadcrumbs.
+        NavSource::Drill => {
+            let figli = figli_di(&alb, Some(corrente));
+            if !figli.is_empty() {
+                elenco = figli;
+            } else if let Some((genitore, _)) = posizione_di(&alb, corrente, None) {
+                elenco = figli_di(&alb, genitore.as_deref());
+            } else {
+                elenco = figli_di(&alb, None);
+            }
+        }
     }
 
     let eccezione = |id: &str| {
@@ -395,7 +421,10 @@ pub fn voci_navigatore(
         }
     }
 
-    let percorso: Vec<String> = match (cfg.breadcrumb, contenitore.as_deref()) {
+    let percorso: Vec<String> = match (
+        cfg.breadcrumb && cfg.source != NavSource::Drill,
+        contenitore.as_deref(),
+    ) {
         (true, Some(c)) => percorso_fino_a(&alb, c)
             .into_iter()
             .filter(|id| visibile(id))
@@ -439,6 +468,7 @@ pub fn voci_navigatore(
             percorso: dal_percorso,
             extra: false,
             linea: 0,
+            indietro: false,
         }
     };
     // An extra button is lit on its page and on the pages next to it (same
@@ -456,16 +486,52 @@ pub fn voci_navigatore(
             percorso: false,
             extra: true,
             linea: 0,
+            indietro: false,
         }
     };
-    percorso
-        .iter()
-        .map(|id| voce(id, true))
+    let indietro = if cfg.source == NavSource::Drill {
+        drill_back(&alb, corrente, cfg.home.as_deref()).map(|id| NavVoce {
+            id,
+            label: cfg.back_label.clone(),
+            attiva: false,
+            percorso: false,
+            extra: false,
+            linea: 0,
+            indietro: true,
+        })
+    } else {
+        None
+    };
+    indietro
+        .into_iter()
+        .chain(percorso.iter().map(|id| voce(id, true)))
         .chain(voci.iter().map(|s| match s {
             Slot::Page(id) => voce(id, false),
             Slot::Link(i) => link(&cfg.links[*i]),
         }))
         .collect()
+}
+
+/// Where «back» of a drill navigator goes from `corrente`: its parent page.
+/// A top page has no parent: a top group goes back to the top level through a
+/// top page without children (the home page if it is one, else the first);
+/// a top page without children shows the top level already, so no «back».
+fn drill_back(alb: &[PageTreeNode], corrente: &str, home: Option<&str>) -> Option<String> {
+    if let Some((Some(genitore), _)) = posizione_di(alb, corrente, None) {
+        return Some(genitore);
+    }
+    if figli_di(alb, Some(corrente)).is_empty() {
+        return None;
+    }
+    let foglia_in_cima = |id: &str| {
+        matches!(posizione_di(alb, id, None), Some((None, _))) && figli_di(alb, Some(id)).is_empty()
+    };
+    if let Some(h) = home.filter(|h| foglia_in_cima(h)) {
+        return Some(h.to_string());
+    }
+    figli_di(alb, None)
+        .into_iter()
+        .find(|id| foglia_in_cima(id))
 }
 
 /// One place in the navigator: a page of the tree or an extra button
@@ -732,8 +798,19 @@ mod tests {
                     })
                     .unwrap_or_default(),
                 linee: linee_navigatore(cfg_j["lines"].as_f64()),
+                home: cfg_j["home"].as_str().map(str::to_string),
+                back_label: String::new(),
             };
             let lang = c["lang"].as_str().unwrap();
+            // «Back»: `back_label` (a text of the project) or the system text.
+            let cfg = NavConfig {
+                back_label: match cfg_j["back_label"].as_str() {
+                    Some(l) => resolve_msg(l, lang, &tabella),
+                    None => crate::testi_sistema::testo(crate::testi_sistema::Testo::NavBack, lang)
+                        .to_string(),
+                },
+                ..cfg
+            };
             let got = voci_navigatore(
                 &albero,
                 &pagine,
@@ -752,6 +829,7 @@ mod tests {
                     percorso: v["percorso"].as_bool().unwrap(),
                     extra: v["extra"].as_bool().unwrap_or(false),
                     linea: v["linea"].as_u64().unwrap_or(0) as usize,
+                    indietro: v["indietro"].as_bool().unwrap_or(false),
                 })
                 .collect();
             assert_eq!(got, atteso, "navigatore: {}", c["nome"]);

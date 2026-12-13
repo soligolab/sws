@@ -13,6 +13,26 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Cambiato — navigatore di pagine: la riga singola che scende nell'albero è il default (13-12-2026, ramo `feat/nav-drill`)
+
+- Parte 4 del [piano dei quattro semi](docs/plans/2026-12-13-quattro-semi-in-una-sessione.md), sessione B. Il valore
+  nuovo **`nav_source: drill`** mostra un livello alla volta, dalla pagina corrente e senza stato: su un gruppo le sue
+  sottopagine, su una foglia le sorelle con lei accesa. Fuori dal primo livello il primo bottone è **«‹ Indietro»** e
+  apre la pagina di sopra; su un gruppo di primo livello apre la pagina iniziale (se è di primo livello e senza
+  sottopagine) o la prima pagina così. `nav_links` e `nav_items` valgono su ogni livello; `nav_breadcrumb` e
+  `nav_lines` no.
+- **Il default cambia**: un navigatore senza `nav_source` (o con un valore sconosciuto) ora è `drill`, non più «tutte
+  le pagine» (`all`, che resta scrivendolo). Vale per `NavSource::da_testo` (`page_tree.rs`) e per `vociNavigatore`
+  (`pageNavigator.ts`), con i casi nuovi nella fixture `navigatore-pagine.json`.
+- **«Indietro»** è un testo di sistema nuovo (`nav_back`, 5 lingue, «‹ Indietro» / «‹ Back»); il campo nuovo
+  `nav_back_label` lo cambia. `GET /api/pages/nav` dice anche la pagina iniziale (`home`), per il pannello LVGL.
+- **IDE**: «Riga singola» è la prima sorgente, ed è quella dei navigatori nuovi della palette e delle cornici. Con la
+  riga singola il campo «Righe» non c'è e c'è «Testo di «indietro»».
+- **LVGL**: un bottone acceso perché contiene la pagina corrente (un gruppo in un menù `roots` o `levels`) ora apre la
+  sua pagina, come sul web. Prima non faceva niente.
+- **Template**: i 12 navigatori senza `nav_source` scrivono `nav_source: drill`. Il validatore ha la prova F in «8
+  Navigators» (`o_p8_drill`), e tiene i due `all` di prova.
+
 ### Aggiunto — unità di misura a tendina, un elenco comune a IDE e runtime (13-12-2026, ramo `feat/unit-picker`)
 
 - Parte 3 del [piano dei quattro semi](docs/plans/2026-12-13-quattro-semi-in-una-sessione.md), sessione B.

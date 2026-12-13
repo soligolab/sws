@@ -170,6 +170,9 @@ pub enum Testo {
     EnergyNone,
     EnergyCharge,
     EnergyDischarge,
+    /// «Back» of a page navigator that goes down the tree (`nav_source:
+    /// drill`, 13-12-2026).
+    NavBack,
 }
 
 /// Tutte le voci, per i test che devono iterarle senza ripetere l'elenco a
@@ -274,6 +277,7 @@ pub const TUTTI: &[Testo] = &[
     Testo::EnergyNone,
     Testo::EnergyCharge,
     Testo::EnergyDischarge,
+    Testo::NavBack,
 ];
 
 /// Dal nome nella fixture alla voce. `None` = la fixture ha una voce che
@@ -379,6 +383,7 @@ pub fn da_nome(nome: &str) -> Option<Testo> {
         "energy_none" => Testo::EnergyNone,
         "energy_charge" => Testo::EnergyCharge,
         "energy_discharge" => Testo::EnergyDischarge,
+        "nav_back" => Testo::NavBack,
         _ => return None,
     })
 }
@@ -945,6 +950,12 @@ pub fn testo(t: Testo, lingua: &str) -> &'static str {
         (EnergyDischarge, "fr") => "Décharge",
         (EnergyDischarge, "es") => "Descarga",
         (EnergyDischarge, _) => "Discharge",
+
+        (NavBack, "it") => "‹ Indietro",
+        (NavBack, "de") => "‹ Zurück",
+        (NavBack, "fr") => "‹ Retour",
+        (NavBack, "es") => "‹ Atrás",
+        (NavBack, _) => "‹ Back",
     }
 }
 

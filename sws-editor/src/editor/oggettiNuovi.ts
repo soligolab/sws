@@ -49,7 +49,7 @@ function forma(type: SynopticObject["type"], x: number, y: number): OggettoNuovo
       case "navbutton":
         return { type, x, y, width: 140, height: 36, label: "Vai alla pagina" };
       case "page_navigator":
-        // Una barra in alto: un bottone per pagina, si dividono lo spazio.
+        // Una barra in alto: una riga che scende nell'albero (`drill`, il default dal 13-12-2026).
         return { type, x, y, width: 480, height: 44, nav_orientation: "horizontal", nav_fill: true, nav_gap: 4 };
       case "lang_selector":
         return { type, x, y, width: 120, height: 32 };

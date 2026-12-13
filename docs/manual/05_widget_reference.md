@@ -259,8 +259,9 @@ Disponibile su web e LVGL, con le stesse voci e gli stessi pixel.
 | Proprietà | Descrizione |
 |-----------|-------------|
 | `nav_orientation` | `horizontal` (predefinito) o `vertical` |
-| `nav_source` | Da dove vengono le voci: `all` (tutte, nell'ordine dell'albero), `roots` (primo livello), `children_of` (figli di `nav_node`), `children_of_current` (figli della pagina in cui ci si trova; se è una foglia, le sue sorelle), `levels` (livelli: la prima riga ha le pagine principali, la riga sotto le sottopagine della pagina accesa sopra; vedi `nav_lines`) |
-| `nav_lines` | Righe di bottoni, da 1 a 4 (colonne col navigatore verticale). Con le altre sorgenti le voci riempiono una riga e poi la successiva, coi bottoni in colonna; con `levels` ogni riga è un livello e divide lo spazio fra le sue voci, e una riga senza sottopagine resta vuota |
+| `nav_source` | Da dove vengono le voci: `drill` (**predefinito** dal 13-12-2026, anche quando il campo manca: una riga che scende nell'albero, vedi sotto), `all` (tutte, nell'ordine dell'albero), `roots` (primo livello), `children_of` (figli di `nav_node`), `children_of_current` (figli della pagina in cui ci si trova; se è una foglia, le sue sorelle), `levels` (livelli: la prima riga ha le pagine principali, la riga sotto le sottopagine della pagina accesa sopra; vedi `nav_lines`) |
+| `nav_back_label` | Con `drill`, il testo di «indietro» (accetta `{{token}}`). Vuoto: «‹ Indietro» nella lingua dei contenuti |
+| `nav_lines` | Righe di bottoni, da 1 a 4 (colonne col navigatore verticale). Con `drill` non vale: la riga è una. Con le altre sorgenti le voci riempiono una riga e poi la successiva, coi bottoni in colonna; con `levels` ogni riga è un livello e divide lo spazio fra le sue voci, e una riga senza sottopagine resta vuota |
 | `nav_node` | Id della pagina di cui mostrare i figli (con `children_of`) |
 | `nav_breadcrumb` | Con `children_of*`, mostra prima il percorso dalla radice al genitore delle voci |
 | `nav_fill` | `true` (predefinito): i bottoni si dividono lo spazio e si restringono; `false`: misura fissa `nav_btn_size` |
@@ -268,6 +269,19 @@ Disponibile su web e LVGL, con le stesse voci e gli stessi pixel.
 | `nav_active_fill`, `nav_active_color` | Sfondo e testo della pagina corrente (`fill`, `color`, `stroke` valgono per gli altri) |
 | `nav_items` | Eccezioni per pagina: `{ page_id, label?, order?, hidden? }` — etichetta (accetta `{{token}}`), posizione fra le voci visibili, esclusione da **questo** navigatore |
 | `nav_links` | **Pulsanti in più**, che non vengono dall'albero: `{ page_id, label?, order? }` — aprono la pagina scelta. Etichetta vuota = nome della pagina; posizione fra le voci visibili, vuota = in fondo |
+
+**La riga singola (`drill`)** mostra un livello dell'albero alla volta, sempre a partire dalla pagina in cui ci si
+trova, senza stato:
+1. Su una pagina con sottopagine la riga mostra le sottopagine, nessuna accesa.
+2. Su una pagina senza sottopagine la riga mostra le sue sorelle, lei accesa.
+3. Fuori dal primo livello, il primo bottone è **«‹ Indietro»**: apre la pagina di sopra. Su un gruppo di primo livello
+   apre la pagina iniziale, se è una pagina di primo livello senza sottopagine; altrimenti la prima pagina così.
+4. I pulsanti in più (`nav_links`) e le eccezioni (`nav_items`) valgono su ogni livello. Il percorso (`nav_breadcrumb`)
+   non vale.
+
+Fino al 13-12-2026 un navigatore senza `nav_source` mostrava tutte le pagine: chi lo vuole così scrive `nav_source: all`.
+Su web e su LVGL un tocco su un bottone acceso perché contiene la pagina corrente apre la sua pagina; il bottone della
+pagina corrente non fa niente.
 
 Con `children_of_current` si costruisce un menù a livelli: le pagine di un ramo compaiono solo quando si è nel ramo. Una pagina nascosta a un
 navigatore resta raggiungibile da un altro. Il nome mostrato è quello della pagina (anche `{{token}}`) salvo etichetta propria.

@@ -287,6 +287,8 @@ pub struct SynopticObject {
     pub nav_active_fill: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub nav_active_color: Option<String>,
+    /// Where the entries come from. Absent or unknown: `drill` (13-12-2026), one
+    /// line that goes down the tree with «back»; `all` is every page.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub nav_source: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -307,6 +309,10 @@ pub struct SynopticObject {
     /// open the chosen page (to enter a sub-menu or to leave it).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub nav_links: Option<Value>,
+    /// The text of the «back» button of a navigator with `nav_source: drill`
+    /// (13-12-2026). Absent: «‹ Back» in the language of the contents.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub nav_back_label: Option<String>,
     // Numeric range
     #[serde(skip_serializing_if = "Option::is_none")]
     pub min: Option<f64>,

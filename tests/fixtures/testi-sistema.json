@@ -734,6 +734,13 @@
       "fr": "Décharge",
       "es": "Descarga",
       "en": "Discharge"
+    },
+    "nav_back": {
+      "it": "‹ Indietro",
+      "de": "‹ Zurück",
+      "fr": "‹ Retour",
+      "es": "‹ Atrás",
+      "en": "‹ Back"
     }
   }
 }

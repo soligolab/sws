@@ -7,6 +7,8 @@
 #   C  `all` on 3 rows: 14 pages, 5 + 5 + 4; the short row follows nav_align.
 #   D  `children_of` v_pipes on 2 rows, nav_fill off, buttons of 150 px, centred.
 #   E  `all`, vertical, nav_lines 2: two columns of 7.
+#   F  `drill` (13-12-2026), one line: «‹ Back» to v_nav, then this page (lit)
+#      and «Panel time»; nav_lines 3 does not count.
 # The frame adds the footer navigator (`levels`, 2 rows) to every page.
 id: v_p8
 name: '{{t0008}}'
@@ -169,6 +171,35 @@ objects:
   nav_source: all
   nav_lines: 2
   nav_orientation: vertical
+  nav_fill: true
+  nav_gap: 4.0
+  font_size: 13.0
+  fill: '#334155'
+  stroke: '#475569'
+  color: '#e2e8f0'
+  nav_active_fill: '#2563eb'
+  nav_active_color: '#ffffff'
+- id: c_p8_f
+  type: text
+  x: 20.0
+  y: 632.0
+  width: 800.0
+  height: 34.0
+  text: '{{t0806}}'
+  font_size: 12.0
+  text_anchor: start
+  text_wrap: true
+  text_valign: top
+  color: '#94a3b8'
+- id: o_p8_drill
+  type: page_navigator
+  x: 20.0
+  y: 668.0
+  width: 800.0
+  height: 44.0
+  nav_source: drill
+  nav_lines: 3
+  nav_orientation: horizontal
   nav_fill: true
   nav_gap: 4.0
   font_size: 13.0

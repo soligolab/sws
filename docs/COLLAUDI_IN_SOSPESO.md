@@ -28,6 +28,25 @@
 
 ---
 
+## Collaudo del navigatore a riga singola — web e LVGL, prossima dev
+
+Ramo `feat/nav-drill` (13-12-2026, sessione B), parte 4 del
+[piano dei quattro semi](plans/2026-12-13-quattro-semi-in-una-sessione.md). Le prove sono anche nel validatore,
+controlli 9-11 di «Navigation and time ▸ Navigators» del suo [`README.md`](../examples/templates/sws-validator/README.md).
+
+- [ ] ND-1 `homeassistant-pro` sul web e su LVGL, il navigatore della cornice: su «Panoramica» (un gruppo, la pagina
+  iniziale) le quattro sottopagine, nessuna accesa, e «‹ Indietro» verso l'ultima pagina in cima (`pro_p6`); su una
+  sottopagina le sorelle, lei accesa, e «‹ Indietro» verso «Panoramica»; su `pro_p6` le due pagine in cima, lei
+  accesa, senza «‹ Indietro»
+- [ ] ND-2 il validatore, `v_p8`, prova F: una riga sola con «‹ Indietro», «Navigatori» acceso e «Ora del pannello»
+- [ ] ND-3 LVGL: nel piede del validatore un tocco sul gruppo acceso apre la pagina del gruppo; il bottone della pagina
+  corrente non fa niente
+- [ ] ND-4 IDE: «Riga singola» è la prima sorgente e quella di un navigatore nuovo; niente «Righe»; «Testo di
+  «indietro»» cambia il testo sui due motori
+- [ ] ND-5 la lingua dei contenuti: «‹ Back» in inglese, «‹ Indietro» in italiano, sui due motori
+
+---
+
 ## Collaudo delle unità a tendina — IDE locale e cloud, web e LVGL, prossima dev
 
 Ramo `feat/unit-picker` (13-12-2026, sessione B), parte 3 del

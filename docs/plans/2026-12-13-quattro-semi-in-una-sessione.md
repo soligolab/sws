@@ -133,6 +133,14 @@ stato scritto qui e nello «Stato di B». Mai mezza parte in `main`.
   modalità. La riga singola si prova nella stessa pagina.
 - Il controllo «pagina senza uscita» (`validate.rs:517`) e le orfane (`pageLayout.ts:452`) conoscono `drill`.
 - **Compatibilità**: voce `compatibilita` in `NOVITA.yaml`; l'elenco per CasaDomotica nello «Stato di B» (lo propone A).
+- **Come è andata (13-12-2026, B)**. Fatta come sopra, con due scelte che il piano non diceva:
+  - «indietro» apre il **genitore della pagina corrente**. Un gruppo in cima non ha genitore: lì «indietro» apre la
+    pagina iniziale, se è in cima e senza sottopagine, altrimenti la prima pagina in cima senza sottopagine. Se non ce
+    n'è nessuna (il validatore: in cima ci sono solo gruppi), su un gruppo in cima «indietro» non c'è;
+  - il fixture della geometria non ha un caso nuovo: la riga singola usa `nav_lines` 1, già provato. La regola «una
+    riga» sta in chi chiama (`nav_impostazioni`, `PageNavigatorView`), con un test Rust.
+  Istantanee e tocchi LVGL in `tmp/nav-drill/` su `ut1-HP-EliteBook-850-G6`: la prova F di `v_p8`, «‹ Back» → `v_nav`,
+  il gruppo acceso del piede → `v_nav`, il bottone della pagina corrente non naviga.
 
 ## Parte 5 — il deploy a caldo
 

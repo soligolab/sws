@@ -12,6 +12,7 @@ import { useAppStore } from "@/store";
 import { pagineNavigabili, paginePerNavigazione } from "@/boot/tipi";
 import { CampoTestoTradotto } from "@/editor/CampoTestoTradotto";
 import { ordinaPagine, riconcilia, righe } from "@/pageTree";
+import { navigatoreUnaRiga } from "@/pageNavigator";
 import type { NavItem, NavLink, SynopticObject } from "@/types";
 import { CampoNumero } from "@/components/CampoNumero";
 
@@ -44,7 +45,9 @@ export function NavigatorProperties({
     righe(riconcilia(albero, sinottiche.map((p) => p.id)), new Set()).map((r) => [r.id, r.livello] as const),
   );
   const items = obj.nav_items ?? [];
-  const sorgente = obj.nav_source ?? "all";
+  // Absent = drill (13-12-2026): one line that goes down the tree.
+  const sorgente = obj.nav_source ?? "drill";
+  const unaRiga = navigatoreUnaRiga(obj.nav_source);
   const fill = obj.nav_fill ?? true;
 
   const links = obj.nav_links ?? [];
@@ -77,7 +80,7 @@ export function NavigatorProperties({
         (v) => onChange({ nav_orientation: v as SynopticObject["nav_orientation"] })))}
 
       {field(t("nav.source"), select(sorgente,
-        [["all", t("nav.sourceAll")], ["roots", t("nav.sourceRoots")],
+        [["drill", t("nav.sourceDrill")], ["all", t("nav.sourceAll")], ["roots", t("nav.sourceRoots")],
          ["children_of", t("nav.sourceChildrenOf")], ["children_of_current", t("nav.sourceChildrenOfCurrent")],
          ["levels", t("nav.sourceLevels")]],
         // By levels one line alone would show only the top pages: two lines to start.
@@ -85,12 +88,17 @@ export function NavigatorProperties({
           ? { nav_source: "levels", nav_lines: 2 }
           : { nav_source: v as SynopticObject["nav_source"] })))}
 
-      {/* Lines of buttons (03-12-2026): rows of a horizontal navigator, columns of a vertical one. */}
-      {field(obj.nav_orientation === "vertical" ? t("nav.linesVertical") : t("nav.lines"), select(String(obj.nav_lines ?? 1),
+      {/* Drill (13-12-2026): the text of «back»; empty = the system text. */}
+      {unaRiga && field(t("nav.backLabel"),
+        <CampoTestoTradotto valore={obj.nav_back_label} placeholder={t("nav.backLabelPh")} stile={inputStyle}
+          onChange={(v) => onChange({ nav_back_label: v.trim() === "" ? undefined : v })} />)}
+
+      {/* Lines of buttons (03-12-2026): rows of a horizontal navigator, columns of a vertical one. Drill is one line. */}
+      {!unaRiga && field(obj.nav_orientation === "vertical" ? t("nav.linesVertical") : t("nav.lines"), select(String(obj.nav_lines ?? 1),
         [["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]],
         (v) => onChange({ nav_lines: v === "1" ? undefined : Number(v) })))}
       {/* The order of the lines (04-12-2026): with more than one line only. */}
-      {(obj.nav_lines ?? 1) > 1 && (
+      {!unaRiga && (obj.nav_lines ?? 1) > 1 && (
         <label data-field="nav_lines_reversed" style={{ display: "flex", gap: 6, alignItems: "center", fontSize: 12, margin: "4px 0", cursor: "pointer" }}>
           <input type="checkbox" data-testid="nav-lines-reversed" checked={!!obj.nav_lines_reversed}
             onChange={(e) => onChange({ nav_lines_reversed: e.target.checked || undefined })} />

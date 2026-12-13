@@ -16,7 +16,7 @@ import { useMemo } from "react";
 import { useAppStore } from "@/store";
 import { pagineNavigabili } from "@/boot/tipi";
 import { useLinguaContenuti } from "@/i18n/linguaContenuti";
-import { geometriaNavigatore, geometriaPerLinee, lineeNavigatore, vociNavigatore } from "@/pageNavigator";
+import { geometriaNavigatore, geometriaPerLinee, lineeNavigatore, navigatoreUnaRiga, vociNavigatore } from "@/pageNavigator";
 import type { SynopticObject } from "@/types";
 
 /** Il testo che sta in un bottone largo `larghezza`: si accorcia con «…» invece di uscire. */
@@ -38,12 +38,13 @@ export function PageNavigatorView({
   const pages = useAppStore((s) => s.pages);
   const corrente = useAppStore((s) => s.currentPageId);
   const albero = useAppStore((s) => s.project?.page_layout?.page_tree);
+  const home = useAppStore((s) => s.project?.page_layout?.home_page_id);
   const lingua = useLinguaContenuti();
 
   const voci = useMemo(
     // Le pagine-finestra (P1) si aprono da un bottone, non dal navigatore.
-    () => vociNavigatore(pagineNavigabili(pages), albero, corrente, obj, lingua.lang, lingua.table),
-    [pages, albero, corrente, obj, lingua.lang, lingua.table],
+    () => vociNavigatore(pagineNavigabili(pages), albero, corrente, obj, lingua.lang, lingua.table, home),
+    [pages, albero, corrente, obj, lingua.lang, lingua.table, home],
   );
   const geo = {
     orientation: obj.nav_orientation,
@@ -51,7 +52,8 @@ export function PageNavigatorView({
     size: obj.nav_btn_size,
     gap: obj.nav_gap,
     align: obj.nav_align,
-    lines: obj.nav_lines,
+    // Drill is one line: `nav_lines` does not count (13-12-2026).
+    lines: navigatoreUnaRiga(obj.nav_source) ? 1 : obj.nav_lines,
     reversed: obj.nav_lines_reversed,
   };
   // By levels every line divides the space among its own buttons; the other

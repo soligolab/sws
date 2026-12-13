@@ -5722,6 +5722,10 @@ fn nav_impostazioni(
             })
             .collect(),
         linee: sws_core::page_tree::linee_navigatore(obj.nav_lines),
+        // The home page and the text of «back» come from the caller, which
+        // knows the project and the language (`render_page_navigator`).
+        home: None,
+        back_label: String::new(),
     };
     let geo = NavGeometria::da_campi(
         obj.nav_orientation.as_deref(),
@@ -5730,8 +5734,13 @@ fn nav_impostazioni(
         obj.nav_gap,
         obj.nav_align.as_deref(),
     );
+    // Drill is one line: `nav_lines` does not count (13-12-2026).
     let geo = NavGeometria {
-        linee: cfg.linee,
+        linee: if cfg.source == NavSource::Drill {
+            1
+        } else {
+            cfg.linee
+        },
         invertite: obj.nav_lines_reversed.unwrap_or(false),
         ..geo
     };
@@ -5775,6 +5784,16 @@ fn render_page_navigator(
         })
         .collect();
     let (cfg, geo) = nav_impostazioni(obj);
+    let back_label = match obj.nav_back_label.as_deref().map(str::trim) {
+        Some(l) if !l.is_empty() => resolve_msg(l, current_lang, lang_table),
+        _ => sws_core::testi_sistema::testo(sws_core::testi_sistema::Testo::NavBack, current_lang)
+            .to_string(),
+    };
+    let cfg = sws_core::page_tree::NavConfig {
+        home: dati.home.clone(),
+        back_label,
+        ..cfg
+    };
     let voci = voci_navigatore(&dati.tree, &pagine, own_page_id, &cfg, &|t| {
         resolve_msg(t, current_lang, lang_table)
     });
@@ -5871,8 +5890,10 @@ fn render_page_navigator(
                 lvgl_sys::lv_obj_set_style_opa(btn_ptr.as_ptr(), 191, 0);
             }
         }
-        // Il bottone della pagina in cui siamo non naviga da nessuna parte.
-        if !voce.attiva {
+        // Only the button of the page we are on goes nowhere. A group lit
+        // because it holds this page opens its own page, as on the web
+        // (13-12-2026: before, every lit button did nothing).
+        if voce.id != own_page_id {
             let ctx = leak_ctx(NavClickCtx {
                 target_page: Navigazione::Pagina(voce.id.clone()),
                 tx: nav_tx.clone(),
@@ -24605,13 +24626,29 @@ mod navigatore_tests {
     }
 
     #[test]
-    fn senza_campi_il_navigatore_e_orizzontale_pieno_su_tutte_le_pagine() {
+    fn senza_campi_il_navigatore_e_orizzontale_pieno_e_scende_nell_albero() {
+        // Without `nav_source` a navigator is one line that goes down the tree
+        // (13-12-2026; before, all the pages).
         let obj: SynopticObject = serde_json::from_str(r#"{"type":"page_navigator"}"#).unwrap();
         let (cfg, geo) = nav_impostazioni(&obj);
-        assert_eq!(cfg.source, NavSource::All);
+        assert_eq!(cfg.source, NavSource::Drill);
         assert!(cfg.items.is_empty() && !cfg.breadcrumb);
         assert!(!geo.verticale && geo.riempie);
         assert_eq!((geo.misura, geo.gap, geo.allineamento), (120.0, 4.0, 0));
+    }
+
+    #[test]
+    fn drill_is_one_line_whatever_nav_lines_says() {
+        let obj: SynopticObject =
+            serde_json::from_str(r#"{"type":"page_navigator","nav_source":"drill","nav_lines":3}"#)
+                .unwrap();
+        let (cfg, geo) = nav_impostazioni(&obj);
+        assert_eq!(cfg.source, NavSource::Drill);
+        assert_eq!(geo.linee, 1);
+        let obj: SynopticObject =
+            serde_json::from_str(r#"{"type":"page_navigator","nav_source":"all","nav_lines":3}"#)
+                .unwrap();
+        assert_eq!(nav_impostazioni(&obj).1.linee, 3);
     }
 }
 

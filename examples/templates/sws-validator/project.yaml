@@ -958,6 +958,10 @@ languages:
     values:
       en: 'E · all, vertical, nav_lines 2. Correct if: two columns of 7, in reading order: the first column, then the second.'
       it: 'E · all, verticale, nav_lines 2. Corretto se: due colonne da 7, nell''ordine di lettura: la prima colonna, poi la seconda.'
+  - key: t0806
+    values:
+      en: 'F · drill, one line (nav_lines 3 does not count). Correct if: «‹ Back», then «Navigators» (blue) and «Panel time». «‹ Back» opens «Navigation and time».'
+      it: 'F · drill, una riga (nav_lines 3 non vale). Corretto se: «‹ Indietro», poi «Navigatori» (blu) e «Ora del pannello». «‹ Indietro» apre «Navigazione e ore».'
   - key: t0930
     values:
       en: 'Navigation and time'

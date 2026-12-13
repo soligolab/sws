@@ -12,7 +12,7 @@ const fixture = JSON.parse(readFileSync(resolve(__dirname, "../../tests/fixtures
   pagine: { id: string; name: string }[];
   albero: PageTreeNode[];
   tabella: LanguageTable;
-  casi: { nome: string; corrente: string; lang: string; cfg: ConfigNavigatore & { source: string; node?: string; breadcrumb?: boolean; items?: ConfigNavigatore["nav_items"]; links?: ConfigNavigatore["nav_links"]; lines?: number }; atteso: VoceNavigatore[] }[];
+  casi: { nome: string; corrente: string; lang: string; cfg: ConfigNavigatore & { source: string; node?: string; breadcrumb?: boolean; items?: ConfigNavigatore["nav_items"]; links?: ConfigNavigatore["nav_links"]; lines?: number; home?: string; back_label?: string }; atteso: VoceNavigatore[] }[];
 };
 
 describe("navigatore di pagine — casi condivisi con il Rust", () => {
@@ -24,8 +24,9 @@ describe("navigatore di pagine — casi condivisi con il Rust", () => {
       nav_items: c.cfg.items,
       nav_links: c.cfg.links,
       nav_lines: c.cfg.lines,
+      nav_back_label: c.cfg.back_label,
     };
-    expect(vociNavigatore(fixture.pagine, fixture.albero, c.corrente, cfg, c.lang, fixture.tabella)).toEqual(c.atteso);
+    expect(vociNavigatore(fixture.pagine, fixture.albero, c.corrente, cfg, c.lang, fixture.tabella, c.cfg.home)).toEqual(c.atteso);
   });
 });
 

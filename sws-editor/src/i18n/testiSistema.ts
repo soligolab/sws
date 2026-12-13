@@ -116,7 +116,8 @@ export type VoceSistema =
   | "energy_previous"
   | "energy_none"
   | "energy_charge"
-  | "energy_discharge";
+  | "energy_discharge"
+  | "nav_back";
 
 export const LINGUE_SISTEMA = ["it", "de", "fr", "es", "en"] as const;
 export type LinguaSistema = (typeof LINGUE_SISTEMA)[number];
@@ -398,6 +399,7 @@ export const TESTI_SISTEMA: Record<VoceSistema, Record<LinguaSistema, string>> =
   energy_none: { it: "Nessun dato di energia", de: "Keine Energiedaten", fr: "Aucune donnée d'énergie", es: "Sin datos de energía", en: "No energy data" },
   energy_charge: { it: "Carica", de: "Laden", fr: "Charge", es: "Carga", en: "Charge" },
   energy_discharge: { it: "Scarica", de: "Entladen", fr: "Décharge", es: "Descarga", en: "Discharge" },
+  nav_back: { it: "‹ Indietro", de: "‹ Zurück", fr: "‹ Retour", es: "‹ Atrás", en: "‹ Back" },
   allarme_attivo: {
     it: "🔴 ALLARME ATTIVO", de: "🔴 ALARM AKTIV", fr: "🔴 ALARME ACTIVE", es: "🔴 ALARMA ACTIVA", en: "🔴 ALARM ACTIVE",
   },

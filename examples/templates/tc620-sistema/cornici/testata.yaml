@@ -155,6 +155,7 @@ oggetti:
   color: '#e2e8f0'
 - id: nav
   type: page_navigator
+  nav_source: drill
   x: 20.0
   y: 750.0
   width: 1240.0

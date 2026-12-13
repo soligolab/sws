@@ -747,6 +747,9 @@ pub struct NavPagineDati {
     pub pages: Vec<NavPaginaDati>,
     #[serde(default)]
     pub tree: Vec<sws_core::PageTreeNode>,
+    /// The home page of the project (13-12-2026), for «back» of a drill navigator.
+    #[serde(default)]
+    pub home: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -762,6 +765,7 @@ pub struct NavPaginaDati {
 static PAGINE_NAV: Mutex<NavPagineDati> = Mutex::new(NavPagineDati {
     pages: Vec::new(),
     tree: Vec::new(),
+    home: None,
 });
 
 /// `GET /api/pages/nav`.
@@ -2510,6 +2514,7 @@ mod tests_riconnessione {
                 })
                 .collect(),
             tree,
+            home: None,
         }
     }
 

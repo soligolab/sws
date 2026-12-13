@@ -256,6 +256,9 @@ pub struct SynopticObject {
     pub nav_lines_reversed: Option<bool>,
     pub nav_items: Option<Vec<NavItem>>,
     pub nav_links: Option<Vec<NavLink>>,
+    /// The text of «back» with `nav_source: drill` (13-12-2026); absent = the
+    /// system text `nav_back`.
+    pub nav_back_label: Option<String>,
 
     // ── trend ──
     /// Secondi di storico visibili nella finestra (default 60, come

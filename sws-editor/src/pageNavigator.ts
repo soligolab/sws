@@ -6,6 +6,7 @@
 
 import type { LanguageTable, NavItem, NavLink, PageTreeNode, SynopticObject } from "@/types";
 import { resolveMsg } from "@/i18n/projectI18n";
+import { testoSistema } from "@/i18n/testiSistema";
 import { appiattisci, figliDi, percorsoFinoA, posizioneDi, riconcilia } from "@/pageTree";
 
 export interface VoceNavigatore {
@@ -20,9 +21,18 @@ export interface VoceNavigatore {
   /** The line of the button with `nav_source: "levels"` (0 = top pages). Absent
    *  with the other sources: there the geometry fills the lines in order. */
   linea?: number;
+  /** The «back» button of `nav_source: "drill"`: `id` is the page it opens.
+   *  Present only when true. */
+  indietro?: true;
 }
 
-export type ConfigNavigatore = Pick<SynopticObject, "nav_source" | "nav_node" | "nav_breadcrumb" | "nav_items" | "nav_links" | "nav_lines">;
+export type ConfigNavigatore = Pick<SynopticObject, "nav_source" | "nav_node" | "nav_breadcrumb" | "nav_items" | "nav_links" | "nav_lines" | "nav_back_label">;
+
+/** True for the sources of one line that goes down the tree: `drill`, and an
+ *  absent or unknown `nav_source` (13-12-2026). */
+export function navigatoreUnaRiga(source: string | undefined): boolean {
+  return !["all", "roots", "children_of", "children_of_current", "levels"].includes(source ?? "drill");
+}
 
 /** `nav_lines` as a number of lines, 1–4. */
 export function lineeNavigatore(v: number | undefined): number {
@@ -36,6 +46,8 @@ export function vociNavigatore(
   cfg: ConfigNavigatore,
   lang: string,
   table: LanguageTable | null | undefined,
+  /** The home page of the project: «back» of a top group with `drill`. */
+  home?: string | null,
 ): VoceNavigatore[] {
   // Levels (03-12-2026): line 1 the top pages, line k the children of the
   // lit page of line k−1, each line built like a `children_of` navigator. The
@@ -66,7 +78,12 @@ export function vociNavigatore(
   // Quali pagine, e di quale genitore sono figlie (per il percorso).
   let elenco: string[] = [];
   let contenitore: string | null = null;
-  switch (cfg.nav_source ?? "all") {
+  // An absent or unknown source is `drill` (13-12-2026; before, `all`).
+  const sorgente = cfg.nav_source ?? "drill";
+  switch (sorgente) {
+    case "all":
+      elenco = appiattisci(alb);
+      break;
     case "roots":
       elenco = figliDi(alb, null);
       break;
@@ -90,9 +107,18 @@ export function vociNavigatore(
       }
       break;
     }
-    default:
-      elenco = appiattisci(alb);
+    // Drill (13-12-2026): the children of the current page; for a page
+    // without children, its sisters (it is lit). No breadcrumbs.
+    default: {
+      const figli = figliDi(alb, corrente);
+      if (figli.length > 0) elenco = figli;
+      else {
+        const pos = posizioneDi(alb, corrente);
+        elenco = figliDi(alb, pos ? pos.genitore : null);
+      }
+    }
   }
+  const drill = navigatoreUnaRiga(sorgente);
 
   const eccezioni = new Map<string, NavItem>();
   for (const it of cfg.nav_items ?? []) {
@@ -133,7 +159,7 @@ export function vociNavigatore(
     if (!(typeof x.link.order === "number" && Number.isFinite(x.link.order))) voci.push({ link: x.link });
   }
 
-  const percorso = cfg.nav_breadcrumb && contenitore !== null
+  const percorso = cfg.nav_breadcrumb && !drill && contenitore !== null
     ? percorsoFinoA(alb, contenitore).filter(visibile)
     : [];
 
@@ -176,10 +202,34 @@ export function vociNavigatore(
       extra: true,
     };
   };
+  const versoIndietro = drill ? drillBack(alb, corrente, home ?? null) : null;
+  const etichettaIndietro = cfg.nav_back_label?.trim()
+    ? resolveMsg(cfg.nav_back_label.trim(), lang, table)
+    : testoSistema("nav_back", lang);
   return [
+    ...(versoIndietro !== null
+      ? [{ id: versoIndietro, label: etichettaIndietro, attiva: false, percorso: false, indietro: true as const }]
+      : []),
     ...percorso.map((id) => voce(id, true)),
     ...voci.map((s) => ("page" in s ? voce(s.page, false) : voceLink(s.link))),
   ];
+}
+
+/** Where «back» of a drill navigator goes from `corrente`: its parent page.
+ *  A top page has no parent: a top group goes back to the top level through a
+ *  top page without children (the home page if it is one, else the first); a
+ *  top page without children shows the top level already, so no «back». Twin
+ *  of `drill_back` in `page_tree.rs`. */
+function drillBack(alb: PageTreeNode[], corrente: string, home: string | null): string | null {
+  const pos = posizioneDi(alb, corrente);
+  if (pos && pos.genitore !== null) return pos.genitore;
+  if (figliDi(alb, corrente).length === 0) return null;
+  const fogliaInCima = (id: string) => {
+    const p = posizioneDi(alb, id);
+    return !!p && p.genitore === null && figliDi(alb, id).length === 0;
+  };
+  if (home && fogliaInCima(home)) return home;
+  return figliDi(alb, null).find(fogliaInCima) ?? null;
 }
 
 export interface RettangoloBottone { x: number; y: number; w: number; h: number }

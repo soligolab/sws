@@ -49,6 +49,7 @@ oggetti:
   clock_formato: data_ora
 - id: navigatore
   type: page_navigator
+  nav_source: drill
   x: 24
   y: 744
   width: 1232

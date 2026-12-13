@@ -65,7 +65,12 @@ versioni:
       # Lo spazio fra valore e unità del grafico a barre (piano 2026-12-13-quattro-semi-in-una-sessione, parte 3).
       - it: "Grafico a barre: fra il valore e l'unità ora c'è sempre uno spazio (50 %, non più 50%). Controlla le etichette strette."
         en: "Bar chart: there is now always a space between the value and the unit (50 %, no longer 50%). Check the narrow labels."
+      # Il navigatore a riga singola (piano 2026-12-13-quattro-semi-in-una-sessione, parte 4).
+      - it: "Navigatore di pagine: senza «Sorgente» ora mostra una riga che scende nell'albero, con «‹ Indietro». Per tutte le pagine scegli «Tutte le pagine»."
+        en: "Page navigator: without a «Source» it now shows one line that goes down the tree, with «‹ Back». For all the pages choose «All pages»."
     voci:
+      - it: "Navigatore di pagine: «Riga singola» mostra un livello alla volta, con «‹ Indietro». Sul pannello un gruppo acceso ora apre la sua pagina."
+        en: "Page navigator: «Single line» shows one level at a time, with «‹ Back». On the panel a lit group now opens its page."
       # Le unità a tendina (piano 2026-12-13-quattro-semi-in-una-sessione, parte 3).
       - it: "IDE: le unità di misura si scelgono da un elenco con la ricerca, o si scrivono come personalizzate. «dal tag» riprende l'unità del tag."
         en: "IDE: you choose the units of measure from a list with a search, or write a custom one. «from the tag» takes the unit of the tag again."

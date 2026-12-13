@@ -477,8 +477,10 @@ export interface SynopticObject {
   nav_active_fill?: string;
   nav_active_color?: string;
   /** Da dove vengono le voci: tutte le pagine, i figli di `nav_node`, i figli della pagina
-   *  corrente (le sorelle se è una foglia), o le pagine di primo livello. */
-  nav_source?: "all" | "children_of" | "children_of_current" | "roots" | "levels";
+   *  corrente (le sorelle se è una foglia), o le pagine di primo livello.
+   *  `drill` (13-12-2026, the default when absent): one line that goes down the
+   *  tree, with «back» towards the page above. */
+  nav_source?: "drill" | "all" | "children_of" | "children_of_current" | "roots" | "levels";
   /** Lines of buttons, 1–4 (03-12-2026): rows of a horizontal navigator,
    *  columns of a vertical one. With `nav_source: "levels"` line 1 has the
    *  top pages and line k the children of the lit page of line k−1. */
@@ -493,6 +495,9 @@ export interface SynopticObject {
   nav_items?: NavItem[];
   /** Extra buttons that don't come from the tree: they open the chosen page (to enter a sub-menu, or to leave it). */
   nav_links?: NavLink[];
+  /** The text of «back» with `nav_source: "drill"` (13-12-2026); absent = the
+   *  system text `nav_back` in the language of the contents. */
+  nav_back_label?: string;
   /** Language switch controls (T-40): the language code this lang_button sets. */
   target_lang?: string;
   // Numeric range (gauge, slider, progress_bar)

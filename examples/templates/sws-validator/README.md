@@ -772,6 +772,22 @@ The shapes of `page_navigator` that came with 2.28.0-dev.23: `nav_lines` (1 to 4
    Correct if: the field «Righe» / «Rows» is a list from 1 to 4. When you choose «Livelli» / «Levels» with one row,
    the panel sets 2 rows: one row would show only the groups. With the vertical orientation the field is «Colonne» /
    «Columns».
+9. **web and LVGL** — `o_p8_drill` (F, `nav_source: drill`, 13-12-2026)
+   Look at F. Push «‹ Back». Come back to this page from the footer, and push «Panel time» in F.
+   Correct if: F is one line, also with `nav_lines: 3`: «‹ Back», «Navigators» (blue) and «Panel time». «‹ Back»
+   opens «Navigation and time» (`v_nav`); «Panel time» opens `v_p9`. With the content language English the text is
+   «‹ Back», with Italian «‹ Indietro». Plan
+   [`docs/plans/2026-12-13-quattro-semi-in-una-sessione.md`](../../../docs/plans/2026-12-13-quattro-semi-in-una-sessione.md),
+   part 4.
+10. **LVGL** — the footer of the frame, on this page
+    Push «Navigation and time» in row 1 of the footer: it is blue, because it holds this page.
+    Correct if: the panel opens `v_nav`, as the web does. Before 13-12-2026 a lit button did nothing on LVGL. The
+    button of the page you are on («Navigators» in row 2) still does nothing.
+11. **IDE** (properties panel, on the second project) — `o_p8_drill`
+    Select `o_p8_drill`. Open the list «Sorgente» / «Source».
+    Correct if: «Riga singola: scende nell'albero» / «Single line: goes down the tree» is the first item and is
+    chosen. There is no field «Righe» / «Rows». There is a field «Testo di «indietro»» / «Text of «back»»: a text
+    written there replaces «‹ Back» on web and LVGL. A new navigator from the palette has the same source.
 
 ## Navigation and time ▸ Panel time (v_p9, 04-12-2026)
 

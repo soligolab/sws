@@ -9208,6 +9208,10 @@ struct PaginaNav {
 struct PagesNav {
     pages: Vec<PaginaNav>,
     tree: Vec<sws_core::PageTreeNode>,
+    /// The home page of the project: «back» of a navigator with
+    /// `nav_source: drill` on a top group opens it (13-12-2026).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    home: Option<String>,
 }
 
 /// `GET /api/pages/nav` — le pagine sinottiche visibili all'utente (id e nome,
@@ -9258,14 +9262,15 @@ async fn pages_nav(
         }
     }
     pages.sort_by(|a, b| a.0.cmp(&b.0));
-    let tree = sws_core::Project::load(&project_dir)
+    let layout = sws_core::Project::load(&project_dir)
         .ok()
-        .and_then(|p| p.page_layout)
-        .and_then(|l| l.page_tree)
-        .unwrap_or_default();
+        .and_then(|p| p.page_layout);
+    let home = layout.as_ref().and_then(|l| l.home_page_id.clone());
+    let tree = layout.and_then(|l| l.page_tree).unwrap_or_default();
     Json(PagesNav {
         pages: pages.into_iter().map(|(_, p)| p).collect(),
         tree,
+        home,
     })
     .into_response()
 }
