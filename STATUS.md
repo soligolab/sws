@@ -12,30 +12,40 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
-## ▶ Riprendere da qui — collaudo della dev.49 in corso: il validatore è sul TC620, CasaDomotica in una copia (2026-12-13, `ufficio`, sessione A)
+## ▶ Riprendere da qui — collaudo della dev.49: 15 test passati, CasaDomotica di nuovo sul TC620 (2026-12-13, `ufficio`, sessione A)
 
-- **Attenzione, il TC620 di casa non fa girare CasaDomotica.** Per il collaudo c'è il progetto `validatore-dev49`
-  (deploy «Nuovo progetto» dall'IDE del cloud), col viewer LVGL acceso. CasaDomotica è in una copia di sicurezza fatta
-  col runtime fermo (36 s), con lo stesso `sha256` `07b024d0…abaf81` in due posti:
-  - sul pannello: `/data/user/sws/casadomotica-prima-validatore-2026-12-13.tar.gz` (dentro `projects/` e `config/`
-    senza `istantanea` e `cache`);
-  - su `ufficio`: `tmp/test-changes/2026-12-13/casadomotica-prima-validatore-2026-12-13.tar.gz`.
-  Il ritorno: runtime fermo, `projects/` dalla copia, runtime acceso; poi la parte LVGL di GA1-8 e il motore di nuovo
-  web.
-- **Collaudo della dev.49 sul TC620 e nel cloud, 11 test passati, 1 anomalia**:
-  - CasaDomotica prima del deploy: parte e risponde, i gauge (GA1-8 web, GA2-7), i trend (G1-6), l'IDE (GA3-7, PS-1,
-    B6-6);
-  - il validatore: GA1…GA5 tutti passati. Web e LVGL confrontati da Claude con le istantanee coi dati del TC620
-    (`tmp/test-changes/2026-12-13/confronto-v_p2*.png`); l'IDE controllato in Chrome. Il piano del gauge è in
-    archivio, e i file del gauge sono di B;
-  - **l'anomalia**: col viewer LVGL il cambio pagina durava 3-5 s, perché il viewer scaricava tutte le pagine fino
-    all'id giusto. Corretta in `main` con `d45b92b8` (una richiesta per id). Voci PG-1…PG-3, sulla prossima dev.
-  - Restano aperti GA1-7 (`homeassistant-pro` su un pannello LVGL) e la parte LVGL di GA1-8.
+- **Collaudo 2.28.0-dev.49 del 13-12 sul TC620 e nel cloud: 15 test passati, 1 anomalia** (già corretta in `main`).
+  - CasaDomotica prima del deploy: parte e risponde, GA1-8 web, GA2-7, G1-6, GA3-7, PS-1, B6-6.
+  - Il validatore (`validatore-dev49`, deploy «Nuovo progetto» dall'IDE del cloud, viewer LVGL acceso): GA1…GA5,
+    G1-1…G1-5, B5-1…B5-5, B6-1…B6-5. Web e LVGL confrontati da Claude con le istantanee coi dati del TC620
+    (`tmp/test-changes/2026-12-13/confronto-*.png`); l'IDE controllato in Chrome.
+  - **L'anomalia**: col viewer LVGL il cambio pagina durava 3-5 s. Corretta con `d45b92b8`; PG-1…PG-3 sulla prossima
+    dev, col validatore di nuovo sul pannello.
+  - Resta aperto GA1-7 (`homeassistant-pro` su un pannello LVGL).
+- **CasaDomotica è di nuovo sul TC620** (15:24), dalla copia fatta col runtime fermo
+  (`/data/user/sws/casadomotica-prima-validatore-2026-12-13.tar.gz`, `sha256` `07b024d0…abaf81`, la stessa anche in
+  `tmp/test-changes/2026-12-13/`). Estratti `projects/CasaDomotica`, `.active-project`, `known_projects.json`,
+  `last_logins.json`, `boot-image/`. All'avvio il runtime ha riportato lo schermo al web da solo; il viewer LVGL è
+  fermo. Lo storico di casa ha un buco dalle 10:40 alle 15:24. Il validatore è in
+  `/data/user/sws/validatore-dev49-2026-12-13`, fuori da `projects/`. La parte LVGL di GA1-8 passa (12 gauge di
+  Energy e 6 di Garage uguali sui due motori).
+- **Le correzioni decise dal maintainer**, un ramo `fix/` delle barre (file di A) dopo le voci vecchie della dev:
+  1. `bar_sort` ordina sulla **lunghezza vera, senza segno** (oggi il valore col segno: «Grid» a −1200 W va sotto
+     «Battery» a 400 W). `barLayout.ts`, `bar_layout.rs`, un caso nel fixture condiviso, il controllo 4 del README
+     del validatore;
+  2. su LVGL un numero di 4 cifre sopra una colonna stretta sparisce, sul web no (Energy di CasaDomotica: «1610» e
+     «1450»): `colFits = tw <= slot - 2` con le misure dei due font. Lo stesso margine sui due motori;
+  3. il campo «max» della serie nell'IDE è stretto (10000 si legge «10(»).
+- **Semi nuovi o cresciuti**: [lo `state_lamp` con «ON»/«OFF»](docs/plans/semi/2026-12-13-state-lamp-testo-on-off.md)
+  (le luci di Garage: nessuna voce corrisponde, bianco sul web e scuro su LVGL); tre dettagli del gauge nel seme
+  [parametri di disegno](docs/plans/semi/2026-12-12-parametri-di-disegno-degli-oggetti.md).
 - **Nella prossima dev entra anche il lavoro di B**: i preset del gauge (`28302f32`, voci GP1…GP7). B segnala una
   compatibilità per CasaDomotica: un gauge con angoli diversi da quelli del suo stile ora riempie la casella, quindi i
-  gauge a semicerchio della casa cambiano posto e misura. A li controlla e li propone al maintainer.
-- **Prossimo passo**: il collaudo continua con G1 (`v_p23`), B5 (`v_p21`), B6 (`v_p22`); poi CasaDomotica di nuovo sul
-  TC620; poi le voci vecchie della dev (T1-T4, console aziende, valori live, template tradotti).
+  gauge a semicerchio della casa cambiano posto e misura. A li controlla sulla dev che li contiene e li propone al
+  maintainer. Proposte per la casa ancora aperte: la legenda della pagina Energy, lo stile arco o ISA per i gauge della
+  potenza.
+- **Prossimo passo**: le voci vecchie che la dev.49 porta (T1-T4, console aziende, valori live fase 4, template
+  tradotti), con `/test-changes`; poi il ramo `fix/` delle barre.
 
 ## ▶ Riprendere da qui — dev.49 sul gateway; il lavoro passa a due sessioni (2026-12-13, `ufficio`, sessione A)
 

@@ -58,13 +58,14 @@ Lo stato di partenza:
 4. **Il collaudo della dev.49** con `/test-changes`: sul TC620 (l'aggiornamento «Aggiorna ora» lo fa il maintainer) e
    nell'IDE del cloud. Prima le voci nuove: GA1…GA5 del gauge, B5, B6, G1, il riepilogo. Poi le vecchie che la dev
    porta: T1-T4, console aziende, valori live fase 4, template tradotti.
-   **In corso dal 13-12-2026** (validatore sul TC620, CasaDomotica in una copia di sicurezza; STATUS.md):
-   - passati: parte e risponde, CasaDomotica sul TC620 e nel cloud (GA1-8 web, GA2-7, GA3-7, G1-6, PS-1, B6-6),
-     GA1…GA5 sul validatore, web e LVGL uguali. Il piano del gauge è in archivio;
+   **Le voci nuove sono fatte, 13-12-2026** (STATUS.md): 15 test passati, CasaDomotica di nuovo sul TC620.
+   - passati: CasaDomotica sul TC620 e nel cloud (GA1-8 web e LVGL, GA2-7, GA3-7, G1-6, PS-1, B6-6); sul validatore
+     GA1…GA5, G1-1…5, B5-1…5, B6-1…5, web e LVGL uguali. Il piano del gauge è in archivio;
    - un'anomalia, corretta in `main` con `d45b92b8`: il cambio pagina LVGL scaricava tutte le pagine (3-5 s col
      validatore). Voci PG-1…PG-3, sulla prossima dev;
-   - da fare: G1 (`v_p23`), B5 (`v_p21`), B6 (`v_p22`), poi CasaDomotica di nuovo sul TC620 (con la parte LVGL di
-     GA1-8), poi le voci vecchie.
+   - tre correzioni decise per le barre (l'ordine sulla lunghezza vera, il numero di 4 cifre su LVGL, il campo
+     «max»): un ramo `fix/` di A, dopo le voci vecchie;
+   - da fare: le voci vecchie (T1-T4, console aziende, valori live fase 4, template tradotti).
 5. **Le anomalie del collaudo**:
    - gauge, barre e riepilogo: si correggono qui, su un ramo `fix/…`, poi squash e push;
    - trend: vanno nella coda di B (la sezione «Coda di B» di questo piano), perché B tiene i file del trend per T5.

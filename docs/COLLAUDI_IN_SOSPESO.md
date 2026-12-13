@@ -74,15 +74,24 @@ Piano `docs/plans/2026-12-10-grafici-trend-e-barre.md`, fase B6, ramo `feat/bar-
 sono nel [README di `sws-validator`](../examples/templates/sws-validator/README.md), «Charts ▸ Bar chart colours and
 quality» (pagina `v_p22`, 7 controlli).
 
-- [ ] B6-1 `o_p22_quality`, sul web e sul pannello LVGL: «Server» (Bad), «Car» e «Fridge» (mai ricevuti) grigi e
+- [x] B6-1 `o_p22_quality`, sul web e sul pannello LVGL: «Server» (Bad), «Car» e «Fridge» (mai ricevuti) grigi e
   tratteggiati con «?», anche nella legenda (controllo 1)
-- [ ] B6-2 «Write 150 W»: «Fridge» a 150 W, poi di nuovo «?» dopo circa 10 s; «House» e «Heat pump» mai grigi
+  — confermato dal maintainer il 13-12-2026, validatore sul TC620: web e LVGL confrontati da Claude (test 14)
+- [x] B6-2 «Write 150 W»: «Fridge» a 150 W, poi di nuovo «?» dopo circa 10 s; «House» e «Heat pump» mai grigi
   (controllo 2). Sul pannello vero, non in istantanea: lì il tempo è simulato
-- [ ] B6-3 `o_p22_stacked`: niente segmento per «Server», «?» sopra la colonna (controllo 3)
-- [ ] B6-4 `o_p22_energy` e `o_p22_sorted`: «Grid» rosso sotto lo zero, binari, la più lunga in alto; l'ordine sulla
+  — confermato dal maintainer il 13-12-2026: il web da Claude (istantanee a 2 s e 15 s), LVGL dal maintainer sul
+  TC620 (test 14)
+- [x] B6-3 `o_p22_stacked`: niente segmento per «Server», «?» sopra la colonna (controllo 3)
+  — confermato dal maintainer il 13-12-2026, validatore sul TC620 (test 14)
+- [x] B6-4 `o_p22_energy` e `o_p22_sorted`: «Grid» rosso sotto lo zero, binari, la più lunga in alto; l'ordine sulla
   lunghezza B, A, C, e un tocco su «A» non riordina (controlli 4-5)
-- [ ] B6-5 `o_p22_auto` e IDE: la tavolozza chiara sullo sfondo chiaro; «Colori automatici» su un grafico scuro scrive
+  — confermato dal maintainer il 13-12-2026, validatore sul TC620 (test 14). L'ordine oggi usa il valore col segno:
+  «Grid» a −1200 W va sotto «Battery» a 400 W. **Decisione del maintainer, 13-12-2026: si ordina sulla lunghezza
+  vera, senza segno.** La correzione va nel ramo `fix/` delle barre dopo il collaudo, e si prova nella dev dopo
+- [x] B6-5 `o_p22_auto` e IDE: la tavolozza chiara sullo sfondo chiaro; «Colori automatici» su un grafico scuro scrive
   la tavolozza scura; colore sotto lo zero, ordine, binario e qualità nel pannello (controlli 6-7)
+  — confermato dal maintainer il 13-12-2026, validatore sul TC620 e IDE del cloud controllato da Claude in Chrome
+  (test 14). Nella riga della serie il campo «max» è stretto (10000 si legge «10(»): va nello stesso ramo `fix/`
 - [x] B6-6 CasaDomotica nel cloud, pagina Energy: le barre senza dato diventano «?» (atteso: il cloud non raggiunge le
   sorgenti di casa). Sul pannello di casa le barre restano colorate
   — confermato dal maintainer il 13-12-2026, IDE del cloud e TC620 (test 4)
@@ -233,8 +242,9 @@ controlli).
   — confermato dal maintainer il 13-12-2026, TC620 col viewer LVGL e browser del PC (test 7)
 - [ ] GA1-7 `homeassistant-pro`, `pro3_rete_hz_g` sul pannello LVGL: la lancetta si muove sui decimali, non su 49/50/51
   — 13-12-2026: non provato, serve `homeassistant-pro` su un pannello LVGL
-- [ ] GA1-8 CasaDomotica sul pannello di casa, pagine Energy e Garage: i gauge uguali all'IDE; nel cloud «?» (atteso)
-  — 13-12-2026: il web sul TC620 e l'IDE passano (test 2 e 4); la parte LVGL si guarda quando CasaDomotica torna sul TC620
+- [x] GA1-8 CasaDomotica sul pannello di casa, pagine Energy e Garage: i gauge uguali all'IDE; nel cloud «?» (atteso)
+  — confermato dal maintainer il 13-12-2026: il web sul TC620 e l'IDE (test 2 e 4); la parte LVGL con CasaDomotica di
+  nuovo sul TC620, i 12 gauge di Energy e i 6 di Garage uguali sui due motori nelle istantanee di Claude (test 15)
 
 ## Collaudo della fase G1 — la griglia del trend e i numeri tondi
 
@@ -242,11 +252,17 @@ Piano `docs/plans/2026-12-10-grafici-trend-e-barre.md`, fase G1, ramo `feat/tren
 [README di `sws-validator`](../examples/templates/sws-validator/README.md), «Charts ▸ Trend grid» (pagina `v_p23`, 5
 controlli).
 
-- [ ] G1-1 `o_p23_default`, web e LVGL: numeri tondi con gli stessi decimali, linee sui numeri, nessuna linea dello zero
-- [ ] G1-2 `o_p23_zero`: una linea sottile fra due numeri, una linea più chiara a 0
-- [ ] G1-3 `o_p23_dashed` e `o_p23_dots`: tratteggio di 2 px; punti con la scala fissa 0..100 e quattro linee sottili
-- [ ] G1-4 `o_p23_none` e `o_p23_own`: niente griglia ma numeri e zero; la colonna arancione della scala propria tonda
-- [ ] G1-5 IDE: la sezione «Griglia» del trend; «Linea dello zero» scrive `zero_line: true`
+- [x] G1-1 `o_p23_default`, web e LVGL: numeri tondi con gli stessi decimali, linee sui numeri, nessuna linea dello zero
+  — confermato dal maintainer il 13-12-2026, validatore sul TC620: web e LVGL confrontati da Claude (test 12)
+- [x] G1-2 `o_p23_zero`: una linea sottile fra due numeri, una linea più chiara a 0
+  — confermato dal maintainer il 13-12-2026, validatore sul TC620 (test 12)
+- [x] G1-3 `o_p23_dashed` e `o_p23_dots`: tratteggio di 2 px; punti con la scala fissa 0..100 e quattro linee sottili
+  — confermato dal maintainer il 13-12-2026, validatore sul TC620 (test 12)
+- [x] G1-4 `o_p23_none` e `o_p23_own`: niente griglia ma numeri e zero; la colonna arancione della scala propria tonda
+  — confermato dal maintainer il 13-12-2026, validatore sul TC620 (test 12). Sul web il «⬇ CSV» copre ancora il «100»:
+  è la voce 2 della coda di B
+- [x] G1-5 IDE: la sezione «Griglia» del trend; «Linea dello zero» scrive `zero_line: true`
+  — confermato dal maintainer il 13-12-2026, IDE del cloud controllato da Claude in Chrome (test 12)
 - [x] G1-6 CasaDomotica, pagine Energy e Garage: i trend hanno numeri tondi, le tracce stanno dentro il grafico
   — confermato dal maintainer il 13-12-2026, CasaDomotica sul TC620 col viewer web (test 3)
 
@@ -264,16 +280,21 @@ Piano `docs/plans/2026-12-10-grafici-trend-e-barre.md`, fase B5, ramo `feat/bar-
 nel [README di `sws-validator`](../examples/templates/sws-validator/README.md), «Charts ▸ Bar chart legend» (pagina
 `v_p21`, 7 controlli).
 
-- [ ] B5-1 `o_p21_right`, `o_p21_top`, `o_p21_auto`: la legenda a destra con i valori allineati, sopra in tre colonne
+- [x] B5-1 `o_p21_right`, `o_p21_top`, `o_p21_auto`: la legenda a destra con i valori allineati, sopra in tre colonne
   lette in giù, sotto in quattro colonne senza «…»; il grafico finisce prima della legenda (controlli 1-3)
-- [ ] B5-2 `o_p21_right`, nel viewer web e sul pannello LVGL: un tocco su «Car» e su «House» nasconde le barre, le
+  — confermato dal maintainer il 13-12-2026, validatore sul TC620: web e LVGL confrontati da Claude (test 13)
+- [x] B5-2 `o_p21_right`, nel viewer web e sul pannello LVGL: un tocco su «Car» e su «House» nasconde le barre, le
   voci diventano grigie coi valori, l'asse si accorcia; un secondo tocco le rimette. Uno scorrimento che parte dal
   grafico fa ancora scorrere la pagina (controllo 4)
-- [ ] B5-3 `o_p21_stacked`: un tocco su «Heat pump» toglie il segmento dal totale e l'asse lo segue (controllo 5)
-- [ ] B5-4 `o_p21_horizontal`: i numeri dell'asse e i valori dopo la punta si fermano prima della legenda a destra
-  (controllo 6)
-- [ ] B5-5 IDE: posizione, ordine, colonne, «Valori nella legenda» nella sezione «Testo»; grigi con la legenda spenta;
+  — confermato dal maintainer il 13-12-2026: i tocchi nelle istantanee di Claude sui due motori, lo scorrimento dal
+  maintainer sul TC620 (test 13)
+- [x] B5-3 `o_p21_stacked`: un tocco su «Heat pump» toglie il segmento dal totale e l'asse lo segue (controllo 5)
+  — confermato dal maintainer il 13-12-2026, validatore sul TC620 (test 13)
+- [x] B5-4 `o_p21_horizontal`: i numeri dell'asse e i valori dopo la punta si fermano prima della legenda a destra
+  (controllo 6) — confermato dal maintainer il 13-12-2026, validatore sul TC620 (test 13)
+- [x] B5-5 IDE: posizione, ordine, colonne, «Valori nella legenda» nella sezione «Testo»; grigi con la legenda spenta;
   un clic sulla legenda nell'editor seleziona il grafico e non nasconde niente (controllo 7)
+  — confermato dal maintainer il 13-12-2026, IDE del cloud controllato da Claude in Chrome (test 13)
 
 ## Collaudo della fase B4 del grafico a barre — nomi e valori ruotati
 

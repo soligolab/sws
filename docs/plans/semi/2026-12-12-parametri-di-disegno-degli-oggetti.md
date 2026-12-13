@@ -30,6 +30,20 @@ oggetti**: le misure e i colori fissi nel codice diventano campi del pannello, e
 - Gli altri tipi con misure fisse nel disegno vanno contati nel codice quando si comincia. Candidati da guardare
   per primi: `progress_bar` (stesso uso del gauge), `kpi_tile`, `button`, `led`, `toggle`.
 
+## Dal collaudo della dev.49 (13-12-2026): tre dettagli del gauge
+
+Visti da Claude nelle istantanee del validatore sul TC620, uguali sui due motori (quindi non sono difetti di parità).
+I file del gauge sono della sessione B dal 13-12-2026
+([lavoro in due sessioni](../2026-12-13-lavoro-in-due-sessioni.md)); questi punti si guardano quando si torna sul
+gauge, con i suoi parametri di disegno:
+
+- **Il perno copre il valore** in un gauge piccolo: «Oven», 100×100, con un valore di 4 cifre (pagina `v_p26`,
+  «Gauge styles»).
+- **L'ago copre l'etichetta** nello stile strumento: a metà scala l'ago passa sopra «Pressure bar» (pagina `v_p28`,
+  «Gauge instrument»).
+- **Il valore ISA è minuscolo** in una casella piccola: nello stile ISA a 70×85 il valore è alto circa 6 px (pagina
+  `v_p29`, «Gauge ISA»).
+
 ## Le domande da sciogliere
 
 - Quali oggetti, e in che ordine: uno per revisione (`/revisione-oggetto`), o un giro su tutti per le sole misure?
