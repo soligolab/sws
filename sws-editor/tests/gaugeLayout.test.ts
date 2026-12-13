@@ -2,17 +2,18 @@ import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { gaugeEase, gaugeLayout, gaugeNumberText, type GaugeInput, type GaugeLayout } from "@/canvas/gauge/gaugeLayout";
-import { gaugeStyleDefaults, type GaugeStyleDefaults } from "@/canvas/gauge/gaugeStyle";
+import { gaugeStyleChangePatch, gaugeStyleDefaults, type GaugeStyleDefaults } from "@/canvas/gauge/gaugeStyle";
+import { estimateTextWidth } from "@/canvas/textWidth";
 
 // The same cases as `sws-core/src/gauge_layout.rs` and `gauge_style.rs`: the
-// browser and the panel draw the gauge with the same layout (phases 1 and 2 of
+// browser and the panel draw the gauge with the same layout (phases 1 to 3 of
 // the gauge plan). With
 // SWS_RIGENERA_GAUGE_LAYOUT=1 the layouts are written again from the inputs:
 // look at the diff before the commit.
 const path = resolve(__dirname, "../../tests/fixtures/gauge-layout.json");
 
 const COMMENT =
-  "The layout of the gauge (plan docs/plans/2026-12-12-revisione-gauge.md, phases 1 and 2). sws-editor canvas/gauge/gaugeLayout.ts and sws-core gauge_layout.rs give the same `layout` for each `input`, with the width of a text estimated as characters × size × 0.6; numbers within 1e-6. canvas/gauge/gaugeStyle.ts and sws-core gauge_style.rs give the same `defaults` for each style of `styles`. Coordinates are relative to the corner of the object; an angle is in degrees from north, clockwise; an arc goes clockwise from `start` to `end`; a text `y` is its baseline. Without flips and drawing fields, with a known value in the scale, the numbers are the ones the web drew before phase 1 (the tick numbers are round since phase 2). Regenerate the layouts with SWS_RIGENERA_GAUGE_LAYOUT=1 pnpm exec vitest run tests/gaugeLayout.test.ts, and look at the diff.";
+  "The layout of the gauge (plan docs/plans/2026-12-12-revisione-gauge.md, phases 1 to 3). sws-editor canvas/gauge/gaugeLayout.ts and sws-core gauge_layout.rs give the same `layout` for each `input`, with the width of a text estimated as characters × size × 0.6; numbers within 1e-6. canvas/gauge/gaugeStyle.ts and sws-core gauge_style.rs give the same `defaults` for each style of `styles`, at a radius and on a dark or a light page. Coordinates are relative to the corner of the object; an angle is in degrees from north, clockwise; an arc goes clockwise from `start` to `end`; a text `y` is its baseline. Without flips and drawing fields, with a known value in the scale, the numbers are the ones the web drew before phase 1 (the tick numbers are round since phase 2). Regenerate the layouts with SWS_RIGENERA_GAUGE_LAYOUT=1 pnpm exec vitest run tests/gaugeLayout.test.ts, and look at the diff.";
 
 const base: GaugeInput = {
   w: 160,
@@ -171,13 +172,73 @@ const INPUTS: { name: string; input: GaugeInput }[] = [
     name: "flip_h with minor ticks and a triangle pointer",
     input: { ...base, w: 220, h: 190, flipH: true, value: 35, ticks: 5, minorTicks: 1, needleShape: "triangle" },
   },
+  // Phase 3: the styles arc and ring.
+  {
+    name: "the arc of the house: 100×100, 0–3000 W, the label at the bottom",
+    input: { ...base, style: "arc", w: 100, h: 100, max: 3000, value: 1234.6, decimals: 0, unit: "W", label: "Oven", fontSize: 20, unitFontSize: 11, labelFontSize: 11 },
+  },
+  {
+    name: "the arc in warning: the triangle with «!» over the value",
+    input: { ...base, style: "arc", value: 75, warnHigh: 70, alarmHigh: 90, unit: "%", label: "Level" },
+  },
+  {
+    name: "the arc in alarm on a light page: the «auto» colours of a light page",
+    input: { ...base, style: "arc", darkPage: false, value: 95, alarmHigh: 90, valueColor: "#0f172a" },
+  },
+  {
+    name: "the arc: zones, thresholds and a setpoint out of the track",
+    input: {
+      ...base, style: "arc", w: 200, h: 180, value: 50, warnLow: 10, warnHigh: 70, alarmHigh: 90, setpoint: 60,
+      zones: [{ from: 70, to: 90, color: "#eab308" }, { from: 90, to: 100, color: "#ef4444" }],
+    },
+  },
+  {
+    name: "the ring: 120×120, the label at the bottom out of the circle",
+    input: { ...base, style: "ring", w: 120, h: 120, value: 60, unit: "%", label: "Humidity" },
+  },
+  {
+    name: "the ring full: the value arc is a whole turn",
+    input: { ...base, style: "ring", w: 120, h: 120, value: 100 },
+  },
+  {
+    name: "the ring at 70 px: the value and the unit become smaller",
+    input: { ...base, style: "ring", w: 70, h: 70, max: 3000, value: 2500, decimals: 0, unit: "W", label: "PV", labelFontSize: 9 },
+  },
+  {
+    name: "the arc at 70 px with 8000 W",
+    input: { ...base, style: "arc", w: 70, h: 70, max: 8000, value: 7999, decimals: 0, unit: "W" },
+  },
+  {
+    name: "the arc without a value: «?» and no sign",
+    input: { ...base, style: "arc", value: null, warnHigh: 10, unit: "W" },
+  },
+  {
+    name: "the arc upside down (flip_v): the sign stays upright",
+    input: { ...base, style: "arc", flipV: true, value: 80, warnHigh: 70, unit: "%" },
+  },
+  {
+    name: "the ring with the label at the top",
+    input: { ...base, style: "ring", w: 120, h: 140, value: 30, label: "Tank", labelPosition: "top" },
+  },
+  {
+    name: "an unknown style is the classic",
+    input: { ...base, style: "dial" },
+  },
+  {
+    name: "the arc with the angles and the needle of the classic, written in the file",
+    input: { ...base, style: "arc", value: 30, startAngle: -135, endAngle: 135, needleShape: "line", hubSize: 5 },
+  },
 ];
 
-/** The styles of the `styles` section, with a radius. */
-const STYLES: { style: string | null; r: number }[] = [
-  { style: null, r: 60.8 },
-  { style: "classic", r: 40 },
-  { style: "unknown", r: 100 },
+/** The styles of the `styles` section, with a radius and the tone of the page. */
+const STYLES: { style: string | null; r: number; darkPage: boolean }[] = [
+  { style: null, r: 60.8, darkPage: true },
+  { style: "classic", r: 40, darkPage: false },
+  { style: "unknown", r: 100, darkPage: true },
+  { style: "arc", r: 38, darkPage: true },
+  { style: "arc", r: 38, darkPage: false },
+  { style: "ring", r: 36, darkPage: true },
+  { style: "ring", r: 50.5, darkPage: false },
 ];
 
 /** The same JSON, with numbers within 1e-6. */
@@ -201,7 +262,7 @@ function same(a: unknown, b: unknown, at: string): string | null {
 
 type Fixture = {
   _comment: string;
-  styles: { style: string | null; r: number; defaults: GaugeStyleDefaults }[];
+  styles: { style: string | null; r: number; darkPage: boolean; defaults: GaugeStyleDefaults }[];
   cases: { name: string; input: GaugeInput; layout: GaugeLayout }[];
 };
 
@@ -210,7 +271,7 @@ describe("gauge layout — the cases of the fixture", () => {
     it("writes the layouts again", () => {
       const fx: Fixture = {
         _comment: COMMENT,
-        styles: STYLES.map((k) => ({ ...k, defaults: gaugeStyleDefaults(k.style ?? undefined, k.r) })),
+        styles: STYLES.map((k) => ({ ...k, defaults: gaugeStyleDefaults(k.style ?? undefined, k.r, k.darkPage) })),
         cases: INPUTS.map((k) => ({ name: k.name, input: k.input, layout: gaugeLayout(k.input) })),
       };
       writeFileSync(path, JSON.stringify(fx, null, 1) + "\n");
@@ -225,8 +286,8 @@ describe("gauge layout — the cases of the fixture", () => {
   });
 
   for (const k of fx.styles) {
-    it(`the defaults of the style ${k.style} at r ${k.r}`, () => {
-      expect(gaugeStyleDefaults(k.style ?? undefined, k.r)).toEqual(k.defaults);
+    it(`the defaults of the style ${k.style} at r ${k.r}, dark ${k.darkPage}`, () => {
+      expect(gaugeStyleDefaults(k.style ?? undefined, k.r, k.darkPage)).toEqual(k.defaults);
     });
   }
 
@@ -393,5 +454,113 @@ describe("gauge layout — the rules", () => {
     expect(gaugeNumberText(50)).toBe("50");
     expect(gaugeNumberText(-0)).toBe("0");
     expect(gaugeNumberText(49.5)).toBe("49.5");
+  });
+});
+
+describe("gauge styles — arc and ring (phase 3)", () => {
+  const arc: GaugeInput = { ...base, style: "arc" };
+  const ring: GaugeInput = { ...base, style: "ring" };
+  const shape = (l: GaugeLayout, role: string) => l.shapes.find((s) => s.role === role);
+  const textOf = (l: GaugeLayout, role: string) => l.texts.find((t) => t.role === role);
+
+  it("the arc: −120…120, no needle and no hub, the value in the centre, the label at the bottom", () => {
+    const l = gaugeLayout({ ...arc, label: "Power" });
+    expect(shape(l, "track")).toMatchObject({ start: -120, end: 120, cap: "round" });
+    expect(l.shapes.some((s) => s.role === "needle" || s.role === "hub")).toBe(false);
+    const v = textOf(l, "value")!;
+    expect(Math.abs(v.y - 0.36 * v.size - l.cy)).toBeLessThan(l.r * 0.35);
+    expect(textOf(l, "label")!.y).toBeGreaterThan(l.cy + l.r * 0.5);
+  });
+
+  it("the ring: a whole turn with flat ends, no min and no max", () => {
+    const l = gaugeLayout({ ...ring, value: 100 });
+    expect(shape(l, "track")).toMatchObject({ start: 0, end: 360, cap: "butt" });
+    expect(shape(l, "value")).toMatchObject({ start: 0, end: 360 });
+    expect(textOf(l, "min")).toBeUndefined();
+    expect(textOf(l, "max")).toBeUndefined();
+  });
+
+  it("the ring keeps its label out of the circle", () => {
+    const l = gaugeLayout({ ...ring, w: 100, h: 100, label: "Tank", labelFontSize: 11 });
+    const label = textOf(l, "label")!;
+    const t = shape(l, "track") as { r: number; width: number };
+    expect(l.cy + t.r + t.width / 2).toBeLessThan(label.y - label.size * 0.8);
+  });
+
+  it("the «auto» colours follow the tone of the page", () => {
+    const dark = gaugeLayout({ ...arc, darkPage: true });
+    const light = gaugeLayout({ ...arc, darkPage: false });
+    expect(shape(dark, "track")!.color).toBe("#1e293b");
+    expect(shape(light, "track")!.color).toBe("#cbd5e1");
+    expect(gaugeStyleDefaults("arc", 40, true).tickColor).toBe("#94a3b8");
+    expect(gaugeStyleDefaults("arc", 40, false).tickColor).toBe("#475569");
+    // The classic does not change with the page.
+    expect(gaugeStyleDefaults(undefined, 40, false)).toEqual(gaugeStyleDefaults(undefined, 40, true));
+  });
+
+  it("the warning sign: in warning and in alarm, of the colour of the threshold, only in the new styles", () => {
+    const signOf = (i: GaugeInput) => shape(gaugeLayout(i), "warn");
+    expect(signOf({ ...arc, value: 50, warnHigh: 70 })).toBeUndefined();
+    expect(signOf({ ...arc, value: 75, warnHigh: 70 })).toMatchObject({ kind: "polygon", color: "#eab308" });
+    expect(signOf({ ...ring, value: 95, alarmHigh: 90 })).toMatchObject({ color: "#ef4444" });
+    expect(signOf({ ...base, value: 95, alarmHigh: 90 })).toBeUndefined();
+    expect(signOf({ ...arc, value: null, warnHigh: 0 })).toBeUndefined();
+    // The «!»: a line and a dot.
+    const l = gaugeLayout({ ...arc, value: 75, warnHigh: 70 });
+    expect(l.shapes.filter((s) => s.role === "warnMark").map((s) => s.kind)).toEqual(["line", "circle"]);
+  });
+
+  it("the warning sign is over the value, and stays upright with flip_v", () => {
+    for (const flipV of [false, true]) {
+      const l = gaugeLayout({ ...arc, value: 75, warnHigh: 70, flipV });
+      const p = (shape(l, "warn") as { points: number[] }).points;
+      // The point at the top: its y is the smallest.
+      expect(p[1]).toBeLessThan(p[3]);
+      expect(p[1]).toBeLessThan(p[5]);
+      const v = textOf(l, "value")!;
+      if (!flipV) expect(p[3]).toBeLessThan(v.y - 0.72 * v.size);
+    }
+  });
+
+  it("the thresholds and the setpoint are out of the track", () => {
+    const l = gaugeLayout({ ...arc, w: 200, h: 180, warnHigh: 70, setpoint: 60 });
+    const t = shape(l, "track") as { r: number; width: number };
+    const outer = t.r + t.width / 2;
+    const th = l.shapes.find((s) => s.role === "threshold") as { x1: number; y1: number; x2: number; y2: number };
+    const d = (x: number, y: number) => Math.hypot(x - l.cx, y - l.cy);
+    expect(d(th.x1, th.y1)).toBeCloseTo(outer + 1, 6);
+    expect(d(th.x2, th.y2)).toBeCloseTo(outer + 5, 6);
+    const sp = shape(l, "setpoint") as { kind: string; points: number[] };
+    expect(sp.kind).toBe("polygon");
+    expect(d(sp.points[0], sp.points[1])).toBeCloseTo(outer + 2, 6);
+  });
+
+  it("the value fits in the circle at 70 px, also with 8000 W", () => {
+    for (const style of ["arc", "ring"]) {
+      const l = gaugeLayout({ ...base, style, w: 70, h: 70, max: 8000, value: 7999, decimals: 0, unit: "W" });
+      const t = shape(l, "track") as { r: number; width: number };
+      const ri = t.r - t.width / 2 - 2;
+      const v = textOf(l, "value")!;
+      expect(v.size).toBeLessThan(20);
+      expect(estimateTextWidth(v.text, v.size)).toBeLessThanOrEqual(1.7 * ri + 1e-9);
+      expect(textOf(l, "unit")!.y).toBeLessThan(l.cy + ri);
+    }
+  });
+
+  it("a big gauge keeps the size of `font_size`", () => {
+    const l = gaugeLayout({ ...arc, w: 300, h: 260, value: 42, fontSize: 20 });
+    expect(textOf(l, "value")!.size).toBe(20);
+  });
+
+  it("a change of style makes absent the fields equal to the old defaults", () => {
+    // The angles that the IDE wrote in every gauge before phase 3.
+    expect(gaugeStyleChangePatch({ gauge_start_angle: -135, gauge_end_angle: 135 }, undefined, 50))
+      .toEqual({ gauge_start_angle: undefined, gauge_end_angle: undefined });
+    // A value chosen by hand stays.
+    expect(gaugeStyleChangePatch({ gauge_start_angle: -100, gauge_track_cap: "flat" }, undefined, 50)).toEqual({});
+    // The «auto» colours of both tones, and a size that follows the radius.
+    const d = gaugeStyleDefaults("arc", 38, true);
+    expect(gaugeStyleChangePatch({ gauge_track_color: "#CBD5E1", gauge_track_thickness: d.trackThickness }, "arc", 38))
+      .toEqual({ gauge_track_color: undefined, gauge_track_thickness: undefined });
   });
 });

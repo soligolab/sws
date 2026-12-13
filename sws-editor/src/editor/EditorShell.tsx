@@ -16,7 +16,7 @@ import i18n from "i18next";
 import { api } from "@/api/client";
 import { QDOT_BUILTIN_TYPES, SvgCanvas, faceplateDefBBox, normalizeFaceplateParams, substituteFaceplateParams, type CanvasViewApi } from "@/canvas/SvgCanvas";
 import { PALETTE } from "@/canvas/TrendCanvas";
-import { resolvePageBackground, sfondoPagina } from "@/theme";
+import { isDarkPage, resolvePageBackground, sfondoPagina } from "@/theme";
 import { EditorToolbar } from "@/editor/EditorToolbar";
 import { aggiungiOggetto, centroVista, registraAggiunta, type Preimpostato } from "@/editor/azioniEditor";
 import { PageTabs } from "@/editor/PageTabs";
@@ -59,7 +59,7 @@ import { CONTORNO_DISEGNO, useStileProgetto } from "@/symbols/stileProgetto";
 import { NOMI_ICONE_SLIDER } from "@/canvas/slider/icone";
 import { aspettoStile } from "@/canvas/slider/geometria";
 import { gaugeRadius } from "@/canvas/gauge/Gauge";
-import { gaugeStyleDefaults } from "@/canvas/gauge/gaugeStyle";
+import { gaugeStyleChangePatch, gaugeStyleDefaults, gaugeStyleName } from "@/canvas/gauge/gaugeStyle";
 import { useAppStore } from "@/store";
 import { coloreAuto, estraiHex, predefinito, regola, coloreDaProgetto, daProgetto } from "@/coloriPredefiniti";
 import { autoSeriesColors } from "@/canvas/barChart/autoColors";
@@ -3133,6 +3133,21 @@ function StileOggettoLib({ obj, onChange }: { obj: SynopticObject; onChange: (pa
   );
 }
 
+/** A part of an object that its style does not use (the needle of a gauge
+ *  arc): a «+» button, that shows the part when clicked. With `shown` (the
+ *  style uses it, or a field of it is in the file) the part is always there. */
+function OptionalPart({ titleKey, shown, children }: { titleKey: string; shown: boolean; children: React.ReactNode }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  if (shown || open) return <><SottoTitolo chiave={titleKey} />{children}</>;
+  return (
+    <button type="button" title={t("props.partNotInStyle")} onClick={() => setOpen(true)}
+      style={{ ...INPUT, cursor: "pointer", marginTop: SPAZIO.m, textAlign: "left", color: "var(--brand-text-subtle, #94a3b8)" }}>
+      + {t(`props.${titleKey}`)}
+    </button>
+  );
+}
+
 function SottoTitolo({ chiave }: { chiave: string }) {
   const { t } = useTranslation();
   return (
@@ -4233,8 +4248,17 @@ export function ObjectProps({
       // Phase 2 of docs/plans/2026-12-12-revisione-gauge.md: one sub-block
       // for each part, with its colours and its measures. An absent field
       // shows the value of the style in grey; choosing that value writes
-      // «absent», so that a change of style changes it too.
-      const gs = gaugeStyleDefaults(undefined, gaugeRadius(obj));
+      // «absent», so that a change of style changes it too. Phase 3: the
+      // style at the top; the parts that the style does not use (the needle
+      // and the dial of the arc and of the ring) behind a «+».
+      const style = gaugeStyleName(obj.gauge_style);
+      const gs = gaugeStyleDefaults(obj.gauge_style, gaugeRadius(obj), isDarkPage(sfondoPagina));
+      const classic = style === "classic";
+      const needleShown = classic || gs.needleShape !== "none"
+        || [obj.gauge_needle_shape, obj.gauge_needle_width, obj.gauge_needle_length, obj.gauge_hub_size].some((v) => v !== undefined);
+      const dialShown = classic || gs.dialColor !== null
+        || [obj.gauge_dial_color, obj.gauge_bezel_color, obj.gauge_bezel_width].some((v) => v !== undefined);
+      const spColor = obj.gauge_sp_tag ? field(t("props.gaugeSetpointColor"), colorInput("gauge_sp_color")) : null;
       const MUTED: React.CSSProperties = { fontStyle: "italic", color: "var(--brand-text-muted, #94a3b8)" };
       const sceltaStile = (key: keyof SynopticObject, def: string, options: [string, string][]) => (
         <select style={{ ...INPUT, cursor: "pointer", ...(obj[key] === undefined ? MUTED : {}) }}
@@ -4319,10 +4343,21 @@ export function ObjectProps({
           style={{ ...INPUT, cursor: "pointer", marginBottom: 4 }}>+ {t("props.addZone")}</button>
       </>);
       metti("stile", <>
+        {field(t("props.gaugeStyle"),
+          <select style={{ ...INPUT, cursor: "pointer" }} value={style}
+            onChange={(e) => onChange({
+              ...gaugeStyleChangePatch(obj, obj.gauge_style, gaugeRadius(obj)),
+              gauge_style: e.target.value === "classic" ? undefined : e.target.value as "arc" | "ring",
+            })}>
+            <option value="classic">{t("props.gaugeStyleClassic")}</option>
+            <option value="arc">{t("props.gaugeStyleArc")}</option>
+            <option value="ring">{t("props.gaugeStyleRing")}</option>
+          </select>
+        )}
         <SottoTitolo chiave="gaugeArc" />
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
-          <div><div style={LABEL}>{t("props.startAngle")}</div>{numInput("gauge_start_angle", gs.startAngle)}</div>
-          <div><div style={LABEL}>{t("props.endAngle")}</div>{numInput("gauge_end_angle", gs.endAngle)}</div>
+          <div><div style={LABEL}>{t("props.startAngle")}</div>{numInput("gauge_start_angle", gs.startAngle, true)}</div>
+          <div><div style={LABEL}>{t("props.endAngle")}</div>{numInput("gauge_end_angle", gs.endAngle, true)}</div>
           <div><div style={LABEL}>{t("props.gaugeTrackThickness")}</div>{numInput("gauge_track_thickness", gs.trackThickness, true)}</div>
           <div><div style={LABEL}>{t("props.gaugeZoneOpacity")}</div>{numInput("gauge_zone_opacity", gs.zoneOpacity, true)}</div>
         </div>
@@ -4331,8 +4366,11 @@ export function ObjectProps({
         ]))}
         {field(t("props.gaugeTrackColor"), styleColorInput("gauge_track_color", gs.trackColor))}
         {field(t("props.gaugeArcColor"), <BindableInput obj={obj} propName="fill" onChange={onChange}>{colorInput("fill")}</BindableInput>)}
+        {/* The colour of the setpoint goes with the needle, or with the arc
+            when the needle is not there: never in two places. */}
+        {!needleShown && spColor}
 
-        <SottoTitolo chiave="gaugeNeedle" />
+        <OptionalPart key={`${obj.id}-needle`} titleKey="gaugeNeedle" shown={needleShown}>
         {field(t("props.gaugeNeedleShape"), sceltaStile("gauge_needle_shape", gs.needleShape, [
           ["line", t("props.gaugeNeedleLine")], ["tapered", t("props.gaugeNeedleTapered")],
           ["triangle", t("props.gaugeNeedleTriangle")], ["none", t("props.gaugeNeedleNone")],
@@ -4344,7 +4382,8 @@ export function ObjectProps({
         </div>
         {field(t("props.needleColor"), <BindableInput obj={obj} propName="stroke" onChange={onChange}>{colorInput("stroke")}</BindableInput>)}
         {/* The tag of the setpoint is in «Collegamenti» (01-11-2026). */}
-        {obj.gauge_sp_tag && field(t("props.gaugeSetpointColor"), colorInput("gauge_sp_color"))}
+        {needleShown && spColor}
+        </OptionalPart>
 
         <SottoTitolo chiave="gaugeTicksNumbers" />
         {field(t("props.ticks"), numInput("gauge_ticks", 0))}
@@ -4362,10 +4401,11 @@ export function ObjectProps({
             onChange={(e) => onChange({ gauge_tick_labels: e.target.checked === gs.tickLabels ? undefined : e.target.checked })} />
         )}
 
-        <SottoTitolo chiave="gaugeDial" />
+        <OptionalPart key={`${obj.id}-dial`} titleKey="gaugeDial" shown={dialShown}>
         {field(t("props.gaugeDialColor"), styleColorInput("gauge_dial_color", gs.dialColor))}
         {field(t("props.gaugeBezelColor"), styleColorInput("gauge_bezel_color", gs.bezelColor))}
         {field(t("props.gaugeBezelWidth"), numInput("gauge_bezel_width", gs.bezelWidth, true))}
+        </OptionalPart>
       </>);
     }
 

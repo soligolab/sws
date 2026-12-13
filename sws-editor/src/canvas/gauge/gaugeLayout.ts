@@ -1,4 +1,4 @@
-// The layout of the gauge (phases 1 and 2 of docs/plans/2026-12-12-revisione-gauge.md).
+// The layout of the gauge (phases 1 to 3 of docs/plans/2026-12-12-revisione-gauge.md).
 //
 // The browser and the panel draw the gauge from this layout: the web in SVG
 // (`Gauge.tsx`), LVGL on a canvas (`sws-lvgl-viewer/src/gauge.rs`). The twin
@@ -14,7 +14,10 @@
 // the style (`gaugeStyle.ts`). The ticks of `gauge_ticks` have round values
 // (`niceAxis`), with minor ticks between them; under 120 px of side there are
 // no minor ticks and no tick numbers, and a number that touches another one is
-// not drawn.
+// not drawn. Phase 3 adds the styles arc and ring (`gaugeStyle.ts`): their own
+// centre and radius, the value large in the centre and made smaller until it
+// fits in the circle, the marks of the thresholds and the setpoint out of the
+// track, and a warning sign over the value in warning and in alarm.
 //
 // Coordinates are relative to the corner of the object. An angle is in
 // degrees from north, clockwise. An arc goes clockwise from `start` to `end`,
@@ -25,8 +28,10 @@ import { niceAxis } from "../niceTicks";
 import { estimateTextWidth } from "../textWidth";
 import { toFixed } from "../trendMeasures";
 import {
+  gaugeGeometry,
   gaugeStyleDefaults,
   type GaugeCapName,
+  type GaugeGeometry,
   type GaugeLabelPosition,
   type GaugeNeedleShape,
   type GaugeValuePosition,
@@ -53,6 +58,9 @@ export interface GaugeInput {
   setpoint?: number | null;
   /** `gauge_style`; absent: classic. */
   style?: string;
+  /** The page background is dark (or not known); false: a light page. The
+   *  «auto» colours of a style follow it. Absent: dark. */
+  darkPage?: boolean;
   startAngle?: number;
   endAngle?: number;
   flipH?: boolean;
@@ -123,7 +131,7 @@ export type GaugeShape =
     }
   | {
       kind: "line";
-      role: "minorTick" | "tick" | "threshold" | "setpoint" | "needle";
+      role: "minorTick" | "tick" | "threshold" | "setpoint" | "needle" | "warnMark";
       x1: number;
       y1: number;
       x2: number;
@@ -132,8 +140,8 @@ export type GaugeShape =
       color: string;
       cap: GaugeCap;
     }
-  | { kind: "circle"; role: "dial" | "hub" | "hole"; cx: number; cy: number; r: number; color: string }
-  | { kind: "polygon"; role: "outOfRange" | "needle"; points: number[]; color: string };
+  | { kind: "circle"; role: "dial" | "hub" | "hole" | "warnMark"; cx: number; cy: number; r: number; color: string }
+  | { kind: "polygon"; role: "outOfRange" | "needle" | "setpoint" | "warn"; points: number[]; color: string };
 
 export type GaugeTextRole = "tick" | "min" | "max" | "value" | "unknown" | "unit" | "label";
 export type GaugeAnchor = "start" | "middle" | "end";
@@ -169,6 +177,8 @@ export const GAUGE_COLORS = {
   text: "#94a3b8",
   unknown: "#94a3b8",
   hole: "#0f172a",
+  /** The «!» in the warning sign. */
+  warnMark: "#111827",
   setpoint: "#f59e0b",
   warn: "#eab308",
   alarm: "#ef4444",
@@ -205,17 +215,18 @@ function num(v: number | null | undefined, d: number): number {
   return finite(v) ? v : d;
 }
 
-/** The radius of the scale in a box of w × h. */
-export function gaugeRadiusOf(w: number, h: number): number {
-  return Math.min(w * 0.38, h * 0.52);
+/** The centre and the radius of the scale of a gauge: they depend on the
+ *  style and, for the arc and the ring, on the place of the label. */
+export function gaugeGeometryOf(i: GaugeInput): GaugeGeometry {
+  const labelPosition = i.labelPosition ?? gaugeStyleDefaults(i.style, 0).labelPosition;
+  const band = i.label ? num(i.labelFontSize, 11) + 4 : 0;
+  return gaugeGeometry(i.style, i.w, i.h, labelPosition === "top" ? band : 0, labelPosition === "bottom" ? band : 0);
 }
 
 export function gaugeLayout(i: GaugeInput, measure: GaugeMeasure = estimateTextWidth): GaugeLayout {
   const { w, h } = i;
-  const cx = w / 2;
-  const cy = h * 0.62;
-  const R = gaugeRadiusOf(w, h);
-  const s = gaugeStyleDefaults(i.style, R);
+  const { cx, cy, r: R } = gaugeGeometryOf(i);
+  const s = gaugeStyleDefaults(i.style, R, i.darkPage !== false);
   const START = num(i.startAngle, s.startAngle);
   const END = num(i.endAngle, s.endAngle);
   const SWEEP = END - START;
@@ -289,8 +300,8 @@ export function gaugeLayout(i: GaugeInput, measure: GaugeMeasure = estimateTextW
   const value = known ? (i.value as number) : 0;
   const shown = known && finite(i.needleValue) ? (i.needleValue as number) : value;
   const arcColor = (known ? thresholdColor(value, i) : null) ?? i.fill ?? GAUGE_COLORS.fill;
-  const numberColor = i.color ?? GAUGE_COLORS.number;
-  const textColor = i.color ?? GAUGE_COLORS.text;
+  const numberColor = i.color ?? s.numberColor;
+  const textColor = i.color ?? s.textColor;
 
   // The dial and its bezel, under everything.
   if (dialColor) shapes.push({ kind: "circle", role: "dial", cx, cy, r: dialR, color: dialColor });
@@ -357,7 +368,8 @@ export function gaugeLayout(i: GaugeInput, measure: GaugeMeasure = estimateTextW
     });
   }
 
-  // The ticks of the thresholds, across the track.
+  // The ticks of the thresholds, across the track or out of it.
+  const outside = s.marks === "outside";
   const thresholds: [number | undefined, string][] = [
     [i.warnLow, GAUGE_COLORS.warn],
     [i.warnHigh, GAUGE_COLORS.warn],
@@ -365,12 +377,24 @@ export function gaugeLayout(i: GaugeInput, measure: GaugeMeasure = estimateTextW
     [i.alarmHigh, GAUGE_COLORS.alarm],
   ];
   for (const [v, c] of thresholds) {
-    if (finite(v)) radial("threshold", angleOf(v), inner - 3, outer - 3, 2, c, "butt");
+    if (!finite(v)) continue;
+    if (outside) radial("threshold", angleOf(v), outer + 1, outer + 5, 2, c, "butt");
+    else radial("threshold", angleOf(v), inner - 3, outer - 3, 2, c, "butt");
   }
 
-  // The setpoint: a short segment across the track.
+  // The setpoint: a short segment across the track, or a small triangle out
+  // of it with its point towards the track.
   if (finite(i.setpoint)) {
-    radial("setpoint", angleOf(i.setpoint), inner - 7, outer + 1, 2.5, i.spColor ?? GAUGE_COLORS.setpoint, "round");
+    const a = angleOf(i.setpoint);
+    const color = i.spColor ?? GAUGE_COLORS.setpoint;
+    if (outside) {
+      const tip = polar(outer + 2, a);
+      const b1 = polar(outer + 8, a - 4);
+      const b2 = polar(outer + 8, a + 4);
+      shapes.push({ kind: "polygon", role: "setpoint", points: [tip.x, tip.y, b1.x, b1.y, b2.x, b2.y], color });
+    } else {
+      radial("setpoint", a, inner - 7, outer + 1, 2.5, color, "round");
+    }
   }
 
   // The needle and the hub. A value not known has no needle.
@@ -429,29 +453,50 @@ export function gaugeLayout(i: GaugeInput, measure: GaugeMeasure = estimateTextW
   }
 
   // The value, the unit under it, the label at the top or at the bottom.
+  // In the centre the value, the unit and the place of the warning sign are
+  // one block in the middle of the circle, made smaller until the widest
+  // value of the scale fits in it (never under 6 px).
+  const sign = Math.max(3, 0.13 * R);
+  const warnColor = s.warnSign && known ? thresholdColor(value, i) : null;
+  let warnY = cy;
   if (i.showValue !== false) {
-    const y = valuePosition === "center" ? cy + valueSize * 0.35 : cy + R * 0.35;
+    const text = known ? toFixed(value, decimals) : "?";
+    let vs = valueSize;
+    let us = unitSize;
+    let y: number;
+    let uy: number;
+    if (valuePosition === "center") {
+      const ri = Math.max(1, inner - 2);
+      const widest = Math.max(measure(text, valueSize), measure(toFixed(min, decimals), valueSize), measure(toFixed(max, decimals), valueSize));
+      const unitW = i.unit ? measure(i.unit, unitSize) : 0;
+      const signH = s.warnSign ? 1.7 * sign + 2 : 0;
+      const varH = 0.72 * valueSize + (i.unit ? 0.25 * valueSize + 0.72 * unitSize : 0);
+      let k = 1;
+      if (widest > 0) k = Math.min(k, (1.7 * ri) / widest);
+      if (unitW > 0) k = Math.min(k, (1.2 * ri) / unitW);
+      k = Math.min(k, Math.max(0, 1.2 * ri - signH) / varH);
+      vs = Math.min(valueSize, Math.max(6, valueSize * k));
+      us = Math.min(unitSize, Math.max(6, unitSize * k));
+      const blockH = signH + 0.72 * vs + (i.unit ? 0.25 * vs + 0.72 * us : 0);
+      y = cy - blockH / 2 + signH + 0.72 * vs;
+      uy = y + 0.25 * vs + 0.72 * us;
+    } else {
+      y = cy + R * 0.35;
+      uy = y + Math.round(unitSize * 1.45);
+    }
+    warnY = y - 0.72 * vs - 2 - 0.7 * sign;
     texts.push({
       role: known ? "value" : "unknown",
       x: cx,
       y,
-      text: known ? toFixed(value, decimals) : "?",
+      text,
       anchor: "middle",
-      size: valueSize,
+      size: vs,
       bold: true,
       color: known ? i.valueColor : GAUGE_COLORS.unknown,
     });
     if (i.unit) {
-      texts.push({
-        role: "unit",
-        x: cx,
-        y: y + Math.round(unitSize * 1.45),
-        text: i.unit,
-        anchor: "middle",
-        size: unitSize,
-        bold: false,
-        color: textColor,
-      });
+      texts.push({ role: "unit", x: cx, y: uy, text: i.unit, anchor: "middle", size: us, bold: false, color: textColor });
     }
   }
   if (i.label) {
@@ -468,7 +513,26 @@ export function gaugeLayout(i: GaugeInput, measure: GaugeMeasure = estimateTextW
   }
 
   const out = { cx, cy, r: R, shapes, texts };
-  return i.flipH || i.flipV ? mirror(out, w, h, !!i.flipH, !!i.flipV) : out;
+  const done = i.flipH || i.flipV ? mirror(out, w, h, !!i.flipH, !!i.flipV) : out;
+  // The warning sign goes after the flips: it stays upright, at the
+  // mirrored place.
+  if (warnColor) {
+    const x = i.flipH ? w - cx : cx;
+    const y = i.flipV ? h - warnY : warnY;
+    done.shapes.push(...warnSign(x, y, sign, warnColor));
+  }
+  return done;
+}
+
+/** The warning sign: a triangle of the colour of the threshold, its middle at
+ *  (x, y), with a «!» drawn as a line and a dot (the same on the two engines
+ *  at any size, also under the 6 px of the smallest font of the panel). */
+function warnSign(x: number, y: number, s: number, color: string): GaugeShape[] {
+  return [
+    { kind: "polygon", role: "warn", points: [x, y - s, x + 0.95 * s, y + 0.7 * s, x - 0.95 * s, y + 0.7 * s], color },
+    { kind: "line", role: "warnMark", x1: x, y1: y - 0.45 * s, x2: x, y2: y + 0.2 * s, width: Math.max(1, 0.22 * s), color: GAUGE_COLORS.warnMark, cap: "butt" },
+    { kind: "circle", role: "warnMark", cx: x, cy: y + 0.45 * s, r: Math.max(0.6, 0.13 * s), color: GAUGE_COLORS.warnMark },
+  ];
 }
 
 /** The flips (`flip_h`, `flip_v`): the shapes as in a mirror, the texts at

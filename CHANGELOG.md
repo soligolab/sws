@@ -13,6 +13,39 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Aggiunto — gauge: gli stili arco e anello (13-12-2026, ramo `feat/gauge-styles-arc-ring`)
+
+- Fase 3 del [piano del gauge](docs/plans/2026-12-12-revisione-gauge.md). Campo nuovo `gauge_style`: `classic`
+  (assente, l'aspetto di prima), `arc` e `ring`. Lo stile dà il valore di ogni parametro di disegno che il file non
+  scrive (`gaugeStyle.ts` / `gauge_style.rs`) e la geometria (`gaugeGeometry` / `gauge_style::geometry`).
+  - **Arco**: da −120° a 120°, spessore 0,24·R, estremi tondi, senza lancetta né perno; il valore grande al centro,
+    l'etichetta nell'apertura in basso.
+  - **Anello**: 360°, spessore 0,2·R, estremi piatti, senza minimo e massimo; l'etichetta fuori dal cerchio, e il
+    raggio si riduce per lasciarle posto.
+- Negli stili nuovi le tacche delle soglie e il setpoint (un piccolo triangolo) stanno fuori dall'arco. In avviso e in
+  allarme un triangolo con «!», del colore della soglia, sta sopra il valore (ISA-101: il significato non è solo nel
+  colore). Il «!» è una linea e un punto, non un testo: uguale sui due motori a ogni misura. Con `flip_v` resta diritto.
+- Il valore al centro (`gauge_value_position: center`, anche nel classico) è un blocco con l'unità e il posto del
+  triangolo, nel mezzo del cerchio. Diventa più piccolo finché il valore più largo della scala ci sta, mai sotto i
+  6 px: a 70 px «7999 W» sta dentro l'arco.
+- I colori «auto» degli stili nuovi seguono lo sfondo della pagina: fondo scala `#1e293b` / `#cbd5e1`, tacche, numeri,
+  unità ed etichetta `#94a3b8` / `#475569` (pagina scura / chiara). Sul web un contesto React nuovo
+  (`canvas/pageTone.ts`, `DarkPage`) dato dalla pagina SVG, e `isDarkPage` in `theme.ts`; su LVGL
+  `colori_predefiniti::dark_page`. Il classico non cambia con la pagina.
+- **`predefiniti-campi.json` non scrive più `gauge_start_angle: -135` e `gauge_end_angle: 135`** in ogni gauge
+  all'apertura: avrebbero nascosto gli angoli dello stile. I file che li hanno già restano uguali (sono gli angoli del
+  classico).
+- Pannello delle proprietà: «Stile del gauge» è il primo campo della sezione «Stile». Cambiare stile toglie dal file i
+  parametri uguali al valore dello stile di prima, sulle due tonalità della pagina (`gaugeStyleChangePatch`): così un
+  gauge vecchio con −135/135 scritti diventa un arco vero. Le parti che lo stile non usa (lancetta e quadrante
+  dell'arco e dell'anello) stanno dietro un pulsante «+» (`OptionalPart`), e si vedono sempre quando un loro campo è
+  scritto. Gli angoli mostrano in grigio il valore dello stile.
+- Il fixture `tests/fixtures/gauge-layout.json` ha 47 casi (13 nuovi) e 7 stili; un caso vecchio cambia («il valore al
+  centro»: il blocco centrato). Test nuovi: le regole degli stili in `gaugeLayout.test.ts` e in `gauge_layout.rs`, il
+  pannello in `gaugeStylesPanel.test.tsx`.
+- Manuale: gli stili e la tabella dei loro default. Validatore: `v_p26` «Gauge styles» (arco e anello nei cinque
+  stati, le misure piccole di casa) e `v_p27` «Gauge styles, light page», sei controlli.
+
 ### Aggiunto — gauge: i parametri di disegno e il pannello per parti (13-12-2026, ramo `feat/gauge-drawing-params`)
 
 - Fase 2 del [piano del gauge](docs/plans/2026-12-12-revisione-gauge.md). Diciotto campi nuovi, tutti facoltativi:

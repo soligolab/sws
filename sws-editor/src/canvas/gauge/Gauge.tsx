@@ -9,13 +9,14 @@
 // does not take the mouse (`pointerEvents: "none"`). With
 // `transition_duration_ms` the needle and the value arc move to a new value
 // (`useGaugeNeedle`); the panel does the same (`GaugeVivo` in LVGL).
-import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useContext, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import type { SynopticObject, TagState } from "@/types";
 import { coloreEffettivo, normalizzaColore } from "@/coloriPredefiniti";
 import { maiRicevuto } from "@/canvas/maiRicevuto";
 import { measureSynopticText } from "@/canvas/textWidth";
-import { gaugeEase, gaugeLayout, gaugeRadiusOf, type GaugeInput, type GaugeLayout } from "./gaugeLayout";
-import type { GaugeCapName, GaugeLabelPosition, GaugeNeedleShape, GaugeValuePosition } from "./gaugeStyle";
+import { DarkPage } from "@/canvas/pageTone";
+import { gaugeEase, gaugeGeometryOf, gaugeLayout, type GaugeInput, type GaugeLayout } from "./gaugeLayout";
+import { GAUGE_STYLES, type GaugeCapName, type GaugeLabelPosition, type GaugeNeedleShape, type GaugeValuePosition } from "./gaugeStyle";
 
 const NONE: CSSProperties = { pointerEvents: "none" };
 
@@ -53,12 +54,15 @@ const LABEL_POSITIONS: readonly GaugeLabelPosition[] = ["top", "bottom"];
 /** The radius of the scale of a gauge of the project: the defaults of a
  *  style can depend on it. */
 export function gaugeRadius(obj: SynopticObject): number {
-  return gaugeRadiusOf(obj.width ?? 160, obj.height ?? 140);
+  return gaugeGeometryOf(gaugeInput(obj, {})).r;
 }
 
-/** The input of the layout for a gauge of the project. */
-export function gaugeInput(obj: SynopticObject, tagValues: Record<string, TagState | undefined>): GaugeInput {
+/** The input of the layout for a gauge of the project, on a dark or a light
+ *  page (`DarkPage`). */
+export function gaugeInput(obj: SynopticObject, tagValues: Record<string, TagState | undefined>, darkPage = true): GaugeInput {
   return {
+    style: oneOf(obj.gauge_style, GAUGE_STYLES),
+    darkPage,
     w: obj.width ?? 160,
     h: obj.height ?? 140,
     min: obj.min ?? 0,
@@ -211,7 +215,7 @@ export function Gauge({ obj, tagValues, motion }: {
   tagValues: Record<string, TagState | undefined>;
   motion?: CSSProperties;
 }) {
-  const input = gaugeInput(obj, tagValues);
+  const input = gaugeInput(obj, tagValues, useContext(DarkPage));
   const needleValue = useGaugeNeedle(input.value, obj.transition_duration_ms);
   const layout = gaugeLayout({ ...input, needleValue }, measureSynopticText);
   return <GaugeDrawing layout={layout} x={obj.x} y={obj.y} motion={motion} />;

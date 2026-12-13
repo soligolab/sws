@@ -2,7 +2,8 @@ import { PageNavigatorView } from "./PageNavigatorView";
 import { htmlStabile } from "@/canvas/htmlStabile";
 import { frazioneLivello } from "@/canvas/livello";
 import { ImmagineSvg } from "@/canvas/ImmagineSvg";
-import { defaultObjectSubtleColor, defaultObjectTextColor } from "@/theme";
+import { defaultObjectSubtleColor, defaultObjectTextColor, isDarkPage } from "@/theme";
+import { DarkPage } from "./pageTone";
 import { coloreEffettivo, predefinito } from "@/coloriPredefiniti";
 import { Fragment, memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { dalTag, descrizioniDeiTag, etichettaDelValore, PREDEFINITI_DAL_TAG, type DescrizioneTag } from "@/tag/forma";
@@ -2007,6 +2008,7 @@ export function SvgCanvas({
         padding: "4px 10px", fontSize: 12, pointerEvents: "none", whiteSpace: "nowrap",
       }}>{t("editor.polilineaAiuto")}</div>
     )}
+    <DarkPage.Provider value={isDarkPage(background)}>
     <svg
       ref={svgRef}
       // The expanded trend covers the page: the animations under it stop
@@ -3420,6 +3422,7 @@ export function SvgCanvas({
         </text>
       )}
     </svg>
+    </DarkPage.Provider>
     </>
   );
 }

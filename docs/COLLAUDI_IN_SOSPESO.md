@@ -76,6 +76,26 @@ quality» (pagina `v_p22`, 7 controlli).
 - [ ] B6-6 CasaDomotica nel cloud, pagina Energy: le barre senza dato diventano «?» (atteso: il cloud non raggiunge le
   sorgenti di casa). Sul pannello di casa le barre restano colorate
 
+## Collaudo della fase 3 del gauge — gli stili arco e anello
+
+Piano `docs/plans/2026-12-12-revisione-gauge.md`, fase 3, ramo `feat/gauge-styles-arc-ring` (13-12-2026). Le voci sono
+nel [README di `sws-validator`](../examples/templates/sws-validator/README.md), «Gauges ▸ Gauge styles» (pagine `v_p26`
+e `v_p27`, 6 controlli).
+
+- [ ] GA3-1 Riga «Arc» di `v_p26`, web e LVGL: arco aperto in basso, spesso, senza lancetta; valore grande al centro;
+  soglie e setpoint fuori dall'arco
+- [ ] GA3-2 I cinque stati, web e LVGL: verde senza segno; giallo e rosso col triangolo «!»; «?» grigio senza arco;
+  120 con l'arco pieno e il triangolo dopo l'estremità
+- [ ] GA3-3 Riga «Ring» di `v_p26`: anello intero, estremi piatti, senza minimo e massimo; «Level» sotto l'anello senza
+  toccarlo
+- [ ] GA3-4 Le misure piccole: valore e «W» dentro il cerchio a 70 px; «7999» dentro l'arco 100×100; sopra 200 W il
+  triangolo giallo anche a 70 px
+- [ ] GA3-5 `v_p27`, pagina chiara: fondo scala grigio chiaro, testi scuri, sul web e sul pannello
+- [ ] GA3-6 IDE: «Stile del gauge» in cima a «Stile»; «+ Lancetta» e «+ Quadrante» sull'arco; da classico ad arco su un
+  gauge di `v_p25` gli angoli −135/135 spariscono dal file
+- [ ] GA3-7 CasaDomotica nell'IDE dopo l'aggiornamento: i gauge restano classici e uguali a prima (nessun file
+  cambia)
+
 ## Collaudo della fase 2 del gauge — i parametri di disegno e il pannello per parti
 
 Piano `docs/plans/2026-12-12-revisione-gauge.md`, fase 2, ramo `feat/gauge-drawing-params` (13-12-2026). Le voci sono

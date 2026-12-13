@@ -361,6 +361,8 @@ export interface SynopticObject {
   gauge_sp_color?: string;
   // Phase 2 of docs/plans/2026-12-12-revisione-gauge.md: the drawing fields.
   // Absent: the value of the style (`canvas/gauge/gaugeStyle.ts`).
+  /** The style (phase 3): it gives the default of every drawing field. Absent: classic. */
+  gauge_style?: "classic" | "arc" | "ring";
   /** The width of the track and of the value arc, px. */
   gauge_track_thickness?: number;
   /** The ends of the track and of the value arc. */

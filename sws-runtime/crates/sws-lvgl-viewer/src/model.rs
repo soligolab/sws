@@ -540,7 +540,9 @@ pub struct SynopticObject {
     pub gauge_end_angle: Option<f64>,
     pub gauge_sp_tag: Option<String>,
     pub gauge_sp_color: Option<String>,
-    // The drawing fields of phase 2 of the gauge plan.
+    // The drawing fields of phase 2 of the gauge plan, and the style of
+    // phase 3 (`classic` | `arc` | `ring`).
+    pub gauge_style: Option<String>,
     pub gauge_track_thickness: Option<f64>,
     pub gauge_track_cap: Option<String>,
     pub gauge_track_color: Option<String>,

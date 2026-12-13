@@ -15,6 +15,11 @@ tacche sono tonde (`niceAxis`), con le minori; la lancetta scorre con `transitio
 canvas LVGL ha un margine per le forme che escono dal riquadro. Il pannello ha le parti Arco, Lancetta, Tacche e
 numeri, Quadrante nella sezione «Stile».
 
+**Aggiornamento del 13-12-2026 (fase 3 fatta).** `gauge_style` con `classic`, `arc`, `ring`; la geometria per stile
+(`gaugeGeometry`); il valore al centro che si riduce fino a starci; il triangolo con «!» in avviso e in allarme; le
+soglie e il setpoint fuori dall'arco; i colori «auto» dal tono della pagina (`DarkPage` sul web,
+`colori_predefiniti::dark_page` su LVGL). Le regole degli angoli −135/135 sono uscite da `predefiniti-campi.json`.
+
 ## Cosa vuole il maintainer
 
 Richiesta del 12-12-2026, in chat, dopo la fase B4 del grafico a barre:

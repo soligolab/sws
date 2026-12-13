@@ -226,6 +226,31 @@ la sezione «where — objects, action, Correct if» nel suo `README.md`; `CHANG
 - `gauge_style` con `classic`, `arc`, `ring` nel pannello (strumento e ISA si aggiungono nelle loro fasi). I default
   della tabella; il valore grande al centro; il triangolo di avviso; i testi che si adattano a 70 px.
 - Si prova: i cinque stati della tavola su sfondo scuro e chiaro, alle misure piccole di casa.
+- **Fatto il 13-12-2026** (ramo `feat/gauge-styles-arc-ring`, host `ufficio`). Come è stato fatto (la sessione non era
+  interattiva: le scelte qui sotto sono di default e si possono rivedere al collaudo):
+  - `gauge_style` con `classic`, `arc`, `ring`; i default della tabella. **In più della tabella**: l'anello ha
+    `gauge_tick_labels` falso (minimo e massimo starebbero nello stesso punto, come nella tavola); negli stili nuovi
+    unità, etichetta e numeri prendono il tono della pagina (`#94a3b8` / `#475569`), perché su una pagina chiara il
+    grigio del classico si leggeva poco;
+  - la geometria per stile in `gaugeGeometry` / `gauge_style::geometry`, con le formule della tavola. L'anello lascia
+    il posto all'etichetta (il raggio si riduce), l'arco la tiene nell'apertura in basso;
+  - il tono della pagina: sul web un contesto React (`canvas/pageTone.ts`, `DarkPage`) dato dalla pagina SVG, non una
+    variabile CSS, perché la disposizione sceglie colori veri che vanno anche nel fixture; su LVGL
+    `colori_predefiniti::dark_page`. Uno sfondo che non si sa leggere vale «scuro», come per il testo;
+  - **il valore grande al centro usa `font_size`** (20, scritto in ogni gauge dalla regola di `predefiniti-campi.json`),
+    non un corpo proporzionale al raggio come nella tavola: il corpo resta un campo. Si riduce finché il valore più
+    largo della scala (il testo, il minimo e il massimo coi decimali) sta nel cerchio, mai sotto i 6 px. Vale anche
+    per `gauge_value_position: center` del classico, e il caso della fase 2 è cambiato;
+  - il triangolo di avviso è un poligono con una linea e un punto, non un testo «!»: a 70 px sarebbe sotto i 6 px del
+    font più piccolo di LVGL. Si disegna dopo gli specchi, così resta diritto. Il suo posto nel blocco del valore c'è
+    sempre, anche senza avviso: il valore non salta quando arriva l'avviso;
+  - **le regole `valore` degli angoli (−135, 135) sono uscite da `predefiniti-campi.json`**: scritte in ogni gauge
+    all'apertura, avrebbero nascosto gli angoli dello stile. Al cambio di stile il pannello toglie i campi uguali al
+    default dello stile di prima (`gaugeStyleChangePatch`), così un gauge vecchio diventa un arco vero;
+  - pannello: le parti che lo stile non usa stanno dietro un pulsante «+» (`OptionalPart`), visibili sempre quando un
+    loro campo è scritto. Il colore del setpoint sta con la lancetta, o con l'arco quando la lancetta è nascosta;
+  - validatore: `v_p26` «Gauge styles» e `v_p27` «Gauge styles, light page», sei controlli; istantanee web e LVGL in
+    `tmp/gauge-shots/`, uguali. Voci di collaudo GA3-1…GA3-7.
 
 **Fase 4 — Lo stile strumento** (`feat/gauge-style-instrument`; costo M)
 - Quadrante e cornice; le fasce delle soglie dentro la scala; tacche maggiori e minori; numeri dentro; unità sopra il

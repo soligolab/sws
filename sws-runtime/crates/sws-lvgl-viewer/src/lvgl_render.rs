@@ -4253,6 +4253,13 @@ mod colori_predefiniti {
         COLORI_PAGINA.with(|c| c.get().0)
     }
 
+    /// The page is dark, or its background is not known: false only when the
+    /// tone of the text is the dark one of a light page. The «auto» colours
+    /// of the gauge styles follow it (`gaugeInput` of the web does the same).
+    pub fn dark_page() -> bool {
+        testo_pagina() != Some((0x0f, 0x17, 0x2a))
+    }
+
     /// Il tono sottile della pagina, o il grigio di sempre.
     pub fn sottile_pagina() -> Rgb {
         COLORI_PAGINA
@@ -8450,6 +8457,9 @@ fn render_gauge(
         label_position: sws_core::gauge_style::LabelPosition::from_field(
             obj.gauge_label_position.as_deref(),
         ),
+        // Phase 3: the style, and the tone of the page for its «auto» colours.
+        style: obj.gauge_style.clone(),
+        dark_page: Some(colori_predefiniti::dark_page()),
         ..Default::default()
     };
     // The shapes that go out of the box (the round ends of the track, the

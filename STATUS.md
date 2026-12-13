@@ -12,7 +12,32 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
-## ▶ Riprendere da qui — gauge fase 2 in `main`: i parametri di disegno e il pannello per parti; poi la fase 3 (2026-12-13, `ufficio`)
+## ▶ Riprendere da qui — gauge fase 3 in `main`: gli stili arco e anello; poi la fase 4 (2026-12-13, `ufficio`)
+
+Stessa sessione, dopo la fase 2. Il maintainer: «Implementa G1 e gauge», con lo squash a ogni fase e il collaudo alla
+fine su una dev sola. La sessione non era interattiva: le scelte della fase sono di default, scritte nel piano.
+
+- **Gauge fase 3 in `main`** (ramo `feat/gauge-styles-arc-ring` eliminato; [piano del gauge](docs/plans/2026-12-12-revisione-gauge.md),
+  fase 3 «Fatto il 13-12-2026»).
+  - Campo `gauge_style`: `classic` (assente), `arc`, `ring`. Geometria e default per stile (`gaugeStyle.ts` /
+    `gauge_style.rs`); il valore grande al centro che si riduce fino a starci (mai sotto 6 px); il triangolo con «!»
+    in avviso e in allarme; soglie e setpoint fuori dall'arco; colori «auto» dal tono della pagina (`DarkPage` sul web,
+    `colori_predefiniti::dark_page` su LVGL).
+  - **Le regole degli angoli −135/135 sono uscite da `predefiniti-campi.json`.** Al cambio di stile il pannello toglie i
+    campi uguali al default dello stile di prima. Le parti che lo stile non usa stanno dietro un «+».
+  - Scelte da rivedere al collaudo, se non piacciono: il valore al centro usa `font_size` (non un corpo proporzionale
+    al raggio come nella tavola); l'anello senza minimo e massimo; unità ed etichetta col tono della pagina negli
+    stili nuovi.
+  - Validatore: `v_p26` «Gauge styles» e `v_p27` «Gauge styles, light page». Istantanee web e LVGL in
+    `tmp/gauge-shots/` (`*-v_p26.png`, `*-v_p27.png`), uguali; `v_p25` non cambia.
+  - Controlli: `cargo test` 2548, vitest 3947, `check_static.sh`, lint, type-check, clippy, fmt: verdi. Manca la
+    conferma del maintainer: voci GA3-1…GA3-7 in `docs/COLLAUDI_IN_SOSPESO.md`.
+  - CasaDomotica: nessun adeguamento obbligatorio, i suoi gauge restano classici. **Proposta** (solo col sì del
+    maintainer e con la copia di sicurezza): lo stile arco per i gauge delle potenze di Energy e Garage.
+- **Prossimo passo**: fase 4 del gauge (lo stile strumento, ramo `feat/gauge-style-instrument`), poi la fase 5 (ISA).
+  Alla fine la dev con B5, B6, il riepilogo, G1 e il gauge.
+
+### Prima, nella stessa sessione — gauge fase 2 in `main`: i parametri di disegno e il pannello per parti (2026-12-13, `ufficio`)
 
 Stessa sessione, dopo la fase 1. Il maintainer: «Implementa G1 e gauge», con lo squash a ogni fase e il collaudo alla
 fine su una dev sola.
@@ -31,9 +56,7 @@ fine su una dev sola.
   - Controlli: `cargo test` 2545, vitest 3916, `check_static.sh` 59/59, lint, type-check, clippy, fmt: verdi. Manca la
     conferma del maintainer: voci GA2-1…GA2-7 in `docs/COLLAUDI_IN_SOSPESO.md`.
   - CasaDomotica: nessun adeguamento. I suoi gauge non usano `gauge_ticks` né i campi nuovi: non cambiano.
-- **Prossimo passo**: fase 3 del gauge (stili arco e anello, ramo `feat/gauge-styles-arc-ring`). Attenzione:
-  `predefinitiCampi.ts` scrive `gauge_start_angle: -135` / `gauge_end_angle: 135` in ogni gauge, e lo stile arco vuole
-  −120..120 come default. Poi le fasi 4 e 5. Alla fine la dev con B5, B6, il riepilogo, G1 e il gauge.
+- Dopo: la fase 3 (fatta, sopra).
 
 ### Prima, nella stessa sessione — gauge fase 1 in `main`: una disposizione per i due motori (2026-12-13, `ufficio`)
 

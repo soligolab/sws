@@ -447,16 +447,47 @@ disposizione: stessa geometria, stessi decimali, stessi colori.
 | `stroke` | Colore della lancetta e del perno |
 | `color` | Colore del valore; anche unità, etichetta e numeri della scala, se scritto |
 | `bg_color` | Sfondo del riquadro, con gli angoli di 4 px |
-| `gauge_start_angle`, `gauge_end_angle` | Inizio e fine dell'arco in gradi da nord, in senso orario (default −135, 135) |
+| `gauge_style` | Lo stile: `classic` (assente), `arc` o `ring`. Vedi sotto |
+| `gauge_start_angle`, `gauge_end_angle` | Inizio e fine dell'arco in gradi da nord, in senso orario (dallo stile; il classico −135, 135) |
 | `gauge_ticks` | Circa quante tacche numerate: i valori sono tondi (0, 50, 100…). 0 o 1: solo minimo e massimo alle estremità |
 | `gauge_zones` | Fasce colorate sull'arco (`from`, `to`, `color`) |
 | `gauge_sp_tag`, `gauge_sp_color` | Tag del setpoint, disegnato come un segmento corto attraverso l'arco |
 | `font_size`, `unit_font_size`, `label_font_size` | Corpi del valore (20), dell'unità (11) e dell'etichetta (11); i numeri della scala seguono l'etichetta |
 | `transition_duration_ms` | La lancetta e l'arco scorrono fino al valore nuovo in questo tempo, sui due motori |
 
+**Lo stile** (`gauge_style`) dà il valore di ogni parametro di disegno che il file non scrive:
+
+| Stile | Aspetto |
+|-------|---------|
+| `classic` (assente) | L'arco di 270° con la lancetta, il valore sotto il centro, l'etichetta in alto |
+| `arc` | Un arco spesso aperto in basso (da −120° a 120°), senza lancetta; il valore grande al centro, l'etichetta nell'apertura in basso |
+| `ring` | Un anello di 360° con gli estremi piatti, senza lancetta, senza minimo e massimo; il valore al centro, l'etichetta sotto l'anello |
+
+Negli stili `arc` e `ring`:
+- le tacche delle soglie e il setpoint (un piccolo triangolo) stanno fuori dall'arco;
+- in avviso e in allarme un triangolo con «!», del colore della soglia, sta sopra il valore: il significato non è solo
+  nel colore (ISA-101);
+- il valore e l'unità diventano più piccoli finché il valore più largo della scala sta nel cerchio, mai sotto i 6 px;
+- il fondo scala, le tacche, l'unità e l'etichetta seguono lo sfondo della pagina: scuri su una pagina chiara, chiari su
+  una pagina scura.
+
+Cambiare stile nel pannello toglie dal file i parametri uguali al valore dello stile di prima: per esempio gli angoli
+−135 e 135, che l'IDE scriveva in ogni gauge fino alla 2.28.0-dev.48.
+
 **I parametri di disegno.** Un campo assente prende il valore dello stile, e il pannello delle proprietà lo mostra in
-grigio. Scegliere il valore dello stile scrive «assente». Oggi c'è solo lo stile classico; i valori fra parentesi sono i
-suoi.
+grigio. Scegliere il valore dello stile scrive «assente». Le parti che lo stile non usa (la lancetta e il quadrante
+dell'arco e dell'anello) stanno dietro un pulsante «+». I valori fra parentesi sono quelli del classico; R è il raggio.
+
+| Parametro | Arco | Anello |
+|-----------|------|--------|
+| Angoli | −120, 120 | 0, 360 |
+| `gauge_track_thickness` | 0,24·R | 0,2·R |
+| `gauge_track_cap` | `round` | `flat` |
+| `gauge_track_color` | `#1e293b` (pagina scura), `#cbd5e1` (pagina chiara) | come l'arco |
+| `gauge_needle_shape`, `gauge_hub_size` | `none`, 0 | `none`, 0 |
+| `gauge_tick_color` | `#94a3b8` (pagina scura), `#475569` (pagina chiara) | come l'arco |
+| `gauge_tick_labels` | vero | falso |
+| `gauge_value_position`, `gauge_label_position` | `center`, `bottom` | `center`, `bottom` |
 
 | Parte | Proprietà | Descrizione |
 |-------|-----------|-------------|

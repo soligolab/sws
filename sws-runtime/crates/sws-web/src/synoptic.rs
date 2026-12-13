@@ -476,6 +476,9 @@ pub struct SynopticObject {
     pub gauge_sp_color: Option<String>,
     // Phase 2 of the gauge plan: the drawing fields. Absent: the value of
     // the style (`sws-core/src/gauge_style.rs`).
+    /// `classic` | `arc` | `ring` (phase 3); absent: classic.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gauge_style: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub gauge_track_thickness: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]

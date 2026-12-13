@@ -492,6 +492,14 @@ export function relativeLuminance(hex: string): number | null {
  *
  *  Soglia a 0.5: sopra è chiaro, e per la luminanza relativa WCAG è il punto
  *  in cui il contrasto verso il bianco e verso il nero si equivale. */
+/** The page background is dark, or it is not known: the same limit of 0.5 as
+ *  `defaultObjectTextColor`. It chooses the «auto» colours of the gauge
+ *  styles (`canvas/pageTone.ts`). */
+export function isDarkPage(pageBackground: string | undefined): boolean {
+  const lum = pageBackground ? relativeLuminance(pageBackground) : null;
+  return lum === null || lum <= 0.5;
+}
+
 export function defaultObjectTextColor(pageBackground: string | undefined): string {
   const lum = pageBackground ? relativeLuminance(pageBackground) : null;
   if (lum === null) return "var(--brand-text, #e2e8f0)";

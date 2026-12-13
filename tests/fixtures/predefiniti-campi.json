@@ -41,7 +41,6 @@
     "gauge": { "font_size": { "valore": 20 }, "label_font_size": { "valore": 11 }, "unit_font_size": { "valore": 11 },
       "label": { "vuoto": "nessuna" },
       "min": { "valore": 0 }, "max": { "valore": 100 }, "decimals": { "vuoto": "dal_tag" },
-      "gauge_start_angle": { "valore": -135 }, "gauge_end_angle": { "valore": 135 },
       "gauge_ticks": { "vuoto": "tacche_predefinite" }
     },
     "progress_bar": {

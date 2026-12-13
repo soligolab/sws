@@ -141,6 +141,8 @@ page_layout:
     children:
     - id: v_p24
     - id: v_p25
+    - id: v_p26
+    - id: v_p27
   - id: v_pending
     children:
     - id: v_p6
@@ -1836,6 +1838,82 @@ languages:
     values:
       en: 'Oven'
       it: 'Forno'
+  - key: t0026
+    values:
+      en: 'Gauge styles'
+      it: 'Stili del gauge'
+  - key: t2600
+    values:
+      en: 'Gauge styles (phase 3): the arc and the ring in the five states of the plan (thresholds 70 and 90, setpoint 75), and at the small sizes of the house. No drawing field is written: each one takes the value of the style. Correct if: the checks of the README («Gauges ▸ Gauge styles») are true.'
+      it: 'Stili del gauge (fase 3): l''arco e l''anello nei cinque stati del piano (soglie 70 e 90, setpoint 75), e alle misure piccole di casa. Nessun campo di disegno è scritto: ognuno prende il valore dello stile. Corretto se: i controlli del README («Gauges ▸ Gauge styles») sono veri.'
+  - key: t2601
+    values:
+      en: 'Normal 62'
+      it: 'Normale 62'
+  - key: t2602
+    values:
+      en: 'Warning 78'
+      it: 'Avviso 78'
+  - key: t2603
+    values:
+      en: 'Alarm 95'
+      it: 'Allarme 95'
+  - key: t2604
+    values:
+      en: 'Never received'
+      it: 'Mai ricevuto'
+  - key: t2605
+    values:
+      en: 'Out of the scale 120'
+      it: 'Fuori scala 120'
+  - key: t2606
+    values:
+      en: 'Arc'
+      it: 'Arco'
+  - key: t2607
+    values:
+      en: 'Ring'
+      it: 'Anello'
+  - key: t2608
+    values:
+      en: 'The small sizes of the house (0–250 W, warning at 200)'
+      it: 'Le misure piccole di casa (0–250 W, avviso a 200)'
+  - key: t2609
+    values:
+      en: 'Arc 70×85'
+      it: 'Arco 70×85'
+  - key: t2610
+    values:
+      en: 'Arc 100×100'
+      it: 'Arco 100×100'
+  - key: t2611
+    values:
+      en: 'Ring 70×70'
+      it: 'Anello 70×70'
+  - key: t2612
+    values:
+      en: 'Ring 100×100'
+      it: 'Anello 100×100'
+  - key: t2613
+    values:
+      en: 'Level'
+      it: 'Livello'
+  - key: t2614
+    values:
+      en: 'Power'
+      it: 'Potenza'
+  - key: t2615
+    values:
+      en: 'Arc 100×100, 7999 W on 0–8000'
+      it: 'Arco 100×100, 7999 W su 0–8000'
+  - key: t0027
+    values:
+      en: 'Gauge styles, light page'
+      it: 'Stili del gauge, pagina chiara'
+  - key: t2700
+    values:
+      en: 'The arc and the ring of «Gauge styles» on a light page: the track and the ticks take the light tone of the style. Correct if: the checks of the README («Gauges ▸ Gauge styles») are true.'
+      it: 'L''arco e l''anello di «Gauge styles» su una pagina chiara: il fondo scala e le tacche prendono il tono chiaro dello stile. Corretto se: i controlli del README («Gauges ▸ Gauge styles») sono veri.'
   - key: t0016
     values:
       en: 'Trend markers'
@@ -3148,6 +3226,82 @@ tags:
     min: 0.0
     max: 10000.0
     enabled: true
+- id: p26.normal
+  description: 'Always 62: the normal state (pages v_p26 and v_p27).'
+  data_type: float
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 60000
+    min: 62.0
+    max: 62.0
+    enabled: true
+- id: p26.warn
+  description: 'Always 78: the warning state, over 70 (pages v_p26 and v_p27).'
+  data_type: float
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 60000
+    min: 78.0
+    max: 78.0
+    enabled: true
+- id: p26.alarm
+  description: 'Always 95: the alarm state, over 90 (pages v_p26 and v_p27).'
+  data_type: float
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 60000
+    min: 95.0
+    max: 95.0
+    enabled: true
+- id: p26.over
+  description: 'Always 120: out of the scale 0..100 (pages v_p26 and v_p27).'
+  data_type: float
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 60000
+    min: 120.0
+    max: 120.0
+    enabled: true
+- id: p26.sp
+  description: 'Always 75: the setpoint (pages v_p26 and v_p27).'
+  data_type: float
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 60000
+    min: 75.0
+    max: 75.0
+    enabled: true
+- id: p26.power
+  description: 'Moves by itself from 0 to 250 W and back every 90 s (page v_p26).'
+  data_type: float
+  unit: 'W'
+  decimals: 0
+  generator:
+    shape: triangle
+    period_ms: 90000
+    min: 0.0
+    max: 250.0
+    enabled: true
+- id: p26.big
+  description: 'Always 7999 W (page v_p26).'
+  data_type: float
+  unit: 'W'
+  decimals: 0
+  generator:
+    shape: square
+    period_ms: 60000
+    min: 7999.0
+    max: 7999.0
+    enabled: true
+- id: p26.never
+  description: 'No source writes it: never received (pages v_p26 and v_p27).'
+  data_type: float
+  decimals: 0
 types:
 - id: p3_meter
   description: 'A meter: one power value, written by the slider of page 3.'

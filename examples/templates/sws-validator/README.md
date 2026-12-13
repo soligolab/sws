@@ -31,9 +31,9 @@ On 02-12-2026 the maintainer made it the validator of SWS.
   - «Communication» (`v_comm`): `v_p12` and `v_p13`.
   - «Phone» (`v_phone`): `v_p14`.
   - «Charts» (`v_charts`): from `v_p15` to `v_p23`.
-  - «Gauges» (`v_gauges`): `v_p24` and `v_p25`.
+  - «Gauges» (`v_gauges`): from `v_p24` to `v_p27`.
   - «Pending checks» (`v_pending`): `v_p6`.
-- **Thirty-four pages** in total: 9 group pages and 25 sub-pages. Each sub-page has captions that say what to look at
+- **Thirty-six pages** in total: 9 group pages and 27 sub-pages. Each sub-page has captions that say what to look at
   and what is correct.
 - **Languages**: `en` (the default) and `it`. The home page has a language selector (`v_pipes_lang`), and `v_p3` has
   one more (`o_p3_lang`).
@@ -124,7 +124,7 @@ the top row of the footer show it, with no other change.
    Correct if: each group page shows a text (`v_pipes_text1`, `v_pipes_text2`, `v_tags_text1`, `v_energy_text1`, `v_nav_text1`, `v_comm_text1`,
    `v_phone_text1`, `v_charts_text1`, `v_gauges_text1`, `v_pending_text1`) and a button for each sub-page of its group. «Pipes» lists «Stroke width», «Points and
    segments», «Values on the pipe», «Branches» and «Connections and fittings». «Tags» lists «Leaves of an instance»
-   and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators» and «Panel time». «Communication» lists «HTTP probe» and «SSH command». «Phone» lists «Operator on a phone». «Charts» lists «Trend», «Trend markers», «Bar chart», «Bar chart texts», «Bar chart scale and grid», «Bar chart angles», «Bar chart legend», «Bar chart colours and quality» and «Trend grid». «Gauges» lists «Gauge basics» and «Gauge drawing». «Pending checks»
+   and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators» and «Panel time». «Communication» lists «HTTP probe» and «SSH command». «Phone» lists «Operator on a phone». «Charts» lists «Trend», «Trend markers», «Bar chart», «Bar chart texts», «Bar chart scale and grid», «Bar chart angles», «Bar chart legend», «Bar chart colours and quality» and «Trend grid». «Gauges» lists «Gauge basics», «Gauge drawing», «Gauge styles» and «Gauge styles, light page». «Pending checks»
    lists «Symbols and quality». The title on the left of the header (`titolo`) is the name of the current page.
 4. **web and LVGL** — `v_pipes_lang`, all the texts of the frame and of the group pages
    On the home page, switch the language en ↔ it.
@@ -1818,6 +1818,46 @@ field takes the value of the style; phase 2 knows only the classic style, the lo
    colours and its measures. The fields that `o_p25_thick` does not write (for example the needle width) show the
    value of the style in grey italics. Write 10 in «Thickness (px)» of the arc: the field becomes grey, and the file
    has no `gauge_track_thickness` (10 is the value of the style).
+
+## Gauges ▸ Gauge styles (v_p26 and v_p27, phase 3, 13-12-2026)
+
+The styles «arc» and «ring», on the two engines. Plan
+[`docs/plans/2026-12-12-revisione-gauge.md`](../../../docs/plans/2026-12-12-revisione-gauge.md), phase 3. The
+gauges write `gauge_style` and no drawing field: each field takes the value of the style (`gaugeStyle.ts` /
+`gauge_style.rs`). The rows have the five states of the plan: thresholds 70 (warning) and 90 (alarm), setpoint 75.
+`p26.normal` is always 62, `p26.warn` 78, `p26.alarm` 95, `p26.over` 120, `p26.sp` 75; `p26.never` has no source.
+`p26.power` moves from 0 to 250 W and back every 90 s; `p26.big` is always 7999. `v_p27` has the same two rows on a
+light page.
+
+1. **web and LVGL** — the row «Arc» of `v_p26` (`o_p26_arc_*`)
+   Look at the five gauges.
+   Correct if: each arc opens at the bottom (from −120° to 120°), it is thick, with round ends, on a dark track. There
+   is no needle and no hub. The value is large in the centre, the unit «%» under it, the label «Level» in the gap at
+   the bottom. The ticks of 70 and 90 and the amber triangle of the setpoint at 75 are out of the arc, not on it.
+2. **web and LVGL** — the five states, in the two rows of `v_p26`
+   Look at each column.
+   Correct if: «Normal 62» has a green arc and no sign. «Warning 78» has a yellow arc and a yellow triangle with «!»
+   over the value. «Alarm 95» has a red arc and a red triangle with «!». «Never received» shows «?» in grey, with no
+   value arc and no sign. «Out of the scale 120» has a red full arc, the number 120, the red triangle with «!», and a
+   small triangle after the end of the arc.
+3. **web and LVGL** — the row «Ring» of `v_p26` (`o_p26_ring_*`)
+   Look at the five gauges.
+   Correct if: each ring is a full circle, thinner than the arc, with flat ends; the value arc starts at the top and
+   goes clockwise. There is no min and no max. The label «Level» is under the ring and does not touch it.
+4. **web and LVGL** — the row of the small sizes of `v_p26`
+   Look at the five gauges, then wait for `p26.power` to go over 200 W.
+   Correct if: in each gauge the value and «W» are inside the circle, smaller than in the rows above, and they do not
+   touch the arc. «7999» fits in the arc of 100×100. Over 200 W the yellow triangle with «!» shows, also at 70 px.
+5. **web and LVGL** — `v_p27`
+   Open «Gauge styles, light page».
+   Correct if: the tracks are light grey (not dark blue), and the texts are dark. The colours of the value, of the
+   thresholds and of the sign are those of `v_p26`.
+6. **IDE** — the properties panel
+   Select `o_p26_arc_normal`. Open the group «Style».
+   Correct if: the first field is «Gauge style», with «Arc». The angles show −120 and 120 in grey italics. «Needle»
+   and «Dial» are two buttons with «+»: a click on one shows its fields. Choose «Classic»: the gauge becomes the
+   classic one, and the file has no `gauge_style`. Open an old gauge of `v_p25` (it has `gauge_start_angle: -135`
+   and `gauge_end_angle: 135`) and choose «Arc»: the arc opens from −120° to 120°, and the file has no angles.
 
 ## Known defects found while preparing the template
 

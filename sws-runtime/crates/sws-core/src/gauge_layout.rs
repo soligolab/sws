@@ -1,5 +1,5 @@
 //! The layout of the gauge, shared by the web and the LVGL panel (plan
-//! `docs/plans/2026-12-12-revisione-gauge.md`, phases 1 and 2).
+//! `docs/plans/2026-12-12-revisione-gauge.md`, phases 1 to 3).
 //!
 //! Twin: `sws-editor/src/canvas/gauge/gaugeLayout.ts`. Both run the cases of
 //! `tests/fixtures/gauge-layout.json`. Pure geometry: the dial, the arcs, the
@@ -17,14 +17,20 @@
 //! fields: an absent field takes the value of the style (`gauge_style.rs`).
 //! The ticks of `gauge_ticks` have round values (`nice_axis`), with minor
 //! ticks between them; under 120 px of side there are no minor ticks and no
-//! tick numbers, and a number that touches another one is not drawn.
+//! tick numbers, and a number that touches another one is not drawn. Phase 3
+//! adds the styles arc and ring (`gauge_style.rs`): their own centre and
+//! radius, the value large in the centre and made smaller until it fits in
+//! the circle, the marks of the thresholds and the setpoint out of the
+//! track, and a warning sign over the value in warning and in alarm.
 //!
 //! An angle is in degrees from north, clockwise. An arc goes clockwise from
 //! `start` to `end`, with `start <= end`. A text `y` is its baseline.
 
 use serde::{Deserialize, Serialize};
 
-use crate::gauge_style::{self, CapName, LabelPosition, NeedleShape, ValuePosition};
+use crate::gauge_style::{
+    self, CapName, Geometry, LabelPosition, Marks, NeedleShape, ValuePosition,
+};
 use crate::geometria_testo::{corpo_annotazione, corpo_secondario};
 use crate::nice_ticks::nice_axis;
 use crate::trend_measures::to_fixed;
@@ -58,6 +64,10 @@ pub struct Input {
     /// `gauge_style`; `None`: classic.
     #[serde(default)]
     pub style: Option<String>,
+    /// The page background is dark (or not known); `Some(false)`: a light
+    /// page. The «auto» colours of a style follow it. Absent: dark.
+    #[serde(default)]
+    pub dark_page: Option<bool>,
     #[serde(default)]
     pub start_angle: Option<f64>,
     #[serde(default)]
@@ -171,6 +181,10 @@ pub enum ShapeRole {
     Hub,
     Hole,
     OutOfRange,
+    /// The triangle of the warning sign.
+    Warn,
+    /// The «!» in the warning sign: a line and a dot.
+    WarnMark,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -274,6 +288,8 @@ pub mod colors {
     pub const TEXT: &str = "#94a3b8";
     pub const UNKNOWN: &str = "#94a3b8";
     pub const HOLE: &str = "#0f172a";
+    /// The «!» in the warning sign.
+    pub const WARN_MARK: &str = "#111827";
     pub const SETPOINT: &str = "#f59e0b";
     pub const WARN: &str = "#eab308";
     pub const ALARM: &str = "#ef4444";
@@ -332,15 +348,32 @@ pub fn ease(t: f64) -> f64 {
     1.0 - (1.0 - u).powi(3)
 }
 
+/// The centre and the radius of the scale of a gauge: they depend on the
+/// style and, for the arc and the ring, on the place of the label. Twin of
+/// `gaugeGeometryOf`.
+pub fn geometry_of(i: &Input) -> Geometry {
+    let label_position = i
+        .label_position
+        .unwrap_or_else(|| gauge_style::defaults(i.style.as_deref(), 0.0, true).label_position);
+    let band = if i.label.as_deref().is_some_and(|l| !l.is_empty()) {
+        finite(i.label_font_size).unwrap_or(11.0) + 4.0
+    } else {
+        0.0
+    };
+    let (top, bottom) = match label_position {
+        LabelPosition::Top => (band, 0.0),
+        LabelPosition::Bottom => (0.0, band),
+    };
+    gauge_style::geometry(i.style.as_deref(), i.w, i.h, top, bottom)
+}
+
 /// The layout. `measure` gives the width in px of a text at a size in px: the
 /// panel measures with its font, the fixture uses
 /// `bar_layout::estimate_width`.
 pub fn layout(i: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
     let (w, h) = (i.w, i.h);
-    let cx = w / 2.0;
-    let cy = h * 0.62;
-    let r = (w * 0.38).min(h * 0.52);
-    let s = gauge_style::defaults(i.style.as_deref(), r);
+    let Geometry { cx, cy, r } = geometry_of(i);
+    let s = gauge_style::defaults(i.style.as_deref(), r, i.dark_page != Some(false));
     let start_a = finite(i.start_angle).unwrap_or(s.start_angle);
     let end_a = finite(i.end_angle).unwrap_or(s.end_angle);
     let sweep = end_a - start_a;
@@ -506,8 +539,8 @@ pub fn layout(i: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
         .map(str::to_string)
         .or_else(|| i.fill.clone())
         .unwrap_or_else(|| colors::FILL.to_string());
-    let number_color = i.color.clone().unwrap_or_else(|| colors::NUMBER.into());
-    let text_color = i.color.clone().unwrap_or_else(|| colors::TEXT.into());
+    let number_color = i.color.clone().unwrap_or_else(|| s.number_color.clone());
+    let text_color = i.color.clone().unwrap_or_else(|| s.text_color.clone());
 
     // The dial and its bezel, under everything.
     if let Some(c) = dial_color.as_ref().filter(|c| !c.is_empty()) {
@@ -674,7 +707,8 @@ pub fn layout(i: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
         });
     }
 
-    // The ticks of the thresholds, across the track.
+    // The ticks of the thresholds, across the track or out of it.
+    let outside = s.marks == Marks::Outside;
     for (v, c) in [
         (i.warn_low, colors::WARN),
         (i.warn_high, colors::WARN),
@@ -682,12 +716,17 @@ pub fn layout(i: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
         (i.alarm_high, colors::ALARM),
     ] {
         if let Some(v) = finite(v) {
+            let (r1, r2) = if outside {
+                (outer + 1.0, outer + 5.0)
+            } else {
+                (inner - 3.0, outer - 3.0)
+            };
             radial(
                 &mut shapes,
                 ShapeRole::Threshold,
                 angle_of(v),
-                inner - 3.0,
-                outer - 3.0,
+                r1,
+                r2,
                 2.0,
                 c,
                 Cap::Butt,
@@ -695,18 +734,32 @@ pub fn layout(i: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
         }
     }
 
-    // The setpoint: a short segment across the track.
+    // The setpoint: a short segment across the track, or a small triangle
+    // out of it with its point towards the track.
     if let Some(sp) = finite(i.setpoint) {
-        radial(
-            &mut shapes,
-            ShapeRole::Setpoint,
-            angle_of(sp),
-            inner - 7.0,
-            outer + 1.0,
-            2.5,
-            i.sp_color.as_deref().unwrap_or(colors::SETPOINT),
-            Cap::Round,
-        );
+        let a = angle_of(sp);
+        let color = i.sp_color.as_deref().unwrap_or(colors::SETPOINT);
+        if outside {
+            let (tx, ty) = polar(outer + 2.0, a);
+            let (x1, y1) = polar(outer + 8.0, a - 4.0);
+            let (x2, y2) = polar(outer + 8.0, a + 4.0);
+            shapes.push(Shape::Polygon {
+                role: ShapeRole::Setpoint,
+                points: vec![tx, ty, x1, y1, x2, y2],
+                color: color.to_string(),
+            });
+        } else {
+            radial(
+                &mut shapes,
+                ShapeRole::Setpoint,
+                a,
+                inner - 7.0,
+                outer + 1.0,
+                2.5,
+                color,
+                Cap::Round,
+            );
+        }
     }
 
     // The needle and the hub. A value not known has no needle.
@@ -806,11 +859,62 @@ pub fn layout(i: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
     }
 
     // The value, the unit under it, the label at the top or at the bottom.
+    // In the centre the value, the unit and the place of the warning sign are
+    // one block in the middle of the circle, made smaller until the widest
+    // value of the scale fits in it (never under 6 px).
+    let sign = (0.13 * r).max(3.0);
+    let warn_color = if s.warn_sign {
+        known.and_then(|v| threshold_color(v, i))
+    } else {
+        None
+    };
+    let unit = i.unit.as_deref().filter(|u| !u.is_empty());
+    let mut warn_y = cy;
     if i.show_value != Some(false) {
-        let y = match value_position {
-            ValuePosition::Center => cy + value_size * 0.35,
-            ValuePosition::Below => cy + r * 0.35,
+        let text = match known {
+            Some(v) => to_fixed(v, decimals),
+            None => "?".into(),
         };
+        let (y, uy, vs, us) = match value_position {
+            ValuePosition::Center => {
+                let ri = (inner - 2.0).max(1.0);
+                let widest = measure(&text, value_size)
+                    .max(measure(&to_fixed(min, decimals), value_size))
+                    .max(measure(&to_fixed(max, decimals), value_size));
+                let unit_w = unit.map_or(0.0, |u| measure(u, unit_size));
+                let sign_h = if s.warn_sign { 1.7 * sign + 2.0 } else { 0.0 };
+                let var_h = 0.72 * value_size
+                    + if unit.is_some() {
+                        0.25 * value_size + 0.72 * unit_size
+                    } else {
+                        0.0
+                    };
+                let mut k: f64 = 1.0;
+                if widest > 0.0 {
+                    k = k.min(1.7 * ri / widest);
+                }
+                if unit_w > 0.0 {
+                    k = k.min(1.2 * ri / unit_w);
+                }
+                k = k.min((1.2 * ri - sign_h).max(0.0) / var_h);
+                let vs = value_size.min((value_size * k).max(6.0));
+                let us = unit_size.min((unit_size * k).max(6.0));
+                let block_h = sign_h
+                    + 0.72 * vs
+                    + if unit.is_some() {
+                        0.25 * vs + 0.72 * us
+                    } else {
+                        0.0
+                    };
+                let y = cy - block_h / 2.0 + sign_h + 0.72 * vs;
+                (y, y + 0.25 * vs + 0.72 * us, vs, us)
+            }
+            ValuePosition::Below => {
+                let y = cy + r * 0.35;
+                (y, y + js_round(unit_size * 1.45), value_size, unit_size)
+            }
+        };
+        warn_y = y - 0.72 * vs - 2.0 - 0.7 * sign;
         texts.push(Text {
             role: if known.is_some() {
                 TextRole::Value
@@ -819,12 +923,9 @@ pub fn layout(i: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
             },
             x: cx,
             y,
-            text: match known {
-                Some(v) => to_fixed(v, decimals),
-                None => "?".into(),
-            },
+            text,
             anchor: Anchor::Middle,
-            size: value_size,
+            size: vs,
             bold: true,
             color: if known.is_some() {
                 i.value_color.clone()
@@ -832,14 +933,14 @@ pub fn layout(i: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
                 colors::UNKNOWN.into()
             },
         });
-        if let Some(u) = i.unit.as_deref().filter(|u| !u.is_empty()) {
+        if let Some(u) = unit {
             texts.push(Text {
                 role: TextRole::Unit,
                 x: cx,
-                y: y + js_round(unit_size * 1.45),
+                y: uy,
                 text: u.to_string(),
                 anchor: Anchor::Middle,
-                size: unit_size,
+                size: us,
                 bold: false,
                 color: text_color.clone(),
             });
@@ -868,11 +969,57 @@ pub fn layout(i: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
         shapes,
         texts,
     };
-    if i.flip_h || i.flip_v {
+    let mut done = if i.flip_h || i.flip_v {
         mirror(out, w, h, i.flip_h, i.flip_v)
     } else {
         out
+    };
+    // The warning sign goes after the flips: it stays upright, at the
+    // mirrored place.
+    if let Some(c) = warn_color {
+        let x = if i.flip_h { w - cx } else { cx };
+        let y = if i.flip_v { h - warn_y } else { warn_y };
+        done.shapes.extend(warn_sign(x, y, sign, c));
     }
+    done
+}
+
+/// The warning sign: a triangle of the colour of the threshold, its middle
+/// at (x, y), with a «!» drawn as a line and a dot (the same on the two
+/// engines at any size, also under the 6 px of the smallest font of the
+/// panel). Twin of `warnSign`.
+fn warn_sign(x: f64, y: f64, s: f64, color: &str) -> [Shape; 3] {
+    [
+        Shape::Polygon {
+            role: ShapeRole::Warn,
+            points: vec![
+                x,
+                y - s,
+                x + 0.95 * s,
+                y + 0.7 * s,
+                x - 0.95 * s,
+                y + 0.7 * s,
+            ],
+            color: color.to_string(),
+        },
+        Shape::Line {
+            role: ShapeRole::WarnMark,
+            x1: x,
+            y1: y - 0.45 * s,
+            x2: x,
+            y2: y + 0.2 * s,
+            width: (0.22 * s).max(1.0),
+            color: colors::WARN_MARK.into(),
+            cap: Cap::Butt,
+        },
+        Shape::Circle {
+            role: ShapeRole::WarnMark,
+            cx: x,
+            cy: y + 0.45 * s,
+            r: (0.13 * s).max(0.6),
+            color: colors::WARN_MARK.into(),
+        },
+    ]
 }
 
 /// The flips (`flip_h`, `flip_v`): the shapes as in a mirror, the texts at
@@ -1212,5 +1359,76 @@ mod tests {
         assert_eq!(number_text(50.0), "50");
         assert_eq!(number_text(-0.0), "0");
         assert_eq!(number_text(49.5), "49.5");
+    }
+
+    fn shape(l: &Layout, role: ShapeRole) -> Option<&Shape> {
+        l.shapes.iter().find(|s| s.role() == role)
+    }
+
+    #[test]
+    fn the_warning_sign_only_in_the_new_styles_and_upright() {
+        let arc = |flip_v: bool, value: f64| Input {
+            style: Some("arc".into()),
+            value: Some(value),
+            warn_high: Some(70.0),
+            flip_v,
+            ..base()
+        };
+        assert!(shape(&lay(&arc(false, 50.0)), ShapeRole::Warn).is_none());
+        let classic = Input {
+            value: Some(75.0),
+            warn_high: Some(70.0),
+            ..base()
+        };
+        assert!(shape(&lay(&classic), ShapeRole::Warn).is_none());
+        for flip_v in [false, true] {
+            let l = lay(&arc(flip_v, 75.0));
+            let Some(Shape::Polygon { points, color, .. }) = shape(&l, ShapeRole::Warn) else {
+                panic!("no warning sign");
+            };
+            assert_eq!(color, colors::WARN);
+            // The point at the top: its y is the smallest.
+            assert!(points[1] < points[3] && points[1] < points[5]);
+        }
+    }
+
+    #[test]
+    fn the_ring_is_a_whole_turn_with_the_thresholds_out_of_the_track() {
+        let l = lay(&Input {
+            style: Some("ring".into()),
+            w: 120.0,
+            h: 120.0,
+            value: Some(100.0),
+            warn_high: Some(70.0),
+            ..base()
+        });
+        assert_eq!(arc_of(&l, ShapeRole::Value), Some((0.0, 360.0)));
+        let Some(Shape::Arc { r, width, .. }) = shape(&l, ShapeRole::Track) else {
+            panic!("no track");
+        };
+        let outer = r + width / 2.0;
+        let Some(Shape::Line { x1, y1, .. }) = shape(&l, ShapeRole::Threshold) else {
+            panic!("no threshold");
+        };
+        assert!(((x1 - l.cx).hypot(y1 - l.cy) - (outer + 1.0)).abs() < 1e-9);
+        assert!(text(&l, TextRole::Min).is_none());
+    }
+
+    #[test]
+    fn the_auto_colours_follow_the_page() {
+        let track = |dark_page: Option<bool>| {
+            let l = lay(&Input {
+                style: Some("arc".into()),
+                dark_page,
+                ..base()
+            });
+            match shape(&l, ShapeRole::Track) {
+                Some(Shape::Arc { color, .. }) => color.clone(),
+                _ => panic!("no track"),
+            }
+        };
+        assert_eq!(track(None), "#1e293b");
+        assert_eq!(track(Some(true)), "#1e293b");
+        assert_eq!(track(Some(false)), "#cbd5e1");
     }
 }

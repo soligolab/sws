@@ -42,7 +42,9 @@ export const CAMPI: Record<string, Record<string, RegolaCampo>> = {
   gauge: { font_size: { valore: 20 }, label_font_size: { valore: 11 }, unit_font_size: { valore: 11 },
     label: { vuoto: "nessuna" },
     min: { valore: 0 }, max: { valore: 100 }, decimals: { vuoto: "dal_tag" },
-    gauge_start_angle: { valore: -135 }, gauge_end_angle: { valore: 135 },
+    // No rule for `gauge_start_angle` and `gauge_end_angle` since phase 3 of
+    // the gauge plan (13-12-2026): the style gives them (the arc −120/120,
+    // the ring 0/360), and a value written in every gauge would hide it.
     gauge_ticks: { vuoto: "tacche_predefinite" },
   },
   progress_bar: {

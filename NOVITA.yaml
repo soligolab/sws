@@ -171,6 +171,11 @@ versioni:
         en: "Gauge: the arc width, the needle shape, the hub, the minor ticks, the dial and the bezel are set in the panel, one part at a time."
       - it: "Gauge: le tacche hanno numeri tondi e non si sovrappongono; con la durata della transizione la lancetta scorre, anche sul pannello."
         en: "Gauge: the ticks have round numbers that do not overlap; with a transition time the needle moves smoothly, also on the panel."
+      # Gauge, fase 3 (13-12-2026).
+      - it: "Gauge: due stili nuovi, «Arco» e «Anello», con il valore grande al centro che si adatta anche a 70 px."
+        en: "Gauge: two new styles, «Arc» and «Ring», with the large value in the centre that fits also at 70 px."
+      - it: "Gauge ad arco e ad anello: in avviso e in allarme un triangolo con «!» sopra il valore; i colori seguono la pagina chiara o scura."
+        en: "Arc and ring gauges: in warning and in alarm a triangle with «!» over the value; the colours follow the light or dark page."
       # Il pannello lento sui grafici (piano 2026-12-12-pannello-lento-sui-grafici).
       - it: "Trend: leggere i valori col dito non ridisegna più tutto il grafico a ogni mossa. Sul pannello la lettura segue il dito anche su 24 ore."
         en: "Trend: reading the values with a finger no longer redraws the whole chart at each move. On the panel the reading follows the finger on 24 hours too."
