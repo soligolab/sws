@@ -447,7 +447,7 @@ disposizione: stessa geometria, stessi decimali, stessi colori.
 | `stroke` | Colore della lancetta e del perno |
 | `color` | Colore del valore; anche unità, etichetta e numeri della scala, se scritto |
 | `bg_color` | Sfondo del riquadro, con gli angoli di 4 px |
-| `gauge_style` | Lo stile: `classic` (assente), `arc`, `ring` o `instrument`. Vedi sotto |
+| `gauge_style` | Lo stile: `classic` (assente), `arc`, `ring`, `instrument` o `isa`. Vedi sotto |
 | `gauge_start_angle`, `gauge_end_angle` | Inizio e fine dell'arco in gradi da nord, in senso orario (dallo stile; il classico −135, 135) |
 | `gauge_ticks` | Circa quante tacche numerate: i valori sono tondi (0, 50, 100…), e la scala finisce su un numero se un conteggio vicino lo permette (0–120 con 6 dà 0, 20 … 120). 0 o 1: solo minimo e massimo alle estremità (dallo stile: il classico 0, lo strumento 6) |
 | `gauge_zones` | Fasce colorate sull'arco (`from`, `to`, `color`) |
@@ -463,6 +463,7 @@ disposizione: stessa geometria, stessi decimali, stessi colori.
 | `arc` | Un arco spesso aperto in basso (da −120° a 120°), senza lancetta; il valore grande al centro, l'etichetta nell'apertura in basso |
 | `ring` | Un anello di 360° con gli estremi piatti, senza lancetta, senza minimo e massimo; il valore al centro, l'etichetta sotto l'anello |
 | `instrument` | Un manometro: il quadrante con la ghiera, le bande delle soglie nella scala, le tacche e i numeri all'interno, la lancetta affusolata; l'etichetta e l'unità sopra il perno, il valore in una finestrella sotto |
+| `isa` | ISA-101 (High Performance HMI): un fondo scala grigio sottile, la banda grigia del campo normale, tacche grigie alle soglie, un puntatore a triangolo fuori dal fondo scala; il valore al centro, l'etichetta in basso. Il colore arriva solo in avviso e in allarme |
 
 Negli stili `arc` e `ring`:
 - le tacche delle soglie e il setpoint (un piccolo triangolo) stanno fuori dall'arco;
@@ -487,6 +488,18 @@ Nello stile `instrument`:
 - con `gauge_value_position: center` il valore va al centro come nell'arco, senza finestrella;
 - il quadrante, la ghiera, la finestrella, le tacche e i testi seguono lo sfondo della pagina.
 
+Nello stile `isa`:
+- nello stato normale non c'è nessun colore saturo: il fondo scala, la banda, le tacche delle soglie e il puntatore sono
+  grigi. Il puntatore ha il colore della lancetta (`stroke`);
+- la banda del campo normale sta appena dentro il fondo scala, larga 7 px, fra le soglie più vicine: da `warn_low` (o
+  `alarm_low`, o il minimo) a `warn_high` (o `alarm_high`, o il massimo). Senza soglie non c'è la banda;
+- le tacche delle soglie sono grigie, del colore del fondo scala, e attraversano la banda e il fondo scala;
+- in avviso il puntatore diventa giallo e il valore ha un riquadro con il bordo giallo; in allarme il puntatore è rosso
+  e il riquadro è pieno rosso, con il valore bianco. Il triangolo «!» sta sopra il riquadro. Il posto del riquadro c'è
+  sempre: il valore non si sposta quando arriva l'avviso;
+- il segno di fuori scala prende il colore del puntatore;
+- il setpoint resta un segmento attraverso il fondo scala, del suo colore (`gauge_sp_color`).
+
 Cambiare stile nel pannello toglie dal file i parametri uguali al valore dello stile di prima: per esempio gli angoli
 −135 e 135, che l'IDE scriveva in ogni gauge fino alla 2.28.0-dev.48.
 
@@ -494,25 +507,29 @@ Cambiare stile nel pannello toglie dal file i parametri uguali al valore dello s
 grigio. Scegliere il valore dello stile scrive «assente». Le parti che lo stile non usa (la lancetta e il quadrante
 dell'arco e dell'anello) stanno dietro un pulsante «+». I valori fra parentesi sono quelli del classico; R è il raggio.
 
-| Parametro | Arco | Anello | Strumento |
-|-----------|------|--------|-----------|
-| Angoli | −120, 120 | 0, 360 | −135, 135 |
-| `gauge_track_thickness` | 0,24·R | 0,2·R | 0,083·R (le bande) |
-| `gauge_track_cap` | `round` | `flat` | `flat` |
-| `gauge_track_color` | `#1e293b` (pagina scura), `#cbd5e1` (pagina chiara) | come l'arco | nessuno |
-| `gauge_needle_shape`, `gauge_hub_size` | `none`, 0 | `none`, 0 | `tapered`, 0,095·R |
-| `gauge_needle_width`, `gauge_needle_length` | — | — | 0,06·R, 102 |
-| `gauge_minor_ticks` | 0 | 0 | 1 o 4, secondo il passo |
-| `gauge_tick_length`, `gauge_tick_width` | 8, 1 | 8, 1 | 0,19·R, 1,5 |
-| `gauge_tick_color` | `#94a3b8` (pagina scura), `#475569` (pagina chiara) | come l'arco | come l'arco |
-| `gauge_tick_labels` | vero | falso | vero |
-| `gauge_ticks` | 0 | 0 | 6 |
-| `gauge_dial_color` | nessuno | nessuno | `#1e293b` (pagina scura), `#ffffff` (pagina chiara) |
-| `gauge_bezel_color`, `gauge_bezel_width` | nessuno, 0 | nessuno, 0 | `#64748b` (pagina scura), `#94a3b8` (pagina chiara), 2 |
-| `gauge_value_position`, `gauge_label_position` | `center`, `bottom` | `center`, `bottom` | `below`, `top` |
+| Parametro | Arco | Anello | Strumento | ISA |
+|-----------|------|--------|-----------|-----|
+| Angoli | −120, 120 | 0, 360 | −135, 135 | −135, 135 |
+| `gauge_track_thickness` | 0,24·R | 0,2·R | 0,083·R (le bande) | 2 |
+| `gauge_track_cap` | `round` | `flat` | `flat` | `flat` |
+| `gauge_track_color` | `#1e293b` (pagina scura), `#cbd5e1` (pagina chiara) | come l'arco | nessuno | `#64748b` (pagina scura), `#9ca3af` (pagina chiara) |
+| `gauge_needle_shape`, `gauge_hub_size` | `none`, 0 | `none`, 0 | `tapered`, 0,095·R | `triangle`, 0 |
+| `gauge_needle_width`, `gauge_needle_length` | — | — | 0,06·R, 102 | 2,5 (un puntatore di 10 px), — |
+| `gauge_minor_ticks` | 0 | 0 | 1 o 4, secondo il passo | 0 |
+| `gauge_tick_length`, `gauge_tick_width` | 8, 1 | 8, 1 | 0,19·R, 1,5 | 8, 1 |
+| `gauge_tick_color` | `#94a3b8` (pagina scura), `#475569` (pagina chiara) | come l'arco | come l'arco | come l'arco |
+| `gauge_tick_labels` | vero | falso | vero | vero |
+| `gauge_ticks` | 0 | 0 | 6 | 0 |
+| `gauge_dial_color` | nessuno | nessuno | `#1e293b` (pagina scura), `#ffffff` (pagina chiara) | nessuno |
+| `gauge_bezel_color`, `gauge_bezel_width` | nessuno, 0 | nessuno, 0 | `#64748b` (pagina scura), `#94a3b8` (pagina chiara), 2 | nessuno, 0 |
+| `gauge_value_position`, `gauge_label_position` | `center`, `bottom` | `center`, `bottom` | `below`, `top` | `center`, `bottom` |
 
 Nello strumento il raggio del quadrante è circa 0,44 del lato più corto, centrato a 0,52 dell'altezza; il perno ha il
 colore della ghiera, senza foro. Il colore dell'arco (`fill`) non serve, e il pannello non lo mostra.
+
+Nello stile ISA il raggio della scala è `min(0,38·w, 0,42·h)`, centrato a 0,56 dell'altezza. Il colore della banda
+del campo normale (`#334155` su una pagina scura, `#d1d5db` su una chiara) non è un campo. Neanche l'ISA ha l'arco del
+valore, e il pannello non mostra `fill`.
 
 | Parte | Proprietà | Descrizione |
 |-------|-----------|-------------|
@@ -520,7 +537,7 @@ colore della ghiera, senza foro. Il colore dell'arco (`fill`) non serve, e il pa
 | Arco | `gauge_track_cap` | Estremi dell'arco: `round` o `flat` (`round`) |
 | Arco | `gauge_track_color` | Colore del fondo scala (`#334155`) |
 | Arco | `gauge_zone_opacity` | Opacità delle zone, 0–100 (55) |
-| Lancetta | `gauge_needle_shape` | `line`, `tapered` (affusolata, con la coda), `triangle` (un puntatore fuori dall'arco) o `none` (`line`) |
+| Lancetta | `gauge_needle_shape` | `line`, `tapered` (affusolata, con la coda), `triangle` (un puntatore fuori dall'arco, lungo `max(8, 4·gauge_needle_width)` px: i numeri della scala stanno fuori dal puntatore) o `none` (`line`) |
 | Lancetta | `gauge_needle_width` | Spessore della lancetta, px (2) |
 | Lancetta | `gauge_needle_length` | Lunghezza della lancetta, in % del raggio (82) |
 | Lancetta | `gauge_hub_size` | Raggio del perno, px; 0: niente perno (6) |

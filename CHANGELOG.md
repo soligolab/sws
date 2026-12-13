@@ -13,6 +13,34 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Aggiunto — gauge: lo stile ISA (13-12-2026, ramo `feat/gauge-style-isa`)
+
+- Fase 5 del [piano del gauge](docs/plans/2026-12-12-revisione-gauge.md), l'ultima. `gauge_style: isa` (ISA-101, High
+  Performance HMI): un fondo scala grigio di 2 px, la banda grigia più scura del campo normale appena dentro (7 px, fra
+  le soglie più vicine; senza soglie non c'è), le tacche delle soglie grigie, il puntatore a triangolo fuori dal fondo
+  scala, il valore al centro e l'etichetta in basso. Il raggio è `min(0,38·w, 0,42·h)`, al centro a 0,56 dell'altezza.
+- **Il colore solo per gli stati anomali**: nello stato normale niente verde, giallo o rosso. In avviso il puntatore
+  diventa giallo e il valore ha un riquadro col bordo giallo; in allarme il puntatore è rosso e il riquadro pieno rosso,
+  col valore bianco. Il triangolo «!» sta sopra il riquadro, e il posto del riquadro c'è sempre: il valore non si
+  sposta. Il segno di fuori scala prende il colore del puntatore. Il setpoint resta ambra.
+- Lo stile ha tre proprietà nuove che non sono campi: `bandColor` (la banda del campo normale), `needleState` (il
+  puntatore del colore della soglia) e `valueBox` (il riquadro del valore). Il riquadro è il rettangolo `window` della
+  fase 4, con il riempimento `none` in avviso: LVGL non lo riempie e disegna solo il bordo.
+- Pannello: l'opzione «ISA-101»; la lancetta (il puntatore) senza «+», il quadrante dietro il «+», niente «Colore
+  dell'arco».
+- Validatore: le pagine `v_p29` «Gauge ISA» (i cinque stati a 170×140 su 0–100 %, le misure piccole, quattro soglie,
+  lo specchiato e lo slider ISA per confronto) e `v_p30` «Gauge ISA, light page». 8 controlli nel README.
+- Test: 10 casi nuovi nel fixture `gauge-layout.json` (65) e 2 stili; 6 test di regola in vitest, 2 in Rust, 1 del
+  pannello, 1 a pixel su LVGL.
+
+### Cambiato — gauge: i numeri escono dal puntatore a triangolo (13-12-2026, ramo `feat/gauge-style-isa`)
+
+- Con `gauge_needle_shape: triangle` (fuori dallo strumento) i numeri della scala stanno fuori dal puntatore: il
+  raggio della scala è almeno `fuori + 1 + puntatore`, con il puntatore lungo `max(8, 4·gauge_needle_width)`. Prima il
+  puntatore copriva i numeri vicini. Nel fixture cambiano i due casi vecchi col triangolo: i numeri vanno 9 px più in
+  fuori. Fuori dal validatore (`o_p25_triangle` in `v_p25`) nessun template usa il triangolo; il campo è nato
+  nella fase 2, oggi, quindi neanche CasaDomotica.
+
 ### Aggiunto — gauge: lo stile strumento (13-12-2026, ramo `feat/gauge-style-instrument`)
 
 - Fase 4 del [piano del gauge](docs/plans/2026-12-12-revisione-gauge.md). `gauge_style: instrument`, un manometro:

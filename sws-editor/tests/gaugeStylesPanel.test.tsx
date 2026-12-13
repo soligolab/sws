@@ -75,6 +75,17 @@ describe("the style of the gauge in the properties panel", () => {
     expect(arc.r.container.textContent).toContain(i18n.t("props.gaugeArcColor"));
   });
 
+  it("ISA-101 shows the pointer, hides the dial behind a «+», and has no colour of the value arc", () => {
+    const { style, plus, r } = panel(gauge({ gauge_style: "isa", fill: "#22c55e" }));
+    expect(style.value).toBe("isa");
+    expect([...style.options].find((o) => o.value === "isa")!.textContent).toBe(i18n.t("props.gaugeStyleIsa"));
+    expect(plus("gaugeNeedle")).toBeUndefined();
+    expect(plus("gaugeDial")).toBeDefined();
+    expect(r.container.textContent).not.toContain(i18n.t("props.gaugeArcColor"));
+    const shape = [...r.container.querySelectorAll("select")].find((s) => [...s.options].some((o) => o.value === "tapered"))!;
+    expect(shape.value).toBe("triangle");
+  });
+
   it("the grey minor ticks of the instrument follow the step of the scale", () => {
     const minor = (extra: Partial<SynopticObject>) => {
       const { r } = panel(gauge({ gauge_style: "instrument", ...extra }));

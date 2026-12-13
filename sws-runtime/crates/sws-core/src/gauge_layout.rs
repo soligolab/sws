@@ -315,6 +315,8 @@ pub mod colors {
     pub const SETPOINT: &str = "#f59e0b";
     pub const WARN: &str = "#eab308";
     pub const ALARM: &str = "#ef4444";
+    /// The value on the full box of an alarm (ISA).
+    pub const BOX_TEXT: &str = "#ffffff";
 }
 
 /// Under this side (px) there are no minor ticks and no tick numbers. Twin of
@@ -472,11 +474,26 @@ pub fn layout(i: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
     } else {
         inner - 2.0
     };
+    // The pointer of the needle «triangle» is out of the track: the numbers go
+    // out of it too.
+    let pointer = if needle_shape == NeedleShape::Triangle {
+        (4.0 * needle_width).max(8.0)
+    } else {
+        0.0
+    };
     let scale_out = if inside {
         tick_out
     } else {
-        outer.max(tick_in + tick_length)
+        outer.max(tick_in + tick_length).max(if pointer > 0.0 {
+            outer + 1.0 + pointer
+        } else {
+            0.0
+        })
     };
+    // ISA: the grey ticks of the thresholds and the band of the normal range
+    // go in from the track by 8 px; the value in the centre stays inside them.
+    let isa = s.marks == Marks::Isa;
+    let mark_in = if isa { inner - 8.0 } else { inner };
     let numbers_r = scale_out + 8.0;
     let dial_r = if inside {
         tick_out + 0.08 * r
@@ -589,11 +606,17 @@ pub fn layout(i: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
         (Some(_), Some(n)) => n,
         _ => value,
     };
-    let arc_color: String = known
-        .and_then(|v| threshold_color(v, i))
+    let state_color = known.and_then(|v| threshold_color(v, i));
+    let arc_color: String = state_color
         .map(str::to_string)
         .or_else(|| i.fill.clone())
         .unwrap_or_else(|| colors::FILL.to_string());
+    // ISA: no saturated colour in the normal state; in warning and in alarm
+    // the needle takes the colour of the threshold.
+    let needle_color: String = match state_color {
+        Some(c) if s.needle_state => c.to_string(),
+        _ => i.needle_color.clone(),
+    };
     let number_color = i.color.clone().unwrap_or_else(|| s.number_color.clone());
     let text_color = i.color.clone().unwrap_or_else(|| s.text_color.clone());
 
@@ -652,6 +675,28 @@ pub fn layout(i: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
             t_w,
             &z.color,
             zone_opacity,
+            Cap::Butt,
+        );
+    }
+    if let Some(c) = s.band_color.as_deref().filter(|c| {
+        isa && !c.is_empty()
+            && [i.warn_low, i.warn_high, i.alarm_low, i.alarm_high]
+                .into_iter()
+                .any(|v| finite(v).is_some())
+    }) {
+        // The normal range, between the nearest thresholds: a darker grey
+        // band just inside the track.
+        let a = finite(i.warn_low).or(finite(i.alarm_low)).unwrap_or(min);
+        let b = finite(i.warn_high).or(finite(i.alarm_high)).unwrap_or(max);
+        arc(
+            &mut shapes,
+            ShapeRole::Band,
+            angle_of(a),
+            angle_of(b),
+            inner - 4.0,
+            7.0,
+            c,
+            1.0,
             Cap::Butt,
         );
     }
@@ -810,7 +855,11 @@ pub fn layout(i: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
                 bx - nx * 4.5,
                 by - ny * 4.5,
             ],
-            color: arc_color.clone(),
+            color: if s.needle_state {
+                needle_color.clone()
+            } else {
+                arc_color.clone()
+            },
         });
     }
 
@@ -818,6 +867,11 @@ pub fn layout(i: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
     // need none.
     let outside = s.marks == Marks::Outside;
     let bands = s.marks == Marks::Bands;
+    // ISA: the ticks are grey, in the colour of the track.
+    let isa_mark_color: String = track_color
+        .clone()
+        .filter(|c| !c.is_empty())
+        .unwrap_or_else(|| tick_color.clone());
     for (v, c) in [
         (i.warn_low, colors::WARN),
         (i.warn_high, colors::WARN),
@@ -825,10 +879,12 @@ pub fn layout(i: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
         (i.alarm_high, colors::ALARM),
     ] {
         if let Some(v) = finite(v).filter(|_| !bands) {
-            let (r1, r2) = if outside {
-                (outer + 1.0, outer + 5.0)
+            let (r1, r2, width, color) = if outside {
+                (outer + 1.0, outer + 5.0, 2.0, c)
+            } else if isa {
+                (mark_in, outer + 2.0, 1.5, isa_mark_color.as_str())
             } else {
-                (inner - 3.0, outer - 3.0)
+                (inner - 3.0, outer - 3.0, 2.0, c)
             };
             radial(
                 &mut shapes,
@@ -836,8 +892,8 @@ pub fn layout(i: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
                 angle_of(v),
                 r1,
                 r2,
-                2.0,
-                c,
+                width,
+                color,
                 Cap::Butt,
             );
         }
@@ -889,7 +945,7 @@ pub fn layout(i: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
                     x2,
                     y2,
                     width: needle_width,
-                    color: i.needle_color.clone(),
+                    color: needle_color.clone(),
                     cap: Cap::Round,
                 });
             }
@@ -910,15 +966,14 @@ pub fn layout(i: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
                         cx - nx * needle_width,
                         cy - ny * needle_width,
                     ],
-                    color: i.needle_color.clone(),
+                    color: needle_color.clone(),
                 });
             }
             NeedleShape::Triangle => {
                 // A pointer out of the track, its point towards the centre.
-                let size = (4.0 * needle_width).max(8.0);
                 let (tx, ty) = polar(outer + 1.0, value_angle);
-                let (bx, by) = polar(outer + 1.0 + size, value_angle);
-                let half = size * 0.55;
+                let (bx, by) = polar(outer + 1.0 + pointer, value_angle);
+                let half = pointer * 0.55;
                 shapes.push(Shape::Polygon {
                     role: ShapeRole::Needle,
                     points: vec![
@@ -929,7 +984,7 @@ pub fn layout(i: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
                         bx - nx * half,
                         by - ny * half,
                     ],
-                    color: i.needle_color.clone(),
+                    color: needle_color.clone(),
                 });
             }
             NeedleShape::None => {}
@@ -1003,7 +1058,6 @@ pub fn layout(i: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
     } else {
         (0.13 * r).max(3.0)
     };
-    let state_color = known.and_then(|v| threshold_color(v, i));
     let warn_color = if s.warn_sign { state_color } else { None };
     let unit = i.unit.as_deref().filter(|u| !u.is_empty());
     let label = i.label.as_deref().filter(|l| !l.is_empty());
@@ -1051,6 +1105,8 @@ pub fn layout(i: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
             .window_color
             .clone()
             .filter(|c| !c.is_empty() && value_position == ValuePosition::Below);
+        let mut value_color = i.value_color.clone();
+        let mut warn_lift = 0.0;
         let (y, uy, vs, us) = match (window, value_position) {
             (Some(fill), _) => {
                 // The window under the hub (the instrument), the unit over the
@@ -1143,21 +1199,26 @@ pub fn layout(i: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
                 (wy + 1.02 * vs, cy - 0.18 * dial_r, vs, us)
             }
             (None, ValuePosition::Center) => {
-                let ri = (inner - 2.0).max(1.0);
+                // With the box of ISA the value has `pad`·vs of air above and
+                // under it, and `pad_w`·vs at the sides; the place of the box
+                // is there also without a warning, so the value does not move
+                // when the warning comes.
+                let (pad, pad_w) = if s.value_box { (0.3, 0.5) } else { (0.0, 0.0) };
+                let ri = (mark_in - 2.0).max(1.0);
                 let widest = measure(&text, value_size)
                     .max(measure(&to_fixed(min, decimals), value_size))
                     .max(measure(&to_fixed(max, decimals), value_size));
                 let unit_w = unit.map_or(0.0, |u| measure(u, unit_size));
                 let sign_h = if s.warn_sign { 1.7 * sign + 2.0 } else { 0.0 };
-                let var_h = 0.72 * value_size
+                let var_h = (0.72 + pad) * value_size
                     + if unit.is_some() {
-                        0.25 * value_size + 0.72 * unit_size
+                        (0.25 + pad) * value_size + 0.72 * unit_size
                     } else {
-                        0.0
+                        pad * value_size
                     };
                 let mut k: f64 = 1.0;
                 if widest > 0.0 {
-                    k = k.min(1.7 * ri / widest);
+                    k = k.min(1.7 * ri / (widest + pad_w * value_size));
                 }
                 if unit_w > 0.0 {
                     k = k.min(1.2 * ri / unit_w);
@@ -1166,14 +1227,39 @@ pub fn layout(i: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
                 let vs = value_size.min((value_size * k).max(6.0));
                 let us = unit_size.min((unit_size * k).max(6.0));
                 let block_h = sign_h
-                    + 0.72 * vs
+                    + (0.72 + pad) * vs
                     + if unit.is_some() {
-                        0.25 * vs + 0.72 * us
+                        (0.25 + pad) * vs + 0.72 * us
+                    } else {
+                        pad * vs
+                    };
+                let y = cy - block_h / 2.0 + sign_h + (pad + 0.72) * vs;
+                if let Some(c) = state_color.filter(|_| s.value_box) {
+                    // Outlined in warning, full in alarm, with the value in
+                    // white.
+                    let bw = if widest > 0.0 {
+                        widest * vs / value_size
                     } else {
                         0.0
-                    };
-                let y = cy - block_h / 2.0 + sign_h + 0.72 * vs;
-                (y, y + 0.25 * vs + 0.72 * us, vs, us)
+                    } + pad_w * vs;
+                    let alarm = c == colors::ALARM;
+                    shapes.push(Shape::Rect {
+                        role: ShapeRole::Window,
+                        x: cx - bw / 2.0,
+                        y: y - (0.72 + pad) * vs,
+                        w: bw,
+                        h: (0.72 + 2.0 * pad) * vs,
+                        rx: 2.0,
+                        color: if alarm { c.to_string() } else { "none".into() },
+                        stroke: c.to_string(),
+                        stroke_width: 2.0,
+                    });
+                    if alarm {
+                        value_color = colors::BOX_TEXT.into();
+                    }
+                }
+                warn_lift = pad * vs;
+                (y, y + (pad + 0.25) * vs + 0.72 * us, vs, us)
             }
             (None, ValuePosition::Below) => {
                 let y = cy + r * 0.35;
@@ -1181,7 +1267,7 @@ pub fn layout(i: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
             }
         };
         if !windowed {
-            warn_y = y - 0.72 * vs - 2.0 - 0.7 * sign;
+            warn_y = y - 0.72 * vs - warn_lift - 2.0 - 0.7 * sign;
         }
         texts.push(Text {
             role: if known.is_some() {
@@ -1196,7 +1282,7 @@ pub fn layout(i: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
             size: vs,
             bold: true,
             color: if known.is_some() {
-                i.value_color.clone()
+                value_color
             } else {
                 colors::UNKNOWN.into()
             },
@@ -1820,6 +1906,102 @@ mod tests {
             .map(|t| t.x)
             .unwrap();
         assert!(points[4] > *x && points[2] < value_x);
+    }
+
+    fn isa(value: f64) -> Input {
+        Input {
+            style: Some("isa".into()),
+            w: 170.0,
+            h: 140.0,
+            value: Some(value),
+            decimals: Some(0.0),
+            warn_high: Some(70.0),
+            alarm_high: Some(90.0),
+            unit: Some("%".into()),
+            label: Some("Level".into()),
+            ..base()
+        }
+    }
+
+    fn color_of(s: &Shape) -> &str {
+        match s {
+            Shape::Arc { color, .. }
+            | Shape::Line { color, .. }
+            | Shape::Circle { color, .. }
+            | Shape::Polygon { color, .. }
+            | Shape::Rect { color, .. } => color,
+        }
+    }
+
+    #[test]
+    fn the_isa_normal_state_is_grey_with_a_band_and_grey_threshold_ticks() {
+        let l = lay(&isa(62.0));
+        for s in &l.shapes {
+            assert!(![colors::FILL, colors::WARN, colors::ALARM].contains(&color_of(s)));
+        }
+        assert!(shape(&l, ShapeRole::Value).is_none());
+        assert!(shape(&l, ShapeRole::Hub).is_none());
+        assert!(shape(&l, ShapeRole::Window).is_none());
+        let Some(Shape::Arc { start, end, .. }) = shape(&l, ShapeRole::Band) else {
+            panic!("no band");
+        };
+        assert!((start + 135.0).abs() < 1e-6);
+        assert!((end - (-135.0 + 0.7 * 270.0)).abs() < 1e-6);
+        let ticks = l
+            .shapes
+            .iter()
+            .filter(|s| s.role() == ShapeRole::Threshold)
+            .collect::<Vec<_>>();
+        assert_eq!(ticks.len(), 2);
+        assert!(ticks.iter().all(|s| color_of(s) == "#64748b"));
+        // Without thresholds there is no band.
+        let none = lay(&Input {
+            warn_high: None,
+            alarm_high: None,
+            ..isa(62.0)
+        });
+        assert!(shape(&none, ShapeRole::Band).is_none());
+    }
+
+    #[test]
+    fn the_isa_box_is_outlined_in_warning_and_full_in_alarm() {
+        let warn = lay(&isa(78.0));
+        assert_eq!(
+            color_of(shape(&warn, ShapeRole::Needle).unwrap()),
+            colors::WARN
+        );
+        let Some(Shape::Rect {
+            color,
+            stroke,
+            stroke_width,
+            ..
+        }) = shape(&warn, ShapeRole::Window)
+        else {
+            panic!("no box");
+        };
+        assert_eq!((color.as_str(), stroke.as_str()), ("none", colors::WARN));
+        assert_eq!(*stroke_width, 2.0);
+        let alarm = lay(&isa(95.0));
+        assert_eq!(
+            color_of(shape(&alarm, ShapeRole::Window).unwrap()),
+            colors::ALARM
+        );
+        let value = alarm
+            .texts
+            .iter()
+            .find(|t| t.role == TextRole::Value)
+            .unwrap();
+        assert_eq!(value.color, colors::BOX_TEXT);
+        // The value does not move when the warning comes.
+        let normal = lay(&isa(62.0));
+        let y = |l: &Layout| {
+            l.texts
+                .iter()
+                .find(|t| t.role == TextRole::Value)
+                .unwrap()
+                .y
+        };
+        assert!((y(&normal) - y(&warn)).abs() < 1e-9);
     }
 
     #[test]

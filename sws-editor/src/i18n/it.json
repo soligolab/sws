@@ -1293,6 +1293,7 @@
     "gaugeStyleArc": "Arco",
     "gaugeStyleRing": "Anello",
     "gaugeStyleInstrument": "Strumento",
+    "gaugeStyleIsa": "ISA-101",
     "partNotInStyle": "Lo stile non usa questa parte. Fai clic per aggiungerla.",
     "gaugeArc": "Arco",
     "gaugeNeedle": "Lancetta",

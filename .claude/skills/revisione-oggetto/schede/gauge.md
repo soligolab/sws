@@ -27,6 +27,12 @@ e il triangolo «!» dentro. Le tacche
 minori seguono il passo (1 per 2·10ⁿ, 4 per gli altri); la scala con `gauge_ticks` finisce su un numero
 (`gaugeAxis` / `gauge_axis`). Nel codice R è il raggio della scala, non del quadrante come nella tabella del piano.
 
+**Aggiornamento del 13-12-2026 (fase 5 fatta, il piano è finito nel codice).** `gauge_style: isa`: fondo scala grigio
+di 2 px, la banda grigia del campo normale fra le soglie più vicine, tacche delle soglie grigie, puntatore a triangolo
+fuori dal fondo scala, valore al centro ed etichetta in basso. Il colore solo in avviso e in allarme: il puntatore e il
+riquadro del valore (contornato in avviso, pieno in allarme col valore bianco). Il setpoint resta ambra. Per tutti gli
+stili, i numeri della scala stanno fuori dal puntatore a triangolo. Manca il collaudo (GA1…GA5).
+
 ## Cosa vuole il maintainer
 
 Richiesta del 12-12-2026, in chat, dopo la fase B4 del grafico a barre:

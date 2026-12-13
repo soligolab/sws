@@ -4352,12 +4352,13 @@ export function ObjectProps({
           <select style={{ ...INPUT, cursor: "pointer" }} value={style}
             onChange={(e) => onChange({
               ...gaugeStyleChangePatch(obj, obj.gauge_style, gaugeRadius(obj)),
-              gauge_style: e.target.value === "classic" ? undefined : e.target.value as "arc" | "ring" | "instrument",
+              gauge_style: e.target.value === "classic" ? undefined : e.target.value as "arc" | "ring" | "instrument" | "isa",
             })}>
             <option value="classic">{t("props.gaugeStyleClassic")}</option>
             <option value="arc">{t("props.gaugeStyleArc")}</option>
             <option value="ring">{t("props.gaugeStyleRing")}</option>
             <option value="instrument">{t("props.gaugeStyleInstrument")}</option>
+            <option value="isa">{t("props.gaugeStyleIsa")}</option>
           </select>
         )}
         <SottoTitolo chiave="gaugeArc" />

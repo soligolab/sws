@@ -181,6 +181,9 @@ versioni:
         en: "Gauge: the «Instrument» style, a manometer with a dial, yellow and red bands for the thresholds, and the value in a small window."
       - it: "Gauge: la scala con le tacche numerate finisce su un numero (0–120 mostra 0, 20 … 120)."
         en: "Gauge: the scale with numbered ticks ends on a number (0–120 shows 0, 20 … 120)."
+      # Gauge, fase 5 (13-12-2026).
+      - it: "Gauge: lo stile «ISA-101», grigio e piatto; il colore arriva solo in avviso e in allarme, sul puntatore e sul riquadro del valore."
+        en: "Gauge: the «ISA-101» style, grey and flat; the colour comes only in warning and in alarm, on the pointer and on the value box."
       # Il pannello lento sui grafici (piano 2026-12-12-pannello-lento-sui-grafici).
       - it: "Trend: leggere i valori col dito non ridisegna più tutto il grafico a ogni mossa. Sul pannello la lettura segue il dito anche su 24 ore."
         en: "Trend: reading the values with a finger no longer redraws the whole chart at each move. On the panel the reading follows the finger on 24 hours too."

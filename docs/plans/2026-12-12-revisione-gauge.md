@@ -292,6 +292,31 @@ la sezione «where — objects, action, Correct if» nel suo `README.md`; `CHANG
   grigie; il puntatore a triangolo fuori dall'arco al posto della lancetta; nessun colore saturo nello stato normale;
   il riquadro del valore contornato in avviso e pieno in allarme, col triangolo di avviso.
 - Si prova: i cinque stati della tavola; il confronto con lo slider `isa` sulla stessa pagina.
+- **Fatto il 13-12-2026** (ramo `feat/gauge-style-isa`, host `ufficio`). Come è stato fatto (la sessione non era
+  interattiva: le scelte qui sotto sono di default e si possono rivedere al collaudo):
+  - le misure della tavola: fondo scala di 2 px (`#64748b` / `#9ca3af`), la banda del campo normale a 4 px dentro il
+    fondo scala, larga 7 (`#334155` / `#d1d5db`), le tacche delle soglie da 8 px dentro a 2 px fuori, larghe 1,5, del
+    colore del fondo scala; il puntatore di 10 px (`gauge_needle_width` 2,5); il raggio `min(0,38·w, 0,42·h)` al centro
+    a 0,56 dell'altezza;
+  - **la banda va fra le soglie più vicine**, non «dal minimo all'avviso»: da `warn_low` (o `alarm_low`, o il minimo) a
+    `warn_high` (o `alarm_high`, o il massimo). Con le sole soglie alte è il testo del piano; con quattro soglie la
+    banda è il vero campo normale. Senza soglie non c'è;
+  - lo stile ha tre proprietà che non sono campi: `bandColor`, `needleState` (il puntatore e il segno di fuori scala
+    del colore della soglia) e `valueBox` (il riquadro del valore). Il colore della banda e quello del riquadro non
+    hanno un campo: si aggiungono se il collaudo li chiede;
+  - il riquadro è il rettangolo `window` della fase 4: in avviso col riempimento `none` (LVGL non lo riempie), in
+    allarme pieno col valore bianco (`GAUGE_COLORS.boxText` / `colors::BOX_TEXT`). Il suo posto c'è sempre, anche
+    nello stato normale, così il valore non si sposta; il triangolo «!» sta sopra il riquadro;
+  - **il setpoint resta ambra**: il suo colore viene da `colori-predefiniti.json` (`gauge_sp_color`), che l'editor
+    scrive in ogni gauge. Un setpoint grigio chiederebbe un default per stile, che oggi la tabella non ha;
+  - **in più del piano, per tutti gli stili**: con il puntatore a triangolo i numeri della scala stanno fuori dal
+    puntatore (`scaleOut ≥ fuori + 1 + puntatore`). Prima lo toccavano. Nel fixture cambiano i due casi vecchi col
+    triangolo (numeri 9 px più in fuori); nei template lo usa solo `o_p25_triangle` del validatore;
+  - pannello: le regole della fase 3 bastano (la lancetta si vede perché lo stile ha il triangolo, il quadrante va
+    dietro il «+» perché non ha colore, `fill` sparisce perché non c'è l'arco del valore);
+  - validatore: `v_p29` «Gauge ISA» e `v_p30` «Gauge ISA, light page», otto controlli; nessun tag nuovo (quelli di
+    «Gauge styles»). Istantanee web e LVGL in `tmp/gauge-shots/` (`confronto-v_p29.png`, `confronto-v_p30.png`),
+    uguali. Voci di collaudo GA5-1…GA5-8.
 
 ## Compatibilità
 

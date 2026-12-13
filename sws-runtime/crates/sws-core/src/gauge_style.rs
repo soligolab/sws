@@ -1,4 +1,4 @@
-//! The default of each drawing field of the gauge, by style (phases 2 to 4
+//! The default of each drawing field of the gauge, by style (phases 2 to 5
 //! of `docs/plans/2026-12-12-revisione-gauge.md`).
 //!
 //! A field that is absent in the project takes the value of the style, and the
@@ -11,7 +11,11 @@
 //! background (dark or light page), as the text of the objects does (Q18).
 //! Phase 4 adds the instrument: a dial with a bezel, the bands of the
 //! thresholds in the scale, the ticks and the numbers inside, the value in a
-//! window under the hub, a tapered needle.
+//! window under the hub, a tapered needle. Phase 5 adds ISA-101: flat and
+//! grey, a thin track, the normal range as a darker band, a pointer out of the
+//! scale, no saturated colour in the normal state; in warning and in alarm the
+//! pointer takes the colour of the threshold and the value has a box
+//! (outlined, then full).
 //! Twin: `sws-editor/src/canvas/gauge/gaugeStyle.ts`. Both run the `styles`
 //! cases of `tests/fixtures/gauge-layout.json`.
 
@@ -24,6 +28,7 @@ pub enum StyleName {
     Arc,
     Ring,
     Instrument,
+    Isa,
 }
 
 impl StyleName {
@@ -33,20 +38,23 @@ impl StyleName {
             Some("arc") => Self::Arc,
             Some("ring") => Self::Ring,
             Some("instrument") => Self::Instrument,
+            Some("isa") => Self::Isa,
             _ => Self::Classic,
         }
     }
 }
 
 /// How the thresholds show: ticks across the track (classic), ticks out of it
-/// with the setpoint as a triangle (arc, ring), or bands of colour in the
-/// scale, from the threshold to the end (instrument). Twin of `GaugeMarks`.
+/// with the setpoint as a triangle (arc, ring), bands of colour in the scale,
+/// from the threshold to the end (instrument), or grey ticks across the track
+/// with the normal range as a band (ISA). Twin of `GaugeMarks`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Marks {
     Across,
     Outside,
     Bands,
+    Isa,
 }
 
 /// The colour of the hub: the one of the needle, with a hole (classic), or
@@ -191,6 +199,12 @@ pub struct Defaults {
     /// The fill of the window of the value under the hub; `None`: no window.
     pub window_color: Option<String>,
     pub hub_color: HubColor,
+    /// The band of the normal range, inside the track (ISA); `None`: no band.
+    pub band_color: Option<String>,
+    /// In warning and in alarm the needle takes the colour of the threshold.
+    pub needle_state: bool,
+    /// In warning a box outlined around the value, in alarm a full one (ISA).
+    pub value_box: bool,
 }
 
 /// A value at 0.1 px, as `Math.round(v * 10) / 10` of the twin: the default
@@ -233,6 +247,9 @@ pub fn defaults(style: Option<&str>, r: f64, dark_page: bool) -> Defaults {
         minor_auto: false,
         window_color: None,
         hub_color: HubColor::Needle,
+        band_color: None,
+        needle_state: false,
+        value_box: false,
     };
     let name = StyleName::of(style);
     if name == StyleName::Classic {
@@ -267,6 +284,30 @@ pub fn defaults(style: Option<&str>, r: f64, dark_page: bool) -> Defaults {
             minor_auto: true,
             window_color: Some(tone("#0f172a", "#e2e8f0")),
             hub_color: HubColor::Bezel,
+            ..classic
+        };
+    }
+    if name == StyleName::Isa {
+        // The ISA-101 drawing of the table of the plan: a track of 2 px, the
+        // pointer out of it, the value in the centre.
+        return Defaults {
+            track_thickness: 2.0,
+            track_cap: CapName::Flat,
+            track_color: Some(tone("#64748b", "#9ca3af")),
+            needle_shape: NeedleShape::Triangle,
+            needle_width: 2.5,
+            hub_size: 0.0,
+            tick_color: tone("#94a3b8", "#475569"),
+            value_position: ValuePosition::Center,
+            label_position: LabelPosition::Bottom,
+            text_color: tone("#94a3b8", "#475569"),
+            number_color: tone("#94a3b8", "#475569"),
+            marks: Marks::Isa,
+            warn_sign: true,
+            value_arc: false,
+            band_color: Some(tone("#334155", "#d1d5db")),
+            needle_state: true,
+            value_box: true,
             ..classic
         };
     }
@@ -340,6 +381,13 @@ pub fn geometry(
             cx,
             cy: h * 0.52,
             r: (0.3696 * w.min(h)).max(1.0),
+        },
+        // ISA: the scale of the table of the plan, with the label at the
+        // bottom of the box, in the gap between the ends.
+        StyleName::Isa => Geometry {
+            cx,
+            cy: h * 0.56,
+            r: (w * 0.38).min(h * 0.42).max(1.0),
         },
         StyleName::Ring => {
             let area_h = (h - label_top - label_bottom).max(1.0);

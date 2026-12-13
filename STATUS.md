@@ -12,7 +12,33 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
-## ▶ Riprendere da qui — gauge fase 4 in `main`: lo stile strumento; poi la fase 5 (2026-12-13, `ufficio`)
+## ▶ Riprendere da qui — gauge fase 5 in `main`: lo stile ISA; il piano del gauge è finito nel codice (2026-12-13, `ufficio`)
+
+Stessa sessione, dopo la fase 4. Il maintainer: «Implementa G1 e gauge», con lo squash a ogni fase e il collaudo alla
+fine su una dev sola. La sessione non era interattiva: le scelte della fase sono di default, scritte nel piano.
+
+- **Gauge fase 5 in `main`** (ramo `feat/gauge-style-isa` eliminato; [piano del gauge](docs/plans/2026-12-12-revisione-gauge.md),
+  fase 5 «Fatto il 13-12-2026»).
+  - `gauge_style: isa` (ISA-101): fondo scala grigio di 2 px, la banda grigia del campo normale fra le soglie più
+    vicine, tacche grigie alle soglie, puntatore a triangolo fuori dal fondo scala, valore al centro, etichetta in
+    basso. Nello stato normale niente colore saturo; in avviso puntatore giallo e riquadro contornato, in allarme
+    puntatore rosso e riquadro pieno col valore bianco; il «!» sopra il riquadro; il valore non si sposta.
+  - **Scelte da rivedere al collaudo se non piacciono**: la banda fra le soglie più vicine (con quattro soglie è il
+    vero campo normale); il setpoint resta ambra (viene da `colori-predefiniti.json`); il colore della banda e del
+    riquadro non sono campi.
+  - **Cambiato per tutti gli stili**: con il puntatore a triangolo i numeri della scala stanno fuori dal puntatore.
+    Nei template lo usa solo `o_p25_triangle` del validatore; CasaDomotica non lo usa.
+  - Validatore: `v_p29` «Gauge ISA» e `v_p30` «Gauge ISA, light page», 8 controlli. Istantanee in `tmp/gauge-shots/`
+    (`confronto-v_p29.png`, `confronto-v_p30.png`: sopra il web, sotto LVGL), uguali.
+  - Controlli: `cargo test` 2555, vitest 3991, `check_static.sh` 59/59, lint, type-check, clippy, fmt: verdi. La build
+    web è andata in `tmp/gauge-dist` (`vite build`): `sws-editor/dist` serve l'IDE 8462 del maintainer. Manca la
+    conferma del maintainer: voci GA1…GA5 in `docs/COLLAUDI_IN_SOSPESO.md`; dopo il collaudo il piano si archivia.
+  - CasaDomotica: nessun adeguamento obbligatorio. Proposta (solo col sì del maintainer, con la copia di sicurezza):
+    lo stile arco, o l'ISA, per i gauge delle potenze di Energy e Garage.
+- **Prossimo passo**: la dev con B5, B6, il riepilogo, G1 e il gauge (chiedere prima al maintainer); il push di `main`
+  (chiedere); poi la legenda di Energy in CasaDomotica (col sì del maintainer); poi T5.
+
+### Prima, nella stessa sessione — gauge fase 4 in `main`: lo stile strumento (2026-12-13, `ufficio`)
 
 Stessa sessione, dopo la fase 3. Il maintainer: «Implementa G1 e gauge», con lo squash a ogni fase e il collaudo alla
 fine su una dev sola. La sessione non era interattiva: le scelte della fase sono di default, scritte nel piano.

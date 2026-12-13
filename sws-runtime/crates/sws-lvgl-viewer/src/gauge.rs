@@ -588,4 +588,43 @@ mod tests {
         let (r, g, b, _) = colore(&px, *x as f32 - 0.5, (*y + *h / 2.0) as f32);
         assert!(r > 180 && g > 140 && b < 60, "{r} {g} {b}");
     }
+
+    #[test]
+    fn the_isa_box_is_empty_in_warning_and_full_in_alarm() {
+        let mut c = cfg();
+        c.input.style = Some("isa".into());
+        c.input.w = 170.0;
+        c.input.h = 140.0;
+        c.input.warn_high = Some(70.0);
+        c.input.alarm_high = Some(90.0);
+        c.input.dark_page = Some(true);
+        let draw = |value: f64| {
+            let d = disposizione(&c, vv(Some(value), None), EST);
+            let Some(gl::Shape::Rect { x, y, w, h, .. }) = d
+                .shapes
+                .iter()
+                .find(|s| s.role() == gl::ShapeRole::Window)
+                .cloned()
+            else {
+                panic!("no box");
+            };
+            let mut px = Pixmap::new(170, 140).unwrap();
+            disegna(&c, vv(Some(value), None), EST, &mut px);
+            let mid = (y + h / 2.0) as f32;
+            (
+                colore(&px, x as f32 - 0.5, mid),
+                colore(&px, (x + w / 2.0) as f32, mid),
+            )
+        };
+        // Warning: a yellow border, nothing inside («none» is not drawn).
+        let (border, inside) = draw(78.0);
+        assert!(
+            border.0 > 180 && border.1 > 140 && border.2 < 60,
+            "{border:?}"
+        );
+        assert_eq!(inside.3, 0, "{inside:?}");
+        // Alarm: full red.
+        let (_, inside) = draw(95.0);
+        assert_eq!(inside, (0xef, 0x44, 0x44, 255));
+    }
 }

@@ -1,4 +1,4 @@
-// The layout of the gauge (phases 1 to 4 of docs/plans/2026-12-12-revisione-gauge.md).
+// The layout of the gauge (phases 1 to 5 of docs/plans/2026-12-12-revisione-gauge.md).
 //
 // The browser and the panel draw the gauge from this layout: the web in SVG
 // (`Gauge.tsx`), LVGL on a canvas (`sws-lvgl-viewer/src/gauge.rs`). The twin
@@ -20,7 +20,11 @@
 // track, and a warning sign over the value in warning and in alarm. Phase 4
 // adds the instrument: a dial, the bands of the thresholds in the scale, the
 // ticks and the numbers inside, the unit over the hub and the value in a
-// window under it, with the border of the colour of the threshold.
+// window under it, with the border of the colour of the threshold. Phase 5
+// adds ISA-101: a thin grey track, the normal range as a darker band, grey
+// ticks of the thresholds, a pointer out of the track that takes the colour of
+// the threshold, and a box around the value, outlined in warning and full in
+// alarm.
 //
 // Coordinates are relative to the corner of the object. An angle is in
 // degrees from north, clockwise. An arc goes clockwise from `start` to `end`,
@@ -199,6 +203,8 @@ export const GAUGE_COLORS = {
   setpoint: "#f59e0b",
   warn: "#eab308",
   alarm: "#ef4444",
+  /** The value in the full box of ISA, in alarm. */
+  boxText: "#ffffff",
 } as const;
 
 /** Under this side (px) there are no minor ticks and no tick numbers. */
@@ -289,7 +295,14 @@ export function gaugeLayout(i: GaugeInput, measure: GaugeMeasure = estimateTextW
   const outer = R + T / 2;
   const tickOut = outer + 0.6 * T;
   const tickIn = inside ? tickOut - tickLength : inner - 2;
-  const scaleOut = inside ? tickOut : Math.max(outer, tickIn + tickLength);
+  // The pointer of the needle «triangle» is out of the track: the numbers go
+  // out of it too.
+  const pointer = needleShape === "triangle" ? Math.max(8, 4 * needleWidth) : 0;
+  const scaleOut = inside ? tickOut : Math.max(outer, tickIn + tickLength, pointer > 0 ? outer + 1 + pointer : 0);
+  // ISA: the grey ticks of the thresholds and the band of the normal range go
+  // in from the track by 8 px; the value in the centre stays inside them.
+  const isa = s.marks === "isa";
+  const markIn = isa ? inner - 8 : inner;
   const numbersR = scaleOut + 8;
   const dialR = inside ? tickOut + 0.08 * R : outer + 4;
   /** The size of a text inside the dial: never larger than a part of it. */
@@ -331,7 +344,11 @@ export function gaugeLayout(i: GaugeInput, measure: GaugeMeasure = estimateTextW
   const known = finite(i.value);
   const value = known ? (i.value as number) : 0;
   const shown = known && finite(i.needleValue) ? (i.needleValue as number) : value;
-  const arcColor = (known ? thresholdColor(value, i) : null) ?? i.fill ?? GAUGE_COLORS.fill;
+  const stateColor = known ? thresholdColor(value, i) : null;
+  const arcColor = stateColor ?? i.fill ?? GAUGE_COLORS.fill;
+  // ISA: no saturated colour in the normal state; in warning and in alarm the
+  // needle takes the colour of the threshold.
+  const needleColor = s.needleState ? (stateColor ?? i.needleColor) : i.needleColor;
   const numberColor = i.color ?? s.numberColor;
   const textColor = i.color ?? s.textColor;
 
@@ -345,6 +362,13 @@ export function gaugeLayout(i: GaugeInput, measure: GaugeMeasure = estimateTextW
   for (const z of i.zones ?? []) {
     if (!finite(z.from) || !finite(z.to)) continue;
     arc("zone", angleOf(z.from), angleOf(z.to), R, T, z.color, zoneOpacity, "butt");
+  }
+  if (isa && s.bandColor && [i.warnLow, i.warnHigh, i.alarmLow, i.alarmHigh].some(finite)) {
+    // The normal range, between the nearest thresholds: a darker grey band
+    // just inside the track.
+    const a = finite(i.warnLow) ? i.warnLow : finite(i.alarmLow) ? i.alarmLow : min;
+    const b = finite(i.warnHigh) ? i.warnHigh : finite(i.alarmHigh) ? i.alarmHigh : max;
+    arc("band", angleOf(a), angleOf(b), inner - 4, 7, s.bandColor, 1, "butt");
   }
   if (s.marks === "bands") {
     // From each threshold to the end of the scale on its side, as on a
@@ -414,7 +438,7 @@ export function gaugeLayout(i: GaugeInput, measure: GaugeMeasure = estimateTextW
       kind: "polygon",
       role: "outOfRange",
       points: [b.x + n.x * 4.5, b.y + n.y * 4.5, tip.x, tip.y, b.x - n.x * 4.5, b.y - n.y * 4.5],
-      color: arcColor,
+      color: s.needleState ? needleColor : arcColor,
     });
   }
 
@@ -431,6 +455,7 @@ export function gaugeLayout(i: GaugeInput, measure: GaugeMeasure = estimateTextW
   for (const [v, c] of thresholds) {
     if (!finite(v) || bands) continue;
     if (outside) radial("threshold", angleOf(v), outer + 1, outer + 5, 2, c, "butt");
+    else if (isa) radial("threshold", angleOf(v), markIn, outer + 2, 1.5, trackColor || tickColor, "butt");
     else radial("threshold", angleOf(v), inner - 3, outer - 3, 2, c, "butt");
   }
 
@@ -459,7 +484,7 @@ export function gaugeLayout(i: GaugeInput, measure: GaugeMeasure = estimateTextW
     if (needleShape === "line") {
       const tip = polar(needleLength, valueAngle);
       const tail = polar(R * 0.12, valueAngle + 180);
-      shapes.push({ kind: "line", role: "needle", x1: tail.x, y1: tail.y, x2: tip.x, y2: tip.y, width: needleWidth, color: i.needleColor, cap: "round" });
+      shapes.push({ kind: "line", role: "needle", x1: tail.x, y1: tail.y, x2: tip.x, y2: tip.y, width: needleWidth, color: needleColor, cap: "round" });
     } else if (needleShape === "tapered") {
       // A thin kite: wide at the hub, a point at the tip, a short tail.
       const tip = polar(needleLength, valueAngle);
@@ -468,19 +493,18 @@ export function gaugeLayout(i: GaugeInput, measure: GaugeMeasure = estimateTextW
         kind: "polygon",
         role: "needle",
         points: [tip.x, tip.y, cx + n.x * needleWidth, cy + n.y * needleWidth, tail.x, tail.y, cx - n.x * needleWidth, cy - n.y * needleWidth],
-        color: i.needleColor,
+        color: needleColor,
       });
     } else if (needleShape === "triangle") {
       // A pointer out of the track, its point towards the centre.
-      const size = Math.max(8, 4 * needleWidth);
       const tip = polar(outer + 1, valueAngle);
-      const b = polar(outer + 1 + size, valueAngle);
-      const half = size * 0.55;
+      const b = polar(outer + 1 + pointer, valueAngle);
+      const half = pointer * 0.55;
       shapes.push({
         kind: "polygon",
         role: "needle",
         points: [tip.x, tip.y, b.x + n.x * half, b.y + n.y * half, b.x - n.x * half, b.y - n.y * half],
-        color: i.needleColor,
+        color: needleColor,
       });
     }
   }
@@ -519,7 +543,6 @@ export function gaugeLayout(i: GaugeInput, measure: GaugeMeasure = estimateTextW
   // one block in the middle of the circle, made smaller until the widest
   // value of the scale fits in it (never under 6 px).
   const sign = inside ? Math.max(3, 0.1 * R) : Math.max(3, 0.13 * R);
-  const stateColor = known ? thresholdColor(value, i) : null;
   const warnColor = s.warnSign ? stateColor : null;
   let warnX = cx;
   let warnY = cy;
@@ -552,6 +575,8 @@ export function gaugeLayout(i: GaugeInput, measure: GaugeMeasure = estimateTextW
     const text = known ? toFixed(value, decimals) : "?";
     let vs = valueSize;
     let us = unitSize;
+    let valueColor = i.valueColor;
+    let warnLift = 0;
     let y: number;
     let uy: number;
     if (valuePosition === "below" && s.windowColor) {
@@ -604,25 +629,41 @@ export function gaugeLayout(i: GaugeInput, measure: GaugeMeasure = estimateTextW
       warnY = wy + wh / 2 + 0.15 * sign;
       windowed = true;
     } else if (valuePosition === "center") {
-      const ri = Math.max(1, inner - 2);
+      // With the box of ISA the value has `pad`·vs of air above and under it,
+      // and `padW`·vs at the sides; the place of the box is there also
+      // without a warning, so the value does not move when the warning comes.
+      const pad = s.valueBox ? 0.3 : 0;
+      const padW = s.valueBox ? 0.5 : 0;
+      const ri = Math.max(1, markIn - 2);
       const widest = Math.max(measure(text, valueSize), measure(toFixed(min, decimals), valueSize), measure(toFixed(max, decimals), valueSize));
       const unitW = i.unit ? measure(i.unit, unitSize) : 0;
       const signH = s.warnSign ? 1.7 * sign + 2 : 0;
-      const varH = 0.72 * valueSize + (i.unit ? 0.25 * valueSize + 0.72 * unitSize : 0);
+      const varH = (0.72 + pad) * valueSize + (i.unit ? (0.25 + pad) * valueSize + 0.72 * unitSize : pad * valueSize);
       let k = 1;
-      if (widest > 0) k = Math.min(k, (1.7 * ri) / widest);
+      if (widest > 0) k = Math.min(k, (1.7 * ri) / (widest + padW * valueSize));
       if (unitW > 0) k = Math.min(k, (1.2 * ri) / unitW);
       k = Math.min(k, Math.max(0, 1.2 * ri - signH) / varH);
       vs = Math.min(valueSize, Math.max(6, valueSize * k));
       us = Math.min(unitSize, Math.max(6, unitSize * k));
-      const blockH = signH + 0.72 * vs + (i.unit ? 0.25 * vs + 0.72 * us : 0);
-      y = cy - blockH / 2 + signH + 0.72 * vs;
-      uy = y + 0.25 * vs + 0.72 * us;
+      const blockH = signH + (0.72 + pad) * vs + (i.unit ? (0.25 + pad) * vs + 0.72 * us : pad * vs);
+      y = cy - blockH / 2 + signH + (pad + 0.72) * vs;
+      uy = y + (pad + 0.25) * vs + 0.72 * us;
+      if (s.valueBox && stateColor) {
+        // Outlined in warning, full in alarm, with the value in white.
+        const bw = (widest > 0 ? (widest * vs) / valueSize : 0) + padW * vs;
+        const alarm = stateColor === GAUGE_COLORS.alarm;
+        shapes.push({
+          kind: "rect", role: "window", x: cx - bw / 2, y: y - (0.72 + pad) * vs, w: bw, h: (0.72 + 2 * pad) * vs, rx: 2,
+          color: alarm ? stateColor : "none", stroke: stateColor, strokeWidth: 2,
+        });
+        if (alarm) valueColor = GAUGE_COLORS.boxText;
+      }
+      warnLift = pad * vs;
     } else {
       y = cy + R * 0.35;
       uy = y + Math.round(unitSize * 1.45);
     }
-    if (!windowed) warnY = y - 0.72 * vs - 2 - 0.7 * sign;
+    if (!windowed) warnY = y - 0.72 * vs - warnLift - 2 - 0.7 * sign;
     texts.push({
       role: known ? "value" : "unknown",
       x: valueX,
@@ -631,7 +672,7 @@ export function gaugeLayout(i: GaugeInput, measure: GaugeMeasure = estimateTextW
       anchor: "middle",
       size: vs,
       bold: true,
-      color: known ? i.valueColor : GAUGE_COLORS.unknown,
+      color: known ? valueColor : GAUGE_COLORS.unknown,
     });
     if (i.unit) {
       texts.push({ role: "unit", x: cx, y: uy, text: i.unit, anchor: "middle", size: us, bold: false, color: textColor });

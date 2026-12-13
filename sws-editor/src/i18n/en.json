@@ -1293,6 +1293,7 @@
     "gaugeStyleArc": "Arc",
     "gaugeStyleRing": "Ring",
     "gaugeStyleInstrument": "Instrument",
+    "gaugeStyleIsa": "ISA-101",
     "partNotInStyle": "The style does not use this part. Click to add it.",
     "gaugeArc": "Arc",
     "gaugeNeedle": "Needle",

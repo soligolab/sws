@@ -6,14 +6,14 @@ import { gaugeStyleChangePatch, gaugeStyleDefaults, type GaugeStyleDefaults } fr
 import { estimateTextWidth } from "@/canvas/textWidth";
 
 // The same cases as `sws-core/src/gauge_layout.rs` and `gauge_style.rs`: the
-// browser and the panel draw the gauge with the same layout (phases 1 to 4 of
+// browser and the panel draw the gauge with the same layout (phases 1 to 5 of
 // the gauge plan). With
 // SWS_RIGENERA_GAUGE_LAYOUT=1 the layouts are written again from the inputs:
 // look at the diff before the commit.
 const path = resolve(__dirname, "../../tests/fixtures/gauge-layout.json");
 
 const COMMENT =
-  "The layout of the gauge (plan docs/plans/2026-12-12-revisione-gauge.md, phases 1 to 4). sws-editor canvas/gauge/gaugeLayout.ts and sws-core gauge_layout.rs give the same `layout` for each `input`, with the width of a text estimated as characters × size × 0.6; numbers within 1e-6. canvas/gauge/gaugeStyle.ts and sws-core gauge_style.rs give the same `defaults` for each style of `styles`, at a radius and on a dark or a light page. Coordinates are relative to the corner of the object; an angle is in degrees from north, clockwise; an arc goes clockwise from `start` to `end`; a text `y` is its baseline. Without flips and drawing fields, with a known value in the scale, the numbers are the ones the web drew before phase 1 (the tick numbers are round since phase 2). Regenerate the layouts with SWS_RIGENERA_GAUGE_LAYOUT=1 pnpm exec vitest run tests/gaugeLayout.test.ts, and look at the diff.";
+  "The layout of the gauge (plan docs/plans/2026-12-12-revisione-gauge.md, phases 1 to 5). sws-editor canvas/gauge/gaugeLayout.ts and sws-core gauge_layout.rs give the same `layout` for each `input`, with the width of a text estimated as characters × size × 0.6; numbers within 1e-6. canvas/gauge/gaugeStyle.ts and sws-core gauge_style.rs give the same `defaults` for each style of `styles`, at a radius and on a dark or a light page. Coordinates are relative to the corner of the object; an angle is in degrees from north, clockwise; an arc goes clockwise from `start` to `end`; a text `y` is its baseline. Without flips and drawing fields, with a known value in the scale, the numbers are the ones the web drew before phase 1 (the tick numbers are round since phase 2). Regenerate the layouts with SWS_RIGENERA_GAUGE_LAYOUT=1 pnpm exec vitest run tests/gaugeLayout.test.ts, and look at the diff.";
 
 const base: GaugeInput = {
   w: 160,
@@ -261,6 +261,47 @@ const INPUTS: { name: string; input: GaugeInput }[] = [
     name: "the instrument mirrored (flip_h) in alarm",
     input: { ...base, style: "instrument", w: 200, h: 200, flipH: true, value: 95, alarmHigh: 90 },
   },
+  // Phase 5: ISA-101.
+  {
+    name: "ISA: 170×140, 0–100, thresholds 70 and 90, setpoint 75, value 62",
+    input: { ...base, style: "isa", w: 170, h: 140, value: 62, decimals: 0, warnHigh: 70, alarmHigh: 90, setpoint: 75, unit: "%", label: "Level" },
+  },
+  {
+    name: "ISA in warning: the pointer yellow, the box outlined",
+    input: { ...base, style: "isa", w: 170, h: 140, value: 78, decimals: 0, warnHigh: 70, alarmHigh: 90, unit: "%", label: "Level" },
+  },
+  {
+    name: "ISA in alarm: the box full, the value white",
+    input: { ...base, style: "isa", w: 170, h: 140, value: 95, decimals: 0, warnHigh: 70, alarmHigh: 90, unit: "%", label: "Level" },
+  },
+  {
+    name: "ISA without a value: «?», no pointer, no box",
+    input: { ...base, style: "isa", w: 170, h: 140, value: null, decimals: 0, warnHigh: 70, alarmHigh: 90, unit: "%" },
+  },
+  {
+    name: "ISA out of the scale: the pointer at the end, red",
+    input: { ...base, style: "isa", w: 170, h: 140, value: 120, decimals: 0, warnHigh: 70, alarmHigh: 90, unit: "%" },
+  },
+  {
+    name: "ISA on a light page, in warning",
+    input: { ...base, style: "isa", darkPage: false, w: 170, h: 140, value: 78, decimals: 0, warnHigh: 70, alarmHigh: 90, unit: "%", valueColor: "#0f172a" },
+  },
+  {
+    name: "ISA at 70×85 on 0–250 W in warning",
+    input: { ...base, style: "isa", w: 70, h: 85, max: 250, value: 210, decimals: 0, warnHigh: 200, unit: "W" },
+  },
+  {
+    name: "ISA without thresholds: no band",
+    input: { ...base, style: "isa", value: 40 },
+  },
+  {
+    name: "ISA with the low thresholds: the band between the warnings",
+    input: { ...base, style: "isa", value: 50, warnLow: 20, alarmLow: 10, warnHigh: 80 },
+  },
+  {
+    name: "ISA mirrored (flip_h) in alarm, with ticks",
+    input: { ...base, style: "isa", w: 200, h: 170, flipH: true, value: 95, alarmHigh: 90, ticks: 6 },
+  },
 ];
 
 /** The styles of the `styles` section, with a radius and the tone of the page. */
@@ -274,6 +315,8 @@ const STYLES: { style: string | null; r: number; darkPage: boolean }[] = [
   { style: "ring", r: 50.5, darkPage: false },
   { style: "instrument", r: 73.9, darkPage: true },
   { style: "instrument", r: 66.5, darkPage: false },
+  { style: "isa", r: 58.8, darkPage: true },
+  { style: "isa", r: 58.8, darkPage: false },
 ];
 
 /** The same JSON, with numbers within 1e-6. */
@@ -745,5 +788,88 @@ describe("gauge styles — the instrument (phase 4)", () => {
     const ends = l.texts.filter((t) => t.text === "0" || t.text === "120");
     for (const n of ends) expect(win.y).toBeGreaterThan(n.y);
     expect(textOf(l, "value")!.size).toBeGreaterThan(10);
+  });
+});
+
+describe("gauge styles — ISA-101 (phase 5)", () => {
+  const isa: GaugeInput = { ...base, style: "isa", w: 170, h: 140, value: 62, decimals: 0, warnHigh: 70, alarmHigh: 90, unit: "%", label: "Level" };
+  const shape = (l: GaugeLayout, role: string) => l.shapes.find((s) => s.role === role);
+  const textOf = (l: GaugeLayout, role: string) => l.texts.find((t) => t.role === role);
+  const d = (l: GaugeLayout, x: number, y: number) => Math.hypot(x - l.cx, y - l.cy);
+  const SATURATED = ["#22c55e", "#eab308", "#ef4444"];
+
+  it("a grey track of 2 px, no value arc, no hub, a pointer out of the track", () => {
+    const l = gaugeLayout(isa);
+    const track = shape(l, "track") as { r: number; width: number; color: string };
+    expect(track).toMatchObject({ width: 2, color: "#64748b" });
+    expect(shape(l, "value")).toBeUndefined();
+    expect(shape(l, "hub")).toBeUndefined();
+    const p = (shape(l, "needle") as { kind: string; points: number[] }).points;
+    for (let k = 0; k < p.length; k += 2) expect(d(l, p[k], p[k + 1])).toBeGreaterThanOrEqual(track.r + 1 - 1e-9);
+  });
+
+  it("the normal state has no saturated colour, and the band of the normal range is grey", () => {
+    const l = gaugeLayout(isa);
+    for (const s of l.shapes) expect(SATURATED).not.toContain((s as { color: string }).color);
+    const band = shape(l, "band") as { start: number; end: number; r: number; color: string };
+    expect(band.color).toBe("#334155");
+    expect(band.start).toBeCloseTo(-135, 6);
+    expect(band.end).toBeCloseTo(-135 + 0.7 * 270, 6);
+    expect(band.r).toBeLessThan((shape(l, "track") as { r: number }).r);
+    expect(shape(l, "window")).toBeUndefined();
+    // Without thresholds there is no band.
+    expect(shape(gaugeLayout({ ...isa, warnHigh: undefined, alarmHigh: undefined }), "band")).toBeUndefined();
+  });
+
+  it("the ticks of the thresholds are grey, across the track", () => {
+    const l = gaugeLayout(isa);
+    const ticks = l.shapes.filter((s) => s.role === "threshold") as { x1: number; y1: number; x2: number; y2: number; color: string }[];
+    expect(ticks).toHaveLength(2);
+    const r = (shape(l, "track") as { r: number }).r;
+    for (const t of ticks) {
+      expect(t.color).toBe("#64748b");
+      expect(d(l, t.x1, t.y1)).toBeCloseTo(r - 1 - 8, 6);
+      expect(d(l, t.x2, t.y2)).toBeCloseTo(r + 1 + 2, 6);
+    }
+  });
+
+  it("in warning the pointer is yellow and the box outlined; in alarm the box is full and the value white", () => {
+    const warn = gaugeLayout({ ...isa, value: 78 });
+    expect(shape(warn, "needle")).toMatchObject({ color: "#eab308" });
+    expect(shape(warn, "window")).toMatchObject({ color: "none", stroke: "#eab308", strokeWidth: 2 });
+    expect(shape(warn, "warn")).toMatchObject({ color: "#eab308" });
+    const alarm = gaugeLayout({ ...isa, value: 95 });
+    expect(shape(alarm, "needle")).toMatchObject({ color: "#ef4444" });
+    expect(shape(alarm, "window")).toMatchObject({ color: "#ef4444", stroke: "#ef4444" });
+    expect(textOf(alarm, "value")!.color).toBe("#ffffff");
+  });
+
+  it("the value does not move, the box holds it, and the sign is over the box", () => {
+    const n = textOf(gaugeLayout(isa), "value")!;
+    const l = gaugeLayout({ ...isa, value: 78 });
+    const v = textOf(l, "value")!;
+    expect(v.y).toBeCloseTo(n.y, 9);
+    expect(v.size).toBeCloseTo(n.size, 9);
+    const box = shape(l, "window") as { x: number; y: number; w: number; h: number };
+    expect(box.x).toBeLessThan(v.x - estimateTextWidth(v.text, v.size) / 2);
+    expect(box.y).toBeLessThan(v.y - 0.72 * v.size);
+    expect(box.y + box.h).toBeGreaterThan(v.y);
+    expect(textOf(l, "unit")!.y - textOf(l, "unit")!.size * 0.72).toBeGreaterThan(box.y + box.h);
+    const p = (shape(l, "warn") as { points: number[] }).points;
+    expect(Math.max(p[1], p[3], p[5])).toBeLessThan(box.y);
+    // The box stays inside the grey ticks of the thresholds.
+    const r = (shape(l, "track") as { r: number }).r;
+    expect(Math.hypot(box.w / 2, Math.max(l.cy - box.y, box.y + box.h - l.cy))).toBeLessThan(r - 1 - 8);
+  });
+
+  it("the numbers stay out of the pointer", () => {
+    const l = gaugeLayout(isa);
+    const r = (shape(l, "track") as { r: number }).r;
+    const p = (shape(l, "needle") as { points: number[] }).points;
+    const pointerOut = Math.max(d(l, p[2], p[3]), d(l, p[4], p[5]));
+    for (const t of l.texts.filter((t) => t.role === "min" || t.role === "max")) {
+      expect(d(l, t.x, t.y - t.size * 0.35)).toBeGreaterThan(pointerOut);
+      expect(d(l, t.x, t.y - t.size * 0.35)).toBeGreaterThan(r);
+    }
   });
 });

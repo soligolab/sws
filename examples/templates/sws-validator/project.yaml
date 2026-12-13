@@ -144,6 +144,8 @@ page_layout:
     - id: v_p26
     - id: v_p27
     - id: v_p28
+    - id: v_p29
+    - id: v_p30
   - id: v_pending
     children:
     - id: v_p6
@@ -1963,6 +1965,42 @@ languages:
     values:
       en: 'Instrument'
       it: 'Strumento'
+  - key: t0029
+    values:
+      en: 'Gauge ISA'
+      it: 'Gauge ISA'
+  - key: t2900
+    values:
+      en: 'Gauge ISA-101 (phase 5): a thin grey track, a darker grey band for the normal range, grey ticks at the thresholds, a pointer out of the track and the value in the centre. The colour comes only in warning and in alarm. Row 1: the five states of the plan (thresholds 70 and 90, setpoint 75). Row 2: the sizes and the options. Correct if: the checks of the README («Gauges ▸ Gauge ISA») are true.'
+      it: 'Gauge ISA-101 (fase 5): un fondo scala grigio sottile, una banda grigia più scura per il campo normale, tacche grigie alle soglie, un puntatore fuori dal fondo scala e il valore al centro. Il colore arriva solo in avviso e in allarme. Riga 1: i cinque stati del piano (soglie 70 e 90, setpoint 75). Riga 2: le misure e le opzioni. Corretto se: i controlli del README («Gauges ▸ Gauge ISA») sono veri.'
+  - key: t2901
+    values:
+      en: 'ISA-101 170×140 on 0–100 %'
+      it: 'ISA-101 170×140 su 0–100 %'
+  - key: t2902
+    values:
+      en: '70×85 on 0–250 W, warning at 200'
+      it: '70×85 su 0–250 W, avviso a 200'
+  - key: t2903
+    values:
+      en: '100×100 on 0–250 W, warning at 200'
+      it: '100×100 su 0–250 W, avviso a 200'
+  - key: t2904
+    values:
+      en: 'Four thresholds: the band from 30 to 70'
+      it: 'Quattro soglie: la banda da 30 a 70'
+  - key: t2905
+    values:
+      en: 'The ISA slider, for comparison (78)'
+      it: 'Lo slider ISA, per confronto (78)'
+  - key: t0030
+    values:
+      en: 'Gauge ISA, light page'
+      it: 'Gauge ISA, pagina chiara'
+  - key: t3000
+    values:
+      en: 'The gauges of «Gauge ISA» on a light page: the track, the band, the ticks and the numbers take the light tone of the style. Correct if: the checks of the README («Gauges ▸ Gauge ISA») are true.'
+      it: 'I gauge di «Gauge ISA» su una pagina chiara: il fondo scala, la banda, le tacche e i numeri prendono il tono chiaro dello stile. Corretto se: i controlli del README («Gauges ▸ Gauge ISA») sono veri.'
   - key: t0016
     values:
       en: 'Trend markers'
@@ -3276,7 +3314,7 @@ tags:
     max: 10000.0
     enabled: true
 - id: p26.normal
-  description: 'Always 62: the normal state (pages v_p26 and v_p27).'
+  description: 'Always 62: the normal state (pages v_p26, v_p27, v_p29 and v_p30).'
   data_type: float
   decimals: 0
   generator:
@@ -3286,7 +3324,7 @@ tags:
     max: 62.0
     enabled: true
 - id: p26.warn
-  description: 'Always 78: the warning state, over 70 (pages v_p26 and v_p27).'
+  description: 'Always 78: the warning state, over 70 (pages v_p26, v_p27, v_p29 and v_p30).'
   data_type: float
   decimals: 0
   generator:
@@ -3296,7 +3334,7 @@ tags:
     max: 78.0
     enabled: true
 - id: p26.alarm
-  description: 'Always 95: the alarm state, over 90 (pages v_p26 and v_p27).'
+  description: 'Always 95: the alarm state, over 90 (pages v_p26, v_p27, v_p29 and v_p30).'
   data_type: float
   decimals: 0
   generator:
@@ -3306,7 +3344,7 @@ tags:
     max: 95.0
     enabled: true
 - id: p26.over
-  description: 'Always 120: out of the scale 0..100 (pages v_p26 and v_p27).'
+  description: 'Always 120: out of the scale 0..100 (pages v_p26, v_p27, v_p29 and v_p30).'
   data_type: float
   decimals: 0
   generator:
@@ -3316,7 +3354,7 @@ tags:
     max: 120.0
     enabled: true
 - id: p26.sp
-  description: 'Always 75: the setpoint (pages v_p26 and v_p27).'
+  description: 'Always 75: the setpoint (pages v_p26, v_p27, v_p29 and v_p30).'
   data_type: float
   decimals: 0
   generator:
@@ -3326,7 +3364,7 @@ tags:
     max: 75.0
     enabled: true
 - id: p26.power
-  description: 'Moves by itself from 0 to 250 W and back every 90 s (page v_p26).'
+  description: 'Moves by itself from 0 to 250 W and back every 90 s (pages v_p26, v_p29 and v_p30).'
   data_type: float
   unit: 'W'
   decimals: 0
@@ -3348,7 +3386,7 @@ tags:
     max: 7999.0
     enabled: true
 - id: p26.never
-  description: 'No source writes it: never received (pages v_p26, v_p27 and v_p28).'
+  description: 'No source writes it: never received (pages v_p26, v_p27, v_p28, v_p29 and v_p30).'
   data_type: float
   decimals: 0
 - id: p28.over

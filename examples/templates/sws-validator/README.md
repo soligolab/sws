@@ -31,9 +31,9 @@ On 02-12-2026 the maintainer made it the validator of SWS.
   - «Communication» (`v_comm`): `v_p12` and `v_p13`.
   - «Phone» (`v_phone`): `v_p14`.
   - «Charts» (`v_charts`): from `v_p15` to `v_p23`.
-  - «Gauges» (`v_gauges`): from `v_p24` to `v_p27`.
+  - «Gauges» (`v_gauges`): from `v_p24` to `v_p30`.
   - «Pending checks» (`v_pending`): `v_p6`.
-- **Thirty-seven pages** in total: 9 group pages and 28 sub-pages. Each sub-page has captions that say what to look at
+- **Thirty-nine pages** in total: 9 group pages and 30 sub-pages. Each sub-page has captions that say what to look at
   and what is correct.
 - **Languages**: `en` (the default) and `it`. The home page has a language selector (`v_pipes_lang`), and `v_p3` has
   one more (`o_p3_lang`).
@@ -124,7 +124,7 @@ the top row of the footer show it, with no other change.
    Correct if: each group page shows a text (`v_pipes_text1`, `v_pipes_text2`, `v_tags_text1`, `v_energy_text1`, `v_nav_text1`, `v_comm_text1`,
    `v_phone_text1`, `v_charts_text1`, `v_gauges_text1`, `v_pending_text1`) and a button for each sub-page of its group. «Pipes» lists «Stroke width», «Points and
    segments», «Values on the pipe», «Branches» and «Connections and fittings». «Tags» lists «Leaves of an instance»
-   and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators» and «Panel time». «Communication» lists «HTTP probe» and «SSH command». «Phone» lists «Operator on a phone». «Charts» lists «Trend», «Trend markers», «Bar chart», «Bar chart texts», «Bar chart scale and grid», «Bar chart angles», «Bar chart legend», «Bar chart colours and quality» and «Trend grid». «Gauges» lists «Gauge basics», «Gauge drawing», «Gauge styles», «Gauge styles, light page» and «Gauge instrument». «Pending checks»
+   and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators» and «Panel time». «Communication» lists «HTTP probe» and «SSH command». «Phone» lists «Operator on a phone». «Charts» lists «Trend», «Trend markers», «Bar chart», «Bar chart texts», «Bar chart scale and grid», «Bar chart angles», «Bar chart legend», «Bar chart colours and quality» and «Trend grid». «Gauges» lists «Gauge basics», «Gauge drawing», «Gauge styles», «Gauge styles, light page», «Gauge instrument», «Gauge ISA» and «Gauge ISA, light page». «Pending checks»
    lists «Symbols and quality». The title on the left of the header (`titolo`) is the name of the current page.
 4. **web and LVGL** — `v_pipes_lang`, all the texts of the frame and of the group pages
    On the home page, switch the language en ↔ it.
@@ -1795,7 +1795,8 @@ field takes the value of the style; phase 2 knows only the classic style, the lo
    Look at the three gauges.
    Correct if: `o_p25_tapered` has a thin track (4 px) and a needle wide at the hub and pointed at the tip, longer
    than the default; the hub is larger. `o_p25_triangle` has no needle and no hub: a small triangle out of the track
-   points at the value. `o_p25_bare` has only the arc: the value is in the centre and «Room» is at the bottom.
+   points at the value. The numbers of the scale are out of the triangle (phase 5): they do not touch it. `o_p25_bare`
+   has only the arc: the value is in the centre and «Room» is at the bottom.
 3. **web and LVGL** — `o_p25_moving`
    Look at the gauge for 10 s.
    Correct if: every 4 s the needle and the arc move from 20 to 80 (or back) in about 1.5 s, fast at the start and
@@ -1903,6 +1904,51 @@ gauges write `gauge_style: instrument` and no drawing field. Row 1 of `v_p28` ha
    Select `o_p28_normal`. Open the group «Style».
    Correct if: «Gauge style» shows «Instrument». «Needle» and «Dial» show their fields, with no «+». There is no
    «Arc color». «Numbered ticks» shows 6 and «Minor ticks» shows 1, in grey italics. Select «0–250 W»: «Minor ticks» shows 4.
+
+## Gauges ▸ Gauge ISA (v_p29 and v_p30, phase 5, 13-12-2026)
+
+The style «isa» (ISA-101, high performance HMI), on the two engines. Plan
+[`docs/plans/2026-12-12-revisione-gauge.md`](../../../docs/plans/2026-12-12-revisione-gauge.md), phase 5. The
+gauges write `gauge_style: isa` and no drawing field. Row 1 of `v_p29` has the five states of the plan on 0–100 %:
+thresholds 70 (warning) and 90 (alarm), setpoint 75. The tags are those of «Gauge styles». Row 2 has the sizes and the
+options, and the ISA slider for comparison. `v_p30` has the same five states and a part of row 2 on a light page.
+
+1. **web and LVGL** — the gauge «Normal 62» of `v_p29` (`o_p29_normal`)
+   Look at the gauge.
+   Correct if: a thin grey track goes from −135° to 135°. A wider, darker grey band is just inside the track, from 0
+   to 70. Two short grey ticks cross the track at 70 and 90. The setpoint at 75 is an amber mark across the track.
+   The pointer is a light grey triangle out of the track, at 62, with its point towards the centre. There is no
+   needle to the centre, no hub and no value arc. The value «62» and the unit «%» are in the centre, with no box. The
+   label «Level» is at the bottom, between the numbers 0 and 100. No part is green, yellow or red.
+2. **web and LVGL** — the five states, in row 1 of `v_p29`
+   Look at each column.
+   Correct if: «Warning 78» has a yellow pointer, a yellow border around the value and a yellow triangle with «!» over
+   it. «Alarm 95» has a red pointer, a full red box with the value in white, and a red triangle over it. The value is
+   at the same place in the five gauges. «Never received» shows «?» in the centre, with no pointer and no box. «Out of
+   the scale 120» has the red pointer at 100, the value 120 in the full red box, and a small red triangle after the
+   end of the scale.
+3. **web and LVGL** — the two small gauges, «70×85» and «100×100», in row 2
+   Look at them, then wait for `p26.power` to go over 200 W.
+   Correct if: the value, the unit and the label do not touch the band or the numbers. Over 200 W the pointer becomes
+   yellow and the value gets its yellow border and the triangle.
+4. **web and LVGL** — «Four thresholds: the band from 30 to 70», in row 2
+   Look at the band.
+   Correct if: the dark grey band goes from 30 to 70 only. Four grey ticks cross the track, at 10, 30, 70 and 90.
+5. **web and LVGL** — «Mirrored (flip_h), alarm 95», in row 2
+   Look at the gauge.
+   Correct if: the scale goes from right to left (0 at the bottom right). The texts are not mirrored. The red pointer
+   is near the bottom left, out of the track.
+6. **web and LVGL** — «The ISA slider, for comparison (78)», in row 2
+   Look at the slider and at «Normal 62» in row 1.
+   Correct if: the two objects are grey and flat, with no green, yellow or red.
+7. **web and LVGL** — `v_p30`
+   Open «Gauge ISA, light page».
+   Correct if: the track and the ticks are mid grey, the band is light grey, the numbers and the texts are dark, and
+   the pointer of «Normal 62» is dark. The colours of the warning and of the alarm are those of `v_p29`.
+8. **IDE** — the properties panel
+   Select `o_p29_normal`. Open the group «Style».
+   Correct if: «Gauge style» shows «ISA-101». «Needle» shows its fields, with «Triangle» in grey italics. «Dial» is
+   behind a «+». There is no «Arc color».
 
 ## Known defects found while preparing the template
 

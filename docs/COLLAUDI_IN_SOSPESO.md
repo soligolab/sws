@@ -76,6 +76,28 @@ quality» (pagina `v_p22`, 7 controlli).
 - [ ] B6-6 CasaDomotica nel cloud, pagina Energy: le barre senza dato diventano «?» (atteso: il cloud non raggiunge le
   sorgenti di casa). Sul pannello di casa le barre restano colorate
 
+## Collaudo della fase 5 del gauge — lo stile ISA
+
+Piano `docs/plans/2026-12-12-revisione-gauge.md`, fase 5, ramo `feat/gauge-style-isa` (13-12-2026). Le voci sono nel
+[README di `sws-validator`](../examples/templates/sws-validator/README.md), «Gauges ▸ Gauge ISA» (pagine `v_p29` e
+`v_p30`, 8 controlli).
+
+- [ ] GA5-1 `o_p29_normal`, web e LVGL: fondo scala grigio sottile, banda grigia più scura da 0 a 70, tacche grigie a
+  70 e 90, setpoint ambra a 75; puntatore grigio a triangolo fuori dal fondo scala; «62» e «%» al centro senza
+  riquadro; «Level» in basso; niente verde, giallo o rosso
+- [ ] GA5-2 I cinque stati di `v_p29`: in avviso puntatore giallo, bordo giallo attorno al valore e «!» sopra; in
+  allarme puntatore rosso, riquadro pieno rosso col valore bianco; il valore non si sposta; «?» senza puntatore né
+  riquadro; 120 col puntatore a 100, il riquadro rosso e il triangolo dopo l'estremità
+- [ ] GA5-3 I piccoli (70×85 e 100×100): valore, unità ed etichetta che non toccano banda e numeri; sopra 200 W
+  puntatore giallo e riquadro
+- [ ] GA5-4 Quattro soglie: la banda solo da 30 a 70, quattro tacche grigie (10, 30, 70, 90)
+- [ ] GA5-5 Lo specchiato (flip_h): scala da destra a sinistra, testi diritti, puntatore rosso in basso a sinistra
+- [ ] GA5-6 Lo slider ISA accanto: grigio e piatto come «Normal 62»
+- [ ] GA5-7 `v_p30`: fondo scala e tacche grigio medio, banda grigio chiaro, testi e puntatore scuri; avviso e allarme
+  come in `v_p29`
+- [ ] GA5-8 IDE: «ISA-101» nello stile; la lancetta senza «+» con «Triangolo» in grigio; il quadrante dietro il «+»;
+  niente «Colore dell'arco». E in `v_p25` i numeri di `o_p25_triangle` fuori dal puntatore
+
 ## Collaudo della fase 4 del gauge — lo stile strumento
 
 Piano `docs/plans/2026-12-12-revisione-gauge.md`, fase 4, ramo `feat/gauge-style-instrument` (13-12-2026). Le voci sono
