@@ -12,7 +12,7 @@ import { panelParts } from "@/canvas/panelTime";
 import { formatReading, formatValue as fmtValue } from "@/canvas/trendMeasures";
 import { trendGrid, trendOwnAxis, TREND_ZERO_COLOR } from "@/canvas/trendGrid";
 import {
-  HOLD_MS, IDLE, LIVE_VIEW, applyView, buttonSide, isLive, panDeltaMs, step, viewRange,
+  HOLD_MS, IDLE, LIVE_VIEW, applyView, BUTTON_TOP_PX, buttonSide, isLive, panDeltaMs, plotTop, step, viewRange,
   type GestureContext, type GestureEffect, type GestureEvent, type GestureState, type Rect,
   type TrendView, type ViewOp,
 } from "@/canvas/trendGesture";
@@ -704,7 +704,12 @@ export function TrendCanvas({
   }, [tags.join(","), windowS, pollMs, width, opcuaBackfill, rangeKey, showAlarmMarkers, editPreview]);
 
   // Layout constants for the plot area
-  const PAD_TOP    = 6 + (tags.length > 1 ? 14 : 0); // legend space when multi-tag
+  // The row of buttons at the top right (↶ ⟲ «⬇ CSV» ⤢): the plot starts
+  // under it, so «⬇ CSV» does not cover the top number of the axis (plan
+  // 2026-12-13-quattro-semi-in-una-sessione, part 1). The row counts from the
+  // first configured tag, not from the first data, so the plot does not jump.
+  const buttonsRow = !!onExpand || tags.some(Boolean);
+  const { top: PAD_TOP, legendY: LEGEND_Y } = plotTop(tags.length > 1, buttonsRow, btnSide, corpo);
   const PAD_BOTTOM = 18 + (panEnabled ? 14 : 0); // room for the ◀/▶ pan buttons
   const PAD_LEFT_BASE = 6;
   const OWN_SCALE_COL_W = 40;
@@ -890,7 +895,7 @@ export function TrendCanvas({
 
   // What the background depends on. The reading pass runs on these too, after
   // the background pass of the same render.
-  const baseDeps = [series, envelopes, width, height, colors, effYMin, effYMax, tags.join(","), windowS, view, effHidden, seriesStyles, dtDateOrder, dtSeparator, dtTimeFormat, dtShowSeconds, dtShowYear, dtTwoLines, dtAlwaysShowDate, showThresholds, warnLow, warnHigh, alarmLow, alarmHigh, showAlarmMarkers, alarmEvents, bgColor, bgImage, bgImgTick, axisColor, gridColor, gridStyle, gridLineWidth, gridMajorEvery, zeroLine, logScale, yUnit, markersMode, markers?.map((m) => `${m.n}@${m.ts}`).join(","), markerPair?.from, markerPair?.to, seriesLabels, seriesUnits?.join("|"), seriesDecimals?.join("|"), editPreview, liveQualities, lingua, t, corpo];
+  const baseDeps = [series, envelopes, width, height, colors, effYMin, effYMax, tags.join(","), windowS, view, effHidden, seriesStyles, dtDateOrder, dtSeparator, dtTimeFormat, dtShowSeconds, dtShowYear, dtTwoLines, dtAlwaysShowDate, showThresholds, warnLow, warnHigh, alarmLow, alarmHigh, showAlarmMarkers, alarmEvents, bgColor, bgImage, bgImgTick, axisColor, gridColor, gridStyle, gridLineWidth, gridMajorEvery, zeroLine, logScale, yUnit, markersMode, markers?.map((m) => `${m.n}@${m.ts}`).join(","), markerPair?.from, markerPair?.to, seriesLabels, seriesUnits?.join("|"), seriesDecimals?.join("|"), editPreview, liveQualities, lingua, t, corpo, PAD_TOP, LEGEND_Y];
 
   // Background pass: runs when the data, the view or a style change.
   useEffect(() => {
@@ -1274,7 +1279,7 @@ export function TrendCanvas({
       ctx.textBaseline = "middle";
       ctx.textAlign = "left";
       let cx = PAD_LEFT + 2;
-      const cy = PAD_TOP - 8;
+      const cy = LEGEND_Y;
       tags.forEach((t, idx) => {
         if (!t) return;
         const name = seriesLabels?.[idx] ?? t;
@@ -1563,7 +1568,7 @@ export function TrendCanvas({
         }}
       />
       {(hasSeries || onExpand) && (
-        <div style={{ position: "absolute", top: 4, right: 4, display: "flex", gap: 4 }}>
+        <div style={{ position: "absolute", top: BUTTON_TOP_PX, right: 4, display: "flex", gap: 4 }}>
           {/* ↶ goes back to the zoom before; ⟲ goes back to the live window,
               and clears ◀/▶ too (plan 2026-12-10, T2). */}
           {hasSeries && view.zooms.length > 0 && (

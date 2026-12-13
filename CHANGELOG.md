@@ -13,6 +13,16 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Corretto — trend: «⬇ CSV» e ⤢ non coprono più l'asse (13-12-2026, ramo `fix/trend-csv-button`)
+
+- Parte 1 del [piano dei quattro semi](docs/plans/2026-12-13-quattro-semi-in-una-sessione.md), sessione B. Il
+  pulsante «⬇ CSV» del web stava sopra il numero più alto dell'asse; su LVGL lo copriva ⤢. Ora il grafico parte sotto
+  la riga dei pulsanti, e la legenda sta nella stessa riga, a sinistra (decisione del maintainer, «fascia in alto»).
+- **Una regola per i due motori**: `plotTop` in `trendGesture.ts` e `plot_top` in `sws-core/src/trend_gesture.rs`, sui
+  casi `plotTop` di `tests/fixtures/trend-gestures.json`: in cima 4 px, il lato dei pulsanti, 2 px e metà del corpo
+  del testo dell'asse. Sul web la riga conta dal primo tag configurato, non dai primi dati, così il grafico non salta.
+- Il grafico perde in altezza il lato dei pulsanti (28-48 px). Istantanee prima e dopo in `tmp/trend-csv/`.
+
 ### Aggiunto — trend LVGL: i marker di misura a schermo intero (13-12-2026, ramo `feat/trend-markers-lvgl`)
 
 - Fase T5 del [piano trend e barre](docs/plans/2026-12-10-grafici-trend-e-barre.md), sessione B. A schermo intero un

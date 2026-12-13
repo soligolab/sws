@@ -28,6 +28,19 @@
 
 ---
 
+## Collaudo del «⬇ CSV» fuori dall'asse — web e LVGL, prossima dev
+
+Ramo `fix/trend-csv-button` (13-12-2026, sessione B), parte 1 del
+[piano dei quattro semi](plans/2026-12-13-quattro-semi-in-una-sessione.md). Il validatore, «Charts ▸ Trend», controllo
+16 del suo README.
+
+- [ ] CSV-1 web, `v_p15`: il numero più alto dell'asse sta sotto «⬇ CSV» e ⤢, sui tre trend
+- [ ] CSV-2 LVGL, `v_p15`: il numero più alto sta sotto ⤢; la legenda sta nella riga di ⤢, a sinistra
+- [ ] CSV-3 CasaDomotica, pagina Energy: i trend hanno la fascia in alto e restano leggibili (il grafico è più basso
+  del lato dei pulsanti)
+
+---
+
 ## Collaudo della correzione «il cambio pagina LVGL chiede una pagina sola» — sul TC620, prossima dev
 
 Ramo `fix/lvgl-page-by-id` (13-12-2026). Nato dal collaudo della dev.49 sul TC620 col validatore (39 pagine): 3-5 s

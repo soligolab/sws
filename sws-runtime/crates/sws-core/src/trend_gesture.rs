@@ -430,6 +430,29 @@ pub fn button_side(w: f64, h: f64, pct: Option<f64>) -> f64 {
         .clamp(BUTTON_SIDE_MIN_PX, BUTTON_SIDE_MAX_PX)
 }
 
+// ── Where the plot starts (the «⬇ CSV» over the axis, 13-12-2026) ─────────
+//
+// The buttons sit in a row at the top right, 4 px from the edge. With buttons
+// the plot starts under their row; the legend goes into the same row.
+
+/// The distance of the row of buttons from the top edge.
+pub const BUTTON_TOP_PX: f64 = 4.0;
+
+/// The top of the plot and the centre line of the legend, as
+/// `plotTop` in `trendGesture.ts`. `legend`: more than one tag; `buttons`: the
+/// row of buttons is there; `side`: their side; `font`: the body of the axis
+/// text, whose top number is centred on the top of the plot.
+pub fn plot_top(legend: bool, buttons: bool, side: f64, font: f64) -> (f64, f64) {
+    let base = 6.0 + if legend { 14.0 } else { 0.0 };
+    if !buttons {
+        return (base, base - 8.0);
+    }
+    (
+        base.max(BUTTON_TOP_PX + side + 2.0 + (font / 2.0).ceil()),
+        BUTTON_TOP_PX + side / 2.0,
+    )
+}
+
 // ── The view stack (phase T2) ───────────────────────────────────────────────
 //
 // What the trend shows: a base and a list of zooms. The top zoom wins; without
@@ -706,6 +729,42 @@ mod tests {
         }
         for c in fx.pan_delta {
             assert_eq!(pan_delta_ms(c.dx, c.plot_w, c.span_ms), c.delta_ms);
+        }
+    }
+
+    #[derive(Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct PlotTop {
+        legend: bool,
+        buttons: bool,
+        side: f64,
+        font: f64,
+        top: f64,
+        legend_y: f64,
+    }
+
+    #[test]
+    fn the_plot_tops_of_the_fixture() {
+        #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct OnlyPlotTop {
+            plot_top: Vec<PlotTop>,
+        }
+        let fx: OnlyPlotTop = serde_json::from_str(include_str!(
+            "../../../../tests/fixtures/trend-gestures.json"
+        ))
+        .unwrap();
+        assert!(!fx.plot_top.is_empty());
+        for c in fx.plot_top {
+            assert_eq!(
+                plot_top(c.legend, c.buttons, c.side, c.font),
+                (c.top, c.legend_y),
+                "legend {} buttons {} side {} font {}",
+                c.legend,
+                c.buttons,
+                c.side,
+                c.font
+            );
         }
     }
 

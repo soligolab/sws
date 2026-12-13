@@ -1172,7 +1172,14 @@ pub fn disegna_fondo(
 
     let pan = stato.vista.zooms.is_empty();
     let n = cfg.n();
-    let alto = 6.0 + if n > 1 { 14.0 } else { 0.0 };
+    // ⤢ is always there, top right: the plot starts under its row, so it
+    // never covers the top number of the axis (plan
+    // 2026-12-13-quattro-semi-in-una-sessione, part 1). Same rule as the web.
+    let (alto, legenda_y) = {
+        let lato = gesture::button_side(w as f64, h as f64, cfg.pulsanti_pct);
+        let (t, l) = gesture::plot_top(n > 1, true, lato, cfg.corpo as f64);
+        (t as f32, l as f32)
+    };
     let basso_base = 18.0 + if pan { 14.0 } else { 0.0 };
     let proprie: Vec<usize> = (0..n)
         .filter(|i| cfg.tracce[*i].scala_propria && !stato.nascoste.contains(i))
@@ -1630,7 +1637,7 @@ pub fn disegna_fondo(
     // Legenda, con più di una traccia: si tocca per nascondere o mostrare.
     if n > 1 {
         let mut cx = sx + 2.0;
-        let cy = alto - 8.0;
+        let cy = legenda_y;
         for (i, tr) in cfg.tracce.iter().enumerate() {
             let nascosta = stato.nascoste.contains(&i);
             rett_pieno(
@@ -2551,7 +2558,7 @@ fn pulsanti(
     // tutti i font). Da espanso gli angoli puntano verso il centro.
     let espandi = Rett {
         x: w - 4.0 - bw,
-        y: 4.0,
+        y: gesture::BUTTON_TOP_PX as f32,
         w: bw,
         h: bh,
     };
@@ -3722,6 +3729,53 @@ mod tests {
         let x = |p: Pulsante| sc.pulsanti.iter().find(|(_, q)| *q == p).unwrap().0.x;
         assert!(x(Pulsante::ZoomBack) + 36.0 <= x(Pulsante::Ripristina));
         assert!(x(Pulsante::Ripristina) + 36.0 <= x(Pulsante::Espandi));
+    }
+
+    #[test]
+    fn the_top_number_of_the_axis_starts_under_the_buttons() {
+        // Plan 2026-12-13-quattro-semi-in-una-sessione, part 1: on the web
+        // «⬇ CSV» covered the top number; here ⤢ is always in the corner, and
+        // the plot starts under its row, as on the web.
+        for pct in [None, Some(20.0)] {
+            let mut c = cfg(vec![traccia("a", BLU), traccia("b", (255, 0, 0))]);
+            c.unita = Some("°C".into());
+            c.pulsanti_pct = pct;
+            let dati = Dati {
+                serie: vec![
+                    rampa(ORA - 50_000, 10, 5000, 0.0),
+                    rampa(ORA - 50_000, 10, 5000, 0.0),
+                ],
+                ..Default::default()
+            };
+            let mut px = Pixmap::new(360, 180).unwrap();
+            let sc = disegna(
+                &c,
+                &dati,
+                &Stato::nuovo(&c),
+                ORA,
+                None,
+                &mut px,
+                &misura,
+                &utc,
+            );
+            let (espandi, _) = *sc
+                .pulsanti
+                .iter()
+                .find(|(_, q)| *q == Pulsante::Espandi)
+                .unwrap();
+            let top = sc
+                .testi
+                .iter()
+                .find(|t| t.testo == "10.0 °C")
+                .expect("top number");
+            assert!(
+                top.y - c.corpo as f32 / 2.0 > espandi.y + espandi.h,
+                "{pct:?}: number at {} under a button ending at {}",
+                top.y,
+                espandi.y + espandi.h
+            );
+            assert_eq!(sc.dominio.unwrap().alto, top.y);
+        }
     }
 
     #[test]

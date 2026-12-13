@@ -1398,6 +1398,13 @@ measures show in the trend in phase T4 (web) and T5 (LVGL); here the route.
    `slope_per_h` is `delta` × 6 (10 min are 1/6 h). Ask again with `from_ms` = now − 60 s: `slope_per_h` is near 240
    (20 m in 300 s), or negative if the ramp started again inside that minute. A runtime older than T3 answers `[]`.
 
+16. **web and LVGL** — `o_p15_trend`, `o_p15_trend_small` and `o_p15_trend_one`, the row of buttons
+   Look at the top right of each trend.
+   Correct if: the plot starts under the row of buttons. «⬇ CSV» (web) and ⤢ do not cover the top number of the
+   axis or the current value. With more than one line, the legend is in the row of the buttons, on the left. Plan
+   [`docs/plans/2026-12-13-quattro-semi-in-una-sessione.md`](../../../docs/plans/2026-12-13-quattro-semi-in-una-sessione.md),
+   part 1.
+
 ## Charts ▸ Trend markers (v_p16, phases T4 and T5, 12-12-2026 and 13-12-2026)
 
 The measure markers of the expanded view: on the web (phase T4) and at full screen on the LVGL panel (phase T5). Plan

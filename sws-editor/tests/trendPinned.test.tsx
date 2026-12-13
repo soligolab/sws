@@ -190,8 +190,9 @@ describe("a move redraws only the reading", () => {
     const scene = trendScene(calls);
     const clipAt = scene.findIndex((c, i) => c.fn === "clip" && scene[i - 1]?.fn === "rect");
     expect(clipAt).toBeGreaterThan(0);
-    // The plot of a 400×200 trace with one tag: 6 px on the left and on top, 48 px on the right.
-    expect(scene[clipAt - 1].args.slice(0, 3)).toEqual([6, 6, 346]);
+    // The plot of a 400×200 trace with one tag: 6 px on the left, 48 px on the right; on top it
+    // starts under the row of buttons (4 + 28 + 2 + 5 = 39 px, «⬇ CSV» over the axis, 13-12-2026).
+    expect(scene[clipAt - 1].args.slice(0, 3)).toEqual([6, 39, 346]);
     const restoreAt = scene.findIndex((c, i) => i > clipAt && c.fn === "restore");
     expect(restoreAt).toBeGreaterThan(clipAt);
     expect(scene.slice(clipAt, restoreAt).filter((c) => c.fn === "stroke").length).toBeGreaterThan(0);

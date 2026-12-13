@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
-  IDLE, LIVE_VIEW, applyView, buttonSide, isLive, panDeltaMs, step, viewRange,
+  IDLE, LIVE_VIEW, applyView, buttonSide, isLive, panDeltaMs, plotTop, step, viewRange,
   type GestureContext, type GestureEffect, type GestureEvent, type TimeRange, type ViewOp,
 } from "@/canvas/trendGesture";
 
@@ -26,6 +26,7 @@ const fx = JSON.parse(readFileSync(resolve(__dirname, "../../tests/fixtures/tren
   };
   panDelta: { dx: number; plotW: number; spanMs: number; deltaMs: number }[];
   buttonSide: { w: number; h: number; pct?: number; side: number }[];
+  plotTop: { legend: boolean; buttons: boolean; side: number; font: number; top: number; legendY: number }[];
 };
 
 describe("trend view stack (shared fixture)", () => {
@@ -44,6 +45,14 @@ describe("trend view stack (shared fixture)", () => {
   });
   it("the side of the buttons", () => {
     for (const c of fx.buttonSide) expect(buttonSide(c.w, c.h, c.pct), `${c.w} x ${c.h} at ${c.pct}`).toBe(c.side);
+  });
+  it("the top of the plot: under the row of buttons when it is there", () => {
+    expect(fx.plotTop.length).toBeGreaterThan(0);
+    for (const c of fx.plotTop) {
+      expect(plotTop(c.legend, c.buttons, c.side, c.font), JSON.stringify(c)).toEqual({ top: c.top, legendY: c.legendY });
+      // The top number of the axis (centred on `top`) starts under the buttons.
+      if (c.buttons) expect(c.top - c.font / 2).toBeGreaterThan(4 + c.side);
+    }
   });
 });
 

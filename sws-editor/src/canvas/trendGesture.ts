@@ -252,6 +252,29 @@ export function buttonSide(w: number, h: number, pct?: number): number {
   return Math.min(BUTTON_SIDE_MAX_PX, Math.max(BUTTON_SIDE_MIN_PX, Math.round((Math.min(w, h) * p) / 100)));
 }
 
+// ── Where the plot starts (the «⬇ CSV» over the axis, 13-12-2026) ─────────
+//
+// The buttons sit in a row at the top right, 4 px from the edge. Until the
+// dev.49 the plot started under the legend only, and «⬇ CSV» covered the top
+// number of the axis. With buttons the plot starts under their row; the
+// legend goes into the same row, on the left.
+
+/** The distance of the row of buttons from the top edge. */
+export const BUTTON_TOP_PX = 4;
+
+/** The top of the plot and the centre line of the legend. `legend`: more
+ *  than one tag; `buttons`: the row of buttons is there; `side`: their side
+ *  (`buttonSide`); `font`: the body of the axis text, whose top number is
+ *  centred on the top of the plot. */
+export function plotTop(legend: boolean, buttons: boolean, side: number, font: number): { top: number; legendY: number } {
+  const base = 6 + (legend ? 14 : 0);
+  if (!buttons) return { top: base, legendY: base - 8 };
+  return {
+    top: Math.max(base, BUTTON_TOP_PX + side + 2 + Math.ceil(font / 2)),
+    legendY: BUTTON_TOP_PX + side / 2,
+  };
+}
+
 // ── The view stack (phase T2) ──────────────────────────────────────────────
 //
 // What the trend shows: a base and a list of zooms. The top zoom wins; without

@@ -1,5 +1,5 @@
 {
-  "_comment": "The finger and the mouse on the trend (plan 2026-12-10-grafici-trend-e-barre, T1). Read by sws-editor/src/canvas/trendGesture.ts (tests/trendGesture.test.ts) and sws-core/src/trend_gesture.rs. Each case: the context (base + overrides; `fingerMarginPx` absent = 10 px), the events, the effects of each event, the final phase. The view stack (T2): `views` starts each case from the live view and applies one op per step, at its `now`; after each step, the range, live and the number of zooms. `panDelta`: pixels to milliseconds. `buttonSide`: the side of the buttons, `pct` absent = 10.",
+  "_comment": "The finger and the mouse on the trend (plan 2026-12-10-grafici-trend-e-barre, T1). Read by sws-editor/src/canvas/trendGesture.ts (tests/trendGesture.test.ts) and sws-core/src/trend_gesture.rs. Each case: the context (base + overrides; `fingerMarginPx` absent = 10 px), the events, the effects of each event, the final phase. The view stack (T2): `views` starts each case from the live view and applies one op per step, at its `now`; after each step, the range, live and the number of zooms. `panDelta`: pixels to milliseconds. `buttonSide`: the side of the buttons, `pct` absent = 10. `plotTop`: where the plot starts (`top`) and where the legend sits (`legendY`), with or without the row of buttons at the top; `legend` = more than one tag, `font` = the body of the axis text. With buttons the plot starts under them, so «⬇ CSV» and ⤢ never cover the top number of the axis.",
   "base": {
     "plot": { "x": 40, "y": 10, "w": 400, "h": 200 },
     "legend": [{ "rect": { "x": 44, "y": 12, "w": 60, "h": 14 }, "index": 0 }],
@@ -535,5 +535,13 @@
     { "w": 400, "h": 300, "pct": 12, "side": 36 },
     { "w": 400, "h": 300, "pct": 0, "side": 30 },
     { "w": 1000, "h": 560, "pct": 7, "side": 39 }
+  ],
+  "plotTop": [
+    { "legend": false, "buttons": false, "side": 28, "font": 10, "top": 6, "legendY": -2 },
+    { "legend": true, "buttons": false, "side": 28, "font": 10, "top": 20, "legendY": 12 },
+    { "legend": false, "buttons": true, "side": 28, "font": 10, "top": 39, "legendY": 18 },
+    { "legend": true, "buttons": true, "side": 28, "font": 10, "top": 39, "legendY": 18 },
+    { "legend": true, "buttons": true, "side": 48, "font": 10, "top": 59, "legendY": 28 },
+    { "legend": false, "buttons": true, "side": 36, "font": 15, "top": 50, "legendY": 22 }
   ]
 }
