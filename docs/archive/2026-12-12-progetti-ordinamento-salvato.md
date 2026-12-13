@@ -1,5 +1,8 @@
 # La scheda Progetti: l'ordinamento salvato, e un ordinamento puro senza gruppi (seme, 12-12-2026)
 
+> **Diventato il piano [quattro semi in una sessione](../plans/2026-12-13-quattro-semi-in-una-sessione.md)** il 13-12-2026,
+> dopo la sessione di plan col maintainer (sessione B). Le decisioni stanno nel piano; questo file resta come referto.
+
 Richiesta del maintainer, 12-12-2026, durante il collaudo della dev.47, in tre messaggi:
 - «all'apertura della scheda progetti, l'ultimo ordinamento usato va salvato, di default deve essere ordinato con
   l'ultimo progetto usato come primo della lista»;

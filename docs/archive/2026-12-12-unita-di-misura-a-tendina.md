@@ -1,5 +1,8 @@
 # Le unità di misura da un menu a tendina, con «custom» (seme, 12-12-2026)
 
+> **Diventato il piano [quattro semi in una sessione](../plans/2026-12-13-quattro-semi-in-una-sessione.md)** il 13-12-2026,
+> dopo la sessione di plan col maintainer (sessione B). Le decisioni stanno nel piano; questo file resta come referto.
+
 Richiesta del maintainer, 12-12-2026, durante la fase B1 del piano trend e barre: «dove ci sono campi per impostare le
 unità di misura prevedere un oggetto menù a tendina con le unità del sistema internazionale e poi un "custom"».
 

@@ -1,5 +1,8 @@
 # Seme — il deploy senza riavvio, e le uscite del PLC durante un deploy
 
+> **Diventato il piano [quattro semi in una sessione](../plans/2026-12-13-quattro-semi-in-una-sessione.md)** il 13-12-2026,
+> dopo la sessione di plan col maintainer (sessione B). Le decisioni stanno nel piano; questo file resta come referto.
+
 > **Seme, non piano.** Quando questo lavoro comincerà, il primo passo è **una sessione di plan approfondita e dedicata**
 > per sviscerare ogni dettaglio. Qui c'è solo l'idea e quello che si è misurato.
 

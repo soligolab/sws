@@ -204,7 +204,20 @@ Una riga per voce: la voce, il commit di squash in `main`, cosa va collaudato.
     la casella, quindi cambia posto e misura. A controlla i gauge a semicerchio della casa (voce di compatibilità in
     `NOVITA.yaml`).
   - Campo nuovo `gauge_number_color` (assente = come prima).
-- Voce 1, T5: ramo `feat/trend-markers-lvgl` da aprire dopo questa riga.
+- Voce 1, T5: **in `main` con `f56a2cdd`** (13-12-2026, pushato). Il ramo è eliminato. Da collaudare sulla prossima
+  dev: T5-1…T5-5 di `docs/COLLAUDI_IN_SOSPESO.md` e i controlli 8-11 di «Charts ▸ Trend markers» del validatore
+  (`v_p16`, LVGL a schermo intero). Per A:
+  - B ha scritto i controlli 8-11 nel `README.md` del validatore (area di A); il piano trend e barre ha T5 «Fatto»,
+    l'archivio resta ad A dopo il collaudo;
+  - **difetto che c'era già**: a schermo intero su LVGL le etichette dell'ora toccano i pulsanti della riga in basso.
+    Per questo il suggerimento dei marker sta in alto sul grafico, non in basso;
+  - CasaDomotica: niente da adeguare (campo `trend_max_markers` già letto dal web, assente = come prima).
+- Voce 2 e i quattro semi: il maintainer affida a B il piano
+  [quattro semi in una sessione](2026-12-13-quattro-semi-in-una-sessione.md) (13-12-2026): il «⬇ CSV», poi
+  l'ordinamento dei Progetti, le unità a tendina, il navigatore a riga singola, il deploy a caldo. B ha scritto le righe
+  degli indici (decisione del maintainer). **Attenzione per A**: la parte 2 tocca `WelcomeScreen.tsx`, come la
+  correzione 7 di `fix/collaudo-dev49` (il selettore della lingua nella pagina dei progetti). Chi arriva secondo fa il
+  rebase. Ramo `fix/trend-csv-button` aperto.
 
 ## Verifica
 

@@ -1,5 +1,8 @@
 # Il navigatore di pagine a riga singola, con «indietro» (seme, 12-12-2026)
 
+> **Diventato il piano [quattro semi in una sessione](../plans/2026-12-13-quattro-semi-in-una-sessione.md)** il 13-12-2026,
+> dopo la sessione di plan col maintainer (sessione B). Le decisioni stanno nel piano; questo file resta come referto.
+
 Richiesta del maintainer, 12-12-2026, durante la fase B4 del piano trend e barre, da fare appena quel piano è chiuso:
 «Nel menù di navigazione pagine ora gestisci i livelli ma con più righe sovrapposte. Mi sono accorto che sarebbe utile
 anche la modalità a riga singola, quando entri in un gruppo di pagine la riga viene ridisegnata con i bottoni di quel
