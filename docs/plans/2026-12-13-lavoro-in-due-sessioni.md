@@ -217,7 +217,14 @@ Una riga per voce: la voce, il commit di squash in `main`, cosa va collaudato.
   l'ordinamento dei Progetti, le unità a tendina, il navigatore a riga singola, il deploy a caldo. B ha scritto le righe
   degli indici (decisione del maintainer). **Attenzione per A**: la parte 2 tocca `WelcomeScreen.tsx`, come la
   correzione 7 di `fix/collaudo-dev49` (il selettore della lingua nella pagina dei progetti). Chi arriva secondo fa il
-  rebase. Ramo `fix/trend-csv-button` aperto.
+  rebase.
+- Voce 2, il «⬇ CSV»: **in `main` con `487be49c`** (13-12-2026, pushato). Il ramo è eliminato. Da collaudare sulla
+  prossima dev: CSV-1…CSV-3 di `docs/COLLAUDI_IN_SOSPESO.md` e il controllo 16 di «Charts ▸ Trend» del validatore.
+  Istantanee prima e dopo, web e LVGL, in `tmp/trend-csv/` su `ut1-HP-EliteBook-850-G6`. Per A:
+  - **CasaDomotica**: i trend hanno una fascia in alto alta quanto i pulsanti (28-48 px), quindi il grafico è più basso.
+    Niente da adeguare nel progetto; da guardare sulla pagina Energy (CSV-3);
+  - B ha scritto il controllo 16 nel `README.md` del validatore.
+  Parte 2 del piano dei quattro semi (ordinamento dei Progetti): ramo `feat/project-sort` aperto.
 
 ## Verifica
 
