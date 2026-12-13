@@ -14,6 +14,7 @@ import { leggiInizi, testoInizi } from "@/tag/etichetteValori";
 import { normalizzaTipo } from "@/tag/tipiScalari";
 import type { TagDataType } from "@/types";
 import { FONT_IDE_MONO } from "@/ui/fontIde";
+import { UnitField } from "@/components/UnitField";
 
 /** The fields the panel edits. A `TagDef` and a `Membro` both fit. */
 export interface MetaFields {
@@ -99,9 +100,7 @@ export function TagMetaPanel({ id, value, onChange, target = "tag" }: {
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-end" }}>
             <label style={{ ...LABEL, width: 90 }}>
               {t("cfg.tagUnit")}
-              <input data-testid={`meta-unit-${id}`} style={{ ...S.input, fontSize: 12 }} placeholder="°C, bar…"
-                value={tag.unit ?? ""}
-                onChange={(e) => onChange({ unit: e.target.value || undefined })} />
+              <UnitField testId={`meta-unit-${id}`} value={tag.unit} onChange={(v) => onChange({ unit: v })} />
             </label>
             {numCell(t("cfg.tagDecimals"), "decimals", "1")}
             {target === "tag" && (

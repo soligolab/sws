@@ -92,7 +92,7 @@ objects:
   width: 440.0
   height: 250.0
   font_size: 10
-  unit: ' W'
+  unit: 'W'
   decimals: 1
   bar_series:
   - tag: p18.power

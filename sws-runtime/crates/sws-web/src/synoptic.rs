@@ -312,6 +312,9 @@ pub struct SynopticObject {
     pub min: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub max: Option<f64>,
+    /// The unit of measure: a unit of the list of units
+    /// (`tests/fixtures/units.json`: «kW», «°C», «m³/h», «bar») or a free
+    /// text. Without the field, the unit of the tag; an empty text, no unit.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub unit: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]

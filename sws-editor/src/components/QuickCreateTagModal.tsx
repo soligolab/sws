@@ -11,6 +11,7 @@ import { OpzioniTipo } from "./OpzioniTipo";
 import { normalizzaTipo } from "@/tag/tipiScalari";
 import type { TagDataType, TagDef } from "@/types";
 import { Cornice } from "@/finestraAvviso/FinestraAvviso";
+import { UnitField } from "@/components/UnitField";
 
 const INPUT: React.CSSProperties = {
   width: "100%", boxSizing: "border-box", background: "var(--brand-bg, #0f172a)",
@@ -84,7 +85,7 @@ export function QuickCreateTagModal({
             </div>
             <div style={{ width: 110 }}>
               <label style={LABEL}>{t("quickTag.unit")}</label>
-              <input style={INPUT} value={unit} onChange={(e) => setUnit(e.target.value)} spellCheck={false} onKeyDown={tasti} placeholder="°C, bar, %" />
+              <UnitField testId="quick-tag-unit" value={unit || undefined} onChange={(v) => setUnit(v ?? "")} />
             </div>
           </div>
           <div>

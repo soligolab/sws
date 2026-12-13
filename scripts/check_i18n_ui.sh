@@ -408,6 +408,10 @@ FUORI_PERIMETRO = {
     # contenuti): stessa tabella di sws-core/src/data_ora.rs, verificata dai due
     # test sulla fixture tests/fixtures/data-ora.json
     "canvas/dataOra.ts",
+    # i nomi dei gruppi delle unità di misura in it/en (13-12-2026): copia di
+    # tests/fixtures/units.json, che legge anche il runtime; la parità la
+    # verifica tests/units.test.ts
+    "units/list.ts",
 }
 
 def file_del_perimetro():

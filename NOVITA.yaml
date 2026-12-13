@@ -62,7 +62,15 @@ versioni:
       # Il centro del gauge segue gli angoli (piano 2026-12-13-gauge-anteprime-e-preset, parte 5).
       - it: "Gauge: un gauge con angoli diversi da quelli del suo stile ora riempie la sua casella. Controlla i gauge a semicerchio."
         en: "Gauge: a gauge with angles other than those of its style now fills its box. Check the half-circle gauges."
+      # Lo spazio fra valore e unità del grafico a barre (piano 2026-12-13-quattro-semi-in-una-sessione, parte 3).
+      - it: "Grafico a barre: fra il valore e l'unità ora c'è sempre uno spazio (50 %, non più 50%). Controlla le etichette strette."
+        en: "Bar chart: there is now always a space between the value and the unit (50 %, no longer 50%). Check the narrow labels."
     voci:
+      # Le unità a tendina (piano 2026-12-13-quattro-semi-in-una-sessione, parte 3).
+      - it: "IDE: le unità di misura si scelgono da un elenco con la ricerca, o si scrivono come personalizzate. «dal tag» riprende l'unità del tag."
+        en: "IDE: you choose the units of measure from a list with a search, or write a custom one. «from the tag» takes the unit of the tag again."
+      - it: "Trend: le misure fra i marker scrivono bene mA, mW e m³: niente più «kmW» o «km³». Il trend ha il campo «Unità dell'asse»."
+        en: "Trend: the measures between markers write mA, mW and m³ correctly: no more «kmW» or «km³». The trend has an «Axis unit» field."
       # L'ordinamento salvato dei Progetti (piano 2026-12-13-quattro-semi-in-una-sessione, parte 2).
       - it: "Progetti: l'elenco ricorda l'ordinamento e il filtro WEB/LVGL. La prima volta l'ultimo progetto aperto sta in cima."
         en: "Projects: the list keeps its sort and the WEB/LVGL filter. The first time, the last opened project is at the top."

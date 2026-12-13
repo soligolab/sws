@@ -27,6 +27,7 @@ import { draftConflict } from "@/tag/tagsDraft";
 import { CampoNumero } from "@/components/CampoNumero";
 import { Icona } from "@/components/Icona";
 import { FONT_IDE_MONO } from "@/ui/fontIde";
+import { UnitField } from "@/components/UnitField";
 
 const IN: React.CSSProperties = {
   width: "100%", boxSizing: "border-box", background: "var(--brand-bg, #0f172a)",
@@ -326,8 +327,8 @@ export function TipiTab({ incorporata = false, onIstanzaCreata, variabiliToccate
                             onChange={(e) => patchMembro(i, { array: leggiArray(e.target.value) })} />
                         </td>
                         <td style={TD}>
-                          <input style={IN} value={m.unit ?? ""} placeholder="°C"
-                            onChange={(e) => patchMembro(i, { unit: e.target.value || undefined })} />
+                          <UnitField testId={`member-unit-${i}`} value={m.unit} style={{ minWidth: 70 }}
+                            onChange={(v) => patchMembro(i, { unit: v })} />
                         </td>
                         <td style={{ ...TD, textAlign: "center" }}>
                           <input type="checkbox" checked={m.history !== false}

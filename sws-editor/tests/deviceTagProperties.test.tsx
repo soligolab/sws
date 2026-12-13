@@ -63,7 +63,8 @@ describe("the Value column", () => {
     expect(cell.textContent).toBe("21.5 °C");
     // Decimals are for the display only: the change shows on the tag at once.
     fireEvent.click(screen.getByTestId("modbus-row-meta-0"));
-    fireEvent.change(screen.getByTestId("meta-unit-temperatura"), { target: { value: "K" } });
+    fireEvent.click(screen.getByTestId("meta-unit-temperatura"));
+    fireEvent.mouseDown(screen.getByTestId("meta-unit-temperatura-opt-K"));
     expect(screen.getByTestId("modbus-live-value").textContent).toBe("21.5 K");
     expect(useAppStore.getState().tagsDraft?.rows[0].unit).toBe("K");
   });

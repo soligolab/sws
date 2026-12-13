@@ -43,7 +43,7 @@ objects:
   bg_color: '#0f172a'
   bar_gap: 0.2
   font_size: 10
-  unit: ' W'
+  unit: 'W'
   decimals: 0
   x: 40.0
   y: 138.0
@@ -102,7 +102,7 @@ objects:
   bg_color: '#0f172a'
   bar_gap: 0.2
   font_size: 10
-  unit: ' W'
+  unit: 'W'
   decimals: 0
   x: 670.0
   y: 138.0
@@ -143,7 +143,7 @@ objects:
   bg_color: '#0f172a'
   bar_gap: 0.2
   font_size: 10
-  unit: ' W'
+  unit: 'W'
   decimals: 0
   x: 40.0
   y: 450.0
@@ -229,7 +229,7 @@ objects:
   bg_color: '#f8fafc'
   bar_gap: 0.2
   font_size: 10
-  unit: ' W'
+  unit: 'W'
   decimals: 0
   x: 860.0
   y: 450.0

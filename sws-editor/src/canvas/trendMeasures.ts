@@ -15,12 +15,14 @@
  *   «3d04h»;
  * - the integral of a power (W, VA, var) is an energy (Wh); of a flow («/h»,
  *   «/min», «/s») the quantity; of any other unit «unit·h». An SI prefix
- *   (k, M, G, T) keeps the number in 1 ≤ |x| < 1000, for all the units;
+ *   (m, k, M, G, T) keeps the number in 1 ≤ |x| < 1000, only for the units
+ *   that take a prefix in the list of units (`src/units/units.ts`);
  * - a delta and a slope carry their sign;
  * - a missing value is «—».
  */
 
 import type { TraceMeasures } from "../types";
+import { hasHIntegral, prefixText, splitPrefix } from "../units/units";
 
 /** The text of a value that is not there (a gap, no samples). */
 export const MISSING = "—";
@@ -85,21 +87,6 @@ export function formatDuration(ms: number): string {
   return hh === 0 ? `${d}d` : `${d}d${String(hh).padStart(2, "0")}h`;
 }
 
-const PREFIXES = ["", "k", "M", "G", "T"];
-/** The units that a prefix in front of them can change. Only these: «Gal» is
- *  not a giga-«al», and «kn» is not a kilo-«n». */
-const PREFIXED_BASES = ["Wh", "VAh", "varh", "W", "VA", "var", "J", "cal", "g", "l", "L", "m", "Pa", "V", "A", "Hz"];
-
-/** The SI prefix of `unit` (as a power of 1000) and the unit without it. */
-function splitPrefix(unit: string): [number, string] {
-  const i = PREFIXES.indexOf(unit.charAt(0));
-  if (i > 0) {
-    const rest = unit.slice(1);
-    if (PREFIXED_BASES.some((b) => rest.startsWith(b))) return [i, rest];
-  }
-  return [0, unit];
-}
-
 /** The unit of the integral of `unit`, and the factor for `integral_h`. */
 export function integralUnit(unit: string): [string, number] {
   const u = unit.trim();
@@ -107,22 +94,31 @@ export function integralUnit(unit: string): [string, number] {
     if (u.endsWith(suffix)) return [u.slice(0, -suffix.length), factor];
   }
   if (!u) return ["h", 1];
-  const [, base] = splitPrefix(u);
-  if (base === "W" || base === "VA" || base === "var") return [`${u}h`, 1];
+  const split = splitPrefix(u);
+  if (split && hasHIntegral(split[1])) return [`${u}h`, 1];
   return [`${u}·h`, 1];
 }
 
-/** `x` in `unit`, with the prefix that keeps the number in 1 ≤ |x| < 1000
- *  (never below the unit without a prefix). */
+/** The decimals of a scaled number: 2 below 10, 1 below 100, else none. */
+function decimalsFor(n: number): number {
+  return Math.abs(n) < 10 ? 2 : Math.abs(n) < 100 ? 1 : 0;
+}
+
+/** `x` in `unit`, with the prefix that keeps the number in 1 ≤ |x| < 1000.
+ *  The prefix goes from the prefix of `unit` (or none, if `unit` is bigger)
+ *  up to T. A unit that a prefix cannot change (m³, °C·h, a text of the
+ *  user) stays as it is. */
 export function formatScaled(x: number, unit: string): string {
-  const [p, base] = splitPrefix(unit);
+  const split = splitPrefix(unit);
+  if (!split) return withUnit(toFixed(x, decimalsFor(x)), unit);
+  const [p, base] = split;
   const v = x * 1000 ** p;
-  if (v === 0) return withUnit("0", base);
-  let q = 0;
-  while (q + 1 < PREFIXES.length && Math.abs(v) >= 1000 ** (q + 1)) q++;
+  const low = Math.min(p, 0);
+  if (v === 0) return withUnit("0", `${prefixText(low)}${base}`);
+  let q = low;
+  while (q < 4 && Math.abs(v) >= 1000 ** (q + 1)) q++;
   const n = v / 1000 ** q;
-  const d = Math.abs(n) < 10 ? 2 : Math.abs(n) < 100 ? 1 : 0;
-  return withUnit(toFixed(n, d), `${PREFIXES[q]}${base}`);
+  return withUnit(toFixed(n, decimalsFor(n)), `${prefixText(q)}${base}`);
 }
 
 /** The integral: W → Wh, m³/h → m³, °C → °C·h, with the prefix. */

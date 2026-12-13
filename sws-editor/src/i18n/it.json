@@ -965,6 +965,8 @@
     "measureMarkers": "Marker di misura",
     "trendMaxMarkers": "Marker al massimo",
     "trendMaxMarkersHint": "Nella vista estesa, da 2 a 6. Oltre il massimo sparisce il marker più vecchio. Vuoto = 2.",
+    "trendAxisUnit": "Unità dell'asse",
+    "trendAxisUnitHint": "Si vede accanto al numero più alto dell'asse condiviso, sul web e sul pannello.",
     "xTag": "Tag asse X",
     "yTag": "Tag asse Y",
     "trailS": "Durata scia (s)",
@@ -7008,5 +7010,15 @@
     "turnTitle": "Schermo intero in orizzontale: la pagina è più vicina alla sua forma",
     "upright": "In verticale",
     "uprightTitle": "Chiudi lo schermo intero e torna al telefono in verticale"
+  },
+  "unitField": {
+    "fromTag": "dal tag: {{unit}}",
+    "fromTagNone": "dal tag (senza unità)",
+    "noUnit": "Nessuna unità",
+    "custom": "Personalizzata…",
+    "customPlaceholder": "Unità personalizzata",
+    "search": "Cerca: kW, bar, m3…",
+    "noMatch": "Nessuna unità dell'elenco. Invio la scrive come personalizzata.",
+    "openList": "Elenco delle unità"
   }
 }

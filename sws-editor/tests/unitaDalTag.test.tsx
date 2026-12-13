@@ -60,15 +60,16 @@ describe("nel pannello proprietà, la preconfigurazione dal tag", () => {
     </GruppoAttivo.Provider>,
   );
 
+  // Since 13-12-2026 the unit is a list (`UnitField`): without a unit of its
+  // own the field says «from the tag: W».
   it("il campo unità vuoto mostra l'unità del membro", () => {
     pannello(valore({}));
-    const campi = screen.getAllByPlaceholderText("W");
-    expect(campi.length).toBeGreaterThan(0);
-    expect((campi[0] as HTMLInputElement).value).toBe("");
+    const campo = screen.getAllByTestId("unit-field-value")[0];
+    expect(campo.textContent).toBe(i18n.t("unitField.fromTag", { unit: "W" }));
   });
 
   it("un'unità scritta sull'oggetto vince", () => {
     pannello(valore({ unit: "kW" }));
-    expect(screen.queryByPlaceholderText("W")).toBeNull();
+    expect(screen.getAllByTestId("unit-field-value")[0].textContent).toBe("kW");
   });
 });

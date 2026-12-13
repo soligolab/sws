@@ -177,7 +177,7 @@ objects:
   min: -50
   max: 100
   bar_values_vertical: true
-  unit: ' %'
+  unit: '%'
   decimals: 1
   bar_series:
   - tag: p20.low
@@ -219,7 +219,7 @@ objects:
   bar_mode: stacked
   bar_show_legend: true
   bar_values_vertical: true
-  unit: ' W'
+  unit: 'W'
   decimals: 0
   bar_series:
   - tag: p20.house

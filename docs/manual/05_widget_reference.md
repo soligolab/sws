@@ -615,7 +615,7 @@ Grafico storico multi-traccia. Stesso disegno sul web e sul pannello LVGL (dal 3
 | `window_s` | Finestra temporale in secondi; oltre 15 minuti i dati arrivano aggregati, con la banda min/max |
 | `y_min, y_max` | Range Y fisso (autofit se assenti o entrambi 0) |
 | `trend_log_scale` | Scala Y logaritmica (solo scala condivisa, valori > 0) |
-| `unit` | Unità sulla tacca più alta dell'asse Y |
+| `unit` | Unità sulla tacca più alta dell'asse Y condiviso: campo «Unità dell'asse» nel gruppo «Scala» (dal 13-12-2026) |
 | `trend_show_thresholds` | Linee di `warn_low/high` (ambra) e `alarm_low/high` (rosso) |
 | `trend_show_alarm_markers` | Marcatori degli allarmi scattati nella finestra |
 | `trend_dt_*` | Formato di data e ora dell'asse dei tempi |
@@ -730,7 +730,7 @@ Istogramma multi-serie con tacche, soglie e legenda. Lo disegnano l'IDE, il view
 | `bar_gap` | Parte vuota di ogni posto, da 0 a 0,9: 0,2 lascia vuoto il 20 % (default 0,2) |
 | `bar_y_label` | Titolo dell'asse dei valori, ruotato di 90° a sinistra |
 | `warn_low`, `warn_high`, `alarm_low`, `alarm_high` | Soglie, disegnate come linee tratteggiate (avviso ambra, allarme rosso) |
-| `unit`, `decimals` | Unità e decimali dei valori (default 1 decimale) |
+| `unit`, `decimals` | Unità e decimali dei valori (default 1 decimale). Fra il numero e l'unità c'è uno spazio (`50 W`, dal 13-12-2026) |
 | `font_size` | Corpo del testo: valori, nomi e titolo Y; tacche e legenda un punto meno (default 10) |
 
 **La scala.** Con `bar_scale` assente (`per_series`) e le barre affiancate ogni serie ha la sua scala: il suo

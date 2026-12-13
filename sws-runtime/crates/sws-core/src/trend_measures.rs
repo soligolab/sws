@@ -19,10 +19,12 @@
 //!   «3d04h»;
 //! - the integral of a power (W, VA, var) is an energy (Wh); of a flow («/h»,
 //!   «/min», «/s») the quantity; of any other unit «unit·h». An SI prefix
-//!   (k, M, G, T) keeps the number in 1 ≤ |x| < 1000, for all the units;
+//!   (m, k, M, G, T) keeps the number in 1 ≤ |x| < 1000, only for the units
+//!   that take a prefix in the list of units (`crate::units`);
 //! - a delta and a slope carry their sign;
 //! - a missing value is «—».
 
+use crate::units;
 use serde::{Deserialize, Serialize};
 
 /// The text of a value that is not there (a gap, no samples).
@@ -151,27 +153,6 @@ pub fn format_duration(ms: u64) -> String {
     }
 }
 
-const PREFIXES: [&str; 5] = ["", "k", "M", "G", "T"];
-/// The units that a prefix in front of them can change. Only these: «Gal» is
-/// not a giga-«al», and «kn» is not a kilo-«n».
-const PREFIXED_BASES: [&str; 16] = [
-    "Wh", "VAh", "varh", "W", "VA", "var", "J", "cal", "g", "l", "L", "m", "Pa", "V", "A", "Hz",
-];
-
-/// The SI prefix of `unit` (as a power of 1000) and the unit without it.
-fn split_prefix(unit: &str) -> (i32, &str) {
-    let mut chars = unit.chars();
-    if let Some(first) = chars.next() {
-        if let Some(i) = PREFIXES.iter().skip(1).position(|p| p.starts_with(first)) {
-            let rest = chars.as_str();
-            if PREFIXED_BASES.iter().any(|b| rest.starts_with(b)) {
-                return (i as i32 + 1, rest);
-            }
-        }
-    }
-    (0, unit)
-}
-
 /// The unit of the integral of `unit`, and the factor for `integral_h`.
 pub fn integral_unit(unit: &str) -> (String, f64) {
     let unit = unit.trim();
@@ -183,34 +164,48 @@ pub fn integral_unit(unit: &str) -> (String, f64) {
     if unit.is_empty() {
         return ("h".to_string(), 1.0);
     }
-    let (_, base) = split_prefix(unit);
-    if ["W", "VA", "var"].contains(&base) {
-        return (format!("{unit}h"), 1.0);
+    if let Some((_, base)) = units::split_prefix(unit) {
+        if units::has_h_integral(base) {
+            return (format!("{unit}h"), 1.0);
+        }
     }
     (format!("{unit}·h"), 1.0)
 }
 
-/// `x` in `unit`, with the prefix that keeps the number in 1 ≤ |x| < 1000
-/// (never below the unit without a prefix).
+/// `x` in `unit`, with the prefix that keeps the number in 1 ≤ |x| < 1000.
+/// The prefix goes from the prefix of `unit` (or none, if `unit` is bigger)
+/// up to T. A unit that a prefix cannot change (m³, °C·h, a text of the
+/// user) stays as it is.
 pub fn format_scaled(x: f64, unit: &str) -> String {
-    let (p, base) = split_prefix(unit);
+    let Some((p, base)) = units::split_prefix(unit) else {
+        return with_unit(to_fixed(x, decimals_for(x)), Some(unit));
+    };
     let v = x * 1000f64.powi(p);
+    let low = p.min(0);
     if v == 0.0 {
-        return with_unit("0".to_string(), Some(base));
+        let zero_unit = format!("{}{base}", units::prefix_text(low));
+        return with_unit("0".to_string(), Some(&zero_unit));
     }
-    let mut q = 0usize;
-    while q + 1 < PREFIXES.len() && v.abs() >= 1000f64.powi(q as i32 + 1) {
+    let mut q = low;
+    while q < 4 && v.abs() >= 1000f64.powi(q + 1) {
         q += 1;
     }
-    let n = v / 1000f64.powi(q as i32);
-    let d = if n.abs() < 10.0 {
+    let n = v / 1000f64.powi(q);
+    with_unit(
+        to_fixed(n, decimals_for(n)),
+        Some(&format!("{}{base}", units::prefix_text(q))),
+    )
+}
+
+/// The decimals of a scaled number: 2 below 10, 1 below 100, else none.
+fn decimals_for(n: f64) -> usize {
+    if n.abs() < 10.0 {
         2
     } else if n.abs() < 100.0 {
         1
     } else {
         0
-    };
-    with_unit(to_fixed(n, d), Some(&format!("{}{base}", PREFIXES[q])))
+    }
 }
 
 /// The integral: W → Wh, m³/h → m³, °C → °C·h, with the prefix.

@@ -2033,6 +2033,41 @@ accents. Row 4 has the style «Classic» with the font `mono` (warning 78) and `
    Correct if: each item of the list shows the gauge with that colour. After «Violet» the arc is violet, and «Preset»
    still shows «Modern arc». After `#123456` «Accent» shows «Custom». One Ctrl+Z gives «Violet» back.
 
+## IDE ▸ Units of measure (IDE, web and LVGL, 13-12-2026)
+
+The unit fields of the IDE are a list with a search. Plan
+[`docs/plans/2026-12-13-quattro-semi-in-una-sessione.md`](../../../docs/plans/2026-12-13-quattro-semi-in-una-sessione.md),
+part 3. The list is `tests/fixtures/units.json`, and the runtime reads the same file for the measures of the trend and
+for the energy. A unit of the list is written as plain text; «Custom…» writes a free text. «from the tag» removes the
+field. Do the checks that change the project on a **copy** of the project. The tags with a unit: `p15.wave` (%),
+`p15.level` (m), `p16.power` (W), `p16.flow` (m³/h).
+
+1. **IDE** — a copy, `v_p24`, `o_p24_hz` (unit `Hz`)
+   Select the gauge. Open the unit field. Write `m3` in the search.
+   Correct if: the field shows `Hz`. The list has the groups, and «from the tag» and «No unit» are at the top. With
+   `m3` only «m³», «m³/h» and «m³/s» stay. A click on «bar» writes `unit: bar` in `project.yaml`, as plain text.
+2. **IDE** — the same gauge, with the tag `p16.power`
+   Set the tag to `p16.power`. Choose «No unit», then «from the tag: W».
+   Correct if: with «No unit» the file has `unit: ''` and the gauge shows no unit. With «from the tag: W» the line
+   `unit` goes away and the gauge shows `W` again, on web and on LVGL.
+3. **IDE** — the same gauge
+   Choose «Custom…». Write `  colpi/min  `. Push Enter.
+   Correct if: a text field takes the place of the button, with ▾ at its right. The file has `unit: colpi/min`, with
+   no spaces. With a second language in the project, the custom text can have a translation.
+4. **IDE** — the other unit fields: a row of a table, ⚙ of a variable in the Tags tab, a member in the Types tab, an
+   input of a symbol sheet, «+ new tag» from a tag field
+   Open each unit field.
+   Correct if: each one is the same list, with no «from the tag».
+5. **web and LVGL** — a copy, `v_p15`, `o_p15_trend_one`
+   Set «Axis unit» (group «Scale») to `m`.
+   Correct if: `m` shows next to the top number of the axis, on web and on LVGL.
+6. **web and LVGL** — `v_p16`, `o_p16_trend`, two markers 10 minutes apart
+   Look at the integral of `p16.flow` and of `p16.power`.
+   Correct if: the flow shows about `1.00 m³` (never `km³`), the power about `200 Wh`.
+7. **web and LVGL** — `v_p17` to `v_p22`, the bar charts
+   Look at the values on the bars.
+   Correct if: there is a space between the number and the unit: `50 W`, `12 %`.
+
 ## Known defects found while preparing the template
 
 These are defects of the product, not of the template. The pages show them, and the checks above tell what you see

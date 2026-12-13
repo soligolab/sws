@@ -965,6 +965,8 @@
     "measureMarkers": "Measure markers",
     "trendMaxMarkers": "Maximum markers",
     "trendMaxMarkersHint": "In the expanded view, from 2 to 6. Past the maximum, the oldest marker goes away. Empty = 2.",
+    "trendAxisUnit": "Axis unit",
+    "trendAxisUnitHint": "It shows next to the top number of the shared axis, on the web and on the panel.",
     "xTag": "X-axis tag",
     "yTag": "Y-axis tag",
     "trailS": "Trail duration (s)",
@@ -7008,5 +7010,15 @@
     "turnTitle": "Full screen in landscape: the page is nearer to its shape",
     "upright": "Upright",
     "uprightTitle": "Close the full screen and go back to the upright phone"
+  },
+  "unitField": {
+    "fromTag": "from the tag: {{unit}}",
+    "fromTagNone": "from the tag (no unit)",
+    "noUnit": "No unit",
+    "custom": "Custom…",
+    "customPlaceholder": "Custom unit",
+    "search": "Search: kW, bar, m3…",
+    "noMatch": "No unit of the list. Enter writes it as a custom unit.",
+    "openList": "List of units"
   }
 }

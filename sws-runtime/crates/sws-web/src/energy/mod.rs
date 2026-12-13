@@ -96,20 +96,21 @@ pub fn unit_of(id: &str, tags: &[TagDef], types: &[TypeDef]) -> Option<String> {
     None
 }
 
+/// The factor that turns a power in `unit` into kW. The unit comes from the
+/// list of units (`sws_core::units`): «mW» is not «MW». Without a known power
+/// unit the power is in W, as before.
 fn power_factor(unit: Option<&str>) -> f64 {
-    match unit.map(|u| u.trim().to_ascii_lowercase()) {
-        Some(u) if u == "kw" => 1.0,
-        Some(u) if u == "mw" => 1000.0,
-        _ => 0.001,
-    }
+    unit.and_then(|u| sws_core::units::factor_to(u, "W"))
+        .map(|f| f / 1000.0)
+        .unwrap_or(0.001)
 }
 
+/// The factor that turns a counter in `unit` into kWh. Without a known energy
+/// unit the counter is in kWh, as before.
 fn counter_factor(unit: Option<&str>) -> f64 {
-    match unit.map(|u| u.trim().to_ascii_lowercase()) {
-        Some(u) if u == "wh" => 0.001,
-        Some(u) if u == "mwh" => 1000.0,
-        _ => 1.0,
-    }
+    unit.and_then(|u| sws_core::units::factor_to(u, "Wh"))
+        .map(|f| f / 1000.0)
+        .unwrap_or(1.0)
 }
 
 /// The elements of a configuration, with the units of their tags.
@@ -963,6 +964,24 @@ mod tests {
         assert_eq!(unit_of("pdc", &tags, &types).as_deref(), Some("kW"));
         assert_eq!(power_factor(Some("W")), 0.001);
         assert_eq!(counter_factor(Some("Wh")), 0.001);
+    }
+
+    /// The factors come from the list of units, with the case: «mW» is not
+    /// «MW», and a unit that is not a power is W, as before.
+    #[test]
+    fn the_factors_follow_the_list_of_units() {
+        assert_eq!(power_factor(Some("kW")), 1.0);
+        assert_eq!(power_factor(Some(" kw ")), 1.0);
+        assert_eq!(power_factor(Some("MW")), 1000.0);
+        assert_eq!(power_factor(Some("mW")), 0.000001);
+        assert_eq!(power_factor(Some("mw")), 0.001);
+        assert_eq!(power_factor(Some("°C")), 0.001);
+        assert_eq!(power_factor(None), 0.001);
+        assert_eq!(counter_factor(Some("kWh")), 1.0);
+        assert_eq!(counter_factor(Some("MWh")), 1000.0);
+        assert_eq!(counter_factor(Some("mwh")), 1000.0);
+        assert_eq!(counter_factor(Some("GWh")), 1000000.0);
+        assert_eq!(counter_factor(None), 1.0);
     }
 
     /// The whole way: the engine starts on a project, a power comes, the

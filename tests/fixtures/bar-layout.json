@@ -240,7 +240,7 @@
       "value": {
        "x": 56.666666666666664,
        "y": 141.96,
-       "text": "12%",
+       "text": "12 %",
        "anchor": "middle",
        "size": 10,
        "role": "value"
@@ -269,7 +269,7 @@
       "value": {
        "x": 154,
        "y": 17.568000000000012,
-       "text": "100%",
+       "text": "100 %",
        "anchor": "middle",
        "size": 10,
        "role": "value"
@@ -298,7 +298,7 @@
       "value": {
        "x": 251.33333333333331,
        "y": 159,
-       "text": "0%",
+       "text": "0 %",
        "anchor": "middle",
        "size": 10,
        "role": "value"
@@ -327,7 +327,7 @@
       "value": {
        "x": 348.6666666666667,
        "y": 87.29,
-       "text": "51%",
+       "text": "51 %",
        "anchor": "middle",
        "size": 10,
        "role": "value"
@@ -356,7 +356,7 @@
       "value": {
        "x": 446,
        "y": 148.705,
-       "text": "7%",
+       "text": "7 %",
        "anchor": "middle",
        "size": 10,
        "role": "value"
@@ -385,7 +385,7 @@
       "value": {
        "x": 543.3333333333333,
        "y": 17,
-       "text": "100%",
+       "text": "100 %",
        "anchor": "middle",
        "size": 10,
        "role": "value"
@@ -1787,7 +1787,7 @@
       "value": {
        "x": 69.66666666666666,
        "y": 242.04,
-       "text": "3%",
+       "text": "3 %",
        "anchor": "middle",
        "size": 13.5,
        "role": "value"
@@ -1816,7 +1816,7 @@
       "value": {
        "x": 192.99999999999997,
        "y": 144.6,
-       "text": "45%",
+       "text": "45 %",
        "anchor": "middle",
        "size": 13.5,
        "role": "value"
@@ -1845,7 +1845,7 @@
       "value": {
        "x": 316.3333333333333,
        "y": 109.80000000000001,
-       "text": "60%",
+       "text": "60 %",
        "anchor": "middle",
        "size": 13.5,
        "role": "value"
@@ -1874,7 +1874,7 @@
       "value": {
        "x": 439.66666666666663,
        "y": 221.16,
-       "text": "12%",
+       "text": "12 %",
        "anchor": "middle",
        "size": 13.5,
        "role": "value"
@@ -1903,7 +1903,7 @@
       "value": {
        "x": 563,
        "y": 44.84,
-       "text": "88%",
+       "text": "88 %",
        "anchor": "middle",
        "size": 13.5,
        "role": "value"
@@ -1932,7 +1932,7 @@
       "value": {
        "x": 686.3333333333334,
        "y": 179.4,
-       "text": "30%",
+       "text": "30 %",
        "anchor": "middle",
        "size": 13.5,
        "role": "value"

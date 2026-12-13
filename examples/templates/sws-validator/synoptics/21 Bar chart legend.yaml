@@ -47,7 +47,7 @@ objects:
   width: 590.0
   height: 270.0
   font_size: 10
-  unit: ' W'
+  unit: 'W'
   decimals: 0
   bar_show_legend: true
   bar_scale: shared
@@ -100,7 +100,7 @@ objects:
   width: 590.0
   height: 270.0
   font_size: 10
-  unit: ' W'
+  unit: 'W'
   decimals: 0
   bar_show_legend: true
   bar_scale: shared
@@ -155,7 +155,7 @@ objects:
   width: 400.0
   height: 270.0
   font_size: 10
-  unit: ' W'
+  unit: 'W'
   decimals: 0
   bar_show_legend: true
   bar_scale: shared
@@ -208,7 +208,7 @@ objects:
   width: 360.0
   height: 270.0
   font_size: 10
-  unit: ' W'
+  unit: 'W'
   decimals: 0
   bar_show_legend: true
   bar_mode: stacked
@@ -246,7 +246,7 @@ objects:
   width: 380.0
   height: 270.0
   font_size: 10
-  unit: ' W'
+  unit: 'W'
   decimals: 0
   bar_show_legend: true
   bar_orientation: horizontal

@@ -85,6 +85,7 @@ import { TEXT_FIELDS } from "@/i18n/projectI18n";
 import { useNomePagina } from "@/i18n/nomePagina";
 import { NavigatorProperties } from "./NavigatorProperties";
 import { CampoTestoTradotto } from "@/editor/CampoTestoTradotto";
+import { UnitField } from "@/components/UnitField";
 import { CampoFormato } from "@/components/CampoFormato";
 import { AiFieldButton } from "@/components/AiFieldButton";
 import type { AlignMode, ObjectEditOptions } from "@/store";
@@ -3595,6 +3596,19 @@ export function ObjectProps({
     );
   };
 
+  // The unit of measure: a list of units with a search (13-12-2026, plan
+  // docs/plans/2026-12-13-quattro-semi-in-una-sessione.md, part 3). With more
+  // objects selected and different units, the plain field of before.
+  const unitInput = () => {
+    if (mixedKeys.has("unit")) return textInput("unit", "");
+    const fromTag = descrizioneTag ? dalTag(descrizioneTag, "unit") : undefined;
+    return (
+      <UnitField value={obj.unit} hasTag={!!descrizioneTag}
+        inherited={fromTag !== undefined && fromTag !== "" ? String(fromTag) : undefined}
+        translatable onChange={(v) => onChange({ unit: v })} />
+    );
+  };
+
   /** Il valore vivo del tag, per l'anteprima del formato. Solo il suo: con
    *  tutta la mappa il pannello si ridisegnava a ogni messaggio (passo 5a). */
   const statoTag = useAppStore((st) => (obj.tag ? st.tagValues[obj.tag] : undefined));
@@ -4321,7 +4335,7 @@ export function ObjectProps({
           <div><div style={LABEL}>Min</div><BindableInput obj={obj} propName="min" onChange={onChange}>{numInput("min", 0)}</BindableInput></div>
           <div><div style={LABEL}>Max</div><BindableInput obj={obj} propName="max" onChange={onChange}>{numInput("max", 100)}</BindableInput></div>
         </div>
-        {field(t("props.unit"), <BindableInput obj={obj} propName="unit" onChange={onChange}>{textInput("unit", "")}</BindableInput>)}
+        {field(t("props.unit"), <BindableInput obj={obj} propName="unit" onChange={onChange}>{unitInput()}</BindableInput>)}
         {field(t("props.decimals"), <BindableInput obj={obj} propName="decimals" onChange={onChange}>{numInput("decimals", 1)}</BindableInput>)}
       </>);
       metti("stati", <>
@@ -4519,7 +4533,7 @@ export function ObjectProps({
         </div>
         {/* 30-10-2026 (revisione dello slider, fase 1): i due motori usano
             unità e decimali da sempre, il pannello non li offriva. */}
-        {field(t("props.unit"), <BindableInput obj={obj} propName="unit" onChange={onChange}>{textInput("unit", "")}</BindableInput>)}
+        {field(t("props.unit"), <BindableInput obj={obj} propName="unit" onChange={onChange}>{unitInput()}</BindableInput>)}
         {field(t("props.decimals"), <BindableInput obj={obj} propName="decimals" onChange={onChange}>{numInput("decimals", 0)}</BindableInput>)}
         {/* Fase 5 della revisione: bipolare e valore misurato. */}
         {field(t("props.origineSlider"), numInput("slider_origin", 0))}
@@ -4638,7 +4652,7 @@ export function ObjectProps({
           <div><div style={LABEL}>Max</div><BindableInput obj={obj} propName="max" onChange={onChange}>{numInput("max", 100)}</BindableInput></div>
           <div><div style={LABEL}>Step</div><BindableInput obj={obj} propName="step" onChange={onChange}>{numInput("step", 1)}</BindableInput></div>
         </div>
-        {field(t("props.unit"), <BindableInput obj={obj} propName="unit" onChange={onChange}>{textInput("unit", "")}</BindableInput>)}
+        {field(t("props.unit"), <BindableInput obj={obj} propName="unit" onChange={onChange}>{unitInput()}</BindableInput>)}
         {field(t("props.decimals"), <BindableInput obj={obj} propName="decimals" onChange={onChange}>{numInput("decimals", 1)}</BindableInput>)}
       </>);
       metti("comando", <>
@@ -4776,7 +4790,7 @@ export function ObjectProps({
           <div><div style={LABEL}>Min</div><BindableInput obj={obj} propName="min" onChange={onChange}>{numInput("min", 0)}</BindableInput></div>
           <div><div style={LABEL}>Max</div><BindableInput obj={obj} propName="max" onChange={onChange}>{numInput("max", 100)}</BindableInput></div>
         </div>
-        {field(t("props.unit"), <BindableInput obj={obj} propName="unit" onChange={onChange}>{textInput("unit", "")}</BindableInput>)}
+        {field(t("props.unit"), <BindableInput obj={obj} propName="unit" onChange={onChange}>{unitInput()}</BindableInput>)}
         {field(t("props.decimals"), <BindableInput obj={obj} propName="decimals" onChange={onChange}>{numInput("decimals", 1)}</BindableInput>)}
       </>);
       metti("stati", <>
@@ -4977,6 +4991,12 @@ export function ObjectProps({
             xy_plot, quattro righe più sotto. */}
         <p style={{ fontSize: 10, color: "var(--brand-text-subtle, #94a3b8)", margin: "2px 0 0" }}>
           {t("shell.leaveMinMaxEmptyTo")}
+        </p>
+        {/* Part 3 of docs/plans/2026-12-13-quattro-semi-in-una-sessione.md:
+            the unit of the shared axis, that web and LVGL already drew. */}
+        {field(t("props.trendAxisUnit"), unitInput())}
+        <p style={{ fontSize: 10, color: "var(--brand-text-subtle, #94a3b8)", margin: "-4px 0 0" }}>
+          {t("props.trendAxisUnitHint")}
         </p>
         {/* F5.2x: scala Y logaritmica (solo scala condivisa, dominio > 0). */}
         <label style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8, fontSize: 11, color: "var(--brand-text-muted, #94a3b8)", cursor: "pointer" }}>
@@ -5485,7 +5505,7 @@ export function ObjectProps({
         <p style={{ fontSize: 10, color: "var(--brand-text-subtle, #94a3b8)", margin: "-2px 0 4px" }}>
           {t(barShared ? "props.barTicksSharedHint" : "props.barTicksHint")}
         </p>
-        {field(t("props.unit"), textInput("unit", ""))}
+        {field(t("props.unit"), unitInput())}
         {field(t("props.decimals"), numInput("decimals", 1))}
       </>);
       metti("stati", <>
@@ -5671,7 +5691,7 @@ export function ObjectProps({
             ))}
             {(obj.pie_label_mode ?? "percent") !== "percent" && (
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
-                <div><div style={LABEL}>{t("props.unit")}</div>{textInput("unit", "")}</div>
+                <div><div style={LABEL}>{t("props.unit")}</div>{unitInput()}</div>
                 <div><div style={LABEL}>{t("props.decimals")}</div>{numInput("decimals", 1)}</div>
               </div>
             )}
@@ -5718,7 +5738,7 @@ export function ObjectProps({
         {field(t("props.label"), <BindableInput obj={obj} propName="label" onChange={onChange}>{textInput("label")}</BindableInput>)}
       </>);
       metti("scala", <>
-        {field(t("props.unit"), <BindableInput obj={obj} propName="unit" onChange={onChange}>{textInput("unit", "")}</BindableInput>)}
+        {field(t("props.unit"), <BindableInput obj={obj} propName="unit" onChange={onChange}>{unitInput()}</BindableInput>)}
         {field(t("props.decimals"), <BindableInput obj={obj} propName="decimals" onChange={onChange}>{numInput("decimals", 1)}</BindableInput>)}
         {field(t("props.kpiWindow"), numInput("spark_window_s", 3600))}
         <label style={{ fontSize: 11, color: "var(--brand-text-muted, #94a3b8)", display: "flex", gap: 3, alignItems: "center" }}
@@ -7213,8 +7233,8 @@ function TableRowsEditor({
             {/* F7.1 — unità e decimali per riga (senza scrivere un format). */}
             <div>
               <div style={LABEL}>{t("props.unit")}</div>
-              <input type="text" style={INPUT} value={row.unit ?? ""}
-                onChange={(e) => update(i, { unit: e.target.value || undefined })} />
+              <UnitField value={row.unit} testId={`table-row-unit-${i}`}
+                onChange={(v) => update(i, { unit: v })} />
             </div>
             <div>
               <div style={LABEL}>{t("props.decimals")}</div>

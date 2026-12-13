@@ -13,6 +13,34 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Aggiunto — unità di misura a tendina, un elenco comune a IDE e runtime (13-12-2026, ramo `feat/unit-picker`)
+
+- Parte 3 del [piano dei quattro semi](docs/plans/2026-12-13-quattro-semi-in-una-sessione.md), sessione B.
+  **L'elenco** è `tests/fixtures/units.json`: 95 unità in 17 gruppi (potenza, energia, tensione, corrente, frequenza,
+  temperatura, pressione, portata, volume, massa, lunghezza, velocità, tempo, percentuale, dati, luce, altro), ognuna
+  con la base e il fattore (`kW` = 1000 `W`). Il runtime lo legge con `include_str!` (`sws-core/src/units.rs`); l'IDE
+  ne ha una copia (`src/units/list.ts`) che `tests/units.test.ts` confronta col file.
+- **Il campo nuovo** `UnitField`: un pulsante con l'unità e una tendina con la ricerca («m3» trova «m³»), i gruppi,
+  «dal tag: kW» e «Nessuna unità» in cima quando l'oggetto ha un tag, «Personalizzata…» in fondo. Una voce
+  dell'elenco si scrive come testo semplice; la personalizzata resta traducibile sugli oggetti. Un valore fuori
+  elenco, anche `{{tNNNN}}`, si apre come personalizzato.
+- **In tutti i 12 campi unità**: gauge, slider, setpoint, barra, grafico a barre, torta, KPI, righe della tabella, il
+  ⚙ delle variabili (anche nei registri Modbus), i membri dei tipi, gli ingressi dei simboli, la creazione rapida di
+  un tag. Più un campo nuovo **«Unità dell'asse»** del trend (`unit`, che web e LVGL disegnavano già).
+- **«dal tag» toglie il campo**: un `unit: ""` nascondeva l'unità del tag senza che l'IDE lo dicesse. Gli spazi
+  prima e dopo un'unità personalizzata si tolgono.
+
+### Corretto — le unità nelle misure del trend, nell'energia e nel grafico a barre (13-12-2026, ramo `feat/unit-picker`)
+
+- **Misure del trend** (`trend_measures.rs`, `trendMeasures.ts`): il prefisso viene dall'elenco. Il milli è giusto
+  («mA» → «mAh», «mW» → «mWh»); un'unità che non prende prefissi non lo riceve più («1500 m³», non «1.50 km³»;
+  «1500 °C·h», non «1.50 k°C·h»); «mW» non diventa più «kmW».
+- **Energia** (`energy/mod.rs`): i fattori di potenza e contatore vengono dall'elenco, con le maiuscole. «mW» non vale
+  più come «MW»; «GWh» è riconosciuto. Un testo che vale due unità senza le maiuscole («mw») vale W, come
+  un'unità sconosciuta.
+- **Grafico a barre**: fra il valore e l'unità c'è sempre uno spazio (`unit_suffix`). Prima l'unità si attaccava al
+  numero, e i template scrivevano `' W'` per avere lo spazio; i sei sinottici del validatore ora scrivono `'W'`.
+
 ### Cambiato — Progetti: un ordinamento solo, salvato; via i gruppi (13-12-2026, ramo `feat/project-sort`)
 
 - Parte 2 del [piano dei quattro semi](docs/plans/2026-12-13-quattro-semi-in-una-sessione.md), sessione B. La tabella e

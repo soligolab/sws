@@ -100,7 +100,7 @@ pub const OBJECT_FIELDS: &[Field] = &[
     Field { name: "nav_links", ty: "any", required: false, group: "Page navigator (`page_navigator`): un bottone per pagina, dall'albero delle pagine.", doc: "Extra buttons of the page navigator, `[{page_id, label?, order?}]`: they open the chosen page (to enter a sub-menu or to leave it)." },
     Field { name: "min", ty: "number", required: false, group: "Numeric range", doc: "" },
     Field { name: "max", ty: "number", required: false, group: "Numeric range", doc: "" },
-    Field { name: "unit", ty: "string", required: false, group: "Numeric range", doc: "" },
+    Field { name: "unit", ty: "string", required: false, group: "Numeric range", doc: "The unit of measure: a unit of the list of units (`tests/fixtures/units.json`: «kW», «°C», «m³/h», «bar») or a free text. Without the field, the unit of the tag; an empty text, no unit." },
     Field { name: "decimals", ty: "number", required: false, group: "Numeric range", doc: "" },
     Field { name: "step", ty: "number", required: false, group: "Numeric range", doc: "" },
     Field { name: "warn_low", ty: "number", required: false, group: "Thresholds", doc: "" },

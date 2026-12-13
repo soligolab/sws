@@ -49,7 +49,7 @@ objects:
   height: 230.0
   font_size: 10
   bar_ticks: 5
-  unit: ' W'
+  unit: 'W'
   decimals: 0
   bar_series:
   - tag: p19.house
@@ -94,7 +94,7 @@ objects:
   height: 230.0
   font_size: 10
   bar_scale: shared
-  unit: ' W'
+  unit: 'W'
   decimals: 0
   bar_series:
   - tag: p19.house

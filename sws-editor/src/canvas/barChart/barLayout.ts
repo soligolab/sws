@@ -42,6 +42,14 @@ import { niceAxis } from "@/canvas/niceTicks";
 import { toFixed } from "@/canvas/trendMeasures";
 import { estimateTextWidth, type MeasureText } from "@/canvas/textWidth";
 
+/** The unit after a value: a space and the unit without the spaces around
+ *  it (13-12-2026). Before, the unit came with no space, and the templates
+ *  wrote « W» to have one; the unit field of the IDE now removes the spaces. */
+export function unitSuffix(unit: string): string {
+  const u = unit.trim();
+  return u ? ` ${u}` : "";
+}
+
 export interface BarLayoutSeries {
   label: string;
   min?: number | null;
@@ -278,7 +286,7 @@ export function barLayout(c: BarLayoutInput, measure: MeasureText = estimateText
   const legendPos = c.legendPosition === "right" || c.legendPosition === "top" ? c.legendPosition : "bottom";
   const legendRow = minor + 4;
   const padTop = 20;
-  const valueTexts = vals.map((v, i) => (bad.has(i) ? "?" : `${toFixed(v, c.decimals)}${c.unit}`));
+  const valueTexts = vals.map((v, i) => (bad.has(i) ? "?" : `${toFixed(v, c.decimals)}${unitSuffix(c.unit)}`));
   const legendValues = c.legendValues === true;
   const entryW = 22 + c.series.reduce((m, s) => Math.max(m, measure(s.label, minor)), 0)
     + (legendValues ? 6 + valueTexts.reduce((m, t) => Math.max(m, measure(t, minor)), 0) : 0);
@@ -455,7 +463,7 @@ export function barLayout(c: BarLayoutInput, measure: MeasureText = estimateText
     const v = eff[i];
     const isBad = bad.has(i);
     const showValue = isBad || (c.showValues && !hidden.has(i));
-    const valText = isBad ? "?" : `${toFixed(v, c.decimals)}${c.unit}`;
+    const valText = isBad ? "?" : `${toFixed(v, c.decimals)}${unitSuffix(c.unit)}`;
     const tw = showValue ? measure(valText, corpo) : 0;
     const value = (x: number, y: number, anchor: BarText["anchor"], role: BarTextRole): BarText =>
       ({ x, y, text: valText, anchor, size: corpo, role: isBad ? "unknown" : role });

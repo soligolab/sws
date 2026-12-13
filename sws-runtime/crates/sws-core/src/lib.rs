@@ -32,6 +32,7 @@ pub mod trend_grid;
 pub mod trend_markers;
 pub mod trend_measures;
 pub mod tubazioni;
+pub mod units;
 
 pub use alarm::{
     now_ms, AlarmCondition, AlarmDb, AlarmDef, AlarmEmailMode, AlarmEvent, AlarmLevel,

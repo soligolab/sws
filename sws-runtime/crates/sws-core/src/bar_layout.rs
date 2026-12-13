@@ -403,6 +403,18 @@ const NAMES_MAX: f64 = 0.4;
 /// The margin of the floor and the ceil of the minor lines.
 const EPS: f64 = 1e-9;
 
+/// The unit after a value: a space and the unit without the spaces around it
+/// (13-12-2026). Before, the unit came with no space, and the templates wrote
+/// « W» to have one; the unit field of the IDE now removes the spaces.
+pub fn unit_suffix(unit: &str) -> String {
+    let u = unit.trim();
+    if u.is_empty() {
+        String::new()
+    } else {
+        format!(" {u}")
+    }
+}
+
 /// The ticks of a shared scale without `bar_ticks`: about one every four
 /// lines of text (40 px at the font 10), from 3 to 11 (decision of the
 /// maintainer, 12-12-2026).
@@ -572,7 +584,7 @@ pub fn layout(c: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
             if is_bad(i) {
                 "?".to_string()
             } else {
-                format!("{}{}", to_fixed(*v, c.decimals), c.unit)
+                format!("{}{}", to_fixed(*v, c.decimals), unit_suffix(&c.unit))
             }
         })
         .collect();
@@ -973,7 +985,7 @@ pub fn layout(c: &Input, measure: &dyn Fn(&str, f64) -> f64) -> Layout {
         let val_text = if bad {
             "?".to_string()
         } else {
-            format!("{}{}", to_fixed(v, c.decimals), c.unit)
+            format!("{}{}", to_fixed(v, c.decimals), unit_suffix(&c.unit))
         };
         let tw = if show_value {
             measure(&val_text, corpo)

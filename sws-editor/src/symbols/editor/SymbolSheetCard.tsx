@@ -9,6 +9,7 @@ import type React from "react";
 import type { SymbolSheet } from "@/types/ai";
 import { CampoNumero } from "@/components/CampoNumero";
 import { FAMIGLIE, FONT_PREDEFINITA } from "@/font/famiglie";
+import { UnitField } from "@/components/UnitField";
 
 const MOTIONS = ["rotor", "slide", "level", "needle", "lever", "lamp", "vibrate", "pulse", "signal"] as const;
 const SIDES = ["left", "right", "top", "bottom"] as const;
@@ -122,7 +123,8 @@ export function SymbolSheetCard({ sheet, confirmed, disabled, onChange, onConfir
             {x.type === "number" && <>
               <CampoNumero style={small} value={x.min} placeholder="min" onTesto={(v) => setAt("inputs", i, { min: num(v) })} />
               <CampoNumero style={small} value={x.max} placeholder="max" onTesto={(v) => setAt("inputs", i, { max: num(v) })} />
-              <input style={{ ...small, width: 36 }} value={x.unit ?? ""} placeholder="%" onChange={(e) => setAt("inputs", i, { unit: e.target.value || undefined })} />
+              <UnitField testId={`symbol-input-unit-${i}`} value={x.unit} style={{ width: 80 }}
+                onChange={(v) => setAt("inputs", i, { unit: v })} />
             </>}
             {x.type === "states" && (
               <input style={{ ...field, flex: "1 1 120px" }} value={(x.states ?? []).join(", ")} placeholder={t("symbolSheet.statesHint")}

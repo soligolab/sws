@@ -451,6 +451,18 @@ Tre limiti:
 - un'espressione che legge i tag in modo indiretto (`tags[k]` con il nome in una variabile, `tags.values()`) resta Good
   come prima, perché il runtime non sa quali legge.
 
+**L'unità di misura** si sceglie da un elenco (dal 13-12-2026). Il campo è un pulsante con l'unità e una tendina:
+1. Scrivi nella ricerca una parte del simbolo o il nome del gruppo. `m3` trova «m³», `us` trova «µS/cm», `pressione`
+   trova tutto il gruppo.
+2. Fai clic su un'unità, oppure premi Invio per la prima unità trovata.
+3. Se l'unità non c'è, scegli **Personalizzata…** e scrivila. Sugli oggetti la personalizzata si può tradurre, come
+   gli altri testi.
+
+Su un oggetto con un tag, in cima ci sono **dal tag: kW** (toglie il campo: vale l'unità del tag) e **Nessuna unità**
+(il campo vuoto: l'oggetto non mostra l'unità). Un'unità dell'elenco si salva come testo semplice (`unit: kW`). Gli
+spazi prima e dopo un'unità personalizzata si tolgono. L'elenco è `tests/fixtures/units.json`, lo stesso che il
+runtime usa per i prefissi delle misure del trend (`mA` → `mAh`) e per le unità dell'energia (`mW` non è `MW`).
+
 **Formato visualizzazione**: il campo **Formato** è un testo con il segnaposto `{value}`, uguale sul web e su
 LVGL (`formatValue`, `canvas/SvgCanvas.tsx`; casi in `tests/fixtures/formattazione-valori.json`):
 

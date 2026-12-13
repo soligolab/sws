@@ -28,6 +28,27 @@
 
 ---
 
+## Collaudo delle unità a tendina — IDE locale e cloud, web e LVGL, prossima dev
+
+Ramo `feat/unit-picker` (13-12-2026, sessione B), parte 3 del
+[piano dei quattro semi](plans/2026-12-13-quattro-semi-in-una-sessione.md). Le prove sono anche nel validatore,
+sezione «IDE ▸ Units of measure» del suo [`README.md`](../examples/templates/sws-validator/README.md).
+
+- [ ] UM-1 un gauge legato a un tag con unità: il campo dice «dal tag: kW» in corsivo; la tendina ha la ricerca e i
+  gruppi; «m3» trova «m³» e «m³/h»; un clic su «bar» scrive `unit: bar` in `project.yaml` (testo semplice)
+- [ ] UM-2 un gauge con `unit: ""` nel file: il campo dice «Nessuna unità»; «dal tag» toglie la riga dal file e il
+  gauge mostra di nuovo l'unità del tag, sul web e sul pannello
+- [ ] UM-3 «Personalizzata…»: il campo di testo si apre; «colpi/min» con spazi prima e dopo si salva senza spazi; con
+  una lingua in più il testo personalizzato si può tradurre come prima
+- [ ] UM-4 gli altri posti: righe della tabella, ⚙ di una variabile (anche da un registro Modbus), membri di un tipo,
+  ingressi di un simbolo, «+ nuovo tag» rapido: la stessa tendina, senza «dal tag»
+- [ ] UM-5 il trend: il campo «Unità dell'asse» scrive `unit`; l'unità compare accanto al numero più alto dell'asse
+  condiviso, sul web e sul pannello
+- [ ] UM-6 il grafico a barre: «50 W» e «12 %» con lo spazio, sul web e sul pannello (pagine 17-22 del validatore)
+- [ ] UM-7 le misure fra i marker di un trend in mA o in m³/h: «mAh» e «m³», mai «kmAh» o «km³»
+
+---
+
 ## Collaudo dell'ordinamento salvato dei Progetti — IDE locale e cloud, prossima dev
 
 Ramo `feat/project-sort` (13-12-2026, sessione B), parte 2 del

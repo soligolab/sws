@@ -126,7 +126,7 @@ objects:
   font_size: 12
   bar_orientation: horizontal
   decimals: 0
-  unit: ' W'
+  unit: 'W'
   bar_series:
   - tag: p17.grid
     label: '{{t1704}}'
