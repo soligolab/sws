@@ -63,9 +63,11 @@ Lo stato di partenza:
      GA1…GA5, G1-1…5, B5-1…5, B6-1…5, web e LVGL uguali. Il piano del gauge è in archivio;
    - un'anomalia, corretta in `main` con `d45b92b8`: il cambio pagina LVGL scaricava tutte le pagine (3-5 s col
      validatore). Voci PG-1…PG-3, sulla prossima dev;
-   - tre correzioni decise per le barre (l'ordine sulla lunghezza vera, il numero di 4 cifre su LVGL, il campo
-     «max»): un ramo `fix/` di A, dopo le voci vecchie;
-   - da fare: le voci vecchie (T1-T4, console aziende, valori live fase 4, template tradotti).
+   - le voci vecchie, fino al test 18: template tradotti, azioni sulla riga, pagina adattata, console «Aziende».
+     Il maintainer ha fermato il collaudo lì: il cestino della console, le due aziende, i valori live fase 4, il trend
+     T1-T4 e le sonde li prova più avanti;
+   - cinque correzioni in un ramo `fix/collaudo-dev49` di A: l'ordine delle barre sulla lunghezza vera, il numero di
+     4 cifre su LVGL, il campo «max», il falso «Stale page», la console a larghezza intermedia.
 5. **Le anomalie del collaudo**:
    - gauge, barre e riepilogo: si correggono qui, su un ramo `fix/…`, poi squash e push;
    - trend: vanno nella coda di B (la sezione «Coda di B» di questo piano), perché B tiene i file del trend per T5.

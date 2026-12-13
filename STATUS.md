@@ -29,13 +29,26 @@
   fermo. Lo storico di casa ha un buco dalle 10:40 alle 15:24. Il validatore è in
   `/data/user/sws/validatore-dev49-2026-12-13`, fuori da `projects/`. La parte LVGL di GA1-8 passa (12 gauge di
   Energy e 6 di Garage uguali sui due motori).
-- **Le correzioni decise dal maintainer**, un ramo `fix/` delle barre (file di A) dopo le voci vecchie della dev:
-  1. `bar_sort` ordina sulla **lunghezza vera, senza segno** (oggi il valore col segno: «Grid» a −1200 W va sotto
-     «Battery» a 400 W). `barLayout.ts`, `bar_layout.rs`, un caso nel fixture condiviso, il controllo 4 del README
-     del validatore;
+- **Le voci vecchie della dev (seconda parte, test 16-18)**: i template nella lingua dell'IDE, le azioni dei progetti
+  sulla riga, la pagina 1920×1080 adattata, la console «Aziende» (tabella, scheda in tre parti, testata ferma,
+  finestra stretta) passano. **Il maintainer ha fermato il collaudo al test 19** («queste operazioni le testerò
+  meglio più avanti»): restano il cestino della console, il nuovo progetto con due aziende (`edp@pixsys.net`), il tag
+  dalla scheda Modbus (valori live fase 4), il trend T1-T4, la sonda HTTP, il comando SSH e l'indirizzo Modbus da
+  tag. Il progetto `test`, aperto nel cloud per il test 17, è rimasto aperto.
+- **Le correzioni del collaudo**, un ramo `fix/collaudo-dev49` di A (come `814cbdd1` per la 2.25.0):
+  1. `bar_sort` ordina sulla **lunghezza vera, senza segno** (decisione del maintainer; oggi il valore col segno:
+     «Grid» a −1200 W va sotto «Battery» a 400 W). `barLayout.ts`, `bar_layout.rs`, un caso nel fixture condiviso, il
+     controllo 4 del README del validatore;
   2. su LVGL un numero di 4 cifre sopra una colonna stretta sparisce, sul web no (Energy di CasaDomotica: «1610» e
      «1450»): `colFits = tw <= slot - 2` con le misure dei due font. Lo stesso margine sui due motori;
-  3. il campo «max» della serie nell'IDE è stretto (10000 si legge «10(»).
+  3. il campo «max» della serie nell'IDE è stretto (10000 si legge «10(»);
+  4. **il falso «Stale page: force a reload»** nel menu dell'account, su ogni pagina appena caricata: `paginaVecchia`
+     (`sws-editor/src/versione.ts`) confronta l'ora della build del bundle (05:56 UTC) con la data di
+     `index-admin.html` sul disco, che nell'immagine è quella della copia nel container (06:14 UTC). La regola accetta
+     60 s: l'avviso esce dopo ogni build di immagine, nel cloud e sui pannelli;
+  5. **la console fra circa 900 e 1150 px di finestra**: la colonna «Azienda» a una lettera per riga, il Salva a capo.
+     `NARROW_WIDTH` guarda la finestra e non lo spazio del contenuto (`console/ElencoEScheda.tsx`), anche per
+     «Persone».
 - **Semi nuovi o cresciuti**: [lo `state_lamp` con «ON»/«OFF»](docs/plans/semi/2026-12-13-state-lamp-testo-on-off.md)
   (le luci di Garage: nessuna voce corrisponde, bianco sul web e scuro su LVGL); tre dettagli del gauge nel seme
   [parametri di disegno](docs/plans/semi/2026-12-12-parametri-di-disegno-degli-oggetti.md).
@@ -44,8 +57,9 @@
   gauge a semicerchio della casa cambiano posto e misura. A li controlla sulla dev che li contiene e li propone al
   maintainer. Proposte per la casa ancora aperte: la legenda della pagina Energy, lo stile arco o ISA per i gauge della
   potenza.
-- **Prossimo passo**: le voci vecchie che la dev.49 porta (T1-T4, console aziende, valori live fase 4, template
-  tradotti), con `/test-changes`; poi il ramo `fix/` delle barre.
+- **Prossimo passo**: il ramo `fix/collaudo-dev49` con le cinque correzioni; poi una dev che le porti, col lavoro di B
+  e `d45b92b8`, e il collaudo di PG-1…PG-3 col validatore sul TC620. Da decidere col maintainer: il selettore della
+  lingua anche nella pagina dei progetti (oggi solo nel menu utente dentro un progetto).
 
 ## ▶ Riprendere da qui — dev.49 sul gateway; il lavoro passa a due sessioni (2026-12-13, `ufficio`, sessione A)
 

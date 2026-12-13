@@ -461,22 +461,27 @@ Mergiati in `main` il 09-12-2026 senza il collaudo, per decisione del maintainer
   alimentazioni in V, pagina LogicLab con `sysTimer` e `sysHours` che avanzano.
 - [ ] **Nuovo progetto con due aziende** (utente `edp@pixsys.net`): senza toccare il selettore «Company», la riga sotto
   nomina la prima azienda e «Create project» crea il progetto (prima: 404 «project not found»).
-- [ ] **Una pagina si apre adattata**: aprendo una pagina 1920×1080 nell'IDE si vede tutta; lo zoom scelto dopo resta
+- [x] **Una pagina si apre adattata**: aprendo una pagina 1920×1080 nell'IDE si vede tutta; lo zoom scelto dopo resta
   fino al cambio di pagina.
+  — confermato dal maintainer il 13-12-2026, IDE del cloud, progetto `test` (dev.49, test 17)
 - [ ] **Il tag dalla scheda del dispositivo Modbus** (fase 4 dei valori live, ramo `feat/device-tag-properties`): le
   prove 6-9 della sezione «The tag of a row» del README del validatore. In breve: ⚙ su una riga con tag salvato cambia
   decimali e unità, la colonna «Valore» (verde, il tag) cambia subito e la vista Tags vede la stessa modifica; una riga
   nuova con scala 0-27648 → 0-100 mostra l'anteprima in corsivo (`50` con 13824), e al Save il tag nasce `i16`, non
   `f64`; una foglia cambia il membro del tipo; λ su una variabile del dispositivo dà l'avviso, anche nella vista Tags.
   Nel cloud con un pannello collegato (CasaDomotica, tc620-garage): la colonna mostra il tag letto dal pannello.
-- [ ] **Le azioni dei progetti sulla riga**: rinomina, duplica, archivia, cestino (✕ per un progetto esterno), senza
+- [x] **Le azioni dei progetti sulla riga**: rinomina, duplica, archivia, cestino (✕ per un progetto esterno), senza
   «Apri →» e senza «⋯»; un clic sulla riga apre il progetto.
+  — confermato dal maintainer il 13-12-2026, IDE del cloud (dev.49, test 17); la «✕» di un progetto esterno non
+  provata: nell'elenco non ce n'era uno
 
 Rami ancora da mergiare (09-12-2026), annidati: `feat/template-descriptions-i18n` → `feat/bench-http-probe` →
 `feat/bench-ssh-exec`.
 
-- [ ] **Template nella lingua dell'IDE**: con l'IDE in inglese, «New project» mostra nome e descrizione dei template in
+- [x] **Template nella lingua dell'IDE**: con l'IDE in inglese, «New project» mostra nome e descrizione dei template in
   inglese («PLX800 demo»); in italiano, in italiano («Demo PLX800»).
+  — confermato dal maintainer il 13-12-2026, IDE del cloud: l'inglese da Claude, l'italiano dal maintainer (dev.49,
+  test 16). Nella pagina dei progetti il selettore della lingua non c'è: sta solo nel menu utente dentro un progetto
 - [ ] **Sonda HTTP**: i 7 controlli di «Communication ▸ HTTP probe» nel README di `sws-validator` (pagina `v_p12`), sul
   web e sull'LVGL.
 - [ ] **Comando SSH**: i 6 controlli di «Communication ▸ SSH command» nel README di `sws-validator` (pagina `v_p13`);
@@ -2189,19 +2194,30 @@ se un impianto vero parla come la specifica dice.**
 Dal [piano](plans/2026-12-11-console-aziende-numeri-schede-cestino.md), fasi A e B, ramo `feat/company-delete-trash`.
 Su `sws.soligo.net`, dopo la dev che le porta e l'aggiornamento del gateway.
 
-1. [ ] **«Companies», la tabella**: ogni riga mostra utenti, progetti, pannelli e spazio. Pixsys ha almeno 2 utenti e
+1. [x] **«Companies», la tabella**: ogni riga mostra utenti, progetti, pannelli e spazio. Pixsys ha almeno 2 utenti e
        il progetto PowerCycleBench_Rev1. La colonna «Version» non c'è.
-2. [ ] **La scheda**: tre parti (General, Limits, Mail). Cambia il nome in «General» e un limite in «Limits»: tutte e
+       — confermato dal maintainer il 13-12-2026, console del cloud, dev.49 (test 18)
+2. [x] **La scheda**: tre parti (General, Limits, Mail). Cambia il nome in «General» e un limite in «Limits»: tutte e
        due le schede hanno il segno, il Save in alto a destra salva tutto, compare la barra verde.
-3. [ ] **La testata resta ferma**: nella scheda «Limits» il contenuto scorre, il nome e il Save no.
-4. [ ] **Finestra stretta** (sotto 900 px, o dal telefono): «Companies» e «People» mostrano l'elenco; un tocco apre la
+       — confermato dal maintainer il 13-12-2026 (test 18): i segni da Claude su Pixsys, con Annulla; il Save e la barra
+       verde dal maintainer su Katodo
+3. [x] **La testata resta ferma**: nella scheda «Limits» il contenuto scorre, il nome e il Save no.
+       — confermato dal maintainer il 13-12-2026 (test 18)
+4. [x] **Finestra stretta** (sotto 900 px, o dal telefono): «Companies» e «People» mostrano l'elenco; un tocco apre la
        scheda a tutta larghezza; «← Companies» torna all'elenco.
+       — confermato dal maintainer il 13-12-2026 (test 18). **Anomalia, fra circa 900 e 1150 px di finestra**: l'elenco
+       e la scheda restano affiancati, la colonna «Azienda» si stringe a una lettera per riga e il Salva va a capo. La
+       soglia guarda la finestra (`NARROW_WIDTH` in `console/ElencoEScheda.tsx`), non lo spazio del contenuto, che
+       perde circa 240 px per la colonna della console e i margini. Nel ramo `fix/collaudo-dev49`
 
 ## Console: aziende e utenti nel cestino per 30 giorni (11-12-2026)
 
 Dal [piano](plans/2026-12-11-console-aziende-numeri-schede-cestino.md), fasi C e D, ramo `feat/company-delete-trash`.
 Su `sws.soligo.net`, dopo la dev che le porta e l'aggiornamento del gateway. Si prova su un'azienda di prova creata
 apposta, con un progetto vuoto: mai su Pixsys o su un'azienda di un cliente.
+
+**13-12-2026, collaudo della dev.49 (test 19): rimandato dal maintainer**, «queste operazioni le testerò meglio più
+avanti». Si è visto solo che la scheda «Elimina» c'è su Pixsys e non su «Questa installazione».
 
 1. [ ] **La scheda «Delete»**: c'è per l'amministratore di piattaforma, non c'è sull'azienda dell'installazione.
        Mostra utenti, progetti e pannelli; il pulsante resta spento finché il nome scritto non è quello giusto.
