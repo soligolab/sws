@@ -29,6 +29,7 @@ pub mod tipo;
 pub mod traduzione;
 pub mod trend_gesture;
 pub mod trend_grid;
+pub mod trend_markers;
 pub mod trend_measures;
 pub mod tubazioni;
 

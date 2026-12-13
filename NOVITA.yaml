@@ -63,6 +63,9 @@ versioni:
       - it: "Gauge: un gauge con angoli diversi da quelli del suo stile ora riempie la sua casella. Controlla i gauge a semicerchio."
         en: "Gauge: a gauge with angles other than those of its style now fills its box. Check the half-circle gauges."
     voci:
+      # I marker del trend sul pannello LVGL (piano 2026-12-10-grafici-trend-e-barre, fase T5).
+      - it: "Pannello LVGL: a schermo intero un tocco sul trend mette un marker. Fra due marker una tabella dà differenza, media, integrale, tempo acceso."
+        en: "LVGL panel: at full screen a tap on the trend puts a marker. Between two markers a table gives the difference, mean, integral and time on."
       # Collaudo della dev.49 sul TC620, 13-12-2026: 3-5 s a ogni cambio pagina col validatore.
       - it: "Pannello LVGL: il cambio pagina è più veloce. Il pannello chiede solo la pagina nuova, non più tutte le pagine del progetto."
         en: "LVGL panel: the page change is faster. The panel gets only the new page, no longer all the pages of the project."

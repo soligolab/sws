@@ -1897,6 +1897,7 @@ pub fn config_trend(obj: &SynopticObject, w: u32, h: u32) -> crate::trend::Confi
         zero_line: obj.zero_line,
         passo_pan_s: obj.pan_step_s,
         pulsanti_pct: obj.trend_button_pct,
+        max_markers: obj.trend_max_markers,
         lingua: "it".into(),
         // Un campo solo per tutto il testo del grafico (21-10-2026).
         corpo: obj.font_size.unwrap_or(10.0).round().clamp(6.0, 200.0) as u16,
@@ -10905,6 +10906,35 @@ fn aggiorna_trend(t: &mut TrendVivo, tags: &TagSnapshot, lingua: &str, table: &L
             r.gen += 1;
         }
         t.feed.sveglia.notify_one();
+    }
+    // The measures between two markers (phase T5): the poller asks for them
+    // once for each interval, and the band shows them when they arrive.
+    let wanted = t.stato.measures_wanted();
+    {
+        let mut r = t
+            .feed
+            .measures_request
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        if *r != wanted {
+            *r = wanted;
+            if wanted.is_some() {
+                t.feed.sveglia.notify_one();
+            }
+        }
+    }
+    if let Some(w) = wanted {
+        let a = t
+            .feed
+            .measures_answer
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        if let Some((k, ans)) = a.as_ref().filter(|(k, _)| *k == w) {
+            if t.stato.measures.as_ref().map(|(k, a)| (k, a)) != Some((k, ans)) {
+                t.stato.measures = Some((*k, ans.clone()));
+                t.sporco = true;
+            }
+        }
     }
     {
         let g = t.feed.risposta.lock().unwrap_or_else(|e| e.into_inner());

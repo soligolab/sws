@@ -1295,6 +1295,47 @@ pub async fn fetch_history_con(
     Ok(resp.json::<Vec<HistorySample>>().await?)
 }
 
+/// The answer of `GET /api/history/measures` (phase T5 of the trend plan).
+#[derive(Debug, Clone, serde::Deserialize)]
+struct HistoryMeasures {
+    measures: Vec<sws_core::trend_measures::Measures>,
+}
+
+/// The measures of the trend between two markers (plan
+/// docs/plans/2026-12-10-grafici-trend-e-barre.md, phase T5), computed by the
+/// runtime from the real samples: the browser and the panel show the same
+/// numbers. `Ok(None)`: the runtime does not compute them. An old runtime
+/// answers 404, or reads the path as the history of a tag named «measures»
+/// and answers a list (`api.getHistoryMeasures` of the web does the same).
+pub async fn fetch_history_measures(
+    base_url: &str,
+    tags: &[String],
+    from_ms: u64,
+    to_ms: u64,
+) -> anyhow::Result<Option<Vec<sws_core::trend_measures::Measures>>> {
+    let mut url = reqwest::Url::parse(base_url)?;
+    url.path_segments_mut()
+        .map_err(|_| anyhow::anyhow!("the base URL cannot have path segments"))?
+        .push("api")
+        .push("history")
+        .push("measures");
+    url.query_pairs_mut()
+        .append_pair("tags", &tags.join(","))
+        .append_pair("from_ms", &from_ms.to_string())
+        .append_pair("to_ms", &to_ms.to_string());
+    let client = reqwest::Client::builder()
+        .use_preconfigured_tls(pinned_client_config(base_url)?)
+        .build()?;
+    let resp = client.get(url).send().await?;
+    if resp.status() == reqwest::StatusCode::NOT_FOUND {
+        return Ok(None);
+    }
+    let body: serde_json::Value = resp.error_for_status()?.json().await?;
+    Ok(serde_json::from_value::<HistoryMeasures>(body)
+        .ok()
+        .map(|h| h.measures))
+}
+
 /// Punto XY dal backfill (F5.3x/T-70) — già accoppiato per riempimento lato
 /// server (`merge_xy` in sws-historian, non un join su timestamp identici:
 /// due tag storicizzati indipendentemente non ne hanno in comune).
@@ -1413,9 +1454,23 @@ pub struct TrendRisposta {
     pub allarmi: Vec<AlarmHistoryEvent>,
 }
 
+/// The measures of one interval between two markers (phase T5).
+#[derive(Debug, Clone, PartialEq)]
+pub enum MeasuresAnswer {
+    Ready(Vec<sws_core::trend_measures::Measures>),
+    /// The runtime does not compute them: it needs a newer version.
+    Unavailable,
+    Error,
+}
+
 pub struct TrendFeed {
     pub richiesta: Mutex<TrendRichiesta>,
     pub risposta: Mutex<TrendRisposta>,
+    /// The interval of the measures that the trend wants (phase T5), or
+    /// `None` without a pair of markers.
+    pub measures_request: Mutex<Option<(u64, u64)>>,
+    /// The last answer, with its interval.
+    pub measures_answer: Mutex<Option<((u64, u64), MeasuresAnswer)>>,
     pub sveglia: tokio::sync::Notify,
 }
 
@@ -1451,6 +1506,8 @@ pub fn spawn_trend_poller(
             ..Default::default()
         }),
         risposta: Mutex::new(TrendRisposta::default()),
+        measures_request: Mutex::new(None),
+        measures_answer: Mutex::new(None),
         sveglia: tokio::sync::Notify::new(),
     });
     let bg = feed.clone();
@@ -1458,9 +1515,29 @@ pub fn spawn_trend_poller(
         let mut primo = true;
         let mut voce = VoceAttenuata::nuova();
         let mut gen_servita: Option<u64> = None;
+        let mut measures_served: Option<(u64, u64)> = None;
         loop {
             if Arc::strong_count(&bg) == 1 {
                 break;
+            }
+            // The measures between two markers (phase T5): one request for
+            // each new interval, with all the tags of the trend.
+            let wanted = *bg
+                .measures_request
+                .lock()
+                .unwrap_or_else(|e| e.into_inner());
+            if let Some((from, to)) = wanted.filter(|w| measures_served != Some(*w)) {
+                let answer = match fetch_history_measures(&base_url, &tags, from, to).await {
+                    Ok(Some(m)) => MeasuresAnswer::Ready(m),
+                    Ok(None) => MeasuresAnswer::Unavailable,
+                    Err(e) => {
+                        eprintln!("[trend] measures failed: {e}");
+                        MeasuresAnswer::Error
+                    }
+                };
+                measures_served = Some((from, to));
+                *bg.measures_answer.lock().unwrap_or_else(|e| e.into_inner()) =
+                    Some(((from, to), answer));
             }
             let req = bg
                 .richiesta
@@ -2818,6 +2895,61 @@ mod tests_page_by_id {
                 2,
                 "one request each"
             );
+        });
+    }
+}
+
+#[cfg(test)]
+mod tests_history_measures {
+    use super::fetch_history_measures;
+
+    /// A fake runtime that answers every request with `status` and `body`.
+    async fn fake_runtime(status: &'static str, body: &'static str) -> String {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", l.local_addr().unwrap());
+        tokio::spawn(async move {
+            while let Ok((mut s, _)) = l.accept().await {
+                let mut buf = vec![0u8; 4096];
+                let _ = s.read(&mut buf).await;
+                let answer = format!(
+                    "HTTP/1.1 {status}\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                let _ = s.write_all(answer.as_bytes()).await;
+            }
+        });
+        base
+    }
+
+    /// Phase T5: the measures arrive; an old runtime (404, or a list for a
+    /// tag named «measures») gives `None`, and the band says so.
+    #[test]
+    fn the_measures_and_the_old_runtimes() {
+        let _ = rustls::crypto::ring::default_provider().install_default();
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        rt.block_on(async {
+            let tags = vec!["a".to_string()];
+            let base = fake_runtime(
+                "200 OK",
+                r#"{"from_ms":1000,"to_ms":5000,"measures":[{"tag":"a","boolean":false,"samples":3,"covered_ms":4000,"value_from":1.0,"value_to":2.0,"delta":1.0,"min":1.0,"max":2.0,"mean":1.5,"integral_h":0.001,"slope_per_h":900.0,"on_ms":null,"switches":null}]}"#,
+            )
+            .await;
+            let m = fetch_history_measures(&base, &tags, 1000, 5000)
+                .await
+                .unwrap()
+                .expect("the measures");
+            assert_eq!(m.len(), 1);
+            assert_eq!(m[0].mean, Some(1.5));
+
+            let base = fake_runtime("404 Not Found", "").await;
+            assert_eq!(fetch_history_measures(&base, &tags, 1000, 5000).await.unwrap(), None);
+
+            let base = fake_runtime("200 OK", "[]").await;
+            assert_eq!(fetch_history_measures(&base, &tags, 1000, 5000).await.unwrap(), None);
+
+            let base = fake_runtime("500 Internal Server Error", "").await;
+            assert!(fetch_history_measures(&base, &tags, 1000, 5000).await.is_err());
         });
     }
 }

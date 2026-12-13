@@ -427,6 +427,19 @@ nel [README di `sws-validator`](../examples/templates/sws-validator/README.md), 
 - [ ] T4-6 IDE: «Marker di misura» → «Marker al massimo» nella sezione Scala; 9 tiene 6 marker (controllo 7, su una
   copia del template)
 
+**Fase T5** (ramo `feat/trend-markers-lvgl`, 13-12-2026, sessione B): i marker di misura a schermo intero sul pannello
+LVGL. Le voci sono nel README di `sws-validator`, «Charts ▸ Trend markers», controlli 8-11. Servono 12 minuti di
+storico.
+
+- [ ] T5-1 a schermo intero, senza marker: una riga d'aiuto in cima al grafico, grafico alto come prima; un tocco mette
+  «M1» e fa comparire la fascia delle misure (controllo 8)
+- [ ] T5-2 due marker a 10 min: «da», «a», «M2 → M1 · Δt 10m», «Calcolo le misure…», poi la tabella con gli stessi
+  numeri del web (controllo 9)
+- [ ] T5-3 «da» e «a» passano al marker dopo; lo stesso marker due volte; tocco su un marker; «Pulisci marker»
+  (controllo 10)
+- [ ] T5-4 tornando al riquadro i marker spariscono; nel riquadro il tocco ferma la finestra dei valori (controllo 11)
+- [ ] T5-5 su un pannello stretto (WP630) la tabella toglie prima «Pendenza», poi i valori ai marker, poi min e max
+
 ---
 
 ## Collaudo della fase 2c (10-12-2026) — IDE 8460 e un telefono sul runtime locale 7443

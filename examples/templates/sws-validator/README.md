@@ -1398,11 +1398,10 @@ measures show in the trend in phase T4 (web) and T5 (LVGL); here the route.
    `slope_per_h` is `delta` × 6 (10 min are 1/6 h). Ask again with `from_ms` = now − 60 s: `slope_per_h` is near 240
    (20 m in 300 s), or negative if the ramp started again inside that minute. A runtime older than T3 answers `[]`.
 
-## Charts ▸ Trend markers (v_p16, phase T4, 12-12-2026)
+## Charts ▸ Trend markers (v_p16, phases T4 and T5, 12-12-2026 and 13-12-2026)
 
-The measure markers of the expanded view, on the web. Plan
-[`docs/plans/2026-12-10-grafici-trend-e-barre.md`](../../../docs/plans/2026-12-10-grafici-trend-e-barre.md), phase T4.
-The LVGL panel gets the markers in phase T5. The server computes the measures from the samples between the two
+The measure markers of the expanded view: on the web (phase T4) and at full screen on the LVGL panel (phase T5). Plan
+[`docs/plans/2026-12-10-grafici-trend-e-barre.md`](../../../docs/plans/2026-12-10-grafici-trend-e-barre.md). The server computes the measures from the samples between the two
 markers (`GET /api/history/measures`, phase T3). The three tags move by themselves and have history:
 
 - `p16.power` — always 1200 W: the integral is 20 Wh for each minute between the markers;
@@ -1448,6 +1447,32 @@ and 32 minutes for check 6.
    Look at the section «Scale», at the bottom. Set «Maximum markers» to 9. Open the expanded view and tap 7 times.
    Correct if: the sub-section «Measure markers» shows «Maximum markers» with 3. With 9, 6 markers stay: the view
    keeps the field between 2 and 6. An empty field gives 2.
+
+The checks 8 to 11 are for phase T5, on the LVGL panel. The panel has no menus: «from» and «to» are buttons, and each
+tap goes to the next marker. The band of the measures comes with the first marker; on a narrow screen the table drops
+columns: first «Slope», then the values at the two markers, then «Min» and «Max».
+
+8. **LVGL** — `o_p16_trend`, ⤢ (full screen)
+   Push ⤢. Look at the top of the plot. Tap the plot at a point.
+   Correct if: before the tap, one small line at the top of the plot says «Tap the chart to put a marker, at most 3.
+   A tap on a marker removes it.», and the plot has the height of before. After the tap, an amber dashed line «M1»
+   shows, the values window does not show, and a band comes under the time labels: «Markers», the same help and
+   «Clear markers» on the right. The plot gets shorter.
+9. **LVGL** — full screen, two markers 10 min apart
+   Tap a second point a third of the plot width to the left (10 min).
+   Correct if: the band shows «from M1 · hh:mm:ss», «to M2 · hh:mm:ss» and «M2 → M1 · Δt 10m» (about). First the
+   note «Calculating the measures…», then the table. The numbers are those of the web for the same two markers
+   (check 2): about 200 Wh, 5m (50 %) and 2 switches, 1.00 m³ and mean 6.0 m³/h.
+10. **LVGL** — full screen, «from», «to», a tap on a marker, «Clear markers»
+   Tap a third point. Push «from» two times. Then push «to» until it names the same marker as «from». Then tap on a
+   marker line. Then push «Clear markers».
+   Correct if: «from» goes to the next marker at each tap, and the shaded interval and the table follow it. With the
+   same marker twice, the band says «Select two markers at different times.». The tap on a line removes that marker.
+   «Clear markers» removes all of them, and the band goes away.
+11. **LVGL** — full screen, back to the box
+   Put two markers. Push ⤢ again.
+   Correct if: the trend goes back to its box without markers and without the band. A tap on the plot in the box
+   shows the values window, as before.
 
 ## Charts ▸ Bar chart (v_p17, phase B1, 12-12-2026)
 

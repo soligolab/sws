@@ -13,6 +13,26 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Aggiunto — trend LVGL: i marker di misura a schermo intero (13-12-2026, ramo `feat/trend-markers-lvgl`)
+
+- Fase T5 del [piano trend e barre](docs/plans/2026-12-10-grafici-trend-e-barre.md), sessione B. A schermo intero un
+  tocco sul grafico mette un marker, un tocco su un marker lo toglie, come nella vista estesa del web. Nel riquadro il
+  tocco ferma ancora la finestra dei valori. Tornando al riquadro i marker spariscono.
+- **Le regole sono una sola**: `sws-core/src/trend_markers.rs`, gemello di `trendMarkers.ts`, sui casi di
+  `tests/fixtures/trend-markers.json`. Sul pannello non ci sono menù: «da» e «a» sono pulsanti che passano al marker
+  dopo a ogni tocco (`MarkerState::cycle`).
+- **La fascia delle misure** compare col primo marker (decisione del maintainer, 13-12-2026): «Marker», «da», «a»,
+  «M2 → M1 · Δt», «Pulisci marker», poi la tabella delle tracce visibili. Il grafico si accorcia; la fascia prende al
+  più il 40 % dello schermo. Senza marker una riga d'aiuto in cima al grafico, che resta alto come prima.
+- **Le colonne calano con la larghezza** (decisione del maintainer, 13-12-2026): restano sempre Traccia, Δ, Media e
+  Integrale (e Acceso e Commutazioni con una traccia on/off); escono prima Pendenza, poi i valori ai marker, poi min e
+  max (`measure_columns`).
+- `client.rs`: `fetch_history_measures` e la richiesta delle misure nel poller del trend, una per intervallo. Un
+  runtime vecchio (404, o una lista) dà «Il gateway non calcola le misure».
+- I testi sono quelli di `trendExpanded.*` dei file di lingua dell'IDE; un test controlla che dicano lo stesso.
+- Test: il fixture dei marker in Rust, 6 test del trend LVGL (tocco, fascia, «da», «Pulisci», riquadro, colonne), i
+  testi, la richiesta delle misure con un runtime finto. Validatore: controlli 8-11 di «Charts ▸ Trend markers».
+
 ### Corretto — LVGL: il cambio pagina chiede una pagina sola (13-12-2026, ramo `fix/lvgl-page-by-id`)
 
 - **Il difetto.** A ogni cambio pagina il viewer LVGL chiedeva l'elenco delle pagine e poi le scaricava una per una,

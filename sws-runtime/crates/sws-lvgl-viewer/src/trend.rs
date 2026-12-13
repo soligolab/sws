@@ -29,6 +29,7 @@ use sws_core::trend_gesture as gesture;
 use sws_core::trend_grid::{
     trend_grid, trend_own_axis, TrendGridInput, TrendTick, TREND_ZERO_COLOR,
 };
+use sws_core::trend_markers::{MarkerState, Side};
 use sws_core::trend_measures::format_reading;
 
 use resvg::tiny_skia::{
@@ -59,6 +60,12 @@ const BLU: Rgb = (0x3b, 0x82, 0xf6);
 pub const BAD_QUALITY_COLOR: Rgb = (0xe2, 0xe8, 0xf0);
 /// The grey of «waiting for samples» and «no tag configured».
 const MESSAGE_GREY: Rgb = (0x47, 0x55, 0x69);
+/// The measure markers (phase T5): the two of the pair, the others, and the
+/// shade of the interval between the pair. The same as `MARKER_COLOR`,
+/// `MARKER_OTHER_COLOR` and `MARKER_SPAN_FILL` of `TrendCanvas.tsx`.
+pub const MARKER_COLOR: Rgb = (0xf5, 0x9e, 0x0b);
+pub const MARKER_OTHER_COLOR: Rgb = (0x94, 0xa3, 0xb8);
+const MARKER_SPAN_ALPHA: f32 = 0.08;
 
 // ── Configurazione ──────────────────────────────────────────────────────────
 
@@ -173,6 +180,9 @@ pub struct Config {
     /// `trend_button_pct`: the side of the buttons in % of the shorter side
     /// ([`gesture::button_side`]). `None`: 10 %.
     pub pulsanti_pct: Option<f64>,
+    /// `trend_max_markers` as it is in the object (phase T5); the rules of
+    /// `sws_core::trend_markers::max_markers` keep it in 2..6.
+    pub max_markers: Option<f64>,
     pub lingua: String,
     /// Il corpo del testo del grafico (21-10-2026): numeri degli assi,
     /// etichette del tempo, legenda; il riquadro di lettura e il tooltip
@@ -279,6 +289,13 @@ pub struct Stato {
     /// La finestra della diretta scelta con un preset; `None` = quella del
     /// progetto (`window_s`).
     pub preset_s: Option<f64>,
+    /// The measure markers of the full screen (phase T5): a tap on the plot
+    /// puts one, a tap on one removes it. They go when the trend goes back
+    /// to its box, as on the web when the expanded view closes.
+    pub markers: MarkerState,
+    /// The measures of the pair, with their interval: the viewer writes them
+    /// when the poller answers.
+    pub measures: Option<((u64, u64), crate::client::MeasuresAnswer)>,
 }
 
 /// I preset della vista espansa: gli stessi del web (`TrendExpanded.tsx`),
@@ -320,7 +337,18 @@ impl Stato {
             pin: None,
             espanso: false,
             preset_s: None,
+            markers: MarkerState::default(),
+            measures: None,
         }
+    }
+
+    /// The interval of the measures that the trend wants now: only at full
+    /// screen, with a pair of markers at two different instants.
+    pub fn measures_wanted(&self) -> Option<(u64, u64)> {
+        if !self.espanso {
+            return None;
+        }
+        self.markers.range().map(|r| (r.from_ms, r.to_ms))
     }
 
     /// La finestra della diretta, in ms: il preset scelto o quella del progetto.
@@ -358,6 +386,9 @@ impl Stato {
         let mut c = gesture::Context {
             zoomed: !self.vista.zooms.is_empty(),
             pan_enabled: true,
+            // At full screen a tap puts a marker (phase T5), as in the
+            // expanded view of the web.
+            markers_mode: self.espanso,
             ..Default::default()
         };
         let Some(sc) = scena else {
@@ -404,6 +435,14 @@ impl Stato {
                 .pin
                 .map(|ts| d.x_di(ts) as f64)
                 .filter(|x| *x >= c.plot.x && *x <= c.plot.x + c.plot.w);
+            if self.espanso {
+                c.marker_xs = self
+                    .markers
+                    .markers
+                    .iter()
+                    .map(|m| d.x_di(m.ts.max(0.0) as u64) as f64)
+                    .collect();
+            }
         }
         c
     }
@@ -503,8 +542,19 @@ impl Stato {
                     self.pan_px = None;
                     dito = true;
                 }
-                // I marker arrivano con la fase T5.
-                _ => {}
+                // The measure markers (phase T5).
+                gesture::Effect::Marker { x } => {
+                    if let (Some(d), Some(cfg)) = (scena.and_then(|sc| sc.dominio), cfg) {
+                        self.markers = self.markers.add(d.ts_di(x as f32) as f64, cfg.max_markers);
+                        esito = piu_forte(esito, Esito::Ridisegna);
+                    }
+                }
+                gesture::Effect::MarkerRemove { index } => {
+                    if let Some(m) = self.markers.markers.get(index) {
+                        self.markers = self.markers.remove(m.n);
+                        esito = piu_forte(esito, Esito::Ridisegna);
+                    }
+                }
             }
         }
         if dito && esito == Esito::Niente {
@@ -596,6 +646,14 @@ impl Stato {
         let op = match p {
             Pulsante::Espandi => {
                 self.espanso = !self.espanso;
+                // A tap at full screen puts a marker: a pinned window from the
+                // box would stay there with no way to remove it. The markers
+                // belong to the full screen (phase T5).
+                self.pin = None;
+                if !self.espanso {
+                    self.markers = MarkerState::default();
+                    self.measures = None;
+                }
                 if !self.espanso && self.preset_s.is_some() {
                     // Tornando al riquadro si torna alla finestra del progetto.
                     self.preset_s = None;
@@ -608,6 +666,19 @@ impl Stato {
                 self.preset_s = (s > 0).then_some(s as f64);
                 self.vista = gesture::View::default();
                 return Esito::NuovoIntervallo;
+            }
+            Pulsante::MarkerFrom | Pulsante::MarkerTo => {
+                let side = if p == Pulsante::MarkerFrom {
+                    Side::From
+                } else {
+                    Side::To
+                };
+                self.markers = self.markers.cycle(side);
+                return Esito::Ridisegna;
+            }
+            Pulsante::ClearMarkers => {
+                self.markers = MarkerState::default();
+                return Esito::Ridisegna;
             }
             Pulsante::Ripristina => gesture::ViewOp::Reset,
             Pulsante::ZoomBack => gesture::ViewOp::ZoomBack,
@@ -680,6 +751,12 @@ pub enum Pulsante {
     Espandi,
     /// Un preset di tempo della vista espansa (secondi, `0` = del progetto).
     Preset(u32),
+    /// «from» and «to» of the measures (phase T5): the panel has no menus,
+    /// so each tap goes to the next marker.
+    MarkerFrom,
+    MarkerTo,
+    /// «Clear markers».
+    ClearMarkers,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -1224,7 +1301,20 @@ pub fn disegna_fondo(
         } else {
             0.0
         };
-    let plot_h = h - alto - basso;
+    // The band of the measures at full screen (phase T5): it comes with the
+    // first marker. The time labels stay under the plot, the band goes under
+    // them and above the bottom row of buttons.
+    let banda = if stato.espanso {
+        measures_band_height(cfg, stato, sc.lato, h)
+    } else {
+        0.0
+    };
+    let etichette_h = basso - if pan { 14.0 } else { 0.0 };
+    let plot_h = if banda > 0.0 {
+        (h - alto - etichette_h - banda - sc.lato - 8.0).max(20.0)
+    } else {
+        h - alto - basso
+    };
     let x_at = |ts: u64| sx + ((ts as f64 - t_min as f64) / t_span as f64) as f32 * plot_w;
     let y_con = |s: Scala| move |v: f64| alto + plot_h - s.frazione(v) as f32 * plot_h;
     sc.dominio = Some(Dominio {
@@ -1475,6 +1565,68 @@ pub fn disegna_fondo(
         }
     }
 
+    // The measure markers (phase T5): the two of the pair amber, the others
+    // grey, the interval between the pair shaded. As in `TrendCanvas.tsx`.
+    if stato.espanso && !stato.markers.markers.is_empty() {
+        let ms = &stato.markers;
+        let pair = |n: u32| ms.from == Some(n) || ms.to == Some(n);
+        if let Some(r) = ms.range() {
+            let x0 = x_at(r.from_ms).max(sx);
+            let x1 = x_at(r.to_ms).min(sx + plot_w);
+            if x1 > x0 {
+                rett_pieno(
+                    px,
+                    Rett {
+                        x: x0,
+                        y: alto,
+                        w: x1 - x0,
+                        h: plot_h,
+                    },
+                    MARKER_COLOR,
+                    MARKER_SPAN_ALPHA,
+                );
+            }
+        }
+        let st = tratto(1.0, Some(vec![5.0, 3.0]));
+        let corpo = cfg.corpo;
+        for m in &ms.markers {
+            let x = x_at(m.ts.max(0.0) as u64);
+            if x < sx || x > sx + plot_w {
+                continue;
+            }
+            let c = if pair(m.n) {
+                MARKER_COLOR
+            } else {
+                MARKER_OTHER_COLOR
+            };
+            linea(px, x, alto, x, alto + plot_h, c, 1.0, &st);
+            let label = format!("M{}", m.n);
+            let lw = misura(&label, corpo) + 8.0;
+            rett_pieno(
+                px,
+                Rett {
+                    x: x - lw / 2.0,
+                    y: alto + 1.0,
+                    w: lw,
+                    h: corpo as f32 + 4.0,
+                },
+                (0x0f, 0x17, 0x2a),
+                0.88,
+            );
+            sc.testi.push(Testo {
+                x,
+                y: alto + 3.0,
+                testo: label,
+                colore: c,
+                px: corpo,
+                orizz: Orizz::Centro,
+                vert: Vert::Alto,
+                angolo: 0.0,
+                grassetto: true,
+            });
+        }
+    }
+
     // Legenda, con più di una traccia: si tocca per nascondere o mostrare.
     if n > 1 {
         let mut cx = sx + 2.0;
@@ -1550,9 +1702,513 @@ pub fn disegna_fondo(
         }
     }
 
+    if stato.espanso {
+        if banda > 0.0 {
+            let y0 = alto + plot_h + etichette_h;
+            measures_band(cfg, stato, &mut sc, px, y0, banda, ora_ms, misura, fuso);
+        } else {
+            markers_hint(cfg, &mut sc, px, sx, plot_w, alto, misura);
+        }
+    }
+
     sc.scale = scale_proprie.into_iter().map(|(i, s, _)| (i, s)).collect();
     sc.condivisa = Some(condivisa);
     sc
+}
+
+// ── The measures between two markers (phase T5) ────────────────────────────
+
+/// The size of the texts of the band of the measures: the 12 px of the table
+/// of the web (`TrendMeasuresPanel.tsx`).
+const BAND_PX: u16 = 12;
+const BAND_ROW_H: f32 = BAND_PX as f32 + 6.0;
+/// The band takes at most this part of the screen, as on the web.
+const BAND_MAX_FRACTION: f32 = 0.4;
+const BAND_TEXT: Rgb = (0xe2, 0xe8, 0xf0);
+const BAND_SUBTLE: Rgb = (0x94, 0xa3, 0xb8);
+const BAND_HEAD: Rgb = (0x64, 0x74, 0x8b);
+
+/// The words of the markers and of the measures. They are the texts of
+/// `trendExpanded.*` in `sws-editor/src/i18n/{it,en}.json`, which the web
+/// shows: a test checks that the two say the same thing. Italian for «it»,
+/// English for the other languages.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MarkerTexts {
+    pub markers: &'static str,
+    /// `{{max}}` is the maximum number of markers.
+    pub hint: &'static str,
+    pub same: &'static str,
+    pub from: &'static str,
+    pub to: &'static str,
+    pub clear: &'static str,
+    pub loading: &'static str,
+    pub unavailable: &'static str,
+    pub error: &'static str,
+    pub col_trace: &'static str,
+    pub col_min: &'static str,
+    pub col_max: &'static str,
+    pub col_mean: &'static str,
+    pub col_integral: &'static str,
+    pub col_slope: &'static str,
+    pub col_on: &'static str,
+    pub col_switches: &'static str,
+}
+
+pub fn marker_texts(lingua: &str) -> MarkerTexts {
+    if lingua.starts_with("it") {
+        MarkerTexts {
+            markers: "Marker",
+            hint: "Tocca il grafico per mettere un marker, al massimo {{max}}. Un tocco su un marker lo toglie.",
+            same: "Scegli due marker in istanti diversi.",
+            from: "da",
+            to: "a",
+            clear: "Pulisci marker",
+            loading: "Calcolo le misure…",
+            unavailable: "Il gateway non calcola le misure: serve una versione più recente.",
+            error: "Le misure non sono arrivate.",
+            col_trace: "Traccia",
+            col_min: "Min",
+            col_max: "Max",
+            col_mean: "Media",
+            col_integral: "Integrale",
+            col_slope: "Pendenza",
+            col_on: "Acceso",
+            col_switches: "Commutazioni",
+        }
+    } else {
+        MarkerTexts {
+            markers: "Markers",
+            hint: "Tap the chart to put a marker, at most {{max}}. A tap on a marker removes it.",
+            same: "Select two markers at different times.",
+            from: "from",
+            to: "to",
+            clear: "Clear markers",
+            loading: "Calculating the measures…",
+            unavailable: "The gateway does not calculate the measures: it needs a newer version.",
+            error: "The measures did not arrive.",
+            col_trace: "Trace",
+            col_min: "Min",
+            col_max: "Max",
+            col_mean: "Mean",
+            col_integral: "Integral",
+            col_slope: "Slope",
+            col_on: "On",
+            col_switches: "Switches",
+        }
+    }
+}
+
+/// A column of the table of the measures, in the order of the web.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MeasureCol {
+    Trace,
+    From,
+    To,
+    Delta,
+    Min,
+    Max,
+    Mean,
+    Integral,
+    Slope,
+    On,
+    Switches,
+}
+
+/// The columns that fit in `available` px (decision of the maintainer,
+/// 13-12-2026). Trace, Δ, Mean and Integral (and On and Switches with an
+/// on/off trace) always stay. When the table is too wide, the slope goes
+/// first, then the values at the two markers, then min and max.
+pub fn measure_columns(
+    width: &dyn Fn(MeasureCol) -> f32,
+    available: f32,
+    boolean: bool,
+) -> Vec<MeasureCol> {
+    use MeasureCol::*;
+    let mut cols = vec![Trace, From, To, Delta, Min, Max, Mean, Integral, Slope];
+    if boolean {
+        cols.extend([On, Switches]);
+    }
+    for drop in [&[Slope][..], &[From, To], &[Min, Max]] {
+        if cols.iter().map(|c| width(*c)).sum::<f32>() <= available {
+            break;
+        }
+        cols.retain(|c| !drop.contains(c));
+    }
+    cols
+}
+
+/// The traces of the table: the visible ones with a tag.
+fn measure_rows(cfg: &Config, stato: &Stato) -> Vec<usize> {
+    (0..cfg.n())
+        .filter(|i| !stato.nascoste.contains(i) && !cfg.tracce[*i].tag.trim().is_empty())
+        .collect()
+}
+
+/// The height of the band: 0 without markers; the row of the buttons with
+/// one marker; with two or more, also the header and a row for each trace.
+pub fn measures_band_height(cfg: &Config, stato: &Stato, lato: f32, h: f32) -> f32 {
+    let n = stato.markers.markers.len();
+    if n == 0 {
+        return 0.0;
+    }
+    let mut b = lato + 8.0;
+    if n >= 2 {
+        b += (1 + measure_rows(cfg, stato).len()) as f32 * BAND_ROW_H;
+    }
+    b.min(h * BAND_MAX_FRACTION)
+}
+
+/// «14:32:05», with the day before it when it is not today (panel time).
+fn marker_time(ts: u64, ora_ms: u64, fuso: &dyn Fn(u64) -> OraLocale) -> String {
+    let (o, oggi) = (fuso(ts), fuso(ora_ms));
+    let hms = format!("{:02}:{:02}:{:02}", o.ora, o.minuto, o.secondo);
+    if (o.anno, o.mese, o.giorno) == (oggi.anno, oggi.mese, oggi.giorno) {
+        hms
+    } else {
+        format!("{:02}/{:02} {hms}", o.giorno, o.mese)
+    }
+}
+
+/// A drawn button of the band, as those of the trend.
+fn band_button(px: &mut Pixmap, r: Rett) {
+    rett_pieno(px, r, (0x1e, 0x29, 0x3b), 0.7);
+    rett_bordo(
+        px,
+        Rett {
+            x: r.x + 0.5,
+            y: r.y + 0.5,
+            w: r.w - 1.0,
+            h: r.h - 1.0,
+        },
+        CORNICE,
+        0.7,
+    );
+}
+
+#[allow(clippy::too_many_arguments)]
+fn band_text(sc: &mut Scena, x: f32, y: f32, t: String, c: Rgb, o: Orizz, bold: bool) {
+    sc.testi.push(Testo {
+        x,
+        y,
+        testo: t,
+        colore: c,
+        px: BAND_PX,
+        orizz: o,
+        vert: Vert::Mezzo,
+        angolo: 0.0,
+        grassetto: bold,
+    });
+}
+
+/// The band of the measures at full screen, from `y0` for `alto_banda` px:
+/// the row with «from», «to» and «Clear markers», then the table of the
+/// visible traces or a note.
+#[allow(clippy::too_many_arguments)]
+fn measures_band(
+    cfg: &Config,
+    stato: &Stato,
+    sc: &mut Scena,
+    px: &mut Pixmap,
+    y0: f32,
+    alto_banda: f32,
+    ora_ms: u64,
+    misura: &dyn Fn(&str, u16) -> f32,
+    fuso: &dyn Fn(u64) -> OraLocale,
+) {
+    let w = cfg.w as f32;
+    let tx = marker_texts(&cfg.lingua);
+    let ms = &stato.markers;
+    let lato = sc.lato;
+    linea(
+        px,
+        4.0,
+        y0 + 0.5,
+        w - 4.0,
+        y0 + 0.5,
+        (0x1e, 0x29, 0x3b),
+        1.0,
+        &tratto(1.0, None),
+    );
+    let (ry, cy) = (y0 + 4.0, y0 + 4.0 + lato / 2.0);
+    band_text(
+        sc,
+        8.0,
+        cy,
+        tx.markers.into(),
+        MARKER_COLOR,
+        Orizz::Sx,
+        true,
+    );
+    let mut x = 8.0 + misura(tx.markers, BAND_PX) + 12.0;
+
+    // «Clear markers» on the right.
+    let cw = misura(tx.clear, BAND_PX) + 20.0;
+    let clear = Rett {
+        x: w - 6.0 - cw,
+        y: ry,
+        w: cw,
+        h: lato,
+    };
+    band_button(px, clear);
+    band_text(
+        sc,
+        clear.x + cw / 2.0,
+        cy,
+        tx.clear.into(),
+        BAND_SUBTLE,
+        Orizz::Centro,
+        false,
+    );
+    sc.pulsanti.push((clear, Pulsante::ClearMarkers));
+
+    let max = sws_core::trend_markers::max_markers(cfg.max_markers);
+    if ms.markers.len() < 2 {
+        let hint = tx.hint.replace("{{max}}", &max.to_string());
+        band_text(sc, x, cy, hint, BAND_SUBTLE, Orizz::Sx, false);
+        return;
+    }
+    for (side, word, p) in [
+        (ms.from, tx.from, Pulsante::MarkerFrom),
+        (ms.to, tx.to, Pulsante::MarkerTo),
+    ] {
+        let Some(m) = side.and_then(|n| ms.markers.iter().find(|m| m.n == n)) else {
+            continue;
+        };
+        let t = format!(
+            "{word} M{} · {}",
+            m.n,
+            marker_time(m.ts.max(0.0) as u64, ora_ms, fuso)
+        );
+        let bw = misura(&t, BAND_PX) + 20.0;
+        let r = Rett {
+            x,
+            y: ry,
+            w: bw,
+            h: lato,
+        };
+        band_button(px, r);
+        band_text(sc, x + bw / 2.0, cy, t, BAND_TEXT, Orizz::Centro, false);
+        sc.pulsanti.push((r, p));
+        x += bw + 6.0;
+    }
+    let range = ms.range();
+    if let Some(r) = range {
+        let t = format!(
+            "M{} → M{} · Δt {}",
+            r.first.n,
+            r.second.n,
+            sws_core::trend_measures::format_duration(r.to_ms - r.from_ms)
+        );
+        if x + misura(&t, BAND_PX) + 8.0 < clear.x {
+            band_text(sc, x + 6.0, cy, t, BAND_TEXT, Orizz::Sx, false);
+        }
+    }
+
+    // The note, or the table.
+    let ty = ry + lato + 4.0;
+    let note = |sc: &mut Scena, t: &str| {
+        band_text(
+            sc,
+            8.0,
+            ty + BAND_ROW_H / 2.0,
+            t.into(),
+            BAND_SUBTLE,
+            Orizz::Sx,
+            false,
+        )
+    };
+    let Some(r) = range else {
+        note(sc, tx.same);
+        return;
+    };
+    let measures = match &stato.measures {
+        Some((k, a)) if *k == (r.from_ms, r.to_ms) => a,
+        _ => {
+            note(sc, tx.loading);
+            return;
+        }
+    };
+    let measures = match measures {
+        crate::client::MeasuresAnswer::Ready(m) => m,
+        crate::client::MeasuresAnswer::Unavailable => {
+            note(sc, tx.unavailable);
+            return;
+        }
+        crate::client::MeasuresAnswer::Error => {
+            note(sc, tx.error);
+            return;
+        }
+    };
+    let dt = r.to_ms - r.from_ms;
+    let rows: Vec<(usize, Option<sws_core::trend_measures::Measures>)> = measure_rows(cfg, stato)
+        .into_iter()
+        .map(|i| {
+            let tag = &cfg.tracce[i].tag;
+            (i, measures.iter().find(|m| &m.tag == tag).cloned())
+        })
+        .collect();
+    let boolean = rows
+        .iter()
+        .any(|(_, m)| m.as_ref().is_some_and(|m| m.boolean));
+    let texts: Vec<Option<sws_core::trend_measures::MeasureTexts>> = rows
+        .iter()
+        .map(|(i, m)| {
+            let tr = &cfg.tracce[*i];
+            m.as_ref().map(|m| {
+                sws_core::trend_measures::measure_texts(m, tr.unit.as_deref(), tr.decimals, dt)
+            })
+        })
+        .collect();
+    let head = |c: MeasureCol| -> String {
+        match c {
+            MeasureCol::Trace => tx.col_trace.into(),
+            MeasureCol::From => format!("M{}", r.first.n),
+            MeasureCol::To => format!("M{}", r.second.n),
+            MeasureCol::Delta => "Δ".into(),
+            MeasureCol::Min => tx.col_min.into(),
+            MeasureCol::Max => tx.col_max.into(),
+            MeasureCol::Mean => tx.col_mean.into(),
+            MeasureCol::Integral => tx.col_integral.into(),
+            MeasureCol::Slope => tx.col_slope.into(),
+            MeasureCol::On => tx.col_on.into(),
+            MeasureCol::Switches => tx.col_switches.into(),
+        }
+    };
+    let cell = |k: usize, c: MeasureCol| -> String {
+        let (i, _) = rows[k];
+        let Some(t) = &texts[k] else {
+            return if c == MeasureCol::Trace {
+                cfg.tracce[i].nome.clone()
+            } else {
+                sws_core::trend_measures::MISSING.into()
+            };
+        };
+        match c {
+            MeasureCol::Trace => cfg.tracce[i].nome.clone(),
+            MeasureCol::From => t.from.clone(),
+            MeasureCol::To => t.to.clone(),
+            MeasureCol::Delta => t.delta.clone(),
+            MeasureCol::Min => t.min.clone(),
+            MeasureCol::Max => t.max.clone(),
+            MeasureCol::Mean => t.mean.clone(),
+            MeasureCol::Integral => t.integral.clone(),
+            MeasureCol::Slope => t.slope.clone(),
+            MeasureCol::On => t.on.clone(),
+            MeasureCol::Switches => t.switches.clone(),
+        }
+    };
+    // The square of the colour goes before the name of the trace.
+    let width = |c: MeasureCol| -> f32 {
+        let extra = if c == MeasureCol::Trace { 14.0 } else { 0.0 };
+        let cells = (0..rows.len()).map(|k| misura(&cell(k, c), BAND_PX));
+        cells.fold(misura(&head(c), BAND_PX), f32::max) + extra + 16.0
+    };
+    let cols = measure_columns(&width, w - 16.0, boolean);
+    let fine = y0 + alto_banda;
+    let mut y = ty;
+    let mut xc = 8.0;
+    for c in &cols {
+        let cw = width(*c);
+        let (xt, o) = if *c == MeasureCol::Trace {
+            (xc, Orizz::Sx)
+        } else {
+            (xc + cw - 8.0, Orizz::Dx)
+        };
+        band_text(sc, xt, y + BAND_ROW_H / 2.0, head(*c), BAND_HEAD, o, true);
+        xc += cw;
+    }
+    y += BAND_ROW_H;
+    for (k, (trace, _)) in rows.iter().enumerate() {
+        if y + BAND_ROW_H > fine + 0.5 {
+            break;
+        }
+        let mut xc = 8.0;
+        for c in &cols {
+            let cw = width(*c);
+            if *c == MeasureCol::Trace {
+                rett_pieno(
+                    px,
+                    Rett {
+                        x: xc,
+                        y: y + BAND_ROW_H / 2.0 - 4.0,
+                        w: 8.0,
+                        h: 8.0,
+                    },
+                    cfg.tracce[*trace].colore,
+                    1.0,
+                );
+                band_text(
+                    sc,
+                    xc + 14.0,
+                    y + BAND_ROW_H / 2.0,
+                    cell(k, *c),
+                    BAND_TEXT,
+                    Orizz::Sx,
+                    false,
+                );
+            } else {
+                band_text(
+                    sc,
+                    xc + cw - 8.0,
+                    y + BAND_ROW_H / 2.0,
+                    cell(k, *c),
+                    BAND_TEXT,
+                    Orizz::Dx,
+                    false,
+                );
+            }
+            xc += cw;
+        }
+        y += BAND_ROW_H;
+    }
+}
+
+/// The help at full screen without markers (decision of the maintainer,
+/// 13-12-2026: the plot keeps its height). One small line at the top of the
+/// plot, on a dark box. The bottom row has no room: the time labels are
+/// there, under the presets.
+#[allow(clippy::too_many_arguments)]
+fn markers_hint(
+    cfg: &Config,
+    sc: &mut Scena,
+    px: &mut Pixmap,
+    sx: f32,
+    plot_w: f32,
+    alto: f32,
+    misura: &dyn Fn(&str, u16) -> f32,
+) {
+    const PX: u16 = 10;
+    let max = sws_core::trend_markers::max_markers(cfg.max_markers);
+    let hint = marker_texts(&cfg.lingua)
+        .hint
+        .replace("{{max}}", &max.to_string());
+    let lw = misura(&hint, PX);
+    if lw + 12.0 > plot_w {
+        return;
+    }
+    let cx = sx + plot_w / 2.0;
+    rett_pieno(
+        px,
+        Rett {
+            x: cx - lw / 2.0 - 6.0,
+            y: alto + 2.0,
+            w: lw + 12.0,
+            h: PX as f32 + 6.0,
+        },
+        (0x0f, 0x17, 0x2a),
+        0.8,
+    );
+    sc.testi.push(Testo {
+        x: cx,
+        y: alto + 5.0,
+        testo: hint,
+        colore: BAND_SUBTLE,
+        px: PX,
+        orizz: Orizz::Centro,
+        vert: Vert::Alto,
+        angolo: 0.0,
+        grassetto: false,
+    });
 }
 
 /// Il dito sul grafico sopra un fondo già disegnato: il mirino col riquadro dei
@@ -2175,6 +2831,7 @@ mod tests {
             zero_line: None,
             passo_pan_s: None,
             pulsanti_pct: None,
+            max_markers: None,
             lingua: "it".into(),
             corpo: 10,
         }
@@ -3334,5 +3991,237 @@ mod tests {
             })
         });
         assert!(rossi.count() > 50);
+    }
+
+    // ── Phase T5: the measure markers at full screen ──
+
+    /// A trend at full screen, 800 × 480, with two traces and data.
+    fn a_schermo_intero() -> (Config, Stato, Dati) {
+        let mut c = cfg(vec![traccia("a", BLU), traccia("b", ROSSO)]);
+        c.w = 800;
+        c.h = 480;
+        c.tracce[0].unit = Some("W".into());
+        let mut st = Stato::nuovo(&c);
+        st.espanso = true;
+        let dati = Dati {
+            serie: vec![
+                rampa(ORA - 55_000, 12, 5000, 0.0),
+                rampa(ORA - 55_000, 12, 5000, 10.0),
+            ],
+            ..Default::default()
+        };
+        (c, st, dati)
+    }
+
+    fn tap(st: &mut Stato, c: &Config, sc: &Scena, x: f32, y: f32) -> Esito {
+        st.premi(x, y, sc, ORA);
+        st.rilascia(c, sc, ORA)
+    }
+
+    #[test]
+    fn at_full_screen_a_tap_puts_a_marker_and_a_tap_on_it_removes_it() {
+        let (c, mut st, dati) = a_schermo_intero();
+        let mut px = Pixmap::new(800, 480).unwrap();
+        let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
+        let d = sc.dominio.unwrap();
+        let y = d.alto + d.plot_h / 2.0;
+        assert_eq!(
+            tap(&mut st, &c, &sc, d.sx + d.plot_w * 0.3, y),
+            Esito::Ridisegna
+        );
+        assert_eq!(st.markers.markers.len(), 1);
+        assert_eq!(st.pin, None, "at full screen a tap is a marker, not a pin");
+        // The band comes with the first marker: the plot gets shorter.
+        let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
+        let d1 = sc.dominio.unwrap();
+        assert!(d1.plot_h < d.plot_h);
+        assert!(sc
+            .pulsanti
+            .iter()
+            .any(|(_, p)| *p == Pulsante::ClearMarkers));
+        assert!(!sc.pulsanti.iter().any(|(_, p)| *p == Pulsante::MarkerFrom));
+        let x = d1.x_di(st.markers.markers[0].ts as u64);
+        tap(&mut st, &c, &sc, x + 3.0, d1.alto + d1.plot_h / 2.0);
+        assert!(st.markers.markers.is_empty());
+    }
+
+    #[test]
+    fn in_the_box_a_tap_still_pins_the_values() {
+        let (c, mut st, dati) = a_schermo_intero();
+        st.espanso = false;
+        let mut px = Pixmap::new(800, 480).unwrap();
+        let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
+        let d = sc.dominio.unwrap();
+        tap(
+            &mut st,
+            &c,
+            &sc,
+            d.sx + d.plot_w * 0.3,
+            d.alto + d.plot_h / 2.0,
+        );
+        assert!(st.markers.markers.is_empty());
+        assert!(st.pin.is_some());
+        assert_eq!(st.measures_wanted(), None);
+    }
+
+    #[test]
+    fn two_markers_give_from_to_the_table_and_the_interval_of_the_measures() {
+        let (c, mut st, dati) = a_schermo_intero();
+        let mut px = Pixmap::new(800, 480).unwrap();
+        let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
+        let d = sc.dominio.unwrap();
+        let y = d.alto + d.plot_h / 2.0;
+        tap(&mut st, &c, &sc, d.sx + d.plot_w * 0.6, y);
+        let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
+        let d = sc.dominio.unwrap();
+        tap(
+            &mut st,
+            &c,
+            &sc,
+            d.sx + d.plot_w * 0.2,
+            d.alto + d.plot_h / 2.0,
+        );
+        let r = st.markers.range().expect("a pair");
+        assert!(r.from_ms < r.to_ms);
+        assert_eq!(st.measures_wanted(), Some((r.from_ms, r.to_ms)));
+
+        // Before the answer: «Calcolo le misure…».
+        let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
+        assert!(sc.testi.iter().any(|t| t.testo == "Calcolo le misure…"));
+        // M2 is the earlier one: the measures go from the earlier to the later.
+        assert!(sc
+            .testi
+            .iter()
+            .any(|t| t.testo.starts_with("M2 → M1 · Δt ")));
+
+        // The answer: one row for each visible trace, with the unit.
+        let m = |tag: &str| sws_core::trend_measures::Measures {
+            tag: tag.into(),
+            samples: 5,
+            covered_ms: r.to_ms - r.from_ms,
+            value_from: Some(2.0),
+            value_to: Some(6.0),
+            delta: Some(4.0),
+            min: Some(2.0),
+            max: Some(6.0),
+            mean: Some(4.0),
+            integral_h: Some(1.0),
+            slope_per_h: Some(100.0),
+            ..Default::default()
+        };
+        st.measures = Some((
+            (r.from_ms, r.to_ms),
+            crate::client::MeasuresAnswer::Ready(vec![m("a"), m("b")]),
+        ));
+        let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
+        for head in ["Traccia", "Δ", "Media", "Integrale"] {
+            assert!(sc.testi.iter().any(|t| t.testo == head), "{head}");
+        }
+        assert!(
+            sc.testi.iter().any(|t| t.testo == "4 W"),
+            "the mean with its unit"
+        );
+
+        // «da» goes to the next marker; «Pulisci marker» clears them.
+        assert_eq!(st.markers.from, Some(1));
+        tocca(&mut st, &c, &sc, Pulsante::MarkerFrom);
+        assert_eq!(st.markers.from, Some(2));
+        assert_eq!(st.measures_wanted(), None, "the same marker twice");
+        let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
+        assert!(sc
+            .testi
+            .iter()
+            .any(|t| t.testo == "Scegli due marker in istanti diversi."));
+        tocca(&mut st, &c, &sc, Pulsante::ClearMarkers);
+        assert!(st.markers.markers.is_empty());
+    }
+
+    #[test]
+    fn the_markers_go_when_the_trend_goes_back_to_its_box() {
+        let (c, mut st, dati) = a_schermo_intero();
+        let mut px = Pixmap::new(800, 480).unwrap();
+        let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
+        let d = sc.dominio.unwrap();
+        tap(&mut st, &c, &sc, d.sx + d.plot_w * 0.5, d.alto + 10.0);
+        assert_eq!(st.markers.markers.len(), 1);
+        let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
+        assert_eq!(tocca(&mut st, &c, &sc, Pulsante::Espandi), Esito::Espandi);
+        assert!(st.markers.markers.is_empty());
+    }
+
+    #[test]
+    fn without_markers_the_help_is_on_the_plot_and_the_plot_keeps_its_height() {
+        let (c, st, dati) = a_schermo_intero();
+        let mut px = Pixmap::new(800, 480).unwrap();
+        let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
+        assert!(sc
+            .testi
+            .iter()
+            .any(|t| t.testo.starts_with("Tocca il grafico")));
+        let mut box_ = st.clone();
+        box_.espanso = false;
+        let sc_box = disegna(&c, &dati, &box_, ORA, None, &mut px, &misura, &utc);
+        assert_eq!(sc.dominio.unwrap().plot_h, sc_box.dominio.unwrap().plot_h);
+    }
+
+    #[test]
+    fn the_columns_go_in_the_order_the_maintainer_chose() {
+        use MeasureCol::*;
+        let w = |_: MeasureCol| 100.0;
+        assert_eq!(measure_columns(&w, 1000.0, false).len(), 9);
+        assert!(!measure_columns(&w, 850.0, false).contains(&Slope));
+        assert_eq!(
+            measure_columns(&w, 650.0, false),
+            vec![Trace, Delta, Min, Max, Mean, Integral]
+        );
+        assert_eq!(
+            measure_columns(&w, 300.0, false),
+            vec![Trace, Delta, Mean, Integral]
+        );
+        assert_eq!(
+            measure_columns(&w, 600.0, true),
+            vec![Trace, Delta, Mean, Integral, On, Switches]
+        );
+    }
+
+    /// The words of the panel are those of the web (`trendExpanded.*` in the
+    /// language files of the IDE).
+    #[test]
+    fn the_marker_texts_are_those_of_the_web() {
+        for (lang, json) in [
+            (
+                "it",
+                include_str!("../../../../sws-editor/src/i18n/it.json"),
+            ),
+            (
+                "en",
+                include_str!("../../../../sws-editor/src/i18n/en.json"),
+            ),
+        ] {
+            let v: serde_json::Value = serde_json::from_str(json).unwrap();
+            let e = &v["trendExpanded"];
+            let t = marker_texts(lang);
+            for (key, ours) in [
+                ("markers", t.markers),
+                ("markersHint", t.hint),
+                ("markersSame", t.same),
+                ("markerFrom", t.from),
+                ("markerTo", t.to),
+                ("clearMarkers", t.clear),
+                ("measuresLoading", t.loading),
+                ("measuresUnavailable", t.unavailable),
+                ("measuresError", t.error),
+                ("colTrace", t.col_trace),
+                ("colMin", t.col_min),
+                ("colMax", t.col_max),
+                ("colMean", t.col_mean),
+                ("colIntegral", t.col_integral),
+                ("colSlope", t.col_slope),
+                ("colOn", t.col_on),
+                ("colSwitches", t.col_switches),
+            ] {
+                assert_eq!(e[key].as_str(), Some(ours), "{lang}.{key}");
+            }
+        }
     }
 }

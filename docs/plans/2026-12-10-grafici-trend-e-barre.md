@@ -212,6 +212,18 @@ sottopagina del validatore con la sezione «where — objects, action, Correct i
 - Le misure in una fascia in basso nello schermo intero; il grafico si accorcia, le colonne calano con la larghezza.
 - `client.rs`: `TrendFeed` ha la richiesta e la risposta delle misure, servite dal poller che c'è.
 - Si prova: sul pannello, a schermo intero, la stessa coppia di marker dà gli stessi numeri del web.
+- **Fatto il 13-12-2026** (ramo `feat/trend-markers-lvgl`, sessione B su `ut1-HP-EliteBook-850-G6`). Le decisioni del
+  maintainer prima del codice: la fascia delle misure compare **dal primo marker** (senza marker il grafico resta alto
+  come prima); le colonne calano **per priorità** (restano Traccia, Δ, Media, Integrale e, con una traccia on/off,
+  Acceso e Commutazioni; escono prima Pendenza, poi i valori ai marker, poi min e max). Come è fatto:
+  - le regole in `sws-core/src/trend_markers.rs`, sullo stesso fixture del web, più `cycle` per i pulsanti «da» e «a»;
+  - a schermo intero il contesto del gesto ha `markers_mode`: un tocco è un marker, non la finestra dei valori.
+    Tornando al riquadro i marker spariscono, come chiudendo la vista estesa del web;
+  - la richiesta delle misure sta nel poller del trend (`TrendFeed::measures_request` / `measures_answer`);
+  - scostamento dal testo: l'aiuto senza marker sta in cima al grafico, non fra i pulsanti in basso. In basso, a schermo
+    intero, le etichette del tempo stanno già sotto i preset e sotto ◀ ▶. È un difetto di prima: B lo ha segnalato al
+    maintainer il 13-12-2026.
+  - istantanee LVGL in `sws/tmp/trend-markers/` (1280×800).
 
 **B1 — Barre: una disposizione per i due motori, senza campi nuovi** (`feat/bar-layout`)
 - La geometria di `SvgCanvas.tsx:6246-6494` passa in `canvas/barChart/BarChart.tsx` + `barLayout.ts`;
