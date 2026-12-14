@@ -185,7 +185,18 @@ resta 404: così un bundle che manca non torna come HTML con stato 200.
 (`10.89.0.x`): il limite di 20 richieste/s vale per tutti insieme finché non c'è l'indirizzo vero (seme «indirizzo vero
 dietro Traefik»). Si aggiorna con `scripts/manuale/pubblica.sh`.
 
-**Versione in esecuzione: `a24ccf9b-amd64` (2.28.0-dev.49)** dal 13-12-2026, ore 07:40 circa, su richiesta del maintainer
+**Versione in esecuzione: `00e29bf5-amd64` (2.28.0-dev.50)** dal 14-12-2026, ore 02:35 circa, su richiesta del maintainer
+alla sessione B («al termine procedi con la build per tutte le architetture e aggiornamento del gateway»): il gauge con
+preset e accento, i marker del trend LVGL (T5), il «⬇ CSV» che non copre l'asse, un ordinamento solo dei Progetti
+(il gateway ora registra l'apertura di `/p/<progetto>/`), le unità a tendina, il navigatore a riga singola e il deploy a
+caldo. Costruita da `main` con `scripts/build_dev.sh --tutte --push` (amd64 14 min, arm64 14 min). Lo schema di
+`identita.db` non cambia. `podman pull`, copia `~/sws-vps/sws-gateway.container.prima-2.28dev50`, `sed` del commit in
+`Image=` e `--gateway-immagine` (il quadlet è `~/.config/containers/systemd/sws-gateway.container`), `daemon-reload`,
+`restart`. Verificato: gateway `healthy`, `SWS_VERSION` = 2.28.0-dev.50, `/health` 200 da dentro il container (in
+chiaro, `http://localhost:8444`), radice 200 da fuori, nessun errore nel log dei primi 2 minuti. Ripiego la dev.49
+(`a24ccf9b`).
+
+Prima: **Versione in esecuzione: `a24ccf9b-amd64` (2.28.0-dev.49)** dal 13-12-2026, ore 07:40 circa, su richiesta del maintainer
 («Prepara la build e fai push»): la legenda del grafico a barre (B5), qualità per barra, colori, binario e ordinamento
 (B6), il riepilogo del progetto con la misura della pagina, la griglia del trend (G1) e il piano del gauge (fasi 1-5:
 base comune, parametri di disegno, stili arco, anello, strumento e ISA). Costruita da `main` con `scripts/build_dev.sh
