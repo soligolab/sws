@@ -507,8 +507,10 @@ global_scripts:
     \ mb_enabled:\n                try:\n                    tags.write(d + leaf, 0)\n                except:\n          \
     \          bad.append(d)\n            what = \"Power-on counter\" if cmd == 7 else \"Time counter\"\n            log.append(\"\
     %s reset on %d devices, %d failed %s\"\n                       % (what, len(mb_enabled), len(bad), \" \".join(bad)))\n\
-    \n# ── Boot time: from the power on to the first HTTP answer ───────────────────\n# It runs during the wait before the\
-    \ HTTP check too: boot_s counts the seconds\n# while the device starts, and stops at the first good answer.\nfirst_ok\
+    \            if cmd == 7:\n                # The bench count follows the devices: the next cycle is 1 on both.\n     \
+    \           cycle = 0\n                tags.write(\"bench.cycle_count\", 0)\n                tags.write(\"bench.cycle_start\"\
+    , 0)\n\n# ── Boot time: from the power on to the first HTTP answer ───────────────────\n# It runs during the wait before\
+    \ the HTTP check too: boot_s counts the seconds\n# while the device starts, and stops at the first good answer.\nfirst_ok\
     \ = {}\nif st in (\"wait\", \"ping\") and state.get(\"armed\", False):\n    t_on = state.get(\"t_on\", now)\n    for d\
     \ in enabled:\n        f = int(tags.read(d + \".first_ok\") or 0)\n        if f == 0:\n            lok = int(tags.read(d\
     \ + \".last_ok\") or 0)\n            if tags.read(d + \".online\") is True and lok >= t_on:\n                f = lok\n\
@@ -975,8 +977,8 @@ languages:
       en: Reset counters
   - key: t0017
     values:
-      it: Azzerare il contatore delle accensioni di tutti i dispositivi?
-      en: Reset the power-on counter of all the devices?
+      it: Azzerare le accensioni eseguite dal banco e il contatore delle accensioni di tutti i dispositivi?
+      en: Reset the power-on cycles of the bench and the power-on counter of all the devices?
   - key: t0018
     values:
       it: Azzera tempo

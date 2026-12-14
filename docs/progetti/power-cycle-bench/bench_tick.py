@@ -145,6 +145,11 @@ if cmd:
             what = "Power-on counter" if cmd == 7 else "Time counter"
             log.append("%s reset on %d devices, %d failed %s"
                        % (what, len(mb_enabled), len(bad), " ".join(bad)))
+            if cmd == 7:
+                # The bench count follows the devices: the next cycle is 1 on both.
+                cycle = 0
+                tags.write("bench.cycle_count", 0)
+                tags.write("bench.cycle_start", 0)
 
 # ── Boot time: from the power on to the first HTTP answer ───────────────────
 # It runs during the wait before the HTTP check too: boot_s counts the seconds

@@ -348,8 +348,9 @@ def page_bench() -> dict:
         cmd_button("b_off", 340, HEAD + 240, 270, 64, tr("Spegni", "Power off"), 5,
                    confirm=tr("Togliere l'alimentazione ai dispositivi?", "Switch off the devices?")),
         cmd_button("b_rst_c", 50, HEAD + 320, 270, 64, tr("Azzera contatori", "Reset counters"), 7, fill=GREY,
-                   confirm=tr("Azzerare il contatore delle accensioni di tutti i dispositivi?",
-                              "Reset the power-on counter of all the devices?")),
+                   confirm=tr("Azzerare le accensioni eseguite dal banco e il contatore delle accensioni di tutti i "
+                              "dispositivi?",
+                              "Reset the power-on cycles of the bench and the power-on counter of all the devices?")),
         cmd_button("b_rst_t", 50 + 290, HEAD + 320, 270, 64, tr("Azzera tempo", "Reset time"), 8, fill=GREY,
                    confirm=tr("Azzerare il contatore del tempo di tutti i dispositivi?",
                               "Reset the time counter of all the devices?")),
