@@ -130,10 +130,15 @@ if cmd:
             result = "Test Modbus: nessun dispositivo abilitato con Modbus e un indirizzo"
         else:
             ok = [d for d in mb_enabled if tags.quality(d + ".counter") == "Good"]
-            result = "Test Modbus: %d su %d rispondono. " % (len(ok), len(mb_enabled)) + ", ".join(
-                [("%s nessuna risposta" % tags.read(d + "_cfg.ip")) if tags.quality(d + ".counter") != "Good"
-                 else ("%s contatore %s" % (tags.read(d + "_cfg.ip"), tags.read(d + ".counter")))
-                 for d in mb_enabled])
+            ko = [str(tags.read(d + "_cfg.ip")) for d in mb_enabled if d not in ok]
+            result = "Test Modbus: %d su %d rispondono" % (len(ok), len(mb_enabled))
+            if ko:
+                result = result + ". Nessuna risposta: " + ", ".join(ko)
+            # The State column shows it per device, only with the test stopped:
+            # during a cycle that column belongs to the state machine.
+            if st in ("stopped", "failed"):
+                for d in mb_enabled:
+                    tags.write(d + ".state", "modbus_ok" if d in ok else "modbus_ko")
     elif cmd in (4, 5, 6, 7, 8):
         if running and not paused:
             log.append("Manual command refused: pause or stop the test first")
@@ -199,6 +204,9 @@ if vleaf and now >= state.get("verify_from", now):
         else:
             result = "Azzeramento %s riuscito su %d dispositivi" % (what, len(vids))
         state.set("verify_leaf", "")
+        if st in ("stopped", "failed"):
+            for d in vids + vbad:
+                tags.write(d + ".state", "reset_ko" if d in ko else "reset_ok")
 
 # ── Boot time: from the power on to the first HTTP answer ───────────────────
 # It runs during the wait before the HTTP check too: boot_s counts the seconds

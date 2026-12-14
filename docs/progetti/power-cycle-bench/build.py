@@ -155,7 +155,8 @@ def build_types() -> list[dict]:
             member("boot_s", "float", "Time from power-on to the first answer, s", unit="s", decimals=1),
             member("counter", "int", "Power-on counter (holding register 0)", write_min_role="Operator"),
             member("time_count", "int", "Time counter (holding register 1)", write_min_role="Operator"),
-            member("state", "string", "off, waiting, online, missing, counter_ko, down"),
+            member("state", "string", "off, waiting, online, missing, counter_ko, down, modbus_ok, modbus_ko, "
+                   "reset_ok, reset_ko"),
             member("ssh_ok", "bool", "The last SSH command ended with status 0"),
             member("ssh_error", "string", "Why the last SSH command failed"),
         ]},
@@ -320,6 +321,11 @@ DUT_STATES = [
     ("missing", tr("non risponde", "no answer"), RED),
     ("counter_ko", tr("contatore errato", "wrong counter"), RED),
     ("down", tr("spento", "down"), "#64748b"),
+    # Written by «Test Modbus» and by the read-back after a reset, with the test stopped.
+    ("modbus_ok", tr("modbus ok", "modbus ok"), BLUE),
+    ("modbus_ko", tr("modbus assente", "no Modbus"), RED),
+    ("reset_ok", tr("azzerato", "reset"), BLUE),
+    ("reset_ko", tr("non azzerato", "not reset"), RED),
 ]
 
 
