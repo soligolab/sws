@@ -138,13 +138,19 @@ if cmd:
             leaf = ".counter" if cmd == 7 else ".time_count"
             bad = []
             for d in mb_enabled:
+                # A device that does not answer over Modbus cannot be reset:
+                # the write would only wait in the queue of its source.
+                if tags.quality(d + leaf) != "Good":
+                    bad.append(d)
+                    continue
                 try:
                     tags.write(d + leaf, 0)
                 except:
                     bad.append(d)
             what = "Power-on counter" if cmd == 7 else "Time counter"
-            log.append("%s reset on %d devices, %d failed %s"
-                       % (what, len(mb_enabled), len(bad), " ".join(bad)))
+            log.append("%s reset on %d of %d devices%s"
+                       % (what, len(mb_enabled) - len(bad), len(mb_enabled),
+                          "; failed: " + " ".join([str(tags.read(d + "_cfg.ip")) for d in bad]) if bad else ""))
             if cmd == 7:
                 # The bench count follows the devices: the next cycle is 1 on both.
                 cycle = 0
@@ -267,7 +273,11 @@ elif st == "modbus":
             bad.append(d)
     if not bad or now >= state.get("deadline", now):
         if bad:
-            txt = " ".join(["%s=%s" % (tags.read(d + "_cfg.ip"), tags.read(d + ".counter")) for d in bad])
+            # Read and expected value of each device; a device that does not
+            # answer over Modbus has no value to show.
+            txt = "(expected %d) " % cycle + ", ".join(
+                [("%s no Modbus answer" % tags.read(d + "_cfg.ip")) if tags.quality(d + ".counter") != "Good"
+                 else ("%s read %s" % (tags.read(d + "_cfg.ip"), tags.read(d + ".counter"))) for d in bad])
             for d in bad:
                 tags.write(d + ".state", "counter_ko")
             tags.write("bench.anomaly_count", int(tags.read("bench.anomaly_count") or 0) + len(bad))

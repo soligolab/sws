@@ -504,20 +504,23 @@ global_scripts:
     \    elif cmd == 5:\n            tags.write(\"io.out0\", False)\n            log.append(\"Manual power off\")\n      \
     \  elif cmd == 6:\n            tags.write(\"ssh.run\", True)\n            log.append(\"Manual SSH command\")\n       \
     \ else:\n            leaf = \".counter\" if cmd == 7 else \".time_count\"\n            bad = []\n            for d in\
-    \ mb_enabled:\n                try:\n                    tags.write(d + leaf, 0)\n                except:\n          \
-    \          bad.append(d)\n            what = \"Power-on counter\" if cmd == 7 else \"Time counter\"\n            log.append(\"\
-    %s reset on %d devices, %d failed %s\"\n                       % (what, len(mb_enabled), len(bad), \" \".join(bad)))\n\
-    \            if cmd == 7:\n                # The bench count follows the devices: the next cycle is 1 on both.\n     \
-    \           cycle = 0\n                tags.write(\"bench.cycle_count\", 0)\n                tags.write(\"bench.cycle_start\"\
-    , 0)\n\n# ── Boot time: from the power on to the first HTTP answer ───────────────────\n# It runs during the wait before\
-    \ the HTTP check too: boot_s counts the seconds\n# while the device starts, and stops at the first good answer.\nfirst_ok\
-    \ = {}\nif st in (\"wait\", \"ping\") and state.get(\"armed\", False):\n    t_on = state.get(\"t_on\", now)\n    for d\
-    \ in enabled:\n        f = int(tags.read(d + \".first_ok\") or 0)\n        if f == 0:\n            lok = int(tags.read(d\
-    \ + \".last_ok\") or 0)\n            if tags.read(d + \".online\") is True and lok >= t_on:\n                f = lok\n\
-    \                tags.write(d + \".first_ok\", f)\n                tags.write(d + \".boot_s\", round((f - t_on) / 1000.0,\
-    \ 1))\n                tags.write(d + \".state\", \"online\")\n            else:\n                live = float(int((now\
-    \ - t_on) / 1000))\n                if tags.read(d + \".boot_s\") != live:\n                    tags.write(d + \".boot_s\"\
-    , live)\n        first_ok[d] = f\n\n# ── The state machine ────────────────────────────────────────────────────────\n\
+    \ mb_enabled:\n                # A device that does not answer over Modbus cannot be reset:\n                # the write\
+    \ would only wait in the queue of its source.\n                if tags.quality(d + leaf) != \"Good\":\n              \
+    \      bad.append(d)\n                    continue\n                try:\n                    tags.write(d + leaf, 0)\n\
+    \                except:\n                    bad.append(d)\n            what = \"Power-on counter\" if cmd == 7 else\
+    \ \"Time counter\"\n            log.append(\"%s reset on %d of %d devices%s\"\n                       % (what, len(mb_enabled)\
+    \ - len(bad), len(mb_enabled),\n                          \"; failed: \" + \" \".join([str(tags.read(d + \"_cfg.ip\"))\
+    \ for d in bad]) if bad else \"\"))\n            if cmd == 7:\n                # The bench count follows the devices:\
+    \ the next cycle is 1 on both.\n                cycle = 0\n                tags.write(\"bench.cycle_count\", 0)\n    \
+    \            tags.write(\"bench.cycle_start\", 0)\n\n# ── Boot time: from the power on to the first HTTP answer ───────────────────\n\
+    # It runs during the wait before the HTTP check too: boot_s counts the seconds\n# while the device starts, and stops at\
+    \ the first good answer.\nfirst_ok = {}\nif st in (\"wait\", \"ping\") and state.get(\"armed\", False):\n    t_on = state.get(\"\
+    t_on\", now)\n    for d in enabled:\n        f = int(tags.read(d + \".first_ok\") or 0)\n        if f == 0:\n        \
+    \    lok = int(tags.read(d + \".last_ok\") or 0)\n            if tags.read(d + \".online\") is True and lok >= t_on:\n\
+    \                f = lok\n                tags.write(d + \".first_ok\", f)\n                tags.write(d + \".boot_s\"\
+    , round((f - t_on) / 1000.0, 1))\n                tags.write(d + \".state\", \"online\")\n            else:\n        \
+    \        live = float(int((now - t_on) / 1000))\n                if tags.read(d + \".boot_s\") != live:\n            \
+    \        tags.write(d + \".boot_s\", live)\n        first_ok[d] = f\n\n# ── The state machine ────────────────────────────────────────────────────────\n\
     delta = delta_ms()\nnxt = None       # next phase\nnxt_wait = 0.0   # wait before it, s\nfail = \"\"        # reason of\
     \ a failure\nfirst = state.get(\"entered\", \"\") != st\nif first:\n    state.set(\"entered\", st)\n\nif running and paused:\n\
     \    # Frozen: the timers move forward with the pause.\n    state.set(\"until\", state.get(\"until\", now) + delta)\n\
@@ -547,34 +550,37 @@ global_scripts:
     \        state.set(\"deadline\", now + 10000)\n    bad = []\n    for d in mb_enabled:\n        if tags.read(d + \".state\"\
     ) == \"missing\":\n            continue\n        v = tags.read(d + \".counter\")\n        if tags.quality(d + \".counter\"\
     ) != \"Good\" or v is None or int(v) != cycle:\n            bad.append(d)\n    if not bad or now >= state.get(\"deadline\"\
-    , now):\n        if bad:\n            txt = \" \".join([\"%s=%s\" % (tags.read(d + \"_cfg.ip\"), tags.read(d + \".counter\"\
-    )) for d in bad])\n            for d in bad:\n                tags.write(d + \".state\", \"counter_ko\")\n           \
-    \ tags.write(\"bench.anomaly_count\", int(tags.read(\"bench.anomaly_count\") or 0) + len(bad))\n            log.append(\"\
-    Cycle %d: wrong counter %s\" % (cycle, txt))\n            if stop_on:\n                fail = \"wrong counter \" + txt\n\
-    \        else:\n            log.append(\"Cycle %d: counters OK\" % cycle)\n        if not fail:\n            nxt = \"\
-    ssh\" if use_ssh else \"power_off\"\n            nxt_wait = step_s\n\nelif st == \"ssh\":\n    if first:\n        tags.write(\"\
-    ssh.run\", True)\n        state.set(\"deadline\", now + 30000)\n        state.set(\"ssh_seen\", False)\n    elif tags.read(\"\
-    ssh.run\") is not True or now >= state.get(\"deadline\", now):\n        bad = [d for d in enabled if tags.read(d + \"\
-    .ssh_ok\") is not True]\n        if bad:\n            # A reboot can close the session before the exit status: only a\
-    \ warning.\n            # The checks after it say if the device really went down.\n            log.append(\"Cycle %d:\
-    \ SSH status not 0 on %s\" % (cycle, \" \".join(\n                [str(tags.read(d + \"_cfg.ip\")) for d in bad])))\n\
-    \        else:\n            log.append(\"Cycle %d: SSH command sent\" % cycle)\n        nxt = \"rev_modbus\" if (mb_check\
-    \ and mb_enabled) else \"rev_ping\"\n        nxt_wait = step_s\n\nelif st == \"rev_modbus\":\n    if first:\n        state.set(\"\
-    deadline\", now + 120000)\n    up = [d for d in mb_enabled if tags.read(d + \".state\") != \"missing\"\n          and\
-    \ tags.quality(d + \".counter\") == \"Good\"]\n    if not up:\n        log.append(\"Cycle %d: Modbus silent on all\" %\
-    \ cycle)\n        nxt = \"rev_ping\"\n        nxt_wait = step_s\n    elif now >= state.get(\"deadline\", now):\n     \
-    \   log.append(\"Cycle %d: Modbus still answers on %s\" % (cycle, \" \".join(up)))\n        tags.write(\"bench.anomaly_count\"\
-    , int(tags.read(\"bench.anomaly_count\") or 0) + len(up))\n        if stop_on:\n            fail = \"Modbus still answers\
-    \ after the restart\"\n        else:\n            nxt = \"rev_ping\"\n\nelif st == \"rev_ping\":\n    if first:\n    \
-    \    state.set(\"deadline\", now + 120000)\n    up = [d for d in enabled if tags.read(d + \".online\") is True]\n    for\
-    \ d in enabled:\n        if d not in up and tags.read(d + \".state\") == \"online\":\n            tags.write(d + \".state\"\
-    , \"down\")\n    if not up:\n        log.append(\"Cycle %d: all down\" % cycle)\n        nxt = \"setup\"\n    elif now\
-    \ >= state.get(\"deadline\", now):\n        log.append(\"Cycle %d: still online after the restart: %s\" % (cycle, \" \"\
-    .join(up)))\n        tags.write(\"bench.anomaly_count\", int(tags.read(\"bench.anomaly_count\") or 0) + len(up))\n   \
-    \     if stop_on:\n            fail = \"devices still online after the restart\"\n        else:\n            nxt = \"\
-    setup\"\n\nelif st == \"power_off\":\n    tags.write(\"io.out0\", False)\n    for d in enabled:\n        if tags.read(d\
-    \ + \".state\") == \"online\":\n            tags.write(d + \".state\", \"down\")\n    log.append(\"Cycle %d: power off,\
-    \ next cycle in %d s\" % (cycle, off_s))\n    nxt = \"setup\"\n    nxt_wait = off_s\n\n# ── Transitions ──────────────────────────────────────────────────────────────\n\
+    , now):\n        if bad:\n            # Read and expected value of each device; a device that does not\n            #\
+    \ answer over Modbus has no value to show.\n            txt = \"(expected %d) \" % cycle + \", \".join(\n            \
+    \    [(\"%s no Modbus answer\" % tags.read(d + \"_cfg.ip\")) if tags.quality(d + \".counter\") != \"Good\"\n         \
+    \        else (\"%s read %s\" % (tags.read(d + \"_cfg.ip\"), tags.read(d + \".counter\"))) for d in bad])\n          \
+    \  for d in bad:\n                tags.write(d + \".state\", \"counter_ko\")\n            tags.write(\"bench.anomaly_count\"\
+    , int(tags.read(\"bench.anomaly_count\") or 0) + len(bad))\n            log.append(\"Cycle %d: wrong counter %s\" % (cycle,\
+    \ txt))\n            if stop_on:\n                fail = \"wrong counter \" + txt\n        else:\n            log.append(\"\
+    Cycle %d: counters OK\" % cycle)\n        if not fail:\n            nxt = \"ssh\" if use_ssh else \"power_off\"\n    \
+    \        nxt_wait = step_s\n\nelif st == \"ssh\":\n    if first:\n        tags.write(\"ssh.run\", True)\n        state.set(\"\
+    deadline\", now + 30000)\n        state.set(\"ssh_seen\", False)\n    elif tags.read(\"ssh.run\") is not True or now >=\
+    \ state.get(\"deadline\", now):\n        bad = [d for d in enabled if tags.read(d + \".ssh_ok\") is not True]\n      \
+    \  if bad:\n            # A reboot can close the session before the exit status: only a warning.\n            # The checks\
+    \ after it say if the device really went down.\n            log.append(\"Cycle %d: SSH status not 0 on %s\" % (cycle,\
+    \ \" \".join(\n                [str(tags.read(d + \"_cfg.ip\")) for d in bad])))\n        else:\n            log.append(\"\
+    Cycle %d: SSH command sent\" % cycle)\n        nxt = \"rev_modbus\" if (mb_check and mb_enabled) else \"rev_ping\"\n \
+    \       nxt_wait = step_s\n\nelif st == \"rev_modbus\":\n    if first:\n        state.set(\"deadline\", now + 120000)\n\
+    \    up = [d for d in mb_enabled if tags.read(d + \".state\") != \"missing\"\n          and tags.quality(d + \".counter\"\
+    ) == \"Good\"]\n    if not up:\n        log.append(\"Cycle %d: Modbus silent on all\" % cycle)\n        nxt = \"rev_ping\"\
+    \n        nxt_wait = step_s\n    elif now >= state.get(\"deadline\", now):\n        log.append(\"Cycle %d: Modbus still\
+    \ answers on %s\" % (cycle, \" \".join(up)))\n        tags.write(\"bench.anomaly_count\", int(tags.read(\"bench.anomaly_count\"\
+    ) or 0) + len(up))\n        if stop_on:\n            fail = \"Modbus still answers after the restart\"\n        else:\n\
+    \            nxt = \"rev_ping\"\n\nelif st == \"rev_ping\":\n    if first:\n        state.set(\"deadline\", now + 120000)\n\
+    \    up = [d for d in enabled if tags.read(d + \".online\") is True]\n    for d in enabled:\n        if d not in up and\
+    \ tags.read(d + \".state\") == \"online\":\n            tags.write(d + \".state\", \"down\")\n    if not up:\n       \
+    \ log.append(\"Cycle %d: all down\" % cycle)\n        nxt = \"setup\"\n    elif now >= state.get(\"deadline\", now):\n\
+    \        log.append(\"Cycle %d: still online after the restart: %s\" % (cycle, \" \".join(up)))\n        tags.write(\"\
+    bench.anomaly_count\", int(tags.read(\"bench.anomaly_count\") or 0) + len(up))\n        if stop_on:\n            fail\
+    \ = \"devices still online after the restart\"\n        else:\n            nxt = \"setup\"\n\nelif st == \"power_off\"\
+    :\n    tags.write(\"io.out0\", False)\n    for d in enabled:\n        if tags.read(d + \".state\") == \"online\":\n  \
+    \          tags.write(d + \".state\", \"down\")\n    log.append(\"Cycle %d: power off, next cycle in %d s\" % (cycle,\
+    \ off_s))\n    nxt = \"setup\"\n    nxt_wait = off_s\n\n# ── Transitions ──────────────────────────────────────────────────────────────\n\
     if fail:\n    st = \"failed\"\n    state.set(\"st\", st)\n    tags.write(\"bench.cycle_start\", cycle)\n    log.append(\"\
     TEST FAILED at cycle %d: %s\" % (cycle, fail))\n    state.set(\"fail\", fail)\nelif nxt:\n    if nxt_wait > 0:\n     \
     \   state.set(\"until\", now + nxt_wait * 1000)\n        state.set(\"next\", nxt)\n        st = \"wait\"\n    else:\n\
