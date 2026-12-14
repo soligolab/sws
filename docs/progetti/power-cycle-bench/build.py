@@ -100,7 +100,9 @@ def build_tags() -> list[dict]:
         tag("bench.anomaly_count", "int", "Devices with an anomaly, summed on all cycles", persistent=True),
         # State, written by the script.
         tag("bench.cmd", "int", "Command from the page: 1 start, 2 stop, 3 pause, 4 power on, 5 power off, "
-            "6 SSH, 7 reset counters, 8 reset time; the script puts it back to 0", write_min_role="Operator"),
+            "6 SSH, 7 reset counters, 8 reset time, 9 Modbus test; the script puts it back to 0",
+            write_min_role="Operator"),
+        tag("bench.cmd_result", "string", "Outcome of the last manual command (reset, Modbus test, refused command)"),
         tag("bench.state", "string", "State of the test, as text"),
         tag("bench.phase", "string", "Phase code of the state machine (stopped, wait, ping, modbus, ...)"),
         tag("bench.running", "bool", "The test runs"),
@@ -354,8 +356,9 @@ def page_bench() -> dict:
         cmd_button("b_rst_t", 50 + 290, HEAD + 320, 270, 64, tr("Azzera tempo", "Reset time"), 8, fill=GREY,
                    confirm=tr("Azzerare il contatore del tempo di tutti i dispositivi?",
                               "Reset the time counter of all the devices?")),
+        cmd_button("b_test_mb", 50, HEAD + 400, 270, 64, tr("Test Modbus", "Modbus test"), 9),
     ]
-    y = HEAD + 410
+    y = HEAD + 490
     o.append(text("h_state", 50, y, 560, 36, tr("Stato", "State"), size=22, color=MUTED))
     o.append(value("v_state", 50, y + 40, 560, 56, "bench.state", "{value}", size=24))
     o.append(led("l_run", 50, y + 110, 36, "bench.running"))
@@ -396,6 +399,9 @@ def page_bench() -> dict:
         o.append(value(f"ct_{d}", x0 + 830, ry, 150, row_h - 6, f"{d}.counter", "{value:.0f}", size=20))
         o.append(value(f"se_{d}", x0 + 980, ry, 250, row_h - 6, f"{d}.ssh_error", "{value}", size=14,
                        color=MUTED))
+    # The outcome of the last manual command, under the table.
+    o.append(value("v_cmd_result", x0 + 20, HEAD + 76 + N_DUT * row_h - 2, 1190, 38, "bench.cmd_result", "{value}",
+                   size=18))
     return page("bench", "Banco", "Bench", o)
 
 

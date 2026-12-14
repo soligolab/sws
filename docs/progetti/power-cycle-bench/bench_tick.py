@@ -85,6 +85,8 @@ running = st not in ("stopped", "failed")
 paused = tags.read("bench.paused") is True
 
 # ── Commands from the page ───────────────────────────────────────────────────
+# result: the outcome of a manual command, shown on the page (bench.cmd_result).
+result = None
 cmd = int(tags.read("bench.cmd") or 0)
 if cmd:
     tags.write("bench.cmd", 0)
@@ -122,9 +124,20 @@ if cmd:
             paused = not paused
             tags.write("bench.paused", paused)
             log.append("Test paused" if paused else "Test resumed")
+    elif cmd == 9:
+        # Modbus test: the counter of each device, as its source reads it now.
+        if not mb_enabled:
+            result = "Test Modbus: nessun dispositivo abilitato con Modbus e un indirizzo"
+        else:
+            ok = [d for d in mb_enabled if tags.quality(d + ".counter") == "Good"]
+            result = "Test Modbus: %d su %d rispondono. " % (len(ok), len(mb_enabled)) + ", ".join(
+                [("%s nessuna risposta" % tags.read(d + "_cfg.ip")) if tags.quality(d + ".counter") != "Good"
+                 else ("%s contatore %s" % (tags.read(d + "_cfg.ip"), tags.read(d + ".counter")))
+                 for d in mb_enabled])
     elif cmd in (4, 5, 6, 7, 8):
         if running and not paused:
             log.append("Manual command refused: pause or stop the test first")
+            result = "Comando rifiutato: metti in pausa o ferma il test"
         elif cmd == 4:
             tags.write("io.out0", True)
             log.append("Manual power on")
@@ -137,6 +150,7 @@ if cmd:
         else:
             leaf = ".counter" if cmd == 7 else ".time_count"
             bad = []
+            sent = []
             for d in mb_enabled:
                 # A device that does not answer over Modbus cannot be reset:
                 # the write would only wait in the queue of its source.
@@ -145,6 +159,7 @@ if cmd:
                     continue
                 try:
                     tags.write(d + leaf, 0)
+                    sent.append(d)
                 except:
                     bad.append(d)
             what = "Power-on counter" if cmd == 7 else "Time counter"
@@ -156,6 +171,34 @@ if cmd:
                 cycle = 0
                 tags.write("bench.cycle_count", 0)
                 tags.write("bench.cycle_start", 0)
+            if mb_enabled:
+                # The result goes on the page after the read-back below: a write
+                # that the device did not apply must not look like a success.
+                state.set("verify_leaf", leaf)
+                state.set("verify_ids", " ".join(sent))
+                state.set("verify_bad", " ".join(bad))
+                state.set("verify_from", now + 2500)
+                state.set("verify_until", now + 8000)
+                result = "Azzeramento: verifica in corso su %d dispositivi…" % len(mb_enabled)
+            else:
+                result = "Azzeramento: nessun dispositivo abilitato con Modbus e un indirizzo"
+
+# ── Read-back after a reset: each counter must read 0 ────────────────────────
+vleaf = state.get("verify_leaf", "")
+if vleaf and now >= state.get("verify_from", now):
+    vids = [d for d in state.get("verify_ids", "").split(" ") if d]
+    vbad = [d for d in state.get("verify_bad", "").split(" ") if d]
+    pend = [d for d in vids if tags.quality(d + vleaf) != "Good" or int(tags.read(d + vleaf) or 0) != 0]
+    if not pend or now >= state.get("verify_until", now):
+        ko = vbad + pend
+        what = "contatore accensioni" if vleaf == ".counter" else "contatore tempo"
+        if ko:
+            result = "Azzeramento %s NON riuscito su %d di %d: " % (what, len(ko), len(vids) + len(vbad)) + ", ".join(
+                [("%s nessuna risposta Modbus" % tags.read(d + "_cfg.ip")) if tags.quality(d + vleaf) != "Good"
+                 else ("%s letto %s" % (tags.read(d + "_cfg.ip"), tags.read(d + vleaf))) for d in ko])
+        else:
+            result = "Azzeramento %s riuscito su %d dispositivi" % (what, len(vids))
+        state.set("verify_leaf", "")
 
 # ── Boot time: from the power on to the first HTTP answer ───────────────────
 # It runs during the wait before the HTTP check too: boot_s counts the seconds
@@ -398,5 +441,8 @@ if tags.read("bench.phase") != st:
 tags.write("bench.next_state_s", round(left))
 if running:
     tags.write("bench.elapsed_s", round((now - state.get("t_start", now)) / 1000.0))
+if result is not None:
+    tags.write("bench.cmd_result", result)
+    log.append(result)
 if log:
     tags.write("bench.log", " | ".join(log))

@@ -54,6 +54,11 @@ suo teleruttore.
 
 - **Banco**: i comandi, lo stato del test, i contatori, il teleruttore, e una riga per dispositivo (abilitato, HTTP,
   stato, tempo di avvio, contatore, errore SSH).
+  - **Test Modbus** legge il contatore di ogni dispositivo con «Modbus», anche a test in corso: serve a provare la
+    comunicazione prima di avviare (14-12-2026). Sul PLX800 il firewall dei dispositivi chiudeva la porta 502.
+  - **Azzera contatori** e **Azzera tempo** rileggono i contatori dopo la scrittura e dicono su quali dispositivi
+    l'azzeramento non è riuscito. «Azzera contatori» azzera anche «Accensioni eseguite» e il conteggio di partenza.
+  - L'esito di questi comandi, e di un comando rifiutato, sta nella riga sotto la tabella dei dispositivi.
 - **Dispositivi**: l'indirizzo IP di ogni posto (si scrive nella cella e si conferma con Invio), «Nel test»,
   «Modbus», e l'URL che ne nasce.
 - **Impostazioni**: i tempi, il conteggio di partenza, le tre opzioni, il modello dell'URL (`{ip}` = indirizzo).
