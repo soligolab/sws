@@ -259,7 +259,12 @@ Una riga per voce: la voce, il commit di squash in `main`, cosa va collaudato.
   - campo nuovo `on_stop` della sorgente PLX800 (assente = `safe_state`, come prima).
 - Build della 2.28.0-dev.50 (tutte e tre le gambe) e gateway: **fatti da B** il 13/14-12-2026, su richiesta esplicita
   del maintainer («al termine procedi con la build per tutte le architetture e aggiornamento del gateway»). È una deroga
-  alla regola «le dev le costruisce solo A»: A aveva finito per la giornata.
+  alla regola «le dev le costruisce solo A»: A aveva finito per la giornata. Tag `2.28.0-dev.50` su `00e29bf5`; immagini
+  `00e29bf5-amd64` e `-arm64` su ghcr.io (`dev-amd64`, `dev-arm64` spostati); il gateway gira la dev.50 (vedi
+  `deploy/vps/STATO.md`). Il pacchetto Tiny TY `dist/sws-2.28.0-dev.50-tiny-ty-armv7.tar.gz` sta su
+  `ut1-HP-EliteBook-850-G6`: al primo giro è fallito perché qui manca `pip` (`python3 -m pip download` della ruota di
+  RestrictedPython); rifatto con un venv in `tmp/venv-pip` davanti al `PATH`. Il suo file `VERSIONE` dice `c157347a`
+  (il commit di STATO.md dopo il tag): i binari sono quelli di `00e29bf5`.
 
 ## Verifica
 
