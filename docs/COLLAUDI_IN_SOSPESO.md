@@ -28,6 +28,29 @@
 
 ---
 
+## Collaudo del deploy a caldo — IDE e pannello, prossima dev
+
+Ramo `feat/hot-deploy` (13-12-2026, sessione B), parte 5 del
+[piano dei quattro semi](plans/2026-12-13-quattro-semi-in-una-sessione.md). Le prove sono anche nel validatore,
+sezione «IDE ▸ Hot deploy» del suo [`README.md`](../examples/templates/sws-validator/README.md). Il pannello deve
+avere la stessa dev: uno più vecchio risponde 404 e l'IDE lo dice.
+
+- [ ] HD-1 IDE collegato a un pannello, pulsante Deploy: la finestra mostra il pannello, «Deploy a caldo» per primo
+  con il riepilogo, e «Deploy con riavvio»; con niente di cambiato dice «Niente da riavviare»
+- [ ] HD-2 un tag nuovo e una pagina cambiata, a caldo: il pannello mostra la pagina nuova senza schermata di attesa;
+  nel registro del pannello nessun «starting … task» delle sorgenti; gli script tengono il loro `state`
+- [ ] HD-3 la dimensione delle pagine cambiata: «Deploy a caldo» è spento e dice perché; «Deploy con riavvio» va
+- [ ] HD-4 deploy al salvataggio: un Save fa un deploy a caldo; con un cambio che non va a caldo la barra del Deploy
+  dice «Deploy a caldo non possibile: …» e il pannello resta com'era
+- [ ] HD-5 PLX800 col teleruttore (lo fa il maintainer): con «Alla fermata: stato sicuro» un deploy con riavvio spegne
+  le uscite; con «Tieni le uscite» un deploy a caldo che cambia la sorgente e un deploy con riavvio lasciano il
+  teleruttore acceso; `systemctl --user stop` del runtime lo spegne
+- [ ] HD-6 pannello web aperto durante un deploy a caldo: la pagina si aggiorna in meno di un secondo
+- [ ] HD-7 la chiusura del progetto (Chiudi, o un deploy con riavvio) non perde gli ultimi campioni dello storico:
+  il trend mostra i valori fino all'istante della chiusura
+
+---
+
 ## Collaudo del navigatore a riga singola — web e LVGL, prossima dev
 
 Ramo `feat/nav-drill` (13-12-2026, sessione B), parte 4 del

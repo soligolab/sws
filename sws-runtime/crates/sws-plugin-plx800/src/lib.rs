@@ -23,7 +23,7 @@ use serde::Serialize;
 use shm::{Command, OpenError, Segment, Snapshot, WriterLock};
 use sws_core::{
     stato_sorgenti::{Collegamento, StatoSorgenti},
-    Plx800IoConfig, Plx800Point, TagDb, TagQuality, TagValue, TagWriteBus, WriteRequest,
+    OnStop, Plx800IoConfig, Plx800Point, TagDb, TagQuality, TagValue, TagWriteBus, WriteRequest,
 };
 use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
@@ -40,6 +40,9 @@ fn stale_after(poll: Duration) -> Duration {
 /// outputs go to rest and the writer lock is let go until the image moves.
 /// (A file removed or replaced is opened again at once, see [`watch`].)
 const REOPEN_AFTER: Duration = Duration::from_secs(5);
+/// `on_stop: hold` holds the outputs only of a module whose image moved within
+/// this time (13-12-2026).
+const HOLD_MAX_SILENCE: Duration = Duration::from_secs(5);
 
 /// A missing segment is looked for again this often. It is a local file, so
 /// looking costs nothing: the generic reconnection doubled its wait up to 30 s
@@ -108,9 +111,27 @@ struct Commander {
     last_commit: Option<u32>,
     run_led_mode_at_start: u16,
     wrote: bool,
+    /// What the outputs do when the source stops (13-12-2026).
+    on_stop: OnStop,
+    /// The last moment the image moved: `hold` holds only a module that
+    /// answers.
+    last_fresh: Instant,
+    /// The image stopped: the safe state, whatever `on_stop` says.
+    force_safe: bool,
 }
 
 impl Commander {
+    /// `on_stop: hold` keeps the outputs at the stop of the source: a save, a
+    /// deploy, a close. Not at the stop of the runtime, and not when the image
+    /// has not moved for more than [`HOLD_MAX_SILENCE`]: then nobody commands
+    /// the module any more, and the safe state is the only answer.
+    fn holds(&self) -> bool {
+        self.on_stop == OnStop::Hold
+            && !self.force_safe
+            && !sws_core::shutdown::in_progress()
+            && self.last_fresh.elapsed() <= HOLD_MAX_SILENCE
+    }
+
     fn foreign_writer(&self) -> bool {
         self.last_commit.is_some_and(|s| s != self.seg.cmd_seq())
     }
@@ -146,6 +167,10 @@ impl Drop for Commander {
         }
         if self.foreign_writer() {
             warn!("plx800: another writer took over, outputs left as they are");
+            return;
+        }
+        if self.holds() {
+            info!("plx800: outputs kept as they are (on_stop: hold)");
             return;
         }
         let Some(s) = self.seg.read() else { return };
@@ -290,11 +315,16 @@ async fn watch(
                     continue;
                 };
                 let is_fresh = fresh.sample(s.update_count, now, limit);
+                if is_fresh {
+                    if let Some(c) = commander.as_mut() {
+                        c.last_fresh = now;
+                    }
+                }
 
                 // Only on a moving image: the lock is taken to command a module
                 // that answers.
                 if cfg.writes && is_fresh && commander.is_none() && now >= lock_retry_at {
-                    match take_writer(paths, &s) {
+                    match take_writer(paths, &s, cfg.on_stop) {
                         Ok(Some(c)) => {
                             info!(source = %cfg.id, "PLX800: writer lock taken, commands enabled");
                             lock_busy_said = false;
@@ -374,6 +404,9 @@ async fn watch(
                             "PLX800: I/O image not refreshed for {} s — outputs put at rest, commands off until it moves again",
                             silent.as_secs()
                         );
+                        if let Some(c) = commander.as_mut() {
+                            c.force_safe = true;
+                        }
                         commander = None;
                         lock_retry_at = now;
                     }
@@ -402,7 +435,7 @@ async fn watch(
     }
 }
 
-fn take_writer(paths: &Paths, s: &Snapshot) -> std::io::Result<Option<Commander>> {
+fn take_writer(paths: &Paths, s: &Snapshot, on_stop: OnStop) -> std::io::Result<Option<Commander>> {
     let Some(lock) = WriterLock::try_take(&paths.lock)? else {
         return Ok(None);
     };
@@ -415,6 +448,9 @@ fn take_writer(paths: &Paths, s: &Snapshot) -> std::io::Result<Option<Commander>
         last_commit: None,
         run_led_mode_at_start: s.hr[0],
         wrote: false,
+        on_stop,
+        last_fresh: Instant::now(),
+        force_safe: false,
     }))
 }
 
@@ -503,6 +539,7 @@ mod tests {
             enabled: true,
             poll_interval_ms: 20,
             writes: true,
+            on_stop: OnStop::SafeState,
             points: vec![
                 Plx800PointMapping {
                     tag: "sim.out0".into(),
@@ -602,7 +639,7 @@ mod tests {
         };
         let mut s = Snapshot::default();
         s.hr[0] = hr0;
-        take_writer(&paths, &s).unwrap().unwrap()
+        take_writer(&paths, &s, OnStop::SafeState).unwrap().unwrap()
     }
 
     #[test]
@@ -703,6 +740,57 @@ mod tests {
         );
     }
 
+    /// `on_stop: hold` (13-12-2026): the outputs stay at the stop of the
+    /// source, but not when the image stopped moving.
+    #[test]
+    fn hold_keeps_the_outputs_unless_the_image_stopped() {
+        let fake = Fake::new("hold");
+        let write = |c: &mut Commander| {
+            c.write(
+                &Snapshot::default(),
+                Plx800Point::Out0,
+                &TagValue::Bool(true),
+            )
+            .unwrap();
+        };
+        {
+            let mut c = commander(&fake, 1);
+            c.on_stop = OnStop::Hold;
+            write(&mut c);
+        }
+        let (seq, _, coils, _) = fake.cmd();
+        assert_eq!(
+            (seq, coils[0] & 1),
+            (1, 1),
+            "held: OUT0 stays on, no safe state"
+        );
+
+        {
+            let mut c = commander(&fake, 1);
+            c.on_stop = OnStop::Hold;
+            write(&mut c);
+            c.last_fresh = Instant::now() - HOLD_MAX_SILENCE - Duration::from_millis(10);
+        }
+        let (_, _, coils, _) = fake.cmd();
+        assert_eq!(
+            coils[0] & 1,
+            0,
+            "image silent for more than 5 s: safe state"
+        );
+
+        {
+            let mut c = commander(&fake, 1);
+            c.on_stop = OnStop::Hold;
+            write(&mut c);
+            c.force_safe = true;
+        }
+        assert_eq!(
+            fake.cmd().2[0] & 1,
+            0,
+            "image stopped in the watch: safe state"
+        );
+    }
+
     #[test]
     fn the_probe_tells_a_missing_segment_from_a_stopped_one() {
         let missing = Paths {
@@ -737,6 +825,7 @@ mod tests {
             enabled: true,
             poll_interval_ms: 20,
             writes: false,
+            on_stop: OnStop::SafeState,
             points: vec![
                 Plx800PointMapping {
                     tag: "io.out0".into(),
@@ -803,6 +892,7 @@ mod tests {
             enabled: true,
             poll_interval_ms: 20,
             writes: true,
+            on_stop: OnStop::SafeState,
             points: vec![Plx800PointMapping {
                 tag: "io.vcap".into(),
                 point: Plx800Point::VcapMv,

@@ -6,6 +6,7 @@ import { buildWsUrl } from "@/ws/wsUrl";
 import { socketCondiviso } from "@/ws/singletonWs";
 import { accoda, ricominciaMisura, segnaScollegato } from "@/ws/coalescenza";
 import { streamsKeptAlive } from "@/ws/streamPolicy";
+import { PROJECT_CHANGED_EVENT } from "@/ws/projectWatcher";
 
 /** Dopo il primo battito del server, quanto silenzio vuol dire socket morto:
  *  il runtime ne manda uno ogni 2 s (`ws_tags_handler`, 12-11-2026). */
@@ -163,6 +164,14 @@ export function useTagStream(): void {
 
         if ((parsed as { type?: string }).type === "tick") {
           battitoVisto = true;
+          return;
+        }
+
+        // The project changed on the panel (a hot deploy, 13-12-2026): the
+        // viewer of a panel reads it again now, not at the next turn of its
+        // watcher. Only the viewer: in the IDE the own saves send it too.
+        if ((parsed as { type?: string }).type === "project_changed") {
+          if (streamsKeptAlive()) window.dispatchEvent(new Event(PROJECT_CHANGED_EVENT));
           return;
         }
 

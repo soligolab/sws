@@ -135,4 +135,18 @@ describe("the card", () => {
     fireEvent.click(screen.getByTestId("plx800-writes"));
     expect(onChange.mock.calls[0][0].writes).toBe(true);
   });
+
+  it("«when the source stops»: safe state by default, «hold» warns (13-12-2026)", () => {
+    plx800Status.mockResolvedValue(ok);
+    const onChange = vi.fn();
+    mount({ ...emptyPlx800Io(), writes: true }, onChange);
+    const select = screen.getByTestId("plx800-on-stop") as HTMLSelectElement;
+    expect(select.value).toBe("safe_state");
+    expect(screen.queryByTestId("plx800-on-stop-warning")).toBeNull();
+    fireEvent.change(select, { target: { value: "hold" } });
+    expect(onChange.mock.calls[0][0].on_stop).toBe("hold");
+    cleanup();
+    mount({ ...emptyPlx800Io(), writes: true, on_stop: "hold" });
+    expect(screen.getByTestId("plx800-on-stop-warning")).toBeTruthy();
+  });
 });

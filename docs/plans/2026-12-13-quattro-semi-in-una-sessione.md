@@ -181,6 +181,15 @@ per primo. Il deploy al Save usa sempre «a caldo».
   runtime locale. Un deploy a caldo con un solo tag cambiato non riavvia le sorgenti (conto delle righe «source
   started» nel log), lo `state` di uno script uguale continua, un tag uguale tiene il valore. Un deploy con riavvio fa
   il contrario. Test Rust per il confronto degli script, il riseme dei tag, `on_stop`.
+- **Come è andata (13-12-2026, B)**. Fatta come sopra, con quattro scelte che il piano non diceva:
+  - il viewer web aveva già il sorvegliante dell'impronta (ogni 3 s): `project_changed` sul socket dei tag ora lo fa
+    controllare subito, solo nel viewer del pannello (nell'IDE arriva anche dai propri salvataggi);
+  - le rotte prendono il nome con un segmento (`/api/projects/:nome/hot-deploy`), come le altre rotte del deploy;
+  - un cambio di notifiche, Telegram o lingue fa ripartire anche tutti gli script: il canale Telegram nuovo arriva
+    agli script solo così, e il riepilogo lo dice;
+  - il deploy al salvataggio verso un pannello senza la rotta (404) non parte e lo dice nella barra: va aggiornato il
+    pannello, o si usa «Deploy con riavvio». È nella voce di compatibilità.
+  La guardia `check_deploy_caldo.sh` è fra quelle con stack di `check_static.sh`, ed è verde.
 
 ## Per ogni parte: documenti e validatore
 

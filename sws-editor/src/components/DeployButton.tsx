@@ -90,7 +90,7 @@ export function DeployButton({ size = "xl" }: { size?: HeaderSize }) {
           data-testid={remoteConnected ? "deploy-ora" : "deploy-connect"}
           data-hdr-primary=""
           disabled={syncing}
-          onClick={() => void (remoteConnected ? deployOra(false) : connect())}
+          onClick={() => void (remoteConnected ? deployOra(false, "ask") : connect())}
           title={title}
           aria-label={size === "sm" ? label : undefined}
           style={{ ...HDR_PRIMARY, borderRadius: "6px 0 0 6px", opacity: syncing ? 0.8 : 1 }}
@@ -125,7 +125,7 @@ export function DeployButton({ size = "xl" }: { size?: HeaderSize }) {
                 title={t("header.deployCompletoTitle")}
                 onClick={async () => {
                   setOpen(false);
-                  if (await conferma({ testo: t("header.deployCompletoConfirm"), pericolo: true, si: t("header.deployOra") })) void deployOra(true);
+                  if (await conferma({ testo: t("header.deployCompletoConfirm"), pericolo: true, si: t("header.deployOra") })) void deployOra(true, "ask");
                 }}>
                 {t("header.deployCompleto")}
               </button>

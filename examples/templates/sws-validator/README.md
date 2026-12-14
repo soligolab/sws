@@ -2084,6 +2084,33 @@ field. Do the checks that change the project on a **copy** of the project. The t
    Look at the values on the bars.
    Correct if: there is a space between the number and the unit: `50 W`, `12 %`.
 
+## IDE ▸ Hot deploy (IDE and panel, 13-12-2026)
+
+The Deploy button asks how: «Hot deploy» applies the differences only, «Deploy with restart» closes the project and
+opens it again. Plan
+[`docs/plans/2026-12-13-quattro-semi-in-una-sessione.md`](../../../docs/plans/2026-12-13-quattro-semi-in-una-sessione.md),
+part 5. Use a project generated from this template, connected to a panel with the same version. The validator has
+global scripts with a `state` (`p5_pumps_sim`, page `v_p5`): they show if a script started again. Do the checks
+that change the project on a **copy** of the project.
+
+1. **IDE** — the Deploy button, nothing changed
+   Push Deploy.
+   Correct if: the window shows the panel, «Hot deploy» first with «Nothing to restart», and «Deploy with restart».
+2. **panel** — `v_p5`, then add a tag in the IDE
+   Look at `p5.counter`. Add a tag, save, and push «Hot deploy».
+   Correct if: `p5.counter` goes on from its value, it does not start again from 0. The panel log has no new
+   «starting … task» line of the sources.
+3. **IDE** — a copy, Project settings ▸ page size
+   Change the page width. Push Deploy.
+   Correct if: «Hot deploy» is off and says «the page size changed». «Deploy with restart» works.
+4. **IDE** — «deploy on save» on
+   Change a page and save.
+   Correct if: the deploy is hot: `p5.counter` goes on. With a change that cannot go hot, the bar next to Deploy says
+   why, and the panel stays as it was.
+5. **web** — a browser on the panel page, during a hot deploy that changes a page
+   Look at the page.
+   Correct if: the page changes within a second, without the «restarting» screen.
+
 ## Known defects found while preparing the template
 
 These are defects of the product, not of the template. The pages show them, and the checks above tell what you see

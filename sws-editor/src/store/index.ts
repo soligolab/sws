@@ -7,7 +7,7 @@ import { create } from "zustand";
 import { impostaStileProgetto } from "@/symbols/stileProgetto";
 import { setCustomSymbolPorts } from "@/symbols/lib/libreria";
 import i18n from "i18next";
-import { api, setAuthToken, ProjectChangedError, type RilievoProgetto } from "@/api/client";
+import { api, setAuthToken, ProjectChangedError, type RilievoProgetto, type DeployMode } from "@/api/client";
 import { confermaDopo428, NESSUNA_CONFERMA } from "./conferme428";
 import { segnaPannelloCollegato } from "@/api/pannello";
 import { aggiungi, ordinaPagine, posizioneDi, riconcilia, rimuovi, sposta } from "@/pageTree";
@@ -979,7 +979,9 @@ interface AppState {
   setDeployAlSalvataggio: (v: boolean) => void;
   /** Deploy su comando: `completo` porta anche utenti e segreti (col 428 da
    *  confermare se il progetto non ha utenti); altrimenti solo il progetto. */
-  deployOra: (completo: boolean) => Promise<void>;
+  /** `modo`: `"ask"` opens the choice between the hot deploy and the deploy
+   *  with a restart (the header button, 13-12-2026); absent = restart. */
+  deployOra: (completo: boolean, modo?: DeployMode | "ask") => Promise<void>;
 }
 
 const first = makePage("Page 1");
@@ -1034,7 +1036,10 @@ function autoDeployIfConnected() {
   // save waits for it and goes after, once. Started alongside, it took 409
   // and its error covered the other's (review of the rc.30).
   if (remoteDeployStatus === "syncing") { deployDopo = true; return; }
-  void eseguiDeploy(false);
+  // The deploy on save is always hot (13-12-2026): a save does not stop the
+  // plant. When the hot deploy is not possible, the panel changes nothing and
+  // the bar says why.
+  void eseguiDeploy(false, "hot");
 }
 
 /** A save came while a deploy was running: one deploy on save follows it. */
@@ -1104,7 +1109,7 @@ export { testoSostituzione, testoSimboliMancanti } from "./conferme428";
  *    progetto non ha utenti il server risponde 428 e chi guarda decide.
  *  Il registro in streaming si legge fino in fondo: l'ultima riga che inizia
  *  con ✗ è il motivo, e finisce nel tooltip della testata. */
-async function eseguiDeploy(completo: boolean): Promise<void> {
+async function eseguiDeploy(completo: boolean, modo: DeployMode = "restart"): Promise<void> {
   useAppStore.setState({ remoteDeployStatus: "syncing", remoteDeployErrore: null });
   let errore: string | null = null;
   try {
@@ -1113,7 +1118,7 @@ async function eseguiDeploy(completo: boolean): Promise<void> {
     // Il server chiede una conferma alla volta (428): si chiede a chi guarda e
     // si rifà la richiesta coi flag già dati, finché non ne chiede più.
     for (;;) {
-      res = await api.deployToRuntime({ replaceUsers: completo, conSegreti: completo, ...conferme });
+      res = await api.deployToRuntime({ replaceUsers: completo, conSegreti: completo, ...conferme, mode: modo });
       if (res.status !== 428) break;
       // A deploy started by a save asks too, the same question as the button
       // (decision of the maintainer, 24-11-2026): «no» stops it, nothing
@@ -3342,12 +3347,20 @@ export const useAppStore = create<AppState>((set, get) => {
       try { localStorage.setItem(CHIAVE_DEPLOY_AL_SALVATAGGIO, v ? "1" : "0"); } catch { /* senza memoria */ }
       set({ deployAlSalvataggio: v });
     },
-    deployOra: async (completo) => {
+    deployOra: async (completo, modo) => {
       if (!get().remoteConnected || get().remoteDeployStatus === "syncing") return;
       // Prima si salva ciò che è in sospeso, così parte quello che si vede — e
       // il salvataggio non deve far partire il deploy automatico: ne partirebbero due.
       if (!(await get().saveBeforeDeploy())) return;
-      await eseguiDeploy(completo);
+      let scelto: DeployMode = modo === "hot" ? "hot" : "restart";
+      if (modo === "ask") {
+        // The panel compares what is saved now: after the save, not before.
+        const { chiediModoDeploy } = await import("./DomandeDeploy");
+        const m = await chiediModoDeploy(completo);
+        if (!m) return;
+        scelto = m;
+      }
+      await eseguiDeploy(completo, scelto);
     },
 
     saveBeforeDeploy: async () => {

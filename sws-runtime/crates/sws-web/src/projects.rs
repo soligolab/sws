@@ -1624,6 +1624,23 @@ pub async fn apply_tags(
     (seminati, tolti)
 }
 
+/// Retires the history registry of the project that goes: it writes the
+/// samples that wait in the queue, then it stops the recorder. The queue
+/// lives in the store of the project that goes, and after this nobody looks
+/// at it (27-10-2026 for the change of project, 13-12-2026 for the close).
+async fn retire_registry(registry: &RegistryCell) {
+    if let Some(vecchio) = registry.read().await.as_ref() {
+        let quanti = vecchio.svuota().await;
+        if quanti > 0 {
+            info!(
+                samples = quanti,
+                "history: queue written before the registry stops"
+            );
+        }
+        vecchio.chiudi();
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 pub async fn apply_loaded_project(
     project_dir: &StdPath,
@@ -1677,19 +1694,7 @@ pub async fn apply_loaded_project(
     // Init datastore registry before consuming the project fields.
     // Il registro di prima si ferma: senza, il suo registratore restava vivo e
     // i registratori si accumulavano a ogni apertura.
-    if let Some(vecchio) = registry.read().await.as_ref() {
-        // Prima di fermarlo, i campioni che aspettavano il prossimo
-        // svuotamento (27-10-2026): la coda vive nello store del progetto che
-        // stiamo lasciando, e dopo non la guarda più nessuno.
-        let quanti = vecchio.svuota().await;
-        if quanti > 0 {
-            info!(
-                campioni = quanti,
-                "storico: coda scritta prima di cambiare progetto"
-            );
-        }
-        vecchio.chiudi();
-    }
+    retire_registry(registry).await;
     match DatastoreRegistry::from_project(&project, project_dir).await {
         Ok(Some(reg)) => {
             // The history follows the tag renames before the first sample
@@ -2082,9 +2087,9 @@ pub async fn close_project(State(s): State<AppState>) -> Response {
     s.alarms.chiudi().await;
     s.functions.write().await.clear();
     s.recipe_log.write().await.clear();
-    if let Some(vecchio) = s.registry.read().await.as_ref() {
-        vecchio.chiudi();
-    }
+    // The queue first, then the stop (13-12-2026): until then the close
+    // stopped the registry only, and lost the samples of the last seconds.
+    retire_registry(&s.registry).await;
     *s.registry.write().await = None;
     // `chiudi()` e non `clear()`: stesso idioma di `s.alarms.chiudi()` qui
     // sopra — «messo da parte, non buttato».
@@ -2579,6 +2584,29 @@ pub(crate) async fn clear_all_but_users(dir: &StdPath) -> std::io::Result<()> {
 // pagina eliminata nell'IDE non deve restare sul device.
 const DESIGN_ARTIFACTS: &[&str] = &["project.yaml", "synoptics", "images", "boot"];
 
+/// Removes the [`DESIGN_ARTIFACTS`] of a project folder: the state of the
+/// device (history, backups, recipes, certificates) stays. Shared by the
+/// deploy with a restart and the hot deploy (13-12-2026).
+pub(crate) async fn clear_design_artifacts(target: &StdPath) -> std::io::Result<()> {
+    for name in DESIGN_ARTIFACTS {
+        let path = target.join(name);
+        let res = if tokio::fs::metadata(&path)
+            .await
+            .map(|m| m.is_dir())
+            .unwrap_or(false)
+        {
+            tokio::fs::remove_dir_all(&path).await
+        } else {
+            match tokio::fs::remove_file(&path).await {
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+                other => other,
+            }
+        };
+        res.map_err(|e| std::io::Error::new(e.kind(), format!("remove {}: {e}", path.display())))?;
+    }
+    Ok(())
+}
+
 /// L'entry `users.yaml` del bundle va ignorata in estrazione?
 ///
 /// Solo quando il chiamante l'ha chiesto esplicitamente. `None` (import) e
@@ -2703,31 +2731,13 @@ pub async fn delete_project(
         }
     }
     if q.preserve_state {
-        for name in DESIGN_ARTIFACTS {
-            let path = target.join(name);
-            let res = if tokio::fs::metadata(&path)
-                .await
-                .map(|m| m.is_dir())
-                .unwrap_or(false)
-            {
-                tokio::fs::remove_dir_all(&path).await
-            } else {
-                match tokio::fs::remove_file(&path).await {
-                    Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
-                    other => other,
-                }
-            };
-            if let Err(e) = res {
-                warn!(
-                    "delete_project(preserve_state): remove {}: {e}",
-                    path.display()
-                );
-                return (
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    "cannot clear design files",
-                )
-                    .into_response();
-            }
+        if let Err(e) = clear_design_artifacts(&target).await {
+            warn!("delete_project(preserve_state): {e}");
+            return (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "cannot clear design files",
+            )
+                .into_response();
         }
         info!(name = %safe_name, "design files cleared, local state preserved (deploy)");
         return StatusCode::NO_CONTENT.into_response();
@@ -3485,77 +3495,18 @@ pub async fn upload_project_zip(
     }
 
     // 4. Extract every file from the ZIP into the project folder.
-    //    We trust the manifest.json name and skip it; everything else lands at
-    //    its relative path under `target`. We refuse `..` components.
-    let file_names: Vec<String> = archive
-        .file_names()
-        .filter_map(|n| n.ok().map(|n| n.into_owned()))
-        .collect();
-    // Rollback: solo per una cartella creata da noi adesso. In deploy la cartella
-    // conteneva già `history/` & co. e cancellarla vanificherebbe tutto il fix.
-    let rollback = |target: std::path::PathBuf, deploy: bool| async move {
-        if !deploy {
-            let _ = tokio::fs::remove_dir_all(&target).await;
+    //    Rollback: solo per una cartella creata da noi adesso. In deploy la
+    //    cartella conteneva già `history/` & co. e cancellarla vanificherebbe
+    //    tutto il fix.
+    let file_names = match extract_bundle_into(&mut archive, &target, q.replace_users).await {
+        Ok(n) => n,
+        Err((code, msg)) => {
+            if !q.deploy {
+                let _ = tokio::fs::remove_dir_all(&target).await;
+            }
+            return (code, msg).into_response();
         }
     };
-    for entry_name in &file_names {
-        if entry_name == "manifest.json" {
-            continue; // metadata only — not needed on disk
-        }
-        // Gli utenti arrivano col progetto, salvo richiesta contraria.
-        if entry_name == "users.yaml" && salta_users_yaml(q.replace_users) {
-            info!("deploy: users.yaml dello ZIP ignorato — «Sostituisci anche gli utenti» spenta");
-            continue;
-        }
-        // Safety: reject traversal paths.
-        if entry_name.contains("..") || entry_name.starts_with('/') {
-            warn!("upload_project_zip: skipping suspicious entry '{entry_name}'");
-            continue;
-        }
-        let dest = target.join(entry_name);
-        // Ensure parent dirs exist (e.g. synoptics/).
-        if let Some(parent) = dest.parent() {
-            if let Err(e) = tokio::fs::create_dir_all(parent).await {
-                warn!("upload_project_zip: mkdir {}: {e}", parent.display());
-                rollback(target.clone(), q.deploy).await;
-                return (
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    "cannot create subdirectory",
-                )
-                    .into_response();
-            }
-        }
-        match read_zip_entry(&mut archive, entry_name) {
-            Ok(Some(bytes)) => {
-                if let Err(e) = tokio::fs::write(&dest, bytes).await {
-                    warn!("upload_project_zip: write {entry_name}: {e}");
-                    rollback(target.clone(), q.deploy).await;
-                    return (StatusCode::INTERNAL_SERVER_ERROR, "write failed").into_response();
-                }
-                // Passo 2, 2d: secrets.yaml è 0600 dovunque venga scritto, non
-                // solo da segreti::scrivi_segreti. L'estrazione generica sopra
-                // usa i permessi di default (umask): qui si stringono. Assente
-                // dallo ZIP (deploy senza segreti — non dovrebbe capitare, ma
-                // se capita) → il dispositivo tiene il suo secrets.yaml, che
-                // questo ciclo non tocca affatto (conferma 2 del maintainer).
-                if entry_name == "secrets.yaml" {
-                    use std::os::unix::fs::PermissionsExt;
-                    if let Err(e) =
-                        tokio::fs::set_permissions(&dest, std::fs::Permissions::from_mode(0o600))
-                            .await
-                    {
-                        warn!("upload_project_zip: chmod secrets.yaml: {e}");
-                    }
-                }
-            }
-            Ok(None) => { /* entry disappeared between listing and reading — skip */ }
-            Err(e) => {
-                warn!("upload_project_zip: read {entry_name}: {e}");
-                rollback(target.clone(), q.deploy).await;
-                return (StatusCode::INTERNAL_SERVER_ERROR, "zip read failed").into_response();
-            }
-        }
-    }
 
     // 4b. Progetto senza utenti ⇒ dispositivo senza utenti: il pannello
     //     rispecchia il progetto (decisione del maintainer, 2026-09-11).
@@ -3638,6 +3589,76 @@ pub async fn upload_project_zip(
         Json(serde_json::json!({ "name": safe_name, "riferimento": chiave_caricato })),
     )
         .into_response()
+}
+
+/// Extracts every entry of a project bundle into `target` (the upload and the
+/// hot deploy, 13-12-2026). `manifest.json` stays out; `users.yaml` stays out
+/// when the caller asked so ([`salta_users_yaml`]); a path with `..` or a
+/// leading `/` is skipped. `secrets.yaml` gets mode 0600. Returns the names of
+/// the entries in the bundle.
+pub(crate) async fn extract_bundle_into<R: Read + std::io::Seek>(
+    archive: &mut zip::ZipArchive<R>,
+    target: &StdPath,
+    replace_users: Option<bool>,
+) -> Result<Vec<String>, (StatusCode, &'static str)> {
+    let file_names: Vec<String> = archive
+        .file_names()
+        .filter_map(|n| n.ok().map(|n| n.into_owned()))
+        .collect();
+    for entry_name in &file_names {
+        if entry_name == "manifest.json" {
+            continue; // metadata only — not needed on disk
+        }
+        // Gli utenti arrivano col progetto, salvo richiesta contraria.
+        if entry_name == "users.yaml" && salta_users_yaml(replace_users) {
+            info!("deploy: users.yaml dello ZIP ignorato — «Sostituisci anche gli utenti» spenta");
+            continue;
+        }
+        // Safety: reject traversal paths.
+        if entry_name.contains("..") || entry_name.starts_with('/') {
+            warn!("extract_bundle_into: skipping suspicious entry '{entry_name}'");
+            continue;
+        }
+        let dest = target.join(entry_name);
+        // Ensure parent dirs exist (e.g. synoptics/).
+        if let Some(parent) = dest.parent() {
+            if let Err(e) = tokio::fs::create_dir_all(parent).await {
+                warn!("extract_bundle_into: mkdir {}: {e}", parent.display());
+                return Err((
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    "cannot create subdirectory",
+                ));
+            }
+        }
+        match read_zip_entry(archive, entry_name) {
+            Ok(Some(bytes)) => {
+                if let Err(e) = tokio::fs::write(&dest, bytes).await {
+                    warn!("extract_bundle_into: write {entry_name}: {e}");
+                    return Err((StatusCode::INTERNAL_SERVER_ERROR, "write failed"));
+                }
+                // Passo 2, 2d: secrets.yaml è 0600 dovunque venga scritto, non
+                // solo da segreti::scrivi_segreti. L'estrazione generica sopra
+                // usa i permessi di default (umask): qui si stringono. Assente
+                // dallo ZIP → il dispositivo tiene il suo secrets.yaml, che
+                // questo ciclo non tocca affatto (conferma 2 del maintainer).
+                if entry_name == "secrets.yaml" {
+                    use std::os::unix::fs::PermissionsExt;
+                    if let Err(e) =
+                        tokio::fs::set_permissions(&dest, std::fs::Permissions::from_mode(0o600))
+                            .await
+                    {
+                        warn!("extract_bundle_into: chmod secrets.yaml: {e}");
+                    }
+                }
+            }
+            Ok(None) => { /* entry disappeared between listing and reading — skip */ }
+            Err(e) => {
+                warn!("extract_bundle_into: read {entry_name}: {e}");
+                return Err((StatusCode::INTERNAL_SERVER_ERROR, "zip read failed"));
+            }
+        }
+    }
+    Ok(file_names)
 }
 
 /// Read a named entry from a ZipArchive into a byte vector.
@@ -3891,7 +3912,7 @@ pub fn default_datastore() -> DatastoreConfig {
 
 /// Re-read SWS_ADMIN_PASSWORD etc. from env so a freshly-opened project
 /// without a `users.yaml` gets seeded. Mirrors main.rs bootstrap.
-fn build_seed_accounts() -> Vec<(String, sws_auth::Role, String)> {
+pub(crate) fn build_seed_accounts() -> Vec<(String, sws_auth::Role, String)> {
     use sws_auth::Role;
     let mut accounts: Vec<(String, Role, String)> = Vec::new();
     let admin_user = std::env::var("SWS_ADMIN_USER").unwrap_or_else(|_| "admin".into());
@@ -5383,5 +5404,56 @@ mod plant_identity_tests {
         assert!(std::fs::read_to_string(&y).unwrap().contains("futuro: 42"));
         patch_plant_id(&y, None).await.unwrap();
         assert_eq!(read_plant_id(d.path()), None);
+    }
+}
+
+#[cfg(test)]
+mod close_history_tests {
+    use super::*;
+
+    /// The close writes the samples that wait in the history queue before
+    /// it retires the registry (13-12-2026). Before, `close_project` called
+    /// `chiudi()` only, and the samples of the last seconds were lost: the
+    /// queue lives in the store, and after the close nobody looks at it.
+    #[tokio::test]
+    async fn close_writes_the_history_queue() {
+        let dir = tempfile::tempdir().unwrap();
+        let s = crate::router::stato_di_prova(dir.path()).await;
+        let project_dir = dir.path().join("p");
+        std::fs::create_dir_all(&project_dir).unwrap();
+        let project: Project = serde_yaml::from_str(
+            r#"
+meta: { name: p, version: "1" }
+tags:
+  - { id: piatto, data_type: f64, history: true }
+datastores:
+  - { id: default, label: d, backend: { kind: sqlite, path: "h.db" } }
+"#,
+        )
+        .unwrap();
+        let reg = DatastoreRegistry::from_project(&project, &project_dir)
+            .await
+            .unwrap()
+            .expect("registry");
+        let store = reg.primary_sqlite_store().unwrap();
+        reg.record(
+            "piatto",
+            &sws_historian::Sample {
+                ts_ms: 1,
+                value: sws_core::TagValue::Float(1.0),
+                quality: sws_core::TagQuality::Good,
+            },
+        )
+        .await;
+        *s.registry.write().await = Some(reg);
+        *s.project_dir.write().await = Some(project_dir);
+
+        let r = close_project(State(s.clone())).await;
+        assert_eq!(r.status(), StatusCode::NO_CONTENT);
+        assert_eq!(
+            store.total_samples().await.unwrap(),
+            1,
+            "the sample in the queue is on disk after the close"
+        );
     }
 }

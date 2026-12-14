@@ -1652,6 +1652,7 @@ pub const SOURCE_PLX800_IO_FIELDS: &[Field] = &[
     Field { name: "poll_interval_ms", ty: "number", required: false, group: "", doc: "Read interval in milliseconds. The module refreshes every ~1 ms." },
     Field { name: "writes", ty: "bool", required: false, group: "", doc: "`true` = this source may command outputs, LEDs, PWM and PoE. It then takes the single-writer lock of the segment, and puts the outputs in their safe state when it stops. Default `false`: read only." },
     Field { name: "points", ty: "Plx800PointMapping[]", required: false, group: "", doc: "" },
+    Field { name: "on_stop", ty: "OnStop", required: false, group: "", doc: "What the outputs do when the source stops (13-12-2026, the hot deploy). Absent = `safe_state`." },
 ];
 
 /// Campi di `Plx800PointMapping`, usato dentro la sorgente `plx800_io`.

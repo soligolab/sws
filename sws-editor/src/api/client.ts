@@ -3486,7 +3486,7 @@ export const api = {
    *  Unico punto in cui si compone il corpo: prima la `fetch` era scritta due
    *  volte (qui e nell'auto-deploy dello store), ed è così che i due percorsi
    *  divergono senza che nessuno se ne accorga. */
-  deployToRuntime: async (opts: { replaceUsers: boolean; confirmNoUsers?: boolean; conSegreti?: boolean; confirmReplace?: boolean; confirmMissingSymbols?: boolean; confirmUsersChange?: boolean; confirmRotation?: boolean; replaceMode?: string | null }): Promise<Response> => {
+  deployToRuntime: async (opts: { replaceUsers: boolean; confirmNoUsers?: boolean; conSegreti?: boolean; confirmReplace?: boolean; confirmMissingSymbols?: boolean; confirmUsersChange?: boolean; confirmRotation?: boolean; replaceMode?: string | null; mode?: DeployMode }): Promise<Response> => {
     const headers: Record<string, string> = { "Content-Type": "application/json" };
     if (TOKEN) headers["Authorization"] = `Bearer ${TOKEN}`;
     return fetch(`${getBaseUrl()}/api/remote/deploy`, {
@@ -3510,9 +3510,20 @@ export const api = {
         // The answer about the panel project with another name (27-11-2026).
         // Only when there is one: the body is checked field by field.
         ...(opts.replaceMode ? { replace_mode: opts.replaceMode } : {}),
+        // The hot deploy (13-12-2026): the differences only. Absent = restart.
+        ...(opts.mode === "hot" ? { mode: "hot" } : {}),
       }),
     });
   },
+
+  /** POST /api/remote/deploy/preview — what a hot deploy of the open project
+   *  would do on the connected panel (13-12-2026). Changes nothing. */
+  previewHotDeploy: (opts: { replaceUsers: boolean; conSegreti: boolean }) =>
+    request<HotDeployPreview>("/api/remote/deploy/preview", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ replace_users: opts.replaceUsers, con_segreti: opts.conSegreti }),
+    }),
 
   deployDeviceContainer: async (payload: Record<string, unknown>): Promise<Response> => {
     const headers: Record<string, string> = { "Content-Type": "application/json" };
@@ -3950,3 +3961,31 @@ export const api = {
   migrateProject: () =>
     request<void>("/api/project/migrate", { method: "POST" }),
 };
+
+/** How a deploy goes (13-12-2026): `hot` applies the differences without
+ *  closing the project, `restart` closes it and opens it again. */
+export type DeployMode = "hot" | "restart";
+
+/** A source in the summary of a hot deploy. `outputs`: it drives physical
+ *  outputs (the PLX800), and its restart passes through the safe state. */
+export interface HotSourceChange { id: string; kind: string; outputs: boolean }
+
+/** The answer of the panel to the preview of a hot deploy (`hot_deploy.rs`). */
+export interface HotDeployPreview {
+  possible: boolean;
+  reasons: { code: string; text: string }[];
+  summary: {
+    sources_restarted: HotSourceChange[];
+    sources_started: HotSourceChange[];
+    sources_stopped: HotSourceChange[];
+    tags_added: string[];
+    tags_removed: string[];
+    tags_reseeded: string[];
+    scripts: { kept: string[]; restarted: string[]; started: string[]; stopped: string[] };
+    alarms_changed: boolean;
+    functions_changed: boolean;
+    notifications_restart: boolean;
+    energy_restart: boolean;
+    users_replaced: boolean;
+  } | null;
+}

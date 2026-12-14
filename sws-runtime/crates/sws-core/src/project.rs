@@ -1974,6 +1974,31 @@ pub struct Plx800IoConfig {
     pub writes: bool,
     #[serde(default)]
     pub points: Vec<Plx800PointMapping>,
+    /// What the outputs do when the source stops (13-12-2026, the hot
+    /// deploy). Absent = `safe_state`.
+    #[serde(default, skip_serializing_if = "OnStop::is_safe_state")]
+    pub on_stop: OnStop,
+}
+
+/// What the outputs of a source do when the source stops: a save, a deploy, a
+/// close of the project. At the stop of the runtime, and when the image of
+/// the module has not moved for more than 5 s, the outputs go to the safe
+/// state with both values.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum OnStop {
+    /// The outputs go to their safe state (off).
+    #[default]
+    SafeState,
+    /// The outputs keep their state, and the next start of the source goes on
+    /// from it. A contactor stays on also while SWS does not run.
+    Hold,
+}
+
+impl OnStop {
+    pub fn is_safe_state(&self) -> bool {
+        *self == OnStop::SafeState
+    }
 }
 
 fn default_logiclab_poll_ms() -> u64 {

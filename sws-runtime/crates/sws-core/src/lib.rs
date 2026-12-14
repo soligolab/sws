@@ -16,6 +16,7 @@ pub mod prestazioni;
 pub mod project;
 pub mod riconnessione;
 pub mod segreti;
+pub mod shutdown;
 pub mod simboli_lib;
 pub mod simboli_prj;
 pub mod stato_sorgenti;
@@ -54,7 +55,7 @@ pub use project::{
     GlobalScriptDef, HomeAssistantConfig, HostConfig, HostMetric, HostMetricMapping,
     HttpProbeConfig, HttpProbeTarget, LangEntry, LanguageTable, LogicLabConfig, LogicLabMapping,
     Membro, ModbusRtuConfig, ModbusTcpConfig, ModoTesti, MqttConfig, MqttLastWill, MqttTlsConfig,
-    NotificationConfig, OpcUaAuth, OpcUaClientConfig, OpcUaNodeMapping, OpcUaServerConfig,
+    NotificationConfig, OnStop, OpcUaAuth, OpcUaClientConfig, OpcUaNodeMapping, OpcUaServerConfig,
     OpcUaServerNodeMapping, OrdineModbus, PageLayoutConfig, PageSizeMode, PageTreeNode,
     ParametroSetup, PeriodoReport, Plx800IoConfig, Plx800Point, Plx800PointMapping, Project,
     ProjectMeta, ProjectTarget, ProjectTargetKind, PubblicazioneMqtt, RandomClientId,

@@ -1999,6 +1999,10 @@ export interface Plx800IoSource {
   /** Absent = read only. */
   writes?: boolean;
   points: Plx800PointMapping[];
+  /** What the outputs do when the source stops (a save, a deploy, a close).
+   *  Absent = `safe_state`. `hold` keeps them, except at the stop of the
+   *  runtime and when the module image has not moved for 5 s (13-12-2026). */
+  on_stop?: 'safe_state' | 'hold';
 }
 
 /** A variable of a LogicLab PLC bound to a tag: `symbol` as the symbol table

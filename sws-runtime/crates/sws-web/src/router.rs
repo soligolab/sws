@@ -1101,6 +1101,11 @@ pub fn build(
             get(crate::remote::remote_stato_sorgenti),
         )
         .route("/api/remote/deploy", post(crate::remote::remote_deploy))
+        // What a hot deploy would do (13-12-2026): the panel compares, nothing changes.
+        .route(
+            "/api/remote/deploy/preview",
+            post(crate::remote::remote_deploy_preview),
+        )
         .route(
             "/api/remote/project/delete",
             post(crate::remote::delete_remote_project),
@@ -1615,6 +1620,16 @@ pub fn build(
             post(crate::projects::upload_project_zip)
                 .layer(DefaultBodyLimit::max(LIMITE_CORPO_UPLOAD)),
         )
+        // The hot deploy (13-12-2026): the differences only, without the
+        // close and the open. See `hot_deploy.rs`.
+        .route(
+            "/api/projects/:nome/hot-deploy/preview",
+            post(crate::hot_deploy::preview).layer(DefaultBodyLimit::max(LIMITE_CORPO_UPLOAD)),
+        )
+        .route(
+            "/api/projects/:nome/hot-deploy",
+            post(crate::hot_deploy::apply).layer(DefaultBodyLimit::max(LIMITE_CORPO_UPLOAD)),
+        )
         .route("/api/templates", get(crate::templates::list_templates))
         // Il catalogo dei dispositivi noti (04-10-2026): dati di prodotto come i
         // template, e pre-auth per lo stesso motivo — più uno: le icone si
@@ -2111,6 +2126,15 @@ fn deploy_only_app(state: AppState) -> Router<AppState> {
         .route(
             "/api/projects/upload",
             post(pj::upload_project_zip).layer(DefaultBodyLimit::max(LIMITE_CORPO_UPLOAD)),
+        )
+        // The hot deploy (13-12-2026): see `hot_deploy.rs`.
+        .route(
+            "/api/projects/:nome/hot-deploy/preview",
+            post(crate::hot_deploy::preview).layer(DefaultBodyLimit::max(LIMITE_CORPO_UPLOAD)),
+        )
+        .route(
+            "/api/projects/:nome/hot-deploy",
+            post(crate::hot_deploy::apply).layer(DefaultBodyLimit::max(LIMITE_CORPO_UPLOAD)),
         )
         .route("/api/projects/:azienda/:nome/open", post(pj::open_project))
         .route("/api/projects/:nome/open", post(pj::open_project_implicito))
@@ -10750,7 +10774,9 @@ pub fn signal_project_changed(s: &AppState, what: &str) {
                 // da un'istanza IDE, che non ha uno schermo di pannello.
                 if !ide_only {
                     let motivo = match what.as_str() {
-                        "open" | "import" | "restore" => crate::display_target::Motivo::Progetto,
+                        "open" | "import" | "restore" | "hot" => {
+                            crate::display_target::Motivo::Progetto
+                        }
                         _ => crate::display_target::Motivo::Modifica,
                     };
                     crate::display_target::publish(&config_dir, &dir, motivo).await;

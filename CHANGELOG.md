@@ -13,6 +13,41 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Aggiunto — il deploy a caldo (13-12-2026, ramo `feat/hot-deploy`)
+
+- Parte 5 del [piano dei quattro semi](docs/plans/2026-12-13-quattro-semi-in-una-sessione.md), sessione B. Due
+  comandi, come l'«online change» e il «download» di un PLC. **«Deploy a caldo»** applica solo le differenze: il
+  pannello non chiude il progetto, le sorgenti con la stessa configurazione continuano, uno script con lo stesso
+  trigger e lo stesso codice tiene il suo `state`, un tag uguale tiene il suo valore. **«Deploy con riavvio»** è il
+  chiudi → riapri di prima.
+- Sul pannello due rotte, nelle due tabelle (`router.rs` e `deploy_only_app`):
+  `POST /api/projects/:nome/hot-deploy/preview` confronta e non cambia niente;
+  `POST /api/projects/:nome/hot-deploy` scrive i file di disegno e applica (`hot_deploy.rs`). Un tag con il tipo
+  cambiato riparte dal nuovo valore iniziale; allarmi con `AlarmDb::load`; funzioni sempre; notifiche, Telegram ed
+  energia solo se la loro sezione è cambiata; gli utenti con `swap_store` se «Sostituisci anche gli utenti» è
+  accesa. **Non a caldo** (409 con i motivi): un altro progetto aperto, la dimensione delle pagine o l'orientamento
+  cambiati, la configurazione dello storico cambiata, nessun progetto aperto.
+- `GlobalScriptSupervisor` ha **un token per script** e `reconcile`: uno script uguale resta vivo, uno cambiato
+  riparte, uno nuovo parte, uno tolto si ferma. Uno script «Startup» uguale non riparte.
+- IDE: il pulsante Deploy chiede quale, con «a caldo» per primo e il riepilogo del pannello
+  (`/api/remote/deploy/preview`, `store/DomandeDeploy.tsx`). Una sorgente con uscite che riparte (il PLX800) è un ⚠.
+- **Il deploy al salvataggio è sempre a caldo.** Quando non è possibile, il pannello non cambia niente e la barra del
+  Deploy dice perché.
+- PLX800: `on_stop: safe_state | hold` (assente = `safe_state`), nella scheda «Alla fermata della sorgente».
+  Con `hold` le uscite restano a un salvataggio, a un deploy, a una chiusura; allo spegnimento del runtime
+  (`sws_core::shutdown`) e con l'immagine del modulo ferma da più di 5 s vanno comunque allo stato sicuro.
+- Il viewer web rilegge il progetto appena il socket dei tag dice `project_changed` (il deploy a caldo non chiude il
+  socket), invece di aspettare il giro di 3 s del sorvegliante.
+- Guardia con due runtime `scripts/check_deploy_caldo.sh` (con stack): un tag in più a caldo non riavvia la sorgente,
+  lo `state` dello script continua, un tag uguale tiene il valore; una dimensione nuova delle pagine è rifiutata; il
+  deploy con riavvio fa il contrario.
+
+### Corretto — la chiusura del progetto perdeva la coda dello storico (13-12-2026, ramo `feat/hot-deploy`)
+
+- `close_project` fermava il registro dello storico senza scrivere i campioni in coda: gli ultimi secondi andavano
+  persi. Ora passa da `retire_registry`, come il cambio di progetto (prima il test che li perdeva,
+  `close_writes_the_history_queue`).
+
 ### Cambiato — navigatore di pagine: la riga singola che scende nell'albero è il default (13-12-2026, ramo `feat/nav-drill`)
 
 - Parte 4 del [piano dei quattro semi](docs/plans/2026-12-13-quattro-semi-in-una-sessione.md), sessione B. Il valore

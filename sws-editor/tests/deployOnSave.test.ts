@@ -132,6 +132,16 @@ describe("deploy on save and the explicit deploy", () => {
     expect(deploys).toHaveLength(2);
   });
 
+  it("the deploy on save is hot, the explicit deploy without a mode restarts (13-12-2026)", async () => {
+    await useAppStore.getState().saveAll();
+    for (let i = 0; i < 100 && deploys.length < 1; i++) await wait(5);
+    for (let i = 0; i < 100 && useAppStore.getState().remoteDeployStatus === "syncing"; i++) await wait(5);
+    expect(deploys[0]).toMatchObject({ mode: "hot" });
+    await useAppStore.getState().deployOra(false);
+    expect(deploys).toHaveLength(2);
+    expect(deploys[1]).not.toHaveProperty("mode");
+  });
+
   it("the explicit «Send now» still asks", async () => {
     deployAnswer = () => new Response(JSON.stringify({ conferma: "sostituisce-progetti", progetto: "p", progetti: [{ nome: "tiny-ty" }] }),
       { status: 428, headers: { "content-type": "application/json" } });

@@ -2006,6 +2006,9 @@ async fn main() -> anyhow::Result<()> {
             // kill in the middle of a project.yaml / SQLite write.
             _ = shutdown_signal() => {
                 info!("shutdown signal received");
+                // The sources that hold their outputs at their own stop put
+                // them in the safe state now (`on_stop: hold`, 13-12-2026).
+                sws_core::shutdown::begin();
                 break;
             }
         };

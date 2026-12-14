@@ -28,6 +28,7 @@ pub mod floor_plan;
 pub mod gateway;
 pub mod git_deploy;
 pub mod global_scripts;
+pub mod hot_deploy;
 pub mod istantanea;
 pub mod istantanea_dati;
 pub mod last_logins;

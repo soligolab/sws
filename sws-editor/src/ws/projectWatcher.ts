@@ -54,6 +54,10 @@ export function rebaselineProjectWatcher(source: string): void {
  * @param onRitorno invocato quando il runtime risponde di nuovo dopo almeno un
  *                  giro in cui non rispondeva.
  */
+/** Sent by the tag stream of the panel viewer when the runtime says
+ *  `{"type":"project_changed"}` (13-12-2026). */
+export const PROJECT_CHANGED_EVENT = "sws:project-changed";
+
 export function useProjectWatcher(
   onChange: (fingerprint: string | null) => void | Promise<unknown>,
   intervalMs = 3_000,
@@ -152,6 +156,11 @@ export function useProjectWatcher(
     // guardia dei salvataggi in App.tsx accetta gia' per la stessa ragione.
     const riparti = () => { generazione.current += 1; lastFp.current = undefined; };
     window.addEventListener("sws:project-switched", riparti);
+    // The panel said «project changed» on the tag socket (`ws/tagStream.ts`,
+    // 13-12-2026): a hot deploy keeps the socket open, so the check goes now
+    // instead of at the next turn.
+    const subito = () => { void tick(); };
+    window.addEventListener(PROJECT_CHANGED_EVENT, subito);
 
     void tick();
     const id = setInterval(tick, intervalMs);
@@ -159,6 +168,7 @@ export function useProjectWatcher(
       alive = false;
       clearInterval(id);
       window.removeEventListener("sws:project-switched", riparti);
+      window.removeEventListener(PROJECT_CHANGED_EVENT, subito);
     };
   }, [intervalMs]);
 }

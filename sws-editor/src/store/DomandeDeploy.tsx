@@ -8,13 +8,14 @@
 import { useEffect, useState } from "react";
 import i18n from "i18next";
 import { modulo } from "@/finestraAvviso/finestraAvviso";
-import { api } from "@/api/client";
+import { api, type DeployMode, type HotDeployPreview } from "@/api/client";
 import { useAppStore } from "@/store";
 import { etichettaDispositivo } from "@/ws/remoteLogStream";
 import {
   type ConfermeDeploy, type Dati428, type Esito428, type ModoSostituzione,
   testoSimboliMancanti, testoSostituzione, testoSostituzioneUtenti,
 } from "./conferme428";
+import { hotRefusalText, hotSummaryLines } from "./hotDeploy";
 
 const MODI: readonly ModoSostituzione[] = ["same_plant", "keep_users", "delete_all"];
 
@@ -202,4 +203,71 @@ export async function chiediDomandeDeploy(domande: Dati428[], gia: ConfermeDeplo
       replaceMode: c.replaceMode ?? gia.replaceMode,
     },
   };
+}
+
+/** The two deploys, like the «online change» and the «download» of a PLC
+ *  (13-12-2026): the hot one first. The panel compares the project before the
+ *  window shows, and the window says what will restart — or why the hot
+ *  deploy is not possible. */
+export function FinestraModoDeploy({ completo, fine }: { completo: boolean; fine: (v: DeployMode | null) => void }) {
+  const [anteprima, setAnteprima] = useState<HotDeployPreview | null>(null);
+  const [errore, setErrore] = useState<string | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    api.previewHotDeploy({ replaceUsers: completo, conSegreti: completo })
+      .then((p) => { if (vivo) setAnteprima(p); })
+      .catch((e: unknown) => { if (vivo) setErrore(e instanceof Error ? e.message : String(e)); });
+    return () => { vivo = false; };
+  }, [completo]);
+  const possibile = !!anteprima?.possible;
+  const righe = hotSummaryLines(anteprima?.summary ?? null);
+  return (
+    <div data-testid="modo-deploy" style={{ display: "flex", flexDirection: "column", gap: 10, maxWidth: 560 }}>
+      <PannelloDelDeploy />
+      <div style={{ fontSize: 13 }}>{i18n.t("hotDeploy.intro")}</div>
+      <div style={blocco} data-testid="modo-deploy-caldo">
+        <div style={titolo}>{i18n.t("hotDeploy.hot")}</div>
+        <div style={testo}>{i18n.t("hotDeploy.hotHelp")}</div>
+        {!anteprima && !errore && <div style={testo} data-testid="modo-deploy-attesa">{i18n.t("hotDeploy.loading")}</div>}
+        {errore && <div style={testo} data-testid="modo-deploy-errore">{i18n.t("hotDeploy.previewFailed", { motivo: errore })}</div>}
+        {anteprima && !possibile && (
+          <div data-testid="modo-deploy-motivi" style={{ ...testo, color: "var(--brand-danger-soft, #fca5a5)" }}>
+            {i18n.t("hotDeploy.notPossible")}
+            <ul style={{ margin: "4px 0 0 18px", padding: 0 }}>
+              {anteprima.reasons.map((r, i) => <li key={i}>{hotRefusalText(r)}</li>)}
+            </ul>
+          </div>
+        )}
+        {anteprima && possibile && (
+          <div data-testid="modo-deploy-riepilogo" style={testo}>
+            {i18n.t("hotDeploy.summary")}
+            <ul style={{ margin: "4px 0 0 18px", padding: 0 }}>
+              {righe.map((r, i) => (
+                <li key={i} style={r.warning ? { color: "var(--brand-warning, #f59e0b)" } : undefined}>{r.text}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+      <div style={blocco}>
+        <div style={titolo}>{i18n.t("hotDeploy.restart")}</div>
+        <div style={testo}>{i18n.t("hotDeploy.restartHelp")}</div>
+      </div>
+      <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+        <button type="button" data-testid="modo-deploy-annulla" onClick={() => fine(null)}>{i18n.t("hotDeploy.cancel")}</button>
+        <button type="button" data-testid="modo-deploy-riavvio" onClick={() => fine("restart")}>{i18n.t("hotDeploy.restart")}</button>
+        <button type="button" data-testid="modo-deploy-a-caldo" disabled={!possibile} onClick={() => fine("hot")}>
+          {i18n.t("hotDeploy.hot")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Asks which deploy, with the hot one first. Null = «Cancel». */
+export async function chiediModoDeploy(completo: boolean): Promise<DeployMode | null> {
+  return modulo<DeployMode>({
+    titolo: i18n.t("hotDeploy.title"),
+    corpo: (fine) => <FinestraModoDeploy completo={completo} fine={fine} />,
+  });
 }

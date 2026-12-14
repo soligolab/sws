@@ -7,6 +7,7 @@
 //! The supervisor is wrapped in `Arc` so it is cheaply cloneable alongside
 //! the rest of `AppState`.
 
+use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::time::{sleep, Duration};
 use tokio_util::sync::CancellationToken;
@@ -16,9 +17,69 @@ use sws_core::{GlobalScriptDef, ScriptTrigger, TagDb, TagValue, TagWriteBus};
 use sws_pyscript::{Engine as PyEngine, FunctionsRegistry};
 
 /// Cheap clone handle for the running script supervisor.
+///
+/// One token per script (13-12-2026, the hot deploy): [`Self::reconcile`]
+/// keeps alive a script that did not change, with its `state`, and restarts
+/// only the scripts that changed. Before, there was one token for all, and
+/// every change stopped every script.
 #[derive(Clone)]
 pub struct GlobalScriptSupervisor {
     cancel: CancellationToken,
+    running: Arc<std::sync::Mutex<HashMap<String, Running>>>,
+    ctx: Arc<Ctx>,
+}
+
+/// One script task: the definition it runs, as JSON, and its token.
+struct Running {
+    fingerprint: String,
+    cancel: CancellationToken,
+}
+
+/// What every script task gets.
+struct Ctx {
+    db: Arc<TagDb>,
+    bus: Arc<TagWriteBus>,
+    telegram_tx: Option<tokio::sync::mpsc::UnboundedSender<String>>,
+    functions: FunctionsRegistry,
+    functions_engine: PyEngine,
+}
+
+/// What [`GlobalScriptSupervisor::reconcile`] did, by script id.
+#[derive(Debug, Default, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct ScriptChanges {
+    /// Not changed: the task goes on, with its `state`.
+    pub kept: Vec<String>,
+    /// Changed: the old task stops, a new one starts.
+    pub restarted: Vec<String>,
+    /// New or switched on.
+    pub started: Vec<String>,
+    /// Removed or switched off.
+    pub stopped: Vec<String>,
+}
+
+/// The key of each enabled script: its id, with `#2`, `#3`… on a repeated id,
+/// so two scripts with the same id do not share a task.
+pub(crate) fn script_keys(scripts: &[GlobalScriptDef]) -> Vec<(String, &GlobalScriptDef)> {
+    let mut seen: HashMap<String, usize> = HashMap::new();
+    let mut out = Vec::new();
+    for script in scripts.iter().filter(|s| s.enabled) {
+        let n = seen.entry(script.id.clone()).or_insert(0);
+        *n += 1;
+        let key = if *n == 1 {
+            script.id.clone()
+        } else {
+            format!("{}#{n}", script.id)
+        };
+        out.push((key, script));
+    }
+    out
+}
+
+/// The trigger and the code of a script as JSON: two equal fingerprints mean
+/// the same script, so its task can go on. The description is not in it: a
+/// new description does not restart a script.
+pub(crate) fn script_fingerprint(script: &GlobalScriptDef) -> String {
+    serde_json::to_string(&(&script.trigger, &script.code)).unwrap_or_default()
 }
 
 impl GlobalScriptSupervisor {
@@ -44,36 +105,94 @@ impl GlobalScriptSupervisor {
         functions: FunctionsRegistry,
         functions_engine: PyEngine,
     ) -> Self {
-        let cancel = CancellationToken::new();
+        let sup = Self {
+            cancel: CancellationToken::new(),
+            running: Arc::new(std::sync::Mutex::new(HashMap::new())),
+            ctx: Arc::new(Ctx {
+                db,
+                bus,
+                telegram_tx,
+                functions,
+                functions_engine,
+            }),
+        };
+        sup.reconcile(&scripts);
+        sup
+    }
 
-        for script in scripts {
-            if !script.enabled {
-                debug!(id = %script.id, "global script disabled, skipping");
-                continue;
+    /// Brings the running tasks in line with `scripts`. A script with the
+    /// same definition keeps its task; a changed one restarts; a new one
+    /// starts; a removed or switched-off one stops. A «Startup» script that
+    /// did not change does not run again.
+    pub fn reconcile(&self, scripts: &[GlobalScriptDef]) -> ScriptChanges {
+        let mut changes = ScriptChanges::default();
+        let mut running = self.running.lock().unwrap_or_else(|e| e.into_inner());
+        let keys = script_keys(scripts);
+        let wanted: std::collections::HashSet<&str> =
+            keys.iter().map(|(k, _)| k.as_str()).collect();
+        let gone: Vec<String> = running
+            .keys()
+            .filter(|k| !wanted.contains(k.as_str()))
+            .cloned()
+            .collect();
+        for key in gone {
+            if let Some(r) = running.remove(&key) {
+                r.cancel.cancel();
             }
-            let cancel_child = cancel.child_token();
-            let py = PyEngine::new(db.clone(), bus.clone());
-            py.set_telegram_sink(telegram_tx.clone());
-            py.set_functions_registry(Some(functions.clone()));
-            py.set_functions_engine(Some(functions_engine.clone()));
-            let db_clone = db.clone();
-
-            let id = script.id.clone();
-            let trigger = script.trigger.clone();
-            let code = script.code.clone();
-
-            tokio::spawn(async move {
-                info!(id = %id, ?trigger, "global script task starting");
-                run_script_task(id, trigger, code, py, db_clone, cancel_child).await;
-            });
+            changes.stopped.push(key);
         }
+        for script in scripts.iter().filter(|s| !s.enabled) {
+            debug!(id = %script.id, "global script disabled, skipping");
+        }
+        for (key, script) in keys {
+            let fingerprint = script_fingerprint(script);
+            match running.get(&key) {
+                Some(r) if r.fingerprint == fingerprint && !r.cancel.is_cancelled() => {
+                    changes.kept.push(key);
+                    continue;
+                }
+                Some(r) => {
+                    r.cancel.cancel();
+                    changes.restarted.push(key.clone());
+                }
+                None => changes.started.push(key.clone()),
+            }
+            let cancel = self.cancel.child_token();
+            self.spawn(script, cancel.clone());
+            running.insert(
+                key,
+                Running {
+                    fingerprint,
+                    cancel,
+                },
+            );
+        }
+        changes
+    }
 
-        Self { cancel }
+    fn spawn(&self, script: &GlobalScriptDef, cancel: CancellationToken) {
+        let ctx = &self.ctx;
+        let py = PyEngine::new(ctx.db.clone(), ctx.bus.clone());
+        py.set_telegram_sink(ctx.telegram_tx.clone());
+        py.set_functions_registry(Some(ctx.functions.clone()));
+        py.set_functions_engine(Some(ctx.functions_engine.clone()));
+        let db = ctx.db.clone();
+        let id = script.id.clone();
+        let trigger = script.trigger.clone();
+        let code = script.code.clone();
+        tokio::spawn(async move {
+            info!(id = %id, ?trigger, "global script task starting");
+            run_script_task(id, trigger, code, py, db, cancel).await;
+        });
     }
 
     /// Cancel all script tasks (non-blocking; tasks stop asynchronously).
     pub fn stop(&self) {
         self.cancel.cancel();
+        self.running
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clear();
     }
 }
 
@@ -362,5 +481,75 @@ const RITARDO_MASSIMO_S: i64 = 120;
 impl std::fmt::Debug for GlobalScriptSupervisor {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "GlobalScriptSupervisor")
+    }
+}
+
+#[cfg(test)]
+mod reconcile_tests {
+    use super::*;
+
+    fn script(id: &str, code: &str) -> GlobalScriptDef {
+        GlobalScriptDef {
+            id: id.into(),
+            trigger: ScriptTrigger::Interval {
+                interval_s: 3600,
+                interval_ms: None,
+            },
+            code: code.into(),
+            description: None,
+            enabled: true,
+        }
+    }
+
+    fn supervisor(scripts: &[GlobalScriptDef]) -> GlobalScriptSupervisor {
+        let db = Arc::new(TagDb::new(16));
+        let bus = Arc::new(TagWriteBus::new());
+        GlobalScriptSupervisor::start(
+            scripts.to_vec(),
+            db.clone(),
+            bus.clone(),
+            None,
+            Arc::new(tokio::sync::RwLock::new(HashMap::new())),
+            PyEngine::new(db, bus),
+        )
+    }
+
+    /// The hot deploy (13-12-2026): an unchanged script keeps its task, a
+    /// changed one restarts, a new one starts, a removed one stops.
+    #[tokio::test]
+    async fn only_the_changed_scripts_restart() {
+        let sup = supervisor(&[
+            script("a", "x = 1"),
+            script("b", "y = 1"),
+            script("c", "z = 1"),
+        ]);
+        let token_a = sup.running.lock().unwrap()["a"].cancel.clone();
+        let mut a_new_description = script("a", "x = 1");
+        a_new_description.description = Some("new text".into());
+        let changes = sup.reconcile(&[
+            a_new_description,
+            script("b", "y = 2"),
+            script("d", "w = 1"),
+        ]);
+        assert_eq!(changes.kept, ["a"]);
+        assert_eq!(changes.restarted, ["b"]);
+        assert_eq!(changes.started, ["d"]);
+        assert_eq!(changes.stopped, ["c"]);
+        assert!(!token_a.is_cancelled(), "the task of «a» goes on");
+        sup.stop();
+        assert!(token_a.is_cancelled());
+    }
+
+    #[tokio::test]
+    async fn a_switched_off_script_stops_and_a_repeated_id_gets_its_own_task() {
+        let sup = supervisor(&[script("a", "x = 1"), script("a", "x = 2")]);
+        assert_eq!(sup.running.lock().unwrap().len(), 2);
+        let mut off = script("a", "x = 1");
+        off.enabled = false;
+        let changes = sup.reconcile(&[off, script("a", "x = 2")]);
+        // The second «a» is now the first enabled one: its key is «a».
+        assert_eq!(changes.restarted, ["a"]);
+        assert_eq!(changes.stopped, ["a#2"]);
+        sup.stop();
     }
 }

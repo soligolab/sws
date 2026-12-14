@@ -3209,6 +3209,17 @@ pub struct DeployBody {
     /// older IDE gives to its yes.
     #[serde(default)]
     pub replace_mode: Option<String>,
+    /// `"hot"`: the hot deploy (13-12-2026, `hot_deploy.rs` on the panel), the
+    /// differences only, without the close and the open. Absent or anything
+    /// else: the deploy with a restart, the meaning of an older IDE.
+    #[serde(default)]
+    pub mode: Option<String>,
+}
+
+impl DeployBody {
+    fn hot(&self) -> bool {
+        self.mode.as_deref() == Some("hot")
+    }
 }
 
 /// Il deploy che sostituisce gli utenti chiede conferma (07-11-2026): quando il
@@ -3634,6 +3645,7 @@ impl Default for DeployBody {
             confirm_users_change: false,
             confirm_rotation: false,
             replace_mode: None,
+            mode: None,
         }
     }
 }
@@ -3747,6 +3759,250 @@ pub(crate) fn url_upload(
         }
     }
     u
+}
+
+/// The URL of the hot deploy on the panel (13-12-2026): `preview` asks what
+/// it would do, without it the bundle is applied.
+pub(crate) fn url_hot_deploy(base: &str, name: &str, preview: bool, replace_users: bool) -> String {
+    // Two literal formats: the route guard test reads them from this file.
+    if preview {
+        format!(
+            "{base}/api/projects/{}/hot-deploy/preview?replace_users={replace_users}",
+            pct_encode(name)
+        )
+    } else {
+        format!(
+            "{base}/api/projects/{}/hot-deploy?replace_users={replace_users}",
+            pct_encode(name)
+        )
+    }
+}
+
+/// The lines of the deploy log for the summary of a hot deploy.
+pub(crate) fn hot_summary_lines(summary: &serde_json::Value) -> Vec<String> {
+    let list = |k: &str| -> Vec<String> {
+        summary[k]
+            .as_array()
+            .map(|a| {
+                a.iter()
+                    .filter_map(|v| {
+                        v.as_str()
+                            .map(str::to_string)
+                            .or_else(|| v["id"].as_str().map(str::to_string))
+                    })
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    let mut out = Vec::new();
+    let restarted = summary["sources_restarted"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default();
+    for s in &restarted {
+        let id = s["id"].as_str().unwrap_or("?");
+        if s["outputs"].as_bool() == Some(true) {
+            out.push(format!(
+                "  ⚠ sorgente «{id}» ripartita: le sue uscite sono passate dallo stato sicuro"
+            ));
+        } else {
+            out.push(format!("  ↻ sorgente «{id}» ripartita"));
+        }
+    }
+    for (k, label) in [
+        ("sources_started", "sorgenti nuove"),
+        ("sources_stopped", "sorgenti tolte"),
+        ("tags_added", "tag nuovi"),
+        ("tags_removed", "tag tolti"),
+        (
+            "tags_reseeded",
+            "tag ripartiti dal valore iniziale (tipo cambiato)",
+        ),
+    ] {
+        let v = list(k);
+        if !v.is_empty() {
+            out.push(format!("  {label}: {}", v.join(", ")));
+        }
+    }
+    let scripts = &summary["scripts"];
+    let names = |k: &str| -> Vec<String> {
+        scripts[k]
+            .as_array()
+            .map(|a| {
+                a.iter()
+                    .filter_map(|v| v.as_str().map(str::to_string))
+                    .collect()
+            })
+            .unwrap_or_default()
+    };
+    for (k, label) in [
+        ("restarted", "script ripartiti"),
+        ("started", "script nuovi"),
+        ("stopped", "script fermati"),
+    ] {
+        let v = names(k);
+        if !v.is_empty() {
+            out.push(format!("  {label}: {}", v.join(", ")));
+        }
+    }
+    let kept = names("kept");
+    if !kept.is_empty() {
+        out.push(format!("  script rimasti vivi: {}", kept.join(", ")));
+    }
+    if summary["notifications_restart"].as_bool() == Some(true) {
+        out.push("  notifiche e Telegram ripartiti".to_string());
+    }
+    if summary["energy_restart"].as_bool() == Some(true) {
+        out.push("  energia ripartita".to_string());
+    }
+    if out.is_empty() {
+        out.push("  niente da riavviare: sorgenti, script e tag continuano".to_string());
+    }
+    out
+}
+
+/// The reasons of a 409 of the hot deploy, in one line.
+pub(crate) fn hot_refusal_text(body: &serde_json::Value) -> String {
+    // The log of the deploy is in Italian: the known codes in Italian, the
+    // others with the text of the panel.
+    let reasons: Vec<&str> = body["reasons"]
+        .as_array()
+        .map(|a| {
+            a.iter()
+                .filter_map(|r| match r["code"].as_str() {
+                    Some("name") => Some("sul pannello è aperto un altro progetto"),
+                    Some("resolution") => Some("la dimensione delle pagine è cambiata"),
+                    Some("orientation") => Some("l'orientamento dello schermo è cambiato"),
+                    Some("history") => Some("la configurazione dello storico è cambiata"),
+                    Some("no_project") => Some("sul pannello non c'è un progetto aperto"),
+                    _ => r["text"].as_str(),
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    if reasons.is_empty() {
+        "il pannello non lo accetta".to_string()
+    } else {
+        reasons.join("; ")
+    }
+}
+
+/// The hot deploy, inside the task of `remote_deploy`: one POST, then the
+/// summary in the log. Nothing falls back to the restart in silence: the
+/// person chooses it.
+#[allow(clippy::too_many_arguments)]
+async fn hot_deploy_on_panel(
+    s: &AppState,
+    client: &reqwest::Client,
+    base: &str,
+    auth_hdr: &Option<String>,
+    zip: &[u8],
+    name: Option<&str>,
+    replace_users: bool,
+    send: &(dyn Fn(&str) + Sync),
+) {
+    let Some(name) = name else {
+        send("✗ Il progetto non ha un nome nel manifest: deploy a caldo impossibile.");
+        return;
+    };
+    send("Deploy a caldo: solo le differenze, senza chiudere il progetto…");
+    let mut r = client
+        .post(url_hot_deploy(base, name, false, replace_users))
+        .header("Content-Type", "application/zip")
+        .body(zip.to_vec());
+    if let Some(h) = auth_hdr {
+        r = r.header("Authorization", h);
+    }
+    match r.send().await {
+        Ok(resp) if resp.status().is_success() => {
+            let body: serde_json::Value = resp.json().await.unwrap_or_default();
+            for line in hot_summary_lines(&body["summary"]) {
+                send(&line);
+            }
+            let mut hdr = auth_hdr.clone();
+            if replace_users && assicura_sessione(s, client, base, &mut hdr).await.is_err() {
+                send(
+                    "⚠ Le credenziali di prima non valgono più sul dispositivo: riconnettiti con \
+                      quelle dell'Admin del progetto appena distribuito.",
+                );
+            }
+            send("🚀 Deploy a caldo completato!");
+        }
+        Ok(resp) if resp.status() == StatusCode::CONFLICT => {
+            let body: serde_json::Value = resp.json().await.unwrap_or_default();
+            send(&format!(
+                "✗ Deploy a caldo non possibile: {}. Usa «Deploy con riavvio».",
+                hot_refusal_text(&body)
+            ));
+        }
+        Ok(resp) if resp.status() == StatusCode::NOT_FOUND => {
+            send(
+                "✗ Il pannello non conosce il deploy a caldo (versione precedente): aggiornalo, \
+                  oppure usa «Deploy con riavvio».",
+            );
+        }
+        Ok(resp) => send(&format!("✗ Deploy a caldo fallito: {}", resp.status())),
+        Err(e) => send(&format!("✗ Deploy a caldo fallito: {e}")),
+    }
+}
+
+/// `POST /api/remote/deploy/preview` — what a hot deploy of the open project
+/// would do on the connected panel (13-12-2026). Changes nothing. The answer
+/// is the panel's: `{possible, reasons, summary}`; a panel without the route
+/// answers `possible: false` with the reason `old_panel`.
+pub async fn remote_deploy_preview(
+    State(s): State<AppState>,
+    Extension(_user): Extension<AuthUser>,
+    corpo: Option<Json<DeployBody>>,
+) -> Response {
+    let opz = corpo.map(|Json(b)| b).unwrap_or_default();
+    let target = match s.remote_target.read().await.clone() {
+        Some(t) => t,
+        None => return (StatusCode::BAD_REQUEST, "No remote runtime connected").into_response(),
+    };
+    let proj_dir = match s.project_dir.read().await.clone() {
+        Some(d) => d,
+        None => return (StatusCode::BAD_REQUEST, "No active project").into_response(),
+    };
+    let client = make_remote_client(&s, &target.url);
+    let base = target.url.trim_end_matches('/').to_string();
+    let mut auth_hdr: Option<String> =
+        (!target.token.is_empty()).then(|| format!("Bearer {}", target.token));
+    if assicura_sessione(&s, &client, &base, &mut auth_hdr)
+        .await
+        .is_err()
+    {
+        return (StatusCode::UNAUTHORIZED, "session with the panel expired").into_response();
+    }
+    let legge = dispositivo_legge_i_segreti(&client, &base, &auth_hdr).await;
+    let zip = match crate::router::build_project_zip(&proj_dir, legge && opz.con_segreti).await {
+        Ok(z) => z,
+        Err(e) => return (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()).into_response(),
+    };
+    let (Some(name), _) = read_bundle_meta(&zip) else {
+        return (StatusCode::INTERNAL_SERVER_ERROR, "bundle without a name").into_response();
+    };
+    let mut r = client
+        .post(url_hot_deploy(&base, &name, true, opz.replace_users))
+        .header("Content-Type", "application/zip")
+        .body(zip);
+    if let Some(h) = &auth_hdr {
+        r = r.header("Authorization", h);
+    }
+    match r.send().await {
+        Ok(resp) if resp.status() == StatusCode::NOT_FOUND => Json(serde_json::json!({
+            "possible": false,
+            "reasons": [{ "code": "old_panel", "text": "the panel does not know the hot deploy" }],
+            "summary": null,
+        }))
+        .into_response(),
+        Ok(resp) if resp.status().is_success() || resp.status() == StatusCode::CONFLICT => {
+            let body: serde_json::Value = resp.json().await.unwrap_or_default();
+            Json(body).into_response()
+        }
+        Ok(resp) => (StatusCode::BAD_GATEWAY, format!("panel: {}", resp.status())).into_response(),
+        Err(e) => (StatusCode::BAD_GATEWAY, format!("panel: {e}")).into_response(),
+    }
 }
 
 /// upload it to the connected remote runtime server-side (AcceptAnyCert,
@@ -3913,13 +4169,24 @@ pub async fn remote_deploy(
             }
         },
     };
-    let (erede, modo_erede, automatico) = match replace_decision(
-        &sul_pannello,
-        nome_locale.as_deref(),
-        plant_locale.as_deref(),
-        scelta,
-        opz.confirm_replace,
-    ) {
+    // The hot deploy replaces nothing: the panel refuses it when the open
+    // project has another name, and the IDE offers the restart.
+    let decisione = if opz.hot() {
+        ReplaceDecision::Go {
+            heir: None,
+            mode: ReplaceMode::SamePlant,
+            automatic: false,
+        }
+    } else {
+        replace_decision(
+            &sul_pannello,
+            nome_locale.as_deref(),
+            plant_locale.as_deref(),
+            scelta,
+            opz.confirm_replace,
+        )
+    };
+    let (erede, modo_erede, automatico) = match decisione {
         ReplaceDecision::Go {
             heir,
             mode,
@@ -4120,7 +4387,8 @@ pub async fn remote_deploy(
     // **The screen turns, and the device restarts** (rc.30): PixsysOS applies
     // a rotation by restarting, and on a controller that stops its PLCs too.
     // Said before, the last question, so that «yes» sends right away.
-    if !opz.confirm_rotation {
+    // The hot deploy refuses a change of orientation: nothing to ask.
+    if !opz.confirm_rotation && !opz.hot() {
         // Also a project without `orientation` whose pages are higher than
         // wide (27-11-2026, `PageLayoutConfig::is_portrait`).
         let portrait = sws_core::Project::load(&proj_dir)
@@ -4261,6 +4529,26 @@ pub async fn remote_deploy(
             erede.as_deref().map(|e| (e, modo_erede)),
             &send,
         );
+
+        if opz.hot() {
+            hot_deploy_on_panel(
+                &s,
+                &client,
+                &base,
+                &auth_hdr,
+                &zip,
+                deploy_name.as_deref(),
+                opz.replace_users,
+                &send,
+            )
+            .await;
+            if let Some(bytes) = &users_yaml_sent {
+                crate::users_sent::record(&config_ricordo, &url_bersaglio, bytes).await;
+            } else if let Some(bytes) = &users_yaml_declined {
+                crate::users_sent::record_declined(&config_ricordo, &url_bersaglio, bytes).await;
+            }
+            return;
+        }
 
         // Single-project runtime: wipe every existing project on the target so
         // the deploy fully overwrites it (not just the same-named one).
@@ -5873,5 +6161,37 @@ pub async fn remote_scarica_report(
             format!("Il dispositivo non ha risposto: {e}"),
         )
             .into_response(),
+    }
+}
+
+#[cfg(test)]
+mod hot_deploy_tests {
+    use super::*;
+
+    #[test]
+    fn the_url_of_the_hot_deploy() {
+        assert_eq!(
+            url_hot_deploy("https://p:7444", "Casa Mia", true, false),
+            "https://p:7444/api/projects/Casa%20Mia/hot-deploy/preview?replace_users=false"
+        );
+        assert_eq!(
+            url_hot_deploy("https://p:7444", "c", false, true),
+            "https://p:7444/api/projects/c/hot-deploy?replace_users=true"
+        );
+    }
+
+    #[test]
+    fn the_summary_warns_about_a_source_with_outputs() {
+        let summary = serde_json::json!({
+            "sources_restarted": [{ "id": "io", "kind": "plx800_io", "outputs": true }],
+            "tags_added": ["t1"],
+            "scripts": { "kept": ["s1"], "restarted": [], "started": [], "stopped": [] },
+        });
+        let lines = hot_summary_lines(&summary);
+        assert!(lines[0].contains("⚠") && lines[0].contains("io"));
+        assert!(lines.iter().any(|l| l.contains("tag nuovi: t1")));
+        assert!(lines.iter().any(|l| l.contains("rimasti vivi: s1")));
+        let nothing = hot_summary_lines(&serde_json::json!({}));
+        assert!(nothing[0].contains("niente da riavviare"));
     }
 }

@@ -129,6 +129,21 @@ export function Plx800IoSourceCard({
           {t("plx800.writes")}
         </label>
         <div style={{ fontSize: 11, color: "var(--brand-text-subtle, #94a3b8)", marginTop: 4 }}>{t("plx800.writesHelp")}</div>
+        {source.writes && (
+          <div style={{ marginTop: 8 }}>
+            <label style={etichetta}>{t("plx800.onStop")}</label>
+            <select data-testid="plx800-on-stop" value={source.on_stop ?? "safe_state"} style={S.input}
+              onChange={(e) => upd({ on_stop: e.target.value === "hold" ? "hold" : undefined })}>
+              <option value="safe_state">{t("plx800.onStopSafe")}</option>
+              <option value="hold">{t("plx800.onStopHold")}</option>
+            </select>
+            {source.on_stop === "hold" && (
+              <div data-testid="plx800-on-stop-warning" style={{ fontSize: 12, marginTop: 4, color: "var(--brand-warning-soft, #facc15)" }}>
+                {t("plx800.onStopHoldWarning")}
+              </div>
+            )}
+          </div>
+        )}
         {unused > 0 && (
           <div data-testid="plx800-read-only-note" style={{ fontSize: 12, marginTop: 6, color: "var(--brand-warning-soft, #facc15)" }}>
             {t("plx800.writableButReadOnly", { count: unused })}

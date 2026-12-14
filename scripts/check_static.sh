@@ -91,7 +91,7 @@ STATICHE=(
 # Vogliono uno stack in ascolto, podman o un dispositivo: a mano, non qui.
 # (Elencate perché il controllo di copertura sotto possa vederle.)
 CON_STACK=(
-    check_ack_reason check_database_mgmt check_deploy_preserve check_discover
+    check_ack_reason check_database_mgmt check_deploy_preserve check_deploy_caldo check_discover
     check_e2e check_f7 check_f76 check_f8 check_multiselect_drag
     check_project_write_safety check_spa_autoreload check_viewer_layout
     check_wysiwyg check_no_admin check_istantanea check_soft_edge check_fuori_pagina_lvgl
