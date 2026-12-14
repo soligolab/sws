@@ -249,7 +249,17 @@ Una riga per voce: la voce, il commit di squash in `main`, cosa va collaudato.
     è la riga singola, non più «tutte le pagine». Se la casa deve restare com'è, ci va `nav_source: all`; se va bene la
     riga singola, `nav_source: drill` esplicito. Sul pannello LVGL un gruppo acceso ora apre la sua pagina;
   - la regola di «indietro» su un gruppo in cima è nel piano dei quattro semi, parte 4 («Come è andata»).
-  Parte 5 dei quattro semi (deploy a caldo): ramo `feat/hot-deploy` aperto.
+- Parte 5 dei quattro semi, il deploy a caldo: **in `main` con `e32b38cb`** (13-12-2026, pushato). Il ramo è
+  eliminato. Il piano dei quattro semi ha tutte le parti fatte. Da collaudare sulla prossima dev: HD-1…HD-7 di
+  `docs/COLLAUDI_IN_SOSPESO.md` (HD sul PLX800 col teleruttore lo fa il maintainer) e la sezione «IDE ▸ Hot deploy» del
+  validatore. Guardia nuova con stack: `scripts/check_deploy_caldo.sh` (due runtime locali), verde. Per A:
+  - **CasaDomotica, da sapere** (voce di compatibilità in `NOVITA.yaml`): con l'IDE collegato, il deploy al Save ora è
+    **a caldo**. Un pannello con una versione senza la rotta (fino alla dev.49) lo rifiuta e lo dice nel registro: si
+    aggiorna il pannello o si usa «Deploy con riavvio». Niente da cambiare nel `project.yaml`;
+  - campo nuovo `on_stop` della sorgente PLX800 (assente = `safe_state`, come prima).
+- Build della 2.28.0-dev.50 (tutte e tre le gambe) e gateway: **fatti da B** il 13/14-12-2026, su richiesta esplicita
+  del maintainer («al termine procedi con la build per tutte le architetture e aggiornamento del gateway»). È una deroga
+  alla regola «le dev le costruisce solo A»: A aveva finito per la giornata.
 
 ## Verifica
 
