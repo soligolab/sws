@@ -139,6 +139,7 @@ if cmd:
             if st in ("stopped", "failed"):
                 for d in mb_enabled:
                     tags.write(d + ".state", "modbus_ok" if d in ok else "modbus_ko")
+                    tags.write(d + ".note", ("letto %s" % tags.read(d + ".counter")) if d in ok else "")
     elif cmd in (4, 5, 6, 7, 8):
         if running and not paused:
             log.append("Manual command refused: pause or stop the test first")
@@ -207,6 +208,8 @@ if vleaf and now >= state.get("verify_from", now):
         if st in ("stopped", "failed"):
             for d in vids + vbad:
                 tags.write(d + ".state", "reset_ko" if d in ko else "reset_ok")
+                tags.write(d + ".note", ("letto %s" % tags.read(d + vleaf))
+                           if tags.quality(d + vleaf) == "Good" else "")
 
 # ── Boot time: from the power on to the first HTTP answer ───────────────────
 # It runs during the wait before the HTTP check too: boot_s counts the seconds
@@ -257,6 +260,7 @@ elif st == "setup":
         tags.write(d + ".first_ok", 0)
         tags.write(d + ".boot_s", 0.0)
         tags.write(d + ".state", "waiting" if on else "off")
+        tags.write(d + ".note", "")
     if not use_ssh or tags.read("io.out0") is not True:
         tags.write("io.out0", True)
     state.set("t_on", now)
@@ -331,6 +335,8 @@ elif st == "modbus":
                  else ("%s read %s" % (tags.read(d + "_cfg.ip"), tags.read(d + ".counter"))) for d in bad])
             for d in bad:
                 tags.write(d + ".state", "counter_ko")
+                tags.write(d + ".note", ("letto %s, atteso %d" % (tags.read(d + ".counter"), cycle))
+                           if tags.quality(d + ".counter") == "Good" else "nessuna risposta")
             tags.write("bench.anomaly_count", int(tags.read("bench.anomaly_count") or 0) + len(bad))
             log.append("Cycle %d: wrong counter %s" % (cycle, txt))
             if stop_on:

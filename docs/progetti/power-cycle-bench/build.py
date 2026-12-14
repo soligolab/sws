@@ -159,6 +159,8 @@ def build_types() -> list[dict]:
                    "reset_ok, reset_ko"),
             member("ssh_ok", "bool", "The last SSH command ended with status 0"),
             member("ssh_error", "string", "Why the last SSH command failed"),
+            member("note", "string", "Value read, shown next to the state: counter read and expected, or read "
+                   "after a test or a reset", history=False),
         ]},
     ]
 
@@ -388,8 +390,8 @@ def page_bench() -> dict:
     x0 = 660
     o.append(rect("bg_dut", x0, HEAD + 20, 1230, 960))
     cols = [(0, 70, tr("N.", "No.")), (70, 230, tr("Indirizzo", "Address")), (300, 60, tr("Abil.", "On")),
-            (360, 60, "HTTP"), (420, 230, tr("Stato", "State")), (660, 150, tr("Avvio", "Boot")),
-            (810, 150, tr("Contatore", "Counter")), (960, 250, tr("Errore SSH", "SSH error"))]
+            (360, 60, "HTTP"), (420, 230, tr("Stato", "State")), (770, 110, tr("Avvio", "Boot")),
+            (880, 110, tr("Contatore", "Counter")), (990, 220, tr("Errore SSH", "SSH error"))]
     for k, (cx, cw, lab) in enumerate(cols):
         o.append(text(f"hd_{k}", x0 + 20 + cx, HEAD + 30, cw, 36, lab, size=18, color=MUTED))
     row_h = 54.0
@@ -400,10 +402,12 @@ def page_bench() -> dict:
         o.append(value(f"ip_{d}", x0 + 90, ry, 230, row_h - 6, f"{d}_cfg.ip", "{value}", size=20))
         o.append(led(f"en_{d}", x0 + 330, ry + 9, 30, f"{d}_cfg.enabled", on=BLUE))
         o.append(led(f"on_{d}", x0 + 390, ry + 9, 30, f"{d}.online"))
-        o.append(dut_state_lamp(f"st_{d}", x0 + 440, ry + 4, 220, row_h - 14, f"{d}.state"))
-        o.append(value(f"bt_{d}", x0 + 680, ry, 150, row_h - 6, f"{d}.boot_s", "{value:.1f} s", size=20))
-        o.append(value(f"ct_{d}", x0 + 830, ry, 150, row_h - 6, f"{d}.counter", "{value:.0f}", size=20))
-        o.append(value(f"se_{d}", x0 + 980, ry, 250, row_h - 6, f"{d}.ssh_error", "{value}", size=14,
+        o.append(dut_state_lamp(f"st_{d}", x0 + 440, ry + 4, 190, row_h - 14, f"{d}.state"))
+        # The value read, next to the state (counter read and expected, or after a test or a reset).
+        o.append(value(f"nt_{d}", x0 + 630, ry, 150, row_h - 6, f"{d}.note", "{value}", size=15))
+        o.append(value(f"bt_{d}", x0 + 790, ry, 110, row_h - 6, f"{d}.boot_s", "{value:.1f} s", size=20))
+        o.append(value(f"ct_{d}", x0 + 900, ry, 110, row_h - 6, f"{d}.counter", "{value:.0f}", size=20))
+        o.append(value(f"se_{d}", x0 + 1010, ry, 220, row_h - 6, f"{d}.ssh_error", "{value}", size=14,
                        color=MUTED))
     # The outcome of the last manual command, under the table.
     o.append(value("v_cmd_result", x0 + 20, HEAD + 76 + N_DUT * row_h - 2, 1190, 38, "bench.cmd_result", "{value}",

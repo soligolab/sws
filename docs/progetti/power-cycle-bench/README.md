@@ -60,6 +60,8 @@ suo teleruttore.
     l'azzeramento non è riuscito. «Azzera contatori» azzera anche «Accensioni eseguite» e il conteggio di partenza.
   - Con il test fermo, l'esito di ogni dispositivo va nella colonna «Stato»: in blu «modbus ok» e «azzerato», in
     rosso «modbus assente» e «non azzerato». Il riassunto, e un comando rifiutato, stanno nella riga sotto la tabella.
+  - Accanto allo stato, il valore letto: «letto 1» dopo il test o l'azzeramento, «letto 0, atteso 2» con il contatore
+    errato, «nessuna risposta» se il Modbus tace.
 - **Dispositivi**: l'indirizzo IP di ogni posto (si scrive nella cella e si conferma con Invio), «Nel test»,
   «Modbus», e l'URL che ne nasce.
 - **Impostazioni**: i tempi, il conteggio di partenza, le tre opzioni, il modello dell'URL (`{ip}` = indirizzo).

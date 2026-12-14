@@ -401,9 +401,9 @@ objects:
   color: '#94a3b8'
 - id: hd_5
   type: text
-  x: 1340
+  x: 1450
   y: 106.0
-  width: 150
+  width: 110
   height: 36
   text: '{{t0038}}'
   font_size: 18
@@ -413,9 +413,9 @@ objects:
   color: '#94a3b8'
 - id: hd_6
   type: text
-  x: 1490
+  x: 1560
   y: 106.0
-  width: 150
+  width: 110
   height: 36
   text: '{{t0039}}'
   font_size: 18
@@ -425,9 +425,9 @@ objects:
   color: '#94a3b8'
 - id: hd_7
   type: text
-  x: 1640
+  x: 1670
   y: 106.0
-  width: 250
+  width: 220
   height: 36
   text: '{{t0040}}'
   font_size: 18
@@ -487,7 +487,7 @@ objects:
   type: state_lamp
   x: 1100
   y: 156.0
-  width: 220
+  width: 190
   height: 40.0
   tag: dut01.state
   text_list_entries:
@@ -524,11 +524,25 @@ objects:
   text_list_default_color: '#475569'
   font_size: 16
   quality_dot: false
-- id: bt_dut01
+- id: nt_dut01
   type: text
-  x: 1340
+  x: 1290
   y: 152.0
   width: 150
+  height: 48.0
+  tag: dut01.note
+  format: '{value}'
+  font_size: 15
+  text_anchor: start
+  text_wrap: true
+  text_valign: middle
+  color: '#e2e8f0'
+  quality_dot: false
+- id: bt_dut01
+  type: text
+  x: 1450
+  y: 152.0
+  width: 110
   height: 48.0
   tag: dut01.boot_s
   format: '{value:.1f} s'
@@ -540,9 +554,9 @@ objects:
   quality_dot: false
 - id: ct_dut01
   type: text
-  x: 1490
+  x: 1560
   y: 152.0
-  width: 150
+  width: 110
   height: 48.0
   tag: dut01.counter
   format: '{value:.0f}'
@@ -554,9 +568,9 @@ objects:
   quality_dot: false
 - id: se_dut01
   type: text
-  x: 1640
+  x: 1670
   y: 152.0
-  width: 250
+  width: 220
   height: 48.0
   tag: dut01.ssh_error
   format: '{value}'
@@ -618,7 +632,7 @@ objects:
   type: state_lamp
   x: 1100
   y: 210.0
-  width: 220
+  width: 190
   height: 40.0
   tag: dut02.state
   text_list_entries:
@@ -655,11 +669,25 @@ objects:
   text_list_default_color: '#475569'
   font_size: 16
   quality_dot: false
-- id: bt_dut02
+- id: nt_dut02
   type: text
-  x: 1340
+  x: 1290
   y: 206.0
   width: 150
+  height: 48.0
+  tag: dut02.note
+  format: '{value}'
+  font_size: 15
+  text_anchor: start
+  text_wrap: true
+  text_valign: middle
+  color: '#e2e8f0'
+  quality_dot: false
+- id: bt_dut02
+  type: text
+  x: 1450
+  y: 206.0
+  width: 110
   height: 48.0
   tag: dut02.boot_s
   format: '{value:.1f} s'
@@ -671,9 +699,9 @@ objects:
   quality_dot: false
 - id: ct_dut02
   type: text
-  x: 1490
+  x: 1560
   y: 206.0
-  width: 150
+  width: 110
   height: 48.0
   tag: dut02.counter
   format: '{value:.0f}'
@@ -685,9 +713,9 @@ objects:
   quality_dot: false
 - id: se_dut02
   type: text
-  x: 1640
+  x: 1670
   y: 206.0
-  width: 250
+  width: 220
   height: 48.0
   tag: dut02.ssh_error
   format: '{value}'
@@ -749,7 +777,7 @@ objects:
   type: state_lamp
   x: 1100
   y: 264.0
-  width: 220
+  width: 190
   height: 40.0
   tag: dut03.state
   text_list_entries:
@@ -786,11 +814,25 @@ objects:
   text_list_default_color: '#475569'
   font_size: 16
   quality_dot: false
-- id: bt_dut03
+- id: nt_dut03
   type: text
-  x: 1340
+  x: 1290
   y: 260.0
   width: 150
+  height: 48.0
+  tag: dut03.note
+  format: '{value}'
+  font_size: 15
+  text_anchor: start
+  text_wrap: true
+  text_valign: middle
+  color: '#e2e8f0'
+  quality_dot: false
+- id: bt_dut03
+  type: text
+  x: 1450
+  y: 260.0
+  width: 110
   height: 48.0
   tag: dut03.boot_s
   format: '{value:.1f} s'
@@ -802,9 +844,9 @@ objects:
   quality_dot: false
 - id: ct_dut03
   type: text
-  x: 1490
+  x: 1560
   y: 260.0
-  width: 150
+  width: 110
   height: 48.0
   tag: dut03.counter
   format: '{value:.0f}'
@@ -816,9 +858,9 @@ objects:
   quality_dot: false
 - id: se_dut03
   type: text
-  x: 1640
+  x: 1670
   y: 260.0
-  width: 250
+  width: 220
   height: 48.0
   tag: dut03.ssh_error
   format: '{value}'
@@ -880,7 +922,7 @@ objects:
   type: state_lamp
   x: 1100
   y: 318.0
-  width: 220
+  width: 190
   height: 40.0
   tag: dut04.state
   text_list_entries:
@@ -917,11 +959,25 @@ objects:
   text_list_default_color: '#475569'
   font_size: 16
   quality_dot: false
-- id: bt_dut04
+- id: nt_dut04
   type: text
-  x: 1340
+  x: 1290
   y: 314.0
   width: 150
+  height: 48.0
+  tag: dut04.note
+  format: '{value}'
+  font_size: 15
+  text_anchor: start
+  text_wrap: true
+  text_valign: middle
+  color: '#e2e8f0'
+  quality_dot: false
+- id: bt_dut04
+  type: text
+  x: 1450
+  y: 314.0
+  width: 110
   height: 48.0
   tag: dut04.boot_s
   format: '{value:.1f} s'
@@ -933,9 +989,9 @@ objects:
   quality_dot: false
 - id: ct_dut04
   type: text
-  x: 1490
+  x: 1560
   y: 314.0
-  width: 150
+  width: 110
   height: 48.0
   tag: dut04.counter
   format: '{value:.0f}'
@@ -947,9 +1003,9 @@ objects:
   quality_dot: false
 - id: se_dut04
   type: text
-  x: 1640
+  x: 1670
   y: 314.0
-  width: 250
+  width: 220
   height: 48.0
   tag: dut04.ssh_error
   format: '{value}'
@@ -1011,7 +1067,7 @@ objects:
   type: state_lamp
   x: 1100
   y: 372.0
-  width: 220
+  width: 190
   height: 40.0
   tag: dut05.state
   text_list_entries:
@@ -1048,11 +1104,25 @@ objects:
   text_list_default_color: '#475569'
   font_size: 16
   quality_dot: false
-- id: bt_dut05
+- id: nt_dut05
   type: text
-  x: 1340
+  x: 1290
   y: 368.0
   width: 150
+  height: 48.0
+  tag: dut05.note
+  format: '{value}'
+  font_size: 15
+  text_anchor: start
+  text_wrap: true
+  text_valign: middle
+  color: '#e2e8f0'
+  quality_dot: false
+- id: bt_dut05
+  type: text
+  x: 1450
+  y: 368.0
+  width: 110
   height: 48.0
   tag: dut05.boot_s
   format: '{value:.1f} s'
@@ -1064,9 +1134,9 @@ objects:
   quality_dot: false
 - id: ct_dut05
   type: text
-  x: 1490
+  x: 1560
   y: 368.0
-  width: 150
+  width: 110
   height: 48.0
   tag: dut05.counter
   format: '{value:.0f}'
@@ -1078,9 +1148,9 @@ objects:
   quality_dot: false
 - id: se_dut05
   type: text
-  x: 1640
+  x: 1670
   y: 368.0
-  width: 250
+  width: 220
   height: 48.0
   tag: dut05.ssh_error
   format: '{value}'
@@ -1142,7 +1212,7 @@ objects:
   type: state_lamp
   x: 1100
   y: 426.0
-  width: 220
+  width: 190
   height: 40.0
   tag: dut06.state
   text_list_entries:
@@ -1179,11 +1249,25 @@ objects:
   text_list_default_color: '#475569'
   font_size: 16
   quality_dot: false
-- id: bt_dut06
+- id: nt_dut06
   type: text
-  x: 1340
+  x: 1290
   y: 422.0
   width: 150
+  height: 48.0
+  tag: dut06.note
+  format: '{value}'
+  font_size: 15
+  text_anchor: start
+  text_wrap: true
+  text_valign: middle
+  color: '#e2e8f0'
+  quality_dot: false
+- id: bt_dut06
+  type: text
+  x: 1450
+  y: 422.0
+  width: 110
   height: 48.0
   tag: dut06.boot_s
   format: '{value:.1f} s'
@@ -1195,9 +1279,9 @@ objects:
   quality_dot: false
 - id: ct_dut06
   type: text
-  x: 1490
+  x: 1560
   y: 422.0
-  width: 150
+  width: 110
   height: 48.0
   tag: dut06.counter
   format: '{value:.0f}'
@@ -1209,9 +1293,9 @@ objects:
   quality_dot: false
 - id: se_dut06
   type: text
-  x: 1640
+  x: 1670
   y: 422.0
-  width: 250
+  width: 220
   height: 48.0
   tag: dut06.ssh_error
   format: '{value}'
@@ -1273,7 +1357,7 @@ objects:
   type: state_lamp
   x: 1100
   y: 480.0
-  width: 220
+  width: 190
   height: 40.0
   tag: dut07.state
   text_list_entries:
@@ -1310,11 +1394,25 @@ objects:
   text_list_default_color: '#475569'
   font_size: 16
   quality_dot: false
-- id: bt_dut07
+- id: nt_dut07
   type: text
-  x: 1340
+  x: 1290
   y: 476.0
   width: 150
+  height: 48.0
+  tag: dut07.note
+  format: '{value}'
+  font_size: 15
+  text_anchor: start
+  text_wrap: true
+  text_valign: middle
+  color: '#e2e8f0'
+  quality_dot: false
+- id: bt_dut07
+  type: text
+  x: 1450
+  y: 476.0
+  width: 110
   height: 48.0
   tag: dut07.boot_s
   format: '{value:.1f} s'
@@ -1326,9 +1424,9 @@ objects:
   quality_dot: false
 - id: ct_dut07
   type: text
-  x: 1490
+  x: 1560
   y: 476.0
-  width: 150
+  width: 110
   height: 48.0
   tag: dut07.counter
   format: '{value:.0f}'
@@ -1340,9 +1438,9 @@ objects:
   quality_dot: false
 - id: se_dut07
   type: text
-  x: 1640
+  x: 1670
   y: 476.0
-  width: 250
+  width: 220
   height: 48.0
   tag: dut07.ssh_error
   format: '{value}'
@@ -1404,7 +1502,7 @@ objects:
   type: state_lamp
   x: 1100
   y: 534.0
-  width: 220
+  width: 190
   height: 40.0
   tag: dut08.state
   text_list_entries:
@@ -1441,11 +1539,25 @@ objects:
   text_list_default_color: '#475569'
   font_size: 16
   quality_dot: false
-- id: bt_dut08
+- id: nt_dut08
   type: text
-  x: 1340
+  x: 1290
   y: 530.0
   width: 150
+  height: 48.0
+  tag: dut08.note
+  format: '{value}'
+  font_size: 15
+  text_anchor: start
+  text_wrap: true
+  text_valign: middle
+  color: '#e2e8f0'
+  quality_dot: false
+- id: bt_dut08
+  type: text
+  x: 1450
+  y: 530.0
+  width: 110
   height: 48.0
   tag: dut08.boot_s
   format: '{value:.1f} s'
@@ -1457,9 +1569,9 @@ objects:
   quality_dot: false
 - id: ct_dut08
   type: text
-  x: 1490
+  x: 1560
   y: 530.0
-  width: 150
+  width: 110
   height: 48.0
   tag: dut08.counter
   format: '{value:.0f}'
@@ -1471,9 +1583,9 @@ objects:
   quality_dot: false
 - id: se_dut08
   type: text
-  x: 1640
+  x: 1670
   y: 530.0
-  width: 250
+  width: 220
   height: 48.0
   tag: dut08.ssh_error
   format: '{value}'
@@ -1535,7 +1647,7 @@ objects:
   type: state_lamp
   x: 1100
   y: 588.0
-  width: 220
+  width: 190
   height: 40.0
   tag: dut09.state
   text_list_entries:
@@ -1572,11 +1684,25 @@ objects:
   text_list_default_color: '#475569'
   font_size: 16
   quality_dot: false
-- id: bt_dut09
+- id: nt_dut09
   type: text
-  x: 1340
+  x: 1290
   y: 584.0
   width: 150
+  height: 48.0
+  tag: dut09.note
+  format: '{value}'
+  font_size: 15
+  text_anchor: start
+  text_wrap: true
+  text_valign: middle
+  color: '#e2e8f0'
+  quality_dot: false
+- id: bt_dut09
+  type: text
+  x: 1450
+  y: 584.0
+  width: 110
   height: 48.0
   tag: dut09.boot_s
   format: '{value:.1f} s'
@@ -1588,9 +1714,9 @@ objects:
   quality_dot: false
 - id: ct_dut09
   type: text
-  x: 1490
+  x: 1560
   y: 584.0
-  width: 150
+  width: 110
   height: 48.0
   tag: dut09.counter
   format: '{value:.0f}'
@@ -1602,9 +1728,9 @@ objects:
   quality_dot: false
 - id: se_dut09
   type: text
-  x: 1640
+  x: 1670
   y: 584.0
-  width: 250
+  width: 220
   height: 48.0
   tag: dut09.ssh_error
   format: '{value}'
@@ -1666,7 +1792,7 @@ objects:
   type: state_lamp
   x: 1100
   y: 642.0
-  width: 220
+  width: 190
   height: 40.0
   tag: dut10.state
   text_list_entries:
@@ -1703,11 +1829,25 @@ objects:
   text_list_default_color: '#475569'
   font_size: 16
   quality_dot: false
-- id: bt_dut10
+- id: nt_dut10
   type: text
-  x: 1340
+  x: 1290
   y: 638.0
   width: 150
+  height: 48.0
+  tag: dut10.note
+  format: '{value}'
+  font_size: 15
+  text_anchor: start
+  text_wrap: true
+  text_valign: middle
+  color: '#e2e8f0'
+  quality_dot: false
+- id: bt_dut10
+  type: text
+  x: 1450
+  y: 638.0
+  width: 110
   height: 48.0
   tag: dut10.boot_s
   format: '{value:.1f} s'
@@ -1719,9 +1859,9 @@ objects:
   quality_dot: false
 - id: ct_dut10
   type: text
-  x: 1490
+  x: 1560
   y: 638.0
-  width: 150
+  width: 110
   height: 48.0
   tag: dut10.counter
   format: '{value:.0f}'
@@ -1733,9 +1873,9 @@ objects:
   quality_dot: false
 - id: se_dut10
   type: text
-  x: 1640
+  x: 1670
   y: 638.0
-  width: 250
+  width: 220
   height: 48.0
   tag: dut10.ssh_error
   format: '{value}'
@@ -1797,7 +1937,7 @@ objects:
   type: state_lamp
   x: 1100
   y: 696.0
-  width: 220
+  width: 190
   height: 40.0
   tag: dut11.state
   text_list_entries:
@@ -1834,11 +1974,25 @@ objects:
   text_list_default_color: '#475569'
   font_size: 16
   quality_dot: false
-- id: bt_dut11
+- id: nt_dut11
   type: text
-  x: 1340
+  x: 1290
   y: 692.0
   width: 150
+  height: 48.0
+  tag: dut11.note
+  format: '{value}'
+  font_size: 15
+  text_anchor: start
+  text_wrap: true
+  text_valign: middle
+  color: '#e2e8f0'
+  quality_dot: false
+- id: bt_dut11
+  type: text
+  x: 1450
+  y: 692.0
+  width: 110
   height: 48.0
   tag: dut11.boot_s
   format: '{value:.1f} s'
@@ -1850,9 +2004,9 @@ objects:
   quality_dot: false
 - id: ct_dut11
   type: text
-  x: 1490
+  x: 1560
   y: 692.0
-  width: 150
+  width: 110
   height: 48.0
   tag: dut11.counter
   format: '{value:.0f}'
@@ -1864,9 +2018,9 @@ objects:
   quality_dot: false
 - id: se_dut11
   type: text
-  x: 1640
+  x: 1670
   y: 692.0
-  width: 250
+  width: 220
   height: 48.0
   tag: dut11.ssh_error
   format: '{value}'
@@ -1928,7 +2082,7 @@ objects:
   type: state_lamp
   x: 1100
   y: 750.0
-  width: 220
+  width: 190
   height: 40.0
   tag: dut12.state
   text_list_entries:
@@ -1965,11 +2119,25 @@ objects:
   text_list_default_color: '#475569'
   font_size: 16
   quality_dot: false
-- id: bt_dut12
+- id: nt_dut12
   type: text
-  x: 1340
+  x: 1290
   y: 746.0
   width: 150
+  height: 48.0
+  tag: dut12.note
+  format: '{value}'
+  font_size: 15
+  text_anchor: start
+  text_wrap: true
+  text_valign: middle
+  color: '#e2e8f0'
+  quality_dot: false
+- id: bt_dut12
+  type: text
+  x: 1450
+  y: 746.0
+  width: 110
   height: 48.0
   tag: dut12.boot_s
   format: '{value:.1f} s'
@@ -1981,9 +2149,9 @@ objects:
   quality_dot: false
 - id: ct_dut12
   type: text
-  x: 1490
+  x: 1560
   y: 746.0
-  width: 150
+  width: 110
   height: 48.0
   tag: dut12.counter
   format: '{value:.0f}'
@@ -1995,9 +2163,9 @@ objects:
   quality_dot: false
 - id: se_dut12
   type: text
-  x: 1640
+  x: 1670
   y: 746.0
-  width: 250
+  width: 220
   height: 48.0
   tag: dut12.ssh_error
   format: '{value}'
@@ -2059,7 +2227,7 @@ objects:
   type: state_lamp
   x: 1100
   y: 804.0
-  width: 220
+  width: 190
   height: 40.0
   tag: dut13.state
   text_list_entries:
@@ -2096,11 +2264,25 @@ objects:
   text_list_default_color: '#475569'
   font_size: 16
   quality_dot: false
-- id: bt_dut13
+- id: nt_dut13
   type: text
-  x: 1340
+  x: 1290
   y: 800.0
   width: 150
+  height: 48.0
+  tag: dut13.note
+  format: '{value}'
+  font_size: 15
+  text_anchor: start
+  text_wrap: true
+  text_valign: middle
+  color: '#e2e8f0'
+  quality_dot: false
+- id: bt_dut13
+  type: text
+  x: 1450
+  y: 800.0
+  width: 110
   height: 48.0
   tag: dut13.boot_s
   format: '{value:.1f} s'
@@ -2112,9 +2294,9 @@ objects:
   quality_dot: false
 - id: ct_dut13
   type: text
-  x: 1490
+  x: 1560
   y: 800.0
-  width: 150
+  width: 110
   height: 48.0
   tag: dut13.counter
   format: '{value:.0f}'
@@ -2126,9 +2308,9 @@ objects:
   quality_dot: false
 - id: se_dut13
   type: text
-  x: 1640
+  x: 1670
   y: 800.0
-  width: 250
+  width: 220
   height: 48.0
   tag: dut13.ssh_error
   format: '{value}'
@@ -2190,7 +2372,7 @@ objects:
   type: state_lamp
   x: 1100
   y: 858.0
-  width: 220
+  width: 190
   height: 40.0
   tag: dut14.state
   text_list_entries:
@@ -2227,11 +2409,25 @@ objects:
   text_list_default_color: '#475569'
   font_size: 16
   quality_dot: false
-- id: bt_dut14
+- id: nt_dut14
   type: text
-  x: 1340
+  x: 1290
   y: 854.0
   width: 150
+  height: 48.0
+  tag: dut14.note
+  format: '{value}'
+  font_size: 15
+  text_anchor: start
+  text_wrap: true
+  text_valign: middle
+  color: '#e2e8f0'
+  quality_dot: false
+- id: bt_dut14
+  type: text
+  x: 1450
+  y: 854.0
+  width: 110
   height: 48.0
   tag: dut14.boot_s
   format: '{value:.1f} s'
@@ -2243,9 +2439,9 @@ objects:
   quality_dot: false
 - id: ct_dut14
   type: text
-  x: 1490
+  x: 1560
   y: 854.0
-  width: 150
+  width: 110
   height: 48.0
   tag: dut14.counter
   format: '{value:.0f}'
@@ -2257,9 +2453,9 @@ objects:
   quality_dot: false
 - id: se_dut14
   type: text
-  x: 1640
+  x: 1670
   y: 854.0
-  width: 250
+  width: 220
   height: 48.0
   tag: dut14.ssh_error
   format: '{value}'
@@ -2321,7 +2517,7 @@ objects:
   type: state_lamp
   x: 1100
   y: 912.0
-  width: 220
+  width: 190
   height: 40.0
   tag: dut15.state
   text_list_entries:
@@ -2358,11 +2554,25 @@ objects:
   text_list_default_color: '#475569'
   font_size: 16
   quality_dot: false
-- id: bt_dut15
+- id: nt_dut15
   type: text
-  x: 1340
+  x: 1290
   y: 908.0
   width: 150
+  height: 48.0
+  tag: dut15.note
+  format: '{value}'
+  font_size: 15
+  text_anchor: start
+  text_wrap: true
+  text_valign: middle
+  color: '#e2e8f0'
+  quality_dot: false
+- id: bt_dut15
+  type: text
+  x: 1450
+  y: 908.0
+  width: 110
   height: 48.0
   tag: dut15.boot_s
   format: '{value:.1f} s'
@@ -2374,9 +2584,9 @@ objects:
   quality_dot: false
 - id: ct_dut15
   type: text
-  x: 1490
+  x: 1560
   y: 908.0
-  width: 150
+  width: 110
   height: 48.0
   tag: dut15.counter
   format: '{value:.0f}'
@@ -2388,9 +2598,9 @@ objects:
   quality_dot: false
 - id: se_dut15
   type: text
-  x: 1640
+  x: 1670
   y: 908.0
-  width: 250
+  width: 220
   height: 48.0
   tag: dut15.ssh_error
   format: '{value}'
@@ -2452,7 +2662,7 @@ objects:
   type: state_lamp
   x: 1100
   y: 966.0
-  width: 220
+  width: 190
   height: 40.0
   tag: dut16.state
   text_list_entries:
@@ -2489,11 +2699,25 @@ objects:
   text_list_default_color: '#475569'
   font_size: 16
   quality_dot: false
-- id: bt_dut16
+- id: nt_dut16
   type: text
-  x: 1340
+  x: 1290
   y: 962.0
   width: 150
+  height: 48.0
+  tag: dut16.note
+  format: '{value}'
+  font_size: 15
+  text_anchor: start
+  text_wrap: true
+  text_valign: middle
+  color: '#e2e8f0'
+  quality_dot: false
+- id: bt_dut16
+  type: text
+  x: 1450
+  y: 962.0
+  width: 110
   height: 48.0
   tag: dut16.boot_s
   format: '{value:.1f} s'
@@ -2505,9 +2729,9 @@ objects:
   quality_dot: false
 - id: ct_dut16
   type: text
-  x: 1490
+  x: 1560
   y: 962.0
-  width: 150
+  width: 110
   height: 48.0
   tag: dut16.counter
   format: '{value:.0f}'
@@ -2519,9 +2743,9 @@ objects:
   quality_dot: false
 - id: se_dut16
   type: text
-  x: 1640
+  x: 1670
   y: 962.0
-  width: 250
+  width: 220
   height: 48.0
   tag: dut16.ssh_error
   format: '{value}'
