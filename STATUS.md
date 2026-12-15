@@ -27,8 +27,12 @@
 - **CasaDomotica, da proporre**: niente da cambiare in `project.yaml`. Una pagina con `energy_view` aperta sul viewer
   LVGL ora mostra l'oggetto (prima era vuota).
 - **Prossimo passo**: una dev con i due rami, quando il maintainer la chiede; poi `/test-changes`.
-- **Dopo, in considerazione** (maintainer, 15-12-2026): i semi LVGL 9.3, report con grafici, l'IA sugli altri campi.
-  Ognuno vuole la sua sessione di plan. L'ordine lo decide il maintainer.
+- **I tre semi sono diventati piani** (sessione di plan del 15-12-2026, tutti «pronto», nessun ramo aperto):
+  [il report a sezioni](docs/plans/2026-12-15-report-a-sezioni.md) (R1-R5),
+  [LVGL 9.3](docs/plans/2026-11-03-lvgl-9-3.md) (L0-L6, binding esistente da valutare, feature `lvgl9`),
+  [l'IA sui campi, secondo giro](docs/plans/2026-11-20-ia-sui-campi-altri-campi.md) (A1-A4). Ogni piano ha le
+  decisioni del maintainer e le scelte di default della sessione, da rileggere prima di partire. L'ordine fra i
+  tre lo decide il maintainer.
 - Restano aperti: tutto il collaudo della dev.50, e il ramo `fix/collaudo-dev49` della sessione A (sette correzioni).
 
 ## Il trend a tutto schermo e il menù delle tracce in `main` (2026-12-15, `ut1-HP-EliteBook-850-G6`)

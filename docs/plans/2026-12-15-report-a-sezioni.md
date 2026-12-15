@@ -1,0 +1,135 @@
+# Il report a sezioni: riepiloghi, grafici e aspetto
+
+> **Piano dalla sessione di plan del 15-12-2026**, sul portatile. Stato: **pronto**, nessun ramo aperto.
+> Nasce dal seme [report con grafici, riepiloghi e un aspetto configurabile](semi/2026-11-12-report-con-grafici-e-aspetto.md),
+> che il maintainer ha messo «in considerazione per le prossime attività» il 15-12-2026. Il seme resta vivo per le
+> parti che questo piano non prende: il designer visuale, il kanban, il riassunto fatto dall'IA.
+
+## L'idea
+
+Oggi un report è una sequenza fissa di tre tabelle: riepilogo, andamento, allarmi. Con questo piano un report diventa
+un **elenco ordinato di sezioni**, più un **aspetto**. Il maintainer sceglie le sezioni e il loro ordine nel modulo
+dell'IDE, e vede un'anteprima PDF.
+
+## Le decisioni del maintainer (15-12-2026)
+
+| Domanda | Decisione |
+|---|---|
+| Il perimetro | sezioni dichiarate e aspetto, configurate nel modulo dell'IDE con un'anteprima PDF. Il designer visuale e il kanban restano nel seme |
+| I grafici nel PDF | vettoriali, scritti a mano con gli operatori PDF. Nessun crate nuovo |
+| I grafici nell'Excel | no: l'Excel porta solo i dati, un foglio per sezione |
+| Il riassunto dell'IA | fuori dal piano. Il piano prevede solo il posto: la sezione «testo» |
+
+## Le misure nel codice (15-12-2026)
+
+- `ReportDef` (`sws-core/src/project.rs:2904`) ha 10 campi: `id`, `titolo`, `periodo`, `quando`, `tags`,
+  `intervallo_min`, `allarmi`, `formati`, `email`, `conserva`. È lo stesso del 12-11-2026.
+- `sws-web/src/report/` ha 1.603 righe: `dati.rs` 368, `mod.rs` 584, `pdf.rs` 390, `xlsx.rs` 261.
+- `dati::componi` produce `DatiReport { tabelle: Vec<Tabella> }`. I due scrittori impaginano solo tabelle.
+- `pdf.rs` sa scrivere testo (Helvetica, WinAnsi) e rettangoli grigi. Non ha linee, colori, immagini.
+- `sws-web` ha già i crate `png` e `image`: un logo PNG o JPEG si legge senza dipendenze nuove.
+- Le parole del report sono in `dati::parole(lingua)`, in italiano e in inglese, nel codice.
+- La scheda dell'IDE è `sws-editor/src/config/schede/ReportsTab.tsx`, 228 righe.
+- L'energia ha già i totali per periodo: `energy::api::summary_of` e `breakdown` (`sws-web/src/energy/api.rs`).
+
+## Il modello
+
+Due campi nuovi in `ReportDef`, con i nomi in inglese (regola del 13-11-2026). I campi esistenti non si rinominano
+in questo piano.
+
+```yaml
+reports:
+- id: report_1
+  titolo: Casa — consumi e stato del sistema
+  periodo: settimana
+  look:                       # optional
+    logo: assets/logo.png     # a file of the project
+    accent_color: '#2563eb'
+    subtitle: Via Roma 1
+    orientation: portrait     # portrait | landscape
+  sections:                   # optional; absent = the report of today
+  - type: summary
+    title: Consumi
+    rows:
+    - { tag: casa.pdc.kwh, measure: consumption }
+    - { tag: casa.fv.potenza, measure: max_with_time }
+    - { tag: casa.sala.temp, measure: time_above, threshold: 24 }
+  - type: chart
+    title: Potenze
+    kind: line                # line | bars
+    tags: [casa.fv.potenza, casa.rete.potenza]
+    interval_min: 60
+  - type: table               # the trend table of today
+    tags: [casa.sala.temp]
+  - type: energy              # the totals and the breakdown of the energy section
+  - type: alarms
+  - type: text
+    text: Note del manutentore
+```
+
+- **Compatibilità.** Un report senza `sections` si comporta come oggi: riepilogo di `tags`, andamento, allarmi se
+  `allarmi` è vero. Nessun progetto cambia. `tags`, `intervallo_min` e `allarmi` restano, e valgono solo senza
+  `sections`.
+- **Le misure di una riga di riepilogo** (`measure`): `min`, `max`, `mean`, `last`, `consumption` (ultimo meno
+  primo, per un contatore cumulativo), `max_with_time`, `min_with_time`, `time_above` e `time_below` (con
+  `threshold`), `time_on` (per un booleano), `daily_max` (una riga per giorno: gli «oggi» dell'inverter).
+- **Il validatore del progetto** controlla: tipo di sezione conosciuto, tag esistenti, `threshold` presente dove
+  serve, `logo` esistente.
+
+## Le scelte di default della sessione
+
+Il maintainer le può cambiare prima che il lavoro parta.
+
+1. **L'aspetto sta nel `ReportDef`**, non in un modello riusabile. Un modello di report riusabile è il designer del
+   seme. Il pulsante «Duplica» della scheda copre il caso «un altro report uguale».
+2. **La finestra resta quella di oggi**: finisce quando il report parte. I periodi di calendario (il mese da 1 a 31)
+   sono un punto della fase 3 del [piano energia](2026-11-01-gestione-energia.md): questo piano non li prende. La
+   sezione `energy` usa la stessa finestra del report.
+3. **La lingua** resta quella dei contenuti del progetto, come oggi. I testi nuovi entrano in `dati::parole`.
+4. **I colori dei grafici** sono gli otto di `energy_view_model::PART_COLORS`. `accent_color` colora il titolo e le
+   righe di testata.
+5. **Un grafico ha al più 8 tracce.** Con più tag la sezione si divide in più grafici.
+6. **Il logo** è PNG o JPEG, incorporato nel PDF come immagine (`/DCTDecode` per il JPEG, pixel grezzi con
+   `/FlateDecode` per il PNG). È l'unica immagine a pixel del report.
+7. **L'anteprima** è il PDF vero dell'ultimo periodo, fatto dal runtime: `POST /api/reports/preview` con il
+   `ReportDef` non salvato. L'IDE lo mostra in un riquadro. Nell'IDE del cloud passa dal pannello collegato.
+
+## Le fasi
+
+Ogni fase è un ramo solo e una dev.
+
+- **R1 — il modello e i riepiloghi.** `ReportSection` e `ReportLook` in `sws-core`. `dati.rs` passa da «tre
+  tabelle» a «una lista di blocchi» (`Blocco::Tabella`, `Blocco::Grafico`, `Blocco::Testo`). Le misure del
+  riepilogo, pure, con i test. Senza `sections` il PDF e l'Excel di oggi restano uguali byte per byte (test di
+  confronto).
+- **R2 — il PDF disegna.** `pdf.rs`: linee, colori, testo ruotato per l'asse, il logo. Il grafico a linee e quello
+  a barre, con assi, griglia e legenda. Il disegno è una funzione pura sopra i dati del blocco. Test: il PDF si
+  rilegge dalla sua xref, e un'istantanea di prova in `sws/tmp/report/`.
+- **R3 — l'Excel e l'energia.** Un foglio per sezione, con i dati del grafico come tabella. La sezione `energy`
+  legge i totali e la ripartizione del periodo.
+- **R4 — l'IDE.** `ReportsTab.tsx`: l'elenco delle sezioni con aggiungi, togli e riordina; il modulo di ogni tipo;
+  l'aspetto; l'anteprima PDF. Vale la regola «il Save sta in alto a destra». I testi in `i18n/*.json`.
+- **R5 — prove e documenti.** Una pagina del validatore non basta (un report non è una pagina): il validatore
+  prende un report `v_report_sections` con tutte le sezioni, e la sezione nel suo `README.md`. Manuale,
+  `CHANGELOG.md`, `NOVITA.yaml`, voci RS-1…RS-n in `docs/COLLAUDI_IN_SOSPESO.md`.
+
+## CasaDomotica, da proporre
+
+Niente da adeguare: `report_1` non ha `sections` e resta uguale. Dopo R4, la proposta al maintainer: rifare
+`report_1` con il consumo della settimana dei tre contatori (`consumption`), i massimi giornalieri dell'inverter
+(`daily_max`) e un grafico delle potenze. Si fa solo dopo il suo sì, con la copia di sicurezza.
+
+## Cosa resta nel seme
+
+- Il report designer visuale, con i template editabili e il trascinamento.
+- KPI e kanban.
+- Il riassunto dello stato dell'impianto fatto dall'IA (entra come sezione `text` generata).
+- I grafici nativi di Excel.
+
+## Verifica
+
+1. La definition of done a ogni fase.
+2. R1: il report senza `sections` è uguale a prima, byte per byte.
+3. R2: il PDF si apre in tre lettori (Chrome, Evince, Acrobat) e si stampa nitido.
+4. R4: l'anteprima dell'IDE è lo stesso file che il report salva.
+5. La conferma del maintainer: voci RS in `docs/COLLAUDI_IN_SOSPESO.md`, con `/test-changes`.

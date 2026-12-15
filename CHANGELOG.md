@@ -2696,7 +2696,7 @@ riportano qui con `cherry-pick`; la data arriva con la release.
   modelli locali, i campi fuori da quelli permessi scartati dal server. Scopo nuovo **«IA sui campi»** (`fields`) in
   Configurazione → IA, che senza una scelta sua è l'assistente; spesa contata a parte. Niente si salva: le modifiche
   vanno nel modulo e si salva come sempre. Condizioni d'allarme, regole delle animazioni e codice Python restano per
-  dopo (seme `docs/plans/semi/2026-11-20-ia-sui-campi-altri-campi.md`).
+  dopo (seme `docs/plans/2026-11-20-ia-sui-campi-altri-campi.md`).
 - **Gli sfondi generati hanno la misura della pagina, con l'intervista e la gemella per il progetto girato** (ramo
   `feat/backgrounds-page-size`, piano `docs/archive/2026-11-20-sfondi-alla-misura-della-pagina.md`). Erano sempre
   1536×1024, e su una pagina verticale (TY570, 600×1024) se ne vedeva il 40 %. Ora il server calcola la misura

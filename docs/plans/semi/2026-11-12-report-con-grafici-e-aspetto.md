@@ -6,6 +6,11 @@
 > passo è una sessione di plan approfondita e dedicata** per sviscerarne tutti i dettagli: qui ci sono solo l'idea e
 > le misure di oggi.
 
+> **Dal 15-12-2026**: riepiloghi, grafici e aspetto sono nel piano
+> [il report a sezioni](../2026-12-15-report-a-sezioni.md), dopo la sessione di plan. Questo seme resta per il
+> **designer visuale** (template editabili, trascinamento), **KPI e kanban**, i **grafici nativi di Excel** e il
+> **riassunto fatto dall'IA**. Vale ancora la regola: prima di ognuno, la sua sessione di plan.
+
 ## L'idea
 
 Oggi un report è una sequenza di tabelle. Il maintainer lo vuole come un documento:
