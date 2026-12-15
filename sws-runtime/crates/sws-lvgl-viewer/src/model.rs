@@ -354,19 +354,14 @@ pub struct SynopticObject {
     // width/height, la lista lingue viene dalla LanguageTable del progetto)
     pub target_lang: Option<String>,
 
-    // ── energy_view ── (06-12-2026) Web only for now: the panel reads the fields
-    // and does not draw the object. They are here so that check_lvgl_parity.sh
-    // stays the guard of every field; the LVGL phase of the plan
-    // 2026-11-01-gestione-energia uses them.
-    #[allow(dead_code)]
+    // ── energy_view ── (06-12-2026; on the panel from 15-12-2026, `energia.rs`).
     pub energy_node: Option<String>,
-    #[allow(dead_code)]
     pub energy_period: Option<String>,
-    #[allow(dead_code)]
     pub energy_show_totals: Option<bool>,
+    /// The flow is web only: the panel reads the field and does not draw it.
+    /// It is here so that check_lvgl_parity.sh stays the guard of every field.
     #[allow(dead_code)]
     pub energy_show_flow: Option<bool>,
-    #[allow(dead_code)]
     pub energy_show_breakdown: Option<bool>,
 
     // ── pipe ── (solo routing "straight", vedi render_pipe — gap dichiarati:

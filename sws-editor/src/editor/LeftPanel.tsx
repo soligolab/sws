@@ -1201,6 +1201,8 @@ const LVGL_SUPPORTED_TYPES = new Set<SynopticObject["type"]>([
   // 15-10-2026: «Data e ora», un'etichetta rinfrescata ogni secondo.
   "clock",
   "alarm_history",
+  // 15-12-2026: the object «Energy», without the flow (web only).
+  "energy_view",
   "rect",
   "text",
   "button",

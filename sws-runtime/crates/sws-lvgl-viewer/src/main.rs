@@ -116,6 +116,7 @@ mod control_panel_about;
 mod control_panel_firewall;
 mod drm_display;
 mod effects;
+mod energia;
 mod gauge;
 mod keyboard_layout;
 mod lvgl_avviso;

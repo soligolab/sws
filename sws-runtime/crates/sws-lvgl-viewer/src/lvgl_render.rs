@@ -89,6 +89,7 @@ const SUPPORTED_TYPES: &[&str] = &[
     "alarm_viewer",
     "text_list",
     "bar_chart",
+    "energy_view",
     "sparkline",
     "alarm_banner",
     "faceplate",
@@ -431,6 +432,7 @@ pub enum LiveKind {
     },
     /// Il grafico a barre disegnato come sul web (`barre.rs`), su un canvas.
     Barre(Box<BarreVive>),
+    Energia(Box<EnergiaViva>),
     /// La variazione percentuale in alto a destra del `kpi_tile`.
     /// La riga d'esito del pannello ricette (25-10-2026, come il web).
     EsitoRicetta {
@@ -8866,6 +8868,187 @@ enum SorgenteTabella {
     },
     /// `data_log`: righe fisse, lette una volta dallo storico.
     Fisse,
+}
+
+/// The object «Energy» on the page: the canvas, the state of the operator
+/// and the data of its poller (`energia.rs`, `client::spawn_energy_poller`).
+pub struct EnergiaViva {
+    canvas: core::ptr::NonNull<lvgl_sys::lv_obj_t>,
+    buf: Vec<u8>,
+    pixmap: resvg::tiny_skia::Pixmap,
+    cfg: crate::energia::Config,
+    stato: crate::energia::Stato,
+    scena: crate::energia::Scena,
+    dati: crate::energia::Dati,
+    etichette: Vec<core::ptr::NonNull<lvgl_sys::lv_obj_t>>,
+    tocchi: CodaTocchi,
+    feed: client::SharedEnergy,
+    /// The last request written, and the last answer drawn.
+    gen: u64,
+    seq: u64,
+    has_config: bool,
+    sporco: bool,
+}
+
+/// `energy_view` (15-12-2026): the totals, the bars and the breakdown of a
+/// period. The flow of the web is not here; it waits for its own plan.
+fn render_energy_view(
+    screen: &mut lvgl::Obj,
+    obj: &SynopticObject,
+    base_url: &str,
+    rt_handle: &tokio::runtime::Handle,
+    lingua: &str,
+) -> anyhow::Result<LiveBinding> {
+    use sws_core::energy_view_model as model;
+    let w = obj.width.unwrap_or(760.0).round().clamp(120.0, 2048.0) as u32;
+    let h = obj.height.unwrap_or(420.0).round().clamp(120.0, 2048.0) as u32;
+    let cfg = crate::energia::Config {
+        w,
+        h,
+        nodo: obj
+            .energy_node
+            .clone()
+            .filter(|n| !n.is_empty())
+            .unwrap_or_else(|| model::HOUSE.to_string()),
+        periodo: model::Period::from_field(obj.energy_period.as_deref()),
+        totali: obj.energy_show_totals != Some(false),
+        ripartizione: obj.energy_show_breakdown != Some(false),
+        corpo: obj.font_size.unwrap_or(12.0).round().clamp(6.0, 40.0) as u16,
+        lingua: lingua.to_string(),
+    };
+    let (canvas, buf) = canvas_alfa(screen, obj, w, h)?;
+    let tocchi: CodaTocchi = Default::default();
+    unsafe {
+        lvgl_sys::lv_obj_add_flag(canvas.as_ptr(), lvgl_sys::LV_OBJ_FLAG_CLICKABLE);
+        lvgl_sys::lv_obj_clear_flag(
+            canvas.as_ptr(),
+            lvgl_sys::LV_OBJ_FLAG_SCROLL_CHAIN_HOR | lvgl_sys::LV_OBJ_FLAG_SCROLL_CHAIN_VER,
+        );
+        let ctx: &'static CodaTocchi = Box::leak(Box::new(tocchi.clone()));
+        for code in [
+            lvgl_sys::lv_event_code_t_LV_EVENT_PRESSED,
+            lvgl_sys::lv_event_code_t_LV_EVENT_PRESSING,
+            lvgl_sys::lv_event_code_t_LV_EVENT_RELEASED,
+            lvgl_sys::lv_event_code_t_LV_EVENT_PRESS_LOST,
+        ] {
+            lvgl_sys::lv_obj_add_event_cb(
+                canvas.as_ptr(),
+                Some(sws_trend_tocco_cb),
+                code,
+                ctx as *const CodaTocchi as *mut std::ffi::c_void,
+            );
+        }
+    }
+    let stato = crate::energia::Stato::nuovo(&cfg, crate::energia::oggi_locale());
+    let mut e = Box::new(EnergiaViva {
+        canvas,
+        buf,
+        pixmap: resvg::tiny_skia::Pixmap::new(w, h)
+            .ok_or_else(|| anyhow::anyhow!("pixmap {w}x{h}"))?,
+        cfg,
+        stato,
+        scena: Default::default(),
+        dati: Default::default(),
+        etichette: Vec::new(),
+        tocchi,
+        feed: client::spawn_energy_poller(rt_handle, base_url.to_string()),
+        gen: 0,
+        seq: 0,
+        has_config: false,
+        sporco: true,
+    });
+    chiedi_energia(&mut e);
+    ridisegna_energia(&mut e);
+    Ok(LiveBinding {
+        kind: LiveKind::Energia(e),
+    })
+}
+
+/// Writes the request of the period in view and wakes the poller. The data
+/// of the period before go away: they are of another period or node.
+fn chiedi_energia(e: &mut EnergiaViva) {
+    use crate::energia::ms_di;
+    let (da, a, prima) = e.stato.intervallo();
+    e.gen += 1;
+    *e.feed.request.lock().unwrap_or_else(|p| p.into_inner()) = client::EnergyRequest {
+        gen: e.gen,
+        node: e.stato.nodo.clone(),
+        grain: e.stato.periodo.grain(),
+        from: ms_di(da),
+        to: ms_di(a),
+        prev_from: ms_di(prima),
+        live: e.stato.corrente(crate::energia::oggi_locale()),
+    };
+    e.feed.wake.notify_one();
+    e.dati = Default::default();
+    e.sporco = true;
+}
+
+fn ridisegna_energia(e: &mut EnergiaViva) {
+    let misura = |s: &str, px: u16| misura_trend(s, px).0;
+    let config = e.feed.config.lock().unwrap_or_else(|p| p.into_inner()).clone();
+    e.has_config = config.is_some();
+    let scena = crate::tempi::misura("canvas.energia", || {
+        crate::energia::disegna(
+            &e.cfg,
+            &e.stato,
+            &e.dati,
+            config.as_ref(),
+            crate::energia::oggi_locale(),
+            &mut e.pixmap,
+            &misura,
+            &crate::energia::parti_locali,
+        )
+    });
+    pixmap_in_buffer_alfa(&e.pixmap, &mut e.buf);
+    unsafe { lvgl_sys::lv_obj_invalidate(e.canvas.as_ptr()) };
+    scrivi_testi(e.canvas, &mut e.etichette, &scena.testi);
+    e.scena = scena;
+    e.sporco = false;
+}
+
+/// A frame of the object «Energy»: the day that changes, the taps, the
+/// answers of the poller.
+fn aggiorna_energia(e: &mut EnergiaViva) {
+    let oggi = crate::energia::oggi_locale();
+    let mut chiedi = e.stato.segui(oggi);
+    let eventi: Vec<ToccoTrend> = e.tocchi.borrow_mut().drain(..).collect();
+    for ev in eventi {
+        match ev {
+            ToccoTrend::Premi(x, y) => e.stato.premi(x, y, &e.scena),
+            ToccoTrend::Trascina(x, y) => e.sporco |= e.stato.trascina(x, y),
+            ToccoTrend::Perso => e.stato.annulla(),
+            ToccoTrend::Rilascia => {
+                if let Some(a) = e.stato.rilascia(&e.scena) {
+                    chiedi |= e.stato.applica(a, oggi);
+                    e.sporco = true;
+                }
+            }
+        }
+    }
+    if chiedi {
+        chiedi_energia(e);
+    }
+    {
+        let r = e.feed.answer.lock().unwrap_or_else(|p| p.into_inner());
+        if r.seq != e.seq {
+            e.seq = r.seq;
+            // An answer for an older request is of another period: not drawn.
+            if r.gen == e.gen {
+                e.dati = crate::energia::Dati {
+                    serie: r.series.clone(),
+                    prima: r.previous.clone(),
+                    ripartizione: r.breakdown.clone(),
+                    riepilogo: r.summary.clone(),
+                    arrivati: true,
+                };
+                e.sporco = true;
+            }
+        }
+    }
+    if e.sporco {
+        ridisegna_energia(e);
+    }
 }
 
 /// Cosa fare quando il tastierino si chiude.
@@ -17985,6 +18168,10 @@ fn dispatch_render(
         }
         "text_list" => render_text_list(screen, obj, tags).map(|b| live.push(b)),
         "bar_chart" => render_bar_chart(screen, obj, styles, tags).map(|b| live.push(b)),
+        "energy_view" => {
+            render_energy_view(screen, obj, base_url, rt_handle, &current_lang)
+                .map(|b| live.push(b))
+        }
         "sparkline" => {
             render_sparkline(screen, obj, styles, base_url, rt_handle).map(|b| live.push(b))
         }
@@ -20304,6 +20491,7 @@ pub fn update_bindings(
                 }
             }
             LiveKind::Barre(b) => aggiorna_barre(b, tags),
+            LiveKind::Energia(e) => aggiorna_energia(e),
             LiveKind::EsitoRicetta {
                 label,
                 shared,

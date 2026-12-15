@@ -13,6 +13,23 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Aggiunto — l'oggetto «Energia» sul pannello LVGL (15-12-2026, ramo `feat/energy-view-lvgl`)
+
+- [Piano](docs/plans/2026-12-15-energy-view-lvgl.md), fase 3 del [piano energia](docs/plans/2026-11-01-gestione-energia.md).
+  Il pannello LVGL disegna `energy_view`: testata, riquadri dei totali, barre impilate col contorno del periodo
+  prima, ripartizione. Il flusso resta solo web (aspetta il suo seme).
+- **Il modello comune** `sws_core::energy_view_model`, gemello di `energyViewModel.ts`: periodi, barre, scala,
+  ripartizione e testi dei numeri. Il fixture `tests/fixtures/energy-view-model.json` è letto da `cargo test` e da
+  vitest.
+- **I dati**: `client::spawn_energy_poller`, un poller per oggetto. Fa 4 richieste (`series` due volte, `breakdown`,
+  `summary`) a ogni cambio di periodo o di nodo, e ogni 60 s solo sul periodo corrente. Si ferma quando la pagina va via.
+- **Il disegno e il tocco**: `sws-lvgl-viewer/src/energia.rs`, puro, con 9 test. Giorno / Mese / Anno, ◀ ▶, «Oggi»,
+  il percorso, le righe coi figli. Un tocco su una barra fissa il suo valore fino al tocco dopo (decisione del
+  maintainer): sul web il clic scende di un periodo. Sotto 560 px le barre vanno sopra la ripartizione, che scorre
+  col dito.
+- `WEB_ONLY` di `check_demo_templates.sh` torna vuoto; `energy_view` entra in `SUPPORTED_TYPES` e in
+  `LVGL_SUPPORTED_TYPES`; il gemello `demo-items-lvgl` ha `o_energy`. Il validatore: controlli 9-13 di `v_p11`.
+
 ### Corretto — il trend a tutto schermo: il marker che resta e il menù delle tracce (15-12-2026, ramo `fix/trend-marker-and-series-menu`)
 
 - [Piano](docs/plans/2026-12-15-trend-marker-e-menu-tracce.md), dal collaudo del maintainer sul viewer web di un

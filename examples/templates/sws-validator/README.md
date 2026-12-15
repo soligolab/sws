@@ -695,7 +695,9 @@ The object `energy_view` on the energy section of the project. Plan
 [`docs/plans/2026-11-01-gestione-energia.md`](../../../docs/plans/2026-11-01-gestione-energia.md), phase 2. It needs
 `2.28.0-dev.31` or later. The house and the group `v_room` are the same as in «Tags ▸ Energy» (`v_p10`, block C).
 Three more tags move by themselves: `p11.grid_w` (-1500..3000 W, + import), `p11.pv_w` (0..2500 W) and
-`p11.battery_w` (-1000..1000 W, + charge). The object is web only: on LVGL the page shows only the captions.
+`p11.battery_w` (-1000..1000 W, + charge). Since 2026-12-15 the LVGL panel draws the object too, without the flow
+(plan [`docs/plans/2026-12-15-energy-view-lvgl.md`](../../../docs/plans/2026-12-15-energy-view-lvgl.md)): checks 9
+to 13.
 
 1. **web** — `o_p11_house`, the header
    Open `v_p11`.
@@ -731,8 +733,25 @@ Three more tags move by themselves: `p11.grid_w` (-1500..3000 W, + import), `p11
    Correct if: the two objects show in the editor the same data as in the viewer (WYSIWYG), with no polling. The
    object changes to «Room» and back. The palette shows «Energia» / «Energy» in «Grafici» / «Charts», without the
    «L» badge.
-9. **LVGL** — `v_p11`
-   Correct if: the page shows the two captions and nothing below them. This is correct: `energy_view` is web only.
+9. **LVGL** — `o_p11_house`, the parts
+   Open `v_p11` on the panel. Wait 5 minutes after the opening of the project.
+   Correct if: the object shows the header, the 6 tiles, the bars and the breakdown, with the same numbers as the
+   web (the panel writes the decimals with a point). There is no flow: this is correct, the flow is web only.
+10. **LVGL** — `o_p11_house`, the periods
+   Tap «Month», then ◀, then ▶, then «Year», then «Day».
+   Correct if: «Month» shows one bar for each day. ◀ shows the month before; ▶ and «Today» become active. On the
+   current period ▶ and «Today» are grey. Each button answers to one tap of a finger.
+11. **LVGL** — `o_p11_house`, a bar
+   Tap the bar of the current hour. Then tap it again.
+   Correct if: the first tap writes the hour and the kWh of the bar above the bars, on the right («15:00: 0.03 kWh»),
+   and the column becomes lighter. The value stays when the finger lifts. The second tap removes it. On the panel a
+   tap on a bar does not open the smaller period: the buttons «Day», «Month» and «Year» do that.
+12. **LVGL** — `o_p11_house`, the groups
+   Tap the row «Room ›». Then tap «House» in the header.
+   Correct if: the header shows «House › Room», the bars and the rows show «Heater» and «Lamp», and only the tile
+   «Consumption» stays. «House» goes back. A row without «›» does nothing.
+13. **LVGL** — `o_p11_room`
+   Correct if: it starts from «Room» and «Month». It is narrow, so the bars are above the breakdown.
 
 ## Navigation and time ▸ Navigators (v_p8, 04-12-2026)
 

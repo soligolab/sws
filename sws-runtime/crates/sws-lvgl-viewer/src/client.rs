@@ -1774,6 +1774,169 @@ pub async fn fetch_history_buckets(
     Ok(resp.json::<Vec<HistoryBucket>>().await?)
 }
 
+// ── The object «Energy» (`energy_view`, 15-12-2026) ─────────────────────────
+
+/// What the object «Energy» wants to see. The page writes it and wakes the
+/// poller; `gen` grows with each change.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct EnergyRequest {
+    pub gen: u64,
+    pub node: String,
+    /// `hour`, `day` or `month`: the grain of the bars.
+    pub grain: &'static str,
+    /// The period in view is `[from, to)`; the period before is
+    /// `[prev_from, from)`. In ms.
+    pub from: u64,
+    pub to: u64,
+    pub prev_from: u64,
+    /// The period holds today: its data grow, the poller asks again.
+    pub live: bool,
+}
+
+/// What the runtime answered. `seq` grows with each answer: the page draws
+/// again when it changes.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct EnergyAnswer {
+    pub seq: u64,
+    /// The `gen` of the request that this answer serves.
+    pub gen: u64,
+    pub series: Option<sws_core::energy_view_model::Series>,
+    pub previous: Option<sws_core::energy_view_model::Series>,
+    pub breakdown: Option<sws_core::energy_view_model::Breakdown>,
+    pub summary: Option<sws_core::energy_view_model::Summary>,
+}
+
+pub struct EnergyFeed {
+    pub request: Mutex<EnergyRequest>,
+    pub answer: Mutex<EnergyAnswer>,
+    /// The energy section of the project: the names and the groups.
+    pub config: Mutex<Option<sws_core::project::EnergyConfig>>,
+    pub wake: tokio::sync::Notify,
+}
+
+pub type SharedEnergy = Arc<EnergyFeed>;
+
+/// A current period is asked again after this time.
+const ENERGY_REFRESH: std::time::Duration = std::time::Duration::from_secs(60);
+
+async fn fetch_energy<T: serde::de::DeserializeOwned>(
+    base_url: &str,
+    route: &str,
+    query: &[(&str, String)],
+) -> anyhow::Result<T> {
+    let mut url = reqwest::Url::parse(base_url)?;
+    url.path_segments_mut()
+        .map_err(|_| anyhow::anyhow!("the base URL cannot have path segments"))?
+        .push("api")
+        .push("energy")
+        .push(route);
+    {
+        let mut q = url.query_pairs_mut();
+        for (k, v) in query {
+            q.append_pair(k, v);
+        }
+    }
+    let client = reqwest::Client::builder()
+        .use_preconfigured_tls(pinned_client_config(base_url)?)
+        .build()?;
+    let resp = client.get(url).send().await?.error_for_status()?;
+    Ok(resp.json::<T>().await?)
+}
+
+/// The energy section of the project, from `GET /api/project`.
+async fn fetch_energy_config(base_url: &str) -> Option<sws_core::project::EnergyConfig> {
+    #[derive(serde::Deserialize)]
+    struct Project {
+        #[serde(default)]
+        energy: Option<sws_core::project::EnergyConfig>,
+    }
+    let url = format!("{}/api/project", base_url.trim_end_matches('/'));
+    let client = reqwest::Client::builder()
+        .use_preconfigured_tls(pinned_client_config(base_url).ok()?)
+        .build()
+        .ok()?;
+    client
+        .get(&url)
+        .send()
+        .await
+        .ok()?
+        .json::<Project>()
+        .await
+        .ok()?
+        .energy
+}
+
+/// The poller of one object «Energy». It asks the four answers of a period
+/// when the request changes, and each 60 s while the period holds today.
+/// It stops by itself when the page goes away, as the trend poller does.
+pub fn spawn_energy_poller(rt_handle: &tokio::runtime::Handle, base_url: String) -> SharedEnergy {
+    let feed: SharedEnergy = Arc::new(EnergyFeed {
+        request: Mutex::new(EnergyRequest::default()),
+        answer: Mutex::new(EnergyAnswer::default()),
+        config: Mutex::new(None),
+        wake: tokio::sync::Notify::new(),
+    });
+    let bg = feed.clone();
+    rt_handle.spawn(async move {
+        let mut served: Option<u64> = None;
+        let mut last = tokio::time::Instant::now();
+        let mut seq = 0u64;
+        let mut has_config = false;
+        loop {
+            if Arc::strong_count(&bg) == 1 {
+                break;
+            }
+            let req = bg.request.lock().unwrap_or_else(|e| e.into_inner()).clone();
+            let due = served != Some(req.gen) || (req.live && last.elapsed() >= ENERGY_REFRESH);
+            // `gen` 0 is the request not written yet.
+            if req.gen > 0 && due {
+                if !has_config {
+                    if let Some(c) = fetch_energy_config(&base_url).await {
+                        *bg.config.lock().unwrap_or_else(|e| e.into_inner()) = Some(c);
+                        has_config = true;
+                    }
+                }
+                let range = |from: u64, to: u64| {
+                    vec![("from", from.to_string()), ("to", to.to_string())]
+                };
+                let mut q_series = range(req.from, req.to);
+                q_series.push(("node", req.node.clone()));
+                q_series.push(("grain", req.grain.to_string()));
+                let mut q_prev = range(req.prev_from, req.from);
+                q_prev.push(("node", req.node.clone()));
+                q_prev.push(("grain", req.grain.to_string()));
+                q_series.push(("children", "true".to_string()));
+                let mut q_break = range(req.from, req.to);
+                q_break.push(("node", req.node.clone()));
+                let q_sum = range(req.from, req.to);
+                let (series, previous, breakdown, summary) = tokio::join!(
+                    fetch_energy(&base_url, "series", &q_series),
+                    fetch_energy(&base_url, "series", &q_prev),
+                    fetch_energy(&base_url, "breakdown", &q_break),
+                    fetch_energy(&base_url, "summary", &q_sum),
+                );
+                if let Err(e) = &series {
+                    eprintln!("[energy] series failed: {e}");
+                }
+                seq += 1;
+                *bg.answer.lock().unwrap_or_else(|e| e.into_inner()) = EnergyAnswer {
+                    seq,
+                    gen: req.gen,
+                    series: series.ok(),
+                    previous: previous.ok(),
+                    breakdown: breakdown.ok(),
+                    summary: summary.ok(),
+                };
+                served = Some(req.gen);
+                last = tokio::time::Instant::now();
+            }
+            let _ = tokio::time::timeout(std::time::Duration::from_secs(2), bg.wake.notified())
+                .await;
+        }
+    });
+    feed
+}
+
 /// Gli allarmi scattati in un intervallo, per i marcatori del trend.
 pub async fn fetch_alarm_history_range(
     base_url: &str,

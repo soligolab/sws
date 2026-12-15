@@ -3395,6 +3395,25 @@
      "background_tag": null,
      "oggetti": [
       {
+       "id": "c_energy",
+       "type": "text",
+       "x": 30.0,
+       "y": 74.0,
+       "width": 900.0,
+       "height": 18.0,
+       "text": "{{t0114}}",
+       "font_size": 12.0,
+       "color": "#94a3b8"
+      },
+      {
+       "id": "o_energy",
+       "type": "energy_view",
+       "x": 30.0,
+       "y": 96.0,
+       "width": 900.0,
+       "height": 600.0
+      },
+      {
        "id": "c_energy_kpi",
        "type": "text",
        "x": 950.0,

@@ -937,7 +937,8 @@ unit: bar
 Dal 06-12-2026 (piano `docs/plans/2026-11-01-gestione-energia.md`, fase 2). L'energia della casa, o di un gruppo di
 utilizzatori, in un giorno, un mese o un anno. Legge la sezione **Energia** del progetto (Configurazione → Report →
 Energia) e i dati che il runtime del dispositivo salva in `energy.db`. Senza la sezione, l'oggetto scrive «Nessun dato
-di energia». **Solo web** per ora: il pannello LVGL non lo disegna (manca la «L» nella palette).
+di energia». Dal 15-12-2026 lo disegna anche il **pannello LVGL**, senza il flusso (vedi «Sul pannello LVGL» qui
+sotto).
 
 Le parti, dall'alto:
 
@@ -968,6 +969,15 @@ Nel viewer l'oggetto rilegge i dati ogni 60 s mentre il periodo è quello corren
 | `font_size` | Il corpo del testo (12); le tessere e le etichette ne sono multipli |
 
 Sotto i 560 px di larghezza le barre vanno sopra il flusso e la ripartizione.
+
+**Sul pannello LVGL** (dal 15-12-2026) l'oggetto ha le stesse parti, con tre differenze:
+
+1. Il flusso non c'è. `energy_show_flow` si legge e non si disegna.
+2. Un tocco su una barra **fissa il suo valore** («15:00: 0.03 kWh») fino al tocco dopo. Non scende di un periodo:
+   per quello ci sono i pulsanti Giorno, Mese e Anno.
+3. I numeri hanno il punto come separatore decimale, come gli altri oggetti del pannello.
+
+La ripartizione, quando ha più righe dello spazio, scorre col dito. Il pannello mostra solo righe intere.
 
 ```yaml
 id: o_energy

@@ -27,11 +27,11 @@ import sys, os, re, glob, yaml
 root = sys.argv[1]
 WEB = f"{root}/examples/templates/demo-items-web"
 LVGL = f"{root}/examples/templates/demo-items-lvgl"
-# Vuoto dal 2026-08-27 al 2026-12-06: il motore LVGL copriva tutti i tipi della
-# palette. Dal 06-12-2026 `energy_view` è solo web, finché non arriva la sua fase
-# LVGL (piano 2026-11-01-gestione-energia). Se un tipo diventa solo-web va messo
-# qui, e il controllo sotto fallisce finché i due elenchi non tornano d'accordo.
-WEB_ONLY = {"energy_view"}
+# Empty: the LVGL engine draws every type of the palette. `energy_view` was web
+# only from 2026-12-06 to 2026-12-15 (plan 2026-12-15-energy-view-lvgl). A type
+# that becomes web only goes here; the check below fails until the two lists
+# agree again.
+WEB_ONLY = set()
 
 fail = []
 def check(ok, msg):

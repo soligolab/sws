@@ -12,7 +12,26 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
-## ▶ Riprendere da qui — il trend a tutto schermo e il menù delle tracce in `main`; `energy_view` su LVGL è il prossimo (2026-12-15, `ut1-HP-EliteBook-850-G6`)
+## ▶ Riprendere da qui — `energy_view` sul pannello LVGL e il trend a tutto schermo in `main`, da collaudare (2026-12-15, `ut1-HP-EliteBook-850-G6`)
+
+- **Fatto, ramo `feat/energy-view-lvgl`** ([piano](docs/plans/2026-12-15-energy-view-lvgl.md), stato «verifica»):
+  - il pannello LVGL disegna `energy_view`: testata, riquadri, barre impilate, ripartizione. Il flusso resta solo web;
+  - il modello comune `sws_core::energy_view_model` col fixture `tests/fixtures/energy-view-model.json`;
+  - il poller `client::spawn_energy_poller` (4 richieste a ogni cambio, ogni 60 s sul periodo corrente);
+  - `sws-lvgl-viewer/src/energia.rs`: disegno e tocco, 9 test. Un tocco su una barra fissa il suo valore;
+  - `WEB_ONLY` vuoto, `o_energy` nel gemello `demo-items-lvgl`, controlli 9-13 di `v_p11` nel validatore.
+- **Verdi**: `cargo check`, `pnpm build`, `vitest` (4072 test), `cargo test`, `check_static.sh` (59 guardie). Quattro
+  istantanee LVGL in `tmp/energy-lvgl/`. **Non fatto** il confronto affiancato col web.
+- **Il collaudo, cosa guardare**: EL-1…EL-7 e TM-1…TM-7 di `docs/COLLAUDI_IN_SOSPESO.md`, sulla prossima dev. Da
+  guardare bene EL-6 (fluidità sul TC620) e TM-5.
+- **CasaDomotica, da proporre**: niente da cambiare in `project.yaml`. Una pagina con `energy_view` aperta sul viewer
+  LVGL ora mostra l'oggetto (prima era vuota).
+- **Prossimo passo**: una dev con i due rami, quando il maintainer la chiede; poi `/test-changes`.
+- **Dopo, in considerazione** (maintainer, 15-12-2026): i semi LVGL 9.3, report con grafici, l'IA sugli altri campi.
+  Ognuno vuole la sua sessione di plan. L'ordine lo decide il maintainer.
+- Restano aperti: tutto il collaudo della dev.50, e il ramo `fix/collaudo-dev49` della sessione A (sette correzioni).
+
+## Il trend a tutto schermo e il menù delle tracce in `main` (2026-12-15, `ut1-HP-EliteBook-850-G6`)
 
 - **L'origine**: il maintainer ha provato il trend sul viewer web di un dispositivo. A tutto schermo «il marker+pop-up
   sparisce appena tolgo il dito»; con 13 tracce (pagina Energy di CasaDomotica) si vedevano solo le prime della legenda.
@@ -30,8 +49,6 @@
   TM-5: su LVGL «Tracce» porta il trend a tutto schermo (scelta della sessione, scritta nel piano).
 - **CasaDomotica, da proporre**: sulla pagina Energy la legenda del trend diventa il pulsante «Tracce». Niente da
   cambiare in `project.yaml`.
-- **Prossimo passo**: il ramo `feat/energy-view-lvgl`, fasi E1-E5 del
-  [piano](docs/plans/2026-12-15-energy-view-lvgl.md) (approvato il 15-12-2026; senza il flusso).
 - **Dopo, in considerazione** (maintainer, 15-12-2026): i semi LVGL 9.3, report con grafici, l'IA sugli altri campi.
   Ognuno vuole la sua sessione di plan.
 - Restano aperti: tutto il collaudo della dev.50, e il ramo `fix/collaudo-dev49` della sessione A (sette correzioni).

@@ -28,6 +28,21 @@
 
 ---
 
+## Collaudo dell'oggetto «Energia» sul pannello LVGL — prossima dev
+
+Ramo `feat/energy-view-lvgl` (15-12-2026), [piano](plans/2026-12-15-energy-view-lvgl.md). Il validatore, «Energy ▸
+The object «Energy»» (`v_p11`), controlli 9-13 del suo README.
+
+- [ ] EL-1 LVGL, `o_p11_house`: testata, 6 riquadri, barre e ripartizione, con gli stessi numeri del web; niente flusso
+- [ ] EL-2 LVGL: «Mese», ◀, ▶, «Anno», «Giorno» e «Oggi» rispondono a un tocco; sul periodo corrente ▶ e «Oggi» sono grigi
+- [ ] EL-3 LVGL: il tocco su una barra fissa ora e kWh in alto a destra; il secondo tocco li toglie
+- [ ] EL-4 LVGL: «Room ›» scende nel gruppo, «House» nella testata risale; sotto il gruppo resta solo «Consumption»
+- [ ] EL-5 LVGL, `o_p11_room`: stretto, le barre stanno sopra la ripartizione
+- [ ] EL-6 LVGL sul TC620 e sul WP630: la pagina resta fluida; i dati del periodo corrente si aggiornano entro 60 s
+- [ ] EL-7 CasaDomotica: se una pagina del pannello LVGL ha `energy_view`, ora lo disegna (prima era vuota)
+
+---
+
 ## Collaudo del trend a tutto schermo e del menù delle tracce — web e LVGL, prossima dev
 
 Ramo `fix/trend-marker-and-series-menu` (15-12-2026), [piano](plans/2026-12-15-trend-marker-e-menu-tracce.md). Il

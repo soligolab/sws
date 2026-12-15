@@ -552,6 +552,9 @@ versioni:
         en: "Trend at full screen: the marker stays when the finger moves in the tap, and one marker alone shows the values at that point."
       - it: "Trend con molte tracce: se la legenda non sta nella riga, un pulsante «Tracce 9/13» apre l'elenco per accenderle e spegnerle."
         en: "Trend with many traces: when the legend does not fit its row, a «Traces 9/13» button opens the list to turn them on and off."
+      # L'oggetto «Energia» sul pannello LVGL (piano 2026-12-15-energy-view-lvgl).
+      - it: "Pannello LVGL: l'oggetto «Energia» si vede anche sul pannello, con totali, barre per giorno, mese e anno e ripartizione. Un tocco su una barra ne fissa il valore."
+        en: "LVGL panel: the «Energy» object is now on the panel too, with totals, bars by day, month and year, and the breakdown. A tap on a bar pins its value."
 
   - versione: "2.27.0"
     # Il cron in ora del pannello (10-11-2026): un orario scritto pensando a UTC

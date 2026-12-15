@@ -1,6 +1,7 @@
 pub mod alarm;
 pub mod bar_layout;
 pub mod data_ora;
+pub mod energy_view_model;
 pub mod free_symbol;
 pub mod gauge_layout;
 pub mod gauge_style;

@@ -101,7 +101,8 @@ Quello che c'è, e dove la realizzazione si scosta dal testo sopra:
 
 ## Fase 3 e oltre (dev separate, piano breve ciascuna)
 
-LVGL per `energy_view`; il report con periodi di calendario e una sezione energia; le tariffe (F1/F2/F3, costi);
+LVGL per `energy_view` (**fatto il 15-12-2026**, senza il flusso: piano
+[2026-12-15-energy-view-lvgl](2026-12-15-energy-view-lvgl.md)); il report con periodi di calendario e una sezione energia; le tariffe (F1/F2/F3, costi);
 «ricalcola dallo storico»; il consumo di fondo (minimo notturno), i cicli degli elettrodomestici e la notifica «finito»;
 il limite di potenza del contratto. Le domande del seme che restano (tariffe, fase 4) si fanno al loro piano.
 

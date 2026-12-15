@@ -1,6 +1,6 @@
 # `energy_view` su LVGL (piano breve, 15-12-2026)
 
-> **Piano approvato dal maintainer il 15-12-2026**, sessione sul portatile. Stato: **pronto**, ramo
+> **Piano approvato dal maintainer il 15-12-2026**, sessione sul portatile. Stato: **verifica** (codice fatto il 15-12-2026, manca il collaudo sul dispositivo), ramo
 > `feat/energy-view-lvgl`, dopo il piano [trend: marker e menù delle tracce](2026-12-15-trend-marker-e-menu-tracce.md).
 > È la parte LVGL della fase 3 del [piano energia](2026-11-01-gestione-energia.md), e il punto 3 della sessione A nel
 > piano [lavoro in due sessioni](2026-12-13-lavoro-in-due-sessioni.md).
@@ -58,3 +58,23 @@ Le fasi:
 2. Il fixture del modello verde su web e Rust; istantanee affiancate di `v_p11` (820×590 e 400×544).
 3. `check_demo_templates.sh`, `check_lvgl_types.sh`, `check_lvgl_parity.sh` verdi.
 4. La conferma del maintainer sul dispositivo: voci EL in `docs/COLLAUDI_IN_SOSPESO.md`, con `/test-changes`.
+
+## Come è andata (15-12-2026)
+
+Le cinque fasi sono fatte nello stesso giorno. Le differenze dal piano:
+
+- **I periodi senza `chrono` in `sws-core`.** Il modello comune lavora su date civili (`Civil`: anno, mese, giorno).
+  Il passaggio a millisecondi lo fa il viewer con `mktime` (`energia::ms_di`), che conosce l'ora legale. Il fixture
+  non ha quindi i giorni di 23 e 25 ore: quelli li copre il calendario del runtime (`energy/calendar.rs`).
+- **Nessuno sfondo e nessuna cornice**, come sul web: la pagina traspare. I riquadri hanno il bordo `#334155`.
+- **I pulsanti sono alti 36 px** (`energia::LATO`), non `gesture::button_side`: è l'altezza delle righe della
+  ripartizione, e la testata sta in due righe anche nell'oggetto stretto.
+- **Il tocco su una barra** fissa il valore e non scende di periodo (decisione del maintainer). Il manuale e il
+  README del validatore lo dicono.
+- **A ogni cambio di periodo o di nodo i dati vecchi spariscono** fino alla risposta nuova: un
+  titolo nuovo sopra barre vecchie sarebbe un dato sbagliato mostrato come buono.
+- **Le istantanee** sono quattro, solo LVGL, in `sws/tmp/energy-lvgl/` (pagina, barra fissata, gruppo Room, mese
+  prima). Il confronto affiancato col web non è stato fatto: resta al collaudo (EL-1).
+
+Restano: il collaudo sul dispositivo (EL-1…EL-7), e il flusso, che aspetta il seme
+`2026-12-06-flusso-energia-stili-e-simbolo`.
