@@ -1,12 +1,15 @@
-//! Dai campioni dello storico alle tabelle del report (P3, 26-10-2026) — puro.
+//! Dai campioni dello storico ai blocchi del report (P3, 26-10-2026) — puro.
 //!
-//! Tre tabelle: il **riepilogo** (per tag min, max, media e numero di campioni
-//! nel periodo), l'**andamento** (la media di ogni tag per intervallo) e gli
-//! **allarmi** del periodo. Gli scrittori PDF ed Excel le impaginano senza
-//! sapere da dove vengono.
+//! Since 15-12-2026 (plan docs/plans/2026-12-15-report-a-sezioni.md, phase R1)
+//! a report is a list of sections, and each section becomes a block. Without
+//! `sections` the report has the three tables of before: the **statistics**
+//! (min, max, mean and number of samples of each tag), the **trend table**
+//! (the mean of each tag for each interval) and the **alarms** of the period.
+//! The PDF and Excel writers lay the blocks out and do not know where they
+//! come from.
 
 use std::collections::HashMap;
-use sws_core::AlarmEvent;
+use sws_core::{AlarmEvent, ReportChartKind, ReportMeasure, ReportSection, ReportSummaryRow};
 use sws_historian::Sample;
 
 /// Una cella: un numero resta un numero (in Excel si somma), un testo un testo.
@@ -24,6 +27,40 @@ pub struct Tabella {
     pub righe: Vec<Vec<Cella>>,
 }
 
+/// One part of the document, in the order of the sections.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Blocco {
+    Tabella(Tabella),
+    /// A chart. `tabella` holds its data: the first column is the start of
+    /// each interval, then one column for each tag. Up to phase R2 the
+    /// writers show the table.
+    Grafico {
+        kind: ReportChartKind,
+        tabella: Tabella,
+    },
+    Testo {
+        titolo: String,
+        testo: String,
+    },
+}
+
+impl Blocco {
+    /// The block as a table: what a writer shows when it cannot draw it.
+    pub fn tabella(&self) -> Tabella {
+        match self {
+            Blocco::Tabella(t) | Blocco::Grafico { tabella: t, .. } => t.clone(),
+            Blocco::Testo { titolo, testo } => Tabella {
+                titolo: titolo.clone(),
+                colonne: vec![String::new()],
+                righe: testo
+                    .lines()
+                    .map(|l| vec![Cella::Testo(l.to_string())])
+                    .collect(),
+            },
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct DatiReport {
     pub titolo: String,
@@ -31,10 +68,17 @@ pub struct DatiReport {
     /// «dal … al …», già nell'ora locale del pannello.
     pub periodo: String,
     pub generato: String,
-    pub tabelle: Vec<Tabella>,
+    pub blocchi: Vec<Blocco>,
     /// `,` in italiano, `.` in inglese: il PDF scrive i numeri come testo.
     pub virgola: bool,
     pub parole_pagina: &'static str,
+}
+
+impl DatiReport {
+    /// Every block as a table, in order.
+    pub fn tabelle(&self) -> Vec<Tabella> {
+        self.blocchi.iter().map(Blocco::tabella).collect()
+    }
 }
 
 /// Quello che il report sa di un tag, dal progetto.
@@ -70,6 +114,17 @@ pub struct Parole {
     pub generato: &'static str,
     pub progetto: &'static str,
     pub pagina: &'static str,
+    pub grafico: &'static str,
+    pub testo: &'static str,
+    pub misura: &'static str,
+    pub valore: &'static str,
+    pub quando: &'static str,
+    pub consumo: &'static str,
+    pub ultimo: &'static str,
+    pub tempo_sopra: &'static str,
+    pub tempo_sotto: &'static str,
+    pub tempo_acceso: &'static str,
+    pub max_del_giorno: &'static str,
 }
 
 pub fn parole(lingua: &str) -> Parole {
@@ -98,6 +153,17 @@ pub fn parole(lingua: &str) -> Parole {
             generato: "Generated",
             progetto: "Project",
             pagina: "Page",
+            grafico: "Chart",
+            testo: "Notes",
+            misura: "Measure",
+            valore: "Value",
+            quando: "When",
+            consumo: "Consumption",
+            ultimo: "Last",
+            tempo_sopra: "Time above",
+            tempo_sotto: "Time below",
+            tempo_acceso: "Time on",
+            max_del_giorno: "Max of the day",
         }
     } else {
         Parole {
@@ -124,6 +190,17 @@ pub fn parole(lingua: &str) -> Parole {
             generato: "Generato",
             progetto: "Progetto",
             pagina: "Pagina",
+            grafico: "Grafico",
+            testo: "Note",
+            misura: "Misura",
+            valore: "Valore",
+            quando: "Quando",
+            consumo: "Consumo",
+            ultimo: "Ultimo",
+            tempo_sopra: "Tempo sopra",
+            tempo_sotto: "Tempo sotto",
+            tempo_acceso: "Tempo acceso",
+            max_del_giorno: "Max del giorno",
         }
     }
 }
@@ -137,30 +214,45 @@ fn statistiche(campioni: &[Sample], da: u64, a: u64) -> Option<(f64, f64, f64, u
         .map(|s| (s.min, s.max, s.media, s.campioni))
 }
 
-/// Le tabelle del report. `ora` scrive un istante nell'ora locale del pannello
-/// (iniettata, così il test non dipende dal fuso della macchina).
-#[allow(clippy::too_many_arguments)]
-pub fn componi(
-    titolo: &str,
-    progetto: &str,
-    tags: &[String],
-    info: &HashMap<String, InfoTag>,
-    campioni: &HashMap<String, Vec<Sample>>,
-    allarmi: Option<&[AlarmEvent]>,
-    da_ms: u64,
-    a_ms: u64,
-    passo_ms: u64,
-    generato_ms: u64,
-    lingua: &str,
-    ora: &dyn Fn(u64) -> String,
-) -> DatiReport {
-    let p = parole(lingua);
-    let vuoti: Vec<Sample> = Vec::new();
-    let di = |t: &str| campioni.get(t).unwrap_or(&vuoti).as_slice();
+/// What the sections read: the project, the history, the clock of the panel.
+pub struct Fonti<'a> {
+    pub info: &'a HashMap<String, InfoTag>,
+    pub campioni: &'a HashMap<String, Vec<Sample>>,
+    /// The alarm events of the period, when a section asks for them.
+    pub allarmi: Option<&'a [AlarmEvent]>,
+    pub da_ms: u64,
+    pub a_ms: u64,
+    /// The interval of a table or of a chart that gives none.
+    pub passo_ms: u64,
+    /// Writes an instant in the local time of the panel (injected: the tests
+    /// do not depend on the time zone of the machine).
+    pub ora: &'a dyn Fn(u64) -> String,
+    /// The local midnight at or before an instant: `daily_max` cuts the
+    /// period in days with it.
+    pub inizio_giorno: &'a dyn Fn(u64) -> u64,
+}
 
-    // Il riepilogo: una riga per tag.
-    let mut riepilogo = Tabella {
-        titolo: p.riepilogo.into(),
+impl Fonti<'_> {
+    fn di(&self, tag: &str) -> &[Sample] {
+        self.campioni.get(tag).map(Vec::as_slice).unwrap_or(&[])
+    }
+    fn info(&self, tag: &str) -> InfoTag {
+        self.info.get(tag).cloned().unwrap_or_default()
+    }
+}
+
+fn titolo_o(titolo: &str, parola: &str) -> String {
+    if titolo.trim().is_empty() {
+        parola.to_string()
+    } else {
+        titolo.to_string()
+    }
+}
+
+/// Min, max, mean and number of samples: one row for each tag.
+fn statistiche_tabella(titolo: &str, tags: &[String], f: &Fonti, p: &Parole) -> Tabella {
+    let mut t = Tabella {
+        titolo: titolo_o(titolo, p.riepilogo),
         colonne: [
             p.tag,
             p.descrizione,
@@ -174,14 +266,14 @@ pub fn componi(
         .to_vec(),
         righe: Vec::new(),
     };
-    for t in tags {
-        let i = info.get(t).cloned().unwrap_or_default();
+    for tag in tags {
+        let i = f.info(tag);
         let mut riga = vec![
-            Cella::Testo(t.clone()),
+            Cella::Testo(tag.clone()),
             Cella::Testo(i.descrizione.clone()),
             Cella::Testo(i.unita.clone()),
         ];
-        match statistiche(di(t), da_ms, a_ms) {
+        match statistiche(f.di(tag), f.da_ms, f.a_ms) {
             Some((mi, ma, me, n)) => riga.extend([
                 Cella::Numero(mi, i.decimali),
                 Cella::Numero(ma, i.decimali),
@@ -195,79 +287,330 @@ pub fn componi(
                 Cella::Numero(0.0, 0),
             ]),
         }
-        riepilogo.righe.push(riga);
+        t.righe.push(riga);
     }
+    t
+}
 
-    // L'andamento: una riga per intervallo, allineato all'inizio della finestra
-    // (non all'epoca: un report «ora per ora» parte dall'ora del turno).
-    let mut andamento = Tabella {
-        titolo: p.andamento.into(),
+/// The mean of each tag for each interval, from the start of the window (not
+/// from the epoch: a report «hour by hour» starts at the hour of the shift).
+fn andamento_tabella(
+    titolo: String,
+    tags: &[String],
+    passo_ms: u64,
+    f: &Fonti,
+    p: &Parole,
+) -> Tabella {
+    let mut t = Tabella {
+        titolo,
         colonne: std::iter::once(p.inizio.to_string())
             .chain(tags.iter().cloned())
             .collect(),
         righe: Vec::new(),
     };
     let passo = passo_ms.max(60_000);
-    let mut inizio = da_ms;
-    while inizio < a_ms {
-        let fine = (inizio + passo).min(a_ms);
-        let mut riga = vec![Cella::Testo(ora(inizio))];
-        for t in tags {
-            let dec = info.get(t).map(|i| i.decimali).unwrap_or(2);
-            riga.push(match statistiche(di(t), inizio, fine) {
+    let mut inizio = f.da_ms;
+    while inizio < f.a_ms {
+        let fine = (inizio + passo).min(f.a_ms);
+        let mut riga = vec![Cella::Testo((f.ora)(inizio))];
+        for tag in tags {
+            let dec = f.info.get(tag).map(|i| i.decimali).unwrap_or(2);
+            riga.push(match statistiche(f.di(tag), inizio, fine) {
                 Some((_, _, me, _)) => Cella::Numero(me, dec),
                 None => Cella::Vuota,
             });
         }
-        andamento.righe.push(riga);
+        t.righe.push(riga);
         inizio = fine;
     }
+    t
+}
 
-    let mut tabelle = vec![riepilogo, andamento];
-    if let Some(eventi) = allarmi {
-        let mut t = Tabella {
-            titolo: p.allarmi.into(),
-            colonne: [
-                p.attivato,
-                p.allarme,
-                p.messaggio,
-                p.gravita,
-                p.rientrato,
-                p.riconosciuto,
-            ]
+fn allarmi_tabella(titolo: &str, f: &Fonti, p: &Parole) -> Tabella {
+    let mut t = Tabella {
+        titolo: titolo_o(titolo, p.allarmi),
+        colonne: [
+            p.attivato,
+            p.allarme,
+            p.messaggio,
+            p.gravita,
+            p.rientrato,
+            p.riconosciuto,
+        ]
+        .map(String::from)
+        .to_vec(),
+        righe: Vec::new(),
+    };
+    let mut ordinati: Vec<&AlarmEvent> = f
+        .allarmi
+        .unwrap_or(&[])
+        .iter()
+        .filter(|e| e.ts_activated_ms >= f.da_ms && e.ts_activated_ms < f.a_ms)
+        .collect();
+    ordinati.sort_by_key(|e| e.ts_activated_ms);
+    for e in ordinati {
+        t.righe.push(vec![
+            Cella::Testo((f.ora)(e.ts_activated_ms)),
+            Cella::Testo(e.alarm_id.clone()),
+            Cella::Testo(e.alarm_message.clone()),
+            Cella::Testo(format!("{:?}", e.severity).to_lowercase()),
+            e.ts_normalized_ms
+                .map(|x| Cella::Testo((f.ora)(x)))
+                .unwrap_or(Cella::Vuota),
+            e.acked_by.clone().map(Cella::Testo).unwrap_or(Cella::Vuota),
+        ]);
+    }
+    if t.righe.is_empty() {
+        t.righe.push(vec![Cella::Testo(p.nessuno.into())]);
+    }
+    t
+}
+
+/// The result of one measure: the value, its unit when it is not the unit of
+/// the tag, and the instant when the measure has one.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Misurato {
+    pub valore: f64,
+    pub decimali: Option<u8>,
+    pub unita: Option<&'static str>,
+    pub quando_ms: Option<u64>,
+}
+
+const ORA_MS: f64 = 3_600_000.0;
+
+/// One measure of a tag in `[da, a)`. `None` when the tag has no value in the
+/// period: the report leaves the cell empty and invents no zero. A time is in
+/// hours. The rules of the values are those of `sws_historian::segments_in`.
+pub fn misura(
+    campioni: &[Sample],
+    measure: ReportMeasure,
+    threshold: Option<f64>,
+    da: u64,
+    a: u64,
+) -> Option<Misurato> {
+    let seg = sws_historian::segments_in(campioni, da, a);
+    let (first, last) = (seg.first()?, seg.last()?);
+    let plain = |v: f64| Misurato {
+        valore: v,
+        decimali: None,
+        unita: None,
+        quando_ms: None,
+    };
+    let hours = |test: &dyn Fn(f64) -> bool| {
+        let ms: u64 = seg
+            .iter()
+            .filter(|(_, v, _)| test(*v))
+            .map(|(s, _, e)| e - s)
+            .sum();
+        Misurato {
+            valore: ms as f64 / ORA_MS,
+            decimali: Some(2),
+            unita: Some("h"),
+            quando_ms: None,
+        }
+    };
+    // The first of the highest (lowest) values, with its instant.
+    let extreme = |higher: bool| {
+        let mut best = *first;
+        for s in &seg[1..] {
+            if (higher && s.1 > best.1) || (!higher && s.1 < best.1) {
+                best = *s;
+            }
+        }
+        best
+    };
+    Some(match measure {
+        ReportMeasure::Min => plain(extreme(false).1),
+        ReportMeasure::Max | ReportMeasure::DailyMax => plain(extreme(true).1),
+        ReportMeasure::Mean => plain(statistiche(campioni, da, a)?.2),
+        ReportMeasure::Last => plain(last.1),
+        ReportMeasure::Consumption => {
+            // A counter keeps its value for any time: the value at the start
+            // is the last sample at or before `da`, however old it is. The
+            // segments drop it when it is older than the validity of a value.
+            let number = |s: &Sample| match &s.value {
+                sws_core::TagValue::Float(v) => Some(*v),
+                sws_core::TagValue::Int(v) => Some(*v as f64),
+                _ => None,
+            };
+            let start = campioni
+                .iter()
+                .filter(|s| s.ts_ms <= da)
+                .filter_map(number)
+                .next_back()
+                .unwrap_or(first.1);
+            plain(last.1 - start)
+        }
+        ReportMeasure::MaxWithTime | ReportMeasure::MinWithTime => {
+            let (t, v, _) = extreme(measure == ReportMeasure::MaxWithTime);
+            Misurato {
+                quando_ms: Some(t),
+                ..plain(v)
+            }
+        }
+        ReportMeasure::TimeAbove => {
+            let th = threshold?;
+            hours(&|v| v > th)
+        }
+        ReportMeasure::TimeBelow => {
+            let th = threshold?;
+            hours(&|v| v < th)
+        }
+        ReportMeasure::TimeOn => hours(&|v| v != 0.0),
+    })
+}
+
+fn nome_misura(r: &ReportSummaryRow, p: &Parole) -> String {
+    let soglia = |parola: &str| match r.threshold {
+        Some(t) => format!("{parola} {t}"),
+        None => parola.to_string(),
+    };
+    match r.measure {
+        ReportMeasure::Min | ReportMeasure::MinWithTime => p.min.to_string(),
+        ReportMeasure::Max | ReportMeasure::MaxWithTime => p.max.to_string(),
+        ReportMeasure::Mean => p.media.to_string(),
+        ReportMeasure::Last => p.ultimo.to_string(),
+        ReportMeasure::Consumption => p.consumo.to_string(),
+        ReportMeasure::TimeAbove => soglia(p.tempo_sopra),
+        ReportMeasure::TimeBelow => soglia(p.tempo_sotto),
+        ReportMeasure::TimeOn => p.tempo_acceso.to_string(),
+        ReportMeasure::DailyMax => p.max_del_giorno.to_string(),
+    }
+}
+
+/// One measure for each row; `daily_max` gives one row for each day.
+fn riepilogo_tabella(titolo: &str, rows: &[ReportSummaryRow], f: &Fonti, p: &Parole) -> Tabella {
+    let mut t = Tabella {
+        titolo: titolo_o(titolo, p.riepilogo),
+        colonne: [p.descrizione, p.misura, p.valore, p.unita, p.quando]
             .map(String::from)
             .to_vec(),
-            righe: Vec::new(),
+        righe: Vec::new(),
+    };
+    for r in rows {
+        let i = f.info(&r.tag);
+        let nome = if !r.label.trim().is_empty() {
+            r.label.clone()
+        } else if !i.descrizione.trim().is_empty() {
+            i.descrizione.clone()
+        } else {
+            r.tag.clone()
         };
-        let mut ordinati: Vec<&AlarmEvent> = eventi
-            .iter()
-            .filter(|e| e.ts_activated_ms >= da_ms && e.ts_activated_ms < a_ms)
-            .collect();
-        ordinati.sort_by_key(|e| e.ts_activated_ms);
-        for e in ordinati {
+        // The periods of the row: the whole window, or its days.
+        let mut periodi: Vec<(u64, u64, Option<u64>)> = Vec::new();
+        if r.measure == ReportMeasure::DailyMax {
+            let mut da = f.da_ms;
+            while da < f.a_ms {
+                // 36 hours after a midnight is always inside the next day,
+                // with a day of 23 or of 25 hours too.
+                let domani = (f.inizio_giorno)((f.inizio_giorno)(da) + 36 * 3_600_000);
+                let a = if domani > da {
+                    domani.min(f.a_ms)
+                } else {
+                    f.a_ms
+                };
+                periodi.push((da, a, Some(da)));
+                da = a;
+            }
+        } else {
+            periodi.push((f.da_ms, f.a_ms, None));
+        }
+        for (da, a, giorno) in periodi {
+            let m = misura(f.di(&r.tag), r.measure, r.threshold, da, a);
+            let quando = m
+                .as_ref()
+                .and_then(|m| m.quando_ms)
+                .or(giorno)
+                .map(|ms| Cella::Testo((f.ora)(ms)))
+                .unwrap_or(Cella::Vuota);
+            let (valore, unita) = match &m {
+                Some(m) => (
+                    Cella::Numero(m.valore, m.decimali.unwrap_or(i.decimali)),
+                    m.unita.map(String::from).unwrap_or_else(|| i.unita.clone()),
+                ),
+                None => (Cella::Vuota, i.unita.clone()),
+            };
             t.righe.push(vec![
-                Cella::Testo(ora(e.ts_activated_ms)),
-                Cella::Testo(e.alarm_id.clone()),
-                Cella::Testo(e.alarm_message.clone()),
-                Cella::Testo(format!("{:?}", e.severity).to_lowercase()),
-                e.ts_normalized_ms
-                    .map(|x| Cella::Testo(ora(x)))
-                    .unwrap_or(Cella::Vuota),
-                e.acked_by.clone().map(Cella::Testo).unwrap_or(Cella::Vuota),
+                Cella::Testo(nome.clone()),
+                Cella::Testo(nome_misura(r, p)),
+                valore,
+                Cella::Testo(unita),
+                quando,
             ]);
         }
-        if t.righe.is_empty() {
-            t.righe.push(vec![Cella::Testo(p.nessuno.into())]);
-        }
-        tabelle.push(t);
     }
+    t
+}
 
+/// The blocks of the report, one for each section, in order. The section
+/// `energy` gives no block yet: it comes with phase R3.
+pub fn componi(
+    titolo: &str,
+    progetto: &str,
+    sections: &[ReportSection],
+    f: &Fonti,
+    generato_ms: u64,
+    lingua: &str,
+) -> DatiReport {
+    let p = parole(lingua);
+    let passo_di = |min: &Option<u32>| min.map(|m| m as u64 * 60_000).unwrap_or(f.passo_ms);
+    let mut blocchi = Vec::new();
+    for s in sections {
+        match s {
+            ReportSection::Statistics { title, tags } => {
+                blocchi.push(Blocco::Tabella(statistiche_tabella(title, tags, f, &p)))
+            }
+            ReportSection::Summary { title, rows } => {
+                blocchi.push(Blocco::Tabella(riepilogo_tabella(title, rows, f, &p)))
+            }
+            ReportSection::Table {
+                title,
+                tags,
+                interval_min,
+            } => blocchi.push(Blocco::Tabella(andamento_tabella(
+                titolo_o(title, p.andamento),
+                tags,
+                passo_di(interval_min),
+                f,
+                &p,
+            ))),
+            ReportSection::Chart {
+                title,
+                kind,
+                tags,
+                interval_min,
+            } => blocchi.push(Blocco::Grafico {
+                kind: *kind,
+                tabella: andamento_tabella(
+                    titolo_o(title, p.grafico),
+                    tags,
+                    passo_di(interval_min),
+                    f,
+                    &p,
+                ),
+            }),
+            ReportSection::Alarms { title } => {
+                blocchi.push(Blocco::Tabella(allarmi_tabella(title, f, &p)))
+            }
+            ReportSection::Text { title, text } => blocchi.push(Blocco::Testo {
+                titolo: titolo_o(title, p.testo),
+                testo: text.clone(),
+            }),
+            ReportSection::Energy { .. } => {}
+        }
+    }
     DatiReport {
         titolo: titolo.into(),
         progetto: progetto.into(),
-        periodo: format!("{} {} {} {}", p.dal, ora(da_ms), p.al, ora(a_ms)),
-        generato: ora(generato_ms),
-        tabelle,
+        periodo: format!(
+            "{} {} {} {}",
+            p.dal,
+            (f.ora)(f.da_ms),
+            p.al,
+            (f.ora)(f.a_ms)
+        ),
+        generato: (f.ora)(generato_ms),
+        blocchi,
         virgola: !lingua.starts_with("en"),
         parole_pagina: p.pagina,
     }
@@ -326,22 +669,37 @@ mod tests {
             interrotto: false,
         }];
         let ora = |ms: u64| format!("h{}", ms / h);
+        let giorno = |ms: u64| ms - ms % (24 * h);
+        let def = report("tags: [temp, vuoto]\nintervallo_min: 60\n");
+        let f = Fonti {
+            info: &info,
+            campioni: &campioni,
+            allarmi: Some(&eventi),
+            da_ms: da,
+            a_ms: da + 2 * h,
+            passo_ms: h,
+            ora: &ora,
+            inizio_giorno: &giorno,
+        };
         let r = componi(
             "Turno",
             "Casa",
-            &["temp".into(), "vuoto".into()],
-            &info,
-            &campioni,
-            Some(&eventi),
-            da,
-            da + 2 * h,
-            h,
+            &def.effective_sections(),
+            &f,
             da + 2 * h,
             "it",
-            &ora,
         );
         assert_eq!(r.periodo, "dal h10 al h12");
-        let riep = &r.tabelle[0];
+        let tabelle = r.tabelle();
+        assert_eq!(
+            tabelle
+                .iter()
+                .map(|t| t.titolo.as_str())
+                .collect::<Vec<_>>(),
+            ["Riepilogo", "Andamento", "Allarmi"],
+            "without `sections` the report has the three tables of before"
+        );
+        let riep = &tabelle[0];
         assert_eq!(
             riep.righe[0][3..],
             [
@@ -356,13 +714,182 @@ mod tests {
             Cella::Vuota,
             "un tag senza dati non inventa uno zero"
         );
-        let and = &r.tabelle[1];
+        let and = &tabelle[1];
         assert_eq!(and.righe.len(), 2);
         assert_eq!(
             and.righe[0][..2],
             [Cella::Testo("h10".into()), Cella::Numero(21.0, 1)]
         );
         assert_eq!(and.righe[1][1], Cella::Numero(30.0, 1));
-        assert_eq!(r.tabelle[2].righe[0][1], Cella::Testo("alta".into()));
+        assert_eq!(tabelle[2].righe[0][1], Cella::Testo("alta".into()));
+    }
+
+    fn report(yaml: &str) -> sws_core::ReportDef {
+        serde_yaml::from_str(&format!("id: r\n{yaml}")).expect("a report")
+    }
+
+    const H: u64 = 3_600_000;
+
+    /// A counter that grows, a power with a peak, a switch.
+    fn storia() -> HashMap<String, Vec<Sample>> {
+        let b = |ts: u64, v: bool| Sample {
+            ts_ms: ts,
+            value: TagValue::Bool(v),
+            quality: TagQuality::Good,
+        };
+        [
+            (
+                "kwh".to_string(),
+                // The sample before the window gives the value at its start.
+                vec![
+                    s(23 * H, 100.0),
+                    s(30 * H, 104.0),
+                    s(40 * H, 110.5),
+                    s(70 * H, 121.0),
+                ],
+            ),
+            (
+                // One sample each 10 minutes: a value holds only for the
+                // validity of the history, 11 minutes.
+                "w".to_string(),
+                (24 * 6..72 * 6)
+                    .map(|i| {
+                        let v = match i / 6 {
+                            26 => 900.0,
+                            50 => 700.0,
+                            51 => 100.0,
+                            24 | 25 => 200.0,
+                            _ => 300.0,
+                        };
+                        s(i * H / 6, v)
+                    })
+                    .collect(),
+            ),
+            (
+                "pump".to_string(),
+                (24 * 6..30 * 6)
+                    .map(|i| b(i * H / 6, (25..28).contains(&(i / 6))))
+                    .collect(),
+            ),
+        ]
+        .into()
+    }
+
+    #[test]
+    fn the_measures_of_a_summary() {
+        let c = storia();
+        let (da, a) = (24 * H, 72 * H);
+        let m = |tag: &str, measure, th| misura(&c[tag], measure, th, da, a);
+        // Consumption: the last value minus the value in force at the start.
+        assert_eq!(
+            m("kwh", ReportMeasure::Consumption, None).unwrap().valore,
+            21.0
+        );
+        assert_eq!(m("kwh", ReportMeasure::Last, None).unwrap().valore, 121.0);
+        let max = m("w", ReportMeasure::MaxWithTime, None).unwrap();
+        assert_eq!((max.valore, max.quando_ms), (900.0, Some(26 * H)));
+        let min = m("w", ReportMeasure::MinWithTime, None).unwrap();
+        assert_eq!((min.valore, min.quando_ms), (100.0, Some(51 * H)));
+        // Above 500 W: from 26 to 27, and from 50 to 51.
+        let sopra = m("w", ReportMeasure::TimeAbove, Some(500.0)).unwrap();
+        assert_eq!((sopra.valore, sopra.unita), (2.0, Some("h")));
+        // Without a threshold the measure has no value.
+        assert_eq!(m("w", ReportMeasure::TimeAbove, None), None);
+        // The pump is on from 25 to 28.
+        assert_eq!(m("pump", ReportMeasure::TimeOn, None).unwrap().valore, 3.0);
+        // A tag without values invents no zero.
+        assert_eq!(misura(&[], ReportMeasure::Consumption, None, da, a), None);
+    }
+
+    #[test]
+    fn a_report_with_sections_follows_their_order() {
+        let c = storia();
+        let info: HashMap<String, InfoTag> = [(
+            "kwh".to_string(),
+            InfoTag {
+                descrizione: "Heat pump".into(),
+                unita: "kWh".into(),
+                decimali: 1,
+            },
+        )]
+        .into();
+        let def = report(
+            "sections:
+- type: text
+  title: Intro
+  text: \"line one\\nline two\"
+- type: summary
+  title: Energy
+  rows:
+  - { tag: kwh, measure: consumption }
+  - { tag: w, measure: max_with_time, label: Peak }
+  - { tag: w, measure: time_above, threshold: 500 }
+  - { tag: w, measure: daily_max }
+- type: chart
+  kind: bars
+  tags: [w]
+  interval_min: 1440
+- type: energy
+",
+        );
+        assert_eq!(def.all_tags(), ["kwh", "w"]);
+        let ora = |ms: u64| format!("h{}", ms / H);
+        let giorno = |ms: u64| ms - ms % (24 * H);
+        let f = Fonti {
+            info: &info,
+            campioni: &c,
+            allarmi: None,
+            da_ms: 24 * H,
+            a_ms: 72 * H,
+            passo_ms: H,
+            ora: &ora,
+            inizio_giorno: &giorno,
+        };
+        let r = componi("T", "P", &def.sections, &f, 72 * H, "en");
+        // `energy` gives no block before phase R3.
+        assert_eq!(r.blocchi.len(), 3);
+        assert_eq!(
+            r.blocchi[0].tabella().righe,
+            [
+                [Cella::Testo("line one".into())],
+                [Cella::Testo("line two".into())]
+            ]
+        );
+        let Blocco::Tabella(t) = &r.blocchi[1] else {
+            panic!("a table")
+        };
+        assert_eq!(t.titolo, "Energy");
+        assert_eq!(
+            t.colonne,
+            ["Description", "Measure", "Value", "Unit", "When"]
+        );
+        assert_eq!(
+            t.righe[0],
+            [
+                Cella::Testo("Heat pump".into()),
+                Cella::Testo("Consumption".into()),
+                Cella::Numero(21.0, 1),
+                Cella::Testo("kWh".into()),
+                Cella::Vuota,
+            ]
+        );
+        assert_eq!(t.righe[1][0], Cella::Testo("Peak".into()));
+        assert_eq!(t.righe[1][4], Cella::Testo("h26".into()));
+        assert_eq!(t.righe[2][1], Cella::Testo("Time above 500".into()));
+        assert_eq!(
+            t.righe[2][2..4],
+            [Cella::Numero(2.0, 2), Cella::Testo("h".into())]
+        );
+        // `daily_max`: two days, each with its maximum and its date.
+        assert_eq!(t.righe.len(), 5);
+        assert_eq!(t.righe[3][2], Cella::Numero(900.0, 0));
+        assert_eq!(t.righe[3][4], Cella::Testo("h24".into()));
+        assert_eq!(t.righe[4][2], Cella::Numero(700.0, 0));
+        assert_eq!(t.righe[4][4], Cella::Testo("h48".into()));
+        let Blocco::Grafico { kind, tabella } = &r.blocchi[2] else {
+            panic!("a chart")
+        };
+        assert_eq!(*kind, ReportChartKind::Bars);
+        assert_eq!((tabella.titolo.as_str(), tabella.righe.len()), ("Chart", 2));
     }
 }

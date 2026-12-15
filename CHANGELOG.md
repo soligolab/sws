@@ -13,6 +13,18 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Aggiunto — il report a sezioni, fase R1: il modello e i riepiloghi (15-12-2026, ramo `feat/report-sections-r1`)
+
+- [Piano](docs/plans/2026-12-15-report-a-sezioni.md). Un report può dichiarare `sections` (in ordine) e `look` in
+  `project.yaml`. I tipi: `statistics`, `summary`, `chart`, `table`, `energy`, `alarms`, `text`.
+- **Le misure del riepilogo** (`summary`): `min`, `max`, `mean`, `last`, `consumption` (il consumo di un contatore),
+  `max_with_time`, `min_with_time`, `time_above`, `time_below`, `time_on`, `daily_max` (una riga per giorno).
+- **Niente cambia per i report di oggi**: senza `sections` il PDF e l'Excel sono uguali byte per byte a prima.
+- In questa fase un grafico esce come tabella dei suoi dati (il disegno è la fase R2), `energy` non scrive niente
+  (fase R3), e l'IDE non ha ancora il modulo delle sezioni (fase R4): si scrivono a mano in `project.yaml`.
+- Il validatore controlla i tag delle sezioni, la soglia dove serve, l'orientamento e il colore dell'aspetto.
+- `sws_historian::segments_in`: i valori di un tag in un periodo, ognuno col tempo in cui vale.
+
 ### Aggiunto — l'oggetto «Energia» sul pannello LVGL (15-12-2026, ramo `feat/energy-view-lvgl`)
 
 - [Piano](docs/plans/2026-12-15-energy-view-lvgl.md), fase 3 del [piano energia](docs/plans/2026-11-01-gestione-energia.md).

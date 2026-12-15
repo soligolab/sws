@@ -2084,12 +2084,88 @@ pub fn rilievi_report(project: &Project, known: impl Fn(&str) -> bool) -> Vec<Fi
                 )),
             }
         }
-        if r.tags.is_empty() && !r.allarmi {
+        if r.sections.is_empty() && r.tags.is_empty() && !r.allarmi {
             out.push(Finding::warn(
                 format!("{base}.tags"),
                 "il report non ha né tag né allarmi",
                 "senza niente da riportare, partirebbe un file vuoto",
             ));
+        }
+        // The sections (15-12-2026, plan 2026-12-15-report-a-sezioni).
+        for (i, sec) in r.sections.iter().enumerate() {
+            let at = format!("{base}.sections[{i}]");
+            for t in sec.tags() {
+                if !known(t) {
+                    out.push(Finding::err(
+                        at.clone(),
+                        format!("il tag `{t}` non è dichiarato"),
+                        "nel report resterebbe una riga vuota: correggi il riferimento o toglilo",
+                    ));
+                }
+            }
+            match sec {
+                sws_core::ReportSection::Summary { rows, .. } => {
+                    for (j, row) in rows.iter().enumerate() {
+                        if row.measure.needs_threshold() && row.threshold.is_none() {
+                            out.push(Finding::err(
+                                format!("{at}.rows[{j}].threshold"),
+                                format!(
+                                    "la misura della riga sul tag `{}` vuole una soglia",
+                                    row.tag
+                                ),
+                                "aggiungi `threshold`: senza, la riga resta vuota",
+                            ));
+                        }
+                    }
+                    if rows.is_empty() {
+                        out.push(Finding::warn(
+                            format!("{at}.rows"),
+                            "la sezione riepilogo non ha righe",
+                            "nel report resterebbe una tabella vuota",
+                        ));
+                    }
+                }
+                sws_core::ReportSection::Statistics { tags, .. }
+                | sws_core::ReportSection::Chart { tags, .. }
+                | sws_core::ReportSection::Table { tags, .. } => {
+                    if tags.is_empty() {
+                        out.push(Finding::warn(
+                            format!("{at}.tags"),
+                            "la sezione non ha tag",
+                            "nel report resterebbe una tabella vuota",
+                        ));
+                    }
+                }
+                sws_core::ReportSection::Energy { .. } => {
+                    if project.energy.is_none() {
+                        out.push(Finding::warn(
+                            at.clone(),
+                            "la sezione energia non ha una sezione `energy` nel progetto",
+                            "configura l'energia del progetto, o togli la sezione dal report",
+                        ));
+                    }
+                }
+                sws_core::ReportSection::Alarms { .. } | sws_core::ReportSection::Text { .. } => {}
+            }
+        }
+        if let Some(look) = &r.look {
+            if !look.orientation.is_empty()
+                && look.orientation != "portrait"
+                && look.orientation != "landscape"
+            {
+                out.push(Finding::err(
+                    format!("{base}.look.orientation"),
+                    format!("orientamento `{}` sconosciuto", look.orientation),
+                    "gli orientamenti sono `portrait` e `landscape`",
+                ));
+            }
+            if !look.accent_color.is_empty() && !colore_esadecimale(&look.accent_color) {
+                out.push(Finding::err(
+                    format!("{base}.look.accent_color"),
+                    format!("colore `{}` non valido", look.accent_color),
+                    "il colore si scrive `#rrggbb`",
+                ));
+            }
         }
         for (i, t) in r.tags.iter().enumerate() {
             if !known(t.as_str()) {
@@ -2111,6 +2187,11 @@ pub fn rilievi_report(project: &Project, known: impl Fn(&str) -> bool) -> Vec<Fi
         }
     }
     out
+}
+
+/// `#rrggbb`.
+fn colore_esadecimale(c: &str) -> bool {
+    c.len() == 7 && c.starts_with('#') && c[1..].chars().all(|x| x.is_ascii_hexdigit())
 }
 
 fn cron_rilievi(base: &str, schedule: &str) -> Vec<Finding> {
@@ -5851,6 +5932,60 @@ reports:
                 .count(),
             1,
             "solo il secondo ha il tag sbagliato"
+        );
+    }
+
+    /// The sections of a report (15-12-2026): unknown tags, a measure without
+    /// its threshold, a wrong look. A report with only sections has no
+    /// warning «neither tags nor alarms».
+    #[test]
+    fn the_sections_of_a_report_are_checked() {
+        let prog: Project = serde_yaml::from_str(
+            r##"
+meta: { name: prova, version: "1.0.0" }
+tags: [{ id: temp, data_type: f32 }]
+sources: []
+alarms: []
+reports:
+  - id: good
+    allarmi: false
+    look: { accent_color: "#2563eb", orientation: landscape }
+    sections:
+      - { type: summary, rows: [{ tag: temp, measure: time_above, threshold: 24 }] }
+      - { type: chart, tags: [temp] }
+      - { type: alarms }
+  - id: bad
+    look: { accent_color: blue, orientation: sideways }
+    sections:
+      - { type: summary, rows: [{ tag: temp, measure: time_above }, { tag: missing, measure: max }] }
+      - { type: table, tags: [] }
+      - { type: energy }
+"##,
+        )
+        .unwrap();
+        let rs = rilievi_report(&prog, |t| t == "temp");
+        assert!(
+            !rs.iter()
+                .any(|f| f.path.starts_with("project.reports[good]")),
+            "{rs:?}"
+        );
+        let e = errori(&rs);
+        assert!(
+            cita(&e, "vuole una soglia")
+                && cita(&e, "`missing`")
+                && cita(&e, "`blue`")
+                && cita(&e, "`sideways`"),
+            "{rs:?}"
+        );
+        let warns: Vec<&str> = rs
+            .iter()
+            .filter(|f| f.path.starts_with("project.reports[bad].sections"))
+            .map(|f| f.path.as_str())
+            .collect();
+        assert!(
+            warns.contains(&"project.reports[bad].sections[1].tags")
+                && warns.contains(&"project.reports[bad].sections[2]"),
+            "{warns:?}"
         );
     }
 

@@ -116,8 +116,8 @@ const STILI: &str = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?><s
 /// Il file intero.
 pub fn scrivi(d: &DatiReport) -> anyhow::Result<Vec<u8>> {
     let mut usati = Vec::new();
-    let nomi: Vec<String> = d
-        .tabelle
+    let tabelle = d.tabelle();
+    let nomi: Vec<String> = tabelle
         .iter()
         .map(|t| nome_foglio(&t.titolo, &mut usati))
         .collect();
@@ -172,7 +172,7 @@ pub fn scrivi(d: &DatiReport) -> anyhow::Result<Vec<u8>> {
             ),
         )?;
         parte("xl/styles.xml", STILI)?;
-        for (i, t) in d.tabelle.iter().enumerate() {
+        for (i, t) in tabelle.iter().enumerate() {
             // Il primo foglio porta titolo, progetto e periodo: un file aperto
             // da solo deve dire cos'è.
             let prima = if i == 0 {
@@ -192,6 +192,7 @@ pub fn scrivi(d: &DatiReport) -> anyhow::Result<Vec<u8>> {
 
 #[cfg(test)]
 mod tests {
+    use super::super::dati::Blocco;
     use super::*;
     use crate::report::dati::Tabella;
     use std::io::Read;
@@ -203,17 +204,17 @@ mod tests {
             progetto: "P".into(),
             periodo: "x".into(),
             generato: "y".into(),
-            tabelle: vec![
-                Tabella {
+            blocchi: vec![
+                Blocco::Tabella(Tabella {
                     titolo: "Riepilogo".into(),
                     colonne: vec!["Tag".into(), "Media".into()],
                     righe: vec![vec![Cella::Testo("t<1>".into()), Cella::Numero(21.5, 1)]],
-                },
-                Tabella {
+                }),
+                Blocco::Tabella(Tabella {
                     titolo: "Riepilogo".into(),
                     colonne: vec!["A".into()],
                     righe: vec![],
-                },
+                }),
             ],
             virgola: true,
             parole_pagina: "Pagina",

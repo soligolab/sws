@@ -37,6 +37,15 @@ fn ora_locale(ms: u64) -> String {
     locale(ms).format("%d/%m/%Y %H:%M").to_string()
 }
 
+/// The local midnight at or before an instant.
+fn inizio_giorno(ms: u64) -> u64 {
+    let d = locale(ms).date_naive();
+    d.and_hms_opt(0, 0, 0)
+        .and_then(|n| Local.from_local_datetime(&n).earliest())
+        .map(|t| t.timestamp_millis().max(0) as u64)
+        .unwrap_or(ms)
+}
+
 /// L'inizio della finestra che finisce in `a_ms`. Il mese va dallo stesso
 /// giorno del mese prima, col calendario locale: 31 giorni a marzo, 28 a
 /// febbraio.
@@ -131,9 +140,16 @@ pub async fn genera(s: &AppState, def: &ReportDef, a_ms: u64) -> anyhow::Result<
         .unwrap_or_else(|| def.periodo.passo_predefinito_min()) as u64
         * 60_000;
 
+    // The sections (15-12-2026): without `sections` they are the three
+    // tables of before, on `def.tags`.
+    let sections = def.effective_sections();
+    let tags = def.all_tags();
+    let con_allarmi = sections
+        .iter()
+        .any(|s| matches!(s, sws_core::ReportSection::Alarms { .. }));
     let mut campioni = HashMap::new();
     if let Some(reg) = s.registry.read().await.as_ref().cloned() {
-        for t in &def.tags {
+        for t in &tags {
             let mut c = reg.query(t, Some(da_ms), Some(a_ms)).await;
             // The value in force at the start (28-11-2026): the means are
             // weighted by time, and with the history on change an unchanged
@@ -144,7 +160,7 @@ pub async fn genera(s: &AppState, def: &ReportDef, a_ms: u64) -> anyhow::Result<
             campioni.insert(t.clone(), c);
         }
     }
-    let allarmi = if def.allarmi {
+    let allarmi = if con_allarmi {
         Some(match s.historian.sqlite_store().await {
             Some(store) => {
                 store
@@ -163,7 +179,7 @@ pub async fn genera(s: &AppState, def: &ReportDef, a_ms: u64) -> anyhow::Result<
     let info: HashMap<String, dati::InfoTag> = progetto
         .tags
         .iter()
-        .filter(|t| def.tags.contains(&t.id))
+        .filter(|t| tags.contains(&t.id))
         .map(|t| {
             (
                 t.id.clone(),
@@ -185,20 +201,27 @@ pub async fn genera(s: &AppState, def: &ReportDef, a_ms: u64) -> anyhow::Result<
     } else {
         def.titolo.clone()
     };
-    let d = dati::componi(
-        &titolo,
-        &progetto.meta.name,
-        &def.tags,
-        &info,
-        &campioni,
-        allarmi.as_deref(),
-        da_ms,
-        a_ms,
-        passo_ms,
-        sws_core::now_ms(),
-        &lingua,
-        &ora_locale,
-    );
+    // In a block: `Fonti` holds closures, and must not live across an await.
+    let d = {
+        let fonti = dati::Fonti {
+            info: &info,
+            campioni: &campioni,
+            allarmi: allarmi.as_deref(),
+            da_ms,
+            a_ms,
+            passo_ms,
+            ora: &ora_locale,
+            inizio_giorno: &inizio_giorno,
+        };
+        dati::componi(
+            &titolo,
+            &progetto.meta.name,
+            &sections,
+            &fonti,
+            sws_core::now_ms(),
+            &lingua,
+        )
+    };
 
     let cartella = dir.join(CARTELLA).join(&def.id);
     tokio::fs::create_dir_all(&cartella).await?;
@@ -454,23 +477,71 @@ mod campione {
                 )
             })
             .collect();
+        // The report of before 15-12-2026: no `sections`, only `tags`.
+        let def: sws_core::ReportDef = serde_yaml::from_str("id: campione").unwrap();
+        let def = sws_core::ReportDef { tags, ..def };
+        let ora = |ms: u64| format!("{:02}:00", ms / h);
+        let giorno = |ms: u64| ms - ms % (24 * h);
+        let fonti = Fonti {
+            info: &info,
+            campioni: &campioni,
+            allarmi: Some(&[]),
+            da_ms: 0,
+            a_ms: 24 * h,
+            passo_ms: h,
+            ora: &ora,
+            inizio_giorno: &giorno,
+        };
         let d = componi(
             "Report giornaliero — qualità",
             "Caseificio Soligo",
-            &tags,
-            &info,
-            &campioni,
-            Some(&[]),
-            0,
-            24 * h,
-            h,
+            &def.effective_sections(),
+            &fonti,
             24 * h,
             "it",
-            &|ms| format!("{:02}:00", ms / h),
         );
         std::fs::write(format!("{dir}/campione.pdf"), super::pdf::scrivi(&d)).unwrap();
         std::fs::write(
             format!("{dir}/campione.xlsx"),
+            super::xlsx::scrivi(&d).unwrap(),
+        )
+        .unwrap();
+
+        // The same data with sections (15-12-2026, phase R1).
+        let def: sws_core::ReportDef = serde_yaml::from_str(
+            r#"
+id: campione
+sections:
+- { type: text, title: Note, text: "Report di prova delle sezioni.\nFase R1: i grafici sono ancora tabelle." }
+- type: summary
+  title: Zone 1 e 2
+  rows:
+  - { tag: linea.temperatura_1, measure: max_with_time }
+  - { tag: linea.temperatura_1, measure: min_with_time }
+  - { tag: linea.temperatura_1, measure: time_above, threshold: 22 }
+  - { tag: linea.temperatura_2, measure: mean, label: Media della zona 2 }
+  - { tag: linea.temperatura_2, measure: consumption, label: Differenza fine - inizio }
+- { type: chart, title: Zone 1-3 per 4 ore, tags: [linea.temperatura_1, linea.temperatura_2, linea.temperatura_3], interval_min: 240 }
+- { type: statistics, tags: [linea.temperatura_1, linea.temperatura_2] }
+- { type: alarms }
+"#,
+        )
+        .unwrap();
+        let d = componi(
+            "Report a sezioni — prova",
+            "Caseificio Soligo",
+            &def.sections,
+            &fonti,
+            24 * h,
+            "it",
+        );
+        std::fs::write(
+            format!("{dir}/campione-sezioni.pdf"),
+            super::pdf::scrivi(&d),
+        )
+        .unwrap();
+        std::fs::write(
+            format!("{dir}/campione-sezioni.xlsx"),
             super::xlsx::scrivi(&d).unwrap(),
         )
         .unwrap();

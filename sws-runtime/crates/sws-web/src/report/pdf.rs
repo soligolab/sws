@@ -175,7 +175,8 @@ pub fn scrivi(d: &DatiReport) -> Vec<u8> {
     p.y -= 56.0;
 
     let utile = LARGHEZZA - 2.0 * MARGINE;
-    for tab in d.tabelle.iter().flat_map(dividi) {
+    let tabelle = d.tabelle();
+    for tab in tabelle.iter().flat_map(dividi) {
         if p.y < MARGINE + 4.0 * RIGA {
             p.nuova();
         }
@@ -302,6 +303,7 @@ fn componi(contenuti: &[Vec<u8>]) -> Vec<u8> {
 
 #[cfg(test)]
 mod tests {
+    use super::super::dati::Blocco;
     use super::*;
 
     fn dati(righe: usize, colonne: usize) -> DatiReport {
@@ -310,7 +312,7 @@ mod tests {
             progetto: "Caseificio (linea 2)".into(),
             periodo: "dal 26/10 06:00 al 26/10 14:00".into(),
             generato: "26/10 14:00".into(),
-            tabelle: vec![Tabella {
+            blocchi: vec![Blocco::Tabella(Tabella {
                 titolo: "Andamento".into(),
                 colonne: (0..colonne).map(|i| format!("c{i}")).collect(),
                 righe: (0..righe)
@@ -326,7 +328,7 @@ mod tests {
                             .collect()
                     })
                     .collect(),
-            }],
+            })],
             virgola: true,
             parole_pagina: "Pagina",
         }

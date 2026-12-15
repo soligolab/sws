@@ -2926,6 +2926,151 @@ pub struct ReportDef {
     /// Quanti file per report tenere. Vuoto = 30.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub conserva: Option<u32>,
+    /// The look of the report (15-12-2026, plan
+    /// docs/plans/2026-12-15-report-a-sezioni.md). Absent = the look of today.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub look: Option<ReportLook>,
+    /// The sections, in the order of the document. Empty = the report of
+    /// today: the statistics of `tags`, their trend table, and the alarms
+    /// when `allarmi` is true.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sections: Vec<ReportSection>,
+}
+
+/// The look of one report.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+pub struct ReportLook {
+    /// A PNG or JPEG file of the project, for example `assets/logo.png`.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub logo: String,
+    /// `#rrggbb`: the colour of the title and of the table headers.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub accent_color: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub subtitle: String,
+    /// `portrait` (default) or `landscape`.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub orientation: String,
+}
+
+/// One section of a report. `title` empty = the default word of the type.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum ReportSection {
+    /// Min, max, mean and number of samples of each tag: the first table of
+    /// the report of today.
+    Statistics {
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        title: String,
+        #[serde(default)]
+        tags: Vec<String>,
+    },
+    /// One measure of one tag for each row.
+    Summary {
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        title: String,
+        #[serde(default)]
+        rows: Vec<ReportSummaryRow>,
+    },
+    /// A chart of the tags in the period. Up to phase R2 the PDF shows its
+    /// data as a table.
+    Chart {
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        title: String,
+        #[serde(default)]
+        kind: ReportChartKind,
+        #[serde(default)]
+        tags: Vec<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        interval_min: Option<u32>,
+    },
+    /// The mean of each tag for each interval: the trend table of today.
+    Table {
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        title: String,
+        #[serde(default)]
+        tags: Vec<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        interval_min: Option<u32>,
+    },
+    /// The totals and the breakdown of the energy section (phase R3).
+    Energy {
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        title: String,
+    },
+    /// The alarms of the period.
+    Alarms {
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        title: String,
+    },
+    /// A text written in the project.
+    Text {
+        #[serde(default, skip_serializing_if = "String::is_empty")]
+        title: String,
+        #[serde(default)]
+        text: String,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ReportChartKind {
+    #[default]
+    Line,
+    Bars,
+}
+
+/// One row of a summary section.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ReportSummaryRow {
+    pub tag: String,
+    pub measure: ReportMeasure,
+    /// For `time_above` and `time_below`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub threshold: Option<f64>,
+    /// The text of the row. Empty = the description of the tag.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub label: String,
+}
+
+/// What a row of a summary measures in the period.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ReportMeasure {
+    Min,
+    Max,
+    Mean,
+    Last,
+    /// The last value minus the first: the energy of a cumulative counter.
+    Consumption,
+    MaxWithTime,
+    MinWithTime,
+    /// The time with the value above (below) `threshold`, in hours.
+    TimeAbove,
+    TimeBelow,
+    /// The time with a value different from 0, in hours.
+    TimeOn,
+    /// One row for each day, with the maximum of that day.
+    DailyMax,
+}
+
+impl ReportMeasure {
+    pub fn needs_threshold(self) -> bool {
+        matches!(self, Self::TimeAbove | Self::TimeBelow)
+    }
+}
+
+impl ReportSection {
+    /// The tags that the section reads from the history.
+    pub fn tags(&self) -> Vec<&str> {
+        match self {
+            Self::Statistics { tags, .. } | Self::Chart { tags, .. } | Self::Table { tags, .. } => {
+                tags.iter().map(String::as_str).collect()
+            }
+            Self::Summary { rows, .. } => rows.iter().map(|r| r.tag.as_str()).collect(),
+            Self::Energy { .. } | Self::Alarms { .. } | Self::Text { .. } => Vec::new(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -2959,6 +3104,42 @@ impl PeriodoReport {
 }
 
 impl ReportDef {
+    /// The sections that the report writes. Without `sections` they are the
+    /// three tables of the report before 15-12-2026.
+    pub fn effective_sections(&self) -> Vec<ReportSection> {
+        if !self.sections.is_empty() {
+            return self.sections.clone();
+        }
+        let mut out = vec![
+            ReportSection::Statistics {
+                title: String::new(),
+                tags: self.tags.clone(),
+            },
+            ReportSection::Table {
+                title: String::new(),
+                tags: self.tags.clone(),
+                interval_min: self.intervallo_min,
+            },
+        ];
+        if self.allarmi {
+            out.push(ReportSection::Alarms {
+                title: String::new(),
+            });
+        }
+        out
+    }
+    /// Every tag that the report reads, without repeats, in order.
+    pub fn all_tags(&self) -> Vec<String> {
+        let mut out: Vec<String> = Vec::new();
+        for s in self.effective_sections() {
+            for t in s.tags() {
+                if !out.iter().any(|x| x == t) {
+                    out.push(t.to_string());
+                }
+            }
+        }
+        out
+    }
     pub fn formati_effettivi(&self) -> Vec<&str> {
         if self.formati.is_empty() {
             vec!["pdf", "xlsx"]
@@ -4632,5 +4813,76 @@ impl EnergyConfig {
             walk(n, None, &mut out);
         }
         out
+    }
+}
+
+#[cfg(test)]
+mod report_section_tests {
+    use super::{ReportDef, ReportMeasure, ReportSection};
+
+    /// A report of before 15-12-2026 has no `sections`: it writes the three
+    /// tables of before, and it is saved back without the new keys.
+    #[test]
+    fn a_report_without_sections_is_the_report_of_before() {
+        let yaml = "id: r1\ntags:\n- a\n- b\nintervallo_min: 30\n";
+        let r: ReportDef = serde_yaml::from_str(yaml).unwrap();
+        let s = r.effective_sections();
+        assert!(matches!(&s[0], ReportSection::Statistics { tags, .. } if tags == &["a", "b"]));
+        assert!(matches!(
+            &s[1],
+            ReportSection::Table {
+                interval_min: Some(30),
+                ..
+            }
+        ));
+        assert!(matches!(&s[2], ReportSection::Alarms { .. }));
+        assert_eq!(r.all_tags(), ["a", "b"]);
+        let back = serde_yaml::to_string(&r).unwrap();
+        assert!(
+            !back.contains("sections") && !back.contains("look"),
+            "{back}"
+        );
+        // `allarmi: false` takes the alarms away.
+        let r: ReportDef = serde_yaml::from_str("id: r1\ntags: [a]\nallarmi: false\n").unwrap();
+        assert_eq!(r.effective_sections().len(), 2);
+    }
+
+    /// The example of the plan: with `sections`, `tags` and `allarmi` do not
+    /// count, and the tags come from the sections, without repeats.
+    #[test]
+    fn the_sections_of_the_plan_are_read_and_written() {
+        let yaml = r##"
+id: report_1
+tags: [ignored]
+look: { logo: assets/logo.png, accent_color: "#2563eb", orientation: portrait }
+sections:
+- type: summary
+  title: Consumi
+  rows:
+  - { tag: casa.pdc.kwh, measure: consumption }
+  - { tag: casa.sala.temp, measure: time_above, threshold: 24 }
+- { type: chart, kind: bars, tags: [casa.fv.potenza, casa.pdc.kwh], interval_min: 60 }
+- { type: table, tags: [casa.sala.temp] }
+- { type: energy }
+- { type: text, text: Note }
+"##;
+        let r: ReportDef = serde_yaml::from_str(yaml).unwrap();
+        assert_eq!(r.sections.len(), 5);
+        assert_eq!(
+            r.all_tags(),
+            ["casa.pdc.kwh", "casa.sala.temp", "casa.fv.potenza"]
+        );
+        let ReportSection::Summary { rows, .. } = &r.sections[0] else {
+            panic!("a summary")
+        };
+        assert_eq!(rows[1].measure, ReportMeasure::TimeAbove);
+        assert!(rows[1].measure.needs_threshold() && !rows[0].measure.needs_threshold());
+        // No alarms section: `allarmi` (true by default) adds none.
+        assert!(!r
+            .effective_sections()
+            .iter()
+            .any(|s| matches!(s, ReportSection::Alarms { .. })));
+        let again: ReportDef = serde_yaml::from_str(&serde_yaml::to_string(&r).unwrap()).unwrap();
+        assert_eq!(again, r);
     }
 }

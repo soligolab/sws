@@ -1,6 +1,6 @@
 # Il report a sezioni: riepiloghi, grafici e aspetto
 
-> **Piano dalla sessione di plan del 15-12-2026**, sul portatile. Stato: **pronto**, nessun ramo aperto.
+> **Piano dalla sessione di plan del 15-12-2026**, sul portatile. Stato: **in corso** — R1 fatta il 15-12-2026 (ramo `feat/report-sections-r1`); la prossima è R2.
 > Nasce dal seme [report con grafici, riepiloghi e un aspetto configurabile](semi/2026-11-12-report-con-grafici-e-aspetto.md),
 > che il maintainer ha messo «in considerazione per le prossime attività» il 15-12-2026. Il seme resta vivo per le
 > parti che questo piano non prende: il designer visuale, il kanban, il riassunto fatto dall'IA.
@@ -59,6 +59,8 @@ reports:
     kind: line                # line | bars
     tags: [casa.fv.potenza, casa.rete.potenza]
     interval_min: 60
+  - type: statistics          # min, max, mean, samples: the first table of today
+    tags: [casa.sala.temp]
   - type: table               # the trend table of today
     tags: [casa.sala.temp]
   - type: energy              # the totals and the breakdown of the energy section
@@ -133,3 +135,25 @@ Niente da adeguare: `report_1` non ha `sections` e resta uguale. Dopo R4, la pro
 3. R2: il PDF si apre in tre lettori (Chrome, Evince, Acrobat) e si stampa nitido.
 4. R4: l'anteprima dell'IDE è lo stesso file che il report salva.
 5. La conferma del maintainer: voci RS in `docs/COLLAUDI_IN_SOSPESO.md`, con `/test-changes`.
+
+## Come è andata — R1 (15-12-2026)
+
+- **Il modello** è in `sws-core/src/project.rs`: `ReportLook`, `ReportSection` (sette tipi), `ReportSummaryRow`,
+  `ReportMeasure` (undici misure), con `ReportDef::effective_sections` e `all_tags`. Il gemello TypeScript è in
+  `sws-editor/src/types/index.ts`. La scheda dell'IDE di oggi conserva `sections` e `look` quando salva (copia
+  l'oggetto intero).
+- **Un tipo in più del piano: `statistics`.** È la prima tabella del report di oggi (min, max, media, campioni).
+  Serve a dire il report vecchio con le sezioni nuove.
+- **Il compositore** `report/dati.rs` produce blocchi (`Blocco::Tabella`, `Grafico`, `Testo`). In R1 gli scrittori
+  mostrano ogni blocco come tabella: un grafico è la tabella dei suoi dati, un testo una riga per ogni riga.
+- **Byte per byte.** Il campione di 12 tag senza `sections` è uguale a quello di `main`, PDF e XLSX
+  (`cmp` su `tmp/report/prima/` e `tmp/report/dopo/`).
+- **Il consumo di un contatore** prende come inizio l'ultimo valore prima della finestra, per quanto vecchio. Le altre
+  misure seguono le regole dello storico: un valore vale fino al campione dopo, per 11 minuti al più
+  (`sws_historian::VALIDITA_MS`). Dove lo storico ha un buco, il tempo non conta.
+- **La sezione `energy`** si legge e si valida, ma non scrive niente fino a R3.
+- **Il validatore** controlla: tag delle sezioni, soglia dove serve, sezione senza tag o senza righe, sezione
+  `energy` senza energia nel progetto, orientamento e colore dell'aspetto. Il controllo sul file del logo arriva con R2,
+  che il logo lo usa.
+- **Da sistemare in R2**: il blocco di testo ha una riga di testata vuota (si vede in
+  `tmp/report/dopo/campione-sezioni.pdf`).

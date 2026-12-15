@@ -2295,7 +2295,43 @@ export interface ReportDef {
   formati?: ("pdf" | "xlsx")[];
   email?: Destinatario[];
   conserva?: number;
+  /** The look of the report (15-12-2026). Twin of `sws_core::ReportLook`. */
+  look?: ReportLook;
+  /** The sections, in order. Absent = the three tables of before: the
+   *  statistics of `tags`, their trend table, the alarms. */
+  sections?: ReportSection[];
 }
+
+export interface ReportLook {
+  /** A PNG or JPEG file of the project. */
+  logo?: string;
+  /** `#rrggbb`. */
+  accent_color?: string;
+  subtitle?: string;
+  orientation?: "portrait" | "landscape";
+}
+
+export type ReportMeasure =
+  | "min" | "max" | "mean" | "last" | "consumption" | "max_with_time" | "min_with_time"
+  | "time_above" | "time_below" | "time_on" | "daily_max";
+
+export interface ReportSummaryRow {
+  tag: string;
+  measure: ReportMeasure;
+  /** For `time_above` and `time_below`. */
+  threshold?: number;
+  label?: string;
+}
+
+/** One section of a report. Twin of `sws_core::ReportSection`. */
+export type ReportSection =
+  | { type: "statistics"; title?: string; tags: string[] }
+  | { type: "summary"; title?: string; rows: ReportSummaryRow[] }
+  | { type: "chart"; title?: string; kind?: "line" | "bars"; tags: string[]; interval_min?: number }
+  | { type: "table"; title?: string; tags: string[]; interval_min?: number }
+  | { type: "energy"; title?: string }
+  | { type: "alarms"; title?: string }
+  | { type: "text"; title?: string; text: string };
 
 export interface FileReport { nome: string; dimensione: number; quando_ms: number }
 

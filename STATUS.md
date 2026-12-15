@@ -27,6 +27,10 @@
 - **CasaDomotica, da proporre**: niente da cambiare in `project.yaml`. Una pagina con `energy_view` aperta sul viewer
   LVGL ora mostra l'oggetto (prima era vuota).
 - **Prossimo passo**: una dev con i due rami, quando il maintainer la chiede; poi `/test-changes`.
+- **Report a sezioni, R1 fatta** (15-12-2026, ramo `feat/report-sections-r1`): `sections` e `look` in `ReportDef`,
+  undici misure del riepilogo, compositore a blocchi. Il report senza `sections` è uguale byte per byte. Esempi in
+  `tmp/report/dopo/` (`campione-sezioni.pdf`). Niente da collaudare sul pannello: l'IDE arriva con R4. La prossima
+  fase è R2 (il PDF disegna i grafici e il logo).
 - **I tre semi sono diventati piani** (sessione di plan del 15-12-2026, tutti «pronto», nessun ramo aperto):
   [il report a sezioni](docs/plans/2026-12-15-report-a-sezioni.md) (R1-R5),
   [LVGL 9.3](docs/plans/2026-11-03-lvgl-9-3.md) (L0-L6, binding esistente da valutare, feature `lvgl9`),

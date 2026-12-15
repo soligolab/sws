@@ -692,6 +692,26 @@ fn tratti(
     })
 }
 
+/// The values of a tag in `[from, to)`, each with the time it holds: start,
+/// value, end, cut to the window. `samples` is in time order and can start
+/// before `from`: the last sample before the window gives the value in force
+/// at its start. A point that holds no time (the next sample is farther than
+/// `VALIDITA_MS`) has `end == start`. The reports compute their measures on
+/// these (plan docs/plans/2026-12-15-report-a-sezioni.md).
+pub fn segments_in(samples: &[Sample], from: u64, to: u64) -> Vec<(u64, f64, u64)> {
+    let p = punti(samples);
+    tratti(&p, Some(to))
+        .filter_map(|(t, v, end)| {
+            let inside = t >= from && t < to;
+            let (start, stop) = (t.max(from), end.min(to));
+            if !inside && stop <= start {
+                return None;
+            }
+            Some((start, v, stop.max(start)))
+        })
+        .collect()
+}
+
 /// Min, max, mean, deviation and number of samples of a tag in `[da, a)`,
 /// **weighted by time** (plan docs/archive/2026-11-28-sigkill-allo-stop.md,
 /// decision of the maintainer of 28-11-2026). Each value counts for the time it
