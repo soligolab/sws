@@ -30,7 +30,7 @@
 - **Report a sezioni, piano chiuso** (15-12-2026, R5): il validatore ha il report `v_report_sections` e la sezione
   «Reports ▸ Report with sections» nel README; manuale, `NOVITA.yaml` e voci RS-1…RS-11 scritti. Il piano è in
   [archivio](docs/archive/2026-12-15-report-a-sezioni.md). Da proporre al maintainer: rifare `report_1` di
-  CasaDomotica. Trovato: i messaggi tradotti degli allarmi escono come chiave nel report (nel seme dei report).
+  CasaDomotica. I messaggi tradotti degli allarmi uscivano come chiave nel report: corretto lo stesso giorno.
 - **Report a sezioni, R4 fatta** (15-12-2026): il form dell'IDE (sezioni, aspetto) e «Anteprima PDF» con la rotta
   `POST /api/reports/preview`. Istantanee in `tmp/report/ide/`. Resta R5: validatore, manuale, `NOVITA.yaml`, voci RS.
 - **Report a sezioni, R1, R2 e R3 fatte** (15-12-2026): `sections` e `look` in `ReportDef`, undici misure del

@@ -13,6 +13,12 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Corretto — i messaggi degli allarmi nei report (15-12-2026, ramo `fix/report-alarm-messages`)
+
+- In un progetto con più lingue la tabella degli allarmi del report scriveva la chiave del messaggio (`{{t1416}}`).
+  Ora scrive il testo, nella lingua predefinita del progetto (`dati::translate_alarm_messages`, con `resolve_msg`).
+  Il difetto c'era dai primi report (26-10-2026). Un messaggio senza chiave resta uguale, byte per byte.
+
 ### Aggiunto — il report a sezioni, fase R5: prove e documenti (15-12-2026, ramo `feat/report-sections-r5`)
 
 - Il validatore ha il report `v_report_sections`, con una sezione di ogni tipo, e la sezione «Reports ▸ Report with

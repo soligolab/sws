@@ -562,6 +562,8 @@ versioni:
         en: "Reports: logo, accent colour, subtitle and portrait page. «PDF preview» shows the report in the IDE before you save."
       - it: "Report: il validatore del progetto avvisa se un report legge un tag senza storico, perché la sua riga resterebbe vuota."
         en: "Reports: the project validator warns when a report reads a tag without history, because its row would stay empty."
+      - it: "Report: in un progetto con più lingue la tabella degli allarmi mostra il testo del messaggio, non la sua chiave."
+        en: "Reports: in a project with more languages the alarm table shows the text of the message, not its key."
 
   - versione: "2.27.0"
     # Il cron in ora del pannello (10-11-2026): un orario scritto pensando a UTC

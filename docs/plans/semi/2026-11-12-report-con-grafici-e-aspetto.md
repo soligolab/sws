@@ -71,10 +71,8 @@ Usare l'**IA** per fare un **riassunto dello stato dell'impianto**, per esempio 
 Il piano [report a sezioni](../../archive/2026-12-15-report-a-sezioni.md) ha fatto sezioni, grafici, aspetto e
 anteprima. Restano qui, oltre al designer visuale, a KPI e kanban, ai grafici nativi di Excel e al riassunto IA:
 
-- **I messaggi degli allarmi tradotti.** In un progetto con più lingue il messaggio di un allarme è una chiave
-  (`{{t1416}}`). La tabella degli allarmi del report scrive la chiave, non il testo. Visto il 15-12-2026 sul report
-  del validatore. Il difetto c'era già nei report di prima. La correzione: `sws-web/src/report/dati.rs` risolve la
-  chiave con le lingue del progetto, nella lingua dei contenuti.
+- ~~I messaggi degli allarmi tradotti~~: corretto il 15-12-2026 (`fix/report-alarm-messages`). Il report risolve la
+  chiave con `resolve_msg`, nella lingua predefinita del progetto.
 - **Il grafico della sezione energia**: le barre per giorno dell'oggetto «Energia» dentro il report. Oggi si usa una
   sezione `chart` sui tag `energy.*`.
 - **L'anteprima con i tag nuovi**: l'anteprima fatta dal pannello legge descrizione e unità dal progetto che il

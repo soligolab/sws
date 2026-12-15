@@ -44,6 +44,7 @@ Rami `feat/report-sections-r1`…`r5` (15-12-2026), [piano](archive/2026-12-15-r
 - [ ] RS-9 il PDF si apre in Chrome, in Evince e in Acrobat, e si stampa nitido
 - [ ] RS-10 IDE del cloud con un pannello collegato: l'anteprima arriva dal pannello
 - [ ] RS-11 un report di prima (senza sezioni) esce uguale a prima
+- [ ] RS-12 PDF: nella tabella degli allarmi il messaggio è un testo, non una chiave `{{…}}` (controllo 11 del README)
 
 ## Collaudo dell'oggetto «Energia» sul pannello LVGL — prossima dev
 

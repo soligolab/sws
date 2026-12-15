@@ -205,7 +205,12 @@ async fn prepara(
             campioni.insert(t.clone(), c);
         }
     }
-    let allarmi = if con_allarmi {
+    let lingua = if progetto.languages.default.is_empty() {
+        "it".to_string()
+    } else {
+        progetto.languages.default.clone()
+    };
+    let mut allarmi = if con_allarmi {
         Some(match s.historian.sqlite_store().await {
             Some(store) => {
                 store
@@ -221,6 +226,10 @@ async fn prepara(
     } else {
         None
     };
+    // The messages of the alarms are keys in a project with languages.
+    if let Some(eventi) = allarmi.as_mut() {
+        dati::translate_alarm_messages(eventi, &lingua, &progetto.languages);
+    }
     let info: HashMap<String, dati::InfoTag> = progetto
         .tags
         .iter()
@@ -236,11 +245,6 @@ async fn prepara(
             )
         })
         .collect();
-    let lingua = if progetto.languages.default.is_empty() {
-        "it".to_string()
-    } else {
-        progetto.languages.default.clone()
-    };
     let titolo = if def.titolo.is_empty() {
         def.id.clone()
     } else {

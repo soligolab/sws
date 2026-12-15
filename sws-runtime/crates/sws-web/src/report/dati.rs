@@ -404,6 +404,19 @@ fn andamento_tabella(
     t
 }
 
+/// Writes the messages of the alarm events in a language of the project. In
+/// a project with languages the message of an alarm is a key (`{{t1416}}`):
+/// a report has no screen that resolves it, so it is done here (15-12-2026).
+pub fn translate_alarm_messages(
+    events: &mut [AlarmEvent],
+    lang: &str,
+    table: &sws_core::LanguageTable,
+) {
+    for e in events {
+        e.alarm_message = sws_core::project::resolve_msg(&e.alarm_message, lang, table);
+    }
+}
+
 fn allarmi_tabella(titolo: &str, f: &Fonti, p: &Parole) -> Tabella {
     let mut t = Tabella {
         titolo: titolo_o(titolo, p.allarmi),
@@ -1146,5 +1159,44 @@ mod tests {
         };
         assert_eq!(*kind, ReportChartKind::Bars);
         assert_eq!((tabella.titolo.as_str(), tabella.righe.len()), ("Chart", 2));
+    }
+
+    /// The message of an alarm is a key in a project with languages: the
+    /// report shows the text, in the language asked. A plain message stays.
+    #[test]
+    fn the_alarm_messages_are_written_in_the_language_of_the_project() {
+        use sws_core::{LangEntry, LanguageTable};
+        let table = LanguageTable {
+            default: "en".into(),
+            langs: vec!["en".into(), "it".into()],
+            entries: vec![LangEntry {
+                key: "t1416".into(),
+                values: [
+                    ("en".to_string(), "Temperature high".to_string()),
+                    ("it".to_string(), "Temperatura alta".to_string()),
+                ]
+                .into_iter()
+                .collect(),
+                ..Default::default()
+            }],
+        };
+        let event = |m: &str| AlarmEvent {
+            alarm_id: "a".into(),
+            alarm_message: m.into(),
+            severity: AlarmSeverity::Warning,
+            ts_activated_ms: 1,
+            ts_acked_ms: None,
+            ts_normalized_ms: None,
+            duration_s: None,
+            acked_by: None,
+            interrotto: false,
+        };
+        let mut events = vec![event("{{t1416}}"), event("Plain text")];
+        translate_alarm_messages(&mut events, "it", &table);
+        assert_eq!(events[0].alarm_message, "Temperatura alta");
+        assert_eq!(events[1].alarm_message, "Plain text");
+        let mut events = vec![event("{{t1416}}")];
+        translate_alarm_messages(&mut events, "en", &table);
+        assert_eq!(events[0].alarm_message, "Temperature high");
     }
 }

@@ -2226,6 +2226,9 @@ there. Let the project run for 10 minutes before the first check, so that the hi
     Push «▶ Generate now». Download the PDF and the Excel.
     Correct if: the PDF is the same as the preview, with later numbers. The Excel has one sheet for each section, and
     the sheets of the charts hold the numbers of the charts.
+11. **PDF** — the section «Alarms», after an alarm of `v_p14` went on in the period
+    Look at the column «Message».
+    Correct if: the message is a text («Inverter temperature high»), not a key in braces (`{{t1416}}`).
 
 ## Known defects found while preparing the template
 
