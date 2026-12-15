@@ -1,6 +1,6 @@
 # Il report a sezioni: riepiloghi, grafici e aspetto
 
-> **Piano dalla sessione di plan del 15-12-2026**, sul portatile. Stato: **in corso** — R1, R2 e R3 fatte il 15-12-2026; la prossima è R4 (l'IDE).
+> **Piano dalla sessione di plan del 15-12-2026**, sul portatile. Stato: **in corso** — R1, R2, R3 e R4 fatte il 15-12-2026; la prossima è R5 (prove e documenti).
 > Nasce dal seme [report con grafici, riepiloghi e un aspetto configurabile](semi/2026-11-12-report-con-grafici-e-aspetto.md),
 > che il maintainer ha messo «in considerazione per le prossime attività» il 15-12-2026. Il seme resta vivo per le
 > parti che questo piano non prende: il designer visuale, il kanban, il riassunto fatto dall'IA.
@@ -205,3 +205,28 @@ Niente da adeguare: `report_1` non ha `sections` e resta uguale. Dopo R4, la pro
      intervalli sono nello stesso giorno, l'etichetta è solo l'ora, e nessuna etichetta esce dal riquadro.
 - **Compatibilità con CasaDomotica**: il controllo nuovo vale anche per i report vecchi (campo `tags`). Un report
   della casa che legge un tag senza storico riceve l'avviso. La sessione lo dice al maintainer; non tocca il progetto.
+
+## Come è andata — R4 (15-12-2026)
+
+- **Il form** (`ReportsTab.tsx`, `ReportSectionsEditor.tsx`, regole pure in `reportSections.ts`): una scheda per
+  sezione, con titolo, ▲ ▼ e ×; sotto, i campi del suo tipo. Il riepilogo ha una riga per misura (tag, misura, soglia
+  solo dove serve, descrizione). Il grafico ha tipo, passo e tag; oltre 8 tag il form dice quanti grafici escono.
+- **Un report senza sezioni resta com'è**: tag, passo e allarmi. Il pulsante «Passa alle sezioni» li porta nelle tre
+  sezioni di oggi (statistiche, tabella, allarmi) e li toglie dal report: un posto solo per ogni dato. Se si tolgono
+  tutte le sezioni, torna il form semplice.
+- **L'aspetto**: logo scelto fra le immagini PNG e JPEG del progetto, colore d'accento, sottotitolo, pagina
+  orizzontale o verticale. Un aspetto senza campi non si salva.
+- **L'anteprima**: `POST /api/reports/preview` riceve il `ReportDef` del form, salvato o no, e risponde col PDF. Non
+  scrive file e non manda email. `genera` e l'anteprima partono dalla stessa funzione `prepara`. Con un pannello
+  collegato passa da `POST /api/remote/reports/preview`. Il form mostra il PDF in un riquadro, con «Apri in una
+  scheda».
+- **La CSP** ha `frame-src 'self' blob:`: senza, il browser non apre il PDF nel riquadro.
+- **La verifica 4** («l'anteprima è lo stesso file che il report salva»): provata su un runtime vero. Anteprima e
+  «Genera ora» a 30 secondi di distanza danno due PDF della stessa misura (14.521 byte) con 33 byte diversi: la
+  finestra finisce «adesso», quindi i numeri dell'ultimo intervallo cambiano. Il codice è lo stesso.
+- **Limite noto**: l'anteprima fatta dal pannello legge descrizione, unità e decimali dei tag dal progetto che il
+  pannello ha. Un tag creato nell'IDE e non ancora mandato col deploy esce senza dati.
+- **Le istantanee** sono in `tmp/report/ide/`. Il browser senza schermo carica il PDF nel riquadro ma non ne disegna
+  le pagine nell'istantanea: la pagina vera si guarda al collaudo.
+- **Per R5**: il testo d'aiuto della scheda (`reportTab.intro`) parla ancora solo di tabelle; `NOVITA.yaml`; il
+  manuale; il report `v_report_sections` nel validatore; le voci RS.

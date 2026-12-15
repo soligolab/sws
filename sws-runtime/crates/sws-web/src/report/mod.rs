@@ -169,13 +169,16 @@ fn pota(cartella: &Path, conserva: u32) {
     }
 }
 
-/// Genera un report che finisce in `a_ms`: legge, scrive, pota, manda.
-/// Restituisce i file scritti.
-pub async fn genera(s: &AppState, def: &ReportDef, a_ms: u64) -> anyhow::Result<Vec<FileReport>> {
-    let dir = crate::router::active_dir(s)
-        .await
-        .map_err(|_| anyhow::anyhow!("nessun progetto aperto"))?;
-    let progetto = Project::load(&dir)?;
+/// Reads the data of a report that ends at `a_ms` and composes its blocks.
+/// It writes nothing: `genera` and the preview of the IDE both start here,
+/// so the preview is the report.
+async fn prepara(
+    s: &AppState,
+    dir: &Path,
+    progetto: &Project,
+    def: &ReportDef,
+    a_ms: u64,
+) -> dati::DatiReport {
     let da_ms = inizio_finestra(def.periodo, a_ms);
     let passo_ms = def
         .intervallo_min
@@ -276,7 +279,7 @@ pub async fn genera(s: &AppState, def: &ReportDef, a_ms: u64) -> anyhow::Result<
         aspetto.sottotitolo = look.subtitle.clone();
         aspetto.verticale = look.orientation == "portrait";
         if !look.logo.trim().is_empty() {
-            match percorso_logo(&dir, &look.logo) {
+            match percorso_logo(dir, &look.logo) {
                 Some(file) => match tokio::fs::read(&file).await {
                     Ok(byte) => {
                         aspetto.logo = leggi_logo(&byte);
@@ -317,6 +320,22 @@ pub async fn genera(s: &AppState, def: &ReportDef, a_ms: u64) -> anyhow::Result<
         )
     };
     d.aspetto = aspetto;
+    d
+}
+
+/// Genera un report che finisce in `a_ms`: legge, scrive, pota, manda.
+/// Restituisce i file scritti.
+pub async fn genera(s: &AppState, def: &ReportDef, a_ms: u64) -> anyhow::Result<Vec<FileReport>> {
+    let dir = crate::router::active_dir(s)
+        .await
+        .map_err(|_| anyhow::anyhow!("nessun progetto aperto"))?;
+    let progetto = Project::load(&dir)?;
+    let d = prepara(s, &dir, &progetto, def, a_ms).await;
+    let titolo = if def.titolo.is_empty() {
+        def.id.clone()
+    } else {
+        def.titolo.clone()
+    };
 
     let cartella = dir.join(CARTELLA).join(&def.id);
     tokio::fs::create_dir_all(&cartella).await?;
@@ -758,6 +777,24 @@ pub async fn scarica_handler(
         }
         Err(_) => StatusCode::NOT_FOUND.into_response(),
     }
+}
+
+/// `POST /api/reports/preview` — the PDF of a report that is not saved yet
+/// (phase R4, 15-12-2026). The body is the `ReportDef` of the form. The window
+/// ends now, as for «Genera ora». Nothing is written and nothing is sent.
+pub async fn preview_handler(State(s): State<AppState>, Json(def): Json<ReportDef>) -> Response {
+    let Ok(dir) = crate::router::active_dir(&s).await else {
+        return (StatusCode::CONFLICT, "nessun progetto aperto").into_response();
+    };
+    let Ok(p) = Project::load(&dir) else {
+        return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+    };
+    let d = prepara(&s, &dir, &p, &def, sws_core::now_ms()).await;
+    Response::builder()
+        .header("Content-Type", "application/pdf")
+        .header("Cache-Control", "no-store")
+        .body(Body::from(pdf::scrivi(&d)))
+        .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response())
 }
 
 /// `POST /api/reports/:id/genera` — «Genera ora»: la finestra finisce adesso.

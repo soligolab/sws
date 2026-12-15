@@ -647,6 +647,7 @@ pub fn build(
             "/api/reports/:id/:file",
             get(crate::report::scarica_handler),
         )
+        .route("/api/reports/preview", post(crate::report::preview_handler))
         .route(
             "/api/reports/:id/genera",
             post(crate::report::genera_handler),
@@ -1162,6 +1163,10 @@ pub fn build(
         .route(
             "/api/remote/reports/:id/:file",
             get(crate::remote::remote_scarica_report),
+        )
+        .route(
+            "/api/remote/reports/preview",
+            post(crate::remote::remote_preview_report),
         )
         .route(
             "/api/remote/reports/:id/genera",
@@ -2258,6 +2263,7 @@ fn deploy_only_app(state: AppState) -> Router<AppState> {
             "/api/reports/:id/:file",
             get(crate::report::scarica_handler),
         )
+        .route("/api/reports/preview", post(crate::report::preview_handler))
         .route(
             "/api/reports/:id/genera",
             post(crate::report::genera_handler),

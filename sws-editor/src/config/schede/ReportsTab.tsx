@@ -6,15 +6,21 @@
  *
  *  **Chi genera**: il pannello, dove gira l'impianto. Nell'IDE e nel cloud lo
  *  storico non c'è, quindi file e «Genera ora» parlano col pannello collegato
- *  (`remoto`); senza pannello si vedono solo le definizioni. */
+ *  (`remoto`); senza pannello si vedono solo le definizioni.
+ *
+ *  **Sections and look** (phase R4, 15-12-2026): a report with `sections`
+ *  shows the list of its sections in place of the tags, the step and the
+ *  alarms, which hold only without sections. «Preview» asks the generator for
+ *  the PDF of the form as it is, saved or not, and shows it in a frame. */
 import { AiutoTestata } from "@/config/slotTestata";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api/client";
 import type { ReportDef, ReportElenco } from "@/types";
 import { S, SaveBar } from "@/config/comuni";
 import { useAppStore } from "@/store";
-import { TagInput } from "@/components/TagInput";
+import { ReportLookEditor, ReportSectionsEditor, TagChips } from "./ReportSectionsEditor";
+import { sectionsFromLegacy } from "./reportSections";
 import { DestinatariEmail } from "@/config/DestinatariEmail";
 import { CampoNumero } from "@/components/CampoNumero";
 import { FONT_IDE_MONO } from "@/ui/fontIde";
@@ -42,7 +48,8 @@ export function ReportsTab() {
   const [elenco, setElenco] = useState<ReportElenco[] | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [lavoro, setLavoro] = useState(false);
-  const [nuovoTag, setNuovoTag] = useState("");
+  const [preview, setPreview] = useState<string | null>(null);
+  const previewUrl = useRef<string | null>(null);
 
   useEffect(() => { setReports(project?.reports ?? []); }, [project]);
 
@@ -65,6 +72,27 @@ export function ReportsTab() {
     markSaveOk();
     setToccato(false);
   }
+
+  // One preview at a time: the URL of the old one is released.
+  const showPreview = (url: string | null) => {
+    if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
+    previewUrl.current = url;
+    setPreview(url);
+  };
+  useEffect(() => () => { if (previewUrl.current) URL.revokeObjectURL(previewUrl.current); }, []);
+  // The preview belongs to the report that made it.
+  useEffect(() => { showPreview(null); }, [scelto]);
+  const anteprima = async (def: ReportDef) => {
+    setLavoro(true);
+    setMsg(null);
+    try {
+      showPreview(URL.createObjectURL(await api.previewReport(remoteConnected, def)));
+    } catch (e) {
+      setMsg(t("cfgUi.errorMsg", { message: e instanceof Error ? e.message : String(e) }));
+    } finally {
+      setLavoro(false);
+    }
+  };
 
   const fileDi = (id: string) => elenco?.find((r) => r.id === id)?.file ?? [];
   const generaOra = async (id: string) => {
@@ -140,32 +168,47 @@ export function ReportsTab() {
             </div>
 
             <div>
-              <span style={ETICHETTA}>{t("reportTab.tags")}</span>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginBottom: 6 }}>
-                {cur.tags.map((tg) => (
-                  <span key={tg} style={{ fontSize: 12, padding: "2px 8px", borderRadius: 10, background: "var(--brand-surface-2, #334155)" }}>
-                    {tg} <button style={{ background: "none", border: "none", color: "inherit", cursor: "pointer" }}
-                      onClick={() => cambia({ tags: cur.tags.filter((x) => x !== tg) })}>×</button>
-                  </span>
-                ))}
-              </div>
-              <div style={{ display: "flex", gap: 6, maxWidth: 420 }}>
-                <TagInput style={S.inputSm} value={nuovoTag} onChange={setNuovoTag} placeholder={t("reportTab.aggiungiTag")} />
-                <button style={S.btn("ghost")} disabled={!nuovoTag.trim() || cur.tags.includes(nuovoTag.trim())}
-                  onClick={() => { cambia({ tags: [...cur.tags, nuovoTag.trim()] }); setNuovoTag(""); }}>+</button>
-              </div>
+              <span style={{ ...ETICHETTA, fontWeight: 600 }}>{t("reportTab.aspetto")}</span>
+              <ReportLookEditor look={cur.look} onChange={(look) => cambia({ look })} />
             </div>
 
+            {cur.sections?.length ? (
+              <div>
+                <span style={{ ...ETICHETTA, fontWeight: 600 }}>{t("reportTab.sezioniTitolo")}</span>
+                {/* Without sections the report goes back to the three tables. */}
+                <ReportSectionsEditor sections={cur.sections}
+                  onChange={(sections) => cambia({ sections: sections.length ? sections : undefined })} />
+              </div>
+            ) : (
+              <div>
+                <span style={ETICHETTA}>{t("reportTab.tags")}</span>
+                <TagChips tags={cur.tags} onChange={(tags) => cambia({ tags })} testid="report-tags" />
+                <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 8 }}>
+                  {/* The tags, the step and the alarms pass into the sections:
+                      one place for each datum (UI rule 2). */}
+                  <button style={S.btn("ghost")} data-testid="report-to-sections"
+                    onClick={() => cambia({ sections: sectionsFromLegacy(cur), tags: [], intervallo_min: undefined, allarmi: undefined })}>
+                    {t("reportTab.passaASezioni")}
+                  </button>
+                  <span style={{ fontSize: 12, color: "var(--brand-text-subtle, #94a3b8)" }}>{t("reportTab.passaASezioniNota")}</span>
+                </div>
+              </div>
+            )}
+
             <div style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "flex-end" }}>
-              <label style={ETICHETTA}>{t("reportTab.passo")}
-                <CampoNumero style={{ ...S.input, width: 110 }} min={1} value={cur.intervallo_min ?? ""}
-                  placeholder={String({ turno: 15, giorno: 60, settimana: 1440, mese: 1440 }[cur.periodo ?? "giorno"])}
-                  onTesto={(e) => cambia({ intervallo_min: e === "" ? undefined : Number(e) })} />
-              </label>
-              <label style={{ ...ETICHETTA, display: "flex", gap: 6, alignItems: "center" }}>
-                <input type="checkbox" checked={cur.allarmi !== false} onChange={(e) => cambia({ allarmi: e.target.checked ? undefined : false })} />
-                {t("reportTab.allarmi")}
-              </label>
+              {!cur.sections?.length && (
+                <>
+                  <label style={ETICHETTA}>{t("reportTab.passo")}
+                    <CampoNumero style={{ ...S.input, width: 110 }} min={1} value={cur.intervallo_min ?? ""}
+                      placeholder={String({ turno: 15, giorno: 60, settimana: 1440, mese: 1440 }[cur.periodo ?? "giorno"])}
+                      onTesto={(e) => cambia({ intervallo_min: e === "" ? undefined : Number(e) })} />
+                  </label>
+                  <label style={{ ...ETICHETTA, display: "flex", gap: 6, alignItems: "center" }}>
+                    <input type="checkbox" checked={cur.allarmi !== false} onChange={(e) => cambia({ allarmi: e.target.checked ? undefined : false })} />
+                    {t("reportTab.allarmi")}
+                  </label>
+                </>
+              )}
               {(["pdf", "xlsx"] as const).map((f) => {
                 const formati = cur.formati ?? ["pdf", "xlsx"];
                 return (
@@ -198,7 +241,23 @@ export function ReportsTab() {
                 title={toccato ? t("reportTab.salvaPrima") : undefined} onClick={() => generaOra(cur.id)}>
                 {lavoro ? t("reportTab.generando") : t("reportTab.generaOra")}
               </button>
+              {/* The preview works on the form as it is: no Save before. */}
+              <button style={S.btn("ghost")} disabled={lavoro || !programmati} data-testid="report-preview" onClick={() => anteprima(cur)}>
+                {t("reportTab.anteprima")}
+              </button>
             </div>
+
+            {preview && (
+              <div data-testid="report-preview-frame">
+                <div style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 4 }}>
+                  <span style={{ ...ETICHETTA, fontWeight: 600, marginBottom: 0 }}>{t("reportTab.anteprimaTitolo")}</span>
+                  <a href={preview} target="_blank" rel="noreferrer" style={{ fontSize: 12 }}>{t("reportTab.anteprimaApri")}</a>
+                  <button style={S.btnXs} onClick={() => showPreview(null)}>{t("reportTab.anteprimaChiudi")}</button>
+                </div>
+                <iframe title={t("reportTab.anteprimaTitolo")} src={preview}
+                  style={{ width: "100%", height: 560, border: "1px solid var(--brand-surface-2, #334155)", borderRadius: 4, background: "#fff" /* fixed-colour: the white of a PDF page */ }} />
+              </div>
+            )}
 
             <div>
               <div style={{ ...ETICHETTA, fontWeight: 600 }}>{t("reportTab.file")}</div>

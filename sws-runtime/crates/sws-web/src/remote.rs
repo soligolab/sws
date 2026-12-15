@@ -6107,6 +6107,24 @@ pub async fn remote_genera_report(
     .await
 }
 
+/// `POST /api/remote/reports/preview` — the PDF preview of a report of the
+/// form, made by the panel: the history is there.
+pub async fn remote_preview_report(
+    State(s): State<AppState>,
+    Json(def): Json<serde_json::Value>,
+) -> Response {
+    // "{base}/api/reports/preview".
+    inoltra_al_pannello(
+        &s,
+        None,
+        reqwest::Method::POST,
+        "/api/reports/preview",
+        Some(def),
+        120,
+    )
+    .await
+}
+
 /// `GET /api/remote/reports/:id/:file` — scarica un report dal pannello.
 pub async fn remote_scarica_report(
     State(s): State<AppState>,

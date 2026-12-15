@@ -100,7 +100,7 @@ pub fn politica(origini: &[String]) -> String {
         "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; \
          img-src 'self' data: blob: http: https:; font-src 'self' data:; \
          connect-src 'self' http: https: ws: wss:; worker-src 'self'; \
-         object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors {cornice}"
+         frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors {cornice}"
     )
 }
 

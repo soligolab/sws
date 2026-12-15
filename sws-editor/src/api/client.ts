@@ -3297,6 +3297,15 @@ export const api = {
   reports: (remoto: boolean) => request<ReportElenco[]>(remoto ? "/api/remote/reports" : "/api/reports"),
   generaReport: (remoto: boolean, id: string) =>
     request<FileReport[]>(`${remoto ? "/api/remote/reports" : "/api/reports"}/${encodeURIComponent(id)}/genera`, { method: "POST" }),
+  /** The PDF of a report of the form, saved or not: the panel makes it from
+   *  its history, and writes nothing. */
+  previewReport: async (remoto: boolean, def: ReportDef): Promise<Blob> => {
+    const res = await fetch(`${getBaseUrl()}${remoto ? "/api/remote/reports" : "/api/reports"}/preview`, {
+      method: "POST", headers: authHeaders({ "Content-Type": "application/json" }), body: JSON.stringify(def),
+    });
+    if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
+    return new Blob([await res.arrayBuffer()], { type: "application/pdf" });
+  },
   scaricaReport: async (remoto: boolean, id: string, file: string): Promise<Blob> => {
     const res = await fetch(`${getBaseUrl()}${remoto ? "/api/remote/reports" : "/api/reports"}/${encodeURIComponent(id)}/${encodeURIComponent(file)}`, { headers: authHeaders() });
     if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);

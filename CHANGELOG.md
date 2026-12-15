@@ -13,6 +13,16 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Aggiunto — il report a sezioni, fase R4: il form dell'IDE e l'anteprima (15-12-2026, ramo `feat/report-sections-r4`)
+
+- [Piano](docs/plans/2026-12-15-report-a-sezioni.md). Configurazione → Report: l'elenco delle sezioni con aggiungi,
+  togli e riordina, e i campi di ogni tipo. «Passa alle sezioni» porta tag, passo e allarmi di un report di oggi
+  nelle sue tre sezioni.
+- L'aspetto del report: logo, colore d'accento, sottotitolo, pagina orizzontale o verticale.
+- «Anteprima PDF»: `POST /api/reports/preview` (e `/api/remote/reports/preview` verso il pannello) dà il PDF del
+  form così com'è, senza salvare. Non scrive file e non manda email.
+- La CSP ha `frame-src 'self' blob:`, per il riquadro dell'anteprima.
+
 ### Aggiunto — il report a sezioni, fase R3: la sezione energia (15-12-2026, ramo `feat/report-sections-r3`)
 
 - [Piano](docs/plans/2026-12-15-report-a-sezioni.md). La sezione `energy` scrive i totali del periodo per ruolo e la

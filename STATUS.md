@@ -27,6 +27,8 @@
 - **CasaDomotica, da proporre**: niente da cambiare in `project.yaml`. Una pagina con `energy_view` aperta sul viewer
   LVGL ora mostra l'oggetto (prima era vuota).
 - **Prossimo passo**: una dev con i due rami, quando il maintainer la chiede; poi `/test-changes`.
+- **Report a sezioni, R4 fatta** (15-12-2026): il form dell'IDE (sezioni, aspetto) e «Anteprima PDF» con la rotta
+  `POST /api/reports/preview`. Istantanee in `tmp/report/ide/`. Resta R5: validatore, manuale, `NOVITA.yaml`, voci RS.
 - **Report a sezioni, R1, R2 e R3 fatte** (15-12-2026): `sections` e `look` in `ReportDef`, undici misure del
   riepilogo, grafici vettoriali a linee e a barre, testo, colore d'accento, logo, A4 verticale, sezione energia. Il
   report senza `sections` è uguale byte per byte. Esempi in `tmp/report/dopo/` e, generati da un runtime vero, in
