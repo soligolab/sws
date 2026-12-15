@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
-  IDLE, LIVE_VIEW, applyView, buttonSide, isLive, panDeltaMs, plotTop, step, viewRange,
+  IDLE, LIVE_VIEW, applyView, buttonSide, isLive, legendFits, panDeltaMs, plotTop, step, viewRange,
   type GestureContext, type GestureEffect, type GestureEvent, type TimeRange, type ViewOp,
 } from "@/canvas/trendGesture";
 
@@ -27,6 +27,7 @@ const fx = JSON.parse(readFileSync(resolve(__dirname, "../../tests/fixtures/tren
   panDelta: { dx: number; plotW: number; spanMs: number; deltaMs: number }[];
   buttonSide: { w: number; h: number; pct?: number; side: number }[];
   plotTop: { legend: boolean; buttons: boolean; side: number; font: number; top: number; legendY: number }[];
+  legendFits: { widths: number[]; available: number; fits: boolean }[];
 };
 
 describe("trend view stack (shared fixture)", () => {
@@ -45,6 +46,10 @@ describe("trend view stack (shared fixture)", () => {
   });
   it("the side of the buttons", () => {
     for (const c of fx.buttonSide) expect(buttonSide(c.w, c.h, c.pct), `${c.w} x ${c.h} at ${c.pct}`).toBe(c.side);
+  });
+  it("a legend fits its row, or becomes the entry that opens the list", () => {
+    expect(fx.legendFits.length).toBeGreaterThan(0);
+    for (const c of fx.legendFits) expect(legendFits(c.widths, c.available), JSON.stringify(c)).toBe(c.fits);
   });
   it("the top of the plot: under the row of buttons when it is there", () => {
     expect(fx.plotTop.length).toBeGreaterThan(0);

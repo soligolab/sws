@@ -295,33 +295,8 @@ export function TrendExpandedModal({
             }}
           >▶</button>
 
-          {/* Series toggles */}
-          {tags.length > 1 && (
-            <div style={{ display: "flex", gap: 6, marginLeft: 8 }}>
-              {tags.map((tag, i) => {
-                const hidden = hiddenIndices.has(i);
-                return (
-                  <button
-                    key={i}
-                    onClick={() => toggleSeries(i)}
-                    style={{
-                      display: "flex", alignItems: "center", gap: 4,
-                      padding: "2px 6px", fontSize: 10, borderRadius: 4, cursor: "pointer",
-                      border: "1px solid #334155", background: "transparent",
-                      color: hidden ? "#475569" : "#cbd5e1",
-                      textDecoration: hidden ? "line-through" : "none",
-                    }}
-                  >
-                    <span style={{
-                      display: "inline-block", width: 8, height: 8, borderRadius: 2,
-                      background: hidden ? "#334155" : colors[i],
-                    }} />
-                    {seriesLabels?.[i] ?? tag}
-                  </button>
-                );
-              })}
-            </div>
-          )}
+          {/* The traces are toggled in the canvas: the legend, or its button
+              that opens the list when the legend is too long (15-12-2026). */}
 
           {isAll && allLoading && (
             <span style={{ fontSize: 11, color: "#64748b", marginLeft: 6 }}>{t("trendExpanded.loading")}</span>

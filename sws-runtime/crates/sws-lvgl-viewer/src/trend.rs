@@ -296,7 +296,31 @@ pub struct Stato {
     /// The measures of the pair, with their interval: the viewer writes them
     /// when the poller answers.
     pub measures: Option<((u64, u64), crate::client::MeasuresAnswer)>,
+    /// The list of the traces, open (test of the 15-12-2026): a legend too
+    /// long for its row is one entry, and a tap on it opens this list at full
+    /// screen. While it is open it takes every touch.
+    pub menu: Option<MenuTracce>,
 }
+
+/// The open list of the traces: how far it is scrolled, and the finger on it.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct MenuTracce {
+    /// The scroll of the rows, in px.
+    pub scorri: f32,
+    /// The finger down: its y and the scroll at that time.
+    giu: Option<(f32, f32)>,
+    /// The last place of the finger.
+    ultimo: (f32, f32),
+    /// The finger moved more than a tap: it scrolls, and the lift toggles nothing.
+    mosso: bool,
+    /// The most the rows scroll, from the scene when the finger went down.
+    max: f32,
+}
+
+/// The height of a row of the list of the traces: what a finger needs, as
+/// `TOUCH_MIN` of the web.
+pub const MENU_ROW_H: f32 = 44.0;
+const MENU_PX: u16 = 14;
 
 /// I preset della vista espansa: gli stessi del web (`TrendExpanded.tsx`),
 /// tranne «tutto» e «personalizzato», che vogliono un calendario. `0` = la
@@ -339,6 +363,7 @@ impl Stato {
             preset_s: None,
             markers: MarkerState::default(),
             measures: None,
+            menu: None,
         }
     }
 
@@ -379,6 +404,72 @@ impl Stato {
         self.gesto.down()
     }
 
+    /// The one marker of the full screen: it shows the values at its time, as
+    /// the pinned window does in the box. With two the band has the measures.
+    pub fn sole_marker(&self) -> Option<u64> {
+        match (self.espanso, self.markers.markers.as_slice()) {
+            (true, [m]) => Some(m.ts.max(0.0) as u64),
+            _ => None,
+        }
+    }
+
+    /// Something is drawn over the background (`disegna_dito`): the viewer
+    /// keeps a copy of the background to draw it again without the plot.
+    pub fn sopra_il_fondo(&self) -> bool {
+        self.dito_giu() || self.pin.is_some() || self.sole_marker().is_some() || self.menu.is_some()
+    }
+
+    /// A touch on the open list of the traces. `None`: the list is closed.
+    fn tocco_menu(&mut self, x: f32, y: f32, giu: bool, scena: Option<&Scena>) -> Option<bool> {
+        let m = self.menu.as_mut()?;
+        if giu {
+            m.giu = Some((y, m.scorri));
+            m.mosso = false;
+            m.max = scena.and_then(|s| s.menu.as_ref()).map_or(0.0, |v| v.max_scorri);
+        }
+        m.ultimo = (x, y);
+        let Some((y0, s0)) = m.giu else {
+            return Some(false);
+        };
+        if (y - y0).abs() > gesture::MOVE_THRESHOLD_PX as f32 {
+            m.mosso = true;
+        }
+        if !m.mosso {
+            return Some(giu);
+        }
+        let prima = m.scorri;
+        m.scorri = (s0 - (y - y0)).clamp(0.0, m.max);
+        Some(m.scorri != prima)
+    }
+
+    /// The finger lifts from the open list: a tap toggles a trace, turns all
+    /// on or off, or (outside the list) closes it.
+    fn rilascia_menu(&mut self, cfg: &Config, scena: &Scena) -> Option<Esito> {
+        let m = self.menu.as_mut()?;
+        let era_giu = m.giu.take().is_some();
+        if !era_giu || m.mosso {
+            return Some(Esito::Ridisegna);
+        }
+        let (x, y) = m.ultimo;
+        let dentro = |r: &Rett| x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+        let Some(v) = scena.menu.as_ref() else {
+            self.menu = None;
+            return Some(Esito::Ridisegna);
+        };
+        if dentro(&v.tutte) {
+            self.nascoste.clear();
+        } else if dentro(&v.nessuna) {
+            self.nascoste = (0..cfg.n()).collect();
+        } else if let Some((_, i)) = v.righe.iter().find(|(r, _)| dentro(r)) {
+            if !self.nascoste.remove(i) {
+                self.nascoste.insert(*i);
+            }
+        } else if !dentro(&v.pannello) {
+            self.menu = None;
+        }
+        Some(Esito::Ridisegna)
+    }
+
     /// Il contesto del gesto. Without a scene (the moves) it is the one taken
     /// when the finger went down; the release takes it again from the scene:
     /// the plot, the legend, the buttons and the finger margin.
@@ -407,6 +498,7 @@ impl Stato {
             w: r.w as f64,
             h: r.h as f64,
         };
+        c.legend_menu = sc.menu_legenda.as_ref().map(r);
         c.legend = sc
             .legenda
             .iter()
@@ -512,6 +604,19 @@ impl Stato {
                     }
                     esito = piu_forte(esito, Esito::Ridisegna);
                 }
+                gesture::Effect::LegendMenu => {
+                    // The list opens at full screen: there it has the room
+                    // for rows as tall as a finger.
+                    if let Some(cfg) = cfg {
+                        let e = if self.espanso {
+                            Esito::Ridisegna
+                        } else {
+                            self.pulsante(cfg, Pulsante::Espandi, ora_ms)
+                        };
+                        self.menu = Some(MenuTracce::default());
+                        esito = piu_forte(esito, e);
+                    }
+                }
                 gesture::Effect::Button { id } => {
                     if let (Some(sc), Some(cfg)) = (scena, cfg) {
                         if let Some((_, p)) = sc.pulsanti.get(id as usize) {
@@ -571,6 +676,9 @@ impl Stato {
     /// **tenere fermo mezzo secondo e poi trascinare seleziona uno zoom**. Un
     /// tocco ferma la finestra dei valori (10-12-2026).
     pub fn premi(&mut self, x: f32, y: f32, scena: &Scena, ora_ms: u64) {
+        if self.tocco_menu(x, y, true, Some(scena)).is_some() {
+            return;
+        }
         let e = gesture::Event::Down {
             x: x as f64,
             y: y as f64,
@@ -584,6 +692,9 @@ impl Stato {
 
     /// Il dito si muove. `true` se c'è da ridisegnare il dito.
     pub fn trascina(&mut self, x: f32, y: f32, ora_ms: u64) -> bool {
+        if let Some(cambia) = self.tocco_menu(x, y, false, None) {
+            return cambia;
+        }
         let e = gesture::Event::Move {
             x: x as f64,
             y: y as f64,
@@ -595,17 +706,27 @@ impl Stato {
     /// Il tempo passa col dito fermo: dopo mezzo secondo diventa una selezione.
     /// `true` se c'è da ridisegnare il dito.
     pub fn tieni(&mut self, ora_ms: u64) -> bool {
+        if self.menu.is_some() {
+            return false;
+        }
         self.passo(gesture::Event::Tick { t: ora_ms }, None, None, ora_ms)
             .0
     }
 
     /// Il dito scivola via o il gesto si perde: niente zoom e niente finestra.
     pub fn annulla(&mut self) {
+        if let Some(m) = self.menu.as_mut() {
+            m.giu = None;
+            return;
+        }
         self.passo(gesture::Event::Cancel, None, None, 0);
     }
 
     /// Il dito si alza. Dice cosa è cambiato.
     pub fn rilascia(&mut self, cfg: &Config, scena: &Scena, ora_ms: u64) -> Esito {
+        if let Some(e) = self.rilascia_menu(cfg, scena) {
+            return e;
+        }
         let e = gesture::Event::Up {
             x: self.gesto.x,
             y: self.gesto.y,
@@ -823,6 +944,10 @@ impl Dominio {
 pub struct Scena {
     pub testi: Vec<Testo>,
     pub legenda: Vec<(Rett, usize)>,
+    /// The entry «Traces n/m», drawn in place of a legend too long for its row.
+    pub menu_legenda: Option<Rett>,
+    /// The open list of the traces: where a finger hits it.
+    pub menu: Option<MenuScena>,
     pub pulsanti: Vec<(Rett, Pulsante)>,
     /// The side of the buttons ([`gesture::button_side`]): also the finger
     /// margin around the pinned line.
@@ -831,6 +956,17 @@ pub struct Scena {
     /// Le scale dell'ultimo fondo: servono a [`disegna_dito`], che non lo rifà.
     scale: Vec<(usize, Scala)>,
     condivisa: Option<Scala>,
+}
+
+/// The open list of the traces, as drawn.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MenuScena {
+    pub pannello: Rett,
+    pub tutte: Rett,
+    pub nessuna: Rett,
+    /// The rows in view, with the index of their trace.
+    pub righe: Vec<(Rett, usize)>,
+    pub max_scorri: f32,
 }
 
 // ── Formato dei numeri e delle ore ──────────────────────────────────────────
@@ -1635,7 +1771,52 @@ pub fn disegna_fondo(
     }
 
     // Legenda, con più di una traccia: si tocca per nascondere o mostrare.
-    if n > 1 {
+    // The row goes from the left edge to the buttons of the top row. A legend
+    // too long for it is one entry that opens the list of the traces (test of
+    // the 15-12-2026: 13 traces, the first in view, the others under ⤢).
+    let legenda_in_riga = n > 1 && {
+        let larghezze: Vec<f64> = cfg
+            .tracce
+            .iter()
+            .enumerate()
+            .map(|(i, tr)| {
+                let mut lw = misura(&tr.nome, cfg.corpo);
+                if dati.is_bad(i) {
+                    lw += 4.0 + misura(&bad_mark(cfg), cfg.corpo);
+                }
+                lw as f64
+            })
+            .collect();
+        let fine = sc
+            .pulsanti
+            .iter()
+            .filter(|(r, _)| r.y < alto)
+            .map(|(r, _)| r.x)
+            .fold(w, f32::min);
+        gesture::legend_fits(&larghezze, (fine - 8.0 - (sx + 2.0)) as f64)
+    };
+    if n > 1 && !legenda_in_riga {
+        let tx = marker_texts(&cfg.lingua);
+        let label = format!("{} {}/{}", tx.traces, n - stato.nascoste.len().min(n), n);
+        let r = Rett {
+            x: sx + 2.0,
+            y: gesture::BUTTON_TOP_PX as f32,
+            w: misura(&label, BAND_PX) + 16.0,
+            h: sc.lato,
+        };
+        band_button(px, r);
+        band_text(
+            &mut sc,
+            r.x + r.w / 2.0,
+            r.y + r.h / 2.0,
+            label,
+            BAND_TEXT,
+            Orizz::Centro,
+            false,
+        );
+        sc.menu_legenda = Some(r);
+    }
+    if legenda_in_riga {
         let mut cx = sx + 2.0;
         let cy = legenda_y;
         for (i, tr) in cfg.tracce.iter().enumerate() {
@@ -1675,13 +1856,7 @@ pub fn disegna_fondo(
             // A Bad trace says so next to its name; the other traces keep
             // their colours (test of the rc.29, 23-11-2026).
             if dati.is_bad(i) {
-                let mark = format!(
-                    "({})",
-                    sws_core::testi_sistema::testo(
-                        sws_core::testi_sistema::Testo::TrendBadQuality,
-                        &cfg.lingua
-                    )
-                );
+                let mark = bad_mark(cfg);
                 let mw = misura(&mark, cfg.corpo);
                 testo(
                     &mut sc,
@@ -1759,13 +1934,17 @@ pub struct MarkerTexts {
     pub col_slope: &'static str,
     pub col_on: &'static str,
     pub col_switches: &'static str,
+    /// The entry of a long legend, «Traces 9/13», and the top of its list.
+    pub traces: &'static str,
+    pub all: &'static str,
+    pub none: &'static str,
 }
 
 pub fn marker_texts(lingua: &str) -> MarkerTexts {
     if lingua.starts_with("it") {
         MarkerTexts {
             markers: "Marker",
-            hint: "Tocca il grafico per mettere un marker, al massimo {{max}}. Un tocco su un marker lo toglie.",
+            hint: "Tocca il grafico: un marker mostra i valori, due le misure (al massimo {{max}}). Un tocco su un marker lo toglie.",
             same: "Scegli due marker in istanti diversi.",
             from: "da",
             to: "a",
@@ -1781,11 +1960,14 @@ pub fn marker_texts(lingua: &str) -> MarkerTexts {
             col_slope: "Pendenza",
             col_on: "Acceso",
             col_switches: "Commutazioni",
+            traces: "Tracce",
+            all: "Tutte",
+            none: "Nessuna",
         }
     } else {
         MarkerTexts {
             markers: "Markers",
-            hint: "Tap the chart to put a marker, at most {{max}}. A tap on a marker removes it.",
+            hint: "Tap the chart: one marker shows the values, two show the measures (at most {{max}}). A tap on a marker removes it.",
             same: "Select two markers at different times.",
             from: "from",
             to: "to",
@@ -1801,6 +1983,9 @@ pub fn marker_texts(lingua: &str) -> MarkerTexts {
             col_slope: "Slope",
             col_on: "On",
             col_switches: "Switches",
+            traces: "Traces",
+            all: "All",
+            none: "None",
         }
     }
 }
@@ -1905,6 +2090,17 @@ fn band_text(sc: &mut Scena, x: f32, y: f32, t: String, c: Rgb, o: Orizz, bold: 
         angolo: 0.0,
         grassetto: bold,
     });
+}
+
+/// «(Invalid data)»: what a Bad trace says after its name.
+fn bad_mark(cfg: &Config) -> String {
+    format!(
+        "({})",
+        sws_core::testi_sistema::testo(
+            sws_core::testi_sistema::Testo::TrendBadQuality,
+            &cfg.lingua
+        )
+    )
 }
 
 /// The band of the measures at full screen, from `y0` for `alto_banda` px:
@@ -2232,6 +2428,173 @@ pub fn disegna_dito(
     misura: &dyn Fn(&str, u16) -> f32,
     fuso: &dyn Fn(u64) -> OraLocale,
 ) -> Option<Rett> {
+    let dito = disegna_lettura(cfg, dati, stato, sc, px, misura, fuso);
+    let menu = disegna_menu(cfg, dati, stato, sc, px, misura);
+    match (dito, menu) {
+        (Some(a), Some(b)) => Some(a.unione(b)),
+        (a, b) => a.or(b),
+    }
+}
+
+/// The open list of the traces, over everything: «All» and «None» at the
+/// top, then one row for each trace (`MENU_ROW_H`), with the square of its
+/// colour full when the trace is on. Only whole rows are drawn: the texts are
+/// labels over the canvas, and nothing clips them.
+fn disegna_menu(
+    cfg: &Config,
+    dati: &Dati,
+    stato: &Stato,
+    sc: &mut Scena,
+    px: &mut Pixmap,
+    misura: &dyn Fn(&str, u16) -> f32,
+) -> Option<Rett> {
+    sc.menu = None;
+    let m = stato.menu.as_ref()?;
+    let (w, h) = (cfg.w as f32, cfg.h as f32);
+    let tx = marker_texts(&cfg.lingua);
+    let n = cfg.n();
+    let (x, y) = match sc.menu_legenda {
+        Some(r) => (r.x, r.y + r.h + 2.0),
+        None => (8.0, gesture::BUTTON_TOP_PX as f32 + sc.lato + 2.0),
+    };
+    let nomi = cfg.tracce.iter().map(|t| misura(&t.nome, MENU_PX));
+    let larga = nomi.fold(0.0f32, f32::max) + 14.0 + 3.0 * 12.0 + 8.0;
+    let pw = larga.max(240.0).min(w - x - 4.0);
+    let ph = (MENU_ROW_H * (1 + n) as f32).min(h - y - 4.0);
+    let pannello = Rett { x, y, w: pw, h: ph };
+    rett_pieno(px, pannello, (0x0f, 0x17, 0x2a), 1.0);
+    rett_bordo(
+        px,
+        Rett {
+            x: x + 0.5,
+            y: y + 0.5,
+            w: pw - 1.0,
+            h: ph - 1.0,
+        },
+        CORNICE,
+        1.0,
+    );
+    // The texts of the background are labels over the canvas: under the
+    // list they would show through it. The background is drawn again when
+    // the list closes.
+    for t in sc.testi.iter_mut() {
+        if t.x >= x - 30.0 && t.x <= x + pw + 30.0 && t.y >= y - 4.0 && t.y <= y + ph + 4.0 {
+            t.testo.clear();
+        }
+    }
+    let scritta = |sc: &mut Scena, x: f32, y: f32, t: String, c: Rgb, o: Orizz| {
+        sc.testi.push(Testo {
+            x,
+            y,
+            testo: t,
+            colore: c,
+            px: MENU_PX,
+            orizz: o,
+            vert: Vert::Mezzo,
+            angolo: 0.0,
+            grassetto: false,
+        });
+    };
+    let meta = (pw - 3.0 * 6.0) / 2.0;
+    let tasto = |i: f32| Rett {
+        x: x + 6.0 + i * (meta + 6.0),
+        y: y + 5.0,
+        w: meta,
+        h: MENU_ROW_H - 10.0,
+    };
+    let (tutte, nessuna) = (tasto(0.0), tasto(1.0));
+    for (r, t) in [(tutte, tx.all), (nessuna, tx.none)] {
+        band_button(px, r);
+        scritta(sc, r.x + r.w / 2.0, r.y + r.h / 2.0, t.into(), BAND_TEXT, Orizz::Centro);
+    }
+    let (alto, basso) = (y + MENU_ROW_H, y + ph);
+    let max_scorri = (n as f32 * MENU_ROW_H - (basso - alto)).max(0.0);
+    let scorri = m.scorri.clamp(0.0, max_scorri);
+    let mut righe = Vec::new();
+    for (i, tr) in cfg.tracce.iter().enumerate() {
+        let ry = alto + i as f32 * MENU_ROW_H - scorri;
+        if ry < alto - 0.5 || ry + MENU_ROW_H > basso + 0.5 {
+            continue;
+        }
+        let nascosta = stato.nascoste.contains(&i);
+        let cy = ry + MENU_ROW_H / 2.0;
+        linea(
+            px,
+            x + 1.0,
+            ry + 0.5,
+            x + pw - 1.0,
+            ry + 0.5,
+            (0x1e, 0x29, 0x3b),
+            1.0,
+            &tratto(1.0, None),
+        );
+        let q = Rett {
+            x: x + 12.0,
+            y: cy - 7.0,
+            w: 14.0,
+            h: 14.0,
+        };
+        if nascosta {
+            rett_bordo(px, q, (0x47, 0x55, 0x69), 1.0);
+        } else {
+            rett_pieno(px, q, tr.colore, 1.0);
+        }
+        let c = if nascosta {
+            (0x64, 0x74, 0x8b)
+        } else {
+            BAND_TEXT
+        };
+        let mut nome = tr.nome.clone();
+        if dati.is_bad(i) {
+            nome = format!("{nome} {}", bad_mark(cfg));
+        }
+        scritta(sc, q.x + q.w + 12.0, cy, nome, c, Orizz::Sx);
+        righe.push((
+            Rett {
+                x,
+                y: ry,
+                w: pw,
+                h: MENU_ROW_H,
+            },
+            i,
+        ));
+    }
+    // The part of the rows in view, on the right edge.
+    if max_scorri > 0.0 {
+        let corsa = basso - alto;
+        let lunga = corsa * corsa / (n as f32 * MENU_ROW_H);
+        rett_pieno(
+            px,
+            Rett {
+                x: x + pw - 4.0,
+                y: alto + (corsa - lunga) * scorri / max_scorri,
+                w: 3.0,
+                h: lunga,
+            },
+            (0x64, 0x74, 0x8b),
+            1.0,
+        );
+    }
+    sc.menu = Some(MenuScena {
+        pannello,
+        tutte,
+        nessuna,
+        righe,
+        max_scorri,
+    });
+    Some(pannello)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn disegna_lettura(
+    cfg: &Config,
+    dati: &Dati,
+    stato: &Stato,
+    sc: &mut Scena,
+    px: &mut Pixmap,
+    misura: &dyn Fn(&str, u16) -> f32,
+    fuso: &dyn Fn(u64) -> OraLocale,
+) -> Option<Rett> {
     let d = sc.dominio?;
     let condivisa = sc.condivisa?;
     let (sx, plot_w, alto, plot_h) = (d.sx, d.plot_w, d.alto, d.plot_h);
@@ -2283,7 +2646,7 @@ pub fn disegna_dito(
     }
     // La lettura di passaggio vince; senza, la finestra fissata, con la linea
     // piena perché si legga come ferma.
-    let lettura = match (stato.lettura, stato.pin) {
+    let lettura = match (stato.lettura, stato.pin.or(stato.sole_marker())) {
         (Some(x), _) => Some((x, None)),
         (None, Some(ts)) => Some((x_at(ts), Some(ts))),
         _ => None,
@@ -4276,6 +4639,115 @@ mod tests {
             ] {
                 assert_eq!(e[key].as_str(), Some(ours), "{lang}.{key}");
             }
+            // The list of the traces (`trendCanvas.*`).
+            let e = &v["trendCanvas"];
+            assert_eq!(e["seriesAll"].as_str(), Some(t.all), "{lang}");
+            assert_eq!(e["seriesNone"].as_str(), Some(t.none), "{lang}");
+            assert!(e["seriesMenu"].as_str().unwrap().starts_with(t.traces));
         }
+    }
+
+    // ── Test of the 15-12-2026 on a panel: the marker that goes, the legend ──
+
+    /// A finger on a panel moves more than 8 px in a tap. At full screen the
+    /// lift left nothing: «il marker+pop-up sparisce appena tolgo il dito».
+    #[test]
+    fn at_full_screen_a_tap_that_moves_still_puts_a_marker_with_its_values() {
+        let (c, mut st, dati) = a_schermo_intero();
+        let mut px = Pixmap::new(800, 480).unwrap();
+        let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
+        let d = sc.dominio.unwrap();
+        let (x, y) = (d.sx + d.plot_w * 0.3, d.alto + d.plot_h / 2.0);
+        st.premi(x, y, &sc, ORA);
+        st.trascina(x + 12.0, y + 3.0, ORA + 40);
+        assert_eq!(st.rilascia(&c, &sc, ORA + 80), Esito::Ridisegna);
+        assert_eq!(st.markers.markers.len(), 1);
+        assert!(st.sole_marker().is_some() && st.sopra_il_fondo());
+        // One marker shows the values at its time, with the finger lifted.
+        let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
+        assert!(
+            sc.testi.iter().any(|t| t.testo.starts_with("a: ") && t.testo.ends_with(" W")),
+            "{:?}",
+            sc.testi.iter().map(|t| &t.testo).collect::<Vec<_>>()
+        );
+        // With two markers the band has the measures, and the window goes.
+        let d = sc.dominio.unwrap();
+        tap(&mut st, &c, &sc, d.sx + d.plot_w * 0.7, d.alto + d.plot_h / 2.0);
+        assert_eq!(st.sole_marker(), None);
+        let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
+        assert!(!sc.testi.iter().any(|t| t.testo.starts_with("a: ")));
+    }
+
+    fn tredici() -> (Config, Stato, Dati) {
+        let tracce = (1..=13)
+            .map(|i| traccia(&format!("consumer number {i}"), BLU))
+            .collect();
+        let mut c = cfg(tracce);
+        c.w = 800;
+        c.h = 480;
+        let st = Stato::nuovo(&c);
+        let dati = Dati {
+            serie: (0..13).map(|i| rampa(ORA - 55_000, 12, 5000, i as f64)).collect(),
+            ..Default::default()
+        };
+        (c, st, dati)
+    }
+
+    /// 13 traces (the Energy page): the legend ran under ⤢ and off the chart.
+    #[test]
+    fn a_legend_too_long_is_one_entry_that_opens_the_list_at_full_screen() {
+        let (c, mut st, dati) = tredici();
+        let mut px = Pixmap::new(800, 480).unwrap();
+        let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
+        assert!(sc.legenda.is_empty());
+        let voce = sc.menu_legenda.expect("the entry of the long legend");
+        assert!(sc.testi.iter().any(|t| t.testo == "Tracce 13/13"));
+        let espandi = sc.pulsanti.iter().find(|(_, p)| *p == Pulsante::Espandi).unwrap().0;
+        assert!(voce.x + voce.w < espandi.x, "the entry stays left of ⤢");
+        assert_eq!(voce.h, sc.lato);
+        // In the box a tap on it goes to full screen, with the list open.
+        let e = tap(&mut st, &c, &sc, voce.x + voce.w / 2.0, voce.y + voce.h / 2.0);
+        assert_eq!(e, Esito::Espandi);
+        assert!(st.espanso && st.menu.is_some() && st.sopra_il_fondo());
+
+        let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
+        let m = sc.menu.clone().expect("the open list");
+        assert!(m.max_scorri > 0.0, "13 rows of 44 px do not fit in 480 px");
+        assert!(m.righe.iter().all(|(r, _)| r.h == MENU_ROW_H));
+        assert_eq!(m.righe[0].1, 0);
+        // A tap on a row turns its trace off; the list stays open.
+        let (r, i) = m.righe[2];
+        assert_eq!(tap(&mut st, &c, &sc, r.x + 40.0, r.y + 20.0), Esito::Ridisegna);
+        assert!(st.nascoste.contains(&i) && st.menu.is_some());
+        assert!(st.markers.markers.is_empty(), "the list takes the tap, not the plot");
+        // «Nessuna» and «Tutte».
+        tap(&mut st, &c, &sc, m.nessuna.x + 5.0, m.nessuna.y + 5.0);
+        assert_eq!(st.nascoste.len(), 13);
+        let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
+        assert!(sc.testi.iter().any(|t| t.testo == "Tracce 0/13"));
+        tap(&mut st, &c, &sc, m.tutte.x + 5.0, m.tutte.y + 5.0);
+        assert!(st.nascoste.is_empty());
+        // A drag scrolls the rows and toggles nothing.
+        let (r, _) = m.righe[3];
+        st.premi(r.x + 40.0, r.y + 20.0, &sc, ORA);
+        assert!(st.trascina(r.x + 40.0, r.y + 20.0 - 2.0 * MENU_ROW_H, ORA));
+        assert_eq!(st.rilascia(&c, &sc, ORA), Esito::Ridisegna);
+        assert!(st.nascoste.is_empty());
+        assert_eq!(st.menu.unwrap().scorri, 2.0 * MENU_ROW_H);
+        let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
+        assert_eq!(sc.menu.as_ref().unwrap().righe[0].1, 2);
+        // A tap outside closes the list.
+        tap(&mut st, &c, &sc, 780.0, 400.0);
+        assert_eq!(st.menu, None);
+        assert!(st.markers.markers.is_empty());
+    }
+
+    #[test]
+    fn a_short_legend_stays_a_row() {
+        let (c, st, dati) = a_schermo_intero();
+        let mut px = Pixmap::new(800, 480).unwrap();
+        let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
+        assert_eq!(sc.legenda.len(), 2);
+        assert_eq!(sc.menu_legenda, None);
     }
 }

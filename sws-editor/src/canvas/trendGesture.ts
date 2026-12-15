@@ -13,7 +13,11 @@
  *  - hold the finger still 500 ms, then drag: a zoom box, in time only
  *    until the box is taller than a quarter of the plot;
  *  - with a zoom, a drag pans (the mouse with Shift draws a zoom box);
- *  - in markers mode a tap adds a marker, or removes the one under it.
+ *  - in markers mode a tap adds a marker, or removes the one under it; a
+ *    finger drag reads, and the lift does the same as a tap there (a finger
+ *    on a panel moves more than 8 px in a tap: test of the 15-12-2026);
+ *  - a legend too long for its row is one entry, `legendMenu`: a tap on it
+ *    opens the list of the traces.
  *
  *  The view stack (phase T2) is at the end of the file: what the trend shows,
  *  and how the zooms, ↶, ⟲, ◀/▶ and the pan change it. */
@@ -37,6 +41,8 @@ export interface GestureContext {
   /** The plot area: a tap outside it (and outside legend and buttons) does nothing. */
   plot: Rect;
   legend: { rect: Rect; index: number }[];
+  /** The entry drawn in place of a legend that does not fit (`legendFits`). */
+  legendMenu?: Rect;
   /** Buttons drawn in the chart (LVGL). On the web they are DOM buttons: empty. */
   buttons: { rect: Rect; id: number }[];
   /** The x of the pinned window, or null when there is none or it is off the plot. */
@@ -85,6 +91,7 @@ export type GestureEffect =
   | { type: "pin"; x: number }
   | { type: "unpin" }
   | { type: "legend"; index: number }
+  | { type: "legendMenu" }
   | { type: "button"; id: number }
   | { type: "marker"; x: number }
   | { type: "markerRemove"; index: number };
@@ -106,10 +113,26 @@ const boxWithY = (s: GestureState, y: number, c: GestureContext) =>
 const selectBox = (s: GestureState, x: number, y: number, c: GestureContext): GestureEffect =>
   ({ type: "selectBox", x0: s.x0, y0: s.y0, x1: x, y1: y, withY: boxWithY(s, y, c) });
 
+/** In markers mode, a tap or a lift at x: it removes the nearest marker in
+ *  the margin, or adds one. */
+function markerAt(x: number, c: GestureContext, margin: number): GestureEffect {
+  let best = -1;
+  let bestD = Infinity;
+  c.markerXs.forEach((mx, i) => {
+    const d = Math.abs(mx - x);
+    if (d <= margin && d < bestD) { best = i; bestD = d; }
+  });
+  return best >= 0 ? { type: "markerRemove", index: best } : { type: "marker", x };
+}
+
+const marginOf = (c: GestureContext, kind: PointerKind) =>
+  kind === "finger" ? c.fingerMarginPx ?? TAP_MARGIN_PX : TAP_MARGIN_PX;
+
 /** What a tap at (x, y) does, in this order: legend, button, outside the plot,
  *  marker, the pinned line, a new pin. */
 export function tapAt(x: number, y: number, c: GestureContext, kind: PointerKind): GestureEffect[] {
-  const margin = kind === "finger" ? c.fingerMarginPx ?? TAP_MARGIN_PX : TAP_MARGIN_PX;
+  const margin = marginOf(c, kind);
+  if (c.legendMenu && inside(c.legendMenu, x, y, TAP_MARGIN_PX)) return [{ type: "legendMenu" }];
   for (const l of c.legend) {
     if (inside(l.rect, x, y, LEGEND_MARGIN_PX)) return [{ type: "legend", index: l.index }];
   }
@@ -117,15 +140,7 @@ export function tapAt(x: number, y: number, c: GestureContext, kind: PointerKind
     if (inside(b.rect, x, y, TAP_MARGIN_PX)) return [{ type: "button", id: b.id }];
   }
   if (!inside(c.plot, x, y, 0)) return [];
-  if (c.markersMode) {
-    let best = -1;
-    let bestD = Infinity;
-    c.markerXs.forEach((mx, i) => {
-      const d = Math.abs(mx - x);
-      if (d <= margin && d < bestD) { best = i; bestD = d; }
-    });
-    return best >= 0 ? [{ type: "markerRemove", index: best }] : [{ type: "marker", x }];
-  }
+  if (c.markersMode) return [markerAt(x, c, margin)];
   if (c.pinX !== null && Math.abs(x - c.pinX) <= margin) return [{ type: "unpin" }];
   return [{ type: "pin", x }];
 }
@@ -206,7 +221,9 @@ export function step(s: GestureState, e: GestureEvent, c: GestureContext): { sta
           break;
         case "reading":
           fx.push({ type: "readEnd" });
-          if (!c.markersMode) fx.push({ type: "pin", x: clampToPlot(m.x, c.plot) });
+          fx.push(c.markersMode
+            ? markerAt(clampToPlot(m.x, c.plot), c, marginOf(c, m.kind))
+            : { type: "pin", x: clampToPlot(m.x, c.plot) });
           break;
         case "panning":
           fx.push({ type: "panCommit", dx: m.x - m.x0 });
@@ -273,6 +290,25 @@ export function plotTop(legend: boolean, buttons: boolean, side: number, font: n
     top: Math.max(base, BUTTON_TOP_PX + side + 2 + Math.ceil(font / 2)),
     legendY: BUTTON_TOP_PX + side / 2,
   };
+}
+
+// ── A legend too long for its row (test of the 15-12-2026) ────────────────
+//
+// The legend is one row, from the left edge to the buttons. With 13 traces
+// only the first were in view. When the row is too short the trend draws one
+// entry, «Traces 9/13», and a tap on it opens the list of the traces.
+
+/** The square of the colour and the space before the name of an entry. */
+export const LEGEND_SWATCH_PX = 12;
+/** The space between two entries. */
+export const LEGEND_GAP_PX = 12;
+
+/** The legend with entries as wide as `widths` (the text of each) fits in
+ *  `available` px. */
+export function legendFits(widths: number[], available: number): boolean {
+  if (widths.length === 0) return true;
+  const total = widths.reduce((a, w) => a + LEGEND_SWATCH_PX + w, 0) + LEGEND_GAP_PX * (widths.length - 1);
+  return total <= available;
 }
 
 // ── The view stack (phase T2) ──────────────────────────────────────────────

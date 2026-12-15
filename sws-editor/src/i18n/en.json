@@ -2517,7 +2517,7 @@
     "forward": "Forward",
     "loading": "Loading…",
     "markers": "Markers",
-    "markersHint": "Tap the chart to put a marker, at most {{max}}. A tap on a marker removes it.",
+    "markersHint": "Tap the chart: one marker shows the values, two show the measures (at most {{max}}). A tap on a marker removes it.",
     "markersSame": "Select two markers at different times.",
     "markerFrom": "from",
     "markerTo": "to",
@@ -2616,7 +2616,11 @@
     "panBack": "Back in time",
     "panForward": "Forward in time",
     "zoomBack": "Back to the zoom before",
-    "resetView": "Back to live"
+    "resetView": "Back to live",
+    "seriesMenu": "Traces {{shown}}/{{total}}",
+    "seriesMenuTitle": "Show or hide the traces",
+    "seriesAll": "All",
+    "seriesNone": "None"
   },
   "xyPlot": {
     "waiting": "waiting for data…"

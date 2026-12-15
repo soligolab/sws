@@ -124,7 +124,7 @@ the top row of the footer show it, with no other change.
    Correct if: each group page shows a text (`v_pipes_text1`, `v_pipes_text2`, `v_tags_text1`, `v_energy_text1`, `v_nav_text1`, `v_comm_text1`,
    `v_phone_text1`, `v_charts_text1`, `v_gauges_text1`, `v_pending_text1`) and a button for each sub-page of its group. «Pipes» lists «Stroke width», «Points and
    segments», «Values on the pipe», «Branches» and «Connections and fittings». «Tags» lists «Leaves of an instance»
-   and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators» and «Panel time». «Communication» lists «HTTP probe» and «SSH command». «Phone» lists «Operator on a phone». «Charts» lists «Trend», «Trend markers», «Bar chart», «Bar chart texts», «Bar chart scale and grid», «Bar chart angles», «Bar chart legend», «Bar chart colours and quality» and «Trend grid». «Gauges» lists «Gauge basics», «Gauge drawing», «Gauge styles», «Gauge styles, light page», «Gauge instrument», «Gauge ISA», «Gauge ISA, light page» and «Gauge presets». «Pending checks»
+   and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators» and «Panel time». «Communication» lists «HTTP probe» and «SSH command». «Phone» lists «Operator on a phone». «Charts» lists «Trend», «Trend markers», «Bar chart», «Bar chart texts», «Bar chart scale and grid», «Bar chart angles», «Bar chart legend», «Bar chart colours and quality», «Trend grid» and «Trend series menu». «Gauges» lists «Gauge basics», «Gauge drawing», «Gauge styles», «Gauge styles, light page», «Gauge instrument», «Gauge ISA», «Gauge ISA, light page» and «Gauge presets». «Pending checks»
    lists «Symbols and quality». The title on the left of the header (`titolo`) is the name of the current page.
 4. **web and LVGL** — `v_pipes_lang`, all the texts of the frame and of the group pages
    On the home page, switch the language en ↔ it.
@@ -1365,7 +1365,8 @@ a page «Energy»).
    Correct if: the results are the same. A tap on the small plot is never taken for a drag.
 8. **web** — `o_p15_trend`, ⤢ (expanded view)
    Open the expanded view and tap the plot two times.
-   Correct if: the taps put the markers M1 and M2 (phase T4), not the values window. The checks of the markers are in
+   Correct if: the first tap puts the marker M1 with the values window at its time. The second tap puts M2, and the
+   window goes: the table of the measures is under the chart (phase T4). The checks of the markers are in
    «Charts ▸ Trend markers» (`v_p16`).
 
 The checks 9 to 12 are for phase T2: the zooms, ↶, ⟲ and the pan. With a finger, a zoom is «hold 0.5 s, then drag».
@@ -1436,8 +1437,9 @@ and 32 minutes for check 6.
 
 1. **web** — `o_p16_trend`, ⤢ (expanded view)
    Open the expanded view. Look at the bar under the chart. Then look at the toolbar.
-   Correct if: the bar says «Tap the chart to put a marker, at most 3». The button ✛ of the old cursors A/B is not in
-   the toolbar.
+   Correct if: the bar says «Tap the chart: one marker shows the values, two show the measures (at most 3). A tap on
+   a marker removes it.» The button ✛ of the old cursors A/B is not in the toolbar. The toolbar has no button for
+   each trace: the legend is on the chart.
 2. **web** — the expanded view, two markers 10 min apart
    Tap the plot at a point. Then tap a second point a third of the plot width to the left (10 min).
    Correct if: two dashed amber lines show, with the labels «M1» and «M2» at the top. The interval between them is
@@ -1459,7 +1461,7 @@ and 32 minutes for check 6.
    two markers to the later one. With the same marker twice, the bar says «Select two markers at different times» and
    the table goes away.
 5. **web** — the expanded view, a tap on a marker, «Clear markers», a hidden trace
-   Tap on a marker line. Then push «Clear markers». Then tap two points again. Then push «Pump» in the toolbar.
+   Tap on a marker line. Then push «Clear markers». Then tap two points again. Then tap «Pump» in the legend of the chart.
    Correct if: the tap on a line removes that marker. «Clear markers» removes all of them, and the next two markers
    are M1 and M2 again. With «Pump» hidden, its row and the columns «On» and «Switches» go away, and the other rows
    stay the same.
@@ -1477,10 +1479,11 @@ columns: first «Slope», then the values at the two markers, then «Min» and �
 
 8. **LVGL** — `o_p16_trend`, ⤢ (full screen)
    Push ⤢. Look at the top of the plot. Tap the plot at a point.
-   Correct if: before the tap, one small line at the top of the plot says «Tap the chart to put a marker, at most 3.
-   A tap on a marker removes it.», and the plot has the height of before. After the tap, an amber dashed line «M1»
-   shows, the values window does not show, and a band comes under the time labels: «Markers», the same help and
-   «Clear markers» on the right. The plot gets shorter.
+   Correct if: before the tap, one small line at the top of the plot says «Tap the chart: one marker shows the
+   values, two show the measures (at most 3). A tap on a marker removes it.», and the plot has the height of before.
+   After the tap, a dashed line «M1» shows with the values window at its time, and a band comes under the time
+   labels: «Markers», the same help and «Clear markers» on the right. The plot gets shorter. With the second marker
+   the values window goes.
 9. **LVGL** — full screen, two markers 10 min apart
    Tap a second point a third of the plot width to the left (10 min).
    Correct if: the band shows «from M1 · hh:mm:ss», «to M2 · hh:mm:ss» and «M2 → M1 · Δt 10m» (about). First the
@@ -1782,6 +1785,50 @@ engines (`tests/fixtures/trend-grid.json`). `p23.signed` moves from −40 to 80 
    Select `o_p23_default`. Open the group «Style».
    Correct if: the section «Grid» has the style, the width, «Marked line every» and «Zero line» (off). Turn on «Zero
    line»: the chart in the editor shows the line at 0, and the file gets `zero_line: true`.
+
+## Charts ▸ Trend series menu (v_p32, 15-12-2026)
+
+The marker that stays at full screen, and the list of the traces. Plan
+[`docs/plans/2026-12-15-trend-marker-e-menu-tracce.md`](../../../docs/plans/2026-12-15-trend-marker-e-menu-tracce.md).
+It comes from a test on a panel (15-12-2026). At full screen the marker went away when the finger lifted: a finger
+moves more than 8 px in a tap. With 13 traces only the first names of the legend were in view.
+`o_p32_many` has 13 traces («Consumer line 1» … «Consumer line 13»: `p32.s01` … `p32.s13`, triangles from 0 to 100
+with different periods). `o_p32_few` has
+3 of them. The legend is one row, from the left edge to the buttons. A legend too long for its row becomes one
+button, «Traces n/m».
+
+1. **web and LVGL** — `o_p32_few`
+   Look at the top row of the chart.
+   Correct if: the three names are in the row of the buttons, on the left. There is no button «Traces». A tap on a
+   name hides its line, as before.
+2. **web and LVGL** — `o_p32_many`
+   Look at the top row of the chart.
+   Correct if: the row has one button «Traces 13/13» on the left, and no names. The button does not touch ↶, ⟲,
+   «⬇ CSV» or ⤢.
+3. **web** — `o_p32_many`, the list
+   Push «Traces 13/13». Tap the row «Consumer line 5». Push «None», then «All». Tap outside the list.
+   Correct if: the list has «All» and «None» at the top and 13 rows, each at least 44 px tall, with the colour, the
+   name and a check mark. The list scrolls when it is taller than the window. The tap on «Consumer line 5» hides its line,
+   and the button says «Traces 12/13». «None» hides all the lines («Traces 0/13»), «All» shows them. The list stays
+   open after each tap. The tap outside closes it.
+4. **web** — `o_p32_many`, ⤢ (expanded view)
+   Open the expanded view. Look at the toolbar and at the top row of the chart.
+   Correct if: the toolbar has no button for each trace, and «⬇ CSV», «⬇ PNG» and ✕ are in view. The chart has the
+   button «Traces 13/13», and its list works as in check 3.
+5. **LVGL** — `o_p32_many`, the list
+   Tap «Traces 13/13». Tap a row. Drag the rows up. Tap «None», then «All». Tap outside the list.
+   Correct if: the trend goes to full screen with the list open under the button: «All» and «None», then rows 44 px
+   tall with the square of the colour and the name. A tap on a row empties its square and hides its line. The drag
+   scrolls the rows, and hides or shows no trace. No text of the chart shows through the list. The tap outside
+   closes the list, and puts no marker.
+6. **web (finger) and LVGL** — `o_p32_few`, ⤢, a tap with a finger that moves
+   Open ⤢. Put the finger on the plot, move it about 5 mm, lift it.
+   Correct if: a marker «M1» stays where the finger lifts, with the values window of the three traces at its time.
+   A drag across the plot ends with a marker in the same way.
+7. **web (finger) and LVGL** — the same view, a tap on the marker, two markers
+   Tap on the line of M1. Then tap two points.
+   Correct if: the tap on the line removes the marker and its values window. With two markers the values window
+   goes, and the measures between M1 and M2 show (the table on the web, the band on LVGL).
 
 ## Gauges ▸ Gauge basics (v_p24, phase 1, 13-12-2026)
 

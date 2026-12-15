@@ -1,7 +1,8 @@
 # Il trend a tutto schermo: il marker che resta e il menù delle tracce (piano, 15-12-2026)
 
-> **Piano approvato dal maintainer il 15-12-2026**, sessione sul portatile. Stato: **in corso**, ramo
-> `fix/trend-marker-and-series-menu`. Il gemello di questa sessione è il piano
+> **Piano approvato dal maintainer il 15-12-2026**, sessione sul portatile. Stato: **verifica**: le fasi T-A e T-B
+> e la pagina del validatore sono fatte il 15-12-2026 (ramo `fix/trend-marker-and-series-menu`); resta il collaudo
+> sul dispositivo (voci TM-1…TM-7). Il gemello di questa sessione è il piano
 > [`energy_view` su LVGL](2026-12-15-energy-view-lvgl.md), che parte dopo.
 
 ## Context
@@ -44,7 +45,7 @@ Le cause misurate nel codice:
    dei gesti, con un caso nel fixture. Lo spazio va da `PAD_LEFT` al bordo sinistro del primo pulsante. Se non ci sta,
    il canvas disegna una voce sola «Tracce 9/13» (testo in file di lingua), alta `buttonSide`; `tapAt` emette un
    effetto nuovo `legendMenu`.
-4. **Il menù web**: componente nuovo `components/TrendSeriesMenu.tsx` su `TendinaFluttuante.tsx`. Una riga per traccia
+4. **Il menù web**: componente nuovo `canvas/TrendSeriesMenu.tsx` su `TendinaFluttuante.tsx`. Una riga per traccia
    alta `TOUCH_MIN` (44 px): colore, nome, segno di qualità Bad, interruttore. In testa «Tutte» e «Nessuna». L'elenco
    scorre. Si chiude col tocco fuori. Scrive `localHidden` o `hiddenIndices`, come la legenda di oggi.
 5. **Via la riga doppia della vista estesa** (`TrendExpanded.tsx:298-324`): regola «una sezione per dato». Resta la
@@ -82,3 +83,26 @@ Le cause misurate nel codice:
    sul marker → via.
 4. La conferma del maintainer sul dispositivo: voci TM in `docs/COLLAUDI_IN_SOSPESO.md`, con `/test-changes` sulla
    prossima dev.
+
+## Come è andata (15-12-2026)
+
+Le due fasi sono fatte nello stesso giorno. Quattro differenze dal piano:
+
+1. **Su LVGL l'elenco non usa `apri_finestra`.** Quella funzione apre una pagina del progetto, non un elenco. L'elenco
+   è disegnato nel canvas del trend, come i suoi pulsanti (`disegna_menu` in `trend.rs`): è puro, e i test lo provano
+   senza LVGL.
+2. **Su LVGL «Tracce n/m» porta il trend a tutto schermo** e apre lì l'elenco. Nel riquadro (per esempio 300 px) le
+   righe di 44 px non hanno posto. Con più righe dello schermo l'elenco scorre col dito. Il maintainer lo guarda al
+   collaudo (TM-5).
+3. **Sul web la voce «Tracce n/m» è un pulsante DOM**, come ↶ ⟲ «⬇ CSV» ⤢, non una voce disegnata nel canvas: la
+   tendina (`TendinaFluttuante`) vuole un elemento a cui agganciarsi. L'effetto `legendMenu` della macchina comune
+   lo usa solo LVGL. Il componente sta in `canvas/TrendSeriesMenu.tsx`, accanto al trend.
+4. **Il testo d'aiuto dei marker è più corto del primo proposto**: su LVGL una riga più larga del grafico non si
+   disegna. Web e LVGL hanno lo stesso testo (test `the_marker_texts_are_those_of_the_web`).
+
+Un tocco che finisce col dito mosso sopra un marker lo toglie, come un tocco fermo: la regola è una sola, al punto
+dove il dito si alza.
+
+Le prove fatte: 139 test vitest del trend, i test Rust di `trend_gesture` e di `trend.rs`, tre istantanee LVGL di
+`v_p32` in `tmp/trend-menu/` (la pagina, l'elenco aperto, una riga spenta). **Non fatta**: la prova in Chrome con
+l'emulazione del tocco. La copre il collaudo TM-1…TM-4.

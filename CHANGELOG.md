@@ -13,6 +13,24 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Corretto — il trend a tutto schermo: il marker che resta e il menù delle tracce (15-12-2026, ramo `fix/trend-marker-and-series-menu`)
+
+- [Piano](docs/plans/2026-12-15-trend-marker-e-menu-tracce.md), dal collaudo del maintainer sul viewer web di un
+  dispositivo: a tutto schermo «il marker+pop-up sparisce appena tolgo il dito», e con 13 tracce «il menù delle
+  tracce non è dinamico».
+- **Il marker resta.** Un dito si muove più di 8 px in un tocco. La macchina dei gesti comune passava a `reading`, e
+  a tutto schermo il rilascio non lasciava niente. Ora il rilascio mette un marker dove il dito si alza, o toglie il
+  marker che sta lì (`trendGesture.ts`, `trend_gesture.rs`, quattro casi nuovi in `trend-gestures.json`).
+- **Un marker solo mostra i valori** delle tracce in quel momento, sui due motori. Con due marker restano le misure.
+- **La legenda che non sta nella riga** diventa un pulsante «Tracce n/m» (`legendFits` / `legend_fits`, col fixture
+  comune). Sul web apre un elenco con righe di 44 px, «Tutte» e «Nessuna» (`canvas/TrendSeriesMenu.tsx`). Su LVGL il trend
+  va a tutto schermo e l'elenco è disegnato nel canvas, con lo scorrimento col dito (`trend.rs`).
+- La vista estesa del web non ha più la riga di pulsanti delle tracce nella barra: con 13 tracce spingeva fuori
+  «⬇ CSV» e ✕. Le tracce si accendono e si spengono dal grafico (regola «una sezione per dato»).
+- Il validatore: pagina nuova `v_p32` «Charts ▸ Trend series menu», 13 tag `p32.s01`…`p32.s13`.
+- **CasaDomotica**: sulla pagina Energy la riga della legenda diventa il pulsante «Tracce». Niente da cambiare nel
+  progetto.
+
 ### Aggiunto — il deploy a caldo (13-12-2026, ramo `feat/hot-deploy`)
 
 - Parte 5 del [piano dei quattro semi](docs/plans/2026-12-13-quattro-semi-in-una-sessione.md), sessione B. Due

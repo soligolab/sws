@@ -137,6 +137,7 @@ page_layout:
     - id: v_p21
     - id: v_p22
     - id: v_p23
+    - id: v_p32
   - id: v_gauges
     children:
     - id: v_p24
@@ -2006,6 +2007,74 @@ languages:
     values:
       en: 'The gauges of «Gauge ISA» on a light page: the track, the band, the ticks and the numbers take the light tone of the style. Correct if: the checks of the README («Gauges ▸ Gauge ISA») are true.'
       it: 'I gauge di «Gauge ISA» su una pagina chiara: il fondo scala, la banda, le tacche e i numeri prendono il tono chiaro dello stile. Corretto se: i controlli del README («Gauges ▸ Gauge ISA») sono veri.'
+  - key: t0032
+    values:
+      en: 'Trend series menu'
+      it: 'Menù delle tracce del trend'
+  - key: t3200
+    values:
+      en: 'A legend too long for its row becomes one button, «Traces n/m», that opens the list of the traces. At full screen a marker stays when the finger lifts, and one marker shows the values. Correct if: the checks of the README («Charts ▸ Trend series menu») are true.'
+      it: 'Una legenda troppo lunga per la sua riga diventa un pulsante, «Tracce n/m», che apre l''elenco delle tracce. A tutto schermo un marker resta quando il dito si alza, e un marker mostra i valori. Corretto se: i controlli del README («Charts ▸ Trend series menu») sono veri.'
+  - key: t3201
+    values:
+      en: '13 traces: the button «Traces 13/13» in place of the legend'
+      it: '13 tracce: il pulsante «Tracce 13/13» al posto della legenda'
+  - key: t3202
+    values:
+      en: '3 traces: the legend stays a row of names'
+      it: '3 tracce: la legenda resta una riga di nomi'
+  - key: t3221
+    values:
+      en: 'Consumer line 1'
+      it: 'Linea utenza 1'
+  - key: t3222
+    values:
+      en: 'Consumer line 2'
+      it: 'Linea utenza 2'
+  - key: t3223
+    values:
+      en: 'Consumer line 3'
+      it: 'Linea utenza 3'
+  - key: t3224
+    values:
+      en: 'Consumer line 4'
+      it: 'Linea utenza 4'
+  - key: t3225
+    values:
+      en: 'Consumer line 5'
+      it: 'Linea utenza 5'
+  - key: t3226
+    values:
+      en: 'Consumer line 6'
+      it: 'Linea utenza 6'
+  - key: t3227
+    values:
+      en: 'Consumer line 7'
+      it: 'Linea utenza 7'
+  - key: t3228
+    values:
+      en: 'Consumer line 8'
+      it: 'Linea utenza 8'
+  - key: t3229
+    values:
+      en: 'Consumer line 9'
+      it: 'Linea utenza 9'
+  - key: t3230
+    values:
+      en: 'Consumer line 10'
+      it: 'Linea utenza 10'
+  - key: t3231
+    values:
+      en: 'Consumer line 11'
+      it: 'Linea utenza 11'
+  - key: t3232
+    values:
+      en: 'Consumer line 12'
+      it: 'Linea utenza 12'
+  - key: t3233
+    values:
+      en: 'Consumer line 13'
+      it: 'Linea utenza 13'
   - key: t0031
     values:
       en: 'Gauge presets'
@@ -3325,6 +3394,149 @@ tags:
     period_ms: 120000
     min: -40.0
     max: 80.0
+    enabled: true
+- id: p32.s01
+  description: 'Moves by itself from 0 to 100 and back every 80 s, with history (page v_p32).'
+  data_type: float
+  decimals: 1
+  history: true
+  generator:
+    shape: triangle
+    period_ms: 80000
+    min: 0.0
+    max: 100.0
+    enabled: true
+- id: p32.s02
+  description: 'Moves by itself from 0 to 100 and back every 100 s, with history (page v_p32).'
+  data_type: float
+  decimals: 1
+  history: true
+  generator:
+    shape: triangle
+    period_ms: 100000
+    min: 0.0
+    max: 100.0
+    enabled: true
+- id: p32.s03
+  description: 'Moves by itself from 0 to 100 and back every 120 s, with history (page v_p32).'
+  data_type: float
+  decimals: 1
+  history: true
+  generator:
+    shape: triangle
+    period_ms: 120000
+    min: 0.0
+    max: 100.0
+    enabled: true
+- id: p32.s04
+  description: 'Moves by itself from 0 to 100 and back every 140 s, with history (page v_p32).'
+  data_type: float
+  decimals: 1
+  history: true
+  generator:
+    shape: triangle
+    period_ms: 140000
+    min: 0.0
+    max: 100.0
+    enabled: true
+- id: p32.s05
+  description: 'Moves by itself from 0 to 100 and back every 160 s, with history (page v_p32).'
+  data_type: float
+  decimals: 1
+  history: true
+  generator:
+    shape: triangle
+    period_ms: 160000
+    min: 0.0
+    max: 100.0
+    enabled: true
+- id: p32.s06
+  description: 'Moves by itself from 0 to 100 and back every 180 s, with history (page v_p32).'
+  data_type: float
+  decimals: 1
+  history: true
+  generator:
+    shape: triangle
+    period_ms: 180000
+    min: 0.0
+    max: 100.0
+    enabled: true
+- id: p32.s07
+  description: 'Moves by itself from 0 to 100 and back every 200 s, with history (page v_p32).'
+  data_type: float
+  decimals: 1
+  history: true
+  generator:
+    shape: triangle
+    period_ms: 200000
+    min: 0.0
+    max: 100.0
+    enabled: true
+- id: p32.s08
+  description: 'Moves by itself from 0 to 100 and back every 220 s, with history (page v_p32).'
+  data_type: float
+  decimals: 1
+  history: true
+  generator:
+    shape: triangle
+    period_ms: 220000
+    min: 0.0
+    max: 100.0
+    enabled: true
+- id: p32.s09
+  description: 'Moves by itself from 0 to 100 and back every 240 s, with history (page v_p32).'
+  data_type: float
+  decimals: 1
+  history: true
+  generator:
+    shape: triangle
+    period_ms: 240000
+    min: 0.0
+    max: 100.0
+    enabled: true
+- id: p32.s10
+  description: 'Moves by itself from 0 to 100 and back every 260 s, with history (page v_p32).'
+  data_type: float
+  decimals: 1
+  history: true
+  generator:
+    shape: triangle
+    period_ms: 260000
+    min: 0.0
+    max: 100.0
+    enabled: true
+- id: p32.s11
+  description: 'Moves by itself from 0 to 100 and back every 280 s, with history (page v_p32).'
+  data_type: float
+  decimals: 1
+  history: true
+  generator:
+    shape: triangle
+    period_ms: 280000
+    min: 0.0
+    max: 100.0
+    enabled: true
+- id: p32.s12
+  description: 'Moves by itself from 0 to 100 and back every 300 s, with history (page v_p32).'
+  data_type: float
+  decimals: 1
+  history: true
+  generator:
+    shape: triangle
+    period_ms: 300000
+    min: 0.0
+    max: 100.0
+    enabled: true
+- id: p32.s13
+  description: 'Moves by itself from 0 to 100 and back every 320 s, with history (page v_p32).'
+  data_type: float
+  decimals: 1
+  history: true
+  generator:
+    shape: triangle
+    period_ms: 320000
+    min: 0.0
+    max: 100.0
     enabled: true
 - id: p24.level
   description: 'Moves by itself from 0 to 100 and back every 60 s (page v_p24).'

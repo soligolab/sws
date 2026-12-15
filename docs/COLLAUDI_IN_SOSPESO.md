@@ -28,6 +28,23 @@
 
 ---
 
+## Collaudo del trend a tutto schermo e del menù delle tracce — web e LVGL, prossima dev
+
+Ramo `fix/trend-marker-and-series-menu` (15-12-2026), [piano](plans/2026-12-15-trend-marker-e-menu-tracce.md). Il
+validatore, «Charts ▸ Trend series menu» (`v_p32`), controlli 1-7 del suo README.
+
+- [ ] TM-1 web col dito, `o_p32_few`, ⤢: un tocco col dito che si muove lascia il marker M1 e la finestra dei valori
+- [ ] TM-2 web col dito: un tocco sul marker lo toglie; con due marker la finestra va via e resta la tabella
+- [ ] TM-3 web, `o_p32_many`: il pulsante «Tracce 13/13» al posto della legenda; l'elenco accende e spegne le tracce,
+  «Tutte» e «Nessuna» funzionano, un tocco fuori lo chiude
+- [ ] TM-4 web, ⤢ di `o_p32_many`: la barra non ha i pulsanti delle tracce; «⬇ CSV», «⬇ PNG» e ✕ si vedono
+- [ ] TM-5 LVGL, `o_p32_many`: «Tracce 13/13» porta a tutto schermo con l'elenco aperto; le righe scorrono col dito;
+  nessun testo del grafico traspare dall'elenco
+- [ ] TM-6 LVGL, ⤢ di `o_p32_few`: il tocco col dito che si muove lascia M1 coi valori; il secondo marker dà le misure
+- [ ] TM-7 CasaDomotica, pagina Energy: il trend con 13 tracce ha il pulsante «Tracce»; a tutto schermo il marker resta
+
+---
+
 ## Collaudo del deploy a caldo — IDE e pannello, prossima dev
 
 Ramo `feat/hot-deploy` (13-12-2026, sessione B), parte 5 del

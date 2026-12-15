@@ -8,11 +8,12 @@ import { useLinguaContenuti } from "@/i18n/linguaContenuti";
 import { resolveMsg } from "@/i18n/projectI18n";
 import { testoSistema } from "@/i18n/testiSistema";
 import { useDitoTrattenuto } from "@/canvas/puntatore";
+import { TrendSeriesMenu } from "@/canvas/TrendSeriesMenu";
 import { panelParts } from "@/canvas/panelTime";
 import { formatReading, formatValue as fmtValue } from "@/canvas/trendMeasures";
 import { trendGrid, trendOwnAxis, TREND_ZERO_COLOR } from "@/canvas/trendGrid";
 import {
-  HOLD_MS, IDLE, LIVE_VIEW, applyView, BUTTON_TOP_PX, buttonSide, isLive, panDeltaMs, plotTop, step, viewRange,
+  HOLD_MS, IDLE, LIVE_VIEW, applyView, BUTTON_TOP_PX, buttonSide, isLive, legendFits, panDeltaMs, plotTop, step, viewRange,
   type GestureContext, type GestureEffect, type GestureEvent, type GestureState, type Rect,
   type TrendView, type ViewOp,
 } from "@/canvas/trendGesture";
@@ -542,6 +543,14 @@ export function TrendCanvas({
   // Legend entry hit boxes, rebuilt on every draw (canvas has no DOM to click).
   const legendBoxesRef = useRef<{ x0: number; x1: number; y0: number; y1: number; idx: number }[]>([]);
   const [overLegend, setOverLegend] = useState(false);
+  // A legend too long for its row (`legendFits`) is one button that opens the
+  // list of the traces (test of the 15-12-2026: 13 traces, the first in view).
+  const [legendAsMenu, setLegendAsMenu] = useState(false);
+  const [seriesMenuOpen, setSeriesMenuOpen] = useState(false);
+  const closeSeriesMenu = useRef(() => setSeriesMenuOpen(false)).current;
+  const seriesMenuBtnRef = useRef<HTMLButtonElement | null>(null);
+  const buttonsRowRef = useRef<HTMLDivElement | null>(null);
+  const badTraceRef = useRef<boolean[]>([]);
   // Vertical drag extent — refs, not state: they only matter at mouse-up (the
   // selection box redraws are already driven by dragCurX's state updates).
   const dragStartYRef = useRef(0);
@@ -1274,8 +1283,23 @@ export function TrendCanvas({
     // Each entry's bounding box is recorded so clicks can toggle the trace
     // (canvas text isn't clickable DOM — hit-testing is manual).
     legendBoxesRef.current = [];
-    if (tags.length > 1) {
+    badTraceRef.current = badTrace;
+    let legendShown = tags.length > 1;
+    if (legendShown) {
       ctx.font = fontLegenda;
+      // The row goes from the left edge to the buttons (DOM, measured).
+      const rowW = buttonsRowRef.current?.offsetWidth ?? 0;
+      const available = width - (PAD_LEFT + 2) - (rowW > 0 ? rowW + 4 + 8 : 4);
+      const widths = tags.flatMap((tg, idx) => {
+        if (!tg) return [];
+        const w = ctx.measureText(seriesLabels?.[idx] ?? tg).width;
+        return [badTrace[idx] ? w + 4 + ctx.measureText(`(${badText})`).width : w];
+      });
+      legendShown = legendFits(widths, available);
+    }
+    const asMenu = tags.length > 1 && !legendShown;
+    setLegendAsMenu((v) => (v === asMenu ? v : asMenu));
+    if (legendShown) {
       ctx.textBaseline = "middle";
       ctx.textAlign = "left";
       let cx = PAD_LEFT + 2;
@@ -1424,7 +1448,10 @@ export function TrendCanvas({
     // ── Reading: crosshair + per-series values ──
     // The passing reading (finger or hover) wins; without it, the pinned
     // window, with a solid line so it reads as fixed.
-    const pinX = pinTs !== null ? xAt(pinTs) : null;
+    // In markers mode one marker alone shows the values at its time, as the
+    // pinned window does; with two the measures panel takes over.
+    const fixedTs = pinTs ?? (markersMode && markers && markers.length === 1 ? markers[0].ts : null);
+    const pinX = fixedTs !== null ? xAt(fixedTs) : null;
     const readX = hoverX ?? pinX;
     const pinned = hoverX === null && pinX !== null;
     const readingShown = readX !== null && readX >= PAD_LEFT && readX <= PAD_LEFT + plotW;
@@ -1439,7 +1466,7 @@ export function TrendCanvas({
       ctx.stroke();
       ctx.setLineDash([]);
 
-      const tsAtHover = pinned ? pinTs! : tMin + ((hoverX - PAD_LEFT) / plotW) * tSpan;
+      const tsAtHover = pinned ? fixedTs! : tMin + ((hoverX - PAD_LEFT) / plotW) * tSpan;
 
       // For each series, snap to the nearest sample
       const hits: { idx: number; tag: string; color: string; value: number; y: number }[] = [];
@@ -1512,6 +1539,13 @@ export function TrendCanvas({
   }, [...baseDeps, hoverX, pinTs, dragStartX, dragCurX, panPreviewMs]);
 
   const hasSeries = series.some((s) => s.length > 0);
+  const seriesEntries = tags.flatMap((tg, idx) => (tg ? [{
+    index: idx,
+    name: seriesLabels?.[idx] ?? tg,
+    color: colors[idx],
+    hidden: effHidden.has(idx),
+    bad: badTraceRef.current[idx] ? testoSistema("trend_bad_quality", lingua.lang) : undefined,
+  }] : []));
 
   return (
     <div style={{ position: "relative", width, height, display: "block" }} data-gesto-proprio="">
@@ -1568,7 +1602,7 @@ export function TrendCanvas({
         }}
       />
       {(hasSeries || onExpand) && (
-        <div style={{ position: "absolute", top: BUTTON_TOP_PX, right: 4, display: "flex", gap: 4 }}>
+        <div ref={buttonsRowRef} style={{ position: "absolute", top: BUTTON_TOP_PX, right: 4, display: "flex", gap: 4 }}>
           {/* ↶ goes back to the zoom before; ⟲ goes back to the live window,
               and clears ◀/▶ too (plan 2026-12-10, T2). */}
           {hasSeries && view.zooms.length > 0 && (
@@ -1621,6 +1655,32 @@ export function TrendCanvas({
             </button>
           )}
         </div>
+      )}
+      {legendAsMenu && (
+        <button
+          ref={seriesMenuBtnRef}
+          data-testid="trend-series-menu-button"
+          title={t("trendCanvas.seriesMenuTitle")}
+          onClick={(e) => { e.stopPropagation(); setSeriesMenuOpen((o) => !o); }}
+          style={{
+            ...btn, position: "absolute", top: BUTTON_TOP_PX, left: PAD_LEFT + 2,
+            fontSize: Math.round(btnSide * 0.4), color: "#cbd5e1", opacity: 1, whiteSpace: "nowrap",
+          }}
+        >
+          {t("trendCanvas.seriesMenu", { shown: seriesEntries.filter((e) => !e.hidden).length, total: seriesEntries.length })} ▾
+        </button>
+      )}
+      {legendAsMenu && seriesMenuOpen && (
+        <TrendSeriesMenu
+          anchor={seriesMenuBtnRef}
+          entries={seriesEntries}
+          onToggle={toggleLegend}
+          onAll={() => seriesEntries.forEach((e) => { if (e.hidden) toggleLegend(e.index); })}
+          onNone={() => seriesEntries.forEach((e) => { if (!e.hidden) toggleLegend(e.index); })}
+          onClose={closeSeriesMenu}
+          allText={t("trendCanvas.seriesAll")}
+          noneText={t("trendCanvas.seriesNone")}
+        />
       )}
       {panEnabled && (
         <>

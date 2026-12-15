@@ -344,7 +344,7 @@
       "final": "idle"
     },
     {
-      "name": "markers mode: a drag reads and pins nothing",
+      "name": "markers mode: a drag reads, and a marker stays where the finger lifts",
       "context": { "markersMode": true },
       "events": [
         { "type": "down", "x": 100, "y": 100, "t": 0, "kind": "finger" },
@@ -354,7 +354,46 @@
       "effects": [
         [{ "type": "read", "x": 100 }],
         [{ "type": "read", "x": 150 }],
-        [{ "type": "readEnd" }]
+        [{ "type": "readEnd" }, { "type": "marker", "x": 150 }]
+      ],
+      "final": "idle"
+    },
+    {
+      "name": "markers mode: a tap that moves 12 px still adds a marker",
+      "context": { "markersMode": true },
+      "events": [
+        { "type": "down", "x": 100, "y": 100, "t": 0, "kind": "finger" },
+        { "type": "up", "x": 112, "y": 104, "t": 80 }
+      ],
+      "effects": [
+        [{ "type": "read", "x": 100 }],
+        [{ "type": "readEnd" }, { "type": "marker", "x": 112 }]
+      ],
+      "final": "idle"
+    },
+    {
+      "name": "markers mode: a tap that moves 12 px on a marker removes it",
+      "context": { "markersMode": true, "markerXs": [60, 118], "fingerMarginPx": 30 },
+      "events": [
+        { "type": "down", "x": 100, "y": 100, "t": 0, "kind": "finger" },
+        { "type": "up", "x": 112, "y": 100, "t": 80 }
+      ],
+      "effects": [
+        [{ "type": "read", "x": 100 }],
+        [{ "type": "readEnd" }, { "type": "markerRemove", "index": 1 }]
+      ],
+      "final": "idle"
+    },
+    {
+      "name": "a tap on the entry of a long legend opens the list of the traces",
+      "context": { "legend": [], "legendMenu": { "x": 40, "y": 4, "w": 90, "h": 28 } },
+      "events": [
+        { "type": "down", "x": 60, "y": 20, "t": 0, "kind": "finger" },
+        { "type": "up", "x": 60, "y": 20, "t": 50 }
+      ],
+      "effects": [
+        [{ "type": "read", "x": 60 }],
+        [{ "type": "readEnd" }, { "type": "legendMenu" }]
       ],
       "final": "idle"
     },
@@ -543,5 +582,13 @@
     { "legend": true, "buttons": true, "side": 28, "font": 10, "top": 39, "legendY": 18 },
     { "legend": true, "buttons": true, "side": 48, "font": 10, "top": 59, "legendY": 28 },
     { "legend": false, "buttons": true, "side": 36, "font": 15, "top": 50, "legendY": 22 }
+  ],
+  "legendFits": [
+    { "widths": [], "available": 0, "fits": true },
+    { "widths": [40], "available": 52, "fits": true },
+    { "widths": [40], "available": 51, "fits": false },
+    { "widths": [40, 30, 50], "available": 180, "fits": true },
+    { "widths": [40, 30, 50], "available": 179, "fits": false },
+    { "widths": [60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60, 60], "available": 700, "fits": false }
   ]
 }

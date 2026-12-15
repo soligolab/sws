@@ -2517,7 +2517,7 @@
     "forward": "Avanti",
     "loading": "Carico…",
     "markers": "Marker",
-    "markersHint": "Tocca il grafico per mettere un marker, al massimo {{max}}. Un tocco su un marker lo toglie.",
+    "markersHint": "Tocca il grafico: un marker mostra i valori, due le misure (al massimo {{max}}). Un tocco su un marker lo toglie.",
     "markersSame": "Scegli due marker in istanti diversi.",
     "markerFrom": "da",
     "markerTo": "a",
@@ -2616,7 +2616,11 @@
     "panBack": "Indietro nel tempo",
     "panForward": "Avanti nel tempo",
     "zoomBack": "Torna allo zoom prima",
-    "resetView": "Torna alla diretta"
+    "resetView": "Torna alla diretta",
+    "seriesMenu": "Tracce {{shown}}/{{total}}",
+    "seriesMenuTitle": "Mostra o nascondi le tracce",
+    "seriesAll": "Tutte",
+    "seriesNone": "Nessuna"
   },
   "xyPlot": {
     "waiting": "in attesa di dati…"

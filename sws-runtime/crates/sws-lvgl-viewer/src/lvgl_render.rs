@@ -11056,7 +11056,7 @@ fn aggiorna_trend(t: &mut TrendVivo, tags: &TagSnapshot, lingua: &str, table: &L
     });
     // Il fondo si tiene col dito appoggiato o con la finestra fissata (che il
     // dito rifà sopra di lui), e nello stesso buffer finché la misura non cambia.
-    if t.stato.dito_giu() || t.stato.pin.is_some() {
+    if t.stato.sopra_il_fondo() {
         match t.fondo.as_mut() {
             Some(f) if f.width() == w && f.height() == h => {
                 f.data_mut().copy_from_slice(t.pixmap.data())

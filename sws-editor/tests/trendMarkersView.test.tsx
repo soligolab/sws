@@ -104,10 +104,10 @@ beforeEach(() => {
   };
 });
 
-async function mount(maxMarkers?: number) {
+async function mount(maxMarkers?: number, tags: string[] = ["power", "pump"]) {
   const r = render(
     <TrendExpandedModal
-      tags={["power", "pump"]}
+      tags={tags}
       windowS={600}
       seriesUnits={["W", undefined]}
       seriesDecimals={[0, undefined]}
@@ -127,6 +127,15 @@ const tap = async (canvas: HTMLCanvasElement, x: number) => {
   await act(async () => {
     fireEvent.pointerDown(canvas, p);
     fireEvent.pointerUp(canvas, p);
+  });
+};
+/** A tap at (x, y), with the finger lifted `dx` px away: a finger on a panel
+ *  moves in a tap. */
+const tapAt = async (canvas: HTMLCanvasElement, x: number, y: number, dx = 0) => {
+  const p = { pointerId: ++pointer, pointerType: "touch", button: 0, clientY: y };
+  await act(async () => {
+    fireEvent.pointerDown(canvas, { ...p, clientX: x });
+    fireEvent.pointerUp(canvas, { ...p, clientX: x + dx });
   });
 };
 const options = (testId: string) =>
@@ -211,12 +220,67 @@ describe("the measure markers of the expanded trend", () => {
     expect(options("trend-marker-from")).toEqual(["M1", "M2"]);
   });
 
+  // Test of the 15-12-2026 on a panel: «il marker+pop-up sparisce appena tolgo
+  // il dito». A finger moves more than 8 px in a tap, and the lift left nothing.
+  it("a tap that moves 12 px still puts the marker, and one marker shows the values", async () => {
+    const { canvas } = await mount();
+    await tapAt(canvas, 300, H / 2, 12);
+    const texts = lastTexts();
+    expect(texts.some((t) => t.text === "M1")).toBe(true);
+    // The values window at the time of the marker stays with the finger lifted.
+    expect(texts.some((t) => /^power: \d+ W$/.test(t.text))).toBe(true);
+    expect(texts.some((t) => /^pump: /.test(t.text))).toBe(true);
+    // A tap on the marker removes it, and the values go with it.
+    await tapAt(canvas, 312, H / 2);
+    expect(lastTexts().some((t) => t.text === "M1" || /^power: /.test(t.text))).toBe(false);
+  });
+
+  it("a finger drag ends with a marker where the finger lifts", async () => {
+    const { canvas } = await mount();
+    const p = { pointerId: ++pointer, pointerType: "touch", button: 0, clientY: H / 2 };
+    await act(async () => {
+      fireEvent.pointerDown(canvas, { ...p, clientX: 200 });
+      fireEvent.pointerMove(canvas, { ...p, clientX: 320 });
+      fireEvent.pointerUp(canvas, { ...p, clientX: 420 });
+    });
+    expect(lastTexts().some((t) => t.text === "M1")).toBe(true);
+  });
+
+  // Same test: 13 traces (the Energy page), and only the first in view.
+  it("a legend too long is one button; its list turns each trace on and off", async () => {
+    const tags = Array.from({ length: 13 }, (_, i) => `consumer_number_${i + 1}`);
+    await mount(undefined, tags);
+    const button = await screen.findByTestId("trend-series-menu-button");
+    expect(button.textContent).toMatch(/13\/13/);
+    // No name of the legend on the chart: the button takes its place.
+    expect(lastTexts().some((t) => t.text === "consumer_number_1")).toBe(false);
+    await act(async () => { fireEvent.click(button); });
+    expect(screen.getAllByRole("menuitemcheckbox")).toHaveLength(13);
+    await act(async () => { fireEvent.click(screen.getByTestId("trend-series-row-12")); });
+    expect(button.textContent).toMatch(/12\/13/);
+    expect(screen.getByTestId("trend-series-row-12").getAttribute("aria-checked")).toBe("false");
+    await act(async () => { fireEvent.click(screen.getByTestId("trend-series-none")); });
+    expect(button.textContent).toMatch(/0\/13/);
+    await act(async () => { fireEvent.click(screen.getByTestId("trend-series-all")); });
+    expect(button.textContent).toMatch(/13\/13/);
+    // A tap outside closes the list.
+    await act(async () => { fireEvent.pointerDown(document.body); });
+    expect(screen.queryByTestId("trend-series-menu")).toBeNull();
+  });
+
+  it("a short legend stays a row on the chart, without the button", async () => {
+    await mount();
+    expect(screen.queryByTestId("trend-series-menu-button")).toBeNull();
+    expect(lastTexts().some((t) => t.text === "pump")).toBe(true);
+  });
+
   it("a hidden trace leaves the table, and the measures are not asked again", async () => {
     const { canvas } = await mount();
     await tap(canvas, 300);
     await tap(canvas, 500);
     await screen.findByTestId("trend-measures-row-1");
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: /pump/ })); });
+    // The second entry of the legend, in the row of the buttons (side 40 px).
+    await tapAt(canvas, 70, 24);
     expect(screen.queryByTestId("trend-measures-row-1")).toBeNull();
     expect(screen.getByTestId("trend-measures-row-0")).toBeTruthy();
     // Without an on/off trace, no columns «on» and «switches».

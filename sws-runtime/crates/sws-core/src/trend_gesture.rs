@@ -66,6 +66,8 @@ pub struct Context {
     /// The plot area: a tap outside it (and outside legend and buttons) does nothing.
     pub plot: Rect,
     pub legend: Vec<LegendEntry>,
+    /// The entry drawn in place of a legend that does not fit (`legend_fits`).
+    pub legend_menu: Option<Rect>,
     /// Buttons drawn in the chart (LVGL). On the web they are DOM buttons: empty.
     pub buttons: Vec<Button>,
     /// The x of the pinned window, or `None` when there is none or it is off the plot.
@@ -210,6 +212,7 @@ pub enum Effect {
     Legend {
         index: usize,
     },
+    LegendMenu,
     Button {
         id: u32,
     },
@@ -221,13 +224,36 @@ pub enum Effect {
     },
 }
 
+/// In markers mode, a tap or a lift at x: it removes the nearest marker in the
+/// margin, or adds one.
+fn marker_at(x: f64, c: &Context, margin: f64) -> Effect {
+    let mut best: Option<(usize, f64)> = None;
+    for (i, mx) in c.marker_xs.iter().enumerate() {
+        let d = (mx - x).abs();
+        if d <= margin && best.is_none_or(|(_, bd)| d < bd) {
+            best = Some((i, d));
+        }
+    }
+    match best {
+        Some((index, _)) => Effect::MarkerRemove { index },
+        None => Effect::Marker { x },
+    }
+}
+
+fn margin_of(c: &Context, kind: PointerKind) -> f64 {
+    match kind {
+        PointerKind::Finger => c.finger_margin_px.unwrap_or(TAP_MARGIN_PX),
+        PointerKind::Mouse => TAP_MARGIN_PX,
+    }
+}
+
 /// What a tap at (x, y) does, in this order: legend, button, outside the plot,
 /// marker, the pinned line, a new pin.
 pub fn tap_at(x: f64, y: f64, c: &Context, kind: PointerKind) -> Vec<Effect> {
-    let margin = match kind {
-        PointerKind::Finger => c.finger_margin_px.unwrap_or(TAP_MARGIN_PX),
-        PointerKind::Mouse => TAP_MARGIN_PX,
-    };
+    let margin = margin_of(c, kind);
+    if c.legend_menu.is_some_and(|r| r.contains(x, y, TAP_MARGIN_PX)) {
+        return vec![Effect::LegendMenu];
+    }
     if let Some(l) = c
         .legend
         .iter()
@@ -246,17 +272,7 @@ pub fn tap_at(x: f64, y: f64, c: &Context, kind: PointerKind) -> Vec<Effect> {
         return Vec::new();
     }
     if c.markers_mode {
-        let mut best: Option<(usize, f64)> = None;
-        for (i, mx) in c.marker_xs.iter().enumerate() {
-            let d = (mx - x).abs();
-            if d <= margin && best.is_none_or(|(_, bd)| d < bd) {
-                best = Some((i, d));
-            }
-        }
-        return match best {
-            Some((index, _)) => vec![Effect::MarkerRemove { index }],
-            None => vec![Effect::Marker { x }],
-        };
+        return vec![marker_at(x, c, margin)];
     }
     if c.pin_x.is_some_and(|p| (x - p).abs() <= margin) {
         return vec![Effect::Unpin];
@@ -371,11 +387,12 @@ pub fn step(s: &State, e: &Event, c: &Context) -> (State, Vec<Effect>) {
                 }
                 Phase::Reading => {
                     fx.push(Effect::ReadEnd);
-                    if !c.markers_mode {
-                        fx.push(Effect::Pin {
-                            x: clamp_to_plot(m.x, &c.plot),
-                        });
-                    }
+                    let x = clamp_to_plot(m.x, &c.plot);
+                    fx.push(if c.markers_mode {
+                        marker_at(x, c, margin_of(c, m.kind))
+                    } else {
+                        Effect::Pin { x }
+                    });
                 }
                 Phase::Panning => fx.push(Effect::PanCommit { dx: m.x - m.x0 }),
                 Phase::Selecting => {
@@ -412,6 +429,23 @@ pub fn step(s: &State, e: &Event, c: &Context) -> (State, Vec<Effect>) {
 // ── The side of the buttons (collaudo of the dev.42, 11-12-2026) ──────────
 //
 // ↶, ⟲, ⤢, ◀ and ▶ grow with the trend, and a finger can hit them.
+
+/// The square of the colour and the space before the name of a legend entry.
+pub const LEGEND_SWATCH_PX: f64 = 12.0;
+/// The space between two legend entries.
+pub const LEGEND_GAP_PX: f64 = 12.0;
+
+/// The legend with entries as wide as `widths` (the text of each) fits in
+/// `available` px. When it does not, the trend draws one entry that opens the
+/// list of the traces (test of the 15-12-2026: 13 traces, the first in view).
+pub fn legend_fits(widths: &[f64], available: f64) -> bool {
+    if widths.is_empty() {
+        return true;
+    }
+    let total: f64 = widths.iter().map(|w| LEGEND_SWATCH_PX + w).sum::<f64>()
+        + LEGEND_GAP_PX * (widths.len() - 1) as f64;
+    total <= available
+}
 
 /// `trend_button_pct` when the object has none.
 pub const BUTTON_PCT_DEFAULT: f64 = 10.0;
@@ -666,6 +700,15 @@ mod tests {
         pan_delta: Vec<PanDelta>,
         #[serde(rename = "buttonSide")]
         button_side: Vec<ButtonSide>,
+        #[serde(rename = "legendFits")]
+        legend_fits: Vec<LegendFits>,
+    }
+
+    #[derive(Deserialize)]
+    struct LegendFits {
+        widths: Vec<f64>,
+        available: f64,
+        fits: bool,
     }
 
     #[derive(Deserialize)]
@@ -778,6 +821,19 @@ mod tests {
                 c.w,
                 c.h,
                 c.pct
+            );
+        }
+    }
+
+    #[test]
+    fn the_legend_fits_of_the_fixture() {
+        for k in fixture().legend_fits {
+            assert_eq!(
+                legend_fits(&k.widths, k.available),
+                k.fits,
+                "{:?} in {}",
+                k.widths,
+                k.available
             );
         }
     }

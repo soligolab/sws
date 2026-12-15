@@ -12,6 +12,30 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
+## ▶ Riprendere da qui — il trend a tutto schermo e il menù delle tracce in `main`; `energy_view` su LVGL è il prossimo (2026-12-15, `ut1-HP-EliteBook-850-G6`)
+
+- **L'origine**: il maintainer ha provato il trend sul viewer web di un dispositivo. A tutto schermo «il marker+pop-up
+  sparisce appena tolgo il dito»; con 13 tracce (pagina Energy di CasaDomotica) si vedevano solo le prime della legenda.
+- **Fatto, ramo `fix/trend-marker-and-series-menu`** ([piano](docs/plans/2026-12-15-trend-marker-e-menu-tracce.md),
+  stato «verifica»):
+  - a tutto schermo il rilascio dopo un dito che si muove mette il marker (macchina dei gesti comune, web e LVGL);
+  - un marker solo mostra i valori; con due restano le misure;
+  - la legenda che non sta nella riga diventa «Tracce n/m»: sul web apre un elenco (`canvas/TrendSeriesMenu.tsx`), su
+    LVGL porta a tutto schermo con l'elenco disegnato nel canvas;
+  - la vista estesa del web non ha più la riga doppia dei pulsanti delle tracce;
+  - validatore: pagina `v_p32` «Charts ▸ Trend series menu», 13 tag `p32.s01`…`p32.s13`.
+- **Verdi**: `cargo check`, `pnpm build`, `vitest` (4059 test), `cargo test`, `check_static.sh` (59 guardie). Tre
+  istantanee LVGL in `tmp/trend-menu/`. **Non fatta** la prova in Chrome con l'emulazione del tocco.
+- **Il collaudo, cosa guardare**: TM-1…TM-7 di `docs/COLLAUDI_IN_SOSPESO.md`, sulla prossima dev. Da guardare bene
+  TM-5: su LVGL «Tracce» porta il trend a tutto schermo (scelta della sessione, scritta nel piano).
+- **CasaDomotica, da proporre**: sulla pagina Energy la legenda del trend diventa il pulsante «Tracce». Niente da
+  cambiare in `project.yaml`.
+- **Prossimo passo**: il ramo `feat/energy-view-lvgl`, fasi E1-E5 del
+  [piano](docs/plans/2026-12-15-energy-view-lvgl.md) (approvato il 15-12-2026; senza il flusso).
+- **Dopo, in considerazione** (maintainer, 15-12-2026): i semi LVGL 9.3, report con grafici, l'IA sugli altri campi.
+  Ognuno vuole la sua sessione di plan.
+- Restano aperti: tutto il collaudo della dev.50, e il ramo `fix/collaudo-dev49` della sessione A (sette correzioni).
+
 ## ▶ Riprendere da qui — collaudo della dev.49: 15 test passati, CasaDomotica di nuovo sul TC620 (2026-12-13, `ufficio`, sessione A)
 
 - **Collaudo 2.28.0-dev.49 del 13-12 sul TC620 e nel cloud: 15 test passati, 1 anomalia** (già corretta in `main`).
