@@ -251,7 +251,9 @@ fn margin_of(c: &Context, kind: PointerKind) -> f64 {
 /// marker, the pinned line, a new pin.
 pub fn tap_at(x: f64, y: f64, c: &Context, kind: PointerKind) -> Vec<Effect> {
     let margin = margin_of(c, kind);
-    if c.legend_menu.is_some_and(|r| r.contains(x, y, TAP_MARGIN_PX)) {
+    if c.legend_menu
+        .is_some_and(|r| r.contains(x, y, TAP_MARGIN_PX))
+    {
         return vec![Effect::LegendMenu];
     }
     if let Some(l) = c

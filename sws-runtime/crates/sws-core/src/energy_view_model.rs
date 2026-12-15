@@ -331,7 +331,11 @@ pub fn breakdown_rows(b: &Breakdown, unattributed_name: &str) -> Vec<BreakdownRo
         })
         .collect();
     // A stable sort, as `Array.prototype.sort`: equal children keep their order.
-    rows.sort_by(|x, y| y.kwh.partial_cmp(&x.kwh).unwrap_or(std::cmp::Ordering::Equal));
+    rows.sort_by(|x, y| {
+        y.kwh
+            .partial_cmp(&x.kwh)
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
     if let Some(u) = b.unattributed.filter(|u| *u > 0.0) {
         rows.push(BreakdownRow {
             id: String::new(),
@@ -553,7 +557,12 @@ mod tests {
                 assert!(close(a.previous.unwrap_or(0.0), b.previous.unwrap_or(0.0)));
                 assert_eq!(a.parts.len(), b.parts.len(), "{}", k.name);
                 for (p, q) in a.parts.iter().zip(&b.parts) {
-                    assert_eq!((&p.id, &p.name, &p.color), (&q.id, &q.name, &q.color), "{}", k.name);
+                    assert_eq!(
+                        (&p.id, &p.name, &p.color),
+                        (&q.id, &q.name, &q.color),
+                        "{}",
+                        k.name
+                    );
                     assert!(close(p.kwh, q.kwh), "{}", k.name);
                 }
             }
@@ -567,7 +576,12 @@ mod tests {
             let rows = breakdown_rows(&k.input, &k.unattributed);
             assert_eq!(rows.len(), k.rows.len(), "{}", k.name);
             for (a, b) in rows.iter().zip(&k.rows) {
-                assert_eq!((&a.id, &a.name, &a.color), (&b.id, &b.name, &b.color), "{}", k.name);
+                assert_eq!(
+                    (&a.id, &a.name, &a.color),
+                    (&b.id, &b.name, &b.color),
+                    "{}",
+                    k.name
+                );
                 assert!(close(a.kwh, b.kwh) && close(a.pct, b.pct), "{}", k.name);
             }
         }
@@ -589,8 +603,18 @@ mod tests {
     fn the_tree_of_the_fixture() {
         let fx = fixture().descend;
         for k in fx.cases {
-            assert_eq!(can_descend(Some(&fx.config), &k.id), k.can_descend, "{}", k.id);
-            assert_eq!(node_name(Some(&fx.config), &k.id, "House"), k.name, "{}", k.id);
+            assert_eq!(
+                can_descend(Some(&fx.config), &k.id),
+                k.can_descend,
+                "{}",
+                k.id
+            );
+            assert_eq!(
+                node_name(Some(&fx.config), &k.id, "House"),
+                k.name,
+                "{}",
+                k.id
+            );
         }
         assert_eq!(path_to(Some(&fx.config), "nas"), ["house", "rack", "nas"]);
         assert_eq!(path_to(Some(&fx.config), "house"), ["house"]);

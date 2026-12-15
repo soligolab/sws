@@ -553,7 +553,13 @@ pub fn disegna(
         w: ow,
         h: LATO,
     };
-    p.tasto(r_oggi, &t_oggi, fs, false, (!corrente).then_some(Azione::Oggi));
+    p.tasto(
+        r_oggi,
+        &t_oggi,
+        fs,
+        false,
+        (!corrente).then_some(Azione::Oggi),
+    );
     let avanti = Rett {
         x: r_oggi.x - 4.0 - LATO,
         y,
@@ -582,7 +588,10 @@ pub fn disegna(
         let mut tessere: Vec<(String, String)> = Vec::new();
         match (&dati.riepilogo, stato.nodo == model::HOUSE) {
             (Some(s), true) => {
-                tessere.push((parola(Voce::EnergyConsumption), model::kwh_text(Some(s.house))));
+                tessere.push((
+                    parola(Voce::EnergyConsumption),
+                    model::kwh_text(Some(s.house)),
+                ));
                 for (voce, v) in [
                     (Voce::EnergyImport, s.grid_import),
                     (Voce::EnergyExport, s.grid_export),
@@ -611,8 +620,8 @@ pub fn disegna(
         }
         if !tessere.is_empty() {
             let libero = w - 2.0 * PAD;
-            let per_riga = (((libero + GAP) / (110.0 + GAP)).floor() as usize)
-                .clamp(1, tessere.len());
+            let per_riga =
+                (((libero + GAP) / (110.0 + GAP)).floor() as usize).clamp(1, tessere.len());
             let th = piccolo as f32 + grande as f32 + 14.0;
             for riga in tessere.chunks(per_riga) {
                 let tw = (libero - GAP * (riga.len() - 1) as f32) / riga.len() as f32;
@@ -702,7 +711,11 @@ pub fn disegna(
     };
 
     // The bars.
-    let barre = model::bars_of(serie, dati.prima.as_ref(), &parola(Voce::EnergyUnattributed));
+    let barre = model::bars_of(
+        serie,
+        dati.prima.as_ref(),
+        &parola(Voce::EnergyUnattributed),
+    );
     let max = model::scale_max(&barre);
     let testa = fs as f32 + 6.0;
     let piede = piccolo as f32 + 6.0;
@@ -746,7 +759,15 @@ pub fn disegna(
             h: plot.h + piede,
         };
         if fissa == Some(i) {
-            pieno(p.px, Rett { h: plot.h, ..colonna }, TEXT, 0.08);
+            pieno(
+                p.px,
+                Rett {
+                    h: plot.h,
+                    ..colonna
+                },
+                TEXT,
+                0.08,
+            );
         }
         let x0 = colonna.x + (passo - larga) / 2.0;
         let mut su = plot.y + plot.h;
@@ -860,7 +881,11 @@ pub fn disegna(
                 1.0,
             );
             let scende = model::can_descend(energia, &r.id);
-            let valore = format!("{} · {}", model::kwh_text(Some(r.kwh)), model::pct_text(Some(r.pct)));
+            let valore = format!(
+                "{} · {}",
+                model::kwh_text(Some(r.kwh)),
+                model::pct_text(Some(r.pct))
+            );
             let vw = misura(&valore, fs);
             p.testo(l.x + l.w - 4.0, cy, valore, SUBTLE, fs, Orizz::Dx, false);
             let mut nome = r.name.clone();
@@ -994,7 +1019,14 @@ mod tests {
     fn energia() -> EnergyConfig {
         EnergyConfig {
             consumers: vec![
-                nodo("room", "Room", vec![nodo("heater", "Heater", vec![]), nodo("lamp", "Lamp", vec![])]),
+                nodo(
+                    "room",
+                    "Room",
+                    vec![
+                        nodo("heater", "Heater", vec![]),
+                        nodo("lamp", "Lamp", vec![]),
+                    ],
+                ),
                 nodo("tv", "TV", vec![]),
             ],
             ..Default::default()
@@ -1010,7 +1042,9 @@ mod tests {
                 })
                 .collect()
         };
-        let nomi = ["room", "tv", "c3", "c4", "c5", "c6", "c7", "c8", "c9", "c10", "c11", "c12"];
+        let nomi = [
+            "room", "tv", "c3", "c4", "c5", "c6", "c7", "c8", "c9", "c10", "c11", "c12",
+        ];
         Dati {
             serie: Some(model::Series {
                 node: "house".into(),
@@ -1079,29 +1113,65 @@ mod tests {
         let st = Stato::nuovo(&c, OGGI);
         let sc = scena(&c, &st, &dati(2));
         for t in ["House", "Day", "Month", "Year", "Today", "15 Dec 2026"] {
-            assert!(ha(&sc, t), "{t}: {:?}", sc.testi.iter().map(|x| &x.testo).collect::<Vec<_>>());
+            assert!(
+                ha(&sc, t),
+                "{t}: {:?}",
+                sc.testi.iter().map(|x| &x.testo).collect::<Vec<_>>()
+            );
         }
         // Six tiles, with the words of the shared texts and the shared numbers.
-        for t in ["Consumption", "60.0 kWh", "Import", "Export", "Production", "Self-sufficiency", "33 %"] {
+        for t in [
+            "Consumption",
+            "60.0 kWh",
+            "Import",
+            "Export",
+            "Production",
+            "Self-sufficiency",
+            "33 %",
+        ] {
             assert!(ha(&sc, t), "{t}");
         }
         // 24 bars, each with a place for a finger; the legend of the outline.
-        assert_eq!(sc.tasti.iter().filter(|(_, a)| matches!(a, Azione::Barra(_))).count(), 24);
+        assert_eq!(
+            sc.tasti
+                .iter()
+                .filter(|(_, a)| matches!(a, Azione::Barra(_)))
+                .count(),
+            24
+        );
         assert!(ha(&sc, "Previous period"));
         // The breakdown: «ROOM» goes down, «TV» does not, «Not attributed» is last.
         assert!(ha(&sc, "ROOM ›") && ha(&sc, "TV") && ha(&sc, "Not attributed"));
-        assert!(sc.tasti.contains(&(sc.tasti.iter().find(|(_, a)| *a == Azione::Nodo("room".into())).unwrap().0, Azione::Nodo("room".into()))));
-        assert!(!sc.tasti.iter().any(|(_, a)| *a == Azione::Nodo("tv".into())));
+        assert!(sc.tasti.contains(&(
+            sc.tasti
+                .iter()
+                .find(|(_, a)| *a == Azione::Nodo("room".into()))
+                .unwrap()
+                .0,
+            Azione::Nodo("room".into())
+        )));
+        assert!(!sc
+            .tasti
+            .iter()
+            .any(|(_, a)| *a == Azione::Nodo("tv".into())));
         // Everything a finger hits is inside the box, and tall enough.
         for (r, a) in &sc.tasti {
-            assert!(r.x >= 0.0 && r.y >= 0.0 && r.x + r.w <= 820.5 && r.y + r.h <= 590.5, "{a:?} {r:?}");
+            assert!(
+                r.x >= 0.0 && r.y >= 0.0 && r.x + r.w <= 820.5 && r.y + r.h <= 590.5,
+                "{a:?} {r:?}"
+            );
             if !matches!(a, Azione::Barra(_)) {
                 assert!(r.h >= LATO, "{a:?}");
             }
         }
         // In the wide box the breakdown is on the right of the bars.
         let l = sc.lista.unwrap();
-        let barra = sc.tasti.iter().find(|(_, a)| *a == Azione::Barra(23)).unwrap().0;
+        let barra = sc
+            .tasti
+            .iter()
+            .find(|(_, a)| *a == Azione::Barra(23))
+            .unwrap()
+            .0;
         assert!(l.x >= barra.x + barra.w);
     }
 
@@ -1111,7 +1181,12 @@ mod tests {
         let st = Stato::nuovo(&c, OGGI);
         let sc = scena(&c, &st, &dati(2));
         let l = sc.lista.unwrap();
-        let barra = sc.tasti.iter().find(|(_, a)| *a == Azione::Barra(0)).unwrap().0;
+        let barra = sc
+            .tasti
+            .iter()
+            .find(|(_, a)| *a == Azione::Barra(0))
+            .unwrap()
+            .0;
         assert!(l.y >= barra.y + barra.h - 0.5);
         assert!((l.w - 384.0).abs() < 0.5);
         // The tiles go on more rows: all six are there.
@@ -1125,17 +1200,34 @@ mod tests {
         let d = dati(2);
         let sc = scena(&c, &st, &d);
         // On the current period ▶ and «Today» take no tap.
-        assert!(!sc.tasti.iter().any(|(_, a)| matches!(a, Azione::Dopo | Azione::Oggi)));
+        assert!(!sc
+            .tasti
+            .iter()
+            .any(|(_, a)| matches!(a, Azione::Dopo | Azione::Oggi)));
         let a = tocca(&mut st, &sc, &Azione::Prima).unwrap();
         assert!(st.applica(a, OGGI));
-        assert_eq!(st.data, Civil { year: 2026, month: 12, day: 14 });
+        assert_eq!(
+            st.data,
+            Civil {
+                year: 2026,
+                month: 12,
+                day: 14
+            }
+        );
         assert!(!st.segue_oggi);
         let sc = scena(&c, &st, &d);
         assert!(ha(&sc, "14 Dec 2026"));
         // The month of that day, then back and forward.
         let a = tocca(&mut st, &sc, &Azione::Periodo(Period::Month)).unwrap();
         assert!(st.applica(a, OGGI));
-        assert_eq!(st.data, Civil { year: 2026, month: 12, day: 1 });
+        assert_eq!(
+            st.data,
+            Civil {
+                year: 2026,
+                month: 12,
+                day: 1
+            }
+        );
         assert!(st.segue_oggi, "December holds today");
         assert!(st.applica(Azione::Prima, OGGI));
         let sc = scena(&c, &st, &d);
@@ -1216,7 +1308,12 @@ mod tests {
         let sc2 = scena(&c, &st, &d);
         assert_eq!(sc2.testi.len(), prime, "the same number of whole rows");
         // A drag over the bars scrolls nothing.
-        let b = sc.tasti.iter().find(|(_, a)| *a == Azione::Barra(3)).unwrap().0;
+        let b = sc
+            .tasti
+            .iter()
+            .find(|(_, a)| *a == Azione::Barra(3))
+            .unwrap()
+            .0;
         st.premi(b.x + 2.0, b.y + 10.0, &sc);
         assert!(!st.trascina(b.x + 2.0, b.y + 80.0));
         assert_eq!(st.rilascia(&sc), None);
@@ -1228,7 +1325,14 @@ mod tests {
         let st = Stato::nuovo(&c, OGGI);
         let sc = scena(&c, &st, &Dati::default());
         assert!(!ha(&sc, "No energy data"));
-        let sc = scena(&c, &st, &Dati { arrivati: true, ..Default::default() });
+        let sc = scena(
+            &c,
+            &st,
+            &Dati {
+                arrivati: true,
+                ..Default::default()
+            },
+        );
         assert!(ha(&sc, "No energy data"));
         // The header stays: the operator can go to another period.
         assert!(sc.tasti.iter().any(|(_, a)| *a == Azione::Prima));
@@ -1236,8 +1340,16 @@ mod tests {
 
     #[test]
     fn midnight_of_a_date_is_a_day_of_the_panel() {
-        let a = ms_di(Civil { year: 2026, month: 12, day: 15 });
-        let b = ms_di(Civil { year: 2026, month: 12, day: 16 });
+        let a = ms_di(Civil {
+            year: 2026,
+            month: 12,
+            day: 15,
+        });
+        let b = ms_di(Civil {
+            year: 2026,
+            month: 12,
+            day: 16,
+        });
         assert_eq!(b - a, 24 * H as u64);
         assert_eq!(parti_locali(a as i64), (0, 15, 12));
     }

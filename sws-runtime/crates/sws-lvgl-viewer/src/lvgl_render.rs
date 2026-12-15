@@ -8986,7 +8986,12 @@ fn chiedi_energia(e: &mut EnergiaViva) {
 
 fn ridisegna_energia(e: &mut EnergiaViva) {
     let misura = |s: &str, px: u16| misura_trend(s, px).0;
-    let config = e.feed.config.lock().unwrap_or_else(|p| p.into_inner()).clone();
+    let config = e
+        .feed
+        .config
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .clone();
     e.has_config = config.is_some();
     let scena = crate::tempi::misura("canvas.energia", || {
         crate::energia::disegna(
@@ -18168,10 +18173,8 @@ fn dispatch_render(
         }
         "text_list" => render_text_list(screen, obj, tags).map(|b| live.push(b)),
         "bar_chart" => render_bar_chart(screen, obj, styles, tags).map(|b| live.push(b)),
-        "energy_view" => {
-            render_energy_view(screen, obj, base_url, rt_handle, &current_lang)
-                .map(|b| live.push(b))
-        }
+        "energy_view" => render_energy_view(screen, obj, base_url, rt_handle, &current_lang)
+            .map(|b| live.push(b)),
         "sparkline" => {
             render_sparkline(screen, obj, styles, base_url, rt_handle).map(|b| live.push(b))
         }

@@ -1896,9 +1896,8 @@ pub fn spawn_energy_poller(rt_handle: &tokio::runtime::Handle, base_url: String)
                         has_config = true;
                     }
                 }
-                let range = |from: u64, to: u64| {
-                    vec![("from", from.to_string()), ("to", to.to_string())]
-                };
+                let range =
+                    |from: u64, to: u64| vec![("from", from.to_string()), ("to", to.to_string())];
                 let mut q_series = range(req.from, req.to);
                 q_series.push(("node", req.node.clone()));
                 q_series.push(("grain", req.grain.to_string()));
@@ -1930,8 +1929,8 @@ pub fn spawn_energy_poller(rt_handle: &tokio::runtime::Handle, base_url: String)
                 served = Some(req.gen);
                 last = tokio::time::Instant::now();
             }
-            let _ = tokio::time::timeout(std::time::Duration::from_secs(2), bg.wake.notified())
-                .await;
+            let _ =
+                tokio::time::timeout(std::time::Duration::from_secs(2), bg.wake.notified()).await;
         }
     });
     feed

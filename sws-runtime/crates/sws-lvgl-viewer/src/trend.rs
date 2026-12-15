@@ -425,7 +425,9 @@ impl Stato {
         if giu {
             m.giu = Some((y, m.scorri));
             m.mosso = false;
-            m.max = scena.and_then(|s| s.menu.as_ref()).map_or(0.0, |v| v.max_scorri);
+            m.max = scena
+                .and_then(|s| s.menu.as_ref())
+                .map_or(0.0, |v| v.max_scorri);
         }
         m.ultimo = (x, y);
         let Some((y0, s0)) = m.giu else {
@@ -2505,7 +2507,14 @@ fn disegna_menu(
     let (tutte, nessuna) = (tasto(0.0), tasto(1.0));
     for (r, t) in [(tutte, tx.all), (nessuna, tx.none)] {
         band_button(px, r);
-        scritta(sc, r.x + r.w / 2.0, r.y + r.h / 2.0, t.into(), BAND_TEXT, Orizz::Centro);
+        scritta(
+            sc,
+            r.x + r.w / 2.0,
+            r.y + r.h / 2.0,
+            t.into(),
+            BAND_TEXT,
+            Orizz::Centro,
+        );
     }
     let (alto, basso) = (y + MENU_ROW_H, y + ph);
     let max_scorri = (n as f32 * MENU_ROW_H - (basso - alto)).max(0.0);
@@ -4666,13 +4675,21 @@ mod tests {
         // One marker shows the values at its time, with the finger lifted.
         let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
         assert!(
-            sc.testi.iter().any(|t| t.testo.starts_with("a: ") && t.testo.ends_with(" W")),
+            sc.testi
+                .iter()
+                .any(|t| t.testo.starts_with("a: ") && t.testo.ends_with(" W")),
             "{:?}",
             sc.testi.iter().map(|t| &t.testo).collect::<Vec<_>>()
         );
         // With two markers the band has the measures, and the window goes.
         let d = sc.dominio.unwrap();
-        tap(&mut st, &c, &sc, d.sx + d.plot_w * 0.7, d.alto + d.plot_h / 2.0);
+        tap(
+            &mut st,
+            &c,
+            &sc,
+            d.sx + d.plot_w * 0.7,
+            d.alto + d.plot_h / 2.0,
+        );
         assert_eq!(st.sole_marker(), None);
         let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
         assert!(!sc.testi.iter().any(|t| t.testo.starts_with("a: ")));
@@ -4687,7 +4704,9 @@ mod tests {
         c.h = 480;
         let st = Stato::nuovo(&c);
         let dati = Dati {
-            serie: (0..13).map(|i| rampa(ORA - 55_000, 12, 5000, i as f64)).collect(),
+            serie: (0..13)
+                .map(|i| rampa(ORA - 55_000, 12, 5000, i as f64))
+                .collect(),
             ..Default::default()
         };
         (c, st, dati)
@@ -4702,11 +4721,22 @@ mod tests {
         assert!(sc.legenda.is_empty());
         let voce = sc.menu_legenda.expect("the entry of the long legend");
         assert!(sc.testi.iter().any(|t| t.testo == "Tracce 13/13"));
-        let espandi = sc.pulsanti.iter().find(|(_, p)| *p == Pulsante::Espandi).unwrap().0;
+        let espandi = sc
+            .pulsanti
+            .iter()
+            .find(|(_, p)| *p == Pulsante::Espandi)
+            .unwrap()
+            .0;
         assert!(voce.x + voce.w < espandi.x, "the entry stays left of ⤢");
         assert_eq!(voce.h, sc.lato);
         // In the box a tap on it goes to full screen, with the list open.
-        let e = tap(&mut st, &c, &sc, voce.x + voce.w / 2.0, voce.y + voce.h / 2.0);
+        let e = tap(
+            &mut st,
+            &c,
+            &sc,
+            voce.x + voce.w / 2.0,
+            voce.y + voce.h / 2.0,
+        );
         assert_eq!(e, Esito::Espandi);
         assert!(st.espanso && st.menu.is_some() && st.sopra_il_fondo());
 
@@ -4717,9 +4747,15 @@ mod tests {
         assert_eq!(m.righe[0].1, 0);
         // A tap on a row turns its trace off; the list stays open.
         let (r, i) = m.righe[2];
-        assert_eq!(tap(&mut st, &c, &sc, r.x + 40.0, r.y + 20.0), Esito::Ridisegna);
+        assert_eq!(
+            tap(&mut st, &c, &sc, r.x + 40.0, r.y + 20.0),
+            Esito::Ridisegna
+        );
         assert!(st.nascoste.contains(&i) && st.menu.is_some());
-        assert!(st.markers.markers.is_empty(), "the list takes the tap, not the plot");
+        assert!(
+            st.markers.markers.is_empty(),
+            "the list takes the tap, not the plot"
+        );
         // «Nessuna» and «Tutte».
         tap(&mut st, &c, &sc, m.nessuna.x + 5.0, m.nessuna.y + 5.0);
         assert_eq!(st.nascoste.len(), 13);
