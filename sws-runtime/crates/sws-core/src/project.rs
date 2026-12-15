@@ -2927,7 +2927,7 @@ pub struct ReportDef {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub conserva: Option<u32>,
     /// The look of the report (15-12-2026, plan
-    /// docs/plans/2026-12-15-report-a-sezioni.md). Absent = the look of today.
+    /// docs/archive/2026-12-15-report-a-sezioni.md). Absent = the look of today.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub look: Option<ReportLook>,
     /// The sections, in the order of the document. Empty = the report of

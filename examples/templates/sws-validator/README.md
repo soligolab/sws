@@ -2177,6 +2177,56 @@ that change the project on a **copy** of the project.
    Look at the page.
    Correct if: the page changes within a second, without the «restarting» screen.
 
+## Reports ▸ Report with sections (IDE and panel, 15-12-2026)
+
+A report is a list of sections. Plan
+[`docs/archive/2026-12-15-report-a-sezioni.md`](../../../docs/archive/2026-12-15-report-a-sezioni.md). The project has
+one report, `v_report_sections`, with one section of each type: text, summary, two charts, energy, statistics, table,
+alarms. A report is not a page: open Configuration → Report. The panel makes the report, because the history is
+there. Let the project run for 10 minutes before the first check, so that the history has data.
+
+1. **IDE** — Configuration → Report, `v_report_sections`
+   Look at the form.
+   Correct if: «Look» shows the logo `p6-photo.png`, a teal accent colour, the subtitle and «Landscape». There are 8
+   section cards in the order of the list above. Each card has its title, ▲, ▼ and ×.
+2. **IDE** — the same report
+   Push «PDF preview».
+   Correct if: the PDF shows in a frame below the buttons, in less than 5 seconds. «Saved» stays in the header: the
+   preview saves nothing. «Open in a tab» opens the same PDF in a browser tab.
+3. **PDF** — the preview, page 1
+   Look at the page.
+   Correct if: the title is teal, the logo is at the top right, the subtitle is below the period. The summary has 5
+   or more rows: the maximum of `p16.power` with its time, the mean, two times in hours (unit `h`), and one row for
+   each day for «Highest level of the day».
+4. **PDF** — the two charts
+   Look at «Flow and pressure» and «Power per 5 minutes».
+   Correct if: the first chart has two lines and a legend with two names. The second has bars. The labels of the
+   time axis show only the time (`14:23`) when the period is in one day. No label goes out of the chart on the left.
+5. **PDF** — the section «Energy»
+   Look at the two tables.
+   Correct if: the first table has the totals of the period in kWh and the self-sufficiency in %. The second has the
+   consumers from the largest, with «Not attributed» as the last row.
+6. **IDE** — a copy of the project, the same report
+   In the summary, change the measure of the first row to «Time above the threshold». Then change it back.
+   Correct if: a threshold field shows with `0` in it. It goes away with a measure that has no threshold.
+7. **IDE** — a copy, the same report
+   Push ▼ on the first card. Push × on the last card. Push «PDF preview».
+   Correct if: the preview shows the text as the second section and has no alarms table. `project.yaml` does not
+   change until Save.
+8. **IDE** — a copy
+   Push «+ New report». Add the tag `p16.power`. Push «Change to sections».
+   Correct if: before the button, the form shows the tags, «Rows every» and «Alarms of the period». After it, the
+   form shows three cards: statistics, table, alarms, and the three fields are not there. After Save the report has
+   `sections` and `tags: []`.
+9. **IDE** — a copy
+   In a summary row write the tag `p11.grid_w`, which has no history. Save. Open the findings of the validator.
+   Correct if: there is one warning with the name of the tag: the tag has no history. The report is still made, and
+   that row has no value.
+10. **Panel** — Configuration → Report on the IDE connected to the panel
+    Push «▶ Generate now». Download the PDF and the Excel.
+    Correct if: the PDF is the same as the preview, with later numbers. The Excel has one sheet for each section, and
+    the sheets of the charts hold the numbers of the charts.
+
 ## Known defects found while preparing the template
 
 These are defects of the product, not of the template. The pages show them, and the checks above tell what you see

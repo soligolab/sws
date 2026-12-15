@@ -28,6 +28,23 @@
 
 ---
 
+## Collaudo del report a sezioni — IDE e pannello, prossima dev
+
+Rami `feat/report-sections-r1`…`r5` (15-12-2026), [piano](archive/2026-12-15-report-a-sezioni.md). Il validatore,
+«Reports ▸ Report with sections» (report `v_report_sections`), controlli 1-10 del suo README.
+
+- [ ] RS-1 IDE: il form di `v_report_sections` mostra l'aspetto e 8 schede di sezione, con ▲ ▼ ×
+- [ ] RS-2 IDE: «Anteprima PDF» mostra il PDF nel riquadro senza salvare; «Apri in una scheda» apre lo stesso PDF
+- [ ] RS-3 PDF: titolo col colore d'accento, logo in alto a destra, riepilogo con le ore in «h» e una riga per giorno
+- [ ] RS-4 PDF: il grafico a linee e quello a barre; in un solo giorno le etichette mostrano solo l'ora e restano nel riquadro
+- [ ] RS-5 PDF: la sezione Energia ha i totali del periodo e la ripartizione, con «non attribuito» in fondo
+- [ ] RS-6 IDE: «Passa alle sezioni» su un report semplice dà tre schede e toglie tag, passo e allarmi dal form
+- [ ] RS-7 IDE: un tag senza storico in un report dà un avviso del validatore, col nome del tag
+- [ ] RS-8 pannello: «Genera ora» salva PDF ed Excel; l'Excel ha un foglio per sezione
+- [ ] RS-9 il PDF si apre in Chrome, in Evince e in Acrobat, e si stampa nitido
+- [ ] RS-10 IDE del cloud con un pannello collegato: l'anteprima arriva dal pannello
+- [ ] RS-11 un report di prima (senza sezioni) esce uguale a prima
+
 ## Collaudo dell'oggetto «Energia» sul pannello LVGL — prossima dev
 
 Ramo `feat/energy-view-lvgl` (15-12-2026), [piano](plans/2026-12-15-energy-view-lvgl.md). Il validatore, «Energy ▸

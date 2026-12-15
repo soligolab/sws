@@ -1,5 +1,5 @@
 /** The sections and the look of a report in the form of the IDE (phase R4,
- *  15-12-2026; plan `docs/plans/2026-12-15-report-a-sezioni.md`).
+ *  15-12-2026; plan `docs/archive/2026-12-15-report-a-sezioni.md`).
  *
  *  A card for each section, in the order of the report. Each card has the
  *  fields of its type. The rules are in `reportSections.ts`. */

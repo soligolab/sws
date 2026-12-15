@@ -7,7 +7,7 @@
 > le misure di oggi.
 
 > **Dal 15-12-2026**: riepiloghi, grafici e aspetto sono nel piano
-> [il report a sezioni](../2026-12-15-report-a-sezioni.md), dopo la sessione di plan. Questo seme resta per il
+> [il report a sezioni](../../archive/2026-12-15-report-a-sezioni.md), dopo la sessione di plan. Questo seme resta per il
 > **designer visuale** (template editabili, trascinamento), **KPI e kanban**, i **grafici nativi di Excel** e il
 > **riassunto fatto dall'IA**. Vale ancora la regola: prima di ognuno, la sua sessione di plan.
 
@@ -65,3 +65,17 @@ Usare l'**IA** per fare un **riassunto dello stato dell'impianto**, per esempio 
 
 - Dipende dal [report designer](2026-11-12-report-con-grafici-e-aspetto.md) e dallo storico; usa [l'IA a scelta del cliente](../../archive/2026-11-17-ia-a-scelta-del-cliente.md) (compreso il modello in casa, per chi non vuole mandare i dati fuori).
 - Da decidere: quali dati vanno al modello, chi paga, cosa succede se il riassunto è sbagliato.
+
+## Aggiunta del 15-12-2026 — cosa resta dopo il piano «report a sezioni»
+
+Il piano [report a sezioni](../../archive/2026-12-15-report-a-sezioni.md) ha fatto sezioni, grafici, aspetto e
+anteprima. Restano qui, oltre al designer visuale, a KPI e kanban, ai grafici nativi di Excel e al riassunto IA:
+
+- **I messaggi degli allarmi tradotti.** In un progetto con più lingue il messaggio di un allarme è una chiave
+  (`{{t1416}}`). La tabella degli allarmi del report scrive la chiave, non il testo. Visto il 15-12-2026 sul report
+  del validatore. Il difetto c'era già nei report di prima. La correzione: `sws-web/src/report/dati.rs` risolve la
+  chiave con le lingue del progetto, nella lingua dei contenuti.
+- **Il grafico della sezione energia**: le barre per giorno dell'oggetto «Energia» dentro il report. Oggi si usa una
+  sezione `chart` sui tag `energy.*`.
+- **L'anteprima con i tag nuovi**: l'anteprima fatta dal pannello legge descrizione e unità dal progetto che il
+  pannello ha. Un tag non ancora mandato col deploy esce senza dati.

@@ -697,7 +697,7 @@ fn tratti(
 /// before `from`: the last sample before the window gives the value in force
 /// at its start. A point that holds no time (the next sample is farther than
 /// `VALIDITA_MS`) has `end == start`. The reports compute their measures on
-/// these (plan docs/plans/2026-12-15-report-a-sezioni.md).
+/// these (plan docs/archive/2026-12-15-report-a-sezioni.md).
 pub fn segments_in(samples: &[Sample], from: u64, to: u64) -> Vec<(u64, f64, u64)> {
     let p = punti(samples);
     tratti(&p, Some(to))

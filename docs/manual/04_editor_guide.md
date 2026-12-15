@@ -865,13 +865,49 @@ template d'oggetto del piano prima fascia (P2).
 |---|---|
 | Periodo | turno (8 ore), giorno, settimana, mese (dallo stesso giorno del mese prima) |
 | Quando | un cron a cinque campi, nell'ora del pannello; vuoto = alla fine del periodo, alle 6 (turno: 6, 14 e 22). Il report copre il periodo che **finisce** in quel momento |
-| Formati | PDF (tabelle, A4 orizzontale; tanti tag si dividono in gruppi di colonne) ed Excel (un foglio per tabella, numeri veri) |
+| Formati | PDF (A4 orizzontale o verticale; tanti tag si dividono in gruppi di colonne) ed Excel (un foglio per sezione, numeri veri; un grafico dà i suoi numeri) |
 | Manda per email a | destinatari, con l'SMTP di Notifiche; vuoto = solo salvato |
 | File da tenere | quante generazioni conservare (predefinito 30) |
 
 I report li genera **il pannello**, dove c'è lo storico: li salva nel progetto, in `reports/<id>/`. Nell'IDE e nel cloud
 la scheda mostra le definizioni; con un pannello collegato mostra anche i **suoi** file, da scaricare, e «▶ Genera
 ora», che fa partire un report adesso. Il PDF e l'Excel si scrivono senza librerie esterne.
+
+### Le sezioni del report (dal 15-12-2026)
+
+Un report può essere un **elenco di sezioni**, nell'ordine in cui escono nel PDF. Un report nuovo nasce semplice, con
+tag, «Righe ogni» e allarmi. Il pulsante **«Passa alle sezioni»** porta quei tre campi in tre sezioni (statistiche,
+tabella, allarmi). Da lì si aggiungono le altre. Se si tolgono tutte le sezioni, torna il form semplice.
+
+| Sezione | Cosa scrive |
+|---|---|
+| Riepilogo | una riga per misura: tag, misura, descrizione |
+| Grafico | linee o barre dei tag scelti, col loro passo. Al più 8 tracce per grafico: con più tag i grafici sono due o più |
+| Statistiche | minimo, massimo, media e campioni dei tag |
+| Tabella | la media di ogni tag per intervallo |
+| Energia | i totali del periodo e la ripartizione per utilizzatore, dalla sezione Energia del progetto |
+| Allarmi | gli allarmi del periodo |
+| Testo | un titolo e un testo libero |
+
+Le misure di una riga di riepilogo:
+
+| Misura | Cosa dà |
+|---|---|
+| Minimo, Massimo, Media, Ultimo valore | il valore, con l'unità del tag |
+| Minimo o Massimo, con l'ora | il valore e quando è successo |
+| Consumo (contatore) | ultimo valore meno primo valore: per un contatore che sale sempre |
+| Tempo sopra o sotto la soglia | le ore in cui il valore è stato oltre la soglia scritta nella riga |
+| Tempo acceso | le ore in cui un booleano è stato vero |
+| Massimo di ogni giorno | una riga per ogni giorno del periodo |
+
+**L'aspetto** vale per tutto il report: il logo (un'immagine PNG o JPEG del progetto), il colore d'accento del titolo
+e delle testate, il sottotitolo, la pagina orizzontale o verticale.
+
+**«Anteprima PDF»** mostra il PDF del form così com'è, senza salvare. Lo fa il pannello, con lo storico che ha: non
+scrive file e non manda email. La finestra finisce nel momento della richiesta, come per «Genera ora».
+
+Un tag del report deve avere lo **storico** (`history: true`): senza, la sua riga resta vuota, e il validatore del
+progetto lo segnala con un avviso.
 
 ## Configurazione avanzata
 

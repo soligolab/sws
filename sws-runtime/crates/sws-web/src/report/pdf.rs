@@ -1,5 +1,5 @@
 //! Un PDF scritto a mano (P3, 26-10-2026): tables, and since 15-12-2026
-//! (plan docs/plans/2026-12-15-report-a-sezioni.md, phase R2) charts drawn
+//! (plan docs/archive/2026-12-15-report-a-sezioni.md, phase R2) charts drawn
 //! with lines and rectangles, text blocks, an accent colour and a logo.
 //!
 //! Niente dipendenze nuove, di proposito: il piano CRA tratta ogni crate come

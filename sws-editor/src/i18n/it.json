@@ -5165,7 +5165,7 @@
   },
   "reportTab": {
     "titolo": "REPORT PROGRAMMATI",
-    "intro": "PDF ed Excel con le tabelle dello storico (min, max, media e andamento dei tag scelti) e gli allarmi del periodo. Il pannello li genera da solo alla fine di ogni periodo, li salva nel progetto e li manda per email con l'SMTP delle Notifiche.",
+    "intro": "PDF ed Excel con le sezioni scelte: riepiloghi, grafici, tabelle dello storico, energia, allarmi del periodo, testo. Il pannello li genera da solo alla fine di ogni periodo, li salva nel progetto e li manda per email con l'SMTP delle Notifiche.",
     "nonQui": "Questa istanza non fa girare l'impianto: i report li genera il pannello. Collegalo (Connessione) per vedere i suoi file e generarne uno.",
     "nuovo": "+ Nuovo report",
     "id": "Id",

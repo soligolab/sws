@@ -555,6 +555,13 @@ versioni:
       # L'oggetto «Energia» sul pannello LVGL (piano 2026-12-15-energy-view-lvgl).
       - it: "Pannello LVGL: l'oggetto «Energia» si vede anche sul pannello, con totali, barre per giorno, mese e anno e ripartizione. Un tocco su una barra ne fissa il valore."
         en: "LVGL panel: the «Energy» object is now on the panel too, with totals, bars by day, month and year, and the breakdown. A tap on a bar pins its value."
+      # Il report a sezioni (piano docs/archive/2026-12-15-report-a-sezioni.md).
+      - it: "Report: un report ora è un elenco di sezioni. Ci sono riepiloghi (consumo, massimo con l'ora, tempo sopra soglia), grafici a linee e a barre, energia e testo, oltre alle tabelle."
+        en: "Reports: a report is now a list of sections. There are summaries (consumption, maximum with its time, time above a threshold), line and bar charts, energy and text, and the tables."
+      - it: "Report: logo, colore d'accento, sottotitolo e pagina verticale. «Anteprima PDF» mostra il report nell'IDE prima di salvare."
+        en: "Reports: logo, accent colour, subtitle and portrait page. «PDF preview» shows the report in the IDE before you save."
+      - it: "Report: il validatore del progetto avvisa se un report legge un tag senza storico, perché la sua riga resterebbe vuota."
+        en: "Reports: the project validator warns when a report reads a tag without history, because its row would stay empty."
 
   - versione: "2.27.0"
     # Il cron in ora del pannello (10-11-2026): un orario scritto pensando a UTC

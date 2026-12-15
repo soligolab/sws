@@ -27,6 +27,10 @@
 - **CasaDomotica, da proporre**: niente da cambiare in `project.yaml`. Una pagina con `energy_view` aperta sul viewer
   LVGL ora mostra l'oggetto (prima era vuota).
 - **Prossimo passo**: una dev con i due rami, quando il maintainer la chiede; poi `/test-changes`.
+- **Report a sezioni, piano chiuso** (15-12-2026, R5): il validatore ha il report `v_report_sections` e la sezione
+  «Reports ▸ Report with sections» nel README; manuale, `NOVITA.yaml` e voci RS-1…RS-11 scritti. Il piano è in
+  [archivio](docs/archive/2026-12-15-report-a-sezioni.md). Da proporre al maintainer: rifare `report_1` di
+  CasaDomotica. Trovato: i messaggi tradotti degli allarmi escono come chiave nel report (nel seme dei report).
 - **Report a sezioni, R4 fatta** (15-12-2026): il form dell'IDE (sezioni, aspetto) e «Anteprima PDF» con la rotta
   `POST /api/reports/preview`. Istantanee in `tmp/report/ide/`. Resta R5: validatore, manuale, `NOVITA.yaml`, voci RS.
 - **Report a sezioni, R1, R2 e R3 fatte** (15-12-2026): `sections` e `look` in `ReportDef`, undici misure del
@@ -35,7 +39,7 @@
   `tmp/report/prova/`. Niente da collaudare sul pannello: l'IDE arriva con R4. Da fare al collaudo: aprire i PDF in
   Chrome, Evince e Acrobat. La prossima fase è R4 (il modulo dell'IDE con l'anteprima).
 - **I tre semi sono diventati piani** (sessione di plan del 15-12-2026, tutti «pronto», nessun ramo aperto):
-  [il report a sezioni](docs/plans/2026-12-15-report-a-sezioni.md) (R1-R5),
+  [il report a sezioni](docs/archive/2026-12-15-report-a-sezioni.md) (R1-R5),
   [LVGL 9.3](docs/plans/2026-11-03-lvgl-9-3.md) (L0-L6, binding esistente da valutare, feature `lvgl9`),
   [l'IA sui campi, secondo giro](docs/plans/2026-11-20-ia-sui-campi-altri-campi.md) (A1-A4). Ogni piano ha le
   decisioni del maintainer e le scelte di default della sessione, da rileggere prima di partire. L'ordine fra i

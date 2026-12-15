@@ -1,5 +1,5 @@
 //! The chart of a report section, as drawing operations (15-12-2026, plan
-//! docs/plans/2026-12-15-report-a-sezioni.md, phase R2).
+//! docs/archive/2026-12-15-report-a-sezioni.md, phase R2).
 //!
 //! Pure: from the data table of a chart block to lines, rectangles and texts
 //! in the coordinates of a box, with y up as in a PDF page. The PDF writer

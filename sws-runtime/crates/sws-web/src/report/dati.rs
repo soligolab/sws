@@ -1,6 +1,6 @@
 //! Dai campioni dello storico ai blocchi del report (P3, 26-10-2026) — puro.
 //!
-//! Since 15-12-2026 (plan docs/plans/2026-12-15-report-a-sezioni.md, phase R1)
+//! Since 15-12-2026 (plan docs/archive/2026-12-15-report-a-sezioni.md, phase R1)
 //! a report is a list of sections, and each section becomes a block. Without
 //! `sections` the report has the three tables of before: the **statistics**
 //! (min, max, mean and number of samples of each tag), the **trend table**

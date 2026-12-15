@@ -1,5 +1,5 @@
 /** The rules of the sections of a report, without the interface (phase R4,
- *  15-12-2026; plan `docs/plans/2026-12-15-report-a-sezioni.md`).
+ *  15-12-2026; plan `docs/archive/2026-12-15-report-a-sezioni.md`).
  *
  *  The form of the IDE and its tests use these functions. The model is in
  *  `sws_core::ReportSection`; `sectionsFromLegacy` is the twin of

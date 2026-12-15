@@ -5165,7 +5165,7 @@
   },
   "reportTab": {
     "titolo": "SCHEDULED REPORTS",
-    "intro": "PDF and Excel with history tables (min, max, average and trend of the chosen tags) and the period's alarms. The panel generates them by itself at the end of each period, saves them in the project and emails them with the Notifications SMTP.",
+    "intro": "PDF and Excel with the sections you choose: summaries, charts, history tables, energy, the alarms of the period, text. The panel generates them by itself at the end of each period, saves them in the project and emails them with the Notifications SMTP.",
     "nonQui": "This instance does not run the plant: the panel generates the reports. Connect it (Connection) to see its files and generate one.",
     "nuovo": "+ New report",
     "id": "Id",

@@ -1,7 +1,7 @@
 # Il report a sezioni: riepiloghi, grafici e aspetto
 
-> **Piano dalla sessione di plan del 15-12-2026**, sul portatile. Stato: **in corso** — R1, R2, R3 e R4 fatte il 15-12-2026; la prossima è R5 (prove e documenti).
-> Nasce dal seme [report con grafici, riepiloghi e un aspetto configurabile](semi/2026-11-12-report-con-grafici-e-aspetto.md),
+> **Piano dalla sessione di plan del 15-12-2026**, sul portatile. Stato: **in corso** — **FATTO** il 15-12-2026, fasi R1-R5. Resta il collaudo del maintainer: voci RS-1…RS-11 in `docs/COLLAUDI_IN_SOSPESO.md`.
+> Nasce dal seme [report con grafici, riepiloghi e un aspetto configurabile](../plans/semi/2026-11-12-report-con-grafici-e-aspetto.md),
 > che il maintainer ha messo «in considerazione per le prossime attività» il 15-12-2026. Il seme resta vivo per le
 > parti che questo piano non prende: il designer visuale, il kanban, il riassunto fatto dall'IA.
 
@@ -85,7 +85,7 @@ Il maintainer le può cambiare prima che il lavoro parta.
 1. **L'aspetto sta nel `ReportDef`**, non in un modello riusabile. Un modello di report riusabile è il designer del
    seme. Il pulsante «Duplica» della scheda copre il caso «un altro report uguale».
 2. **La finestra resta quella di oggi**: finisce quando il report parte. I periodi di calendario (il mese da 1 a 31)
-   sono un punto della fase 3 del [piano energia](2026-11-01-gestione-energia.md): questo piano non li prende. La
+   sono un punto della fase 3 del [piano energia](../plans/2026-11-01-gestione-energia.md): questo piano non li prende. La
    sezione `energy` usa la stessa finestra del report.
 3. **La lingua** resta quella dei contenuti del progetto, come oggi. I testi nuovi entrano in `dati::parole`.
 4. **I colori dei grafici** sono gli otto di `energy_view_model::PART_COLORS`. `accent_color` colora il titolo e le
@@ -230,3 +230,17 @@ Niente da adeguare: `report_1` non ha `sections` e resta uguale. Dopo R4, la pro
   le pagine nell'istantanea: la pagina vera si guarda al collaudo.
 - **Per R5**: il testo d'aiuto della scheda (`reportTab.intro`) parla ancora solo di tabelle; `NOVITA.yaml`; il
   manuale; il report `v_report_sections` nel validatore; le voci RS.
+
+## Come è andata — R5 (15-12-2026)
+
+- **Il validatore** ha il report `v_report_sections`, con una sezione di ogni tipo sui tag con lo storico
+  (`p14.*`, `p15.level`, `p16.*`), e la sezione «Reports ▸ Report with sections» nel suo `README.md`, 10 controlli.
+- **Il manuale** (`docs/manual/04_editor_guide.md`, «Le sezioni del report»), `NOVITA.yaml` (3 voci, it e en), il
+  testo d'aiuto della scheda, le voci RS-1…RS-11 in `docs/COLLAUDI_IN_SOSPESO.md`.
+- **La prova**: il report del validatore generato su un runtime vero, 3 pagine. Il validatore del progetto non dà
+  avvisi sul report.
+- **Trovato e non corretto** (c'era già): nella tabella degli allarmi un messaggio tradotto esce come chiave
+  (`{{t1416}}`). Il punto è nel seme [report con grafici](../plans/semi/2026-11-12-report-con-grafici-e-aspetto.md).
+- **Lasciato al seme**: il grafico proprio della sezione energia, il designer visuale, KPI e kanban, i grafici nativi
+  di Excel, il riassunto dell'IA.
+- **CasaDomotica**: nessuna modifica. La proposta per `report_1` resta da fare al maintainer.

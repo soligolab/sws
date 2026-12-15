@@ -13,9 +13,16 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Aggiunto — il report a sezioni, fase R5: prove e documenti (15-12-2026, ramo `feat/report-sections-r5`)
+
+- Il validatore ha il report `v_report_sections`, con una sezione di ogni tipo, e la sezione «Reports ▸ Report with
+  sections» nel suo README (10 controlli).
+- Manuale («Le sezioni del report»), `NOVITA.yaml`, testo d'aiuto della scheda Report, voci RS-1…RS-11.
+- Il piano è chiuso e [archiviato](docs/archive/2026-12-15-report-a-sezioni.md).
+
 ### Aggiunto — il report a sezioni, fase R4: il form dell'IDE e l'anteprima (15-12-2026, ramo `feat/report-sections-r4`)
 
-- [Piano](docs/plans/2026-12-15-report-a-sezioni.md). Configurazione → Report: l'elenco delle sezioni con aggiungi,
+- [Piano](docs/archive/2026-12-15-report-a-sezioni.md). Configurazione → Report: l'elenco delle sezioni con aggiungi,
   togli e riordina, e i campi di ogni tipo. «Passa alle sezioni» porta tag, passo e allarmi di un report di oggi
   nelle sue tre sezioni.
 - L'aspetto del report: logo, colore d'accento, sottotitolo, pagina orizzontale o verticale.
@@ -25,7 +32,7 @@ Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
 ### Aggiunto — il report a sezioni, fase R3: la sezione energia (15-12-2026, ramo `feat/report-sections-r3`)
 
-- [Piano](docs/plans/2026-12-15-report-a-sezioni.md). La sezione `energy` scrive i totali del periodo per ruolo e la
+- [Piano](docs/archive/2026-12-15-report-a-sezioni.md). La sezione `energy` scrive i totali del periodo per ruolo e la
   ripartizione della casa per utilizzatore, con le stesse regole dell'oggetto «Energia».
 - `energy::api`: `breakdown_of` (il calcolo esce dal gestore della rotta) e `period_totals`.
 - L'Excel ha un foglio per ogni blocco: il testo, i dati di un grafico, le tabelle.
@@ -35,7 +42,7 @@ Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
 ### Aggiunto — il report a sezioni, fase R2: il PDF disegna (15-12-2026, ramo `feat/report-sections-r2`)
 
-- [Piano](docs/plans/2026-12-15-report-a-sezioni.md). La sezione `chart` esce come grafico vettoriale, a linee o a
+- [Piano](docs/archive/2026-12-15-report-a-sezioni.md). La sezione `chart` esce come grafico vettoriale, a linee o a
   barre: scala con passi tondi, griglia, legenda, al più 8 tracce per grafico (`report/chart.rs`, puro).
 - La sezione `text` va a capo sulla pagina.
 - **L'aspetto** (`look`): `accent_color` colora il titolo e le testate delle tabelle, `subtitle` aggiunge una riga,
@@ -45,7 +52,7 @@ Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
 ### Aggiunto — il report a sezioni, fase R1: il modello e i riepiloghi (15-12-2026, ramo `feat/report-sections-r1`)
 
-- [Piano](docs/plans/2026-12-15-report-a-sezioni.md). Un report può dichiarare `sections` (in ordine) e `look` in
+- [Piano](docs/archive/2026-12-15-report-a-sezioni.md). Un report può dichiarare `sections` (in ordine) e `look` in
   `project.yaml`. I tipi: `statistics`, `summary`, `chart`, `table`, `energy`, `alarms`, `text`.
 - **Le misure del riepilogo** (`summary`): `min`, `max`, `mean`, `last`, `consumption` (il consumo di un contatore),
   `max_with_time`, `min_with_time`, `time_above`, `time_below`, `time_on`, `daily_max` (una riga per giorno).

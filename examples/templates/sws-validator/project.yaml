@@ -4302,3 +4302,31 @@ simboli:
       cx: 98.0
       cy: 78.0
       r: 10.0
+# The report with sections (15-12-2026): one section of each type, on tags
+# that have a history. README: «Reports ▸ Report with sections».
+reports:
+- id: v_report_sections
+  titolo: Validator — report with sections
+  periodo: turno
+  look:
+    logo: images/p6-photo.png
+    accent_color: '#0d9488'
+    subtitle: One section of each type
+  sections:
+  - type: text
+    title: What this report shows
+    text: "One section of each type.\nThe tags are those of the pages Trend and Trend markers."
+  - type: summary
+    title: Plant
+    rows:
+    - { tag: p16.power, measure: max_with_time }
+    - { tag: p16.power, measure: mean }
+    - { tag: p14.pressure, measure: time_above, threshold: 2, label: Time above 2 bar }
+    - { tag: p16.pump, measure: time_on, label: Pump running }
+    - { tag: p15.level, measure: daily_max, label: Highest level of the day }
+  - { type: chart, title: Flow and pressure, tags: [p14.flow, p14.pressure], interval_min: 1 }
+  - { type: chart, title: Power per 5 minutes, kind: bars, tags: [p16.power], interval_min: 5 }
+  - { type: energy }
+  - { type: statistics, tags: [p16.power, p14.flow, p15.level] }
+  - { type: table, title: Level each 30 minutes, tags: [p15.level], interval_min: 30 }
+  - { type: alarms }
