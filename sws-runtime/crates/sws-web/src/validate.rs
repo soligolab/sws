@@ -2091,6 +2091,19 @@ pub fn rilievi_report(project: &Project, known: impl Fn(&str) -> bool) -> Vec<Fi
                 "senza niente da riportare, partirebbe un file vuoto",
             ));
         }
+        // A tag without history gives an empty row and no error at run time
+        // (15-12-2026, seen on the validator: `p11.pv_w`). Only the plain
+        // tags of the project are checked: a leaf of an instance and an
+        // `energy.*` total have their own rules.
+        for t in r.all_tags() {
+            if project.tags.iter().any(|x| x.id == t && !x.history) {
+                out.push(Finding::warn(
+                    format!("{base}.history[{t}]"),
+                    format!("il tag `{t}` non ha lo storico"),
+                    "il report legge lo storico: senza `history: true` sul tag la sua riga resta vuota",
+                ));
+            }
+        }
         // The sections (15-12-2026, plan 2026-12-15-report-a-sezioni).
         for (i, sec) in r.sections.iter().enumerate() {
             let at = format!("{base}.sections[{i}]");
@@ -5943,10 +5956,13 @@ reports:
         let prog: Project = serde_yaml::from_str(
             r##"
 meta: { name: prova, version: "1.0.0" }
-tags: [{ id: temp, data_type: f32 }]
+tags: [{ id: temp, data_type: f32, history: true }, { id: cold, data_type: f32 }]
 sources: []
 alarms: []
 reports:
+  - id: nohistory
+    allarmi: false
+    sections: [{ type: chart, tags: [cold, temp] }]
   - id: good
     allarmi: false
     look: { accent_color: "#2563eb", orientation: landscape }
@@ -5963,7 +5979,14 @@ reports:
 "##,
         )
         .unwrap();
-        let rs = rilievi_report(&prog, |t| t == "temp");
+        let rs = rilievi_report(&prog, |t| t == "temp" || t == "cold");
+        // A tag without history is a warning, once, with its name.
+        let senza: Vec<&str> = rs
+            .iter()
+            .filter(|f| f.path.starts_with("project.reports[nohistory]"))
+            .map(|f| f.path.as_str())
+            .collect();
+        assert_eq!(senza, ["project.reports[nohistory].history[cold]"]);
         assert!(
             !rs.iter()
                 .any(|f| f.path.starts_with("project.reports[good]")),

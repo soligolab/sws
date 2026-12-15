@@ -245,37 +245,49 @@ pub fn draw(
         return ops;
     }
 
-    // The labels of the intervals: as many as fit, the first always.
+    // The labels of the intervals: as many as fit, the first always. When
+    // every interval is in the same day the labels show only the time.
     let slot = pw / n as f64;
-    let longest = t
+    let full: Vec<&str> = t
         .righe
         .iter()
-        .filter_map(|r| match r.first() {
-            Some(Cella::Testo(s)) => Some(s.chars().count()),
-            _ => None,
+        .map(|r| match r.first() {
+            Some(Cella::Testo(s)) => s.as_str(),
+            _ => "",
         })
-        .max()
-        .unwrap_or(1) as f64;
+        .collect();
+    let day = |s: &str| s.rsplit_once(' ').map(|(d, _)| d.to_string());
+    let same_day =
+        full.len() > 1 && day(full[0]).is_some() && full.iter().all(|s| day(s) == day(full[0]));
+    let labels: Vec<&str> = full
+        .iter()
+        .map(|s| {
+            if same_day {
+                s.rsplit_once(' ').map(|x| x.1).unwrap_or(s)
+            } else {
+                s
+            }
+        })
+        .collect();
+    let longest = labels.iter().map(|s| s.chars().count()).max().unwrap_or(1) as f64;
     let every = ((longest * LABEL_PT * CHAR_EM + 10.0) / slot)
         .ceil()
         .max(1.0) as usize;
-    for (i, r) in t.righe.iter().enumerate() {
-        if i % every != 0 {
+    for (i, s) in labels.iter().enumerate() {
+        if i % every != 0 || s.is_empty() {
             continue;
         }
-        if let Some(Cella::Testo(s)) = r.first() {
-            // The last labels must not go out of the box on the right.
-            let half = s.chars().count() as f64 * LABEL_PT * CHAR_EM / 2.0;
-            let cx = (px + slot * (i as f64 + 0.5)).min(px + pw - half);
-            ops.push(Op::Text {
-                x: cx,
-                y: py - LABEL_PT - 3.0,
-                text: s.clone(),
-                size: LABEL_PT,
-                color: TEXT,
-                align: Align::Center,
-            });
-        }
+        // A label must not go out of the box, on the left or on the right.
+        let half = s.chars().count() as f64 * LABEL_PT * CHAR_EM / 2.0;
+        let cx = (px + slot * (i as f64 + 0.5)).clamp(x + half, (px + pw - half).max(x + half));
+        ops.push(Op::Text {
+            x: cx,
+            y: py - LABEL_PT - 3.0,
+            text: s.to_string(),
+            size: LABEL_PT,
+            color: TEXT,
+            align: Align::Center,
+        });
     }
 
     match kind {
@@ -302,7 +314,7 @@ pub fn draw(
                 // An interval without a value breaks the line: no value is
                 // invented between two that are far.
                 let mut run: Vec<(f64, f64)> = Vec::new();
-                let mut flush = |run: &mut Vec<(f64, f64)>, ops: &mut Vec<Op>| {
+                let flush = |run: &mut Vec<(f64, f64)>, ops: &mut Vec<Op>| {
                     match run.len() {
                         0 => {}
                         // A point alone: a short dash, or it is not seen.
@@ -472,6 +484,43 @@ mod tests {
             Cella::Numero(10.0 + 16.0 * 5.0 + 1.0, 1)
         );
         assert_eq!(split(&table(8, 3, None)).len(), 1);
+    }
+
+    /// The labels of a real report have the date: in one day only the time
+    /// stays, and no label starts before the left edge of the box.
+    #[test]
+    fn the_labels_drop_the_date_inside_one_day_and_stay_in_the_box() {
+        let mut t = table(1, 480, None);
+        for (i, r) in t.righe.iter_mut().enumerate() {
+            r[0] = Cella::Testo(format!("15/12/2026 {:02}:{:02}", 12 + i / 60, i % 60));
+        }
+        let ops = draw(&t, ReportChartKind::Line, 36.0, 0.0, 770.0, 200.0, false);
+        let labels: Vec<(&str, f64)> = ops
+            .iter()
+            .filter_map(|o| match o {
+                Op::Text {
+                    text,
+                    x,
+                    align: Align::Center,
+                    ..
+                } => Some((text.as_str(), *x)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(labels[0].0, "12:00");
+        assert!(labels
+            .iter()
+            .all(|(s, x)| x - s.len() as f64 * LABEL_PT * CHAR_EM / 2.0 >= 36.0 - 0.01));
+        // The labels do not overlap.
+        for w in labels.windows(2) {
+            assert!(w[1].1 - w[0].1 >= 5.0 * LABEL_PT * CHAR_EM, "{w:?}");
+        }
+        // Over two days the date stays.
+        t.righe[479][0] = Cella::Testo("16/12/2026 00:00".into());
+        let ops = draw(&t, ReportChartKind::Line, 36.0, 0.0, 770.0, 200.0, false);
+        assert!(ops
+            .iter()
+            .any(|o| matches!(o, Op::Text { text, .. } if text == "15/12/2026 12:00")));
     }
 
     #[test]

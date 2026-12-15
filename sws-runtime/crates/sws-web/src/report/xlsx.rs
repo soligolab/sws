@@ -253,6 +253,62 @@ mod tests {
         assert!(f.contains("t&lt;1&gt;") && f.contains("Turno &amp; co"));
     }
 
+    /// One sheet for each block (15-12-2026, phase R3): a text gives its
+    /// lines, a chart gives its data as numbers, so that Excel can draw them.
+    #[test]
+    fn a_sheet_for_each_block_with_the_data_of_a_chart() {
+        let d = DatiReport {
+            titolo: "T".into(),
+            progetto: "P".into(),
+            periodo: "x".into(),
+            generato: "y".into(),
+            blocchi: vec![
+                Blocco::Testo {
+                    titolo: "Notes".into(),
+                    testo: "first line\nsecond line".into(),
+                },
+                Blocco::Grafico {
+                    kind: sws_core::ReportChartKind::Bars,
+                    tabella: Tabella {
+                        titolo: "Power".into(),
+                        colonne: vec!["From".into(), "pv".into()],
+                        righe: vec![
+                            vec![Cella::Testo("00:00".into()), Cella::Numero(1250.5, 1)],
+                            vec![Cella::Testo("01:00".into()), Cella::Vuota],
+                        ],
+                    },
+                },
+                Blocco::Tabella(Tabella {
+                    titolo: "Power".into(),
+                    colonne: vec!["A".into()],
+                    righe: vec![],
+                }),
+            ],
+            virgola: false,
+            parole_pagina: "Page",
+            aspetto: Default::default(),
+        };
+        let mut z = zip::ZipArchive::new(Cursor::new(scrivi(&d).unwrap())).unwrap();
+        let mut leggi = |nome: &str| {
+            let mut t = String::new();
+            z.by_name(nome).unwrap().read_to_string(&mut t).unwrap();
+            t
+        };
+        let wb = leggi("xl/workbook.xml");
+        for nome in ["Notes", "Power", "Power 2"] {
+            assert!(wb.contains(&format!(r#"name="{nome}""#)), "{nome}: {wb}");
+        }
+        let note = leggi("xl/worksheets/sheet1.xml");
+        assert!(note.contains("first line") && note.contains("second line"));
+        let grafico = leggi("xl/worksheets/sheet2.xml");
+        assert!(
+            grafico.contains("<v>1250.5</v>")
+                && grafico.contains("00:00")
+                && grafico.contains("pv"),
+            "{grafico}"
+        );
+    }
+
     #[test]
     fn i_nomi_delle_colonne() {
         assert_eq!(

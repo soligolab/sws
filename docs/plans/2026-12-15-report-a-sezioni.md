@@ -1,6 +1,6 @@
 # Il report a sezioni: riepiloghi, grafici e aspetto
 
-> **Piano dalla sessione di plan del 15-12-2026**, sul portatile. Stato: **in corso** — R1 e R2 fatte il 15-12-2026; la prossima è R3.
+> **Piano dalla sessione di plan del 15-12-2026**, sul portatile. Stato: **in corso** — R1, R2 e R3 fatte il 15-12-2026; la prossima è R4 (l'IDE).
 > Nasce dal seme [report con grafici, riepiloghi e un aspetto configurabile](semi/2026-11-12-report-con-grafici-e-aspetto.md),
 > che il maintainer ha messo «in considerazione per le prossime attività» il 15-12-2026. Il seme resta vivo per le
 > parti che questo piano non prende: il designer visuale, il kanban, il riassunto fatto dall'IA.
@@ -180,3 +180,28 @@ Niente da adeguare: `report_1` non ha `sections` e resta uguale. Dopo R4, la pro
 - **Non fatto**: la prova in tre lettori (Chrome, Evince, Acrobat) e in stampa. I PDF sono stati aperti solo con
   poppler (`pdftoppm`). Resta al collaudo. Gli esempi sono `tmp/report/dopo/campione-sezioni.pdf` e
   `campione-sezioni-verticale.pdf`.
+
+## Come è andata — R3 (15-12-2026)
+
+- **La sezione `energy`** scrive due tabelle: i totali del periodo per ruolo (Consumo, Prelievo, Immissione,
+  Produzione, Autoconsumo in kWh, Autosufficienza in %; solo i ruoli che il progetto ha) e la ripartizione della
+  casa per utilizzatore, dal più grande, col «non attribuito» in fondo. Usa le stesse strutture dell'oggetto
+  «Energia» (`sws_core::energy_view_model::Summary`, `Breakdown`, `breakdown_rows`).
+- **I dati** vengono da `energy::api::period_totals`, che riusa `summary_of` e la nuova `breakdown_of` (prima il
+  calcolo stava dentro il gestore della rotta). La finestra è quella del report.
+- **Senza motore dell'energia** (progetto senza sezione `energy`, o istanza IDE) la tabella dice «Nessun dato di
+  energia». Il validatore del progetto avvisa già da R1.
+- **L'Excel** aveva già un foglio per tabella: da R1 ogni blocco è una tabella, quindi un foglio. R3 aggiunge solo
+  la prova: un testo dà le sue righe, un grafico i suoi dati come numeri, i nomi dei fogli doppi diventano unici.
+- **Non fatto**: l'energia non ha un suo grafico nel report (le barre per giorno dell'oggetto «Energia»). Chi lo
+  vuole oggi mette una sezione `chart` sui tag `energy.*`. Se serve, è un punto per R4 o per il seme.
+- **La prova vera**: un runtime di prova col validatore e un report con tutte le sezioni, generato dalla rotta
+  `POST /api/reports/:id/genera`. I file sono in `tmp/report/prova/`.
+- **Tre difetti trovati dalla prova vera, corretti in R3**:
+  1. Un tag senza `history: true` dava una riga vuota e nessun avviso. Ora il validatore del progetto avvisa, una
+     volta per tag: `project.reports[<id>].history[<tag>]`, «il tag … non ha lo storico». È un avviso, non un errore.
+  2. Una misura di tempo senza valore mostrava l'unità del tag. Ora mostra «h».
+  3. Le etichette dell'asse dei grafici portavano la data intera e la prima usciva a sinistra. Ora, se tutti gli
+     intervalli sono nello stesso giorno, l'etichetta è solo l'ora, e nessuna etichetta esce dal riquadro.
+- **Compatibilità con CasaDomotica**: il controllo nuovo vale anche per i report vecchi (campo `tags`). Un report
+  della casa che legge un tag senza storico riceve l'avviso. La sessione lo dice al maintainer; non tocca il progetto.

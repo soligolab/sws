@@ -13,6 +13,16 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Aggiunto — il report a sezioni, fase R3: la sezione energia (15-12-2026, ramo `feat/report-sections-r3`)
+
+- [Piano](docs/plans/2026-12-15-report-a-sezioni.md). La sezione `energy` scrive i totali del periodo per ruolo e la
+  ripartizione della casa per utilizzatore, con le stesse regole dell'oggetto «Energia».
+- `energy::api`: `breakdown_of` (il calcolo esce dal gestore della rotta) e `period_totals`.
+- L'Excel ha un foglio per ogni blocco: il testo, i dati di un grafico, le tabelle.
+- Il validatore del progetto avvisa quando un report legge un tag senza `history: true`: la sua riga resterebbe vuota.
+- Corretto: una misura di tempo senza valore mostra «h»; le etichette dei grafici in un solo giorno mostrano solo
+  l'ora e restano dentro il riquadro.
+
 ### Aggiunto — il report a sezioni, fase R2: il PDF disegna (15-12-2026, ramo `feat/report-sections-r2`)
 
 - [Piano](docs/plans/2026-12-15-report-a-sezioni.md). La sezione `chart` esce come grafico vettoriale, a linee o a

@@ -156,6 +156,18 @@ pub struct Parole {
     pub tempo_sotto: &'static str,
     pub tempo_acceso: &'static str,
     pub max_del_giorno: &'static str,
+    pub energia: &'static str,
+    pub ripartizione: &'static str,
+    pub voce: &'static str,
+    pub prelievo: &'static str,
+    pub immissione: &'static str,
+    pub produzione: &'static str,
+    pub autoconsumo: &'static str,
+    pub autosufficienza: &'static str,
+    pub utilizzatore: &'static str,
+    pub quota: &'static str,
+    pub non_attribuito: &'static str,
+    pub nessuna_energia: &'static str,
 }
 
 pub fn parole(lingua: &str) -> Parole {
@@ -195,6 +207,18 @@ pub fn parole(lingua: &str) -> Parole {
             tempo_sotto: "Time below",
             tempo_acceso: "Time on",
             max_del_giorno: "Max of the day",
+            energia: "Energy",
+            ripartizione: "breakdown",
+            voce: "Item",
+            prelievo: "Import",
+            immissione: "Export",
+            produzione: "Production",
+            autoconsumo: "Self-consumption",
+            autosufficienza: "Self-sufficiency",
+            utilizzatore: "Consumer",
+            quota: "Share",
+            non_attribuito: "Not attributed",
+            nessuna_energia: "No energy data",
         }
     } else {
         Parole {
@@ -232,6 +256,18 @@ pub fn parole(lingua: &str) -> Parole {
             tempo_sotto: "Tempo sotto",
             tempo_acceso: "Tempo acceso",
             max_del_giorno: "Max del giorno",
+            energia: "Energia",
+            ripartizione: "ripartizione",
+            voce: "Voce",
+            prelievo: "Prelievo",
+            immissione: "Immissione",
+            produzione: "Produzione",
+            autoconsumo: "Autoconsumo",
+            autosufficienza: "Autosufficienza",
+            utilizzatore: "Utilizzatore",
+            quota: "Quota",
+            non_attribuito: "Non attribuito",
+            nessuna_energia: "Nessun dato di energia",
         }
     }
 }
@@ -261,6 +297,17 @@ pub struct Fonti<'a> {
     /// The local midnight at or before an instant: `daily_max` cuts the
     /// period in days with it.
     pub inizio_giorno: &'a dyn Fn(u64) -> u64,
+    /// The energy of the period, when a section asks for it and the project
+    /// has an energy engine.
+    pub energia: Option<&'a Energia>,
+}
+
+/// The energy of the period: the answers of `energy::api::period_totals`,
+/// in the structs that the object «Energy» reads too.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Energia {
+    pub riepilogo: sws_core::energy_view_model::Summary,
+    pub ripartizione: sws_core::energy_view_model::Breakdown,
 }
 
 impl Fonti<'_> {
@@ -559,7 +606,16 @@ fn riepilogo_tabella(titolo: &str, rows: &[ReportSummaryRow], f: &Fonti, p: &Par
                     Cella::Numero(m.valore, m.decimali.unwrap_or(i.decimali)),
                     m.unita.map(String::from).unwrap_or_else(|| i.unita.clone()),
                 ),
-                None => (Cella::Vuota, i.unita.clone()),
+                // A time is in hours with or without a value.
+                None => (
+                    Cella::Vuota,
+                    match r.measure {
+                        ReportMeasure::TimeAbove
+                        | ReportMeasure::TimeBelow
+                        | ReportMeasure::TimeOn => "h".to_string(),
+                        _ => i.unita.clone(),
+                    },
+                ),
             };
             t.righe.push(vec![
                 Cella::Testo(nome.clone()),
@@ -573,8 +629,73 @@ fn riepilogo_tabella(titolo: &str, rows: &[ReportSummaryRow], f: &Fonti, p: &Par
     t
 }
 
-/// The blocks of the report, one for each section, in order. The section
-/// `energy` gives no block yet: it comes with phase R3.
+/// The section `energy` (phase R3): the totals of the period by role, then
+/// the breakdown of the house by consumer. A role that the project does not
+/// have gives no row. Without an energy engine the table says so.
+fn energia_tabelle(titolo: &str, f: &Fonti, p: &Parole) -> Vec<Tabella> {
+    let titolo = titolo_o(titolo, p.energia);
+    let mut totali = Tabella {
+        titolo: titolo.clone(),
+        colonne: [p.voce, p.valore, p.unita].map(String::from).to_vec(),
+        righe: Vec::new(),
+    };
+    let Some(e) = f.energia else {
+        totali
+            .righe
+            .push(vec![Cella::Testo(p.nessuna_energia.into())]);
+        return vec![totali];
+    };
+    let s = &e.riepilogo;
+    let kwh = |nome: &str, v: f64| {
+        vec![
+            Cella::Testo(nome.to_string()),
+            Cella::Numero(v, 2),
+            Cella::Testo("kWh".into()),
+        ]
+    };
+    totali.righe.push(kwh(p.consumo, s.house));
+    for (nome, v) in [
+        (p.prelievo, s.grid_import),
+        (p.immissione, s.grid_export),
+        (p.produzione, s.production),
+        (p.autoconsumo, s.self_consumption),
+    ] {
+        if let Some(v) = v {
+            totali.righe.push(kwh(nome, v));
+        }
+    }
+    if let Some(pct) = s.self_sufficiency_pct {
+        totali.righe.push(vec![
+            Cella::Testo(p.autosufficienza.into()),
+            Cella::Numero(pct, 0),
+            Cella::Testo("%".into()),
+        ]);
+    }
+    let righe = sws_core::energy_view_model::breakdown_rows(&e.ripartizione, p.non_attribuito);
+    if righe.is_empty() {
+        return vec![totali];
+    }
+    let ripartizione = Tabella {
+        titolo: format!("{titolo} — {}", p.ripartizione),
+        colonne: [p.utilizzatore, "kWh", p.quota, p.unita]
+            .map(String::from)
+            .to_vec(),
+        righe: righe
+            .iter()
+            .map(|r| {
+                vec![
+                    Cella::Testo(r.name.clone()),
+                    Cella::Numero(r.kwh, 2),
+                    Cella::Numero(r.pct, 0),
+                    Cella::Testo("%".into()),
+                ]
+            })
+            .collect(),
+    };
+    vec![totali, ripartizione]
+}
+
+/// The blocks of the report, one or more for each section, in order.
 pub fn componi(
     titolo: &str,
     progetto: &str,
@@ -627,7 +748,11 @@ pub fn componi(
                 titolo: titolo_o(title, p.testo),
                 testo: text.clone(),
             }),
-            ReportSection::Energy { .. } => {}
+            ReportSection::Energy { title } => blocchi.extend(
+                energia_tabelle(title, f, &p)
+                    .into_iter()
+                    .map(Blocco::Tabella),
+            ),
         }
     }
     DatiReport {
@@ -712,6 +837,7 @@ mod tests {
             passo_ms: h,
             ora: &ora,
             inizio_giorno: &giorno,
+            energia: None,
         };
         let r = componi(
             "Turno",
@@ -833,6 +959,98 @@ mod tests {
         assert_eq!(misura(&[], ReportMeasure::Consumption, None, da, a), None);
     }
 
+    /// The section `energy`: the totals by role (only the roles that the
+    /// project has), then the breakdown, from the largest, with the part not
+    /// attributed last.
+    #[test]
+    fn the_energy_section_has_the_totals_and_the_breakdown() {
+        use sws_core::energy_view_model::{Breakdown, ChildEnergy, Summary};
+        let e = Energia {
+            riepilogo: Summary {
+                house: 60.0,
+                grid_import: Some(40.0),
+                grid_export: None,
+                production: Some(25.0),
+                self_consumption: Some(20.0),
+                self_sufficiency_pct: Some(33.4),
+            },
+            ripartizione: Breakdown {
+                kwh_in: 60.0,
+                children: vec![
+                    ChildEnergy {
+                        id: "tv".into(),
+                        name: "TV".into(),
+                        kwh: 6.0,
+                    },
+                    ChildEnergy {
+                        id: "room".into(),
+                        name: "Room".into(),
+                        kwh: 24.0,
+                    },
+                ],
+                unattributed: Some(30.0),
+                ..Default::default()
+            },
+        };
+        let (info, campioni) = (HashMap::new(), HashMap::new());
+        let ora = |ms: u64| format!("h{}", ms / H);
+        let giorno = |ms: u64| ms - ms % (24 * H);
+        let f = Fonti {
+            info: &info,
+            campioni: &campioni,
+            allarmi: None,
+            da_ms: 0,
+            a_ms: 24 * H,
+            passo_ms: H,
+            ora: &ora,
+            inizio_giorno: &giorno,
+            energia: Some(&e),
+        };
+        let def = report("sections:\n- { type: energy }\n- { type: energy, title: Casa }\n");
+        let r = componi("T", "P", &def.sections, &f, 24 * H, "it");
+        let t = r.tabelle();
+        assert_eq!(
+            t.iter().map(|x| x.titolo.as_str()).collect::<Vec<_>>(),
+            [
+                "Energia",
+                "Energia — ripartizione",
+                "Casa",
+                "Casa — ripartizione"
+            ]
+        );
+        let voci: Vec<&Cella> = t[0].righe.iter().map(|r| &r[0]).collect();
+        assert_eq!(
+            voci,
+            [
+                "Consumo",
+                "Prelievo",
+                "Produzione",
+                "Autoconsumo",
+                "Autosufficienza"
+            ]
+            .map(|s| Cella::Testo(s.into()))
+            .iter()
+            .collect::<Vec<_>>(),
+            "no row for the export: the project has none"
+        );
+        assert_eq!(
+            t[0].righe[0][1..],
+            [Cella::Numero(60.0, 2), Cella::Testo("kWh".into())]
+        );
+        assert_eq!(
+            t[0].righe[4][1..],
+            [Cella::Numero(33.4, 0), Cella::Testo("%".into())]
+        );
+        assert_eq!(
+            t[1].righe.iter().map(|r| r[0].clone()).collect::<Vec<_>>(),
+            ["Room", "TV", "Non attribuito"].map(|s| Cella::Testo(s.into()))
+        );
+        assert_eq!(
+            t[1].righe[0][1..3],
+            [Cella::Numero(24.0, 2), Cella::Numero(40.0, 0)]
+        );
+    }
+
     #[test]
     fn a_report_with_sections_follows_their_order() {
         let c = storia();
@@ -876,10 +1094,15 @@ mod tests {
             passo_ms: H,
             ora: &ora,
             inizio_giorno: &giorno,
+            energia: None,
         };
         let r = componi("T", "P", &def.sections, &f, 72 * H, "en");
-        // `energy` gives no block before phase R3.
-        assert_eq!(r.blocchi.len(), 3);
+        // Without an energy engine the section says so, in one table.
+        assert_eq!(r.blocchi.len(), 4);
+        assert_eq!(
+            r.blocchi[3].tabella().righe,
+            [[Cella::Testo("No energy data".into())]]
+        );
         assert_eq!(
             r.blocchi[0].tabella().righe,
             [

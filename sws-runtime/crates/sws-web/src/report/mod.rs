@@ -243,6 +243,31 @@ pub async fn genera(s: &AppState, def: &ReportDef, a_ms: u64) -> anyhow::Result<
     } else {
         def.titolo.clone()
     };
+    // The energy of the period (phase R3), when a section asks for it and
+    // the project has an energy engine.
+    let con_energia = sections
+        .iter()
+        .any(|s| matches!(s, sws_core::ReportSection::Energy { .. }));
+    let mut energia: Option<dati::Energia> = None;
+    if con_energia {
+        if let Some(cur) = crate::energy::current() {
+            let (da, a) = (da_ms as i64, a_ms as i64);
+            match tokio::task::spawn_blocking(move || {
+                crate::energy::api::period_totals(&cur, da, a)
+            })
+            .await
+            {
+                Ok(Ok((riepilogo, ripartizione))) => {
+                    energia = Some(dati::Energia {
+                        riepilogo: serde_json::from_value(riepilogo).unwrap_or_default(),
+                        ripartizione: serde_json::from_value(ripartizione).unwrap_or_default(),
+                    })
+                }
+                Ok(Err(e)) => warn!(report = %def.id, "report: the energy cannot be read: {e}"),
+                Err(e) => warn!(report = %def.id, "report: the energy cannot be read: {e}"),
+            }
+        }
+    }
     // The look (phase R2). A logo that is not there, or is not an image,
     // leaves the report without a logo: the report still goes out.
     let mut aspetto = dati::Aspetto::default();
@@ -280,6 +305,7 @@ pub async fn genera(s: &AppState, def: &ReportDef, a_ms: u64) -> anyhow::Result<
             passo_ms,
             ora: &ora_locale,
             inizio_giorno: &inizio_giorno,
+            energia: energia.as_ref(),
         };
         dati::componi(
             &titolo,
@@ -560,6 +586,7 @@ mod campione {
             passo_ms: h,
             ora: &ora,
             inizio_giorno: &giorno,
+            energia: None,
         };
         let d = componi(
             "Report giornaliero — qualità",

@@ -150,6 +150,33 @@ pub async fn series(Query(q): Query<SeriesQuery>) -> Response {
     }
 }
 
+/// A node, its children and the part not attributed, in a period.
+pub fn breakdown_of(c: &Connection, cur: &Current, node: &str, from: i64, to: i64) -> Value {
+    let total = sum_ids(c, &ids_of(cur, node), from, to);
+    let mut kids = Vec::new();
+    let mut sum = 0.0;
+    for (id, name) in node_children(&cur.cfg, node) {
+        let r = sum_ids(c, &ids_of(cur, &id), from, to);
+        sum += r.kwh_in;
+        kids.push(json!({ "id": id, "name": name, "kwh": r.kwh_in }));
+    }
+    let unattributed = (cur.measured.iter().any(|m| m == node) || node == HOUSE)
+        .then(|| (total.kwh_in - sum).max(0.0));
+    json!({ "node": node, "kwh_in": total.kwh_in, "kwh_out": total.kwh_out,
+        "covered_s": total.covered_s, "children": kids, "unattributed": unattributed })
+}
+
+/// The totals by role and the breakdown of the house in a period: what the
+/// section `energy` of a report reads (15-12-2026). It opens the database:
+/// call it from a blocking task.
+pub fn period_totals(cur: &Current, from: i64, to: i64) -> Result<(Value, Value), String> {
+    let c = read_only(cur)?;
+    Ok((
+        summary_of(&c, cur, from, to),
+        breakdown_of(&c, cur, HOUSE, from, to),
+    ))
+}
+
 #[derive(Deserialize)]
 pub struct BreakdownQuery {
     pub node: String,
@@ -163,20 +190,7 @@ pub async fn breakdown(Query(q): Query<BreakdownQuery>) -> Response {
     };
     let out = tokio::task::spawn_blocking(move || -> Result<Value, String> {
         let c = read_only(&cur)?;
-        let total = sum_ids(&c, &ids_of(&cur, &q.node), q.from, q.to);
-        let mut kids = Vec::new();
-        let mut sum = 0.0;
-        for (id, name) in node_children(&cur.cfg, &q.node) {
-            let r = sum_ids(&c, &ids_of(&cur, &id), q.from, q.to);
-            sum += r.kwh_in;
-            kids.push(json!({ "id": id, "name": name, "kwh": r.kwh_in }));
-        }
-        let unattributed = (cur.measured.iter().any(|m| m == &q.node) || q.node == HOUSE)
-            .then(|| (total.kwh_in - sum).max(0.0));
-        Ok(
-            json!({ "node": q.node, "kwh_in": total.kwh_in, "kwh_out": total.kwh_out,
-            "covered_s": total.covered_s, "children": kids, "unattributed": unattributed }),
-        )
+        Ok(breakdown_of(&c, &cur, &q.node, q.from, q.to))
     })
     .await;
     match out {
