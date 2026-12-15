@@ -32,5 +32,9 @@ describe("the pages of the templates", () => {
     }
     // To fix: write into the file the values the editor would add on Save.
     expect(changed).toEqual([]);
-  });
+    // 30 s, not the default 5 s: the test starts a Python process that reads
+    // every page of the templates. In the full run on a loaded machine it
+    // went over 5 s two times on 2026-12-15, and a red that is not a defect
+    // hides a red that is.
+  }, 30_000);
 });
