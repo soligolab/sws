@@ -1,4 +1,6 @@
-//! Un PDF di sole tabelle, scritto a mano (P3, 26-10-2026).
+//! Un PDF scritto a mano (P3, 26-10-2026): tables, and since 15-12-2026
+//! (plan docs/plans/2026-12-15-report-a-sezioni.md, phase R2) charts drawn
+//! with lines and rectangles, text blocks, an accent colour and a logo.
 //!
 //! Niente dipendenze nuove, di proposito: il piano CRA tratta ogni crate come
 //! superficie da dichiarare, e per delle tabelle di testo un PDF 1.4 con
@@ -7,7 +9,8 @@
 //! tabella con troppe colonne (l'andamento con tanti tag) si divide in gruppi
 //! che ripetono la prima colonna.
 
-use super::dati::{Cella, DatiReport, Tabella};
+use super::chart::{self, Rgb};
+use super::dati::{Blocco, Cella, DatiReport, Logo, Tabella};
 
 const LARGHEZZA: f64 = 842.0;
 const ALTEZZA: f64 = 595.0;
@@ -130,9 +133,43 @@ fn dividi(t: &Tabella) -> Vec<Tabella> {
         .collect()
 }
 
+/// The width of the text area of a page, in characters of the body: a text
+/// block breaks its lines on it.
+fn a_capo(testo: &str, max: f64, corpo: f64) -> Vec<String> {
+    let mut righe = Vec::new();
+    for paragrafo in testo.lines() {
+        let mut riga = String::new();
+        for parola in paragrafo.split_whitespace() {
+            let prova = if riga.is_empty() {
+                parola.to_string()
+            } else {
+                format!("{riga} {parola}")
+            };
+            if larghezza(&prova, corpo) > max && !riga.is_empty() {
+                righe.push(std::mem::replace(&mut riga, parola.to_string()));
+            } else {
+                riga = prova;
+            }
+        }
+        righe.push(riga);
+    }
+    righe
+}
+
 struct Pagine {
     pagine: Vec<Vec<u8>>,
     y: f64,
+    larga: f64,
+    alta: f64,
+}
+
+fn rgb_op((r, g, b): Rgb, op: &str) -> String {
+    format!(
+        "{:.3} {:.3} {:.3} {op}",
+        r as f64 / 255.0,
+        g as f64 / 255.0,
+        b as f64 / 255.0
+    )
 }
 
 impl Pagine {
@@ -141,7 +178,7 @@ impl Pagine {
     }
     fn nuova(&mut self) {
         self.pagine.push(Vec::new());
-        self.y = ALTEZZA - MARGINE;
+        self.y = self.alta - MARGINE;
     }
     fn testo(&mut self, x: f64, y: f64, corpo: f64, grassetto: bool, s: &str) {
         let f = if grassetto { "F2" } else { "F1" };
@@ -150,21 +187,152 @@ impl Pagine {
         op.extend(b" Tj ET\n");
         self.corrente().extend(op);
     }
+    /// A text in a colour; black comes back after it.
+    fn testo_colore(&mut self, x: f64, y: f64, corpo: f64, grassetto: bool, s: &str, c: Rgb) {
+        let colore = rgb_op(c, "rg");
+        self.corrente().extend(format!("{colore}\n").into_bytes());
+        self.testo(x, y, corpo, grassetto, s);
+        self.corrente().extend(b"0 g\n");
+    }
     fn rettangolo(&mut self, x: f64, y: f64, w: f64, h: f64, grigio: f64) {
         let op = format!("{grigio:.2} g {x:.1} {y:.1} {w:.1} {h:.1} re f 0 g\n");
         self.corrente().extend(op.into_bytes());
     }
+    fn rettangolo_colore(&mut self, x: f64, y: f64, w: f64, h: f64, c: Rgb) {
+        let op = format!("{} {x:.1} {y:.1} {w:.1} {h:.1} re f 0 g\n", rgb_op(c, "rg"));
+        self.corrente().extend(op.into_bytes());
+    }
+    /// The operations of a chart (`chart::draw`), as PDF operators.
+    fn disegna(&mut self, ops: &[chart::Op]) {
+        for op in ops {
+            match op {
+                chart::Op::Rect { x, y, w, h, color } => {
+                    self.rettangolo_colore(*x, *y, *w, *h, *color)
+                }
+                chart::Op::Line {
+                    points,
+                    color,
+                    width,
+                } => {
+                    let mut o = format!("{} {width:.2} w 1 j 1 J", rgb_op(*color, "RG"));
+                    for (i, (x, y)) in points.iter().enumerate() {
+                        o.push_str(&format!(
+                            " {x:.1} {y:.1} {}",
+                            if i == 0 { "m" } else { "l" }
+                        ));
+                    }
+                    o.push_str(" S 0 G\n");
+                    self.corrente().extend(o.into_bytes());
+                }
+                chart::Op::Text {
+                    x,
+                    y,
+                    text,
+                    size,
+                    color,
+                    align,
+                } => {
+                    let w = larghezza(text, *size);
+                    let x = match align {
+                        chart::Align::Left => *x,
+                        chart::Align::Center => x - w / 2.0,
+                        chart::Align::Right => x - w,
+                    };
+                    self.testo_colore(x, *y, *size, false, text, *color);
+                }
+            }
+        }
+    }
 }
+
+/// A colour mixed with white: `quanto` 0 is the colour, 1 is white.
+fn schiarito((r, g, b): Rgb, quanto: f64) -> Rgb {
+    let m = |v: u8| (v as f64 + (255.0 - v as f64) * quanto).round() as u8;
+    (m(r), m(g), m(b))
+}
+
+/// One table: its title, the header (again on each page) and the rows.
+fn scrivi_tabella(p: &mut Pagine, tab: &Tabella, d: &DatiReport, utile: f64) {
+    if p.y < MARGINE + 4.0 * RIGA {
+        p.nuova();
+    }
+    let y = p.y;
+    p.testo(MARGINE, y - 12.0, 12.0, true, &tab.titolo);
+    p.y -= 22.0;
+    let w = larghezze(tab, utile, d.virgola);
+    let x0: Vec<f64> = w
+        .iter()
+        .scan(MARGINE, |x, l| {
+            let a = *x;
+            *x += l;
+            Some(a)
+        })
+        .collect();
+    let intestazione = |p: &mut Pagine| {
+        let y = p.y;
+        match d.aspetto.accento {
+            Some(c) => p.rettangolo_colore(MARGINE, y - RIGA + 3.0, utile, RIGA, schiarito(c, 0.8)),
+            None => p.rettangolo(MARGINE, y - RIGA + 3.0, utile, RIGA, 0.85),
+        }
+        for (i, c) in tab.colonne.iter().enumerate() {
+            p.testo(
+                x0[i] + 2.0,
+                y - RIGA + 6.0,
+                CORPO,
+                true,
+                &taglia(c, w[i] - 4.0, CORPO),
+            );
+        }
+        p.y -= RIGA;
+    };
+    intestazione(p);
+    for (k, riga) in tab.righe.iter().enumerate() {
+        if p.y < MARGINE + RIGA {
+            p.nuova();
+            intestazione(p);
+        }
+        let y = p.y;
+        if k % 2 == 1 {
+            p.rettangolo(MARGINE, y - RIGA + 3.0, utile, RIGA, 0.95);
+        }
+        for (i, c) in riga.iter().enumerate().take(w.len()) {
+            let s = taglia(&testo_cella(c, d.virgola), w[i] - 4.0, CORPO);
+            // I numeri a destra, come in un foglio di calcolo.
+            let x = match c {
+                Cella::Numero(..) => x0[i] + w[i] - 2.0 - larghezza(&s, CORPO),
+                _ => x0[i] + 2.0,
+            };
+            p.testo(x, y - RIGA + 6.0, CORPO, false, &s);
+        }
+        p.y -= RIGA;
+    }
+    p.y -= 12.0;
+}
+
+/// The height of a chart with its legend, in points.
+const GRAFICO_H: f64 = 200.0;
+/// The most a logo takes at the top right of the first page.
+const LOGO_MAX: (f64, f64) = (160.0, 44.0);
 
 /// Il PDF intero.
 pub fn scrivi(d: &DatiReport) -> Vec<u8> {
+    let (larga, alta) = if d.aspetto.verticale {
+        (ALTEZZA, LARGHEZZA)
+    } else {
+        (LARGHEZZA, ALTEZZA)
+    };
     let mut p = Pagine {
         pagine: Vec::new(),
         y: 0.0,
+        larga,
+        alta,
     };
     p.nuova();
     let y = p.y;
-    p.testo(MARGINE, y - 16.0, 16.0, true, &d.titolo);
+    match d.aspetto.accento {
+        Some(c) => p.testo_colore(MARGINE, y - 16.0, 16.0, true, &d.titolo, c),
+        None => p.testo(MARGINE, y - 16.0, 16.0, true, &d.titolo),
+    }
     p.testo(
         MARGINE,
         y - 34.0,
@@ -173,61 +341,60 @@ pub fn scrivi(d: &DatiReport) -> Vec<u8> {
         &format!("{} — {}", d.progetto, d.periodo),
     );
     p.y -= 56.0;
+    if !d.aspetto.sottotitolo.trim().is_empty() {
+        p.testo(MARGINE, y - 48.0, 10.0, false, &d.aspetto.sottotitolo);
+        p.y -= 14.0;
+    }
+    if let Some(logo) = d.aspetto.logo.as_ref().filter(|l| l.w > 0 && l.h > 0) {
+        let k = (LOGO_MAX.0 / logo.w as f64).min(LOGO_MAX.1 / logo.h as f64);
+        let (w, h) = (logo.w as f64 * k, logo.h as f64 * k);
+        let op = format!(
+            "q {w:.1} 0 0 {h:.1} {:.1} {:.1} cm /Im1 Do Q\n",
+            p.larga - MARGINE - w,
+            y - h
+        );
+        p.corrente().extend(op.into_bytes());
+    }
 
-    let utile = LARGHEZZA - 2.0 * MARGINE;
-    let tabelle = d.tabelle();
-    for tab in tabelle.iter().flat_map(dividi) {
-        if p.y < MARGINE + 4.0 * RIGA {
-            p.nuova();
+    let utile = p.larga - 2.0 * MARGINE;
+    for blocco in &d.blocchi {
+        match blocco {
+            Blocco::Tabella(t) => {
+                for tab in dividi(t) {
+                    scrivi_tabella(&mut p, &tab, d, utile);
+                }
+            }
+            Blocco::Grafico { kind, tabella } => {
+                for parte in chart::split(tabella) {
+                    if p.y < MARGINE + GRAFICO_H + 22.0 {
+                        p.nuova();
+                    }
+                    let y = p.y;
+                    p.testo(MARGINE, y - 12.0, 12.0, true, &parte.titolo);
+                    p.y -= 22.0 + GRAFICO_H;
+                    let ops = chart::draw(&parte, *kind, MARGINE, p.y, utile, GRAFICO_H, d.virgola);
+                    p.disegna(&ops);
+                    p.y -= 14.0;
+                }
+            }
+            Blocco::Testo { titolo, testo } => {
+                if p.y < MARGINE + 4.0 * RIGA {
+                    p.nuova();
+                }
+                let y = p.y;
+                p.testo(MARGINE, y - 12.0, 12.0, true, titolo);
+                p.y -= 22.0;
+                for riga in a_capo(testo, utile, CORPO + 1.0) {
+                    if p.y < MARGINE + RIGA {
+                        p.nuova();
+                    }
+                    let y = p.y;
+                    p.testo(MARGINE, y - RIGA + 6.0, CORPO + 1.0, false, &riga);
+                    p.y -= RIGA;
+                }
+                p.y -= 12.0;
+            }
         }
-        let y = p.y;
-        p.testo(MARGINE, y - 12.0, 12.0, true, &tab.titolo);
-        p.y -= 22.0;
-        let w = larghezze(&tab, utile, d.virgola);
-        let x0: Vec<f64> = w
-            .iter()
-            .scan(MARGINE, |x, l| {
-                let a = *x;
-                *x += l;
-                Some(a)
-            })
-            .collect();
-        let intestazione = |p: &mut Pagine| {
-            let y = p.y;
-            p.rettangolo(MARGINE, y - RIGA + 3.0, utile, RIGA, 0.85);
-            for (i, c) in tab.colonne.iter().enumerate() {
-                p.testo(
-                    x0[i] + 2.0,
-                    y - RIGA + 6.0,
-                    CORPO,
-                    true,
-                    &taglia(c, w[i] - 4.0, CORPO),
-                );
-            }
-            p.y -= RIGA;
-        };
-        intestazione(&mut p);
-        for (k, riga) in tab.righe.iter().enumerate() {
-            if p.y < MARGINE + RIGA {
-                p.nuova();
-                intestazione(&mut p);
-            }
-            let y = p.y;
-            if k % 2 == 1 {
-                p.rettangolo(MARGINE, y - RIGA + 3.0, utile, RIGA, 0.95);
-            }
-            for (i, c) in riga.iter().enumerate().take(w.len()) {
-                let s = taglia(&testo_cella(c, d.virgola), w[i] - 4.0, CORPO);
-                // I numeri a destra, come in un foglio di calcolo.
-                let x = match c {
-                    Cella::Numero(..) => x0[i] + w[i] - 2.0 - larghezza(&s, CORPO),
-                    _ => x0[i] + 2.0,
-                };
-                p.testo(x, y - RIGA + 6.0, CORPO, false, &s);
-            }
-            p.y -= RIGA;
-        }
-        p.y -= 12.0;
     }
 
     // Il piè di pagina, ora che si sa quante sono.
@@ -246,13 +413,19 @@ pub fn scrivi(d: &DatiReport) -> Vec<u8> {
         op.extend(b" Tj ET\n");
         pg.extend(op);
     }
-    componi(&p.pagine)
+    componi(&p.pagine, larga, alta, d.aspetto.logo.as_ref())
 }
 
-/// Gli oggetti, la tabella xref e il trailer.
-fn componi(contenuti: &[Vec<u8>]) -> Vec<u8> {
+/// Gli oggetti, la tabella xref e il trailer. The logo, when there is one,
+/// is the last object: the numbers of the others stay as without it.
+fn componi(contenuti: &[Vec<u8>], larga: f64, alta: f64, logo: Option<&Logo>) -> Vec<u8> {
     // 1 catalogo, 2 pagine, 3-4 font, poi per ogni pagina: pagina e contenuto.
     let n = contenuti.len();
+    let logo = logo.filter(|l| l.w > 0 && l.h > 0 && l.rgb.len() == (l.w * l.h * 3) as usize);
+    let immagine = match logo {
+        Some(_) => format!(" /XObject << /Im1 {} 0 R >>", 5 + 2 * n),
+        None => String::new(),
+    };
     let mut oggetti: Vec<Vec<u8>> = Vec::new();
     oggetti.push(b"<< /Type /Catalog /Pages 2 0 R >>".to_vec());
     let figli: Vec<String> = (0..n).map(|i| format!("{} 0 R", 5 + 2 * i)).collect();
@@ -268,13 +441,30 @@ fn componi(contenuti: &[Vec<u8>]) -> Vec<u8> {
     for (i, c) in contenuti.iter().enumerate() {
         oggetti.push(
             format!(
-                "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {LARGHEZZA} {ALTEZZA}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents {} 0 R >>",
+                "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {larga} {alta}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>{immagine} >> /Contents {} 0 R >>",
                 6 + 2 * i
             )
             .into_bytes(),
         );
         let mut s = format!("<< /Length {} >>\nstream\n", c.len()).into_bytes();
         s.extend(c);
+        s.extend(b"\nendstream");
+        oggetti.push(s);
+    }
+    if let Some(l) = logo {
+        use std::io::Write;
+        let mut z = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
+        // Writing into a Vec cannot fail.
+        let _ = z.write_all(&l.rgb);
+        let dati = z.finish().unwrap_or_default();
+        let mut s = format!(
+            "<< /Type /XObject /Subtype /Image /Width {} /Height {} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /Length {} >>\nstream\n",
+            l.w,
+            l.h,
+            dati.len()
+        )
+        .into_bytes();
+        s.extend(dati);
         s.extend(b"\nendstream");
         oggetti.push(s);
     }
@@ -303,7 +493,6 @@ fn componi(contenuti: &[Vec<u8>]) -> Vec<u8> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::dati::Blocco;
     use super::*;
 
     fn dati(righe: usize, colonne: usize) -> DatiReport {
@@ -331,6 +520,7 @@ mod tests {
             })],
             virgola: true,
             parole_pagina: "Pagina",
+            aspetto: Default::default(),
         }
     }
 
@@ -376,6 +566,84 @@ mod tests {
         assert!(
             testo.contains("(c0)") && testo.contains("(c19)"),
             "la tabella divisa tiene tutte le colonne"
+        );
+    }
+
+    /// Every offset of the xref falls on its object.
+    fn xref_ok(pdf: &[u8]) {
+        let coda = String::from_utf8_lossy(&pdf[pdf.len() - 40..]).to_string();
+        let pos: usize = coda[coda.rfind("startxref\n").unwrap() + 10..]
+            .lines()
+            .next()
+            .unwrap()
+            .parse()
+            .unwrap();
+        let xref = String::from_utf8_lossy(&pdf[pos..]).to_string();
+        let righe: Vec<&str> = xref
+            .lines()
+            .skip(3)
+            .take_while(|l| l.ends_with(" n "))
+            .collect();
+        assert!(righe.len() >= 6);
+        for (i, r) in righe.iter().enumerate() {
+            let off: usize = r[..10].parse().unwrap();
+            assert!(
+                pdf[off..].starts_with(format!("{} 0 obj", i + 1).as_bytes()),
+                "object {} out of place",
+                i + 1
+            );
+        }
+    }
+
+    /// A report with a chart, a text, an accent colour, a logo, in portrait
+    /// (phase R2): the PDF still reads from its xref, the chart is drawn with
+    /// lines, and the logo is the last object.
+    #[test]
+    fn a_report_with_a_chart_a_text_and_a_look() {
+        let mut d = dati(6, 4);
+        let Blocco::Tabella(t) = d.blocchi[0].clone() else {
+            panic!("a table")
+        };
+        d.blocchi = vec![
+            Blocco::Testo {
+                titolo: "Note".into(),
+                testo: "parola ".repeat(200),
+            },
+            Blocco::Grafico {
+                kind: sws_core::ReportChartKind::Line,
+                tabella: t.clone(),
+            },
+            Blocco::Tabella(t),
+        ];
+        d.aspetto = super::super::dati::Aspetto {
+            accento: Some((0x1e, 0x40, 0xaf)),
+            sottotitolo: "Linea 2".into(),
+            verticale: true,
+            logo: Some(Logo {
+                w: 2,
+                h: 1,
+                rgb: vec![255, 0, 0, 0, 0, 255],
+            }),
+        };
+        let pdf = scrivi(&d);
+        xref_ok(&pdf);
+        let testo = String::from_utf8_lossy(&pdf).to_string();
+        assert!(testo.contains("/MediaBox [0 0 595 842]"), "portrait");
+        assert!(testo.contains("(Linea 2)"));
+        // The title in the accent colour; three lines of the chart.
+        assert!(testo.contains("0.118 0.251 0.686 rg"));
+        assert_eq!(testo.matches(" 1.20 w 1 j 1 J").count(), 3);
+        // The long text goes on more lines.
+        assert!(testo.matches("(parola parola").count() > 3);
+        // The logo: named by each page, and the last object.
+        let pagine = testo.matches("/Type /Page ").count();
+        assert_eq!(testo.matches("/XObject << /Im1").count(), pagine);
+        assert!(testo.contains("/Subtype /Image /Width 2 /Height 1"));
+        assert!(testo.contains(" cm /Im1 Do Q"));
+        // Without a look, nothing of this is in the file.
+        let piano = String::from_utf8_lossy(&scrivi(&dati(6, 4))).to_string();
+        assert!(
+            !piano.contains("XObject") && !piano.contains(" rg") && piano.contains("[0 0 842 595]")
         );
     }
 

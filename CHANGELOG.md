@@ -13,6 +13,16 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Aggiunto — il report a sezioni, fase R2: il PDF disegna (15-12-2026, ramo `feat/report-sections-r2`)
+
+- [Piano](docs/plans/2026-12-15-report-a-sezioni.md). La sezione `chart` esce come grafico vettoriale, a linee o a
+  barre: scala con passi tondi, griglia, legenda, al più 8 tracce per grafico (`report/chart.rs`, puro).
+- La sezione `text` va a capo sulla pagina.
+- **L'aspetto** (`look`): `accent_color` colora il titolo e le testate delle tabelle, `subtitle` aggiunge una riga,
+  `orientation: portrait` gira la pagina, `logo` mette un PNG o un JPEG del progetto in alto a destra.
+- `flate2` diventa dipendenza diretta di `sws-web` (c'era già nell'albero, da `png` e `zip`): comprime i pixel del logo.
+- Il report senza `sections` e senza `look` resta uguale byte per byte.
+
 ### Aggiunto — il report a sezioni, fase R1: il modello e i riepiloghi (15-12-2026, ramo `feat/report-sections-r1`)
 
 - [Piano](docs/plans/2026-12-15-report-a-sezioni.md). Un report può dichiarare `sections` (in ordine) e `look` in

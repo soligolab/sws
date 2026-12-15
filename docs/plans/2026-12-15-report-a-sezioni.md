@@ -1,6 +1,6 @@
 # Il report a sezioni: riepiloghi, grafici e aspetto
 
-> **Piano dalla sessione di plan del 15-12-2026**, sul portatile. Stato: **in corso** — R1 fatta il 15-12-2026 (ramo `feat/report-sections-r1`); la prossima è R2.
+> **Piano dalla sessione di plan del 15-12-2026**, sul portatile. Stato: **in corso** — R1 e R2 fatte il 15-12-2026; la prossima è R3.
 > Nasce dal seme [report con grafici, riepiloghi e un aspetto configurabile](semi/2026-11-12-report-con-grafici-e-aspetto.md),
 > che il maintainer ha messo «in considerazione per le prossime attività» il 15-12-2026. Il seme resta vivo per le
 > parti che questo piano non prende: il designer visuale, il kanban, il riassunto fatto dall'IA.
@@ -157,3 +157,26 @@ Niente da adeguare: `report_1` non ha `sections` e resta uguale. Dopo R4, la pro
   che il logo lo usa.
 - **Da sistemare in R2**: il blocco di testo ha una riga di testata vuota (si vede in
   `tmp/report/dopo/campione-sezioni.pdf`).
+
+## Come è andata — R2 (15-12-2026)
+
+- **Il grafico** è un modulo puro, `report/chart.rs`: dalla tabella dei dati a operazioni (linea, rettangolo, testo).
+  `pdf.rs` le traduce in operatori PDF. Scala con passi tondi, griglia, etichette degli intervalli diradate, legenda
+  su più righe. Un intervallo senza valore interrompe la linea. Le barre partono da zero. 6 test.
+- **I colori delle tracce non sono quelli di `energy_view`** (scelta di default 4 del piano): quelli sono per lo
+  sfondo scuro, e il giallo su carta bianca non si legge. Sono otto colori più scuri, in `chart::SERIES_COLORS`.
+- **Più di 8 tag**: il blocco si divide in più grafici (`chart::split`).
+- **Il testo** va a capo sulla larghezza della pagina; la riga grigia vuota di R1 non c'è più.
+- **L'aspetto**: titolo e testate delle tabelle nel colore d'accento (la testata è il colore schiarito all'80 %),
+  sottotitolo, A4 verticale con `orientation: portrait`.
+- **Il logo**: PNG o JPEG dentro il progetto. Si riduce a 640×176 pixel al più, le parti trasparenti vanno su
+  bianco, ed entra nel PDF come pixel compressi (`/FlateDecode`). Sta in alto a destra della prima pagina, in
+  160×44 punti al più. Il JPEG non entra con `/DCTDecode` come diceva il piano: una strada sola per i due formati.
+- **`flate2` è una dipendenza diretta nuova di `sws-web`, non un crate nuovo**: lo portavano già `png` e `zip`
+  (`cargo tree -i flate2`).
+- **Un logo che manca o non è un'immagine** lascia il report senza logo, con un avviso nel log. Un percorso
+  assoluto o con `..` è rifiutato. Il validatore del progetto non controlla il file: non conosce la cartella.
+- **Byte per byte**: il campione senza `sections` è ancora uguale a quello di `main` di prima di R1.
+- **Non fatto**: la prova in tre lettori (Chrome, Evince, Acrobat) e in stampa. I PDF sono stati aperti solo con
+  poppler (`pdftoppm`). Resta al collaudo. Gli esempi sono `tmp/report/dopo/campione-sezioni.pdf` e
+  `campione-sezioni-verticale.pdf`.

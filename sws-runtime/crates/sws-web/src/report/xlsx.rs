@@ -218,6 +218,7 @@ mod tests {
             ],
             virgola: true,
             parole_pagina: "Pagina",
+            aspetto: Default::default(),
         };
         let b = scrivi(&d).unwrap();
         let mut z = zip::ZipArchive::new(Cursor::new(b)).unwrap();

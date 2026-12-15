@@ -72,6 +72,37 @@ pub struct DatiReport {
     /// `,` in italiano, `.` in inglese: il PDF scrive i numeri come testo.
     pub virgola: bool,
     pub parole_pagina: &'static str,
+    /// The look (phase R2). The default is the look of before.
+    pub aspetto: Aspetto,
+}
+
+/// The look of the document, from `ReportLook`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Aspetto {
+    /// The colour of the title and of the table headers.
+    pub accento: Option<(u8, u8, u8)>,
+    pub sottotitolo: String,
+    /// A4 portrait. The default is landscape, as before.
+    pub verticale: bool,
+    pub logo: Option<Logo>,
+}
+
+/// The pixels of the logo: `w * h * 3` bytes, RGB, from the top row.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Logo {
+    pub w: u32,
+    pub h: u32,
+    pub rgb: Vec<u8>,
+}
+
+/// `#rrggbb`.
+pub fn colore(hex: &str) -> Option<(u8, u8, u8)> {
+    let h = hex.strip_prefix('#')?;
+    if h.len() != 6 {
+        return None;
+    }
+    let n = u32::from_str_radix(h, 16).ok()?;
+    Some(((n >> 16) as u8, (n >> 8) as u8, n as u8))
 }
 
 impl DatiReport {
@@ -613,6 +644,7 @@ pub fn componi(
         blocchi,
         virgola: !lingua.starts_with("en"),
         parole_pagina: p.pagina,
+        aspetto: Aspetto::default(),
     }
 }
 

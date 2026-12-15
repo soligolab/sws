@@ -11,6 +11,7 @@
 //! sorgenti non partono), e un report vuoto mandato per email ogni mattina
 //! sarebbe peggio di nessun report.
 
+mod chart;
 pub mod dati;
 pub mod pdf;
 pub mod xlsx;
@@ -35,6 +36,47 @@ fn locale(ms: u64) -> chrono::DateTime<Local> {
 
 fn ora_locale(ms: u64) -> String {
     locale(ms).format("%d/%m/%Y %H:%M").to_string()
+}
+
+/// The file of a logo inside the project. `None` for an absolute path or
+/// one that goes out of the project with `..`.
+fn percorso_logo(progetto: &Path, logo: &str) -> Option<PathBuf> {
+    let rel = Path::new(logo.trim());
+    let dentro = rel.components().all(|c| {
+        matches!(
+            c,
+            std::path::Component::Normal(_) | std::path::Component::CurDir
+        )
+    });
+    (dentro && !logo.trim().is_empty()).then(|| progetto.join(rel))
+}
+
+/// The most pixels of a logo in the PDF: 4 pixels for each point of the
+/// space it takes on the page.
+const LOGO_PX: (u32, u32) = (640, 176);
+
+/// The pixels of a PNG or JPEG logo, made smaller when it is large, with the
+/// transparent parts on white (the page).
+pub fn leggi_logo(byte: &[u8]) -> Option<dati::Logo> {
+    let img = image::load_from_memory(byte).ok()?;
+    let img = if img.width() > LOGO_PX.0 || img.height() > LOGO_PX.1 {
+        img.thumbnail(LOGO_PX.0, LOGO_PX.1)
+    } else {
+        img
+    };
+    let rgba = img.to_rgba8();
+    let (w, h) = rgba.dimensions();
+    if w == 0 || h == 0 {
+        return None;
+    }
+    let mut rgb = Vec::with_capacity((w * h * 3) as usize);
+    for p in rgba.pixels() {
+        let a = p[3] as u32;
+        for c in 0..3 {
+            rgb.push(((p[c] as u32 * a + 255 * (255 - a)) / 255) as u8);
+        }
+    }
+    Some(dati::Logo { w, h, rgb })
 }
 
 /// The local midnight at or before an instant.
@@ -201,8 +243,34 @@ pub async fn genera(s: &AppState, def: &ReportDef, a_ms: u64) -> anyhow::Result<
     } else {
         def.titolo.clone()
     };
+    // The look (phase R2). A logo that is not there, or is not an image,
+    // leaves the report without a logo: the report still goes out.
+    let mut aspetto = dati::Aspetto::default();
+    if let Some(look) = &def.look {
+        aspetto.accento = dati::colore(&look.accent_color);
+        aspetto.sottotitolo = look.subtitle.clone();
+        aspetto.verticale = look.orientation == "portrait";
+        if !look.logo.trim().is_empty() {
+            match percorso_logo(&dir, &look.logo) {
+                Some(file) => match tokio::fs::read(&file).await {
+                    Ok(byte) => {
+                        aspetto.logo = leggi_logo(&byte);
+                        if aspetto.logo.is_none() {
+                            warn!(report = %def.id, logo = %look.logo, "report: the logo is not a PNG or JPEG image");
+                        }
+                    }
+                    Err(e) => {
+                        warn!(report = %def.id, logo = %look.logo, "report: the logo cannot be read: {e}")
+                    }
+                },
+                None => {
+                    warn!(report = %def.id, logo = %look.logo, "report: the logo must be a file inside the project")
+                }
+            }
+        }
+    }
     // In a block: `Fonti` holds closures, and must not live across an await.
-    let d = {
+    let mut d = {
         let fonti = dati::Fonti {
             info: &info,
             campioni: &campioni,
@@ -222,6 +290,7 @@ pub async fn genera(s: &AppState, def: &ReportDef, a_ms: u64) -> anyhow::Result<
             &lingua,
         )
     };
+    d.aspetto = aspetto;
 
     let cartella = dir.join(CARTELLA).join(&def.id);
     tokio::fs::create_dir_all(&cartella).await?;
@@ -512,7 +581,7 @@ mod campione {
             r#"
 id: campione
 sections:
-- { type: text, title: Note, text: "Report di prova delle sezioni.\nFase R1: i grafici sono ancora tabelle." }
+- { type: text, title: Note, text: "Report di prova delle sezioni.\nFase R2: il PDF disegna i grafici, il testo, il colore e il logo." }
 - type: summary
   title: Zone 1 e 2
   rows:
@@ -521,7 +590,7 @@ sections:
   - { tag: linea.temperatura_1, measure: time_above, threshold: 22 }
   - { tag: linea.temperatura_2, measure: mean, label: Media della zona 2 }
   - { tag: linea.temperatura_2, measure: consumption, label: Differenza fine - inizio }
-- { type: chart, title: Zone 1-3 per 4 ore, tags: [linea.temperatura_1, linea.temperatura_2, linea.temperatura_3], interval_min: 240 }
+- { type: chart, title: Zone 1-3 ogni ora, tags: [linea.temperatura_1, linea.temperatura_2, linea.temperatura_3], interval_min: 60 }
 - { type: statistics, tags: [linea.temperatura_1, linea.temperatura_2] }
 - { type: alarms }
 "#,
@@ -535,9 +604,45 @@ sections:
             24 * h,
             "it",
         );
+        // A logo made here: a blue band with a transparent corner.
+        let mut png = Vec::new();
+        {
+            let img = image::RgbaImage::from_fn(320, 80, |x, y| {
+                if x + y < 40 {
+                    image::Rgba([0, 0, 0, 0])
+                } else if (x / 16 + y / 16) % 2 == 0 {
+                    image::Rgba([0x25, 0x63, 0xeb, 255])
+                } else {
+                    image::Rgba([0x1e, 0x40, 0xaf, 255])
+                }
+            });
+            image::DynamicImage::ImageRgba8(img)
+                .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+                .unwrap();
+        }
+        let mut d = d;
+        d.aspetto = Aspetto {
+            accento: colore("#1e40af"),
+            sottotitolo: "Stabilimento di Farra — linea 2".into(),
+            verticale: false,
+            logo: super::leggi_logo(&png),
+        };
         std::fs::write(
             format!("{dir}/campione-sezioni.pdf"),
             super::pdf::scrivi(&d),
+        )
+        .unwrap();
+        // The same in portrait, with the bars.
+        let mut v = d.clone();
+        v.aspetto.verticale = true;
+        for b in &mut v.blocchi {
+            if let Blocco::Grafico { kind, .. } = b {
+                *kind = sws_core::ReportChartKind::Bars;
+            }
+        }
+        std::fs::write(
+            format!("{dir}/campione-sezioni-verticale.pdf"),
+            super::pdf::scrivi(&v),
         )
         .unwrap();
         std::fs::write(
