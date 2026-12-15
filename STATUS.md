@@ -12,7 +12,29 @@
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
 
-## ▶ Riprendere da qui — `energy_view` sul pannello LVGL e il trend a tutto schermo in `main`, da collaudare (2026-12-15, `ut1-HP-EliteBook-850-G6`)
+## ▶ Riprendere da qui — il report a sezioni è chiuso e in `main`; tre collaudi aspettano una dev (2026-12-15, `ut1-HP-EliteBook-850-G6`)
+
+- **Chiusura del 15-12-2026**: tutto in `main`, pushato su origin. Nessun ramo aperto, niente di non committato.
+- **Fatto in questa sessione** (dal più vecchio): il trend a tutto schermo e il menù delle tracce; `energy_view` sul
+  pannello LVGL (`24ecd9e5`); tre semi diventati piani (`ed993d48`); il report a sezioni, fasi R1-R5 (`09678594`,
+  `b38b8d40`, `4570601c`, `19c554eb`, `a95dc834`); i messaggi degli allarmi nel report come testi (`ddce68fb`);
+  `cargo fmt` su sei file (`6680cbb2`).
+- **Il report a sezioni** è [archiviato](docs/archive/2026-12-15-report-a-sezioni.md). Il form è in Configurazione →
+  Report; l'anteprima è `POST /api/reports/preview`; la prova è il report `v_report_sections` del validatore.
+- **Cosa resta aperto**: solo i collaudi. RS-1…RS-12 (report), EL-1…EL-7 (Energia su LVGL), TM-1…TM-7 (trend), in
+  `docs/COLLAUDI_IN_SOSPESO.md`. Vogliono una dev, che costruisce la sessione `ufficio`.
+- **Prossimo passo**: una dev da `main`, poi `/test-changes`. Dopo, a scelta del maintainer: il piano
+  [LVGL 9.3](docs/plans/2026-11-03-lvgl-9-3.md) (L0) o [l'IA sui campi](docs/plans/2026-11-20-ia-sui-campi-altri-campi.md) (A1).
+- **Da decidere col maintainer**: rifare `report_1` di CasaDomotica con le sezioni (consumo dei tre contatori,
+  massimi giornalieri dell'inverter, un grafico delle potenze). La CSP ha ora `frame-src 'self' blob:`, per il
+  riquadro dell'anteprima: il maintainer può preferire solo «Apri in una scheda».
+- **Cosa ha deciso la skill di chiusura da sola**: `cargo fmt --check` era rosso su sei file già in `main` (viewer
+  LVGL, `sws-core`). Li ha formattati in un commit a parte (`6680cbb2`), sola formattazione. Gli altri controlli
+  della CI erano verdi: clippy, `cargo audit` (24 avvisi ammessi), eslint, type-check.
+- **Un test instabile**: `abbinaPannelloCloud.test.tsx` è caduto una volta su tre corse intere di `vitest`, per un
+  `waitFor` scaduto sotto carico sul portatile. Da solo passa. Non è stato toccato.
+
+## `energy_view` sul pannello LVGL e il trend a tutto schermo in `main`, da collaudare (2026-12-15, `ut1-HP-EliteBook-850-G6`)
 
 - **Fatto, ramo `feat/energy-view-lvgl`** ([piano](docs/plans/2026-12-15-energy-view-lvgl.md), stato «verifica»):
   - il pannello LVGL disegna `energy_view`: testata, riquadri, barre impilate, ripartizione. Il flusso resta solo web;
