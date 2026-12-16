@@ -185,7 +185,13 @@ resta 404: così un bundle che manca non torna come HTML con stato 200.
 (`10.89.0.x`): il limite di 20 richieste/s vale per tutti insieme finché non c'è l'indirizzo vero (seme «indirizzo vero
 dietro Traefik»). Si aggiorna con `scripts/manuale/pubblica.sh`.
 
-**Versione in esecuzione: `00e29bf5-amd64` (2.28.0-dev.50)** dal 14-12-2026, ore 02:35 circa, su richiesta del maintainer
+**Versione in esecuzione: `e5be1266-amd64` (2.28.0-dev.51)** dal 16-12-2026, su richiesta del maintainer (sessione A,
+`ufficio`), per il collaudo della dev.51. Copia di sicurezza `~/sws-vps/sws-gateway.container.prima-2.28dev51`, `sed`
+del commit su tutte e due le righe (`Image=` e `--gateway-immagine`), `daemon-reload`, `restart`. Verificato: gateway
+`healthy` su `e5be1266`, `SWS_VERSION` = 2.28.0-dev.51, `/health` 200. Ripiego la dev.50 (`00e29bf5-amd64`); tolte dal
+VPS le immagini della dev.49 (`a24ccf9b`) e della dev.48 (`96e6aba1`).
+
+Prima: **Versione in esecuzione: `00e29bf5-amd64` (2.28.0-dev.50)** dal 14-12-2026, ore 02:35 circa, su richiesta del maintainer
 alla sessione B («al termine procedi con la build per tutte le architetture e aggiornamento del gateway»): il gauge con
 preset e accento, i marker del trend LVGL (T5), il «⬇ CSV» che non copre l'asse, un ordinamento solo dei Progetti
 (il gateway ora registra l'apertura di `/p/<progetto>/`), le unità a tendina, il navigatore a riga singola e il deploy a
