@@ -23,7 +23,24 @@
   Report; l'anteprima è `POST /api/reports/preview`; la prova è il report `v_report_sections` del validatore.
 - **Cosa resta aperto**: solo i collaudi. RS-1…RS-12 (report), EL-1…EL-7 (Energia su LVGL), TM-1…TM-7 (trend), in
   `docs/COLLAUDI_IN_SOSPESO.md`. Vogliono una dev, che costruisce la sessione `ufficio`.
-- **Prossimo passo**: una dev da `main`, poi `/test-changes`. Dopo, a scelta del maintainer: il piano
+- **La dev.51 è costruita** (16-12-2026, sul portatile, su richiesta esplicita del maintainer: un'eccezione alla regola
+  «le dev le costruisce `ufficio`»). Commit `e5be1266`, tag `2.28.0-dev.51`; amd64 e arm64 su ghcr.io (`dev-*`,
+  `e5be1266-*`), 48 min. Niente Tiny TY. Il gateway del cloud **non** è ancora sulla dev.51.
+- **Il collaudo della dev.51, cosa guardare** (16-12-2026, il maintainer: «una prova complessiva in pochi test»). Cinque
+  prove al posto delle 26 voci; ogni prova spunta le voci di `docs/COLLAUDI_IN_SOSPESO.md` che copre. Prima: il TC620
+  sulla dev.51 e il validatore sul pannello da almeno 15 minuti (storico e allarmi di `v_p14`).
+  1. **Il report del validatore** — IDE collegato al pannello, Configurazione → Report, `v_report_sections`: il form,
+     «Anteprima PDF», poi «Genera ora», scaricare PDF ed Excel, aprire il PDF in Evince o Acrobat → RS-1, 2, 3, 4, 5,
+     8, 9, 10, 12.
+  2. **Un report nuovo** — «+ Nuovo report», tag `p11.grid_w`, «Passa alle sezioni», salvare, gli avvisi del
+     validatore, poi eliminarlo → RS-6, 7.
+  3. **Il pannello LVGL** — TC620 col validatore, `v_p11` (Mese, ◀ ▶, Anno, Oggi, due tocchi su una barra, «Room ›» e
+     «House», `o_p11_room`) e `v_p32` («Tracce 13/13», scorrere, ⤢, tocco col dito che si muove) → EL-1…6, TM-5, 6.
+  4. **Il trend sul web, col dito** — telefono o Chrome col tocco emulato, `v_p32`: ⤢ e tocco che si muove, tocco sul
+     marker, «Tracce 13/13» con «Nessuna», «Tutte» e un tocco fuori → TM-1…4.
+  5. **CasaDomotica** — TC620 di nuovo con la casa: pagina Energy (trend a 13 tracce, «Tracce», marker a tutto
+     schermo), «Genera ora» su `report_1` → TM-7, EL-7, RS-11.
+- **Prossimo passo**: il collaudo della dev.51 con `/test-changes`. Dopo, a scelta del maintainer: il piano
   [LVGL 9.3](docs/plans/2026-11-03-lvgl-9-3.md) (L0) o [l'IA sui campi](docs/plans/2026-11-20-ia-sui-campi-altri-campi.md) (A1).
 - **Da decidere col maintainer**: rifare `report_1` di CasaDomotica con le sezioni (consumo dei tre contatori,
   massimi giornalieri dell'inverter, un grafico delle potenze). La CSP ha ora `frame-src 'self' blob:`, per il
