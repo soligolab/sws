@@ -81,6 +81,22 @@
 - **S5 — le prove e i documenti.** Una pagina del validatore con ogni tipo senza stile proprio, e la sezione nel suo
   README; i gemelli `demo-items-*`; il manuale; `NOVITA.yaml`; le voci di collaudo.
 
+## S0 — la tavola è pronta, aspetta l'approvazione (16-12-2026)
+
+La tavola è `sws/tmp/stile-progetto/tavola.html` (non committata; `gen.py`, `run.sh` e `board.py` la rifanno). Mostra
+i 40 tipi in `classic`, `isa101` e `home`, su pagina scura e chiara, dal viewer web vero. Quello che ha misurato:
+
+- Con i campi di oggi lo stile cambia quasi solo i colori. Raggi, bordi e forme sono fissi nel codice.
+- **N2 — su pagina chiara 14 tipi non si leggono, in ogni stile.** I testi interni sono chiari fissi: table, data_log,
+  recipe_panel, alarm_history, alarm_bell, kpi_tile, trend, bar_chart, pie_chart, setpoint, lang_selector,
+  energy_view, e le etichette di pipe e slider. Devono seguire la luminanza del fondo dell'oggetto, sui due motori.
+  Proposta: una fase prima di S3.
+- **N1** — il bottone vuole `corner_radius`, `stroke`, `stroke_width` (gruppo b di S3). **N3** — `corner_radius` per
+  dieci riquadri: proposta, un seme.
+- Classic su pagina chiara ha già difetti oggi (riquadri scuri, testo scuro su scuro in navbutton, clock, kpi_tile).
+- Otto domande al maintainer sono in testa alla tavola: nomi, led ISA, slider `isa`, forme, accento di `home`,
+  classic su pagina chiara, ordine di N1-N3, valori delle tabelle.
+
 ## Ultracode
 
 S0, S1 e S2 sono in sequenza: spento. S3 è lavoro largo su gruppi di tipi indipendenti: lì conviene acceso.
