@@ -1,6 +1,6 @@
 # Aspetto grafico unificato: pagina dei progetti, pagina iniziale, menù amministrativi e stile degli oggetti — piano
 
-> **Stato: in corso** (06-12-2026). Richiesta del maintainer: unire i semi sull aspetto in un piano unico e rifare la pagina dei progetti, «esteticamente brutta e poco funzionale». Il design lo fa Claude Design, dal pacchetto della fase 0.
+> **Stato: archiviato il 16-12-2026.** Le fasi 0-3 e 6 sono fatte; le fasi 4 e 5 sono passate a tre piani loro e a un seme (vedi «Le fasi»). Stato di prima: in corso (06-12-2026). Richiesta del maintainer: unire i semi sull aspetto in un piano unico e rifare la pagina dei progetti, «esteticamente brutta e poco funzionale». Il design lo fa Claude Design, dal pacchetto della fase 0.
 
 ## Context
 
@@ -12,7 +12,7 @@ file che gli si possa dare.
 Nessun seme o piano esistente descrive questo pacchetto (cercato in docs, STATUS, tmp, git log il 06-12-2026).
 Si crea qui.
 
-Il piano nasce in `docs/plans/2026-12-06-aspetto-grafico-unificato.md` (regola «i piani stanno in docs/plans»).
+Il piano nasce in `docs/archive/2026-12-06-aspetto-grafico-unificato.md` (regola «i piani stanno in docs/plans»).
 I semi assorbiti si spostano in `docs/archive/` con una riga nel README di archivio, oppure restano in `semi/`
 con un rimando, a seconda della fase (vedi tabella).
 
@@ -53,11 +53,11 @@ con un rimando, a seconda della fase (vedi tabella).
 |---|---|---|
 | `2026-11-22-modello-di-business` (parte «pagina iniziale», profili, contatti) | 1 | resta in `semi/`, la parte pagina iniziale passa qui |
 | `2026-11-01-hmify` (parte sito, bottone login) | 1 | resta in `semi/`, rimando |
-| `2026-11-14-ide-stile-vscode-residui` (barra di stato, altre disposizioni) | 3 | [archiviato](../archive/2026-11-14-ide-stile-vscode-residui.md) il 16-12-2026 |
-| `2026-10-30-stile-grafico-di-progetto` | 4 | diventato [piano](2026-10-30-stile-grafico-di-progetto.md) il 16-12-2026 |
-| `2026-11-03-libreria-simboli-piu-ricca` | 5 | resta [seme](semi/2026-11-03-libreria-simboli-piu-ricca.md): vuole le misure sul pannello |
-| `2026-12-02-dissolvenza-fra-le-foto-del-simbolo` | 5 | diventato [piano](2026-12-02-dissolvenza-fra-le-foto-del-simbolo.md) il 16-12-2026 |
-| `2026-11-11-oggetti-agganciati-all-area-della-cornice` | 5 | diventato [piano](2026-11-11-oggetti-agganciati-all-area-della-cornice.md) il 16-12-2026 |
+| `2026-11-14-ide-stile-vscode-residui` (barra di stato, altre disposizioni) | 3 | [archiviato](2026-11-14-ide-stile-vscode-residui.md) il 16-12-2026 |
+| `2026-10-30-stile-grafico-di-progetto` | 4 | diventato [piano](../plans/2026-10-30-stile-grafico-di-progetto.md) il 16-12-2026 |
+| `2026-11-03-libreria-simboli-piu-ricca` | 5 | resta [seme](../plans/semi/2026-11-03-libreria-simboli-piu-ricca.md): vuole le misure sul pannello |
+| `2026-12-02-dissolvenza-fra-le-foto-del-simbolo` | 5 | diventato [piano](../plans/2026-12-02-dissolvenza-fra-le-foto-del-simbolo.md) il 16-12-2026 |
+| `2026-11-11-oggetti-agganciati-all-area-della-cornice` | 5 | diventato [piano](../plans/2026-11-11-oggetti-agganciati-all-area-della-cornice.md) il 16-12-2026 |
 | `2026-11-12-report-con-grafici-e-aspetto` | 6 | resta in `semi/` per il designer visuale, KPI, grafici nativi di Excel e riassunto dell'IA; il resto è fatto |
 | `2026-11-13-sfondi-pesanti-e-precarico` | 6 | resta seme (avviso e precarico: funzione, non estetica) |
 | `2026-11-12-planimetrie-3d-complete`, `2026-11-20-3d-viva-nel-viewer-web` | fuori | restano semi: strumento 3D, non aspetto |
@@ -90,13 +90,13 @@ sul nome: da prendere con AskUserQuestion nella sessione di plan approfondita.
 anteprima, ricerca e filtri, stato (versione, ultimo salvataggio; il pannello abbinato è escluso per decisione del 07-12-2026: quel legame non è registrato), azioni (apri, duplica ⧉,
 nuovo, elimina), vuoto utile per il primo accesso. Si riusano le API di oggi; niente rotte nuove salvo necessità.
 
-**Fase 2c — Il secondo giro con Claude Design: canvas fatto il 10-12-2026, da rivedere.** Dal pacchetto del 10-12 (`sws/tmp/pacchetto-claude-design/`), un canvas nuovo nell'account Claude della sessione: https://claude.ai/artifact/QAmbPtRqm7feJhpzDorW4o (il canvas del 07-12 sta in un altro account). Quattro pagine: editor e Configurazione (1440 e 1024, chiaro e scuro, menù, specifiche), operatore sul telefono (cinque tavole `op-*` diventate specifiche, con le funzioni nuove che chiedono), pagina iniziale (1440 e 390), note file per file. I sorgenti delle tavole sono in `sws/tmp/canvas-2c/`. Il prossimo passo: la revisione del maintainer sul canvas, poi un piano breve per ciascuna area prima del codice. **Aggiornamento 10-12-2026, sera**: canvas approvato dal maintainer, implementato in [`2026-12-10-fase-2c-implementazione.md`](../archive/2026-12-10-fase-2c-implementazione.md). **10-12-2026, notte**: 2b e 2c collaudate e in `main`.
+**Fase 2c — Il secondo giro con Claude Design: canvas fatto il 10-12-2026, da rivedere.** Dal pacchetto del 10-12 (`sws/tmp/pacchetto-claude-design/`), un canvas nuovo nell'account Claude della sessione: https://claude.ai/artifact/QAmbPtRqm7feJhpzDorW4o (il canvas del 07-12 sta in un altro account). Quattro pagine: editor e Configurazione (1440 e 1024, chiaro e scuro, menù, specifiche), operatore sul telefono (cinque tavole `op-*` diventate specifiche, con le funzioni nuove che chiedono), pagina iniziale (1440 e 390), note file per file. I sorgenti delle tavole sono in `sws/tmp/canvas-2c/`. Il prossimo passo: la revisione del maintainer sul canvas, poi un piano breve per ciascuna area prima del codice. **Aggiornamento 10-12-2026, sera**: canvas approvato dal maintainer, implementato in [`2026-12-10-fase-2c-implementazione.md`](2026-12-10-fase-2c-implementazione.md). **10-12-2026, notte**: 2b e 2c collaudate e in `main`.
 
 **Fase 3 — CHIUSA il 16-12-2026.** La misura nel codice del 16-12-2026 dice che i residui sono già in `main` dalla
 fase 2c (`494c9b41`, 10-12-2026): la barra di stato (`components/StatusBar.tsx`, voce «Barra di stato» del menù), la
 terza disposizione «Concentrata» (`DISPOSIZIONI_IDE`), il log dal segmento «≡ N» della barra di stato, l'assistente
 nella testata di ogni finestra (`AssistantButton.tsx`). Chat e log non sono voci della barra di attività: restano
-cassetti. Il seme dei residui è in [archivio](../archive/2026-11-14-ide-stile-vscode-residui.md). Il testo di prima:
+cassetti. Il seme dei residui è in [archivio](2026-11-14-ide-stile-vscode-residui.md). Il testo di prima:
 
 **Fase 3 — FATTA in parte il 07-12-2026 (ramo `feat/admin-menus`, annidato su `feat/landing-page`): console a gruppi e adattabile, pagina nell'indirizzo, menù utente con intestazione. L'albero di Configurazione non è stato toccato (nessun difetto noto). Restano la barra di stato e le altre disposizioni dell'IDE (seme `ide-stile-vscode-residui`) e il disegno di Claude Design.** Fase 3 — Menù e console amministrativi.** Raggruppare e ripulire `MainMenu`, `UserMenu`, `BarraIdentita`, la
 console e le schede di Configurazione. Dentro: barra di stato in basso e disposizioni oltre a «Classica» e «VS Code»
@@ -187,10 +187,10 @@ nessun pannello.
 «sober» (prende font e raggi, non i colori: sono quelli della persona).
 
 **Fasi 4 e 5 — passate a piani loro il 16-12-2026**, dopo la sessione di plan: lo
-[stile di progetto](2026-10-30-stile-grafico-di-progetto.md) (uno stile con nome per tutti i 40 tipi),
-l'[aggancio all'area della cornice](2026-11-11-oggetti-agganciati-all-area-della-cornice.md) e la
-[dissolvenza fra le foto](2026-12-02-dissolvenza-fra-le-foto-del-simbolo.md) (subito solo sul web). La
-[libreria più ricca](semi/2026-11-03-libreria-simboli-piu-ricca.md) resta seme. Il testo di prima:
+[stile di progetto](../plans/2026-10-30-stile-grafico-di-progetto.md) (uno stile con nome per tutti i 40 tipi),
+l'[aggancio all'area della cornice](../plans/2026-11-11-oggetti-agganciati-all-area-della-cornice.md) e la
+[dissolvenza fra le foto](../plans/2026-12-02-dissolvenza-fra-le-foto-del-simbolo.md) (subito solo sul web). La
+[libreria più ricca](../plans/semi/2026-11-03-libreria-simboli-piu-ricca.md) resta seme. Il testo di prima:
 
 **Fase 4 — Stile grafico di progetto per tutti gli oggetti.** Un default di stile per tipo con sovrascrittura per
 oggetto; decisione sul rapporto con `project.symbol_style`. Si cambia in web **e** LVGL insieme (WYSIWYG).
@@ -198,7 +198,7 @@ oggetto; decisione sul rapporto con `project.symbol_style`. Si cambia in web **e
 **Fase 5 — Simboli e sinottici.** Libreria più ricca (195 disegni, vincoli LVGL e leggibilità a 60–120 px),
 dissolvenza fra foto, oggetti agganciati all'area della cornice.
 
-**Fase 6 — CHIUSA il 15-12-2026** col piano [il report a sezioni](../archive/2026-12-15-report-a-sezioni.md) (fasi
+**Fase 6 — CHIUSA il 15-12-2026** col piano [il report a sezioni](2026-12-15-report-a-sezioni.md) (fasi
 R1-R5 in `main`, nella dev.51): grafici, riepiloghi, aspetto per report, anteprima PDF. Resta il collaudo RS-1…RS-12.
 Il testo di prima:
 

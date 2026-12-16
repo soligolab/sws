@@ -876,7 +876,7 @@ Piano `docs/archive/2026-12-10-fase-2c-implementazione.md`, dalle tavole del can
 
 ### Cambiato — i token del canvas nell'IDE (10-12-2026, `07cf21ed` in `main`, collaudati con la fase 2c)
 
-- Fase 2b del piano `docs/plans/2026-12-06-aspetto-grafico-unificato.md`, con le decisioni del maintainer del 10-12-2026
+- Fase 2b del piano `docs/archive/2026-12-06-aspetto-grafico-unificato.md`, con le decisioni del maintainer del 10-12-2026
   dopo il confronto sulla pagina vera.
 - **Font**: IBM Plex Sans e Mono dai pacchetti `@fontsource` (OFL-1.1), dentro il bundle; `ui/fontIde.ts` registra 6
   file woff2 con l'API `FontFace` (`FONT_IDE`, `FONT_IDE_MONO`). Lo caricano le pagine dell'IDE, non il viewer del
@@ -1175,7 +1175,7 @@ correggere a mano sull'impianto.
 - Il menù utente della barra ha in cima chi sei (nome e azienda, per intero) e tre gruppi separati: navigazione,
   account, uscita. «Chiudi account» è in rosso. Il menù ha `role="menu"` e `aria-expanded`.
 - L'albero di Configurazione non è cambiato: non c'era un difetto da correggere.
-- Fase 3 di [aspetto grafico unificato](docs/plans/2026-12-06-aspetto-grafico-unificato.md).
+- Fase 3 di [aspetto grafico unificato](docs/archive/2026-12-06-aspetto-grafico-unificato.md).
 
 ### Aggiunto — la pagina di presentazione del cloud e il login su `/accedi` (07-12-2026, ramo `feat/landing-page`)
 
@@ -1187,7 +1187,7 @@ correggere a mano sull'impianto.
 - Un vecchio link `/#pair=…` (il QR di un pannello) passa a `/accedi#pair=…`.
 - «Chiudi progetto» e «Esci» nel cloud portano a `/accedi`, non più a `/`.
 - Niente profili né prezzi: il modello di business non è deciso (seme `2026-11-22-modello-di-business`).
-- Piano: fase 1 di [aspetto grafico unificato](docs/plans/2026-12-06-aspetto-grafico-unificato.md).
+- Piano: fase 1 di [aspetto grafico unificato](docs/archive/2026-12-06-aspetto-grafico-unificato.md).
 
 ### Cambiato — la pagina dei progetti (06-12-2026, ramo `feat/projects-page`)
 
@@ -1197,7 +1197,7 @@ correggere a mano sull'impianto.
 - Le schede sono più grandi (240 px) e riportano motore e risoluzione. Il raggruppamento per tecnologia e
   risoluzione resta, come casella spenta per impostazione predefinita.
 - Layout stretto sotto i 640 px e intestazione compatta sotto i 700 px di altezza.
-- Il primo passo del piano [aspetto grafico unificato](docs/plans/2026-12-06-aspetto-grafico-unificato.md).
+- Il primo passo del piano [aspetto grafico unificato](docs/archive/2026-12-06-aspetto-grafico-unificato.md).
 
 ### Corretto — due falsi errori del validatore (04-12-2026, ramo `fix/validator-report-and-function-fields`)
 

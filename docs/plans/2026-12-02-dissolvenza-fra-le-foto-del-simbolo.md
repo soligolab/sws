@@ -1,7 +1,7 @@
 # La dissolvenza fra le foto del simbolo — piano
 
 > **Stato: pronto** (sessione di plan del 16-12-2026). Parte della fase 5 del piano
-> [aspetto grafico unificato](2026-12-06-aspetto-grafico-unificato.md).
+> [aspetto grafico unificato](../archive/2026-12-06-aspetto-grafico-unificato.md).
 
 ## La decisione del maintainer (16-12-2026)
 

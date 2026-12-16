@@ -1,5 +1,5 @@
 // The typeface of the IDE (10-12-2026, plan
-// docs/plans/2026-12-06-aspetto-grafico-unificato.md, phase 2b): IBM Plex Sans
+// docs/archive/2026-12-06-aspetto-grafico-unificato.md, phase 2b): IBM Plex Sans
 // and IBM Plex Mono, from the canvas of Claude Design.
 //
 // The files come from the npm packages @fontsource/ibm-plex-sans and

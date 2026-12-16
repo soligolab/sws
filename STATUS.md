@@ -45,8 +45,8 @@
   [stile di progetto](docs/plans/2026-10-30-stile-grafico-di-progetto.md) (uno stile con nome per tutti i 40 tipi;
   la prima fase S0 è una tavola da approvare), [aggancio alla cornice](docs/plans/2026-11-11-oggetti-agganciati-all-area-della-cornice.md)
   (lo riscrive l'editor), [dissolvenza](docs/plans/2026-12-02-dissolvenza-fra-le-foto-del-simbolo.md) (subito solo
-  web). La libreria più ricca resta seme, con le misure di oggi. Da decidere: da quale dei tre partire, e se il piano
-  ombrello va in archivio.
+  web). La libreria più ricca resta seme, con le misure di oggi. Il piano ombrello è in archivio. Si parte
+  dall'aggancio alla cornice (ramo `feat/area-anchor`).
 - **Prossimo passo**: il collaudo della dev.51 con `/test-changes`. Dopo, a scelta del maintainer: il piano
   [LVGL 9.3](docs/plans/2026-11-03-lvgl-9-3.md) (L0) o [l'IA sui campi](docs/plans/2026-11-20-ia-sui-campi-altri-campi.md) (A1).
 - **Da decidere col maintainer**: rifare `report_1` di CasaDomotica con le sezioni (consumo dei tre contatori,
@@ -721,7 +721,7 @@ Piano [`docs/plans/2026-12-10-grafici-trend-e-barre.md`](docs/plans/2026-12-10-g
 ## Dalla fase Design: il pacchetto nuovo per Claude Design (2026-12-10, `ufficio`)
 
 - **Si riparte dalla fase Design** (richiesta del maintainer): fase 2c del piano
-  [aspetto grafico unificato](docs/plans/2026-12-06-aspetto-grafico-unificato.md). Il maintainer ha Claude Design anche
+  [aspetto grafico unificato](docs/archive/2026-12-06-aspetto-grafico-unificato.md). Il maintainer ha Claude Design anche
   in un altro posto, che non vede il canvas del 07-12. Il pacchetto aggiornato è in `sws/tmp/pacchetto-claude-design/`
   (zip accanto, 5,7 MB; quello del 07-12 è in `pacchetto-claude-design-vecchio-0712`). Dentro:
   - `canvas-precedente/`: i 26 file del canvas del 07-12 (direzione A scelta, token, stati, sito, operatore `op-*`);

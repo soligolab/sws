@@ -31,7 +31,7 @@ import type { CSSProperties } from "react";
 // ── The tokens of the canvas (10-12-2026) ──────────────────────────────────────
 //
 // From the board «Token» of the Claude Design canvas (plan
-// docs/plans/2026-12-06-aspetto-grafico-unificato.md, phase 2b). The radii hold
+// docs/archive/2026-12-06-aspetto-grafico-unificato.md, phase 2b). The radii hold
 // everywhere; the touch target and the text scale hold only on the pages of
 // direction A (projects, access, console, presentation): the editor and the
 // Configuration stay dense (maintainer's decision of the same day).

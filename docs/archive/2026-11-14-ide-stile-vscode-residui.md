@@ -1,7 +1,7 @@
 # La disposizione «Stile VS Code» dell'IDE, le cose lasciate fuori — seme
 
 > **Stato: chiuso il 16-12-2026**, con la fase 3 del piano
-> [aspetto grafico unificato](../plans/2026-12-06-aspetto-grafico-unificato.md). La fase 2c (commit `494c9b41`,
+> [aspetto grafico unificato](2026-12-06-aspetto-grafico-unificato.md). La fase 2c (commit `494c9b41`,
 > 10-12-2026) ha fatto le tre cose in un altro modo:
 > 1. il log si apre dal segmento «≡ N» della barra di stato; l'assistente ha il pulsante nella testata, in ogni finestra;
 > 2. la barra di stato c'è (`sws-editor/src/components/StatusBar.tsx`, 24 px, voce «Barra di stato» del menù);

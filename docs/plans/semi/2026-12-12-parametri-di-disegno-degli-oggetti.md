@@ -50,5 +50,5 @@ gauge, con i suoi parametri di disegno:
 - I nomi comuni: un campo che c'è su più tipi (spessore della traccia, colore del fondo scala, lunghezza delle tacche)
   ha un nome solo con il prefisso del tipo, come oggi (`slider_`, `gauge_`), o un nome generico?
 - Il rapporto con lo **stile grafico di progetto**, fase 4 del piano
-  [aspetto grafico unificato](../2026-12-06-aspetto-grafico-unificato.md): lo stile di progetto sceglie lo stile di
+  [aspetto grafico unificato](../../archive/2026-12-06-aspetto-grafico-unificato.md): lo stile di progetto sceglie lo stile di
   ogni tipo; i parametri di disegno restano per oggetto.

@@ -1,5 +1,5 @@
 /* The typeface of the presentation page (10-12-2026, plan
-   docs/plans/2026-12-06-aspetto-grafico-unificato.md, phase 2b).
+   docs/archive/2026-12-06-aspetto-grafico-unificato.md, phase 2b).
 
    The same IBM Plex Sans of the IDE (src/ui/fontIde.ts), from the npm package
    @fontsource/ibm-plex-sans (OFL-1.1). Vite copies the woff2 files into the

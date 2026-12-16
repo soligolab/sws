@@ -10,7 +10,7 @@
 
 ## Aggiornamento del 16-12-2026
 
-Misure rifatte nella sessione di plan della fase 5 dell'[aspetto grafico unificato](../2026-12-06-aspetto-grafico-unificato.md).
+Misure rifatte nella sessione di plan della fase 5 dell'[aspetto grafico unificato](../../archive/2026-12-06-aspetto-grafico-unificato.md).
 Il seme resta seme: prima di decidere servono le misure sul pannello.
 
 - **La libreria è ferma dal 04-11-2026** (`b36b8ed6`): 195 simboli, mediana 16 operazioni, 4 forme, 42 materiali,

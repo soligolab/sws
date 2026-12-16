@@ -1,7 +1,7 @@
 # Uno stile grafico di progetto per tutti gli oggetti — piano
 
 > **Stato: pronto** (sessione di plan del 16-12-2026). Fase 4 del piano
-> [aspetto grafico unificato](2026-12-06-aspetto-grafico-unificato.md). La prima fase (S0) è una tavola da approvare:
+> [aspetto grafico unificato](../archive/2026-12-06-aspetto-grafico-unificato.md). La prima fase (S0) è una tavola da approvare:
 > nessun codice di prodotto prima del sì del maintainer sulla tavola.
 
 ## Le decisioni del maintainer (16-12-2026)
