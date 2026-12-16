@@ -1,6 +1,15 @@
 # La disposizione «Stile VS Code» dell'IDE, le cose lasciate fuori — seme
 
-> **Stato: seme — decisione.** Staccato il 14-11-2026 dal seme dello stile sobrio, quando quello è diventato piano.
+> **Stato: chiuso il 16-12-2026**, con la fase 3 del piano
+> [aspetto grafico unificato](../plans/2026-12-06-aspetto-grafico-unificato.md). La fase 2c (commit `494c9b41`,
+> 10-12-2026) ha fatto le tre cose in un altro modo:
+> 1. il log si apre dal segmento «≡ N» della barra di stato; l'assistente ha il pulsante nella testata, in ogni finestra;
+> 2. la barra di stato c'è (`sws-editor/src/components/StatusBar.tsx`, 24 px, voce «Barra di stato» del menù);
+> 3. la terza disposizione c'è: «Concentrata» (`DISPOSIZIONI_IDE` in `sws-editor/src/store/index.ts`).
+>
+> Chat e log **non** sono voci della barra di attività: restano cassetti. Il testo sotto è quello del seme.
+>
+> **Seme — decisione.** Staccato il 14-11-2026 dal seme dello stile sobrio, quando quello è diventato piano.
 >
 > **Quando questo lavoro comincia, il primo passo è una sessione di plan approfondita, dedicata, per sviscerarne
 > tutti i dettagli.**
@@ -9,7 +18,7 @@
 
 > Punto di `Appunti.txt` del 31-10-2026, spostato qui il 10-11-2026 quando il maintainer ha chiesto di trasformare
 > gli appunti in semi e piani e di eliminare il file. Il piano da cui viene è in archivio:
-> [`2026-10-31-ide-stile-vscode.md`](../../archive/2026-10-31-ide-stile-vscode.md), sezione «Fuori da questo piano».
+> [`2026-10-31-ide-stile-vscode.md`](2026-10-31-ide-stile-vscode.md), sezione «Fuori da questo piano».
 
 La disposizione «Stile VS Code» dell'IDE è entrata il 31-10-2026 e ha lasciato fuori tre cose. Stavano nel seme
 dello stile sobrio (`docs/archive/2026-11-14-stile-sobrio.md`), che il 14-11-2026 è diventato piano senza di loro:

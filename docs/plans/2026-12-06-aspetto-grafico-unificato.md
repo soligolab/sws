@@ -53,12 +53,12 @@ con un rimando, a seconda della fase (vedi tabella).
 |---|---|---|
 | `2026-11-22-modello-di-business` (parte «pagina iniziale», profili, contatti) | 1 | resta in `semi/`, la parte pagina iniziale passa qui |
 | `2026-11-01-hmify` (parte sito, bottone login) | 1 | resta in `semi/`, rimando |
-| `2026-11-14-ide-stile-vscode-residui` (barra di stato, altre disposizioni) | 3 | archiviato quando la fase 3 è fatta |
+| `2026-11-14-ide-stile-vscode-residui` (barra di stato, altre disposizioni) | 3 | [archiviato](../archive/2026-11-14-ide-stile-vscode-residui.md) il 16-12-2026 |
 | `2026-10-30-stile-grafico-di-progetto` | 4 | archiviato a fase 4 fatta |
 | `2026-11-03-libreria-simboli-piu-ricca` | 5 | archiviato a fase 5 fatta |
 | `2026-12-02-dissolvenza-fra-le-foto-del-simbolo` | 5 | archiviato a fase 5 fatta |
 | `2026-11-11-oggetti-agganciati-all-area-della-cornice` | 5 | archiviato a fase 5 fatta |
-| `2026-11-12-report-con-grafici-e-aspetto` | 6 | archiviato a fase 6 fatta |
+| `2026-11-12-report-con-grafici-e-aspetto` | 6 | resta in `semi/` per il designer visuale, KPI, grafici nativi di Excel e riassunto dell'IA; il resto è fatto |
 | `2026-11-13-sfondi-pesanti-e-precarico` | 6 | resta seme (avviso e precarico: funzione, non estetica) |
 | `2026-11-12-planimetrie-3d-complete`, `2026-11-20-3d-viva-nel-viewer-web` | fuori | restano semi: strumento 3D, non aspetto |
 | `2026-11-18-viewer-grafico-variabili-e-trend`, `…ricette-fasi-e-grafico` | fuori | restano semi: funzioni |
@@ -91,6 +91,12 @@ anteprima, ricerca e filtri, stato (versione, ultimo salvataggio; il pannello ab
 nuovo, elimina), vuoto utile per il primo accesso. Si riusano le API di oggi; niente rotte nuove salvo necessità.
 
 **Fase 2c — Il secondo giro con Claude Design: canvas fatto il 10-12-2026, da rivedere.** Dal pacchetto del 10-12 (`sws/tmp/pacchetto-claude-design/`), un canvas nuovo nell'account Claude della sessione: https://claude.ai/artifact/QAmbPtRqm7feJhpzDorW4o (il canvas del 07-12 sta in un altro account). Quattro pagine: editor e Configurazione (1440 e 1024, chiaro e scuro, menù, specifiche), operatore sul telefono (cinque tavole `op-*` diventate specifiche, con le funzioni nuove che chiedono), pagina iniziale (1440 e 390), note file per file. I sorgenti delle tavole sono in `sws/tmp/canvas-2c/`. Il prossimo passo: la revisione del maintainer sul canvas, poi un piano breve per ciascuna area prima del codice. **Aggiornamento 10-12-2026, sera**: canvas approvato dal maintainer, implementato in [`2026-12-10-fase-2c-implementazione.md`](../archive/2026-12-10-fase-2c-implementazione.md). **10-12-2026, notte**: 2b e 2c collaudate e in `main`.
+
+**Fase 3 — CHIUSA il 16-12-2026.** La misura nel codice del 16-12-2026 dice che i residui sono già in `main` dalla
+fase 2c (`494c9b41`, 10-12-2026): la barra di stato (`components/StatusBar.tsx`, voce «Barra di stato» del menù), la
+terza disposizione «Concentrata» (`DISPOSIZIONI_IDE`), il log dal segmento «≡ N» della barra di stato, l'assistente
+nella testata di ogni finestra (`AssistantButton.tsx`). Chat e log non sono voci della barra di attività: restano
+cassetti. Il seme dei residui è in [archivio](../archive/2026-11-14-ide-stile-vscode-residui.md). Il testo di prima:
 
 **Fase 3 — FATTA in parte il 07-12-2026 (ramo `feat/admin-menus`, annidato su `feat/landing-page`): console a gruppi e adattabile, pagina nell'indirizzo, menù utente con intestazione. L'albero di Configurazione non è stato toccato (nessun difetto noto). Restano la barra di stato e le altre disposizioni dell'IDE (seme `ide-stile-vscode-residui`) e il disegno di Claude Design.** Fase 3 — Menù e console amministrativi.** Raggruppare e ripulire `MainMenu`, `UserMenu`, `BarraIdentita`, la
 console e le schede di Configurazione. Dentro: barra di stato in basso e disposizioni oltre a «Classica» e «VS Code»
@@ -185,6 +191,10 @@ oggetto; decisione sul rapporto con `project.symbol_style`. Si cambia in web **e
 
 **Fase 5 — Simboli e sinottici.** Libreria più ricca (195 disegni, vincoli LVGL e leggibilità a 60–120 px),
 dissolvenza fra foto, oggetti agganciati all'area della cornice.
+
+**Fase 6 — CHIUSA il 15-12-2026** col piano [il report a sezioni](../archive/2026-12-15-report-a-sezioni.md) (fasi
+R1-R5 in `main`, nella dev.51): grafici, riepiloghi, aspetto per report, anteprima PDF. Resta il collaudo RS-1…RS-12.
+Il testo di prima:
 
 **Fase 6 — Report.** Grafici, riepiloghi, aspetto configurabile (`ReportDef`, `sws-web/src/report/`).
 

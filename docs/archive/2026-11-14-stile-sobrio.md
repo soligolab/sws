@@ -7,7 +7,7 @@
 > grafico aggiuntivo più sobrio e meno colorato dove il colore serva veramente solo per evidenziare le cose
 > importanti». Sessione di plan del 14-11-2026, con una tavola da provare (`sws/tmp/stile-sobrio/tavola.html`, solo
 > su theobroma). Le tre cose dello stile VS Code che stavano nel seme sono passate a un seme loro:
-> [`semi/2026-11-14-ide-stile-vscode-residui.md`](../plans/semi/2026-11-14-ide-stile-vscode-residui.md).
+> [`2026-11-14-ide-stile-vscode-residui.md`](2026-11-14-ide-stile-vscode-residui.md).
 
 ## Decisioni del maintainer (14-11-2026)
 
