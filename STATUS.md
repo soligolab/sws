@@ -11,6 +11,28 @@
 > in [`docs/history/STATUS-2026-07_08.md`](docs/history/STATUS-2026-07_08.md) — una riga ciascuna
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
+## ▶ Riprendere da qui — due rami `wip/` da collaudare (2026-12-16, `ut1-HP-EliteBook-850-G6`)
+
+- **Su origin ci sono due rami `wip/`, non mergiati in `main`.** Sono annidati: il secondo parte dal primo.
+  1. `wip/ut1-HP-EliteBook-850-G6-2026-12-16-area-anchor` (= `feat/area-anchor`, `1c34400f`): l'aggancio degli oggetti
+     all'area della cornice, fasi C1-C4. Collaudo AA-1…AA-8, pagina `v_p33` del validatore.
+  2. `wip/ut1-HP-EliteBook-850-G6-2026-12-16-symbol-blend` (= `feat/symbol-blend`, `60f5cfd4`): la dissolvenza fra le
+     foto del simbolo, fasi D1-D3, solo web. Collaudo DS-1…DS-6, pagina `v_p34` del validatore.
+- **Per riprendere su un'altra macchina**: `git fetch origin`, poi
+  `git checkout -b feat/symbol-blend origin/wip/ut1-HP-EliteBook-850-G6-2026-12-16-symbol-blend`. Quel ramo contiene
+  anche tutto `feat/area-anchor`, e il suo `STATUS.md` ha il dettaglio dei due lavori.
+- **Controlli sul ramo `feat/symbol-blend`, tutti verdi**: `cargo check`, `cargo fmt --check`, `cargo clippy -D warnings`,
+  `cargo audit` (solo avvisi ammessi), `cargo test`, `pnpm build`, `pnpm lint`, `tsc`, `vitest` (4123 test),
+  `check_static.sh` (59 guardie). **Niente è stato provato a mano** nell'IDE e nel viewer.
+- **In `main` oggi sono entrati solo documenti**: le fasi 3 e 6 dell'aspetto grafico unificato chiuse, il piano
+  ombrello in archivio, i tre piani nati dalle fasi 4 e 5 (stile di progetto, aggancio alla cornice, dissolvenza).
+- **Prossimo passo**: il collaudo dei due rami con l'IDE locale (`./scripts/start_editor_develop.sh`, senza pannello:
+  AA-1…AA-6, DS-1, DS-2, DS-4, DS-5, DS-6). Dopo la conferma: squash di `feat/area-anchor` in `main`, poi di
+  `feat/symbol-blend`. Poi la tavola S0 dello [stile di progetto](docs/plans/2026-10-30-stile-grafico-di-progetto.md).
+  Resta aperto anche il collaudo della dev.51.
+- **Deciso dalla skill di chiusura**: i due rami sono pushati come `wip/…` e non mergiati, su scelta del maintainer.
+  Sul portatile restano anche i rami locali `feat/area-anchor` e `feat/symbol-blend`.
+
 
 ## ▶ Riprendere da qui — il report a sezioni è chiuso e in `main`; tre collaudi aspettano una dev (2026-12-15, `ut1-HP-EliteBook-850-G6`)
 
