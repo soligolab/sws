@@ -61,7 +61,7 @@ esempio lo spessore dell'arco del gauge»):
 Il piano: [`docs/archive/2026-12-12-revisione-gauge.md`](../../../../docs/archive/2026-12-12-revisione-gauge.md). Nessun
 gauge, nei template o in CasaDomotica, usa `gauge_ticks`, `gauge_zones` o `gauge_sp_tag` (misurato il 12-12-2026).
 
-Il seme [stile grafico di progetto](../../../../docs/plans/semi/2026-10-30-stile-grafico-di-progetto.md) chiede già
+Il seme [stile grafico di progetto](../../../../docs/plans/2026-10-30-stile-grafico-di-progetto.md) chiede già
 «cosa vuol dire ISA-101 per i tipi che non hanno stili (gauge, bottone, progress_bar)».
 
 ## File da leggere

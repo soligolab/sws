@@ -40,6 +40,13 @@
      marker, «Tracce 13/13» con «Nessuna», «Tutte» e un tocco fuori → TM-1…4.
   5. **CasaDomotica** — TC620 di nuovo con la casa: pagina Energy (trend a 13 tracce, «Tracce», marker a tutto
      schermo), «Genera ora» su `report_1` → TM-7, EL-7, RS-11.
+- **Sessione di plan del 16-12-2026, aspetto grafico unificato** (solo documenti, niente codice): le fasi 3 e 6 sono
+  chiuse (la 3 era già in `main` dalla fase 2c, la 6 è il report a sezioni). Le fasi 4 e 5 sono tre piani «pronto»:
+  [stile di progetto](docs/plans/2026-10-30-stile-grafico-di-progetto.md) (uno stile con nome per tutti i 40 tipi;
+  la prima fase S0 è una tavola da approvare), [aggancio alla cornice](docs/plans/2026-11-11-oggetti-agganciati-all-area-della-cornice.md)
+  (lo riscrive l'editor), [dissolvenza](docs/plans/2026-12-02-dissolvenza-fra-le-foto-del-simbolo.md) (subito solo
+  web). La libreria più ricca resta seme, con le misure di oggi. Da decidere: da quale dei tre partire, e se il piano
+  ombrello va in archivio.
 - **Prossimo passo**: il collaudo della dev.51 con `/test-changes`. Dopo, a scelta del maintainer: il piano
   [LVGL 9.3](docs/plans/2026-11-03-lvgl-9-3.md) (L0) o [l'IA sui campi](docs/plans/2026-11-20-ia-sui-campi-altri-campi.md) (A1).
 - **Da decidere col maintainer**: rifare `report_1` di CasaDomotica con le sezioni (consumo dei tre contatori,

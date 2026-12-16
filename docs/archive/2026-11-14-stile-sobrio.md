@@ -13,7 +13,7 @@
 
 | tema | decisione |
 |---|---|
-| ambito | **solo l'IDE**. I sinottici restano al seme dello stile di progetto (`semi/2026-10-30-stile-grafico-di-progetto.md`) |
+| ambito | **solo l'IDE**. I sinottici restano al seme dello stile di progetto (`2026-10-30-stile-grafico-di-progetto.md`) |
 | chi sceglie | **la persona**, in Configurazione → IDE, come chiaro/scuro e la disposizione. Lo stile colorato di oggi resta il predefinito e non cambia |
 | colori | **tre, impostabili**, per lo scuro e per il chiaro: **sfondo** (pannelli e bordi sono sue sfumature), **inchiostro** (testi e icone; le scritte secondarie sono lo stesso inchiostro più tenue, almeno 4,5:1), **accento** (solo ciò che è attivo o da fare: voce scelta, selezione, bottone principale) |
 | stato | rosso, giallo e verde restano, smorzati, **solo** per allarmi, avvisi, errori ed esiti |

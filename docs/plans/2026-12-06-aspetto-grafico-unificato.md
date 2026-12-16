@@ -54,10 +54,10 @@ con un rimando, a seconda della fase (vedi tabella).
 | `2026-11-22-modello-di-business` (parte «pagina iniziale», profili, contatti) | 1 | resta in `semi/`, la parte pagina iniziale passa qui |
 | `2026-11-01-hmify` (parte sito, bottone login) | 1 | resta in `semi/`, rimando |
 | `2026-11-14-ide-stile-vscode-residui` (barra di stato, altre disposizioni) | 3 | [archiviato](../archive/2026-11-14-ide-stile-vscode-residui.md) il 16-12-2026 |
-| `2026-10-30-stile-grafico-di-progetto` | 4 | archiviato a fase 4 fatta |
-| `2026-11-03-libreria-simboli-piu-ricca` | 5 | archiviato a fase 5 fatta |
-| `2026-12-02-dissolvenza-fra-le-foto-del-simbolo` | 5 | archiviato a fase 5 fatta |
-| `2026-11-11-oggetti-agganciati-all-area-della-cornice` | 5 | archiviato a fase 5 fatta |
+| `2026-10-30-stile-grafico-di-progetto` | 4 | diventato [piano](2026-10-30-stile-grafico-di-progetto.md) il 16-12-2026 |
+| `2026-11-03-libreria-simboli-piu-ricca` | 5 | resta [seme](semi/2026-11-03-libreria-simboli-piu-ricca.md): vuole le misure sul pannello |
+| `2026-12-02-dissolvenza-fra-le-foto-del-simbolo` | 5 | diventato [piano](2026-12-02-dissolvenza-fra-le-foto-del-simbolo.md) il 16-12-2026 |
+| `2026-11-11-oggetti-agganciati-all-area-della-cornice` | 5 | diventato [piano](2026-11-11-oggetti-agganciati-all-area-della-cornice.md) il 16-12-2026 |
 | `2026-11-12-report-con-grafici-e-aspetto` | 6 | resta in `semi/` per il designer visuale, KPI, grafici nativi di Excel e riassunto dell'IA; il resto è fatto |
 | `2026-11-13-sfondi-pesanti-e-precarico` | 6 | resta seme (avviso e precarico: funzione, non estetica) |
 | `2026-11-12-planimetrie-3d-complete`, `2026-11-20-3d-viva-nel-viewer-web` | fuori | restano semi: strumento 3D, non aspetto |
@@ -185,6 +185,12 @@ nessun pannello.
 
 *Fuori da questa fase*: il viewer sul telefono (pagina «Operatore» del canvas), i 584 raggi sparsi nel codice, lo stile
 «sober» (prende font e raggi, non i colori: sono quelli della persona).
+
+**Fasi 4 e 5 — passate a piani loro il 16-12-2026**, dopo la sessione di plan: lo
+[stile di progetto](2026-10-30-stile-grafico-di-progetto.md) (uno stile con nome per tutti i 40 tipi),
+l'[aggancio all'area della cornice](2026-11-11-oggetti-agganciati-all-area-della-cornice.md) e la
+[dissolvenza fra le foto](2026-12-02-dissolvenza-fra-le-foto-del-simbolo.md) (subito solo sul web). La
+[libreria più ricca](semi/2026-11-03-libreria-simboli-piu-ricca.md) resta seme. Il testo di prima:
 
 **Fase 4 — Stile grafico di progetto per tutti gli oggetti.** Un default di stile per tipo con sovrascrittura per
 oggetto; decisione sul rapporto con `project.symbol_style`. Si cambia in web **e** LVGL insieme (WYSIWYG).

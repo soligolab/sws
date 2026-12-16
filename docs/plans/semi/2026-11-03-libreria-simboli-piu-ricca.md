@@ -8,6 +8,26 @@
 > **Quando questo lavoro comincia, il primo passo è una sessione di plan approfondita, dedicata, per sviscerarne
 > tutti i dettagli.** Qui ci sono l'idea e le misure del 03-11-2026.
 
+## Aggiornamento del 16-12-2026
+
+Misure rifatte nella sessione di plan della fase 5 dell'[aspetto grafico unificato](../2026-12-06-aspetto-grafico-unificato.md).
+Il seme resta seme: prima di decidere servono le misure sul pannello.
+
+- **La libreria è ferma dal 04-11-2026** (`b36b8ed6`): 195 simboli, mediana 16 operazioni, 4 forme, 42 materiali,
+  12 veli. Il vocabolario è cresciuto solo per i simboli di progetto (`prj:`, `simboli_prj.rs`): colori liberi,
+  immagini, gruppi, effetti, fino a 300 operazioni.
+- **Due limiti scritti sotto non valgono più.** Dal 12-11-2026 (`dd5f74b0`) il pannello LVGL disegna il testo
+  (resvg 0.45 con DejaVu Sans) e i filtri (l'alone usa `feGaussianBlur`). Li vieta solo la regola della libreria
+  (`VIETATI`, `scripts/simboli/genera.py:453`): toglierla è una scelta, non un limite del motore.
+- **A volume 0 i veli spariscono** (`stile_simboli.rs:13`, `:33`): il dettaglio fatto di ombre e gradienti non si
+  vede in ISA-101. La leggibilità piatta deve venire da forme e materiali.
+- **Gli esempi dell'assistente sono tre simboli fissi** (`scripts/gen_synoptic_schema.py:231`): quali siano è una
+  scelta a sé.
+- **Le misure da fare sul pannello** (TC620, WP630, TY da 256 MB), con `SWS_MISURA_SIMBOLI` e la fase
+  `canvas.simbolo`: il tempo di preparazione di un simbolo al crescere delle operazioni e della misura (da 60-120 px
+  a un terzo di schermo HD); la memoria dei fotogrammi del rotore contro i tetti di 8 MB e 6 MB; il tempo della
+  prima apertura di una pagina, perché gli strati si rifanno a ogni visita. Oggi non c'è nessuna misura.
+
 ## L'idea
 
 Le bozze dell'assistente sono semplici quanto la libreria, perché è la libreria che gli si dà come misura. Per avere
