@@ -8,7 +8,7 @@
 #   D  `children_of` v_pipes on 2 rows, nav_fill off, buttons of 150 px, centred.
 #   E  `all`, vertical, nav_lines 2: two columns of 7.
 #   F  `drill` (13-12-2026), one line: «‹ Back» to v_nav, then this page (lit)
-#      and «Panel time»; nav_lines 3 does not count.
+#      «Panel time» and «Area anchor»; nav_lines 3 does not count.
 # The frame adds the footer navigator (`levels`, 2 rows) to every page.
 id: v_p8
 name: '{{t0008}}'

@@ -32,9 +32,10 @@ import {
   paginePerNavigazione, pagineSpeciali, sinotticiPoiBoot,
 } from "@/boot/tipi";
 import {
-  corniceAPagina, daModello, eCornice, idCornice, idLibero, nomeLibero, pagineCornice, paginaACornice,
+  corniceAPagina, corniceDellaPagina, daModello, eCornice, idCornice, idLibero, nomeLibero, pagineCornice, paginaACornice,
   type ModelloCornice,
 } from "@/cornici/modello";
+import { freeAreaOfPage, reanchor, type Area } from "@/cornici/areaAnchor";
 import {
   contieneFaceplate, eFaceplateDef, faceplateAPagina, firmaFaceplate, idFaceplate, idFaceplateLibero, idPaginaDiFaceplate,
   paginaAFaceplate, pagineFaceplate,
@@ -308,6 +309,31 @@ function misuraIconeSalvata(): MisuraIcone {
   return 24;
 }
 
+/** The pages that show the frame opened as `frame` (a page of the store). */
+export function pagesUsingFrame(pages: readonly SynopticPage[], frame: SynopticPage, defaultFrame: string | undefined): SynopticPage[] {
+  const id = idCornice(frame);
+  return pages.filter((p) => corniceDellaPagina(p, defaultFrame) === id);
+}
+
+/** Records the free area of the frames in `ids` before their first change:
+ *  a frame that has a recorded area keeps it. */
+function withFrameBaselines(now: Record<string, Area>, pages: readonly SynopticPage[], ids: readonly string[]): Record<string, Area> {
+  let out = now;
+  for (const id of ids) {
+    if (out[id]) continue;
+    const p = pages.find((x) => x.id === id);
+    if (p && eCornice(p)) out = { ...out, [id]: freeAreaOfPage(p) };
+  }
+  return out;
+}
+
+function withoutKey<T>(map: Record<string, T>, key: string): Record<string, T> {
+  if (!(key in map)) return map;
+  const out = { ...map };
+  delete out[key];
+  return out;
+}
+
 /** Le disposizioni dell'IDE (31-10-2026, piano
  *  docs/archive/2026-10-31-ide-stile-vscode.md): come sono ordinati i pannelli.
  *  Un elenco e non un interruttore: le prossime ci entrano senza rifare niente. */
@@ -494,6 +520,10 @@ interface AppState {
   /** La pagina (serializzata) da cui è stato generato l'ultimo PNG: se non è
    *  cambiata, al salvataggio non si rigenera. */
   bootPngFirme: Record<string, string>;
+  /** The free area of each frame before its first change (16-12-2026), by the
+   *  id of the frame page. The properties of the frame compare it with the
+   *  area of now and offer to adapt the pages: see `adaptPagesToFrame`. */
+  frameAreaBaseline: Record<string, Area>;
   /** La definizione (serializzata) di ogni pagina-faceplate com'è su disco,
    *  per id di pagina (29-10-2026). Il salvataggio scrive solo i faceplate che
    *  ne differiscono: risalvare un predefinito identico lo farebbe diventare
@@ -744,6 +774,11 @@ interface AppState {
   duplicatePage: (id: string) => void;
   /** Più pagine in un colpo solo: un solo passo di cronologia. */
   updatePagesProps: (patches: { id: string; patch: Partial<SynopticPage> }[]) => void;
+  /** Moves the objects of the pages that use the frame from the recorded area
+   *  to the area of now (`area_anchor`), in one history step. */
+  adaptPagesToFrame: (framePageId: string) => void;
+  /** Keeps the pages as they are and forgets the recorded area of the frame. */
+  dismissFrameAdapt: (framePageId: string) => void;
   updatePageProps: (id: string, patch: Partial<Pick<SynopticPage, "name" | "background" | "background_dark" | "width" | "height" | "auto_rotate_skip" | "phone" | "zones" | "locked" | "cornice" | "cornice_testata" | "cornice_piede" | "finestra" | "finestra_parametri" | "faceplate_parametri">>) => void;
   updateGridCell: (pageId: string, objectId: string, cell: GridCell) => void;
   setSelectedCellRange: (range: { objectId: string; r1: number; c1: number; r2: number; c2: number } | null) => void;
@@ -1408,6 +1443,7 @@ export const useAppStore = create<AppState>((set, get) => {
     persistedPageNames: [],
     bootPng: {},
     bootPngFirme: {},
+    frameAreaBaseline: {},
     faceplateFirme: {},
     anteprimaFirma: null,
     pendingSections: {},
@@ -1782,6 +1818,7 @@ export const useAppStore = create<AppState>((set, get) => {
         persistedPageNames: pages.map(chiavePagina),
         bootPng: {},
         bootPngFirme: {},
+        frameAreaBaseline: {},
         faceplateFirme: Object.fromEntries(pagineFaceplate(normalizzate).map((p) => [p.id, firmaFaceplate(p)])),
         anteprimaFirma: null,
       });
@@ -2010,8 +2047,28 @@ export const useAppStore = create<AppState>((set, get) => {
 
     updatePageProps: (id, patch) => {
       pushHistory("history.pageProps", undefined, chiaveUnione("pagina", id, Object.keys(patch).sort()));
-      set((s) => ({ pages: s.pages.map((p) => (p.id === id ? { ...p, ...patch } : p)) }));
+      set((s) => ({
+        frameAreaBaseline: withFrameBaselines(s.frameAreaBaseline, s.pages, [id]),
+        pages: s.pages.map((p) => (p.id === id ? { ...p, ...patch } : p)),
+      }));
     },
+
+    adaptPagesToFrame: (framePageId) => {
+      const s0 = get();
+      const frame = s0.pages.find((p) => p.id === framePageId);
+      const before = s0.frameAreaBaseline[framePageId];
+      if (!frame || !eCornice(frame) || !before) return;
+      const after = freeAreaOfPage(frame);
+      const ids = new Set(pagesUsingFrame(s0.pages, frame, s0.project?.page_layout?.cornice_predefinita).map((p) => p.id));
+      pushHistory("history.adaptPagesToFrame");
+      set((s) => ({
+        frameAreaBaseline: withoutKey(s.frameAreaBaseline, framePageId),
+        pages: s.pages.map((p) => (ids.has(p.id) ? { ...p, objects: reanchor(p.objects, before, after) } : p)),
+      }));
+    },
+
+    dismissFrameAdapt: (framePageId) =>
+      set((s) => ({ frameAreaBaseline: withoutKey(s.frameAreaBaseline, framePageId) })),
 
     setBootPng: (id, esito, firma) =>
       set((s) => ({
@@ -2036,7 +2093,10 @@ export const useAppStore = create<AppState>((set, get) => {
       if (patches.length === 0) return;
       pushHistory("history.pageProps");
       const perId = new Map(patches.map((x) => [x.id, x.patch]));
-      set((s) => ({ pages: s.pages.map((p) => (perId.has(p.id) ? { ...p, ...perId.get(p.id) } : p)) }));
+      set((s) => ({
+        frameAreaBaseline: withFrameBaselines(s.frameAreaBaseline, s.pages, [...perId.keys()]),
+        pages: s.pages.map((p) => (perId.has(p.id) ? { ...p, ...perId.get(p.id) } : p)),
+      }));
     },
 
     updateGridCell: (pageId, objectId, cell) => {

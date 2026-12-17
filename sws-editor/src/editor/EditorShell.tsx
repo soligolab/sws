@@ -66,6 +66,8 @@ import {
   gaugePresetOf,
 } from "@/canvas/gauge/gaugePresets";
 import { MenuConAnteprima } from "@/components/MenuConAnteprima";
+import { AREA_EDGES, DEFAULT_ANCHOR, anchorEdges } from "@/cornici/areaAnchor";
+import type { AreaEdge } from "@/types";
 import { useAppStore } from "@/store";
 import { coloreAuto, estraiHex, normalizzaColore, predefinito, regola, coloreDaProgetto, daProgetto } from "@/coloriPredefiniti";
 import { autoSeriesColors } from "@/canvas/barChart/autoColors";
@@ -2347,6 +2349,39 @@ export function figlioProprietaAttivo(
  *  usano `CollapsibleSection` con una memoria sola, che lì è quella giusta:
  *  non dipende da un tipo. */
 const TipoOggetto = createContext<string>("");
+
+/** «Area anchor» (16-12-2026): the edges of the free area of the frame that
+ *  the object follows when the frame changes. Only on a page that has a
+ *  frame. The one place that writes `area_anchor`, with the magnet of the
+ *  canvas. The default (top left) is not written in the file. */
+function AreaAnchorSection({ obj, onChange }: { obj: SynopticObject; onChange: (patch: Partial<SynopticObject>) => void }) {
+  const { t } = useTranslation();
+  const hasFrame = useAppStore((st) => {
+    const pg = st.pages.find((x) => x.id === st.currentPageId);
+    return !!pg && corniceDellaPagina(pg, st.project?.page_layout?.cornice_predefinita) !== null;
+  });
+  if (!hasFrame) return null;
+  const edges = anchorEdges(obj);
+  const toggle = (e: AreaEdge) => {
+    const next = AREA_EDGES.filter((x) => (x === e ? !edges.includes(x) : edges.includes(x)));
+    const isDefault = next.length === 0 || (next.length === DEFAULT_ANCHOR.length && DEFAULT_ANCHOR.every((x) => next.includes(x)));
+    onChange({ area_anchor: isDefault ? undefined : next });
+  };
+  const box = (e: AreaEdge) => (
+    <label key={e} style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12, color: "var(--brand-text-2, #cbd5e1)" }}>
+      <input type="checkbox" data-testid={`area-anchor-${e}`} checked={edges.includes(e)} onChange={() => toggle(e)}
+        style={{ accentColor: "var(--brand-primary, #3b82f6)" }} />
+      {t(`props.areaAnchor.${e}`)}
+    </label>
+  );
+  return (
+    <CollapsibleSection title={t("props.areaAnchor.title")} storageKey="areaAnchor" gruppo="aspetto" defaultOpen={false}
+      alias={t("props.areaAnchor.alias")}>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4 }}>{AREA_EDGES.map(box)}</div>
+      <p style={{ fontSize: 10, color: "var(--brand-text-subtle, #94a3b8)", margin: "4px 0" }}>{t("props.areaAnchor.note")}</p>
+    </CollapsibleSection>
+  );
+}
 
 function CollapsibleSection({
   title, storageKey, defaultOpen = true, headerExtra, hint, gruppo, alias, children,
@@ -6812,6 +6847,8 @@ export function ObjectProps({
           </>
         )}
       </CollapsibleSection>
+
+      <AreaAnchorSection obj={obj} onChange={onChange} />
 
       {/* ── Cross-cutting: rotation / flip / opacity (advanced, collapsed) */}
       {SUPPORTS_TRANSFORM.has(obj.type) && (

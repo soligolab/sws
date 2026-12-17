@@ -28,6 +28,22 @@
 
 ---
 
+## Collaudo dell'aggancio all'area della cornice — IDE, prossima dev
+
+Ramo `feat/area-anchor` (16-12-2026), [piano](plans/2026-11-11-oggetti-agganciati-all-area-della-cornice.md). Il
+validatore, «Navigation and time ▸ Area anchor» (`v_p33`), controlli 1-7 del suo README. Su una **copia** del progetto.
+
+- [ ] AA-1 IDE, cornice `cornice`: testata a 80 e piede a 100; compare il riquadro con l'area di prima e di adesso e
+  il numero delle pagine; le pagine non cambiano
+- [ ] AA-2 IDE: «Adatta N pagine»; in `v_p33` i cinque rettangoli sono dove dice il README; niente sta sotto le fasce
+- [ ] AA-3 IDE: un Ctrl+Z riporta gli oggetti di tutte le pagine; la cornice tiene le altezze nuove
+- [ ] AA-4 IDE: «Lascia le pagine come sono» chiude il riquadro e non sposta niente
+- [ ] AA-5 IDE: la sezione «Aggancio all'area» scrive e toglie `area_anchor`; non compare su una pagina senza cornice
+- [ ] AA-6 IDE: la calamita sul bordo del piede; un rettangolo lasciato nell'angolo in basso a destra prende
+  «Bordo basso» e «Bordo destro»
+- [ ] AA-7 web e LVGL: `v_p33` è uguale all'IDE sui due motori
+- [ ] AA-8 CasaDomotica, solo da guardare: una pagina aperta nell'IDE non cambia; nessun riquadro senza toccare la cornice
+
 ## Collaudo del report a sezioni — IDE e pannello, prossima dev
 
 Rami `feat/report-sections-r1`…`r5` (15-12-2026), [piano](archive/2026-12-15-report-a-sezioni.md). Il validatore,

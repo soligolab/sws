@@ -27,7 +27,7 @@ On 02-12-2026 the maintainer made it the validator of SWS.
   - «Pipes» (`v_pipes`, the home page): `v_p1`, `v_p2`, `v_p3`, `v_p4` and `v_p7`.
   - «Tags» (`v_tags`): `v_p5` and `v_p10`.
   - «Energy» (`v_energy`): `v_p11`.
-  - «Navigation and time» (`v_nav`): `v_p8` and `v_p9`.
+  - «Navigation and time» (`v_nav`): `v_p8`, `v_p9` and `v_p33`.
   - «Communication» (`v_comm`): `v_p12` and `v_p13`.
   - «Phone» (`v_phone`): `v_p14`.
   - «Charts» (`v_charts`): from `v_p15` to `v_p23`.
@@ -102,7 +102,7 @@ the top row of the footer show it, with no other change.
 | «Pipes» | `v_pipes` (home page) | `v_pipes_pages` | `v_p1`, `v_p2`, `v_p3`, `v_p4`, `v_p7` |
 | «Tags» | `v_tags` | `v_tags_pages` | `v_p5`, `v_p10` |
 | «Energy» | `v_energy` | `v_energy_pages` | `v_p11` |
-| «Navigation and time» | `v_nav` | `v_nav_pages` | `v_p8`, `v_p9` |
+| «Navigation and time» | `v_nav` | `v_nav_pages` | `v_p8`, `v_p9`, `v_p33` |
 | «Communication» | `v_comm` | `v_comm_pages` | `v_p12`, `v_p13` |
 | «Phone» | `v_phone` | `v_phone_pages` | `v_p14` |
 | «Charts» | `v_charts` | `v_charts_pages` | from `v_p15` to `v_p23` |
@@ -124,7 +124,7 @@ the top row of the footer show it, with no other change.
    Correct if: each group page shows a text (`v_pipes_text1`, `v_pipes_text2`, `v_tags_text1`, `v_energy_text1`, `v_nav_text1`, `v_comm_text1`,
    `v_phone_text1`, `v_charts_text1`, `v_gauges_text1`, `v_pending_text1`) and a button for each sub-page of its group. «Pipes» lists «Stroke width», «Points and
    segments», «Values on the pipe», «Branches» and «Connections and fittings». «Tags» lists «Leaves of an instance»
-   and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators» and «Panel time». «Communication» lists «HTTP probe» and «SSH command». «Phone» lists «Operator on a phone». «Charts» lists «Trend», «Trend markers», «Bar chart», «Bar chart texts», «Bar chart scale and grid», «Bar chart angles», «Bar chart legend», «Bar chart colours and quality», «Trend grid» and «Trend series menu». «Gauges» lists «Gauge basics», «Gauge drawing», «Gauge styles», «Gauge styles, light page», «Gauge instrument», «Gauge ISA», «Gauge ISA, light page» and «Gauge presets». «Pending checks»
+   and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators», «Panel time» and «Area anchor». «Communication» lists «HTTP probe» and «SSH command». «Phone» lists «Operator on a phone». «Charts» lists «Trend», «Trend markers», «Bar chart», «Bar chart texts», «Bar chart scale and grid», «Bar chart angles», «Bar chart legend», «Bar chart colours and quality», «Trend grid» and «Trend series menu». «Gauges» lists «Gauge basics», «Gauge drawing», «Gauge styles», «Gauge styles, light page», «Gauge instrument», «Gauge ISA», «Gauge ISA, light page» and «Gauge presets». «Pending checks»
    lists «Symbols and quality». The title on the left of the header (`titolo`) is the name of the current page.
 4. **web and LVGL** — `v_pipes_lang`, all the texts of the frame and of the group pages
    On the home page, switch the language en ↔ it.
@@ -793,7 +793,7 @@ The shapes of `page_navigator` that came with 2.28.0-dev.23: `nav_lines` (1 to 4
    «Columns».
 9. **web and LVGL** — `o_p8_drill` (F, `nav_source: drill`, 13-12-2026)
    Look at F. Push «‹ Back». Come back to this page from the footer, and push «Panel time» in F.
-   Correct if: F is one line, also with `nav_lines: 3`: «‹ Back», «Navigators» (blue) and «Panel time». «‹ Back»
+   Correct if: F is one line, also with `nav_lines: 3`: «‹ Back», «Navigators» (blue), «Panel time» and «Area anchor». «‹ Back»
    opens «Navigation and time» (`v_nav`); «Panel time» opens `v_p9`. With the content language English the text is
    «‹ Back», with Italian «‹ Indietro». Plan
    [`docs/plans/2026-12-13-quattro-semi-in-una-sessione.md`](../../../docs/plans/2026-12-13-quattro-semi-in-una-sessione.md),
@@ -807,6 +807,46 @@ The shapes of `page_navigator` that came with 2.28.0-dev.23: `nav_lines` (1 to 4
     Correct if: «Riga singola: scende nell'albero» / «Single line: goes down the tree» is the first item and is
     chosen. There is no field «Righe» / «Rows». There is a field «Testo di «indietro»» / «Text of «back»»: a text
     written there replaces «‹ Back» on web and LVGL. A new navigator from the palette has the same source.
+
+## Navigation and time ▸ Area anchor (v_p33, IDE, 16-12-2026)
+
+When the frame changes, the IDE moves the objects of the pages that use it. Plan
+[`docs/plans/2026-11-11-oggetti-agganciati-all-area-della-cornice.md`](../../../docs/plans/2026-11-11-oggetti-agganciati-all-area-della-cornice.md).
+The field `area_anchor` of an object lists the edges of the free area that the object follows: `top`, `bottom`,
+`left`, `right`. Only the IDE uses the field: the web viewer and the LVGL panel draw `x` and `y` as written. The free
+area of the frame `cornice` goes from y 56 to y 740. Do these checks on a **copy** of the project: «Adapt pages» moves
+the objects of every page that uses the frame.
+
+1. **IDE** — a copy, the frame `cornice`, properties «Bands»
+   Open the frame. Set the header height to 80 and the footer height to 100.
+   Correct if: a box with an orange border shows below the two bands. It says that the free area changed from
+   1280 × 684 px (start at 56) to 1280 × 620 px (start at 80), and how many pages use the frame. It has the buttons
+   «Adapt N pages» and «Keep the pages as they are». The pages did not change.
+2. **IDE** — the same box, then `v_p33`
+   Push «Adapt N pages». Open `v_p33`.
+   Correct if: `o_p33_free` (A) is at y 164 (it was at 140). `o_p33_bottom` (B) is at y 600 (it was at 640).
+   `o_p33_stretch` (C) is at y 164 with height 526 (it was 140 and 590). `o_p33_corner` (D) is at y 610, x 980.
+   `o_p33_fill` (E) is at y 80 with height 620. No object is under the header or under the footer.
+3. **IDE** — after check 2
+   Push Ctrl+Z one time.
+   Correct if: the objects of `v_p33` and of the other pages are back in their first positions. The frame keeps the
+   new heights. A second Ctrl+Z puts the footer back to 60.
+4. **IDE** — a new copy, the frame `cornice`
+   Set the header height to 80. Push «Keep the pages as they are».
+   Correct if: the box goes away and no object moved. The objects at the top of the pages are orange: they are in the
+   header.
+5. **IDE** — `v_p33`, `o_p33_free`, the section «Area anchor» of the properties panel
+   Open the section. Set «Bottom edge» and clear «Top edge». Then set «Top edge» and clear «Bottom edge».
+   Correct if: the section shows only on a page that has a frame. With «Bottom edge» the file has
+   `area_anchor: [bottom, left]`. With top and left only, the line `area_anchor` goes away.
+6. **IDE** — `v_p33`, a new rectangle
+   Draw a rectangle. Move it near the dashed line of the footer, then near the bottom right corner of the free area.
+   Correct if: the bottom edge of the rectangle snaps to the line of the footer (y 740), with a guide line. When you
+   drop it in the corner, the section «Area anchor» shows «Bottom edge» and «Right edge». An object dropped in the top
+   left corner gets no anchor.
+7. **web and LVGL** — `v_p33`, the project as it is in the template
+   Open the page on the two engines.
+   Correct if: the five rectangles are in the same positions as in the IDE. `area_anchor` changes nothing at runtime.
 
 ## Navigation and time ▸ Panel time (v_p9, 04-12-2026)
 

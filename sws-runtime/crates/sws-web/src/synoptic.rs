@@ -114,6 +114,12 @@ pub struct SynopticObject {
     pub width: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub height: Option<f64>,
+    /// The edges of the free area of the frame that the object follows when
+    /// the frame changes (16-12-2026): `top`, `bottom`, `left`, `right`. The
+    /// editor moves the object; the runtime only keeps the field. Absent: the
+    /// top left corner.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub area_anchor: Option<Vec<String>>,
     // Appearance
     #[serde(skip_serializing_if = "Option::is_none")]
     pub fill: Option<String>,

@@ -13,6 +13,24 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Aggiunto — gli oggetti agganciati all'area della cornice (16-12-2026, ramo `feat/area-anchor`)
+
+- Il campo `area_anchor` di un oggetto elenca i bordi dell'area libera che l'oggetto segue: `top`, `bottom`, `left`,
+  `right`. Lo usa solo l'IDE. Il runtime e il pannello LVGL lo tengono nel modello e non lo leggono.
+- `cornici/areaAnchor.ts`: `freeArea` (gemello di `area_libera`), `reanchor`, `edgesTouched`. Undici casi nuovi in
+  `tests/fixtures/cornici.json`. Un oggetto fatto di punti (linea, polilinea, tubo) si sposta e non si allunga.
+- Lo store ricorda l'area di una cornice prima del primo cambio (`frameAreaBaseline`). Le proprietà della cornice
+  offrono «Adatta N pagine» (`adaptPagesToFrame`, un passo di Annulla) o «Lascia le pagine come sono». Un oggetto
+  senza aggancio segue il bordo alto.
+- La calamita del canvas ha i due bordi delle fasce. Un oggetto lasciato su un angolo dell'area prende l'aggancio a
+  quei due bordi, nella stessa voce di cronologia dello spostamento.
+- La sezione «Aggancio all'area» del pannello proprietà è l'unico altro posto che scrive il campo.
+- L'assistente: `area_anchor` nello schema e una regola nel prompt. Il validatore: la pagina `v_p33` e la sezione
+  «Navigation and time ▸ Area anchor». Il manuale: capitolo «Cornici».
+- **CasaDomotica**: niente da adeguare. Il campo è nuovo e facoltativo; niente si sposta senza il pulsante.
+- Sessione di plan dello stesso giorno: il piano «aspetto grafico unificato» è in archivio. Le sue fasi 4 e 5 sono i
+  piani «stile di progetto», «aggancio alla cornice» e «dissolvenza fra le foto».
+
 ### Corretto — i messaggi degli allarmi nei report (15-12-2026, ramo `fix/report-alarm-messages`)
 
 - In un progetto con più lingue la tabella degli allarmi del report scriveva la chiave del messaggio (`{{t1416}}`).

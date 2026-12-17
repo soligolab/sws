@@ -144,6 +144,10 @@ pub struct SynopticObject {
     pub y: Option<f64>,
     pub width: Option<f64>,
     pub height: Option<f64>,
+    /// The edges of the free area of the frame that the object follows when
+    /// the frame changes (16-12-2026). The editor moves the object: the panel
+    /// keeps the field and does not use it.
+    pub area_anchor: Option<Vec<String>>,
 
     pub fill: Option<String>,
     pub stroke: Option<String>,

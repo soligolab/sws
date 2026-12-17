@@ -1,6 +1,7 @@
 # Oggetti agganciati all'area della cornice — piano
 
-> **Stato: pronto** (sessione di plan del 16-12-2026). Parte della fase 5 del piano
+> **Stato: verifica** (codice fatto il 16-12-2026, ramo `feat/area-anchor`; collaudo AA-1…AA-8 aperto). Sessione di
+> plan del 16-12-2026. Parte della fase 5 del piano
 > [aspetto grafico unificato](../archive/2026-12-06-aspetto-grafico-unificato.md). Non vuole misure sul pannello.
 
 ## La decisione del maintainer (16-12-2026)
@@ -51,6 +52,19 @@ LVGL non cambiano. In più, la calamita sugli angoli interni dell'area.
   (una sola, regola «una sezione per dato»), il segno sull'oggetto in modifica.
 - **C4 — l'assistente, le prove, i documenti.** Lo schema e la regola del prompt (sfondi e oggetti di bordo); una
   pagina del validatore con la sezione nel README; il manuale; `NOVITA.yaml`; le voci di collaudo.
+
+## Com'è stato fatto (16-12-2026)
+
+- **La domanda è un riquadro, non una finestra.** I campi delle fasce scrivono a ogni tasto: una finestra a ogni
+  tasto non si può usare. Lo store ricorda l'area prima del primo cambio (`frameAreaBaseline`). Le proprietà della
+  cornice mostrano il riquadro con «Adatta N pagine» e «Lascia le pagine come sono».
+- **Dopo un Annulla dell'adattamento il riquadro non torna.** Per riaverlo si cambia di nuovo la cornice.
+- **«Cambia risoluzione» non passa da qui**: scala già le pagine da sé, e non registra nessuna area.
+- **Un oggetto fatto di punti** (linea, polilinea, tubo) con due bordi opposti si sposta e non si allunga.
+- **L'aggancio dall'angolo** si scrive solo a chi non ne ha uno, e mai per l'angolo in alto a sinistra.
+- **Non fatto**: il segno dell'aggancio sull'oggetto in modifica (fase C3). L'aggancio si legge nel pannello proprietà.
+- **Non provato a mano nell'IDE**: i test coprono il calcolo e lo store; il riquadro, la sezione e la calamita
+  aspettano il collaudo AA-1…AA-6.
 
 ## Ultracode
 

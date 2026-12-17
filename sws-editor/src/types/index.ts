@@ -8,6 +8,9 @@ export interface TagState {
   timestamp_ms: number;
 }
 
+/** An edge of the free area of the frame: see `area_anchor`. */
+export type AreaEdge = "top" | "bottom" | "left" | "right";
+
 export type SynopticObjectType =
   | "rect"
   | "ellipse"
@@ -452,6 +455,10 @@ export interface SynopticObject {
   font_weight?: string | number;
   font_style?: "normal" | "italic";
   text_anchor?: "start" | "middle" | "end";
+  /** The edges of the free area of the frame that the object follows when
+   *  the frame changes (16-12-2026). The editor moves the object; the runtime
+   *  does not read the field. Absent: the top left corner. */
+  area_anchor?: AreaEdge[];
   /** Text fill colour (preferred over `fill` for the text object). */
   color?: string;
   /** When true and the text is tag-bound with a numeric value, `color` is

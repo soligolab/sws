@@ -67,8 +67,13 @@
   [stile di progetto](docs/plans/2026-10-30-stile-grafico-di-progetto.md) (uno stile con nome per tutti i 40 tipi;
   la prima fase S0 è una tavola da approvare), [aggancio alla cornice](docs/plans/2026-11-11-oggetti-agganciati-all-area-della-cornice.md)
   (lo riscrive l'editor), [dissolvenza](docs/plans/2026-12-02-dissolvenza-fra-le-foto-del-simbolo.md) (subito solo
-  web). La libreria più ricca resta seme, con le misure di oggi. Il piano ombrello è in archivio. Si parte
-  dall'aggancio alla cornice (ramo `feat/area-anchor`).
+  web). La libreria più ricca resta seme, con le misure di oggi. Il piano ombrello è in archivio.
+- **Ramo aperto: `feat/area-anchor`** (16-12-2026), l'aggancio all'area della cornice, fasi C1-C4 fatte. **Non è in
+  `main`**: aspetta la conferma del maintainer. Verdi: `cargo check`, `cargo test`, `pnpm build`, `vitest` (4101
+  test), `check_static.sh` (59 guardie). Il riquadro «Adatta N pagine», la sezione «Aggancio all'area» e la calamita
+  **non sono stati provati a mano nell'IDE**. Collaudo: AA-1…AA-8, pagina `v_p33` del validatore; AA-1…AA-6 si
+  fanno con l'IDE locale (`./scripts/start_editor_develop.sh`), senza pannello. Dopo: la dissolvenza (D1-D3), poi la
+  tavola S0 dello stile di progetto.
 - **Prossimo passo**: il collaudo della dev.51 con `/test-changes`. Dopo, a scelta del maintainer: il piano
   [LVGL 9.3](docs/plans/2026-11-03-lvgl-9-3.md) (L0) o [l'IA sui campi](docs/plans/2026-11-20-ia-sui-campi-altri-campi.md) (A1).
 - **Da decidere col maintainer**: rifare `report_1` di CasaDomotica con le sezioni (consumo dei tre contatori,

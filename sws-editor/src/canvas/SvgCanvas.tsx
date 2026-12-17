@@ -79,6 +79,7 @@ import { ancoreInMoto, scostamentoMoto, useSegueIlMoto } from "./motoVivo";
 import { aggiungiOggetto, registraCentroVista } from "@/editor/azioniEditor";
 import { TRASCINA_FACEPLATE } from "@/faceplate/modello";
 import { oggettiNelleFasce } from "@/cornici/fasce";
+import { edgesTouched, freeArea } from "@/cornici/areaAnchor";
 import { estremitaInnesto, larghezzaTubo, rientroInnesto, stileTubo, svgTubo } from "./stiliTubo";
 import { partsWithTagDefaults, useManifestoLib } from "@/symbols/lib/libreria";
 import { cssFamiglia, SYNOPTIC_INHERITED_FONT } from "@/font/famiglie";
@@ -808,6 +809,9 @@ export function SvgCanvas({
       : null),
     [corniceInModifica, objects],
   );
+  // The free area of the frame of the page in edit (16-12-2026): its edges
+  // are candidates of the magnet, and a corner gives `area_anchor`.
+  const areaInEdit = useMemo(() => (corniceInModifica ? freeArea(corniceInModifica) : null), [corniceInModifica]);
   const inSospeso =useRef<Record<string, Partial<SynopticObject>>>({});
   const timerScrittura = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onMoveCorrente = useRef(onMove);
@@ -1540,6 +1544,8 @@ export function SvgCanvas({
             edgesY.push(bb.y1, (bb.y1 + bb.y2) / 2, bb.y2);
           }
           if (pageWidth && pageWidth > 0) edgesX.push(0, pageWidth / 2, pageWidth);
+          // The edges of the free area of the frame (16-12-2026).
+          if (areaInEdit) edgesY.push(areaInEdit.y, areaInEdit.y + areaInEdit.h);
           if (pageHeight && pageHeight > 0) edgesY.push(0, pageHeight / 2, pageHeight);
           for (const g of guides) (g.axis === "v" ? edgesX : edgesY).push(g.pos);
           /** Aggancia un bordo a un candidato entro la tolleranza. */
@@ -1641,6 +1647,13 @@ export function SvgCanvas({
           if (hit) { snapY = hit.snap; newY = hit.out; }
         }
         if (snapX !== null && snapY !== null) break;
+      }
+
+      // The edges of the free area of the frame (16-12-2026): the header and
+      // the footer are of the frame, the page starts and ends on these lines.
+      if (areaInEdit && snapY === null) {
+        const hit = trySnapY([areaInEdit.y, areaInEdit.y + areaInEdit.h]);
+        if (hit) { snapY = hit.snap; newY = hit.out; }
       }
 
       // Page-border snapping — fall back to the page's left/centre/right and
@@ -1751,6 +1764,23 @@ export function SvgCanvas({
     if (dragRef.current || resizeRef.current || rotateRef.current
         || gridBorderRef.current || subBorderRef.current) {
       suppressClick.current = true;
+    }
+    // An object dropped on a corner of the free area gets the anchor to those
+    // two edges (16-12-2026), in the same history entry of the move. An object
+    // that has an anchor keeps it: the properties panel changes it. The top
+    // left corner is the default and is not written.
+    if (dragRef.current && areaInEdit) {
+      const id = dragRef.current.objId;
+      const pending = inSospeso.current[id];
+      const o = objects.find((x) => x.id === id);
+      if (o && pending && !o.area_anchor && o.width != null && o.height != null) {
+        const touched = edgesTouched({ x: pending.x ?? o.x, y: pending.y ?? o.y, width: o.width, height: o.height }, areaInEdit);
+        const corner = touched.length === 2 && (touched.includes("top") || touched.includes("bottom"))
+          && (touched.includes("left") || touched.includes("right"));
+        if (corner && !(touched.includes("top") && touched.includes("left"))) {
+          inSospeso.current[id] = { ...pending, area_anchor: touched };
+        }
+      }
     }
     // L'ultima posizione allo store **prima** di chiudere l'interazione, così
     // entra nella stessa voce di cronologia; poi l'anteprima non serve più.

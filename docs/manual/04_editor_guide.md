@@ -546,6 +546,17 @@ ovunque.
   misure della pagina aperta e si apre sul canvas come una pagina.
 - **Le fasce.** Testata e piede hanno un'altezza e un fondo (Proprietà della cornice). Sul canvas sono segnate da
   una riga tratteggiata: gli oggetti della cornice vanno dentro le due fasce, il validatore segnala quelli fuori.
+- **Quando la cornice cambia.** Dopo un cambio delle fasce o della misura, le proprietà della cornice mostrano un
+  riquadro: l'area libera di prima, quella di adesso, e il pulsante «Adatta N pagine». Il pulsante sposta gli oggetti
+  delle pagine che usano la cornice. «Lascia le pagine come sono» chiude il riquadro. Annulla riporta le pagine a
+  prima. Finché non premi il pulsante, le pagine non cambiano.
+- **L'aggancio all'area.** Ogni oggetto di una pagina con la cornice ha la sezione «Aggancio all'area», con quattro
+  caselle: bordo alto, basso, sinistro, destro. L'oggetto tiene la distanza dai bordi scelti. Con due bordi opposti si
+  allunga o si accorcia. Senza scelta segue il bordo alto e il bordo sinistro. Il campo nel file è `area_anchor`. Lo
+  usa solo l'IDE: il viewer web e il pannello LVGL disegnano `x` e `y` come sono scritti.
+- **La calamita.** Trascinando un oggetto, i bordi dell'area libera lo attirano come i bordi della pagina. Un oggetto
+  lasciato su un angolo dell'area prende l'aggancio a quei due bordi, se non ne ha già uno. L'angolo in alto a
+  sinistra è il default e non scrive niente.
 - **La cornice predefinita.** Nelle proprietà della cornice, «Cornice predefinita del progetto» (⭐ nell'albero):
   la usano tutte le pagine che non ne scelgono un'altra.
 - **Pagina per pagina.** Nelle proprietà della pagina, «Cornice»: la predefinita del progetto, un'altra cornice, o

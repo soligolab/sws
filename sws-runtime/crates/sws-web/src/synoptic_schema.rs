@@ -28,6 +28,7 @@ pub const OBJECT_FIELDS: &[Field] = &[
     Field { name: "y", ty: "number", required: true, group: "", doc: "" },
     Field { name: "width", ty: "number", required: false, group: "Geometry", doc: "" },
     Field { name: "height", ty: "number", required: false, group: "Geometry", doc: "" },
+    Field { name: "area_anchor", ty: "string[]", required: false, group: "Geometry", doc: "The edges of the free area of the frame that the object follows when the frame changes (16-12-2026): `top`, `bottom`, `left`, `right`. The editor moves the object; the runtime only keeps the field. Absent: the top left corner." },
     Field { name: "fill", ty: "string", required: false, group: "Appearance", doc: "" },
     Field { name: "bg_color", ty: "string", required: false, group: "object's own content — same convention grid cells already used.", doc: "" },
     Field { name: "bg_image", ty: "string", required: false, group: "object's own content — same convention grid cells already used.", doc: "" },
@@ -2404,6 +2405,7 @@ pub const TYPE_USAGE: &[(&str, &[&str])] = &[
     (
         "rect",
         &[
+            "area_anchor",
             "bindings",
             "blink_mode",
             "blink_rate_ms",
@@ -2592,6 +2594,7 @@ pub const TYPE_USAGE: &[(&str, &[&str])] = &[
     (
         "text",
         &[
+            "area_anchor",
             "bad_value_style",
             "color",
             "font_family",

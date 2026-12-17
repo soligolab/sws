@@ -377,6 +377,10 @@ then `custom:<slug>`:
 - Una pagina con una **cornice** ha testata e piede riservati: gli oggetti
   della pagina stanno dentro l'`area_libera` che danno `elenca_pagine` e
   `leggi_progetto` (x, y, w, h). Titolo, data e navigazione li dà la cornice.
+  Un oggetto che deve seguire l'area quando la cornice cambia ha
+  `area_anchor`, con i bordi che segue fra `top`, `bottom`, `left`, `right`:
+  `[bottom]` per chi sta sopra il piede, `[top, bottom, left, right]` per uno
+  sfondo che riempie l'area. Senza il campo l'oggetto segue il bordo alto.
 - **Una finestra (popup)** — i dettagli di una macchina, una conferma, dei
   parametri — è una pagina con il campo `finestra: {modale: true, titolo:
   "…"}`, più piccola della pagina (es. `width: 640`, `height: 420`); una finestra

@@ -119,6 +119,7 @@ page_layout:
     children:
     - id: v_p8
     - id: v_p9
+    - id: v_p33
   - id: v_comm
     children:
     - id: v_p12
@@ -961,8 +962,8 @@ languages:
       it: 'E · all, verticale, nav_lines 2. Corretto se: due colonne da 7, nell''ordine di lettura: la prima colonna, poi la seconda.'
   - key: t0806
     values:
-      en: 'F · drill, one line (nav_lines 3 does not count). Correct if: «‹ Back», then «Navigators» (blue) and «Panel time». «‹ Back» opens «Navigation and time».'
-      it: 'F · drill, una riga (nav_lines 3 non vale). Corretto se: «‹ Indietro», poi «Navigatori» (blu) e «Ora del pannello». «‹ Indietro» apre «Navigazione e ore».'
+      en: 'F · drill, one line (nav_lines 3 does not count). Correct if: «‹ Back», then «Navigators» (blue), «Panel time» and «Area anchor». «‹ Back» opens «Navigation and time».'
+      it: 'F · drill, una riga (nav_lines 3 non vale). Corretto se: «‹ Indietro», poi «Navigatori» (blu), «Ora del pannello» e «Aggancio all''area». «‹ Indietro» apre «Navigazione e ore».'
   - key: t0930
     values:
       en: 'Navigation and time'
@@ -2075,6 +2076,34 @@ languages:
     values:
       en: 'Consumer line 13'
       it: 'Linea utenza 13'
+  - key: t0033
+    values:
+      en: 'Area anchor'
+      it: 'Aggancio all''area'
+  - key: t3300
+    values:
+      en: 'When the frame changes, the IDE moves the objects of the pages that use it. Each rectangle says which edges of the free area it follows. Do the checks of the README on a copy of the project: «Adapt pages» moves the objects of every page.'
+      it: 'Quando la cornice cambia, l''IDE sposta gli oggetti delle pagine che la usano. Ogni rettangolo dice quali bordi dell''area libera segue. Fai le prove del README su una copia del progetto: «Adatta le pagine» sposta gli oggetti di tutte le pagine.'
+  - key: t3301
+    values:
+      en: 'A · no anchor: follows the top edge'
+      it: 'A · senza aggancio: segue il bordo alto'
+  - key: t3302
+    values:
+      en: 'B · bottom: follows the footer'
+      it: 'B · basso: segue il piede'
+  - key: t3303
+    values:
+      en: 'C · top and bottom: becomes longer or shorter'
+      it: 'C · alto e basso: si allunga o si accorcia'
+  - key: t3304
+    values:
+      en: 'D · bottom and right: stays in the corner'
+      it: 'D · basso e destro: resta nell''angolo'
+  - key: t3305
+    values:
+      en: 'E · four edges: fills the area'
+      it: 'E · quattro bordi: riempie l''area'
   - key: t0031
     values:
       en: 'Gauge presets'
