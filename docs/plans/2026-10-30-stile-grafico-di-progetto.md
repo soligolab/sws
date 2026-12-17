@@ -97,6 +97,27 @@ i 40 tipi in `classic`, `isa101` e `home`, su pagina scura e chiara, dal viewer 
 - Otto domande al maintainer sono in testa alla tavola: nomi, led ISA, slider `isa`, forme, accento di `home`,
   classic su pagina chiara, ordine di N1-N3, valori delle tabelle.
 
+## S0 — le decisioni del maintainer (17-12-2026)
+
+Sette domande su otto hanno una risposta. La tavola è rifatta con queste decisioni (quattro colonne, otto pagine).
+
+1. **Quattro stili**: `classic`, `isa101`, `home`, e un quarto «industriale blu» (riquadri grigio-blu, accento
+   `#3b82f6` / `#2563eb`, angoli vivi, gauge `instrument`, slider `piastra`, pipe `metallo`). Il nome `industrial` è
+   una proposta, non ancora confermata.
+2. **Led in `isa101`**: acceso chiaro, spento scuro, senza verde.
+3. **Slider `isa`**: i colori restano fissi.
+4. **Forme**: una forma senza colore suo (rect, ellipse, polygon; il tratto di line e polyline) prende un grigio
+   dallo stile. `text` e `image` restano fuori. Il gruppo (f) di S3 entra nel piano.
+5. **Accento di `home`**: verde acqua `#14b8a6` / `#0d9488`.
+6. **Classic segue il tono della pagina.** Su pagina chiara prende fondi e bordi chiari; su pagina scura non cambia.
+   **Attenzione:** questa decisione cambia l'aspetto dei progetti esistenti con pagine chiare. Le frasi «senza
+   `object_style` l'aspetto resta quello di oggi» (sezione CasaDomotica) e il punto 2 della verifica valgono ora solo
+   per le pagine scure. Prima di S1 si contano le pagine chiare di CasaDomotica, e la modifica chiede il suo sì.
+7. **N2 è una fase prima di S3; N1 e N3 entrano in S3** (N3 non va in un seme).
+8. **I valori delle tabelle**: aperta. Il maintainer li guarda tipo per tipo sulla tavola.
+
+Le fasi qui sopra non sono ancora riscritte: si riscrivono dopo la risposta 8 e la conferma del nome del quarto stile.
+
 ## Ultracode
 
 S0, S1 e S2 sono in sequenza: spento. S3 è lavoro largo su gruppi di tipi indipendenti: lì conviene acceso.
