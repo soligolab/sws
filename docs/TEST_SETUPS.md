@@ -238,6 +238,24 @@ Il controllore compatto della LAN ufficio, raggiungibile da `elitedesk`. È il d
 | Schermo | monitor HDMI **1920×1080** dal 25-11-2026 (Chromium in kiosk, `chromium@main-app`). La rotazione di PixsysOS riavvia il dispositivo ma il monitor non gira l'immagine |
 | SSH di `pixsys` | `/home/pixsys` è un overlay con la parte scrivibile in `/var/volatile` (RAM): **la chiave si perde a ogni riavvio**, e il maintainer la rimette. Quella di `user` resta. Per leggere dopo un riavvio basta `user@`; il journal di sistema chiede `pixsys` |
 
+### Il PLX800 del banco con l'analizzatore di rete (dal 2026-12-17)
+
+Un secondo PLX800 nella LAN ufficio, raggiunto dal portatile `ut1-HP-EliteBook-850-G6`. Ha sulla seriale un
+analizzatore di rete Pixsys **2000.35.021** che misura l'alimentazione **in continua a 24 V** dei prodotti sotto test.
+Il maintainer ha dato l'accesso il 17-12-2026; la regola 5 di `CLAUDE.md` resta: si chiede a ogni sessione.
+
+| | |
+|---|---|
+| Host | `plx800-a-p3-c6-084dcf.local`, `192.168.1.28` il 17-12-2026 (una volta il nome mDNS non si è risolto, al secondo tentativo sì) |
+| Utenti | `user@` (nel gruppo `dialout`, ha `mbpoll`) e `pixsys@`, con la chiave del portatile messa dal maintainer il 17-12-2026 |
+| Sistema | PixsysOS, kernel 6.12.19 PREEMPT_RT, aarch64 |
+| Seriali | `/dev/ttyCOM2` → `ttyS0` (l'analizzatore), `/dev/ttyCOM1` → `ttyS2` |
+| SWS | container `sws-runtime` (`ghcr.io/soligolab/sws-runtime:dev-arm64`), progetto `PowerCycleBench_Rev1`; c'è anche `openplc-runtime`. Il 17-12-2026 il maintainer ha tolto il bus `rtu-COM2` dal progetto per liberare la seriale |
+| Analizzatore | indirizzo 1, 9600 N 8 1, dip a 0-0. Prove di lettura e di scrittura del 17-12-2026 nel [seme del setup](plans/semi/2026-12-06-configuratore-moduli-legge-e-applica.md) |
+
+**Una scrittura nell'analizzatore chiede il sì del maintainer**, e lui deve essere al banco: dip e alimentazione del
+modulo si cambiano a mano. Prima di usare la seriale, `fuser /dev/ttyS0`: SWS non deve tenerla aperta.
+
 ### Il broker MQTT di prova (dal 2026-10-26)
 
 | | |
