@@ -1186,7 +1186,11 @@ come…» ne fa un simbolo nuovo.
     posizioni (come una leva);
   - *colore e visibilità*: il **segnale**. Le sue voci, come gli «Stati», dicono per un valore o un intervallo il colore,
     se lampeggia, se è nascosto; vale la prima. Le forme del segnale non hanno materiale: prendono il colore della voce,
-    o quello disegnato se nessuna vale;
+    o quello disegnato se nessuna vale. **«Dissolvenza fra le voci»** fa passare una voce nella successiva: vale fra le
+    voci con minimo e massimo, in ordine di minimo. Dentro l'intervallo di una voce, la voce dopo compare sopra, in
+    proporzione al valore; l'ultima non sfuma. Serve per le foto che cambiano con un numero (la luce del giorno da 0
+    a 100). **Solo il viewer web la disegna: sul pannello LVGL il passaggio resta a gradini.** Nella scheda «Prova»
+    un cursore dà il valore dell'ingresso;
   - *movimento e riempimento*: si sposta fra due posizioni (la sagoma tratteggiata è l'arrivo, si trascina dalla
     maniglia al centro; con un tag vero/falso va da un capo all'altro, con un numero si ferma a metà strada), si riempie
     da un lato (sotto, sopra, destra, sinistra);

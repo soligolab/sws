@@ -38,7 +38,7 @@ export interface SymbolSheet {
   inputs: { id: string; type: "bool" | "number" | "states"; min?: number; max?: number; unit?: string; states?: string[] }[];
   photo?: {
     description: string;
-    varies_with?: { input: string; mode: "on_off" | "states" | "steps"; steps?: { min: number; max: number; description: string }[] };
+    varies_with?: { input: string; mode: "on_off" | "states" | "steps"; blend?: boolean; steps?: { min: number; max: number; description: string }[] };
   };
   parts: { id: string; what: string; motion?: string; input?: string }[];
   ports: { id: string; side: "left" | "right" | "top" | "bottom" }[];

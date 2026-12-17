@@ -28,6 +28,19 @@
 
 ---
 
+## Collaudo della dissolvenza fra le foto del simbolo — web e IDE, prossima dev
+
+Ramo `feat/symbol-blend` (16-12-2026), annidato su `feat/area-anchor`,
+[piano](plans/2026-12-02-dissolvenza-fra-le-foto-del-simbolo.md). Il validatore, «Pending checks ▸ Symbol blend»
+(`v_p34`), controlli 1-6 del suo README. DS-1, DS-2, DS-4, DS-5 e DS-6 si fanno senza pannello.
+
+- [ ] DS-1 web, `v_p34`: A passa da notte ad alba a giorno senza salti; B salta a 40 e a 80
+- [ ] DS-2 web, `v_p34`: col cursore di C, a 20 e a 60 le due foto sono metà e metà; a 40 solo l'alba; da 80 solo il giorno
+- [ ] DS-3 LVGL, `v_p34`: i tre simboli cambiano a gradini, nessun errore nel log (giusto fino alla fase D4)
+- [ ] DS-4 IDE, editor dei simboli: la casella «Dissolvenza fra le voci» e la nota sul pannello LVGL
+- [ ] DS-5 IDE, scheda «Prova»: il cursore mescola le foto; l'elenco delle voci porta il cursore a metà intervallo
+- [ ] DS-6 IDE: `blend` con una sola voce a intervallo dà l'errore al salvataggio
+
 ## Collaudo dell'aggancio all'area della cornice — IDE, prossima dev
 
 Ramo `feat/area-anchor` (16-12-2026), [piano](plans/2026-11-11-oggetti-agganciati-all-area-della-cornice.md). Il

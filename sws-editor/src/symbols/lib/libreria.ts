@@ -7,10 +7,10 @@
 
 import { useSyncExternalStore } from "react";
 import { applicaStile, type StileSimbolo } from "./applicaStile";
-import type { ManifestLib, PortaLib, SimboloLib } from "./manifest";
+import type { ManifestLib, PortaLib, SignalEntry, SimboloLib } from "./manifest";
 import type { CustomSymbol, ParteLegata } from "@/types";
 import { veroSimbolo } from "@/symbols/statoSimbolo";
-import { signalEntry } from "./behaviour";
+import { signalBlend, signalEntry } from "./behaviour";
 import { percorsoPubblico } from "@/api/prefisso";
 
 // `percorsoPubblico`: sullo schermo di un pannello aperto dal cloud la
@@ -356,8 +356,9 @@ export type ValoreParte =
   /** Rotor, vibrate, pulse: whether it moves. An effect: whether it is on,
    *  and how strong (0..1, when it has a `level`). */
   | { active: boolean | null; intensity?: number }
-  /** Signal: the index of the entry that matches. */
-  | { entry: number | null }
+  /** Signal: the index of the entry that matches. With `blend`, and between
+   *  two ranges: the entry that comes next and how much of it is seen. */
+  | { entry: number | null; blend?: { next: number; t: number } }
   /** Value: what it writes, the unit when shown, and whether it shows. */
   | { text: string; unit: string | null; visible: boolean };
 
@@ -388,6 +389,15 @@ export function fxHolds(w: { op: string; value: number }, n: number): boolean {
     case "ne": return n !== w.value;
     default: return n === w.value;
   }
+}
+
+/** What a signal shows at `v` (`undefined` = as drawn): its entry and, with
+ *  `blend`, the next one over it. */
+export function signalValue(entries: SignalEntry[], blend: boolean, v: unknown): ValoreParte {
+  if (v === undefined) return { entry: null };
+  const entry = signalEntry(entries, v);
+  const b = blend ? signalBlend(entries, v) : null;
+  return b ? { entry, blend: { next: b.next, t: b.t } } : { entry };
 }
 
 /** The values of the live parts from the bindings of the object. A tag wins; a
@@ -450,7 +460,7 @@ export function valoriParti(
         ? Math.min(1, Math.max(0, (n - lv.min) / (lv.max - lv.min))) : undefined;
       out[p.id] = intensity === undefined ? { active: on } : { active: on, intensity };
     } else if (p.kind === "signal") {
-      out[p.id] = { entry: v === undefined ? null : signalEntry(p.entries ?? [], v) };
+      out[p.id] = signalValue(p.entries ?? [], p.blend === true, v);
     } else if (p.kind === "value") {
       const shown = l?.tag ? valoreTesto(l.tag) : fixed;
       const decimals = p.decimals ?? (typeof l?.decimals === "number" ? Math.min(6, l.decimals) : undefined);

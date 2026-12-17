@@ -569,6 +569,9 @@ versioni:
         en: "Frames: after a change of header, footer or size, «Adapt pages» moves the objects of the pages that use the frame. «Area anchor» tells which edges each object follows."
       - it: "Editor: i bordi di testata e piede attirano gli oggetti che trascini. Un oggetto lasciato su un angolo dell'area resta agganciato a quell'angolo."
         en: "Editor: the edges of header and footer attract the objects that you move. An object dropped on a corner of the area stays anchored to that corner."
+      # La dissolvenza fra le foto del simbolo (piano 2026-12-02-dissolvenza-fra-le-foto-del-simbolo).
+      - it: "Simboli: «Dissolvenza fra le voci» fa passare una foto nella successiva in proporzione all'ingresso. Solo sul viewer web: sul pannello LVGL il passaggio resta a gradini."
+        en: "Symbols: «Blend between entries» passes from one photo to the next in proportion to the input. Web viewer only: on the LVGL panel the change stays in steps."
 
   - versione: "2.27.0"
     # Il cron in ora del pannello (10-11-2026): un orario scritto pensando a UTC

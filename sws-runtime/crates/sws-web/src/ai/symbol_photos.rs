@@ -205,6 +205,11 @@ pub fn place(
             }
         }
         "steps" => {
+            // With a blend the base needs its range too: the photo of the
+            // second step fades in over it. No photo = the part as drawn.
+            if let Some(st) = vw.steps.first().filter(|_| vw.blend) {
+                entries.push(json!({ "value_min": st.min, "value_max": st.max }));
+            }
             for (i, st) in vw.steps.iter().enumerate().skip(1) {
                 if let Some(f) = file_of(&format!("step-{i}")) {
                     entries.push(json!({ "value_min": st.min, "value_max": st.max, "image": f }));
@@ -231,6 +236,9 @@ pub fn place(
     entries.truncate(MAX_ENTRIES);
     let mut geo = Map::new();
     geo.insert("entries".into(), Value::Array(entries));
+    if vw.blend && vw.mode == "steps" {
+        geo.insert("blend".into(), Value::Bool(true));
+    }
     let mut head = vec![
         op(json!({ "op": "parte", "id": vw.input, "kind": "signal", "geo": geo })),
         image,
@@ -395,6 +403,40 @@ mod tests {
         };
         assert_eq!(entries[0].value_min, Some(0.5));
         assert_eq!(entries[0].image.as_deref(), Some("on.png"));
+    }
+
+    #[test]
+    fn steps_with_a_blend_give_the_base_its_range_and_set_blend() {
+        let s = sheet(
+            json!({ "description": "lago", "varies_with": { "input": "sun", "mode": "steps", "blend": true, "steps": [
+                { "min": 0, "max": 10, "description": "notte" },
+                { "min": 10, "max": 50, "description": "alba" },
+                { "min": 50, "max": 101, "description": "giorno" } ] } }),
+            json!([{ "id": "sun", "type": "number", "min": 0, "max": 100 }]),
+        );
+        let mut d = empty_drawing(&s);
+        place(
+            &mut d,
+            &s,
+            "night.png",
+            &[
+                ("step-1".into(), "dawn.png".into()),
+                ("step-2".into(), "day.png".into()),
+            ],
+        )
+        .unwrap();
+        let Op::Parte { geo, .. } = &d.ops[0] else {
+            panic!("{:?}", d.ops[0])
+        };
+        assert_eq!(geo["blend"], json!(true));
+        assert_eq!(
+            geo["entries"],
+            json!([
+            { "value_min": 0.0, "value_max": 10.0 },
+            { "value_min": 10.0, "value_max": 50.0, "image": "dawn.png" },
+            { "value_min": 50.0, "value_max": 101.0, "image": "day.png" }])
+        );
+        sws_core::simboli_prj::compila_e_controlla(&d).unwrap_or_else(|e| panic!("{e:?}"));
     }
 
     #[test]

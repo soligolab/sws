@@ -72,8 +72,14 @@
   `main`**: aspetta la conferma del maintainer. Verdi: `cargo check`, `cargo test`, `pnpm build`, `vitest` (4101
   test), `check_static.sh` (59 guardie). Il riquadro «Adatta N pagine», la sezione «Aggancio all'area» e la calamita
   **non sono stati provati a mano nell'IDE**. Collaudo: AA-1…AA-8, pagina `v_p33` del validatore; AA-1…AA-6 si
-  fanno con l'IDE locale (`./scripts/start_editor_develop.sh`), senza pannello. Dopo: la dissolvenza (D1-D3), poi la
-  tavola S0 dello stile di progetto.
+  fanno con l'IDE locale (`./scripts/start_editor_develop.sh`), senza pannello.
+- **Ramo aperto, annidato sul precedente: `feat/symbol-blend`** (16-12-2026), la dissolvenza fra le foto del simbolo,
+  fasi D1-D3 fatte, solo web. Il maintainer: «annida il ramo della dissolvenza e vai avanti». **Non è in `main`**:
+  rientra dopo `feat/area-anchor`, o insieme. Il campo `blend` della parte `signal`, il calcolo gemello
+  (`signalBlend` / `signal_blend`, 13 casi nella fixture), il secondo strato in `SimboloLib.tsx`, la casella e il
+  cursore nell'editor dei simboli, `varies_with.blend` per l'assistente, la pagina `v_p34` del validatore. Il
+  pannello LVGL resta a gradini: la fase D4 aspetta un pannello. **Non provato a mano** nel viewer e nell'IDE.
+  Collaudo: DS-1…DS-6. Dopo: la tavola S0 dello stile di progetto.
 - **Prossimo passo**: il collaudo della dev.51 con `/test-changes`. Dopo, a scelta del maintainer: il piano
   [LVGL 9.3](docs/plans/2026-11-03-lvgl-9-3.md) (L0) o [l'IA sui campi](docs/plans/2026-11-20-ia-sui-campi-altri-campi.md) (A1).
 - **Da decidere col maintainer**: rifare `report_1` di CasaDomotica con le sezioni (consumo dei tre contatori,

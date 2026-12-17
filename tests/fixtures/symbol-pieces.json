@@ -614,6 +614,291 @@
       "expected": 0
     }
   ],
+  "blend": [
+    {
+      "name": "the start of a range: the next photo is not seen",
+      "entries": [
+        {
+          "value_min": 0,
+          "value_max": 10,
+          "image": "night.png"
+        },
+        {
+          "value_min": 10,
+          "value_max": 50,
+          "image": "dawn.png"
+        },
+        {
+          "value_min": 50,
+          "value_max": 101,
+          "image": "day.png"
+        }
+      ],
+      "value": 0,
+      "expected": {
+        "entry": 0,
+        "next": 1,
+        "t": 0
+      }
+    },
+    {
+      "name": "the middle of a range: half of the next photo",
+      "entries": [
+        {
+          "value_min": 0,
+          "value_max": 10,
+          "image": "night.png"
+        },
+        {
+          "value_min": 10,
+          "value_max": 50,
+          "image": "dawn.png"
+        },
+        {
+          "value_min": 50,
+          "value_max": 101,
+          "image": "day.png"
+        }
+      ],
+      "value": 5,
+      "expected": {
+        "entry": 0,
+        "next": 1,
+        "t": 0.5
+      }
+    },
+    {
+      "name": "the second range goes to the third",
+      "entries": [
+        {
+          "value_min": 0,
+          "value_max": 10,
+          "image": "night.png"
+        },
+        {
+          "value_min": 10,
+          "value_max": 50,
+          "image": "dawn.png"
+        },
+        {
+          "value_min": 50,
+          "value_max": 101,
+          "image": "day.png"
+        }
+      ],
+      "value": 20,
+      "expected": {
+        "entry": 1,
+        "next": 2,
+        "t": 0.25
+      }
+    },
+    {
+      "name": "the end of a range is the start of the next",
+      "entries": [
+        {
+          "value_min": 0,
+          "value_max": 10,
+          "image": "night.png"
+        },
+        {
+          "value_min": 10,
+          "value_max": 50,
+          "image": "dawn.png"
+        },
+        {
+          "value_min": 50,
+          "value_max": 101,
+          "image": "day.png"
+        }
+      ],
+      "value": 10,
+      "expected": {
+        "entry": 1,
+        "next": 2,
+        "t": 0
+      }
+    },
+    {
+      "name": "the last range does not blend",
+      "entries": [
+        {
+          "value_min": 0,
+          "value_max": 10,
+          "image": "night.png"
+        },
+        {
+          "value_min": 10,
+          "value_max": 50,
+          "image": "dawn.png"
+        },
+        {
+          "value_min": 50,
+          "value_max": 101,
+          "image": "day.png"
+        }
+      ],
+      "value": 75,
+      "expected": null
+    },
+    {
+      "name": "outside every range: as drawn",
+      "entries": [
+        {
+          "value_min": 0,
+          "value_max": 10,
+          "image": "night.png"
+        },
+        {
+          "value_min": 10,
+          "value_max": 50,
+          "image": "dawn.png"
+        },
+        {
+          "value_min": 50,
+          "value_max": 101,
+          "image": "day.png"
+        }
+      ],
+      "value": -5,
+      "expected": null
+    },
+    {
+      "name": "no value that is a number",
+      "entries": [
+        {
+          "value_min": 0,
+          "value_max": 10,
+          "image": "night.png"
+        },
+        {
+          "value_min": 10,
+          "value_max": 50,
+          "image": "dawn.png"
+        },
+        {
+          "value_min": 50,
+          "value_max": 101,
+          "image": "day.png"
+        }
+      ],
+      "value": "abc",
+      "expected": null
+    },
+    {
+      "name": "a text that reads as a number",
+      "entries": [
+        {
+          "value_min": 0,
+          "value_max": 10,
+          "image": "night.png"
+        },
+        {
+          "value_min": 10,
+          "value_max": 50,
+          "image": "dawn.png"
+        },
+        {
+          "value_min": 50,
+          "value_max": 101,
+          "image": "day.png"
+        }
+      ],
+      "value": "30",
+      "expected": {
+        "entry": 1,
+        "next": 2,
+        "t": 0.5
+      }
+    },
+    {
+      "name": "the next is by value_min, not by position",
+      "entries": [
+        {
+          "value_min": 50,
+          "value_max": 100
+        },
+        {
+          "value_min": 0,
+          "value_max": 50
+        }
+      ],
+      "value": 25,
+      "expected": {
+        "entry": 1,
+        "next": 0,
+        "t": 0.5
+      }
+    },
+    {
+      "name": "an entry without a range does not blend, and is never the next",
+      "entries": [
+        {
+          "value": 5
+        },
+        {
+          "value_min": 0,
+          "value_max": 10
+        },
+        {
+          "value_min": 10,
+          "value_max": 20
+        }
+      ],
+      "value": 5,
+      "expected": null
+    },
+    {
+      "name": "an exact value between two ranges is skipped",
+      "entries": [
+        {
+          "value_min": 0,
+          "value_max": 10
+        },
+        {
+          "value": "x"
+        },
+        {
+          "value_min": 10,
+          "value_max": 20
+        }
+      ],
+      "value": 4,
+      "expected": {
+        "entry": 0,
+        "next": 2,
+        "t": 0.4
+      }
+    },
+    {
+      "name": "a range open on one side does not blend",
+      "entries": [
+        {
+          "value_min": 0
+        },
+        {
+          "value_min": 10,
+          "value_max": 20
+        }
+      ],
+      "value": 5,
+      "expected": null
+    },
+    {
+      "name": "a range open on one side is never the next",
+      "entries": [
+        {
+          "value_min": 0,
+          "value_max": 10
+        },
+        {
+          "value_min": 10
+        }
+      ],
+      "value": 5,
+      "expected": null
+    }
+  ],
   "time": {
     "_comment": "vibrate: [ms, period_ms, step]; pulse: [ms, period_ms, depth, opacity]; blink: [ms, period_ms, dim]; level_window: [dir, [x,y,w,h], f, window]; rotor_period: [period_s, symmetry, fps, period_s on the panel]; transition: [from, to, t0, ms, now, value]",
     "vibrate": [

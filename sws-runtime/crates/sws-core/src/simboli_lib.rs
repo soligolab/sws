@@ -147,6 +147,12 @@ pub enum ParteLib {
         color: Option<String>,
         #[serde(default)]
         entries: Vec<SignalEntry>,
+        /// The photos pass one into the next (plan
+        /// `2026-12-02-dissolvenza-fra-le-foto-del-simbolo`): see
+        /// `signal_blend`. Only the web viewer draws it; the LVGL panel
+        /// changes in steps until phase D4 of that plan.
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        blend: bool,
     },
     /// A glow (neon, plan `2026-11-21-simboli-fase-8-effetti`): while its
     /// input is true, a blurred halo of the part's own shapes — in `color`, or

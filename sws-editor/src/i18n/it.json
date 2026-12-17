@@ -6299,6 +6299,7 @@
       "position": "Posizione",
       "moves": "Si muove",
       "entry": "Voce",
+      "blendValue": "Valore dell'ingresso",
       "play": "Anima",
       "playNote": "Accende gli effetti a tempo (rotazione, vibrazione, pulsazione, lampeggio), come «Anteprima effetti» sul canvas.",
       "value": "Valore"
@@ -6350,6 +6351,8 @@
       "blink": "lampeggia",
       "hidden": "nascosto",
       "addEntry": "Voce",
+      "blend": "Dissolvenza fra le voci",
+      "blendNote": "Vale fra le voci con minimo e massimo, in ordine di minimo: la voce dopo compare sopra, in proporzione al valore. Sul pannello LVGL il passaggio è a gradini.",
       "slideNote": "Con l'ingresso vero (o al massimo della scala) il pezzo arriva alla sagoma tratteggiata: trascinala per cambiare dove arriva.",
       "boundTitle": "Pezzi collegati in pagina",
       "boundRenamed": "«{{from}}» diventa «{{to}}»: {{n}} oggetti lo collegano.",

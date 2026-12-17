@@ -166,7 +166,9 @@ pub(crate) fn answer_schema() -> Value {
             "signal" => (
                 // `image` (session 3 of the symbol assistant): the photo the
                 // part shows while the entry matches, a file of the project.
-                json!({ "color": colour, "entries": { "type": "array", "items": { "type": "object",
+                // `blend`: the photos pass one into the next (web only).
+                json!({ "color": colour, "blend": { "type": "boolean" },
+                    "entries": { "type": "array", "items": { "type": "object",
                     "properties": { "value": {}, "value_min": num, "value_max": num, "color": colour,
                                     "blink": { "type": "boolean" }, "hidden": { "type": "boolean" },
                                     "image": { "type": "string" } } } } }),

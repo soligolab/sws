@@ -23,6 +23,45 @@ export function signalEntry(entries: SignalEntry[], v: unknown): number | null {
   return i < 0 ? null : i;
 }
 
+/** What a signal with `blend` shows between two photos (plan
+ *  2026-12-02-dissolvenza-fra-le-foto-del-simbolo): the entry that matches,
+ *  the entry with the next `value_min`, and `t`, the position of the input in
+ *  the range of `entry` (0 to 1). `t` is the opacity of the look of `next`,
+ *  drawn over the look of `entry`. */
+export interface SignalBlend {
+  entry: number;
+  next: number;
+  t: number;
+}
+
+/** The range of an entry that has both ends, and is not empty. */
+function closedRange(e: SignalEntry): [number, number] | null {
+  return e.value_min !== undefined && e.value_max !== undefined && e.value_max > e.value_min
+    ? [e.value_min, e.value_max] : null;
+}
+
+/** The blend of a signal at `v`. Only the entries with `value_min` and
+ *  `value_max` take part, in the order of `value_min`. `null` when the entry
+ *  that matches has no closed range, or when no range comes after it: the
+ *  signal shows that entry only, as without `blend`. Twin of `signal_blend`
+ *  in `symbol_behaviour.rs`; the cases are `blend` in the fixture. */
+export function signalBlend(entries: SignalEntry[], v: unknown): SignalBlend | null {
+  const entry = signalEntry(entries, v);
+  if (entry === null) return null;
+  const n = typeof v === "number" ? v : Number(v);
+  const range = closedRange(entries[entry]);
+  if (!range || !Number.isFinite(n)) return null;
+  const [min, max] = range;
+  let next = -1;
+  let best = Infinity;
+  entries.forEach((e, j) => {
+    const r = closedRange(e);
+    if (r && r[0] > min && r[0] < best) { next = j; best = r[0]; }
+  });
+  if (next < 0) return null;
+  return { entry, next, t: Math.min(1, Math.max(0, (n - min) / (max - min))) };
+}
+
 /** The shortest period of a vibration: at 20 frames a second a step lasts at
  *  least one frame. */
 export const MIN_VIBRATE_MS = 200;

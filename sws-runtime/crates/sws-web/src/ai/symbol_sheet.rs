@@ -102,6 +102,10 @@ pub struct PhotoVariation {
     pub mode: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub steps: Vec<PhotoStep>,
+    /// With `steps`: the photos pass one into the next (the `blend` of the
+    /// signal part). Web viewer only; the LVGL panel changes in steps.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub blend: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -346,6 +350,9 @@ pub fn check(s: &Sheet) -> Vec<String> {
         }
         if v.mode == "steps" && !(2..=5).contains(&v.steps.len()) {
             e.push("photo.varies_with: da 2 a 5 gradini".to_string());
+        }
+        if v.blend && v.mode != "steps" {
+            e.push("photo.varies_with.blend: solo con mode «steps»".to_string());
         }
     }
     e

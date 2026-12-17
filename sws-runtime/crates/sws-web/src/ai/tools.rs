@@ -589,6 +589,7 @@ fn symbol_sheet_def() -> Value {
                     "varies_with": { "type": "object", "required": ["input", "mode"], "properties": {
                         "input": { "type": "string" },
                         "mode": { "type": "string", "enum": ["on_off", "states", "steps"] },
+                        "blend": { "type": "boolean" },
                         "steps": { "type": "array", "items": { "type": "object", "required": ["min", "max", "description"],
                             "properties": { "min": { "type": "number" }, "max": { "type": "number" },
                                             "description": { "type": "string" } } } } } } } },
@@ -1587,7 +1588,7 @@ pub fn schema_simbolo() -> Esito {
             "slide": "geo {dx, dy, transition_ms?=300}: the piece moves by (dx, dy) times the fraction of its input (true = all the way): a gate, a piston, a door. Bound in symbol_parts (min/max default 0..1)",
             "vibrate": "geo {amplitude?=1 (0.1–20), axis?: x|y, period_ms?=200 (at least 200)}: the piece shakes while its input is true: a motor running rough, a vibrating screen",
             "pulse": "geo {depth?=0.6 (0.05–1), period_ms?=1000 (at least 200)}: the piece breathes (its opacity goes down and back) while its input is true: a glow, a heater on",
-            "signal": "geo {color: #rrggbb as drawn, entries: [{value | value_min/value_max, color?, blink?, hidden?, image?}] (at most 8)}: the shapes WITHOUT mat take the colour of the first entry the input matches (like the states of a symbol), blink or hide; `image` (a file of the project's images) replaces the photos of the part while the entry matches; no entry = as drawn",
+            "signal": "geo {color: #rrggbb as drawn, blend?: bool, entries: [{value | value_min/value_max, color?, blink?, hidden?, image?}] (at most 8)}: the shapes WITHOUT mat take the colour of the first entry the input matches (like the states of a symbol), blink or hide; `image` (a file of the project's images) replaces the photos of the part while the entry matches; no entry = as drawn; `blend: true` (at least two entries with value_min AND value_max): inside a range the next range's look fades in over it, in proportion to the input (web viewer only, the LVGL panel changes in steps)",
         },
         "legame_delle_parti": "in pagina symbol_parts[id] = {tag?, value?, min?, max?}: the tag wins; without a tag, the fixed value; min/max scale a number to the fraction (needle and level 0..100 by default, slide 0..1)",
         "parte_che_segue": "every moving part above may carry geo.input: \"<id>\", the id of another ingresso or part of the symbol: it then moves with that input's binding (two lamps that light with «accesa»), and the page binds only that input. Not itself, and not a part that follows another one",

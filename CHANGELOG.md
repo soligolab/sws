@@ -13,6 +13,24 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Aggiunto — la dissolvenza fra le foto del simbolo, solo web (16-12-2026, ramo `feat/symbol-blend`)
+
+- Il campo `blend: true` di una parte `signal`: dentro l'intervallo di una voce, l'aspetto della voce successiva è
+  disegnato sopra, con l'opacità uguale alla posizione dell'ingresso nell'intervallo. Partecipano solo le voci con
+  `value_min` e `value_max`, in ordine di `value_min`. L'ultima non sfuma. Assente = a gradini, come prima.
+- Il calcolo è nei due linguaggi: `signalBlend` (`behaviour.ts`) e `signal_blend` (`symbol_behaviour.rs`), con 13 casi
+  nuovi (`blend`) in `tests/fixtures/symbol-pieces.json`.
+- **Solo il viewer web lo disegna** (`SimboloLib.tsx`, un secondo strato `data-blend`). Il pannello LVGL tiene il
+  campo nel modello e resta a gradini, fino alla misura della fase D4. L'IDE lo dice accanto alla casella.
+- Il compilatore del simbolo rifiuta `blend` con meno di due voci con minimo e massimo.
+- L'editor dei simboli: la casella «Dissolvenza fra le voci» con la nota, e un cursore del valore nella scheda
+  «Prova» (`TryState.values`).
+- L'assistente: `blend` nello schema della parte `signal`, e `photo.varies_with.blend` nella scheda per i gradini.
+  Con `blend` la foto base prende il suo intervallo, senza foto.
+- Il validatore: la pagina `v_p34` «Symbol blend», due simboli `prj:p34-*` e tre immagini. Il manuale: «Anima…».
+- **CasaDomotica**: niente da adeguare. Proposta: `blend` sulle foto alba/tramonto. Sul TC620 col viewer LVGL
+  resterebbe a gradini.
+
 ### Aggiunto — gli oggetti agganciati all'area della cornice (16-12-2026, ramo `feat/area-anchor`)
 
 - Il campo `area_anchor` di un oggetto elenca i bordi dell'area libera che l'oggetto segue: `top`, `bottom`, `left`,

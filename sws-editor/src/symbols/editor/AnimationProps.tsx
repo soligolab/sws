@@ -89,6 +89,18 @@ export function AnimationProps({ d, op, commit }: {
           entries={Array.isArray(g.entries) ? (g.entries as SignalEntry[]) : []}
           onColour={(c) => set("color", c)} onEntries={(e) => set("entries", e)} />
       )}
+      {/* The photos pass one into the next (plan
+          2026-12-02-dissolvenza-fra-le-foto-del-simbolo). Web only for now. */}
+      {kind === "signal" && (
+        <>
+          <label style={{ display: "flex", gap: 6, alignItems: "center", color: C.muted }}>
+            <input type="checkbox" checked={g.blend === true} data-testid="symbol-signal-blend"
+              onChange={(e) => set("blend", e.target.checked || undefined)} />
+            {t("symbolEditor.anim.blend")}
+          </label>
+          {g.blend === true && <p style={{ margin: 0, color: C.subtle, fontSize: 11 }}>{t("symbolEditor.anim.blendNote")}</p>}
+        </>
+      )}
       {(kind === "bubbles" || kind === "smoke" || kind === "flame") && (
         <label style={{ display: "flex", gap: 6, alignItems: "center", color: C.muted }}>
           <input type="checkbox" checked={typeof g.color === "string"}

@@ -8,7 +8,7 @@ import { valoriParti } from "../src/symbols/lib/libreria";
 import type { FillDir, SignalEntry, SimboloLib } from "../src/symbols/lib/manifest";
 import type { ParteLegata } from "../src/types";
 import {
-  blinkDim, levelWindow, pulseOpacity, rotorPeriodForFps, signalEntry, transitionAt, vibrateStep,
+  blinkDim, levelWindow, pulseOpacity, rotorPeriodForFps, signalBlend, signalEntry, transitionAt, vibrateStep,
 } from "../src/symbols/lib/behaviour";
 
 type Rect = [number, number, number, number];
@@ -16,6 +16,7 @@ const fx = JSON.parse(readFileSync(resolve(__dirname, "../../tests/fixtures/symb
   parts: SimboloLib["parts"];
   values: { name: string; bindings: Record<string, ParteLegata>; tags: Record<string, unknown>; expected: Record<string, unknown> }[];
   signal: { name: string; entries: SignalEntry[]; value: unknown; expected: number | null }[];
+  blend: { name: string; entries: SignalEntry[]; value: unknown; expected: { entry: number; next: number; t: number } | null }[];
   time: {
     vibrate: [number, number, number][];
     pulse: [number, number, number, number][];
@@ -51,6 +52,18 @@ describe("the values written in the symbol — the shared cases", () => {
 
 describe("signalEntry — the shared cases", () => {
   for (const c of fx.signal) it(c.name, () => expect(signalEntry(c.entries, c.value)).toBe(c.expected));
+});
+
+describe("signalBlend — the shared cases", () => {
+  for (const c of fx.blend) {
+    it(c.name, () => {
+      const got = signalBlend(c.entries, c.value);
+      if (c.expected === null) return expect(got).toBeNull();
+      expect(got).not.toBeNull();
+      expect([got!.entry, got!.next]).toEqual([c.expected.entry, c.expected.next]);
+      expect(got!.t).toBeCloseTo(c.expected.t, 9);
+    });
+  }
 });
 
 describe("the timed pieces — the shared tables", () => {

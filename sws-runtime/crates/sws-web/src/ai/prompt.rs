@@ -97,7 +97,9 @@ FERMATI: la persona ne sceglie una con «Usa come base», o chiede di rigenerare
 descrizione.\n\
    b. Se la scheda ha `photo.varies_with`: `vary_symbol_photo` sulla base approvata. Per sì/no la \
 base è lo stato spento e serve UNA descrizione della variante «acceso»; per gli stati una \
-descrizione per stato dopo il primo; per i gradini bastano quelli della scheda. Una base non \
+descrizione per stato dopo il primo; per i gradini bastano quelli della scheda. Con i gradini, `varies_with.blend: true` fa \
+passare una foto nell'altra in proporzione all'ingresso (solo sul viewer web: sul pannello LVGL \
+il passaggio resta a gradini); mettilo solo se la persona lo chiede. Una base non \
 approvata è rifiutata: non chiamarlo prima della scelta.\n\
    c. Per lo stile misto disegna poi le parti vive con `disegna_simbolo` e `from_sheet: true` \
 (la foto sta sotto). La base approvata la vede da sé il modello che disegna: le parti cadono sulla \

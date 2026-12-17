@@ -1,6 +1,7 @@
 # La dissolvenza fra le foto del simbolo — piano
 
-> **Stato: pronto** (sessione di plan del 16-12-2026). Parte della fase 5 del piano
+> **Stato: verifica** — D1, D2 e D3 fatte il 16-12-2026 (ramo `feat/symbol-blend`, annidato su `feat/area-anchor`).
+> Resta D4, che aspetta un pannello. Sessione di plan del 16-12-2026. Parte della fase 5 del piano
 > [aspetto grafico unificato](../archive/2026-12-06-aspetto-grafico-unificato.md).
 
 ## La decisione del maintainer (16-12-2026)
@@ -45,6 +46,21 @@ pannello. Per quel periodo i due motori non sono pari su questo punto, e l'IDE l
 - **D4 — il pannello LVGL, dopo la misura.** Sul WP630 e sul TY570, con `SWS_TEMPI_LOG`: il tempo di un fotogramma
   con due canvas a tutta misura, la memoria contro i 6 MB e contro `MemoryHigh=40M`. Poi la decisione: la seconda
   canvas con l'opacità, o i gradini con la nota che resta. **D4 non parte senza un pannello.**
+
+## Com'è stato fatto (16-12-2026)
+
+- **La regola del «successivo»**: la voce con il `value_min` più piccolo fra quelli maggiori del `value_min` della
+  voce che vale. Contano solo le voci con minimo **e** massimo. Una voce con un solo estremo non sfuma e non è mai
+  la successiva. Fra due intervalli staccati (0–10 e 20–30) la dissolvenza c'è lo stesso, e a 10 torna il disegno.
+- **Sfuma tutto l'aspetto della voce**, non solo la foto: anche il colore. Una voce successiva nascosta non si
+  disegna sopra. Il lampeggio resta della voce che vale.
+- **Nessuna transizione CSS sull'opacità.** Al cambio di voce lo strato sopra cambia contenuto e l'opacità torna a 0:
+  una transizione farebbe vedere per un attimo la foto sbagliata.
+- **La foto base ha bisogno del suo intervallo.** Una voce senza `image` vale «come disegnato»: così la seconda foto
+  sfuma sopra la base. L'assistente la aggiunge da solo quando la scheda ha `varies_with.blend`.
+- **Il validatore del simbolo** rifiuta `blend` con meno di due voci con minimo e massimo.
+- **Il pannello LVGL** legge `blend` (il campo è in `ParteLib::Signal`) e non lo usa.
+- **Non fatto**: la scheda dell'assistente (`SymbolSheetCard.tsx`) non mostra `blend`; lo scrive solo il modello.
 
 ## Ultracode
 

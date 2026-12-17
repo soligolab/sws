@@ -43,7 +43,9 @@ export type ParteLib =
   /** Breathes (opacity down by `depth` and back) while its input is true. */
   | ({ id: string; kind: "pulse"; depth?: number; period_ms?: number } & PartInput)
   /** The colour, blink and visibility of the first entry its input matches. */
-  | ({ id: string; kind: "signal"; color?: string; entries?: SignalEntry[] } & PartInput)
+  /** `blend`: the photos pass one into the next (see `signalBlend`). Only the
+   *  web viewer draws it; the LVGL panel changes in steps. */
+  | ({ id: string; kind: "signal"; color?: string; entries?: SignalEntry[]; blend?: boolean } & PartInput)
   /** A glow (plan 2026-11-21-simboli-fase-8-effetti): while its input is true,
    *  a blurred halo of the part's shapes, in `color` or in theirs. */
   | ({ id: string; kind: "glow"; color?: string; radius?: number } & FxInput)

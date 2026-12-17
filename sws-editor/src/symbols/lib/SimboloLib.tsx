@@ -186,6 +186,29 @@ export function SimboloLibSvg({ sim, svg, manifesto, prefisso, x, y, w, h, valor
     if (photo) markup = withPhoto(markup, photo);
     return { __html: markup };
   }), [prep, html, sim.parts, signalLooks, photos]);
+  // A signal with `blend` between two ranges (plan
+  // 2026-12-02-dissolvenza-fra-le-foto-del-simbolo): the look of the next
+  // entry, drawn over the layer with the opacity `t`. The markup changes only
+  // with the next entry; `t` goes on the wrapper.
+  const blendLooks = sim.parts.map((p) => {
+    if (p.kind !== "signal" || !p.blend) return "";
+    const v = valori.parti?.[p.id];
+    const e = v && "entry" in v && v.blend ? p.entries?.[v.blend.next] : undefined;
+    if (!e || e.hidden) return "";
+    // A photo not loaded yet: no overlay, or the layer's own photo would flash.
+    if (e.image && !photos[e.image]) return "";
+    return `1\t${e.color ?? ""}\t${e.image ? photos[e.image] : ""}`;
+  }).join("|");
+  const overlays = useMemo(() => prep.strati.map((s) => {
+    const k = sim.parts.findIndex((x) => x.id === s.id);
+    const look = k < 0 ? "" : blendLooks.split("|")[k];
+    if (!look) return null;
+    const [, c, photo] = look.split("\t");
+    let markup = withPhotos(s.markup, photos);
+    if (c) markup = withLayerFill(markup, c);
+    if (photo) markup = withPhoto(markup, photo);
+    return { __html: markup };
+  }), [prep, sim.parts, blendLooks, photos]);
   const livello = valori.livello === undefined ? 1 : Math.max(0, Math.min(1, valori.livello));
   const idClip = (pid: string) => `${prefisso}-clip-${pid}`;
   return (
@@ -312,9 +335,13 @@ export function SimboloLibSvg({ sim, svg, manifesto, prefisso, x, y, w, h, valor
           );
         }
         const clip = parte?.kind === "bubbles" && parte.clip ? `url(#${prefisso}-${parte.clip})` : undefined;
+        const blendT = v && "entry" in v && v.blend ? v.blend.t : 0;
         return (
           <g key={s.id}>
             {layer}
+            {overlays[i] && (
+              <g data-blend={s.id} opacity={blendT} dangerouslySetInnerHTML={overlays[i]} />
+            )}
             {effect && <g clipPath={clip}><EffectSvg p={parte} intensity={intensity} /></g>}
           </g>
         );

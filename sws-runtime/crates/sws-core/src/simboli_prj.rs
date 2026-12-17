@@ -1879,12 +1879,25 @@ fn piece_rules(p: &crate::simboli_lib::ParteLib, w: f64, h: f64) -> Result<(), S
             }
             between("radius", *radius, 0.5, 20.0)
         }
-        P::Signal { color, entries, .. } => {
+        P::Signal {
+            color,
+            entries,
+            blend,
+            ..
+        } => {
             if color.as_deref().is_some_and(|c| !colore_esadecimale(c)) {
                 return Err("the colour must be #rgb or #rrggbb".into());
             }
             if entries.len() > 8 {
                 return Err(format!("{} entries, at most 8", entries.len()));
+            }
+            // A blend goes from a range to the next: it needs two of them.
+            let closed = entries
+                .iter()
+                .filter(|e| e.value_min.is_some() && e.value_max.is_some())
+                .count();
+            if *blend && closed < 2 {
+                return Err("blend needs at least two entries with a minimum and a maximum".into());
             }
             for (i, e) in entries.iter().enumerate() {
                 let n = i + 1;
@@ -3174,6 +3187,18 @@ mod tests {
         assert!(e.contains("#rgb"), "{e}");
         let many: Vec<Value> = (0..9).map(|i| json!({ "value": i })).collect();
         assert!(with(12, json!({ "entries": many })).contains("at most 8"));
+        // A blend goes from a range to the next: one range is not enough.
+        let e = with(
+            12,
+            json!({ "blend": true, "entries": [{ "value_min": 0, "value_max": 5 }, { "value": 9 }] }),
+        );
+        assert!(e.contains("blend needs"), "{e}");
+        let ok = with(
+            12,
+            json!({ "blend": true, "entries": [{ "value_min": 0, "value_max": 5 },
+                { "value_min": 5, "value_max": 9 }] }),
+        );
+        assert!(ok.is_empty(), "{ok}");
         // A colour that isn't hex doesn't even compile: it would go into the SVG.
         assert!(with(12, json!({ "color": "red" })).contains("not #rgb"));
         assert!(with(6, json!({ "dx": 0, "dy": -16 })).is_empty());

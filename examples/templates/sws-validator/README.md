@@ -32,14 +32,14 @@ On 02-12-2026 the maintainer made it the validator of SWS.
   - «Phone» (`v_phone`): `v_p14`.
   - «Charts» (`v_charts`): from `v_p15` to `v_p23`.
   - «Gauges» (`v_gauges`): from `v_p24` to `v_p30`.
-  - «Pending checks» (`v_pending`): `v_p6`.
-- **Thirty-nine pages** in total: 9 group pages and 30 sub-pages. Each sub-page has captions that say what to look at
+  - «Pending checks» (`v_pending`): `v_p6` and `v_p34`.
+- **Forty-three pages** in total: 9 group pages and 34 sub-pages. Each sub-page has captions that say what to look at
   and what is correct.
 - **Languages**: `en` (the default) and `it`. The home page has a language selector (`v_pipes_lang`), and `v_p3` has
   one more (`o_p3_lang`).
 - **Five faceplates**: `p1_strokes`, `p3_line`, `p4_line`, `p5_pump` and `p6_value`.
-- **Four project symbols** (`prj:p6-*`, in `simboli:` of `project.yaml`) and **four images** in `images/`, all for
-  `v_p6`.
+- **Six project symbols** (in `simboli:` of `project.yaml`) and **seven images** in `images/`: four symbols
+  `prj:p6-*` and four images for `v_p6`, two symbols `prj:p34-*` and three images for `v_p34`.
 - **Library symbols with nozzles** on `v_p2` and `v_p7`: tanks, valves, pumps, a filter, a tee. On `v_p7` each symbol
   keeps the size of its viewBox, so each nozzle is d 10.
 - **Five global scripts**: `p5_pumps_sim` (`v_p5`), `p6_sim` (`v_p6`), `p9_time_sim` (`v_p9`),
@@ -107,7 +107,7 @@ the top row of the footer show it, with no other change.
 | «Phone» | `v_phone` | `v_phone_pages` | `v_p14` |
 | «Charts» | `v_charts` | `v_charts_pages` | from `v_p15` to `v_p23` |
 | «Gauges» | `v_gauges` | `v_gauges_pages` | `v_p24`, `v_p25` |
-| «Pending checks» | `v_pending` | `v_pending_pages` | `v_p6` |
+| «Pending checks» | `v_pending` | `v_pending_pages` | `v_p6`, `v_p34` |
 
 1. **web and LVGL** — `navigatore` (footer of the frame), the bottom row
    Look at the footer. Push each button of the bottom row.
@@ -125,7 +125,7 @@ the top row of the footer show it, with no other change.
    `v_phone_text1`, `v_charts_text1`, `v_gauges_text1`, `v_pending_text1`) and a button for each sub-page of its group. «Pipes» lists «Stroke width», «Points and
    segments», «Values on the pipe», «Branches» and «Connections and fittings». «Tags» lists «Leaves of an instance»
    and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators», «Panel time» and «Area anchor». «Communication» lists «HTTP probe» and «SSH command». «Phone» lists «Operator on a phone». «Charts» lists «Trend», «Trend markers», «Bar chart», «Bar chart texts», «Bar chart scale and grid», «Bar chart angles», «Bar chart legend», «Bar chart colours and quality», «Trend grid» and «Trend series menu». «Gauges» lists «Gauge basics», «Gauge drawing», «Gauge styles», «Gauge styles, light page», «Gauge instrument», «Gauge ISA», «Gauge ISA, light page» and «Gauge presets». «Pending checks»
-   lists «Symbols and quality». The title on the left of the header (`titolo`) is the name of the current page.
+   lists «Symbols and quality» and «Symbol blend». The title on the left of the header (`titolo`) is the name of the current page.
 4. **web and LVGL** — `v_pipes_lang`, all the texts of the frame and of the group pages
    On the home page, switch the language en ↔ it.
    Correct if: the names of the groups and of the pages, in the two rows of the footer, change language. The texts
@@ -882,6 +882,45 @@ Before the checks, read the time zone of the panel: `timedatectl` on the panel, 
    Before the update, write down the time of the clock of a page. After the update, compare again.
    Correct if: after the update the LVGL clock and the time of the operating system are the same (quadlet 9 of the
    viewer, `Timezone=local`).
+
+## Pending checks ▸ Symbol blend (v_p34, 16-12-2026)
+
+A signal part with `blend: true` passes from one photo to the next in proportion to its input. Plan
+[`docs/plans/2026-12-02-dissolvenza-fra-le-foto-del-simbolo.md`](../../../docs/plans/2026-12-02-dissolvenza-fra-le-foto-del-simbolo.md).
+Only the entries with `value_min` and `value_max` take part, in the order of `value_min`. Inside the range of an
+entry, the look of the next entry is drawn over it. Its opacity is the position of the input in the range, from 0 to
+1. The last range does not blend. The two symbols `prj:p34-sky-blend` and `prj:p34-sky-steps` have the same three
+photos: night as drawn (0–40), dawn (40–80) and day (80–101).
+
+**Only the web viewer draws the blend.** The LVGL panel changes the photo in steps, with `blend` or without it. This
+is the decision of the maintainer of 16-12-2026, until phase D4 of the plan measures the cost on a panel.
+
+1. **web** — `o_p34_blend` (A) and `o_p34_steps` (B), tag `p34.light`
+   Look at A and B for 40 s. The text below each symbol shows the value.
+   Correct if: A passes from night to dawn and from dawn to day with no jump. At 20 the sky of A is half night and
+   half dawn. B shows the night until 39, the dawn from 40 and the day from 80: two jumps. Above 80 A and B are
+   equal.
+2. **web** — `o_p34_manual` (C), `o_p34_slider`
+   Set the slider to 0, 20, 40, 60, 80 and 100.
+   Correct if: at 0 only the night. At 20 night and dawn, half and half. At 40 only the dawn. At 60 dawn and day, half
+   and half. At 80 and at 100 only the day.
+3. **LVGL** — the same page
+   Look at A, B and C. Move the slider.
+   Correct if: the three symbols draw the photos in steps, as B does on the web. There is no error in the log of the
+   panel. This is correct until phase D4.
+4. **IDE** — a copy of the project, the symbol `p34-sky-blend`, the tab «Piece» of the symbol editor
+   Select the photo of the symbol. Look at the entries of the signal.
+   Correct if: the box «Blend between entries» is set. Below it a note says that on the LVGL panel the change is in
+   steps. On `p34-sky-steps` the box is clear and there is no note.
+5. **IDE** — the same symbol, the tab «Try»
+   Move the slider of the part `light`. Then choose an entry in the list above it.
+   Correct if: the slider goes from 0 to 101 and shows its value. The photos mix while the slider moves, and the list
+   shows the range of the value. When you choose an entry in the list, the symbol shows the photo of that entry and
+   the slider goes to the middle of its range.
+6. **IDE** — a copy, the symbol `p34-sky-blend`
+   Clear «Blend between entries», then set it again. Delete two of the three entries and save.
+   Correct if: without the box the file has no line `blend`. With the box and one range only, the save gives the
+   error «blend needs at least two entries with a minimum and a maximum».
 
 ## Pending checks ▸ Symbols and quality (v_p6)
 

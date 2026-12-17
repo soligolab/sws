@@ -152,6 +152,7 @@ page_layout:
   - id: v_pending
     children:
     - id: v_p6
+    - id: v_p34
   cornice_predefinita: cornice
 languages:
   default: en
@@ -2104,6 +2105,34 @@ languages:
     values:
       en: 'E · four edges: fills the area'
       it: 'E · quattro bordi: riempie l''area'
+  - key: t0034
+    values:
+      en: 'Symbol blend'
+      it: 'Dissolvenza nel simbolo'
+  - key: t3400
+    values:
+      en: 'A signal part with `blend: true` passes from one photo to the next in proportion to its input. Ranges: 0–40 night, 40–80 dawn, 80–101 day. On the web the photos mix. On the LVGL panel the change is in steps, on all three symbols (plan phase D4).'
+      it: 'Una parte segnale con `blend: true` passa da una foto alla successiva in proporzione al suo ingresso. Intervalli: 0–40 notte, 40–80 alba, 80–101 giorno. Sul web le foto si mescolano. Sul pannello LVGL il passaggio è a gradini, su tutti e tre i simboli (fase D4 del piano).'
+  - key: t3401
+    values:
+      en: 'A · blend, p34.light moves by itself (0..100 in 40 s). Correct on the web if: no jump at 40 and at 80.'
+      it: 'A · dissolvenza, p34.light si muove da solo (0..100 in 40 s). Corretto sul web se: nessun salto a 40 e a 80.'
+  - key: t3402
+    values:
+      en: 'B · the same photos without blend, the same tag. Correct if: the photo jumps at 40 and at 80.'
+      it: 'B · le stesse foto senza dissolvenza, la stessa variabile. Corretto se: la foto salta a 40 e a 80.'
+  - key: t3403
+    values:
+      en: 'C · blend, with the slider (p34.manual). Correct on the web if: at 20 night and dawn are half and half; at 40 only dawn; at 90 only day.'
+      it: 'C · dissolvenza, con il cursore (p34.manual). Corretto sul web se: a 20 notte e alba sono metà e metà; a 40 solo alba; a 90 solo giorno.'
+  - key: t3404
+    values:
+      en: 'Light {value:.0f}'
+      it: 'Luce {value:.0f}'
+  - key: t3405
+    values:
+      en: 'Light'
+      it: 'Luce'
   - key: t0031
     values:
       en: 'Gauge presets'
@@ -2491,6 +2520,21 @@ tags:
   type_ref: p5_pump
   history: true
   write_min_role: Supervisor
+- id: p34.light
+  description: 'Moves by itself: 0..100 in 40 s. The light of the sky symbols A and B of v_p34.'
+  data_type: float
+  decimals: 0
+  generator:
+    shape: triangle
+    period_ms: 40000
+    min: 0.0
+    max: 100.0
+    enabled: true
+- id: p34.manual
+  description: 'Written by the slider of v_p34: the light of the sky symbol C.'
+  data_type: float
+  decimals: 0
+  write_min_role: Viewer
 - id: p6.counter
   description: Step of the script p6_sim, one per second.
   data_type: int
@@ -4333,6 +4377,63 @@ simboli:
       r: 10.0
 # The report with sections (15-12-2026): one section of each type, on tags
 # that have a history. README: «Reports ▸ Report with sections».
+- slug: p34-sky-blend
+  w: 160
+  h: 100
+  tipo: project
+  body: steel-dark
+  it: Cielo con dissolvenza (p34)
+  en: Sky with blend (p34)
+  ops:
+  - op: parte
+    id: light
+    kind: signal
+    geo:
+      blend: true
+      entries:
+      - value_min: 0.0
+        value_max: 40.0
+      - value_min: 40.0
+        value_max: 80.0
+        image: p34-dawn.png
+      - value_min: 80.0
+        value_max: 101.0
+        image: p34-day.png
+  - op: image
+    src: p34-night.png
+    geo:
+      x: 0.0
+      y: 0.0
+      width: 160.0
+      height: 100.0
+- slug: p34-sky-steps
+  w: 160
+  h: 100
+  tipo: project
+  body: steel-dark
+  it: Cielo a gradini (p34)
+  en: Sky in steps (p34)
+  ops:
+  - op: parte
+    id: light
+    kind: signal
+    geo:
+      entries:
+      - value_min: 0.0
+        value_max: 40.0
+      - value_min: 40.0
+        value_max: 80.0
+        image: p34-dawn.png
+      - value_min: 80.0
+        value_max: 101.0
+        image: p34-day.png
+  - op: image
+    src: p34-night.png
+    geo:
+      x: 0.0
+      y: 0.0
+      width: 160.0
+      height: 100.0
 reports:
 - id: v_report_sections
   titolo: Validator — report with sections

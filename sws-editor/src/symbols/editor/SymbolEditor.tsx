@@ -38,7 +38,8 @@ import {
 } from "./model";
 import { predefinito } from "@/coloriPredefiniti";
 import type { ValoreParte } from "@/symbols/lib/libreria";
-import { partInput, signalEntries, tryPartValues } from "./tryValues";
+import { signalEntry } from "@/symbols/lib/behaviour";
+import { blendSpan, partInput, signalBlends, signalEntries, signalTestValue, tryPartValues } from "./tryValues";
 import { AnimateBlock, AnimationProps } from "./AnimationProps";
 import { FxProps, askId, confirmEffectsGo, groupAsking, idMessage } from "./FxProps";
 import { apriInFinestra, inFinestraSimboli, ricordaStaccato, riportaNellIde, staccatoPreferito } from "./ponteSimboli";
@@ -78,6 +79,8 @@ interface Preview {
   level: number;
   spin: boolean;
   parts: Record<string, number | boolean>;
+  /** The value of a signal with `blend`, set with its slider (see `TryState`). */
+  values?: Record<string, number>;
   /** The timed effects on (rotation, vibration, pulse, blink), like «Anteprima effetti». */
   animate: boolean;
 }
@@ -1934,6 +1937,18 @@ function TryProps({ d, parts, hasState, preview, setPreview }: {
   const { t } = useTranslation();
   const part = (id: string, v: number | boolean) => setPreview({ ...preview, parts: { ...preview.parts, [id]: v } });
   const entriesOf = (op: number): SignalEntry[] => signalEntries(d, op);
+  // A signal: the entry chosen in the list clears the value of the slider;
+  // the slider sets the value and moves the list to the entry that matches.
+  const entry = (id: string, i: number) => {
+    const values = { ...preview.values };
+    delete values[id];
+    setPreview({ ...preview, parts: { ...preview.parts, [id]: i }, values });
+  };
+  const blendValue = (id: string, op: number, n: number) => setPreview({
+    ...preview,
+    parts: { ...preview.parts, [id]: signalEntry(entriesOf(op), n) ?? -1 },
+    values: { ...preview.values, [id]: n },
+  });
   return (
     <>
       <p style={{ margin: 0, color: C.subtle, fontSize: 11 }}>{t("symbolEditor.tryNote")}</p>
@@ -1997,7 +2012,7 @@ function TryProps({ d, parts, hasState, preview, setPreview }: {
           {p.kind === "signal" && (
             <select style={input} data-testid={`symbol-try-${p.id}`} aria-label={t("symbolEditor.try.entry")}
               value={typeof preview.parts[p.id] === "number" ? String(preview.parts[p.id]) : "-1"}
-              onChange={(e) => part(p.id, Number(e.target.value))}>
+              onChange={(e) => entry(p.id, Number(e.target.value))}>
               <option value="-1">{t("symbolEditor.try.drawn")}</option>
               {(entriesOf(p.op)).map((e, i) => (
                 <option key={i} value={i}>{e.value_min !== undefined || e.value_max !== undefined
@@ -2005,6 +2020,21 @@ function TryProps({ d, parts, hasState, preview, setPreview }: {
               ))}
             </select>
           )}
+          {p.kind === "signal" && signalBlends(d, p.op) && (() => {
+            const span = blendSpan(entriesOf(p.op));
+            if (!span) return null;
+            const chosen = entriesOf(p.op)[typeof preview.parts[p.id] === "number" ? (preview.parts[p.id] as number) : -1];
+            const fromEntry = chosen ? signalTestValue(chosen) : undefined;
+            const now = preview.values?.[p.id] ?? (typeof fromEntry === "number" ? fromEntry : span[0]);
+            return (
+              <label style={{ display: "flex", gap: 4, alignItems: "center", color: C.muted }}>
+                <input type="range" min={span[0]} max={span[1]} step={(span[1] - span[0]) / 200}
+                  data-testid={`symbol-try-${p.id}-blend`} aria-label={t("symbolEditor.try.blendValue")}
+                  value={now} onChange={(e) => blendValue(p.id, p.op, Number(e.target.value))} style={{ flex: 1 }} />
+                <span style={{ minWidth: 40, textAlign: "right" }}>{Math.round(now * 10) / 10}</span>
+              </label>
+            );
+          })()}
         </Field>
       ))}
       {!hasState && parts.length === 0 && <p style={{ margin: 0, color: C.subtle }}>{t("symbolEditor.tryNone")}</p>}

@@ -141,6 +141,53 @@ pub fn signal_entry(entries: &[SignalEntry], v: Scalar<'_>) -> Option<usize> {
     })
 }
 
+/// What a signal with `blend` shows between two photos (plan
+/// `2026-12-02-dissolvenza-fra-le-foto-del-simbolo`): the entry that matches,
+/// the entry that comes after it, and how much of that one is seen.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SignalBlend {
+    pub entry: usize,
+    /// The entry with the next `value_min`.
+    pub next: usize,
+    /// The position of the input in the range of `entry`, from 0 to 1: the
+    /// opacity of the look of `next`, drawn over the look of `entry`.
+    pub t: f64,
+}
+
+/// The blend of a signal at `v`. Only the entries with `value_min` and
+/// `value_max` take part, in the order of `value_min`. `None` when the entry
+/// that matches has no closed range, or when no range comes after it: the
+/// signal shows that entry only, as without `blend`. Twin of `signalBlend` in
+/// `behaviour.ts`; the cases are `blend` in `tests/fixtures/symbol-pieces.json`.
+pub fn signal_blend(entries: &[SignalEntry], v: Scalar<'_>) -> Option<SignalBlend> {
+    let entry = signal_entry(entries, v)?;
+    let n = v.js_number()?;
+    let (min, max) = closed_range(&entries[entry])?;
+    let mut next: Option<(usize, f64)> = None;
+    for (j, e) in entries.iter().enumerate() {
+        let Some((m, _)) = closed_range(e) else {
+            continue;
+        };
+        if m > min && next.is_none_or(|(_, best)| m < best) {
+            next = Some((j, m));
+        }
+    }
+    let (next, _) = next?;
+    Some(SignalBlend {
+        entry,
+        next,
+        t: ((n - min) / (max - min)).clamp(0.0, 1.0),
+    })
+}
+
+/// The range of an entry that has both ends, and is not empty.
+fn closed_range(e: &SignalEntry) -> Option<(f64, f64)> {
+    match (e.value_min, e.value_max) {
+        (Some(lo), Some(hi)) if hi > lo => Some((lo, hi)),
+        _ => None,
+    }
+}
+
 /// The values of the live parts from the bindings of the object
 /// (`symbol_parts`: `{tag?, value?, min?, max?}` per part id). A tag wins; a
 /// tag with no value yet is "as drawn"; without a tag, the fixed `value`.
@@ -428,6 +475,7 @@ mod tests {
         parts: Vec<ParteLib>,
         values: Vec<ValuesCase>,
         signal: Vec<SignalCase>,
+        blend: Vec<BlendCase>,
         time: Time,
         texts: Texts,
     }
@@ -449,6 +497,19 @@ mod tests {
         entries: Vec<SignalEntry>,
         value: Value,
         expected: Option<usize>,
+    }
+    #[derive(Deserialize)]
+    struct BlendCase {
+        name: String,
+        entries: Vec<SignalEntry>,
+        value: Value,
+        expected: Option<BlendWant>,
+    }
+    #[derive(Deserialize)]
+    struct BlendWant {
+        entry: usize,
+        next: usize,
+        t: f64,
     }
     #[derive(Deserialize)]
     struct Time {
@@ -543,6 +604,22 @@ mod tests {
         for c in fixture().signal {
             let v = Scalar::of_json(&c.value).unwrap_or(Scalar::Other);
             assert_eq!(signal_entry(&c.entries, v), c.expected, "{}", c.name);
+        }
+    }
+
+    #[test]
+    fn the_signal_blends_of_the_shared_cases() {
+        for c in fixture().blend {
+            let v = Scalar::of_json(&c.value).unwrap_or(Scalar::Other);
+            let got = signal_blend(&c.entries, v);
+            match (got, c.expected) {
+                (None, None) => {}
+                (Some(g), Some(w)) => {
+                    assert_eq!((g.entry, g.next), (w.entry, w.next), "{}", c.name);
+                    assert!((g.t - w.t).abs() < 1e-9, "{}: t {} != {}", c.name, g.t, w.t);
+                }
+                (g, w) => panic!("{}: {g:?}, wanted a blend: {}", c.name, w.is_some()),
+            }
         }
     }
 
