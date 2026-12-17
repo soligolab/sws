@@ -112,7 +112,6 @@ objects:
     y: 240.0
   stroke: '#475569'
   stroke_width: 16.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 # flat WITHOUT stroke_width: the legacy drawing keeps 8 px, it does not take
@@ -133,7 +132,6 @@ objects:
   - x: 113.0
     y: 305.0
   stroke: '#38bdf8'
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 # metallo, orthogonal, up: a flange at the joint.
@@ -154,7 +152,6 @@ objects:
     y: 170.0
   stroke: '#475569'
   stroke_width: 10.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 # pvc, straight, up: the union of pvc at the joint.
@@ -175,7 +172,6 @@ objects:
     y: 172.0
   stroke: '#475569'
   stroke_width: 10.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 # cavo, straight, down: no end piece at the joint.
@@ -196,7 +192,6 @@ objects:
     y: 305.0
   stroke: '#475569'
   stroke_width: 10.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 # metallo with start_marker: none: an explicit marker wins over `auto`, so
@@ -219,7 +214,6 @@ objects:
     y: 172.0
   stroke: '#475569'
   stroke_width: 10.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 # segnale, orthogonal, up then right: no end piece at the joint.
@@ -240,7 +234,6 @@ objects:
     y: 172.0
   stroke: '#94a3b8'
   stroke_width: 8.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 # metallo WITHOUT stroke_width: it takes the 16 px of p4_main_a.
@@ -260,7 +253,6 @@ objects:
   - x: 537.0
     y: 305.0
   stroke: '#475569'
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 
@@ -332,7 +324,6 @@ objects:
     y: 150.0
   stroke: '#475569'
   stroke_width: 10.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 # Its own flow. It leaves the vertical segment to the left.
@@ -374,7 +365,6 @@ objects:
     y: 200.0
   stroke: '#475569'
   stroke_width: 8.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 # The other end: this pipe ENDS on p4_main_b (to_obj_id), and arrives
@@ -396,7 +386,6 @@ objects:
     y: 300.0
   stroke: '#475569'
   stroke_width: 8.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 
@@ -479,7 +468,6 @@ objects:
     y: 495.0
   stroke: '#475569'
   stroke_width: 12.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: p4_br_c1
@@ -499,7 +487,6 @@ objects:
     y: 610.0
   stroke: '#475569'
   stroke_width: 8.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: p4_br_c2
@@ -519,7 +506,6 @@ objects:
     y: 560.0
   stroke: '#475569'
   stroke_width: 6.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: p4_br_c3
@@ -539,7 +525,6 @@ objects:
     y: 645.0
   stroke: '#94a3b8'
   stroke_width: 4.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: p4_ball
@@ -588,7 +573,6 @@ objects:
     y: 485.0
   stroke: '#475569'
   stroke_width: 12.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: p4_br_m1
@@ -608,7 +592,6 @@ objects:
     y: 560.0
   stroke: '#475569'
   stroke_width: 8.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 # The depth limit. p4_br_s1 is on p4_star_base at 15 %; each next branch is on
@@ -633,7 +616,6 @@ objects:
     y: 590.0
   stroke: '#64748b'
   stroke_width: 6.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: p4_br_s1
@@ -653,7 +635,6 @@ objects:
     y: 650.0
   stroke: '#38bdf8'
   stroke_width: 3.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: p4_br_s2
@@ -673,7 +654,6 @@ objects:
     y: 650.0
   stroke: '#38bdf8'
   stroke_width: 3.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: p4_br_s3
@@ -693,7 +673,6 @@ objects:
     y: 650.0
   stroke: '#38bdf8'
   stroke_width: 3.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: p4_br_s4
@@ -713,7 +692,6 @@ objects:
     y: 650.0
   stroke: '#38bdf8'
   stroke_width: 3.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: p4_br_s5
@@ -733,7 +711,6 @@ objects:
     y: 650.0
   stroke: '#38bdf8'
   stroke_width: 3.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: p4_br_s6
@@ -753,7 +730,6 @@ objects:
     y: 650.0
   stroke: '#38bdf8'
   stroke_width: 3.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: p4_br_s7
@@ -773,7 +749,6 @@ objects:
     y: 650.0
   stroke: '#38bdf8'
   stroke_width: 3.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: p4_br_s8
@@ -793,7 +768,6 @@ objects:
     y: 650.0
   stroke: '#38bdf8'
   stroke_width: 3.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: p4_br_s9
@@ -813,7 +787,6 @@ objects:
     y: 650.0
   stroke: '#f59e0b'
   stroke_width: 3.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 
@@ -881,7 +854,6 @@ objects:
     y: 495.0
   stroke: '#475569'
   stroke_width: 8.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: p4_fp_stretch
@@ -911,7 +883,6 @@ objects:
     y: 518.5
   stroke: '#475569'
   stroke_width: 8.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: p4_fp_zoom
@@ -940,7 +911,6 @@ objects:
   - x: 990.0
     y: 590.0
   stroke: '#475569'
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: p4_fp_plain
@@ -969,7 +939,6 @@ objects:
     y: 600.0
   stroke: '#475569'
   stroke_width: 8.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 

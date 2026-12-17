@@ -71,6 +71,9 @@ versioni:
       # Il deploy a caldo (piano 2026-12-13-quattro-semi-in-una-sessione, parte 5).
       - it: "Deploy al salvataggio: ora è a caldo e non ferma il progetto. Un pannello non aggiornato lo rifiuta: aggiornalo, o usa «Deploy con riavvio»."
         en: "Deploy on save: it is now hot and does not stop the project. A panel not updated refuses it: update it, or use «Deploy with restart»."
+      # Classic segue il tono della pagina (piano 2026-10-30-stile-grafico-di-progetto, decisione 6).
+      - it: "Pagine chiare: tabelle, grafici, riquadri KPI e allarmi ora hanno fondi chiari. Per un fondo scuro, scrivi sull'oggetto un colore diverso dal predefinito di prima: quello il file lo perde."
+        en: "Light pages: tables, charts, KPI tiles and alarms now have light backgrounds. For a dark background, write on the object a colour other than the old default: the file loses that one."
     voci:
       - it: "Deploy a caldo: applica solo le differenze. Sorgenti, script e tag che non cambiano continuano, e la finestra dice cosa riparte."
         en: "Hot deploy: it applies the differences only. Sources, scripts and tags that do not change go on, and the window says what restarts."
@@ -572,6 +575,13 @@ versioni:
       # La dissolvenza fra le foto del simbolo (piano 2026-12-02-dissolvenza-fra-le-foto-del-simbolo).
       - it: "Simboli: «Dissolvenza fra le voci» fa passare una foto nella successiva in proporzione all'ingresso. Solo sul viewer web: sul pannello LVGL il passaggio resta a gradini."
         en: "Symbols: «Blend between entries» passes from one photo to the next in proportion to the input. Web viewer only: on the LVGL panel the change stays in steps."
+      # Lo stile degli oggetti (piano 2026-10-30-stile-grafico-di-progetto, S1-S3, N1-N3).
+      - it: "Stile degli oggetti: in Configurazione › Progetto › Stile scegli Classic, ISA-101, Home o Industrial per tutti gli oggetti. Un campo dell'oggetto vince sullo stile."
+        en: "Object style: in Configuration › Project › Style choose Classic, ISA-101, Home or Industrial for all the objects. A field of the object wins over the style."
+      - it: "I testi dentro tabelle, grafici, riquadri KPI, allarmi e setpoint seguono il loro fondo: scuri su un fondo chiaro, chiari su un fondo scuro."
+        en: "The texts inside tables, charts, KPI tiles, alarms and setpoints follow their background: dark on a light background, light on a dark one."
+      - it: "Pulsanti: raggio degli angoli, colore e spessore del bordo. Dieci riquadri (tabelle, grafici, KPI, progress bar) hanno il raggio degli angoli."
+        en: "Buttons: corner radius, border colour and border width. Ten boxes (tables, charts, KPI tiles, progress bar) have a corner radius."
 
   - versione: "2.27.0"
     # Il cron in ora del pannello (10-11-2026): un orario scritto pensando a UTC

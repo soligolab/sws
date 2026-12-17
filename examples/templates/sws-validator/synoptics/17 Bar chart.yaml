@@ -25,9 +25,6 @@ objects:
   color: '#e2e8f0'
 - id: o_p17_font10
   type: bar_chart
-  axis_color: '#64748b'
-  grid_color: '#1e293b'
-  bg_color: '#0f172a'
   bar_gap: 0.2
   x: 40.0
   y: 130.0
@@ -57,9 +54,6 @@ objects:
     max: 100
 - id: o_p17_font14
   type: bar_chart
-  axis_color: '#64748b'
-  grid_color: '#1e293b'
-  bg_color: '#0f172a'
   bar_gap: 0.2
   x: 450.0
   y: 130.0
@@ -89,9 +83,6 @@ objects:
     max: 100
 - id: o_p17_stacked
   type: bar_chart
-  axis_color: '#64748b'
-  grid_color: '#1e293b'
-  bg_color: '#0f172a'
   bar_gap: 0.2
   x: 860.0
   y: 130.0
@@ -115,9 +106,6 @@ objects:
     color: '#f59e0b'
 - id: o_p17_horizontal
   type: bar_chart
-  axis_color: '#64748b'
-  grid_color: '#1e293b'
-  bg_color: '#0f172a'
   bar_gap: 0.2
   x: 40.0
   y: 460.0

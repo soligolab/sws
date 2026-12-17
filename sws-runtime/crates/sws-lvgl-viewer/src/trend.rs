@@ -67,6 +67,50 @@ pub const MARKER_COLOR: Rgb = (0xf5, 0x9e, 0x0b);
 pub const MARKER_OTHER_COLOR: Rgb = (0x94, 0xa3, 0xb8);
 const MARKER_SPAN_ALPHA: f32 = 0.08;
 
+/// N2 of the project object style: a painted background is light. The same
+/// rule as `surfaceIsLight` of `theme.ts`, through `surface_is_light`.
+pub(crate) fn superficie_chiara(sfondo: Rgb) -> bool {
+    let hex = format!("#{:02x}{:02x}{:02x}", sfondo.0, sfondo.1, sfondo.2);
+    crate::lvgl_render::surface_is_light(Some(&hex))
+}
+
+/// The inks of the texts of the trend on its background (N2). On a dark
+/// background the colours of before; on a light one a dark counterpart.
+/// Twin of `trendInks` in `sws-editor/src/canvas/chartInks.ts`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Inchiostri {
+    pub bad_quality: Rgb,
+    pub legenda: Rgb,
+    pub legenda_nascosta: Rgb,
+    pub campione_nascosto: Rgb,
+    pub valore_corrente: Rgb,
+    /// The axis labels without `axis_color` on a light background; on a
+    /// dark one `Config::assi_predefinito` stays.
+    pub assi_chiaro: Rgb,
+}
+
+pub(crate) fn inchiostri(chiaro: bool) -> Inchiostri {
+    if chiaro {
+        Inchiostri {
+            bad_quality: (0x0f, 0x17, 0x2a),
+            legenda: (0x0f, 0x17, 0x2a),
+            legenda_nascosta: (0x94, 0xa3, 0xb8),
+            campione_nascosto: (0xcb, 0xd5, 0xe1),
+            valore_corrente: (0x47, 0x55, 0x69),
+            assi_chiaro: (0x47, 0x55, 0x69),
+        }
+    } else {
+        Inchiostri {
+            bad_quality: BAD_QUALITY_COLOR,
+            legenda: (0xcb, 0xd5, 0xe1),
+            legenda_nascosta: (0x47, 0x55, 0x69),
+            campione_nascosto: CORNICE,
+            valore_corrente: (0x94, 0xa3, 0xb8),
+            assi_chiaro: (0x47, 0x55, 0x69),
+        }
+    }
+}
+
 // ── Configurazione ──────────────────────────────────────────────────────────
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -189,6 +233,9 @@ pub struct Config {
     /// stanno un punto sopra. La cornice — messaggio «nessun dato», lettere
     /// dei cursori, pulsanti — non lo segue: non e' testo dell'utente.
     pub corpo: u16,
+    /// N3: the corner radius of the box (`corner_radius`). 0 = the square
+    /// box of before; the canvas clips its corners with the same radius.
+    pub raggio: f32,
 }
 
 impl Config {
@@ -1167,6 +1214,28 @@ fn rett_pieno(px: &mut Pixmap, r: Rett, c: Rgb, a: f32) {
     }
 }
 
+/// A rectangle with rounded corners of radius `raggio` (clamped to half the
+/// shorter side). `None` for an empty rectangle.
+pub(crate) fn percorso_tondo(r: Rett, raggio: f32) -> Option<tiny_skia::Path> {
+    if r.w <= 0.0 || r.h <= 0.0 {
+        return None;
+    }
+    let k = raggio.max(0.0).min(r.w / 2.0).min(r.h / 2.0);
+    let (x, y, w, h) = (r.x, r.y, r.w, r.h);
+    let mut pb = PathBuilder::new();
+    pb.move_to(x + k, y);
+    pb.line_to(x + w - k, y);
+    pb.quad_to(x + w, y, x + w, y + k);
+    pb.line_to(x + w, y + h - k);
+    pb.quad_to(x + w, y + h, x + w - k, y + h);
+    pb.line_to(x + k, y + h);
+    pb.quad_to(x, y + h, x, y + h - k);
+    pb.line_to(x, y + k);
+    pb.quad_to(x, y, x + k, y);
+    pb.close();
+    pb.finish()
+}
+
 fn rett_bordo(px: &mut Pixmap, r: Rett, c: Rgb, a: f32) {
     if let Some(rr) = Rect::from_xywh(r.x, r.y, r.w, r.h) {
         let p = PathBuilder::from_rect(rr);
@@ -1265,6 +1334,9 @@ pub fn disegna_fondo(
 ) -> Scena {
     let (w, h) = (cfg.w as f32, cfg.h as f32);
     let mut sc = Scena::default();
+    // N2: the texts follow the background of the trend.
+    let chiaro = superficie_chiara(cfg.sfondo);
+    let ink = inchiostri(chiaro);
     let testo = |sc: &mut Scena, x: f32, y: f32, t: String, c: Rgb, px_: u16, o: Orizz, v: Vert| {
         sc.testi.push(Testo {
             x,
@@ -1296,17 +1368,26 @@ pub fn disegna_fondo(
             None,
         );
     }
-    rett_bordo(
-        px,
-        Rett {
-            x: 0.5,
-            y: 0.5,
-            w: w - 1.0,
-            h: h - 1.0,
-        },
-        cfg.assi.unwrap_or(CORNICE),
-        1.0,
-    );
+    let cornice = Rett {
+        x: 0.5,
+        y: 0.5,
+        w: w - 1.0,
+        h: h - 1.0,
+    };
+    if cfg.raggio > 0.0 {
+        // N3: the frame follows the rounded corners (`roundRect` on the web).
+        if let Some(p) = percorso_tondo(cornice, cfg.raggio - 0.5) {
+            px.stroke_path(
+                &p,
+                &colore(cfg.assi.unwrap_or(CORNICE), 1.0),
+                &tratto(1.0, None),
+                Transform::identity(),
+                None,
+            );
+        }
+    } else {
+        rett_bordo(px, cornice, cfg.assi.unwrap_or(CORNICE), 1.0);
+    }
 
     let pan = stato.vista.zooms.is_empty();
     let n = cfg.n();
@@ -1345,7 +1426,7 @@ pub fn disegna_fondo(
         } else if bad {
             (
                 sws_core::testi_sistema::Testo::TrendBadQuality,
-                BAD_QUALITY_COLOR,
+                ink.bad_quality,
             )
         } else {
             (sws_core::testi_sistema::Testo::TrendInAttesa, MESSAGE_GREY)
@@ -1505,7 +1586,11 @@ pub fn disegna_fondo(
         );
     }
 
-    let col_assi = cfg.assi.unwrap_or(cfg.assi_predefinito);
+    let col_assi = cfg.assi.unwrap_or(if chiaro {
+        ink.assi_chiaro
+    } else {
+        cfg.assi_predefinito
+    });
     // Asse Y condiviso, a destra — solo se qualcuno lo usa. The unit goes
     // with the top number; the log scale has no text from the grid.
     let in_cima = griglia.ticks.len().saturating_sub(1);
@@ -1831,13 +1916,17 @@ pub fn disegna_fondo(
                     w: 8.0,
                     h: 8.0,
                 },
-                if nascosta { CORNICE } else { tr.colore },
+                if nascosta {
+                    ink.campione_nascosto
+                } else {
+                    tr.colore
+                },
                 1.0,
             );
             let c = if nascosta {
-                (0x47, 0x55, 0x69)
+                ink.legenda_nascosta
             } else {
-                (0xcb, 0xd5, 0xe1)
+                ink.legenda
             };
             testo(
                 &mut sc,
@@ -1865,7 +1954,7 @@ pub fn disegna_fondo(
                     cx + 12.0 + lw + 4.0,
                     cy,
                     mark,
-                    BAD_QUALITY_COLOR,
+                    ink.bad_quality,
                     cfg.corpo,
                     Orizz::Sx,
                     Vert::Mezzo,
@@ -2672,6 +2761,8 @@ fn disegna_lettura(
         // Il valore corrente in alto a destra, con una traccia sola. A Bad
         // trace shows the warning in place of its number (test of the rc.29,
         // 23-11-2026): with buckets the line is still drawn, and this is the sign.
+        // N2: its ink follows the background of the trend.
+        let ink = inchiostri(superficie_chiara(cfg.sfondo));
         let voce = if dati.is_bad(0) {
             Some((
                 sws_core::testi_sistema::testo(
@@ -2679,7 +2770,7 @@ fn disegna_lettura(
                     &cfg.lingua,
                 )
                 .to_string(),
-                BAD_QUALITY_COLOR,
+                ink.bad_quality,
             ))
         } else {
             dati.serie
@@ -2694,7 +2785,7 @@ fn disegna_lettura(
                         tr.and_then(|t| t.decimals),
                         tr.and_then(|t| t.unit.as_deref()),
                     );
-                    (text, (0x94, 0xa3, 0xb8))
+                    (text, ink.valore_corrente)
                 })
         };
         if let Some((t, colore)) = voce {
@@ -3213,6 +3304,7 @@ mod tests {
             max_markers: None,
             lingua: "it".into(),
             corpo: 10,
+            raggio: 0.0,
         }
     }
 
@@ -3529,6 +3621,48 @@ mod tests {
             !sc.testi.iter().any(|t| t.testo == "Dato non valido"),
             "no centre message"
         );
+    }
+
+    #[test]
+    fn n2_the_texts_follow_the_background_of_the_trend() {
+        // N2 of the project object style: on the dark default the inks of
+        // before; on a light background the dark counterparts. Web twin:
+        // `trendInks` in `sws-editor/src/canvas/chartInks.test.ts`.
+        let disegna_su = |sfondo: Rgb| {
+            let mut c = cfg(vec![traccia("good", BLU), traccia("bad", (255, 0, 0))]);
+            c.sfondo = sfondo;
+            let mut px = Pixmap::new(360, 180).unwrap();
+            let dati = Dati {
+                serie: vec![rampa(ORA - 50_000, 10, 5000, 0.0), anchored_bad()],
+                live_bad: vec![false, true],
+                ..Default::default()
+            };
+            disegna(
+                &c,
+                &dati,
+                &Stato::nuovo(&c),
+                ORA,
+                None,
+                &mut px,
+                &misura,
+                &utc,
+            )
+        };
+        let colore = |sc: &Scena, testo: &str| {
+            sc.testi
+                .iter()
+                .find(|t| t.testo == testo)
+                .map(|t| t.colore)
+                .unwrap()
+        };
+        let scuro = disegna_su((0x0f, 0x17, 0x2a));
+        assert_eq!(colore(&scuro, "good"), (0xcb, 0xd5, 0xe1));
+        assert_eq!(colore(&scuro, "(Dato non valido)"), BAD_QUALITY_COLOR);
+        let chiaro = disegna_su((0xff, 0xff, 0xff));
+        assert_eq!(colore(&chiaro, "good"), (0x0f, 0x17, 0x2a));
+        assert_eq!(colore(&chiaro, "(Dato non valido)"), (0x0f, 0x17, 0x2a));
+        assert_eq!(inchiostri(false).valore_corrente, (0x94, 0xa3, 0xb8));
+        assert_eq!(inchiostri(true).valore_corrente, (0x47, 0x55, 0x69));
     }
 
     #[test]
@@ -4785,5 +4919,62 @@ mod tests {
         let sc = disegna(&c, &dati, &st, ORA, None, &mut px, &misura, &utc);
         assert_eq!(sc.legenda.len(), 2);
         assert_eq!(sc.menu_legenda, None);
+    }
+
+    /// N3: the rounded path stays in its box and clamps the radius.
+    #[test]
+    fn n3_percorso_tondo() {
+        let r = Rett {
+            x: 0.5,
+            y: 0.5,
+            w: 99.0,
+            h: 39.0,
+        };
+        let p = percorso_tondo(r, 100.0).expect("path");
+        let b = p.bounds();
+        assert!((b.left() - 0.5).abs() < 1e-3 && (b.right() - 99.5).abs() < 1e-3);
+        assert!((b.top() - 0.5).abs() < 1e-3 && (b.bottom() - 39.5).abs() < 1e-3);
+        assert!(percorso_tondo(
+            Rett {
+                x: 0.0,
+                y: 0.0,
+                w: 0.0,
+                h: 10.0
+            },
+            4.0
+        )
+        .is_none());
+    }
+
+    /// N3: without a radius the frame is square, with 12 its corner is
+    /// background (the canvas is cut there by LVGL).
+    #[test]
+    fn n3_la_cornice_segue_il_raggio() {
+        let angolo = |raggio: f32| {
+            let c = Config {
+                raggio,
+                ..cfg(vec![])
+            };
+            let mut px = Pixmap::new(c.w, c.h).unwrap();
+            let stato = Stato::nuovo(&c);
+            disegna_fondo(
+                &c,
+                &Dati::default(),
+                &stato,
+                0,
+                None,
+                &mut px,
+                &misura,
+                &utc,
+            );
+            let p = px.pixel(0, 0).unwrap();
+            (p.red(), p.green(), p.blue())
+        };
+        assert_ne!(
+            angolo(0.0),
+            (0x0f, 0x17, 0x2a),
+            "the square frame covers the corner"
+        );
+        assert_eq!(angolo(12.0), (0x0f, 0x17, 0x2a));
     }
 }

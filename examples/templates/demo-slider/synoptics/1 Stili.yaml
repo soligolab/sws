@@ -34,7 +34,6 @@ objects:
   step: 1.0
   unit: '%'
   label: '{{t0003}}'
-  fill: '#3b82f6'
   font_size: 12
   label_font_size: 11
 - id: l_cl
@@ -68,7 +67,6 @@ objects:
   unit: '%'
   label: '{{t0005}}'
   slider_style: pillola
-  fill: '#3b82f6'
   font_size: 12
   label_font_size: 11
 - id: t_isa
@@ -226,7 +224,6 @@ objects:
   unit: '%'
   label: '{{t0016}}'
   slider_style: piastra
-  fill: '#3b82f6'
   font_size: 12
   label_font_size: 11
 - id: t_v
@@ -268,7 +265,6 @@ objects:
   unit: '%'
   label: '{{t0003}}'
   orientation: vertical
-  fill: '#3b82f6'
   font_size: 12
   label_font_size: 11
 - id: s_vpi
@@ -285,7 +281,6 @@ objects:
   label: '{{t0005}}'
   orientation: vertical
   slider_style: pillola
-  fill: '#3b82f6'
   font_size: 12
   label_font_size: 11
 - id: s_visa
@@ -304,7 +299,6 @@ objects:
   slider_style: isa
   slider_tick_major: 20.0
   slider_tick_minor: 5.0
-  fill: '#3b82f6'
   font_size: 12
   label_font_size: 11
 - id: l_tap

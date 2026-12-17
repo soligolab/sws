@@ -42,7 +42,6 @@ objects:
     y: 170
   routing: orthogonal
   pipe_style: metallo
-  fill_color: '#3b82f6'
   from_obj_id: mw059bwl30zpa
   from_port: n-top
   to_obj_id: mw04yyocbmcde
@@ -53,14 +52,12 @@ objects:
   y: 640.0
   width: 180.0
   height: 56.0
-  fill: '#3b82f6'
   tag: pompa1.comando
   label: '{{t0001}}'
   write_value: true
   button_mode: toggle
   require_confirm: true
   font_size: 14.0
-  color: '#ffffff'
 - id: mw05rkfbn5131
   type: led
   x: 880.0
@@ -70,8 +67,6 @@ objects:
   tag: allarme_livello
   label: '{{t0002}}'
   on_value: true
-  on_color: '#22c55e'
-  off_color: '#374151'
   font_size: 11.0
 - id: mw05uw5zf42dh
   type: kpi_tile
@@ -79,7 +74,6 @@ objects:
   y: 170.0
   width: 260.0
   height: 110.0
-  bg_color: '#1e293b'
   color: '#e2e8f0'
   tag: livello
   label: '{{t0003}}'
@@ -94,7 +88,6 @@ objects:
   y: 300.0
   width: 260.0
   height: 110.0
-  bg_color: '#1e293b'
   color: '#e2e8f0'
   tag: pompa1.portata
   label: '{{t0004}}'
@@ -109,7 +102,6 @@ objects:
   y: 430.0
   width: 260.0
   height: 110.0
-  bg_color: '#1e293b'
   color: '#e2e8f0'
   tag: temperatura_esterna
   label: '{{t0005}}'
@@ -124,11 +116,9 @@ objects:
   y: 640.0
   width: 180.0
   height: 56.0
-  fill: '#3b82f6'
   label: '{{t0009}}'
   write_value: true
   font_size: 14.0
-  color: '#ffffff'
   button_action:
     page: mw06f05d9xqy2
     params: {}

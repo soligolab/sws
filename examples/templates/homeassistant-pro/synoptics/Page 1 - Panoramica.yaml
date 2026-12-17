@@ -554,7 +554,6 @@ objects:
   - value: false
     label: '{{t0178}}'
     color: '#64748b'
-  text_list_default_color: '#94a3b8'
   font_size: 13
 - id: pro1_sole
   type: text
@@ -672,7 +671,6 @@ objects:
   target_page: pro_p6
   fill: '#172554'
   locked: true
-  stroke: '#3b82f6'
   font_size: 13
 
 # La fascia allarmi sotto i tre riquadri, sopra il piede della cornice: copre
@@ -687,7 +685,6 @@ objects:
   height: 40
   alarm_bell_show_history: true
   alarm_bell_show_shelve: true
-  fill: '#1e293b'
   font_size: 12
 - id: pro1_alarm_banner
   type: alarm_banner

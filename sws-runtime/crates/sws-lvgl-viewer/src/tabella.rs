@@ -108,18 +108,74 @@ pub struct Scena {
     pub scorri_max: f32,
 }
 
-const INTESTAZIONE_BG: Rgb = (0x1e, 0x29, 0x3b);
-const BORDO: Rgb = (0x33, 0x41, 0x55);
-const RIGA: Rgb = (0x1e, 0x29, 0x3b);
-const FILTRO_BG: Rgb = (0x0f, 0x17, 0x2a);
-const TESTO_INT: Rgb = (0x94, 0xa3, 0xb8);
-const TESTO_FILTRO: Rgb = (0xe2, 0xe8, 0xf0);
-const SOTTILE: Rgb = (0x94, 0xa3, 0xb8);
+/// The inks of a table, named as the neutrals of `DataTable.tsx`. N2 of the
+/// project object style: they follow the luminance of the surface the object
+/// paints. Twin of `tableInk` in `sws-editor/src/canvas/tableInk.ts`; both are
+/// checked against `tests/fixtures/inchiostri-tabella.json`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Inks {
+    /// Header background, filter box, row separator.
+    pub surface: Rgb,
+    /// Borders.
+    pub surface2: Rgb,
+    /// Filter row background.
+    pub bg: Rgb,
+    /// Primary text (the value, the text typed in a filter).
+    pub text: Rgb,
+    /// Header text.
+    pub text_muted: Rgb,
+    /// Empty-state text.
+    pub text_subtle: Rgb,
+    /// Cell text.
+    pub text2: Rgb,
+}
+
+/// On a dark surface: the literals of before (the web's `DataTable` compact
+/// and dark).
+const INKS_DARK_SURFACE: Inks = Inks {
+    surface: (0x1e, 0x29, 0x3b),
+    surface2: (0x33, 0x41, 0x55),
+    bg: (0x0f, 0x17, 0x2a),
+    text: (0xe2, 0xe8, 0xf0),
+    text_muted: (0x94, 0xa3, 0xb8),
+    text_subtle: (0x94, 0xa3, 0xb8),
+    text2: (0xcb, 0xd5, 0xe1),
+};
+
+/// On a light surface: the dark counterparts.
+const INKS_LIGHT_SURFACE: Inks = Inks {
+    surface: (0xe2, 0xe8, 0xf0),
+    surface2: (0xcb, 0xd5, 0xe1),
+    bg: (0xf1, 0xf5, 0xf9),
+    text: (0x0f, 0x17, 0x2a),
+    text_muted: (0x47, 0x55, 0x69),
+    text_subtle: (0x47, 0x55, 0x69),
+    text2: (0x33, 0x41, 0x55),
+};
+
+/// The inks for a light (`true`) or dark surface.
+pub fn inks(light: bool) -> Inks {
+    if light {
+        INKS_LIGHT_SURFACE
+    } else {
+        INKS_DARK_SURFACE
+    }
+}
+
+/// The colour a renderer really paints is light (`surface_is_light` of
+/// `lvgl_render`, the same 0.5 limit as the web).
+pub fn rgb_is_light(c: Rgb) -> bool {
+    crate::lvgl_render::surface_is_light(Some(&format!("#{:02x}{:02x}{:02x}", c.0, c.1, c.2)))
+}
 const PAD_V: f32 = 3.0;
 const PAD_O: f32 = 6.0;
 const SOGLIA_PX: f32 = 8.0;
 
 impl Config {
+    /// The inks of this table: they follow `sfondo`, the surface it paints.
+    pub fn inks(&self) -> Inks {
+        inks(rgb_is_light(self.sfondo))
+    }
     fn riga_h(&self) -> f32 {
         (self.corpo_px as f32 * 1.2).round() + 2.0 * PAD_V
     }
@@ -303,8 +359,34 @@ fn arrotondato(px: &mut Pixmap, x: f32, y: f32, w: f32, h: f32, r: f32, c: Rgb) 
     }
 }
 
+/// The corner radius of the table box when the object has no
+/// `corner_radius` (N3): the 4 px of before, as the web (`rx=4`).
+pub const RAGGIO: f32 = 4.0;
+
+/// N3: the (outer, inner) radii of the box for `corner_radius`. The inner
+/// fill sits 1 px inside the border, so its radius is 1 px smaller, as a
+/// CSS `border-radius` with a 1 px border. `None` = 4 and 3, as before.
+pub fn raggi(corner_radius: Option<f64>) -> (f32, f32) {
+    let r = corner_radius.map(|r| r as f32).unwrap_or(RAGGIO).max(0.0);
+    (r, (r - 1.0).max(0.0))
+}
+
+/// N3: how far from each side a 1 px line, whose lower edge is at `y`, must
+/// start so it stays inside rounded bottom corners of radius `r` (the box
+/// ends at `fondo`). 0 above the corner band.
+pub fn rientro_angolo(r: f32, fondo: f32, y: f32) -> f32 {
+    let dy = y - (fondo - r);
+    if r <= 0.0 || dy <= 0.0 {
+        return 0.0;
+    }
+    let dy = dy.min(r);
+    r - (r * r - dy * dy).sqrt()
+}
+
 /// Disegna la tabella in `px` e dice cosa scrivere e dove si può toccare.
 /// `misura(testo, px)` serve a tagliare un testo che non entra nella colonna.
+/// The radius of before (`RAGGIO`); the panel calls `disegna_raggio`.
+#[cfg(test)]
 pub fn disegna(
     cfg: &Config,
     righe: &[Riga],
@@ -312,11 +394,25 @@ pub fn disegna(
     px: &mut Pixmap,
     misura: &dyn Fn(&str, u16) -> f32,
 ) -> Scena {
+    disegna_raggio(cfg, RAGGIO, righe, stato, px, misura)
+}
+
+/// `disegna` with the outer corner radius of the box (N3, `raggi`).
+pub fn disegna_raggio(
+    cfg: &Config,
+    raggio: f32,
+    righe: &[Riga],
+    stato: &Stato,
+    px: &mut Pixmap,
+    misura: &dyn Fn(&str, u16) -> f32,
+) -> Scena {
     let (w, h) = (cfg.w as f32, cfg.h as f32);
     let mut sc = Scena::default();
+    let ink = cfg.inks();
     px.fill(resvg::tiny_skia::Color::TRANSPARENT);
-    arrotondato(px, 0.0, 0.0, w, h, 4.0, BORDO);
-    arrotondato(px, 1.0, 1.0, w - 2.0, h - 2.0, 3.0, cfg.sfondo);
+    let (r_fuori, r_dentro) = raggi(Some(raggio as f64));
+    arrotondato(px, 0.0, 0.0, w, h, r_fuori, ink.surface2);
+    arrotondato(px, 1.0, 1.0, w - 2.0, h - 2.0, r_dentro, cfg.sfondo);
 
     let cx = cfg.colonne_x();
     let rh = cfg.riga_h();
@@ -368,7 +464,7 @@ pub fn disegna(
             x: w / 2.0,
             y: testa + 16.0 + corpo as f32 / 2.0,
             testo: cfg.vuoto.clone(),
-            colore: SOTTILE,
+            colore: ink.text_subtle,
             px: corpo,
             orizz: Orizz::Centro,
             vert: Vert::Mezzo,
@@ -382,7 +478,22 @@ pub fn disegna(
             continue;
         }
         // Separatore sotto la riga (il bordo inferiore del web).
-        rett(px, 1.0, (y + rh - 1.0).max(testa), w - 2.0, 1.0, RIGA);
+        let ys = (y + rh - 1.0).max(testa);
+        // N3: above 4 px the line stays inside the rounded bottom corners
+        // (the web clips it with `overflow`); up to 4 px, as before.
+        let dentro = if raggio > RAGGIO {
+            rientro_angolo(r_dentro, h - 1.0, ys + 1.0)
+        } else {
+            0.0
+        };
+        rett(
+            px,
+            1.0 + dentro,
+            ys,
+            w - 2.0 - 2.0 * dentro,
+            1.0,
+            ink.surface,
+        );
         // Una riga tagliata dall'intestazione non si scrive a metà: le
         // etichette LVGL non si ritagliano, e un testo sopra l'intestazione
         // sarebbe peggio di una riga che compare un attimo dopo.
@@ -446,8 +557,21 @@ pub fn disegna(
     }
 
     // L'intestazione, ferma sopra il corpo che scorre.
-    rett(px, 1.0, 1.0, w - 2.0, rh, INTESTAZIONE_BG);
-    rett(px, 1.0, rh, w - 2.0, 1.0, BORDO);
+    // N3: with a radius larger than the default, the header follows the
+    // rounded top corners (the web clips it with `overflow`); up to 4 px it
+    // stays the square band of before, pixel for pixel.
+    let r_testa = if raggio > RAGGIO {
+        r_dentro.min(rh / 2.0)
+    } else {
+        0.0
+    };
+    if r_testa > 0.0 {
+        arrotondato(px, 1.0, 1.0, w - 2.0, rh, r_testa, ink.surface);
+        rett(px, 1.0, 1.0 + r_testa, w - 2.0, rh - r_testa, ink.surface);
+    } else {
+        rett(px, 1.0, 1.0, w - 2.0, rh, ink.surface);
+    }
+    rett(px, 1.0, rh, w - 2.0, 1.0, ink.surface2);
     for (c, col) in cfg.colonne.iter().enumerate() {
         let freccia = match stato.ordina {
             Some((k, true)) if k == c => " ▲",
@@ -459,7 +583,7 @@ pub fn disegna(
             c,
             1.0 + rh / 2.0,
             &format!("{}{freccia}", col.intestazione),
-            TESTO_INT,
+            ink.text_muted,
             0.0,
         );
         if col.ordinabile {
@@ -477,8 +601,8 @@ pub fn disegna(
     }
     if fh > 0.0 {
         let y0 = 1.0 + rh;
-        rett(px, 1.0, y0, w - 2.0, fh, FILTRO_BG);
-        rett(px, 1.0, y0 + fh - 1.0, w - 2.0, 1.0, BORDO);
+        rett(px, 1.0, y0, w - 2.0, fh, ink.bg);
+        rett(px, 1.0, y0 + fh - 1.0, w - 2.0, 1.0, ink.surface2);
         for (c, col) in cfg.colonne.iter().enumerate() {
             if !col.filtrabile {
                 continue;
@@ -490,7 +614,7 @@ pub fn disegna(
                 w: cw - 8.0,
                 h: fh - 4.0,
             };
-            arrotondato(px, r.x, r.y, r.w, r.h, 3.0, BORDO);
+            arrotondato(px, r.x, r.y, r.w, r.h, 3.0, ink.surface2);
             arrotondato(
                 px,
                 r.x + 1.0,
@@ -498,7 +622,7 @@ pub fn disegna(
                 r.w - 2.0,
                 r.h - 2.0,
                 2.0,
-                INTESTAZIONE_BG,
+                ink.surface,
             );
             let f = stato.filtri.get(c).cloned().unwrap_or_default();
             if !f.is_empty() {
@@ -506,7 +630,7 @@ pub fn disegna(
                     x: r.x + 4.0,
                     y: r.y + r.h / 2.0,
                     testo: taglia(&f, r.w - 8.0),
-                    colore: TESTO_FILTRO,
+                    colore: ink.text,
                     px: corpo.saturating_sub(1).max(6),
                     orizz: Orizz::Sx,
                     vert: Vert::Mezzo,
@@ -673,6 +797,93 @@ mod tests {
             "{:?}",
             sc.testi
         );
+    }
+
+    /// N2: the inks follow the surface. Dark surface = the literals of before;
+    /// both sets are the ones of the shared fixture, which `tableInk.test.ts`
+    /// reads too (parity with the web).
+    #[test]
+    fn the_inks_follow_the_surface_and_match_the_shared_fixture() {
+        let percorso = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../../tests/fixtures/inchiostri-tabella.json"
+        );
+        let testo = std::fs::read_to_string(percorso).expect("fixture");
+        let v: serde_json::Value = serde_json::from_str(&testo).expect("json");
+        let hex = |c: Rgb| format!("#{:02x}{:02x}{:02x}", c.0, c.1, c.2);
+        for (tono, light) in [("scuro", false), ("chiaro", true)] {
+            let i = inks(light);
+            let f = &v[tono];
+            for (k, c) in [
+                ("surface", i.surface),
+                ("surface2", i.surface2),
+                ("bg", i.bg),
+                ("text", i.text),
+                ("textMuted", i.text_muted),
+                ("textSubtle", i.text_subtle),
+                ("text2", i.text2),
+            ] {
+                assert_eq!(f[k].as_str(), Some(hex(c).as_str()), "{tono}.{k}");
+            }
+        }
+        // The default dark surface keeps the dark set; a light one switches.
+        assert_eq!(cfg(false).inks(), inks(false));
+        let mut c = cfg(false);
+        c.sfondo = (0xf8, 0xfa, 0xfc);
+        assert_eq!(c.inks(), inks(true));
+        // The header text is drawn with the ink of the surface.
+        let mut px = Pixmap::new(300, 200).unwrap();
+        let sc = disegna(&c, &righe(), &Stato::nuovo(&c), &mut px, &misura);
+        let int = sc.testi.iter().find(|t| t.testo == "DATI").unwrap();
+        assert_eq!(int.colore, (0x47, 0x55, 0x69));
+        let c = cfg(false);
+        let sc = disegna(&c, &righe(), &Stato::nuovo(&c), &mut px, &misura);
+        let int = sc.testi.iter().find(|t| t.testo == "DATI").unwrap();
+        assert_eq!(int.colore, (0x94, 0xa3, 0xb8));
+    }
+
+    #[test]
+    fn raggi_del_riquadro_n3() {
+        assert_eq!(raggi(None), (4.0, 3.0));
+        assert_eq!(raggi(Some(0.0)), (0.0, 0.0));
+        assert_eq!(raggi(Some(2.0)), (2.0, 1.0));
+        assert_eq!(raggi(Some(12.0)), (12.0, 11.0));
+        assert_eq!(raggi(Some(-5.0)), (0.0, 0.0));
+    }
+
+    #[test]
+    fn la_riga_resta_dentro_gli_angoli_n3() {
+        // Above the corner band, and with sharp corners: the full width.
+        assert_eq!(rientro_angolo(11.0, 199.0, 150.0), 0.0);
+        assert_eq!(rientro_angolo(11.0, 199.0, 188.0), 0.0);
+        assert_eq!(rientro_angolo(0.0, 199.0, 199.0), 0.0);
+        // At the bottom edge: the whole radius.
+        assert_eq!(rientro_angolo(11.0, 199.0, 199.0), 11.0);
+        // In between: 11 - sqrt(121 - 81).
+        let r = rientro_angolo(11.0, 199.0, 197.0);
+        assert!((r - (11.0 - 40f32.sqrt())).abs() < 1e-4, "{r}");
+    }
+
+    #[test]
+    fn raggio_assente_uguale_a_prima_n3() {
+        let c = cfg(false);
+        let s = Stato::nuovo(&c);
+        let mut a = Pixmap::new(300, 200).unwrap();
+        let mut b = Pixmap::new(300, 200).unwrap();
+        disegna(&c, &righe(), &s, &mut a, &misura);
+        disegna_raggio(&c, raggi(None).0, &righe(), &s, &mut b, &misura);
+        assert!(
+            a.data() == b.data(),
+            "absent corner_radius = the 4 px of before"
+        );
+        // Sharp corners: the corner pixel is painted.
+        disegna_raggio(&c, 0.0, &righe(), &s, &mut b, &misura);
+        assert_eq!(b.pixel(0, 0).unwrap().alpha(), 255);
+        assert_eq!(a.pixel(0, 0).unwrap().alpha(), 0);
+        // A large radius: the header does not fill the rounded corner.
+        disegna_raggio(&c, 12.0, &righe(), &s, &mut b, &misura);
+        assert_eq!(b.pixel(2, 2).unwrap().alpha(), 0);
+        assert_eq!(b.pixel(150, 3).unwrap().alpha(), 255);
     }
 
     #[test]

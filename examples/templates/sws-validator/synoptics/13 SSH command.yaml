@@ -35,7 +35,6 @@ objects:
   tag: p13.run
   button_mode: write
   write_value: true
-  color: '#ffffff'
   font_size: 16
 - id: o_p13_run_led
   type: led
@@ -44,7 +43,6 @@ objects:
   width: 32.0
   height: 32.0
   tag: p13.run
-  on_color: '#22c55e'
   off_color: '#334155'
   font_size: 11
 - id: c_p13_run
@@ -69,7 +67,6 @@ objects:
   fill: '#475569'
   tag: p13.c_on
   button_mode: toggle
-  color: '#ffffff'
   font_size: 16
 - id: o_p13_c_on_led
   type: led
@@ -78,7 +75,6 @@ objects:
   width: 32.0
   height: 32.0
   tag: p13.c_on
-  on_color: '#22c55e'
   off_color: '#334155'
   font_size: 11
 - id: o_p13_a_ok
@@ -88,7 +84,6 @@ objects:
   width: 32.0
   height: 32.0
   tag: p13.a_ok
-  on_color: '#22c55e'
   off_color: '#334155'
   font_size: 11
 - id: r_p13_a_error
@@ -111,7 +106,6 @@ objects:
   width: 32.0
   height: 32.0
   tag: p13.b_ok
-  on_color: '#22c55e'
   off_color: '#334155'
   font_size: 11
 - id: r_p13_b_error
@@ -134,7 +128,6 @@ objects:
   width: 32.0
   height: 32.0
   tag: p13.c_ok
-  on_color: '#22c55e'
   off_color: '#334155'
   font_size: 11
 - id: r_p13_c_error

@@ -34,7 +34,6 @@ objects:
   tag: demo.fill_color
   write_value: "#dc2626"
   group_id: g_colori
-  color: '#ffffff'
   font_size: 14
 
 - id: gp2_btn_green
@@ -48,7 +47,6 @@ objects:
   tag: demo.fill_color
   write_value: "#16a34a"
   group_id: g_colori
-  color: '#ffffff'
   font_size: 14
 
 - id: gp2_btn_blue
@@ -62,7 +60,6 @@ objects:
   tag: demo.fill_color
   write_value: "#2563eb"
   group_id: g_colori
-  color: '#ffffff'
   font_size: 14
 
 - id: gp2_btn_orange
@@ -76,7 +73,6 @@ objects:
   tag: demo.fill_color
   write_value: "#ea580c"
   group_id: g_colori
-  color: '#ffffff'
   font_size: 14
 
 - id: gp2_btn_purple
@@ -90,7 +86,6 @@ objects:
   tag: demo.fill_color
   write_value: "#9333ea"
   group_id: g_colori
-  color: '#ffffff'
   font_size: 14
 
 # Preview live
@@ -155,7 +150,6 @@ objects:
   label: "{{t0024}}"
   tag: counter
   write_value: 50
-  color: '#ffffff'
   font_size: 14
 
 - id: gp2_btn_set_warn
@@ -168,7 +162,6 @@ objects:
   label: "{{t0025}}"
   tag: counter
   write_value: 95
-  color: '#ffffff'
   font_size: 14
 
 - id: gp2_counter_view

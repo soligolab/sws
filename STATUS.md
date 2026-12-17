@@ -11,6 +11,33 @@
 > in [`docs/history/STATUS-2026-07_08.md`](docs/history/STATUS-2026-07_08.md) — una riga ciascuna
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
+## ▶ Riprendere da qui — lo stile di progetto: S1-S5 scritte, da collaudare (2026-12-17, `ut1-HP-EliteBook-850-G6`)
+
+- **Tre rami annidati, nessuno in `main`**: `feat/area-anchor` → `feat/symbol-blend` → `feat/object-style`. Il
+  17-12-2026 i primi due sono stati portati su `main` con un rebase (solo documenti in mezzo). Le copie `wip/…` su
+  origin sono quelle di prima del rebase.
+- **Lo [stile di progetto](docs/plans/2026-10-30-stile-grafico-di-progetto.md) è scritto tutto** sul ramo
+  `feat/object-style`: S1 (il meccanismo, `objectStyles.json`, parità Rust/TS), S2 (la sezione «Oggetti» della
+  scheda Stile), N2 (i testi dentro 14 tipi seguono il loro fondo), S3 (le tabelle dei quattro stili, N1 e N3), S4
+  (pannello «dallo stile», tendine «(dallo stile)», assistente IA), S5 (pagine `v_p35` e `v_p36` del validatore,
+  manuale, istantanee web e LVGL in `tmp/s45/snap/tavola.html`, quattro correzioni dei motori).
+- **L'orologio prende il tono dal fondo sotto di lui** (`tone_from_surface`, decisione del maintainer): corregge la
+  regressione di S3 sull'orologio della testata su pagina chiara.
+- **Il collaudo, cosa guardare**: OS-1…OS-24 di `docs/COLLAUDI_IN_SOSPESO.md`. Prima vengono AA-1…AA-8 e DS-1…DS-6
+  dei due rami sotto. **Niente è stato provato a mano nell'IDE.**
+- **Da decidere col maintainer**: la voce di `NOVITA.yaml` in `compatibilita` sulle pagine chiare; con `classic` su
+  pagina scura, un orologio sopra un pannello chiaro prende il riquadro `#e2e8f0` (prima di S1 non l'aveva); la
+  domanda 8 (testo del bottone in `home`); i punti aperti scritti nel piano.
+- **Attenzione, CasaDomotica**: all'apertura i campi uguali al default spariscono dai file al primo salvataggio; le
+  pagine chiare cambiano aspetto con S3. Prima di toccarla si chiede il sì.
+- **Il 2000.35.021** (analizzatore di rete Pixsys): il file del catalogo è pronto, va nel ramo
+  `feat/catalogo-2000-35-021`, annidato. Le prove al banco del 17-12-2026 (plx800-a-p3-c6-084dcf, `/dev/ttyCOM2`)
+  confermano l'ordine `cdab`, la scala della corrente e la procedura dei dip del manuale (salvare con 0xC1C0,
+  riaccendere). Sono nel [seme del setup](docs/plans/semi/2026-12-06-configuratore-moduli-legge-e-applica.md).
+- **Prossimo passo**: la sessione di plan della «Messa in servizio» dei dispositivi Modbus, poi il collaudo dei tre
+  rami e gli squash in ordine.
+- **Seme nuovo**: [CANopen e risorse dell'utente](docs/plans/semi/2026-12-17-canopen-e-risorse-dell-utente.md).
+
 ## ▶ Riprendere da qui — due rami `wip/` da collaudare (2026-12-16, `ut1-HP-EliteBook-850-G6`)
 
 - **Su origin ci sono due rami `wip/`, non mergiati in `main`.** Sono annidati: il secondo parte dal primo.

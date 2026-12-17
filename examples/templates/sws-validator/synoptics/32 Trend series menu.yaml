@@ -83,9 +83,6 @@ objects:
   - tag: p32.s13
     label: '{{t3233}}'
     color: '#d946ef'
-  axis_color: '#64748b'
-  grid_color: '#1e293b'
-  bg_color: '#0f172a'
   font_size: 12
 - id: c_p32_few
   type: text
@@ -117,7 +114,4 @@ objects:
   - tag: p32.s03
     label: '{{t3223}}'
     color: '#0ea5e9'
-  axis_color: '#64748b'
-  grid_color: '#1e293b'
-  bg_color: '#0f172a'
   font_size: 12

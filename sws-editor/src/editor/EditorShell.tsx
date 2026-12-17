@@ -58,6 +58,7 @@ import { AnteprimaLib } from "@/symbols/lib/AnteprimaLib";
 import { CONTORNO_DISEGNO, useStileProgetto } from "@/symbols/stileProgetto";
 import { NOMI_ICONE_SLIDER } from "@/canvas/slider/icone";
 import { aspettoStile } from "@/canvas/slider/geometria";
+import { namedStyleOf, namedStyleWrite, styleText, useProjectObjectStyle, type NamedStyle } from "./namedStyle";
 import { gaugeMinorDefault, gaugeRadius } from "@/canvas/gauge/Gauge";
 import { GAUGE_STYLES, gaugeStyleChangePatch, gaugeStyleDefaults, gaugeStyleName } from "@/canvas/gauge/gaugeStyle";
 import { GaugeThumb } from "@/canvas/gauge/GaugeThumb";
@@ -69,6 +70,8 @@ import { MenuConAnteprima } from "@/components/MenuConAnteprima";
 import { AREA_EDGES, DEFAULT_ANCHOR, anchorEdges } from "@/cornici/areaAnchor";
 import type { AreaEdge } from "@/types";
 import { useAppStore } from "@/store";
+import { useSurfaceTone } from "./surfaceTone";
+import { clockTextColor } from "@/canvas/widgetInks";
 import { coloreAuto, estraiHex, normalizzaColore, predefinito, regola, coloreDaProgetto, daProgetto } from "@/coloriPredefiniti";
 import { autoSeriesColors } from "@/canvas/barChart/autoColors";
 import { oggettoNuovo } from "./oggettiNuovi";
@@ -76,6 +79,7 @@ import { CampoColore, SelettoreColore } from "./CampoColore";
 import { trascinaBordo } from "./bordoPannello";
 import { BarraAttivita, type VoceAttivita } from "./BarraAttivita";
 import { regolaCampo, riempiPredefiniti, valorePredefinito, type MotivoVuoto } from "@/predefinitiCampi";
+import { isGoverned, legacyFill, objectStyleValue } from "@/objectStyle";
 import { placedSize } from "@/images/place";
 import { UploadImage } from "@/images/UploadImage";
 import { IntestazioneSezione, PREFISSO_MEMORIA, RigaProprieta, SPAZIO, TESTO, TitoloVista, migraMemorieVecchie, useSezioneAperta } from "./stilePannelli";
@@ -1303,6 +1307,7 @@ export function EditorShell() {
           // Un faceplate si lascia su una pagina o una cornice; non su un
           // altro faceplate né su un'immagine di boot.
           accettaFaceplate={!!currentPage && !currentPage.locked && !paginaBoot && !paginaFaceplate}
+          surfaceRule={!paginaFaceplate}
         />
         </LinguaContenutiProvider>
       </div>
@@ -3459,6 +3464,25 @@ export function ObjectProps({
     const pg = st.pages.find((x) => x.id === st.currentPageId);
     return estraiHex(resolvePageBackground(pg?.background, pg?.background_dark, st.themeMode)) ?? SFONDO_PREDEFINITO;
   });
+  // The named styles of gauge, slider and pipe (S4): an absent field draws
+  // the one of the project style. Also the draft of the «Style» tab.
+  const namedStyleProject = useProjectObjectStyle();
+  const namedStyle = (field: "gauge_style" | "slider_style" | "pipe_style") =>
+    namedStyleOf(obj, field, namedStyleProject, isDarkPage(sfondoPagina));
+  /** The label of an option of a named style: the option of the project
+   *  style says so. */
+  const namedStyleLabel = (ns: NamedStyle, v: string, label: string) =>
+    (v === ns.styleValue ? `${label} ${t("props.fromObjectStyle")}` : label);
+  // The object style of the project (S4 of docs/plans/2026-10-30-stile-grafico-di-progetto.md):
+  // what an absent governed field takes on the canvas (`styleAndDefaults`), for
+  // the tone of the page. `undefined`: the style leaves the default of today.
+  // A clock takes the tone of the surface under it, as on the canvas.
+  const toneOfSurface = useSurfaceTone(obj, namedStyleProject, isDarkPage(sfondoPagina));
+  const fromProjectStyle = (key: keyof SynopticObject): string | number | boolean | undefined => {
+    if (!isGoverned(obj.type, key as string)) return undefined;
+    if (legacyFill(obj as unknown as Record<string, unknown>, key as string)) return undefined;
+    return objectStyleValue(namedStyleProject, obj.type, key as string, toneOfSurface ?? isDarkPage(sfondoPagina));
+  };
   const { t } = useTranslation();
   const nomePagina = useNomePagina();
   // The quality dot is on by default on the nine types that have it built in,
@@ -3564,11 +3588,16 @@ export function ObjectProps({
     </span>
   );
   /** `dalloStile`: the fallback is the value of the style (the gauge, phase 2
-   *  of its plan), and writing that same value writes «absent». */
+   *  of its plan), and writing that same value writes «absent». A field that
+   *  the object style of the project governs takes the value of the style in
+   *  the same way. */
   const numInput = (key: keyof SynopticObject, fallback: number, dalloStile = false) => {
     const motivo = statoVuoto(key);
     const assente = !mixedKeys.has(key) && obj[key] === undefined;
     const ereditato = ereditatoDalTag(key);
+    const styled = fromProjectStyle(key);
+    const fromStyle = typeof styled === "number" && typeof ereditato !== "number";
+    if (fromStyle) { fallback = styled; dalloStile = true; }
     if (typeof ereditato === "number") fallback = ereditato;
     const input = (
       <CampoNumero
@@ -3577,7 +3606,7 @@ export function ObjectProps({
         style={{ ...INPUT, ...(assente && !motivo ? { fontStyle: "italic", color: "var(--brand-text-muted, #94a3b8)" } : {}), ...(motivo ? { flex: "1 1 auto", minWidth: LARGHEZZA_MIN_NUMERO } : {}) }}
         value={mixedKeys.has(key) || motivo ? "" : (obj[key] !== undefined ? (obj[key] as number) : fallback)}
         placeholder={mixedKeys.has(key) ? t("props.vari") : undefined}
-        title={assente && !motivo ? (typeof ereditato === "number" ? t("props.dalTag", { tag: obj.tag }) : t("props.valoreNonSalvato")) : undefined}
+        title={assente && !motivo ? (typeof ereditato === "number" ? t("props.dalTag", { tag: obj.tag }) : fromStyle ? t("props.valoreDalloStile") : t("props.valoreNonSalvato")) : undefined}
         onTesto={(e) => onChange({ [key]: e === "" || (dalloStile && Number(e) === fallback) ? undefined : Number(e) } as Partial<SynopticObject>)}
       />
     );
@@ -3674,16 +3703,26 @@ export function ObjectProps({
   // Il ripiego non si passa più: viene dalla tabella condivisa con canvas e
   // LVGL (`coloriPredefiniti.ts`), e un campo automatico mostra il colore
   // effettivo per lo sfondo della pagina corrente.
-  const colorInput = (key: keyof SynopticObject) => (
-    <CampoColore
-      valore={obj[key]}
-      regola={regola(obj.type, key)}
-      sfondo={sfondoPagina}
-      mixed={mixedKeys.has(key)}
-      daProgetto={daProgetto(obj.type, key) ? coloreDaProgetto(obj.type, key) : undefined}
-      onChange={(v) => onChange({ [key]: v } as Partial<SynopticObject>)}
-    />
-  );
+  // A field that the object style of the project governs shows the colour of
+  // the style, with «style» (S4); "none" says that the style draws nothing.
+  // Without a value from the style the field is as before.
+  const colorInput = (key: keyof SynopticObject) => {
+    const styled = fromProjectStyle(key);
+    // N2: without a colour, the text of a clock follows its box (`clockTextColor`).
+    const box = obj.type === "clock" && key === "color" ? (obj.bg_color ?? fromProjectStyle("bg_color")) : undefined;
+    const sfondo = typeof box === "string" && clockTextColor(box, true) ? box : sfondoPagina;
+    return (
+      <CampoColore
+        valore={obj[key]}
+        regola={regola(obj.type, key)}
+        sfondo={sfondo}
+        mixed={mixedKeys.has(key)}
+        daProgetto={daProgetto(obj.type, key) ? coloreDaProgetto(obj.type, key) : undefined}
+        dalloStile={typeof styled === "string" ? (styled === "none" ? null : styled) : undefined}
+        onChange={(v) => onChange({ [key]: v } as Partial<SynopticObject>)}
+      />
+    );
+  };
   /** A colour that, absent, takes the colour of the style of the object (the
    *  gauge, phase 2 of its plan; the table is `gaugeStyle.ts`, twin in Rust).
    *  It is not a fallback written in the panel: `fromStyle` comes from the
@@ -3939,6 +3978,13 @@ export function ObjectProps({
         {field(t("props.borderThickness"), <BindableInput obj={obj} propName="stroke_width" onChange={onChange}>{numInput("stroke_width", 1.5)}</BindableInput>)}
       </>
     ));
+    // N1 (S3 of the object style): the border of the button, as the navbutton.
+    metti("colori", obj.type === "button" && (
+      <>
+        {field(t("props.border"), <BindableInput obj={obj} propName="stroke" onChange={onChange}>{colorInput("stroke")}</BindableInput>)}
+        {field(t("props.borderThickness"), <BindableInput obj={obj} propName="stroke_width" onChange={onChange}>{numInput("stroke_width", 1)}</BindableInput>)}
+      </>
+    ));
     // F7.6 — la sfumatura del rettangolo.
     metti("colori", obj.type === "rect" && (
       <>
@@ -3966,6 +4012,15 @@ export function ObjectProps({
     // F7.6 — raggio degli angoli del navbutton.
     metti("stile", obj.type === "navbutton" &&
       field(t("props.cornerRadius"), numInput("corner_radius", 0)));
+    // N3: the corners of the chart and table boxes; the fallback is the
+    // radius both engines draw when the field is absent.
+    metti("stile", ["trend", "xy_plot"].includes(obj.type) &&
+      field(t("props.cornerRadius"), numInput("corner_radius", 0)));
+    metti("stile", ["bar_chart", "pie_chart", "data_log", "recipe_panel"].includes(obj.type) &&
+      field(t("props.cornerRadius"), numInput("corner_radius", 4)));
+    // N1: the corners of the button (6 px when absent, on the web).
+    metti("stile", obj.type === "button" &&
+      field(t("props.cornerRadius"), numInput("corner_radius", 6)));
     // F7.6 — tratteggio del bordo.
     metti("stile", ["rect", "polyline", "polygon"].includes(obj.type) &&
       field(t("props.borderDash"),
@@ -4320,8 +4375,14 @@ export function ObjectProps({
       // «absent», so that a change of style changes it too. Phase 3: the
       // style at the top; the parts that the style does not use (the needle
       // and the dial of the arc and of the ring) behind a «+».
-      const style = gaugeStyleName(obj.gauge_style);
-      const gs = gaugeStyleDefaults(obj.gauge_style, gaugeRadius(obj), isDarkPage(sfondoPagina));
+      // S4 of the project object style: an absent `gauge_style` draws the one
+      // of the project style. The defaults, the presets and a change of style
+      // start from that effective style (`gaugeEff`).
+      const gaugeNs = namedStyle("gauge_style");
+      const gaugeEff = (obj.gauge_style === gaugeNs.value ? obj : { ...obj, gauge_style: gaugeNs.value }) as SynopticObject;
+      const styleFill = styleText(namedStyleProject, "gauge", "fill", isDarkPage(sfondoPagina));
+      const style = gaugeStyleName(gaugeNs.value);
+      const gs = gaugeStyleDefaults(gaugeNs.value, gaugeRadius(gaugeEff), isDarkPage(sfondoPagina));
       const classic = style === "classic";
       const needleShown = classic || gs.needleShape !== "none"
         || [obj.gauge_needle_shape, obj.gauge_needle_width, obj.gauge_needle_length, obj.gauge_hub_size].some((v) => v !== undefined);
@@ -4332,13 +4393,13 @@ export function ObjectProps({
       // editor writes `fill` in every gauge: it cannot tell). Its minor ticks
       // follow the step of the scale (1 for a step of 2·10ⁿ, otherwise 4).
       const arcColorShown = gs.valueArc;
-      const minorDefault = gaugeMinorDefault(obj, gs);
+      const minorDefault = gaugeMinorDefault(gaugeEff, gs);
       const MUTED: React.CSSProperties = { fontStyle: "italic", color: "var(--brand-text-muted, #94a3b8)" };
       // The menus with previews (13-12-2026): what a choice writes, and so
       // what its preview shows.
       const stylePatch = (v: string): Partial<SynopticObject> => ({
-        ...gaugeStyleChangePatch(obj, obj.gauge_style, gaugeRadius(obj)),
-        gauge_style: v === "classic" ? undefined : v as "arc" | "ring" | "instrument" | "isa",
+        ...gaugeStyleChangePatch(obj, gaugeNs.value, gaugeRadius(gaugeEff)),
+        gauge_style: namedStyleWrite(v, gaugeNs) as SynopticObject["gauge_style"],
       });
       const needlePatch = (v: string): Partial<SynopticObject> => ({
         gauge_needle_shape: v === gs.needleShape ? undefined : v as SynopticObject["gauge_needle_shape"],
@@ -4436,25 +4497,25 @@ export function ObjectProps({
           // 2); the styles without a value arc have no accent. A binding of
           // `fill` puts the accent on a line of its own.
           const presetMenu = (
-            <MenuConAnteprima testId="gauge-preset" valore={gaugePresetOf(obj)} opzioni={GAUGE_PRESETS.map((p) => p.id)}
+            <MenuConAnteprima testId="gauge-preset" valore={gaugePresetOf(obj, gaugeNs.styleValue)} opzioni={GAUGE_PRESETS.map((p) => p.id)}
               colonne={3} larghezzaMax={330} altezzaMax={460}
               nome={(v) => (v === GAUGE_PRESET_CUSTOM ? t("props.gaugePresetCustom") : t(`props.gaugePreset.${v}`))}
-              corsivo={gaugePresetOf(obj) === GAUGE_PRESET_CUSTOM}
+              corsivo={gaugePresetOf(obj, gaugeNs.styleValue) === GAUGE_PRESET_CUSTOM}
               anteprimaScelta={(v) => {
                 const p = GAUGE_PRESETS.find((x) => x.id === v);
-                return <GaugeThumb obj={p ? { ...obj, ...applyGaugePreset(obj, p) } : obj} background={sfondoPagina} width={36} height={32} />;
+                return <GaugeThumb obj={p ? { ...obj, ...applyGaugePreset(obj, p, gaugeNs.styleValue) } : obj} background={sfondoPagina} width={36} height={32} />;
               }}
               anteprima={(v, k) => {
                 const p = GAUGE_PRESETS.find((x) => x.id === v);
-                return <GaugeThumb key={k} obj={p ? { ...obj, ...applyGaugePreset(obj, p) } : obj} background={sfondoPagina} width={88} height={76} />;
+                return <GaugeThumb key={k} obj={p ? { ...obj, ...applyGaugePreset(obj, p, gaugeNs.styleValue) } : obj} background={sfondoPagina} width={88} height={76} />;
               }}
               onChange={(v) => {
                 const p = GAUGE_PRESETS.find((x) => x.id === v);
-                if (p) onChange(applyGaugePreset(obj, p), { separate: true, label: "history.applyPreset" });
+                if (p) onChange(applyGaugePreset(obj, p, gaugeNs.styleValue), { separate: true, label: "history.applyPreset" });
               }} />
           );
           if (!arcColorShown) return field(t("props.gaugePresetField"), presetMenu);
-          const accent = gaugeAccentOf(obj);
+          const accent = gaugeAccentOf(obj, styleFill);
           const accentMenu = (
             <BindableInput obj={obj} propName="fill" onChange={onChange}>
               <MenuConAnteprima testId="gauge-accent" valore={accent} opzioni={GAUGE_ACCENTS.map((a) => a.id)}
@@ -4464,11 +4525,11 @@ export function ObjectProps({
                 anteprimaScelta={() => (
                   <span aria-hidden="true" style={{
                     width: 14, height: 14, borderRadius: 7, flex: "none", border: "1px solid var(--brand-surface-2, #334155)",
-                    background: normalizzaColore(obj.fill) ?? GAUGE_ACCENTS[0].color,
+                    background: normalizzaColore(obj.fill) ?? normalizzaColore(styleFill) ?? GAUGE_ACCENTS[0].color,
                   }} />
                 )}
-                anteprima={(v, k) => <GaugeThumb key={k} obj={{ ...obj, ...gaugeAccentPatch(v) }} background={sfondoPagina} />}
-                onChange={(v) => onChange(gaugeAccentPatch(v), { separate: true, label: "history.applyAccent" })}
+                anteprima={(v, k) => <GaugeThumb key={k} obj={{ ...obj, ...gaugeAccentPatch(v, styleFill) }} background={sfondoPagina} />}
+                onChange={(v) => onChange(gaugeAccentPatch(v, styleFill), { separate: true, label: "history.applyAccent" })}
                 piede={<>
                   <div style={{ fontSize: 11, marginBottom: 3 }}>{t("props.gaugeAccentOther")}</div>
                   {colorInput("fill")}
@@ -4486,10 +4547,12 @@ export function ObjectProps({
           );
         })()}
         {field(t("props.gaugeStyle"),
-          <MenuConAnteprima testId="gauge-style" valore={style} opzioni={GAUGE_STYLES}
-            nome={(v) => t(GAUGE_STYLE_NAMES[v] ?? "props.gaugeStyleClassic")}
+          <div title={gaugeNs.fromStyle ? t("props.fromObjectStyleHint") : undefined}>
+          <MenuConAnteprima testId="gauge-style" valore={style} opzioni={GAUGE_STYLES} corsivo={gaugeNs.fromStyle}
+            nome={(v) => namedStyleLabel(gaugeNs, v, t(GAUGE_STYLE_NAMES[v] ?? "props.gaugeStyleClassic"))}
             anteprima={(v, k) => <GaugeThumb key={k} obj={{ ...obj, ...stylePatch(v) }} background={sfondoPagina} />}
             onChange={(v) => onChange(stylePatch(v))} />
+          </div>
         )}
         <SottoTitolo chiave="gaugeArc" />
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
@@ -4551,6 +4614,8 @@ export function ObjectProps({
 
     /* Slider */
     if (obj.type === "slider") {
+      const sliderNs = namedStyle("slider_style");
+      const sliderStile = sliderNs.value as NonNullable<SynopticObject["slider_style"]>;
       metti("testo", <>
         {/* 30-09-2026: il web disegna `label` dello slider da sempre, ma il
             pannello non aveva il campo — si poteva solo ereditare da un file. */}
@@ -4622,26 +4687,27 @@ export function ObjectProps({
       metti("stile", <>
         {/* Fase 2 della revisione (30-10-2026): la traccia vuota (vuota =
             il colore qui sopra al 20 %), il suo spessore, dove sta il valore. */}
+        {/* S4 of the project object style: an absent `slider_style` draws
+            the one of the project style (`sliderNs`). */}
         {field(t("props.sliderStyle"),
-          <select style={{ ...INPUT, cursor: "pointer" }} value={obj.slider_style ?? "classico"}
-            onChange={(e) => onChange({ slider_style: e.target.value === "classico" ? undefined : e.target.value as "pillola" | "piastra" | "isa" })}>
-            <option value="classico">{t("props.stileClassico")}</option>
-            <option value="pillola">{t("props.stilePillola")}</option>
-            <option value="piastra">{t("props.stilePiastra")}</option>
-            <option value="isa">{t("props.stileIsa")}</option>
+          <select data-testid="slider-style" style={{ ...INPUT, cursor: "pointer", ...(sliderNs.fromStyle ? { fontStyle: "italic", color: "var(--brand-text-muted, #94a3b8)" } : {}) }}
+            value={sliderNs.value} title={sliderNs.fromStyle ? t("props.fromObjectStyleHint") : undefined}
+            onChange={(e) => onChange({ slider_style: namedStyleWrite(e.target.value, sliderNs) as SynopticObject["slider_style"] })}>
+            {([["classico", "props.stileClassico"], ["pillola", "props.stilePillola"], ["piastra", "props.stilePiastra"], ["isa", "props.stileIsa"]] as const)
+              .map(([v, k]) => <option key={v} value={v}>{namedStyleLabel(sliderNs, v, t(k))}</option>)}
           </select>
         )}
-        {obj.slider_style === "piastra" && field(t("props.sliderIcon"),
+        {sliderNs.value === "piastra" && field(t("props.sliderIcon"),
           <select style={{ ...INPUT, cursor: "pointer" }} value={obj.slider_icon ?? ""}
             onChange={(e) => onChange({ slider_icon: e.target.value || undefined })}>
             <option value="">{t("props.nessunaIcona")}</option>
             {NOMI_ICONE_SLIDER.map((n) => <option key={n} value={n}>{t(`props.icona_${n}`)}</option>)}
           </select>
         )}
-        {field(t("props.sliderTrackThickness"), numInput("slider_track_thickness", 16))}
+        {field(t("props.sliderTrackThickness"), numInput("slider_track_thickness", sliderNs.value === "piastra" ? 16 : aspettoStile(sliderStile).spessore))}
         {field(t("props.sliderValuePosition"),
-          <select style={{ ...INPUT, cursor: "pointer" }} value={obj.slider_value_position ?? aspettoStile(obj.slider_style).posizione}
-            onChange={(e) => onChange({ slider_value_position: e.target.value === aspettoStile(obj.slider_style).posizione ? undefined : e.target.value as "sotto" | "sopra" | "dentro" | "cursore" })}>
+          <select data-testid="slider-value-position" style={{ ...INPUT, cursor: "pointer" }} value={obj.slider_value_position ?? aspettoStile(sliderStile).posizione}
+            onChange={(e) => onChange({ slider_value_position: e.target.value === aspettoStile(sliderStile).posizione ? undefined : e.target.value as "sotto" | "sopra" | "dentro" | "cursore" })}>
             <option value="sotto">{t("props.posizioneSotto")}</option>
             <option value="sopra">{t("props.posizioneSopra")}</option>
             <option value="dentro">{t("props.posizioneDentro")}</option>
@@ -4845,6 +4911,8 @@ export function ObjectProps({
           <div><div style={LABEL}>{t("props.fontSize")}</div><BindableInput obj={obj} propName="font_size" onChange={onChange}>{numInput("font_size", 11)}</BindableInput></div>
           <div><div style={LABEL}>{t("props.labelFontSize")}</div><BindableInput obj={obj} propName="label_font_size" onChange={onChange}>{numInput("label_font_size", 11)}</BindableInput></div>
         </div>
+        {/* N3 of the object style: 4 when absent, as before. */}
+        {field(t("props.cornerRadius"), numInput("corner_radius", 4))}
       </>);
     }
 
@@ -4901,6 +4969,9 @@ export function ObjectProps({
             {t("props.filterRow")}
           </label>
         </div>
+        {/* N3 of the object style: 4 when absent, as both engines. After
+            the columns: «Columns» heads the section. */}
+        {field(t("props.cornerRadius"), numInput("corner_radius", 4))}
       </>);
     }
 
@@ -5472,7 +5543,8 @@ export function ObjectProps({
           <>
             <button data-action="bar-auto-colors" style={{ ...INPUT, width: "100%", cursor: "pointer", marginBottom: 2 }}
               onClick={() => {
-                const bg = estraiHex(obj.bg_color) ?? predefinito("bar_chart", "bg_color") ?? sfondoPagina;
+                const bg = estraiHex(obj.bg_color) ?? estraiHex(fromProjectStyle("bg_color"))
+                  ?? predefinito("bar_chart", "bg_color") ?? sfondoPagina;
                 const colors = autoSeriesColors(bg, obj.bar_series?.length ?? 0);
                 onChange({ bar_series: (obj.bar_series ?? []).map((x, k) => ({ ...x, color: colors[k] })) });
               }}>
@@ -5788,6 +5860,8 @@ export function ObjectProps({
           <div><div style={LABEL}>Alarm high</div><BindableInput obj={obj} propName="alarm_high" onChange={onChange}>{numInput("alarm_high", 0)}</BindableInput></div>
         </div>
       </>);
+      // N3 of the object style: 6 when absent, as before.
+      metti("stile", field(t("props.cornerRadius"), numInput("corner_radius", 6)));
     }
 
     /* Energy (06-12-2026): the node, the period, the parts shown. */
@@ -5991,6 +6065,8 @@ export function ObjectProps({
             onChange={(e) => onChange({ alarm_history_id: e.target.value || undefined })} />
         )}
       </>);
+      // N3: the corner radius of the box, 4 when absent (as both engines).
+      metti("stile", field(t("props.cornerRadius"), numInput("corner_radius", 4)));
     }
 
     /* Alarm Bell — click apre sempre il dropdown allarmi, nessuna azione configurabile */
@@ -6235,6 +6311,10 @@ export function ObjectProps({
 
     /* ── Pipe / connector ────────────────────────────────────────────────── */
     if (obj.type === "pipe") {
+      // S4 of the project object style: an absent `pipe_style` draws the one
+      // of the project style. One value for the two tones of the page.
+      const pipeNs = namedStyle("pipe_style");
+      const pipeStile = stileTubo(pipeNs.value);
       metti("stile", <>
         {/* Routing + style */}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
@@ -6251,16 +6331,16 @@ export function ObjectProps({
           </div>
           <div>
             <div style={LABEL}>{t("shell.stile")}</div>
-            <select style={{ ...INPUT, cursor: "pointer" }}
-              value={obj.pipe_style ?? "flat"}
-              onChange={(e) => onChange({ pipe_style: e.target.value as SynopticObject["pipe_style"] })}>
+            <select data-testid="pipe-style" style={{ ...INPUT, cursor: "pointer", ...(pipeNs.fromStyle ? { fontStyle: "italic", color: "var(--brand-text-muted, #94a3b8)" } : {}) }}
+              value={pipeNs.value} title={pipeNs.fromStyle ? t("props.fromObjectStyleHint") : undefined}
+              onChange={(e) => onChange({ pipe_style: namedStyleWrite(e.target.value, pipeNs) as SynopticObject["pipe_style"] })}>
               <optgroup label={t("props.stiliTubo25d")}>
-                {STILI_TUBO.map((st) => <option key={st.id} value={st.id}>{t(`props.stileTubo.${st.id}`)}</option>)}
+                {STILI_TUBO.map((st) => <option key={st.id} value={st.id}>{namedStyleLabel(pipeNs, st.id, t(`props.stileTubo.${st.id}`))}</option>)}
               </optgroup>
               <optgroup label={t("props.stiliTuboSemplici")}>
-                <option value="flat">{t("props.flat")}</option>
-                <option value="tube">{t("props.pipe3d")}</option>
-                <option value="wire">{t("props.wire")}</option>
+                <option value="flat">{namedStyleLabel(pipeNs, "flat", t("props.flat"))}</option>
+                <option value="tube">{namedStyleLabel(pipeNs, "tube", t("props.pipe3d"))}</option>
+                <option value="wire">{namedStyleLabel(pipeNs, "wire", t("props.wire"))}</option>
               </optgroup>
             </select>
           </div>
@@ -6279,8 +6359,8 @@ export function ObjectProps({
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
             <div>
               <div style={LABEL}>{t("props.markerStart")}</div>
-              {stileTubo(obj.pipe_style) ? (
-                <ScegliEstremita id={`est-${obj.id}-s`} testId="estremita-inizio" stile={stileTubo(obj.pipe_style)!}
+              {pipeStile ? (
+                <ScegliEstremita id={`est-${obj.id}-s`} testId="estremita-inizio" stile={pipeStile}
                   stroke={obj.stroke} valore={obj.start_marker ?? "auto"}
                   opzioni={["auto", "none", ...ESTREMITA_TUBO]}
                   onChange={(v) => onChange({ start_marker: v === "auto" ? undefined : v as SynopticObject["start_marker"] })} />
@@ -6297,8 +6377,8 @@ export function ObjectProps({
             </div>
             <div>
               <div style={LABEL}>{t("props.markerEnd")}</div>
-              {stileTubo(obj.pipe_style) ? (
-                <ScegliEstremita id={`est-${obj.id}-e`} testId="estremita-fine" stile={stileTubo(obj.pipe_style)!}
+              {pipeStile ? (
+                <ScegliEstremita id={`est-${obj.id}-e`} testId="estremita-fine" stile={pipeStile}
                   stroke={obj.stroke} valore={obj.end_marker ?? "auto"}
                   opzioni={["auto", "none", ...ESTREMITA_TUBO]}
                   onChange={(v) => onChange({ end_marker: v === "auto" ? undefined : v as SynopticObject["end_marker"] })} />
@@ -6420,7 +6500,7 @@ export function ObjectProps({
       metti("colori", <>
         {field(t("props.colorPipe"), <BindableInput obj={obj} propName="stroke" onChange={onChange}>{colorInput("stroke")}</BindableInput>)}
         {/* Gradiente (tube style) */}
-        {(obj.pipe_style === "tube" || obj.pipe_gradient) && (
+        {(pipeNs.value === "tube" || obj.pipe_gradient) && (
           <>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
               <div>{field(t("props.colorLight"), <BindableInput obj={obj} propName="gradient_light_color" onChange={onChange}>{colorInput("gradient_light_color")}</BindableInput>)}</div>
@@ -6630,7 +6710,9 @@ export function ObjectProps({
                 cancellando il testo, come in ogni altro campo colore. Averne
                 uno solo che si comporta sempre uguale vale più di una
                 scorciatoia che c'era su un campo su venti. */}
-            {!["rect", "button", "navbutton", "lang_button"].includes(obj.type)
+            {/* The lang_button has no «Colore»: its `bg_color` is the surface
+                of the inactive button, on both engines (S3 of the object style). */}
+            {!["rect", "button", "navbutton"].includes(obj.type)
               && field(t("props.bgColor"), colorInput("bg_color"))}
             {/* The image object has no background image any more (19-11-2026):
                 a picture uploaded here went BEHIND an empty image. One that

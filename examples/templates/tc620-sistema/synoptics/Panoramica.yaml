@@ -19,8 +19,6 @@ objects:
   unit: '%'
   warn_high: 70.0
   alarm_high: 90.0
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -40,8 +38,6 @@ objects:
   unit: '%'
   warn_high: 70.0
   alarm_high: 90.0
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -61,8 +57,6 @@ objects:
   unit: °C
   warn_high: 70.0
   alarm_high: 85.0
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -82,8 +76,6 @@ objects:
   unit: '%'
   warn_high: 80.0
   alarm_high: 95.0
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -115,9 +107,6 @@ objects:
   - tag: tc620.ram_usata_pct
     label: '{{t0002}}'
     color: '#a78bfa'
-  axis_color: '#64748b'
-  grid_color: '#1e293b'
-  bg_color: '#0f172a'
   font_size: 10
 - id: tr2_t
   type: text
@@ -144,7 +133,4 @@ objects:
   - tag: tc620.temperatura_gpu
     label: '{{t0007}}'
     color: '#f59e0b'
-  axis_color: '#64748b'
-  grid_color: '#1e293b'
-  bg_color: '#0f172a'
   font_size: 10

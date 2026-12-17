@@ -40,9 +40,6 @@ objects:
   - tag: p15.level
     label: '{{t1502}}'
     color: '#f59e0b'
-  axis_color: '#64748b'
-  grid_color: '#1e293b'
-  bg_color: '#0f172a'
   font_size: 12
 - id: o_p15_trend_small
   type: trend
@@ -58,9 +55,6 @@ objects:
   - tag: p15.level
     label: '{{t1502}}'
     color: '#f59e0b'
-  axis_color: '#64748b'
-  grid_color: '#1e293b'
-  bg_color: '#0f172a'
   font_size: 10
 - id: o_p15_trend_one
   type: trend
@@ -73,9 +67,6 @@ objects:
   - tag: p15.level
     label: '{{t1502}}'
     color: '#f59e0b'
-  axis_color: '#64748b'
-  grid_color: '#1e293b'
-  bg_color: '#0f172a'
   font_size: 10
 - id: c_p15_note
   type: text

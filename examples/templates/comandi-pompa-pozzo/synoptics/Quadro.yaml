@@ -16,14 +16,14 @@ objects:
 # ── Bottoni: una modalità per bottone ──
 - { id: lbl_bottoni, type: text, x: 40.0, y: 116.0, width: 310.0, height: 22.0, text: "{{t0003}}", font_size: 13.0, font_weight: 700, color: '#93c5fd',
     text_wrap: true, text_valign: middle }
-- { id: btn_marcia, type: button, x: 40.0, y: 150.0, width: 240.0, height: 56.0, label: "{{t0004}}", tag: pompa.marcia, button_mode: toggle, fill: '#3b82f6', color: '#ffffff', font_size: 14}
-- { id: btn_prova, type: button, x: 40.0, y: 222.0, width: 240.0, height: 56.0, label: "{{t0005}}", tag: pompa.prova, button_mode: momentary, write_value: true, release_value: false, fill: '#3b82f6', color: '#ffffff', font_size: 14}
-- { id: btn_piu, type: button, x: 40.0, y: 294.0, width: 115.0, height: 56.0, label: "{{t0006}}", tag: pompa.velocita, button_mode: increment, step: 10.0, min: 0.0, max: 100.0, fill: '#3b82f6', color: '#ffffff', font_size: 14}
-- { id: btn_meno, type: button, x: 165.0, y: 294.0, width: 115.0, height: 56.0, label: "{{t0007}}", tag: pompa.velocita, button_mode: decrement, step: 10.0, min: 0.0, max: 100.0, fill: '#3b82f6', color: '#ffffff', font_size: 14}
-- { id: btn_zero, type: button, x: 40.0, y: 366.0, width: 240.0, height: 56.0, label: "{{t0008}}", tag: pompa.velocita, button_mode: reset, release_value: 0, fill: '#3b82f6', color: '#ffffff', font_size: 14}
+- { id: btn_marcia, type: button, x: 40.0, y: 150.0, width: 240.0, height: 56.0, label: "{{t0004}}", tag: pompa.marcia, button_mode: toggle, font_size: 14}
+- { id: btn_prova, type: button, x: 40.0, y: 222.0, width: 240.0, height: 56.0, label: "{{t0005}}", tag: pompa.prova, button_mode: momentary, write_value: true, release_value: false, font_size: 14}
+- { id: btn_piu, type: button, x: 40.0, y: 294.0, width: 115.0, height: 56.0, label: "{{t0006}}", tag: pompa.velocita, button_mode: increment, step: 10.0, min: 0.0, max: 100.0, font_size: 14}
+- { id: btn_meno, type: button, x: 165.0, y: 294.0, width: 115.0, height: 56.0, label: "{{t0007}}", tag: pompa.velocita, button_mode: decrement, step: 10.0, min: 0.0, max: 100.0, font_size: 14}
+- { id: btn_zero, type: button, x: 40.0, y: 366.0, width: 240.0, height: 56.0, label: "{{t0008}}", tag: pompa.velocita, button_mode: reset, release_value: 0, font_size: 14}
 - { id: lbl_velocita, type: text, x: 40.0, y: 442.0, width: 240.0, height: 22.0, text: "{{t0009}}", font_size: 13.0, color: '#94a3b8',
     text_wrap: true, text_valign: middle }
-- { id: bar_velocita, type: progress_bar, x: 40.0, y: 470.0, width: 240.0, height: 22.0, tag: pompa.velocita, min: 0.0, max: 100.0, fill: '#3b82f6', bg_color: '#1e293b', font_size: 11, label_font_size: 11}
+- { id: bar_velocita, type: progress_bar, x: 40.0, y: 470.0, width: 240.0, height: 22.0, tag: pompa.velocita, min: 0.0, max: 100.0, font_size: 11, label_font_size: 11}
 - { id: val_velocita, type: text, x: 40.0, y: 500.0, width: 240.0, height: 28.0, tag: pompa.velocita, format: "{value} %", font_size: 18.0, color: '#e2e8f0',
     text_wrap: true, text_valign: middle }
 
@@ -55,11 +55,11 @@ objects:
 - { id: lbl_modo, type: text, x: 360.0, y: 436.0, width: 580.0, height: 22.0, text: "{{t0015}}", font_size: 13.0, font_weight: 700, color: '#93c5fd',
     text_wrap: true, text_valign: middle }
 - { id: btn_spento, type: button, x: 360.0, y: 470.0, width: 180.0, height: 56.0, label: "{{t0016}}",
-    assegnazioni: [ { tag: impianto.modo, valore: 0 }, { tag: pompa.marcia, valore: false } ], fill: '#3b82f6', color: '#ffffff', font_size: 14}
+    assegnazioni: [ { tag: impianto.modo, valore: 0 }, { tag: pompa.marcia, valore: false } ], font_size: 14}
 - { id: btn_manuale, type: button, x: 560.0, y: 470.0, width: 180.0, height: 56.0, label: "{{t0017}}",
-    assegnazioni: [ { tag: impianto.modo, valore: 1 } ], fill: '#3b82f6', color: '#ffffff', font_size: 14}
+    assegnazioni: [ { tag: impianto.modo, valore: 1 } ], font_size: 14}
 - { id: btn_auto, type: button, x: 760.0, y: 470.0, width: 180.0, height: 56.0, label: "{{t0018}}",
-    assegnazioni: [ { tag: impianto.modo, valore: 2 }, { tag: pompa.marcia, valore: true }, { tag: valvola.aperta, valore: true } ], fill: '#3b82f6', color: '#ffffff', font_size: 14}
+    assegnazioni: [ { tag: impianto.modo, valore: 2 }, { tag: pompa.marcia, valore: true }, { tag: valvola.aperta, valore: true } ], font_size: 14}
 - { id: stato_modo, type: text_list, x: 360.0, y: 546.0, width: 580.0, height: 40.0, tag: impianto.modo,
     text_list_default: "{{t0021}}", text_list_default_color: '#64748b',
     text_list_entries: [ { value: "0", label: "{{t0016}}", color: '#94a3b8' }, { value: "1", label: "{{t0017}}", color: '#f59e0b' }, { value: "2", label: "{{t0018}}", color: '#22c55e' } ], font_size: 16}

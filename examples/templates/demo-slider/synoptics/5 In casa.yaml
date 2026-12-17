@@ -224,7 +224,6 @@ objects:
   label: '{{t0068}}'
   slider_tick_major: 1.0
   slider_tick_minor: 0.5
-  fill: '#3b82f6'
   font_size: 12
   label_font_size: 11
   min: 0

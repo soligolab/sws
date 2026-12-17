@@ -517,6 +517,34 @@ export function defaultObjectSubtleColor(pageBackground: string | undefined): st
   return lum > 0.5 ? "#475569" : "#64748b";
 }
 
+/** N2 of the project object style: the text inside an object follows the
+ *  background **of the object**, not a fixed light ink. A table, a chart, a
+ *  KPI tile with a light background on a light page wrote light on light.
+ *
+ *  `background` is the object's own surface (its `bg_color`, `fill`…). When it
+ *  is absent, transparent or not a flat colour, the page decides, as for
+ *  `defaultObjectTextColor`; when the page is not known either, the dark tone
+ *  of today. Renderers read `darkPage` from the `DarkPage` context. The two tones are `auto.testo` of
+ *  `tests/fixtures/colori-predefiniti.json`; `objectTextColorRgb` in
+ *  `lvgl_render.rs` is the twin. */
+export function objectTextColor(background: string | undefined, darkPage: boolean): string {
+  return surfaceIsLight(background, darkPage) ? "#0f172a" : "#e2e8f0";
+}
+
+/** The secondary text inside an object (headers, axis labels, units): the
+ *  same rule as `objectTextColor`, tones `auto.secondario` of the fixture. */
+export function objectSecondaryTextColor(background: string | undefined, darkPage: boolean): string {
+  return surfaceIsLight(background, darkPage) ? "#475569" : "#94a3b8";
+}
+
+/** The surface under the text is light: the object's own colour if it reads,
+ *  else the page tone (`DarkPage` of `canvas/pageTone.ts`: true when the page
+ *  is dark or not known, so unknown on both = dark, today's look). */
+export function surfaceIsLight(background: string | undefined, darkPage: boolean): boolean {
+  const own = background ? relativeLuminance(background) : null;
+  return own !== null ? own > 0.5 : !darkPage;
+}
+
 /**
  * Applica il tema alla pagina: scrive i token neutri + stato come proprietà
  * inline su :root (l'accento resta quello del brand), imposta data-theme,

@@ -32,7 +32,6 @@ objects:
   width: 28.0
   height: 28.0
   tag: demo.sim.running
-  on_color: '#22c55e'
   off_color: '#334155'
   on_value: 'true'
   font_size: 11
@@ -54,7 +53,6 @@ objects:
   unit: bar
   decimals: 1
   fill: '#3b82f6'
-  confirm_fill: '#dd5d21'
   font_size: 12
   label_font_size: 11
   button_font_size: 12
@@ -68,6 +66,4 @@ objects:
   label: "{{t0104}}"
   button_action:
     type: close_popup
-  fill: '#3b82f6'
-  color: '#ffffff'
   font_size: 14

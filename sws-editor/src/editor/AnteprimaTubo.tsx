@@ -2,14 +2,19 @@
 // docs/archive/2026-10-15-tubazioni-bocche-e-stili.md): un tratto a L disegnato
 // dalla stessa funzione del canvas, con le estremità come sarebbero su due
 // bocche. Colore, estremità e stile di progetto quelli veri del tubo.
+// An absent `pipe_style` is the one of the project object style, as on the
+// canvas (`namedStyleOf`).
 
 import { svgTubo, stileTubo } from "@/canvas/stiliTubo";
 import { CONTORNO_DISEGNO, useStileProgetto } from "@/symbols/stileProgetto";
 import type { SynopticObject } from "@/types";
+import { namedStyleOf, useProjectObjectStyle } from "./namedStyle";
 
 export function AnteprimaTubo({ obj }: { obj: SynopticObject }) {
   const prog = useStileProgetto();
-  const stile = stileTubo(obj.pipe_style);
+  const objectStyle = useProjectObjectStyle();
+  // `pipe_style` is one value for the two tones of the page.
+  const stile = stileTubo(namedStyleOf(obj, "pipe_style", objectStyle, true).value);
   if (!stile) return null;
   const d = 10;
   const markup = svgTubo({

@@ -32,8 +32,8 @@ On 02-12-2026 the maintainer made it the validator of SWS.
   - «Phone» (`v_phone`): `v_p14`.
   - «Charts» (`v_charts`): from `v_p15` to `v_p23`.
   - «Gauges» (`v_gauges`): from `v_p24` to `v_p30`.
-  - «Pending checks» (`v_pending`): `v_p6` and `v_p34`.
-- **Forty-three pages** in total: 9 group pages and 34 sub-pages. Each sub-page has captions that say what to look at
+  - «Pending checks» (`v_pending`): `v_p6`, `v_p34`, `v_p35` and `v_p36`.
+- **Forty-five pages** in total: 9 group pages and 36 sub-pages. Each sub-page has captions that say what to look at
   and what is correct.
 - **Languages**: `en` (the default) and `it`. The home page has a language selector (`v_pipes_lang`), and `v_p3` has
   one more (`o_p3_lang`).
@@ -107,7 +107,7 @@ the top row of the footer show it, with no other change.
 | «Phone» | `v_phone` | `v_phone_pages` | `v_p14` |
 | «Charts» | `v_charts` | `v_charts_pages` | from `v_p15` to `v_p23` |
 | «Gauges» | `v_gauges` | `v_gauges_pages` | `v_p24`, `v_p25` |
-| «Pending checks» | `v_pending` | `v_pending_pages` | `v_p6`, `v_p34` |
+| «Pending checks» | `v_pending` | `v_pending_pages` | `v_p6`, `v_p34`, `v_p35`, `v_p36` |
 
 1. **web and LVGL** — `navigatore` (footer of the frame), the bottom row
    Look at the footer. Push each button of the bottom row.
@@ -125,7 +125,7 @@ the top row of the footer show it, with no other change.
    `v_phone_text1`, `v_charts_text1`, `v_gauges_text1`, `v_pending_text1`) and a button for each sub-page of its group. «Pipes» lists «Stroke width», «Points and
    segments», «Values on the pipe», «Branches» and «Connections and fittings». «Tags» lists «Leaves of an instance»
    and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators», «Panel time» and «Area anchor». «Communication» lists «HTTP probe» and «SSH command». «Phone» lists «Operator on a phone». «Charts» lists «Trend», «Trend markers», «Bar chart», «Bar chart texts», «Bar chart scale and grid», «Bar chart angles», «Bar chart legend», «Bar chart colours and quality», «Trend grid» and «Trend series menu». «Gauges» lists «Gauge basics», «Gauge drawing», «Gauge styles», «Gauge styles, light page», «Gauge instrument», «Gauge ISA», «Gauge ISA, light page» and «Gauge presets». «Pending checks»
-   lists «Symbols and quality» and «Symbol blend». The title on the left of the header (`titolo`) is the name of the current page.
+   lists «Symbols and quality», «Symbol blend», «Object style» and «Object style, light page». The title on the left of the header (`titolo`) is the name of the current page.
 4. **web and LVGL** — `v_pipes_lang`, all the texts of the frame and of the group pages
    On the home page, switch the language en ↔ it.
    Correct if: the names of the groups and of the pages, in the two rows of the footer, change language. The texts
@@ -882,6 +882,92 @@ Before the checks, read the time zone of the panel: `timedatectl` on the panel, 
    Before the update, write down the time of the clock of a page. After the update, compare again.
    Correct if: after the update the LVGL clock and the time of the operating system are the same (quadlet 9 of the
    viewer, `Timezone=local`).
+
+## Pending checks ▸ Object style (v_p35 and v_p36, 17-12-2026)
+
+The project object style (`project.object_style`) gives one look to all the object types. Plan
+[`docs/plans/2026-10-30-stile-grafico-di-progetto.md`](../../../docs/plans/2026-10-30-stile-grafico-di-progetto.md),
+phase S5. The tables of the four styles are in `sws-editor/src/objectStyles.json`. They govern 34 types, and some
+fields of each type. The order is: the field of the object, then the table of the style, then the default of today.
+A project without `object_style` draws as `classic`.
+
+`v_p35` has one object of each of the 34 types, in four rows: commands, indicators, charts and tables, alarms with
+the grid and the shapes. No object writes a governed field, so each object follows the style. A caption above each
+object gives its type. The row B has seven types again, each with one governed field set by hand: the caption gives
+the field and its value. `v_p36` («Object style, light page») has the same objects on a light background
+(`#f1f5f9`). Many rules of the tables are a pair: one value for a dark page and one for a light page. The tone of the
+page selects the value.
+
+The tags move by themselves: `p35.level` (0..100 in 30 s), `p35.flow` (10..90 in 50 s), `p35.run` (0 and 1 every
+3 s) and `p35.mode` (0 and 2 every 4 s). The button, the checkbox, the radio, the setpoint and the sliders write
+`p35.cmd`, `p35.select` and `p35.sp`. The alarm objects show the two alarms of `v_p14`.
+
+**Do not set the style in the first project.** The project of the template has no `object_style`. Do the checks
+that choose a style in the second project (step 8 of «Before you start»), then deploy that project to the panel.
+
+1. **web and LVGL** — `v_p35` and `v_p36`, the project as it comes from the template
+   Open «Object style», then push «Light page».
+   Correct if: on `v_p35` each object looks as on the other pages of the validator: the look of `classic` on a
+   dark page. On `v_p36` the surfaces are light: the boxes of kpi_tile, clock, table, data_log, recipe_panel,
+   alarm_history, the background of trend, bar_chart, pie_chart, xy_plot and alarm_viewer, the track of
+   progress_bar, the fill of navbutton, page_navigator, lang_selector, lang_button and alarm_bell. The texts inside
+   them are dark and you can read them.
+   The clock of the header (`data_ora` of the frame) takes the tone of the dark header, not of the page
+   (`tone_from_surface`, 17-12-2026): with `classic` it has no box, and its light text is on the dark header. The
+   clock in the page, on the light background, has a light box with dark text. Look also at `v_p27` and `v_p30`.
+2. **IDE** — the second project, Configurazione → Progetto → Stile, section «Oggetti» / Configuration → Project →
+   Style, section «Objects»
+   Look at the list of the styles and at the preview. Choose «ISA-101» and push Save, at the top right.
+   Correct if: the list has four styles: «Classic», «ISA-101», «Home» and «Industrial». «Classic» is selected. The
+   preview shows the draft on a dark page and on a light page before the save. After the save a green bar confirms.
+   The file `project.yaml` has `object_style:` with `name: isa101`. Choose «Classic» and save: the key goes away
+   from the file.
+3. **web and LVGL** — `v_p35` and `v_p36`, the style `isa101`
+   Choose «ISA-101» and save. Deploy the project. Open the two pages.
+   Correct if: on the two pages the objects are grey. The clock of the header has a dark box (`#1e293b`) on the
+   two pages, also on the light page. The button is flat, grey, with white text and no border. The
+   led has no green: on the dark page it is light when on and dark when off, on the light page it is the opposite.
+   The gauge is the style «ISA», the slider is the style «isa», the pipe is the style «flat». Colour stays only on
+   the values and on the alarms (the state lamp, the text list, the alarm signs).
+4. **web and LVGL** — `v_p35` and `v_p36`, the style `home`
+   Choose «Home» and save. Deploy the project. Open the two pages.
+   Correct if: the accent is teal (`#14b8a6` on the dark page, `#0d9488` on the light page): the button, the border
+   of the navbutton, the active button of page_navigator, the gauge (style «arc»), the slider (style «pillola») and
+   the pipe (style «tube»). The fill of progress_bar is `#0d9488` on the two pages. The corners are round. The text
+   on a teal button is dark blue on the dark page and white on the light page.
+5. **web and LVGL** — `v_p35` and `v_p36`, the style `industrial`
+   Choose «Industrial» and save. Deploy the project. Open the two pages.
+   Correct if: the boxes are grey-blue and the accent is blue (`#3b82f6` on the dark page, `#2563eb` on the light
+   page). The corners are sharp, and the button has a thin border. The gauge is the style «instrument», the slider
+   is the style «piastra», the pipe is the style «metallo».
+6. **web and LVGL** — the row B of `v_p35` and `v_p36`, with each of the four styles
+   Look at the seven objects of row B while you change the style.
+   Correct if: the field in the caption does not change: the red button (`fill #b91c1c`), the purple led (on
+   `#a855f7`, off `#3b0764`), the orange rectangle with a yellow border, the pink fill of the progress bar, the brown
+   box of the kpi tile, the gauge «ring» and the pipe «inox». No style uses these values. The other fields of these
+   objects follow the style, as in the rows above (for example the colour of the text of the button and the track of
+   the progress bar).
+   ⚠ **open point** (17-12-2026): with `home` on `v_p35` the text of the red button is dark blue (`#0f172a`, the
+   text colour of `home` for its teal button). Dark blue on red is hard to read. The maintainer decides the rule
+   (plan, question 8).
+7. **web and LVGL** — the grid of `v_p35` and `v_p36`
+   Look at the grid while you change the style.
+   Correct if: the border of the grid, the led and the rectangle in its cells follow the style, as the led and the
+   rectangle out of the grid.
+8. **IDE** — the second project, `v_p35` and `v_p36` in Modifica / Edit
+   With each style, open the two pages in the editor.
+   Correct if: the canvas of the editor shows the same look as the web viewer (WYSIWYG). Then add a new button and a
+   new led to `v_p35` and save the page: the file has no `fill`, `color`, `on_color` and `off_color` for the two new
+   objects, and they follow the style.
+9. **LVGL** — the same pages, the known differences between the engines
+   Compare the two engines.
+   Correct if: the two engines show the same colours and corners of the style. These differences were there before
+   the style (17-12-2026), and they are not defects of this check:
+   - only the web viewer draws the border of the progress bar;
+   - the ellipse is a pill on LVGL;
+   - with `classic` the active button of page_navigator is the brand colour on the web and `#3b82f6` on LVGL;
+   - lang_selector without a fill is `#334155` on the web and `#1e293b` on LVGL;
+   - the slider with no value (`p35.sp` empty) is grey on the web and full on LVGL.
 
 ## Pending checks ▸ Symbol blend (v_p34, 16-12-2026)
 

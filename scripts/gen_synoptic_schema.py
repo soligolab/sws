@@ -19,6 +19,7 @@ DA DOVE VIENE OGNI PEZZO
   enum dei campi          sws-editor/src/types/index.ts  (le union inline)
   sorgenti e tag          sws-core/src/project.rs
   uso reale per tipo      examples/{templates,banchi-di-prova}/**/*.yaml
+  campi dello stile       sws-editor/src/objectStyles.json (tolti dagli esempi)
 
 L'ultimo pezzo merita una parola. «Quali campi valgono per un `button`» non è
 scritto da nessuna parte: il mirror è piatto, 238 campi per tutti i tipi. Ma
@@ -56,6 +57,8 @@ NO_EXAMPLES = {"sws-validator"}
 # Fields the server writes only in the page it composes for a viewer. They are
 # never in a file, so the assistant must not know them (02-12-2026).
 VIEWER_ONLY = {"child_tag_defaults"}
+# The project object style (plan 2026-10-30-stile-grafico-di-progetto, S4).
+OBJECT_STYLES = f"{ROOT}/sws-editor/src/objectStyles.json"
 OUT = f"{ROOT}/sws-runtime/crates/sws-web/src/synoptic_schema.rs"
 
 
@@ -357,10 +360,48 @@ def template_usage():
                 if t not in best or score > best[t][0]:
                     best[t] = (score, obj)
     examples = {}
+    governed = style_governed()
     for t, (_, obj) in best.items():
+        # The assistant copies the example. The fields of the object style
+        # must stay absent in a new object, so the example leaves them out.
+        obj = without_style_fields(obj, governed)
         examples[t] = yaml.safe_dump(obj, allow_unicode=True, sort_keys=False,
                                      default_flow_style=False).rstrip()
     return usage, examples
+
+
+def style_governed():
+    """Per type, the fields that at least one object style governs: the same
+    union as `governed` in `sws-core/src/object_style.rs`."""
+    styles = json.load(open(OBJECT_STYLES, encoding="utf-8")).get("styles")
+    if not isinstance(styles, dict) or not styles:
+        die(f"nessuno stile letto da {OBJECT_STYLES}")
+    out = defaultdict(set)
+    for table in styles.values():
+        for t, fields in table.items():
+            out[t] |= set(fields)
+    return out
+
+
+def without_style_fields(obj, governed):
+    """A copy of `obj` without the fields of the object style, also in the
+    objects of its grid cells and sub-cells (as `apply` in object_style.rs)."""
+    out = {k: v for k, v in obj.items() if k not in governed.get(obj.get("type"), ())}
+    if isinstance(out.get("grid_cells"), list):
+        out["grid_cells"] = [cell_without_style_fields(c, governed) for c in out["grid_cells"]]
+    return out
+
+
+def cell_without_style_fields(cell, governed):
+    if not isinstance(cell, dict):
+        return cell
+    cell = dict(cell)
+    if isinstance(cell.get("child"), dict):
+        cell["child"] = without_style_fields(cell["child"], governed)
+    if isinstance(cell.get("sub"), dict):
+        cell["sub"] = {k: cell_without_style_fields(v, governed) if k in ("a", "b") else v
+                       for k, v in cell["sub"].items()}
+    return cell
 
 
 def source_examples():

@@ -1,6 +1,7 @@
 # Uno stile grafico di progetto per tutti gli oggetti — piano
 
-> **Stato: pronto** (sessione di plan del 16-12-2026). Fase 4 del piano
+> **Stato: in corso** — S0 approvata il 17-12-2026, S1 scritta il 17-12-2026 sul ramo `feat/object-style`
+> (sessione di plan del 16-12-2026). Fase 4 del piano
 > [aspetto grafico unificato](../archive/2026-12-06-aspetto-grafico-unificato.md). La prima fase (S0) è una tavola da approvare:
 > nessun codice di prodotto prima del sì del maintainer sulla tavola.
 
@@ -116,7 +117,148 @@ Sette domande su otto hanno una risposta. La tavola è rifatta con queste decisi
 7. **N2 è una fase prima di S3; N1 e N3 entrano in S3** (N3 non va in un seme).
 8. **I valori delle tabelle**: aperta. Il maintainer li guarda tipo per tipo sulla tavola.
 
-Le fasi qui sopra non sono ancora riscritte: si riscrivono dopo la risposta 8 e la conferma del nome del quarto stile.
+Il 17-12-2026 il maintainer ha confermato il nome `industrial` e ha dato il via al codice. I valori delle tabelle
+(domanda 8) partono da quelli della tavola; si correggono tipo per tipo in S3.
+
+## Le fasi dopo le decisioni (17-12-2026)
+
+| Fase | Cosa | Stato |
+|---|---|---|
+| S0 | La tavola | **fatta**, approvata |
+| S1 | Il meccanismo, con una tabella di prova (led in `isa101`) | **scritta** sul ramo `feat/object-style`, da collaudare |
+| S2 | La scheda «Stile» con la sezione «Oggetti», e la rotta `PUT /api/project/object-style` | **scritta** sul ramo `feat/object-style`, da collaudare |
+| N2 | I testi interni di 14 tipi seguono la luminanza del fondo dell'oggetto, sui due motori | **scritta** sul ramo `feat/object-style`, da collaudare |
+| S3 | Le tabelle dei quattro stili a gruppi di tipi (a-f), con N1 (campi del bottone) e N3 (`corner_radius` di dieci riquadri). Il gruppo (f) dà il grigio alle forme senza colore. La tabella `classic` riceve i valori per la pagina chiara (decisione 6) | **scritta** sul ramo `feat/object-style`, da collaudare |
+| S4 | Il pannello proprietà («dallo stile») e l'assistente | **scritta** sul ramo `feat/object-style`, da collaudare |
+| S5 | La pagina del validatore, i gemelli, il manuale, `NOVITA.yaml`, il collaudo | **scritta** sul ramo `feat/object-style`, da collaudare |
+
+## S1 — com'è fatta (17-12-2026)
+
+- **La tabella è un file solo**: `sws-editor/src/objectStyles.json`. L'editor lo importa, `sws-core/src/object_style.rs`
+  lo include (come il viewer LVGL fa con `i18n/it.json`). Il piano diceva «una fixture in `tests/fixtures/`»: una
+  fixture chiede due copie scritte a mano, una per motore. `tests/fixtures/object-styles.json` tiene solo i casi di
+  parità fra `object_style.rs` e `objectStyle.ts`.
+- **Una regola** è un valore, o una coppia `{ dark, light }`. Un tono assente dalla coppia vuol dire «il default di
+  oggi»: serve alla tabella `classic`, che su pagina scura non cambia niente.
+- **Il server** (`get_synoptic`, solo con `?cornice=1`) riempie i campi assenti nella pagina composta: oggetti della
+  pagina, oggetti della cornice, figli delle celle di griglia e delle sotto-celle.
+- **L'editor** risolve nel canvas (`styleAndDefaults` in `SvgObjectCorpo`): da lì passano tutti gli oggetti, anche i
+  figli di griglie e faceplate. Un campo governato assente prende lo stile, poi il default fisso di oggi.
+- **I campi governati** (l'unione delle tabelle, per tipo) non si scrivono più alla creazione e all'apertura
+  (`fissiDelTipo`), e all'apertura perdono il valore uguale al default di oggi (`dropStyleDefaults`). I template sono
+  già riscritti: 21 file, solo `on_color` e `off_color` dei led uguali al default.
+- **La guardia** `scripts/check_stile_oggetti.sh` è in `check_static.sh`: tipi veri, campi dello schema, nessun valore
+  solo web, un file solo per i due motori.
+
+**Quello che S1 non fa, e dove va:**
+
+- **I figli dei faceplate sul pannello LVGL.** Il pannello compone i faceplate da sé, con la definizione che legge da
+  un'altra rotta, senza il tono della pagina. **Risolto in S3**: il pannello riceve il nome dello stile.
+- **Il segnaposto del pannello proprietà** mostra ancora il default di oggi, anche con uno stile attivo: è S4.
+
+## S2 — com'è fatta (17-12-2026)
+
+- **La scheda Configurazione → Progetto → Stile** ha due sezioni, «Simboli» e «Oggetti», e un Save solo. Ogni sezione
+  scrive la sua chiave, e solo se è cambiata.
+- **La sezione «Oggetti»**: l'elenco dei quattro stili e un'anteprima dal vero. L'anteprima è il canvas del viewer
+  con la bozza, su pagina scura e su pagina chiara. Per ora mostra due led, il solo tipo che lo stile cambia.
+- **La rotta `PUT /api/project/object-style`**: corpo `null` o `{ "name": "classic" }` toglie la chiave dal file; un
+  nome fuori tabella è un 400.
+- **Il validatore** avvisa quando `object_style.name` non è nella tabella: le pagine si disegnano con `classic`.
+
+## N2 — com'è fatta (17-12-2026)
+
+- **La regola**: il fondo che l'oggetto disegna davvero (il suo campo, o il default che il motore dipinge) decide il
+  tono dei testi: luminanza oltre 0.5 = testo scuro. Senza fondo, il tono della pagina. Su fondo scuro restano i
+  colori di prima, pixel per pixel; su fondo chiaro prendono il gemello scuro.
+- **Gli aiuti**: `surfaceIsLight`, `objectTextColor`, `objectSecondaryTextColor` (`theme.ts`) e i gemelli
+  `surface_is_light`, `object_text_rgb`, `object_secondary_text_rgb` (`lvgl_render.rs`). Per tipo: `tableInk.ts`,
+  `chartInks.ts`, `widgetInks.ts` sul web; `tabella.rs`, `trend.rs`, `barre.rs`, `energia.rs` sul pannello. Le tinte
+  delle tabelle stanno in `tests/fixtures/inchiostri-tabella.json`, lette dai test dei due motori.
+- **Differenze fra i motori che c'erano già** e restano: energy_view sul pannello non dipinge il fondo (decide la
+  pagina); il setpoint sul pannello non dipinge `bg_color`; il titolo di alarm_history sul pannello sta sulla pagina;
+  la banda delle misure del trend a schermo intero sul pannello. I colori semantici (verde, rosso, giallo) non cambiano.
+- Una cosa cambia anche su pagina scura: il lang_selector del pannello disegna il suo `fill`, come il web.
+
+## S3 — com'è fatta (17-12-2026)
+
+- **Le tabelle**: 232 regole in `objectStyles.json`. `isa101`, `home` e `industrial` hanno 34 tipi; `classic` ne ha
+  21, con i soli valori per la pagina chiara (decisione 6). Ogni campo della tabella è disegnato dai due motori con lo
+  stesso significato: un agente per gruppo l'ha verificato riga per riga nel codice, e un revisore l'ha ricontrollato.
+- **I valori della tavola corretti** (domanda 8), perché non si leggevano o non erano il campo giusto:
+  - `setpoint.fill` → `setpoint.confirm_fill`, `lang_selector.bg_color` → `lang_selector.fill`: i motori dipingono
+    quei campi;
+  - `isa101.pipe.fill_color` su pagina chiara `#1e293b` (era uguale al corpo del tubo); `gauge.stroke` su pagina
+    chiara `#1e293b` in `isa101`, `industrial` e `classic` (l'ago bianco non si leggeva);
+  - `home.button.color` e `home.page_navigator.nav_active_color` blu notte su pagina scura (bianco su verde acqua è
+    2,5:1); `home.setpoint.confirm_fill` corretto per il simbolo bianco;
+  - `progress_bar.fill` `#64748b` in `isa101`, `#0d9488` in `home` (il valore scritto sopra la barra);
+  - `home.trend/bar_chart.axis_color`: i due toni erano scambiati; le linee di `industrial` e `home` più scure;
+  - `page_navigator.corner_radius` come il navbutton; `button.stroke_width: 0` in `isa101` e `home`.
+- **N1**: il bottone ha `corner_radius`, `stroke`, `stroke_width` sui due motori e nel pannello. Assente = il disegno
+  di oggi (web 6 px, LVGL il raggio del tema).
+- **N3**: `corner_radius` per kpi_tile, table, data_log, recipe_panel, alarm_history, trend, bar_chart, pie_chart,
+  xy_plot, progress_bar, sui due motori e nel pannello. Assente = il raggio di oggi.
+- **I figli dei faceplate sul pannello LVGL**: il pannello legge `object_style` da `GET /api/project`, come fa per
+  `symbol_style`, e lo applica ai figli dei faceplate, sulla pagina e nella finestra.
+- **La regola dei riempimenti vecchi** (`legacyFill`, `LEGACY_FILL_TYPES`): un `bg_color` ferma il `fill` dello stile
+  solo per rect, button e navbutton, i tipi che disegnano `fill ?? bg_color`. Per gli altri `bg_color` è un fondo suo.
+- **Correzioni sui motori nate dalle tabelle**: il flusso del tubo senza `fill_color` usa il default del tubo, non più
+  `#e2e8f0`; il tubo nuovo non scrive più `pipe_style: metallo`; su LVGL un `fill: none` di polyline e polygon non
+  riempie; le righe delle tabelle LVGL non escono dagli angoli tondi.
+- **I template**: 822 valori uguali al default tolti da 85 file; il disegno senza stile non cambia (verificato: solo
+  chiavi tolte, nessun valore cambiato).
+
+**Da guardare col maintainer, tipo per tipo (domanda 8):** il bordo delle griglie in `home` è molto tenue; il led
+spento in `home` e `industrial` su pagina chiara è tenue; in `industrial` il `fill` del gauge `instrument` si vede
+solo nel triangolo fuori scala; la spunta bianca della checkbox su `#94a3b8` è 2,6:1.
+
+**Differenze fra i motori che c'erano già:** energy_view sul pannello non dipinge il fondo; alarm_banner non è nello
+stile (il web copre il fondo col tema); il bordo della progress_bar esiste solo sul web.
+
+## S4 — com'è fatta (17-12-2026)
+
+- **Il pannello** (`EditorShell.tsx`, `fromProjectStyle`): un campo governato e assente mostra il valore che il canvas
+  disegna, con la stessa catena (campo, stile, default) e la stessa fonte dello stile (la bozza della scheda Stile,
+  poi il progetto; `useProjectObjectStyle` in `editor/namedStyle.ts`). I colori passano da `CampoColore` con
+  `dalloStile` (corsivo, «stile», ↺); `none` diventa «nessuno». I numeri usano il valore dello stile come ripiego:
+  scrivere lo stesso valore toglie il campo.
+- **Le tendine con nome** (`gauge_style`, `slider_style`, `pipe_style`): «(dallo stile)» accanto al valore dello
+  stile; scegliere quel valore toglie il campo. `GaugeThumb` e `AnteprimaTubo` disegnano con lo stile del progetto.
+- **L'assistente**: `synoptic_schema.rs` (generato da `gen_synoptic_schema.py`) dice per tipo quali campi governa
+  lo stile, dalla stessa unione di `object_style::governed`; il prompt (`ai/prompt.rs`, `ai/mod.rs`) aggiunge un
+  blocco sullo stile quando il progetto ne ha uno, e chiede di non scrivere i campi governati.
+- **Punti aperti**: nel pannello il tono della pagina viene dallo sfondo risolto, senza i valori dei tag (un caso
+  raro: sfondo legato a un tag); in `home` e `industrial` su pagina chiara il menù dell'accento del gauge dice
+  «Custom», perché il colore dello stile non è nell'elenco degli accenti; il text_list della palette nasce con
+  `text_list_default_color: #ef4444`, una scelta di disegno che nasconde lo stile (decide il maintainer).
+
+## S5 — com'è fatta (17-12-2026)
+
+- **Il validatore**: pagine `v_p35` (scura) e `v_p36` (chiara) con una riga per tipo governato e una riga B di campi
+  scritti a mano; le prove nel README.
+- **Le istantanee** web e LVGL affiancate, per `none` e i quattro stili sui due toni: `tmp/s45/snap/tavola.html`.
+  Hanno trovato e fatto correggere quattro difetti dei motori: `line` verso l'alto su LVGL, torta LVGL a ore 12,
+  messaggi dell'alarm_viewer LVGL, tubo `tube` dritto invisibile sul web.
+- **L'orologio** (regressione di S3, trovata dalle istantanee): su pagina chiara il riquadro chiaro dello stile e il
+  testo chiaro scritto della cornice non si leggevano. Decisione del maintainer: il tono viene dalla fascia, non
+  dalla pagina (`tone_from_surface` in `objectStyles.json`). La regola: l'ultimo oggetto disegnato prima
+  dell'orologio che contiene il suo centro e dipinge un hex pieno. I tipi che fanno da fondo e il loro campo sono in
+  `surfaces` (rect, button, navbutton e i riquadri con `bg_color` governato). `none`, sfumature, `var()` e oggetti
+  nascosti non contano; la rotazione non conta. I figli di griglie e faceplate, e la finestra di faceplate LVGL,
+  tengono il tono della pagina. Senza `color`, il testo dell'orologio segue il suo riquadro (N2). Parità nella
+  sezione `surface` di `tests/fixtures/object-styles.json`. Un orologio senza riquadro non fa da fondo a un altro
+  orologio. Nell'editor, la definizione di un faceplate non usa la regola: i suoi oggetti sono figli di faceplate.
+  Effetto da sapere: con `classic` su una pagina scura, un orologio sopra un pannello chiaro prende il riquadro
+  chiaro (`#e2e8f0`), che prima di S1 non aveva.
+- **Manuale e `NOVITA.yaml`**: la sezione sullo stile degli oggetti in `04_editor_guide.md`, i campi in
+  `05_widget_reference.md`, una voce in `compatibilita` sulle pagine chiare (chiede il sì del maintainer).
+- **Differenze fra i motori che c'erano già**, viste nelle istantanee e non corrette: ellisse a pillola su LVGL;
+  bottone attivo del page_navigator col colore del marchio sul web e `#3b82f6` su LVGL; lang_selector senza fill
+  `#334155` sul web e `#1e293b` su LVGL; slider senza valore grigio sul web e pieno su LVGL; alarm_bell LVGL senza
+  badge; testi in italiano su pagina inglese in alarm_history e recipe_panel LVGL.
+- **Domanda 8, ancora aperta**: in `home` su pagina scura il testo del bottone è blu notte anche su un `fill` rosso
+  scritto a mano.
 
 ## Ultracode
 

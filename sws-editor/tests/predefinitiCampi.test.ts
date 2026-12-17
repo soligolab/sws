@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { CAMPI, MOTIVI, fissiDelTipo, regolaCampo, riempiPredefiniti, riempiPredefinitiOggetti } from "../src/predefinitiCampi";
 import { oggettoNuovo } from "../src/editor/oggettiNuovi";
+import { isGoverned } from "../src/objectStyle";
 import { PALETTE_GROUPS } from "../src/editor/LeftPanel";
 import type { SynopticObject } from "../src/types";
 
@@ -34,10 +35,12 @@ describe("predefinitiCampi — la tabella condivisa", () => {
 });
 
 describe("riempiPredefiniti — i valori fissi finiscono nel file", () => {
-  it("il data_log del 30-09: lo sfondo scritto, così i due motori leggono lo stesso", () => {
+  it("il data_log del 30-09: i valori fissi scritti, lo sfondo no (lo governa lo stile, S3)", () => {
     const d = riempiPredefiniti(obj({ type: "data_log", tag: "t" }));
     const r = d as unknown as Record<string, unknown>;
-    expect(r.bg_color).toBe("#0f172a");
+    // bg_color follows the project object style since S3: the editor does not
+    // write it, the server and the canvas fill it (`objectStyle.ts`).
+    expect(r.bg_color).toBeUndefined();
     expect(r.window_s).toBe(3600);
     expect(r.datalog_page_size).toBe(25);
     // L'etichetta vuota è voluta: niente segnaposto trasformato in testo.
@@ -68,7 +71,8 @@ describe("riempiPredefiniti — i valori fissi finiscono nel file", () => {
     // Il bordo del rettangolo è «nessuno»: resta assente, come lo disegna il web.
     const r = riempiPredefiniti(obj({ type: "rect" })) as unknown as Record<string, unknown>;
     expect(r.stroke).toBeUndefined();
-    expect(r.fill).toBe("#4a90d9");
+    // The fill follows the project object style when a style governs it.
+    expect(r.fill).toBe(isGoverned("rect", "fill") ? undefined : "#4a90d9");
   });
 
   it("le voci `*` dei colori non si scrivono su tipi che non le usano", () => {

@@ -21,7 +21,6 @@ objects:
   width: 24
   height: 24
   tag: '{tag}'
-  on_color: '#22c55e'
   off_color: '#334155'
   on_value: 'true'
 - id: etichetta

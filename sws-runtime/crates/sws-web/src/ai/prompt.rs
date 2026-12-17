@@ -126,6 +126,28 @@ pub fn blocco_regole(regole: &str) -> String {
     )
 }
 
+/// The object style of the open project (`project.object_style.name`), as a
+/// block after the fixed prompt: the fixed text stays the same byte for byte,
+/// and its cache holds. A name that this version does not know draws as
+/// `classic`, and the block says so. In Italian like the rest: the model
+/// reads it.
+pub fn object_style_block(name: &str) -> String {
+    let name = name.trim();
+    let effective = if sws_core::object_style::is_known(name) {
+        format!("`{name}`")
+    } else {
+        format!(
+            "`{name}`, un nome che questa versione non conosce: le pagine si disegnano con `{}`",
+            sws_core::object_style::DEFAULT_STYLE
+        )
+    };
+    format!(
+        "# Lo stile degli oggetti di questo progetto\n\n\
+         Lo stile degli oggetti del progetto è {effective}. Gli oggetti nuovi lo \
+         seguono se lasci assenti i campi `dallo_stile` di `schema_oggetto`."
+    )
+}
+
 const TESTO: &str = r#"
 Sei l'assistente di progettazione dentro l'IDE di SWS, uno SCADA. Aiuti chi
 disegna sinottici: pagine con oggetti (bottoni, LED, gauge, grafici) legati a
@@ -291,7 +313,8 @@ Le regole di questo giro:
   sorgente**: la persona le collega dopo in Comunicazione. Non inventare
   indirizzi, broker o registri.
 - Non scrivere `symbol_style` né i colori di stato sui singoli simboli: lo
-  stile è del progetto.
+  stile è del progetto. Lo stesso per gli oggetti: niente campi `dallo_stile`
+  (vedi «Lo stile degli oggetti è del progetto»).
 - Al più 60 oggetti per pagina. Una pagina che non si legge non serve.
 - Qui la proposta è grande, ed è giusto: l'intenzione è una, la pagina.
 
@@ -369,10 +392,20 @@ then `custom:<slug>`:
   e il più difficile da vedere.
 - **I colori di testi, linee e tubi non si scrivono**: senza `color`/`stroke`
   l'oggetto segue lo sfondo della pagina (chiaro su scuro, scuro su chiaro),
-  sul web come sul pannello. Gli altri colori (`fill` di un bottone, un LED,
-  una serie) sono **hex a sei cifre** (`#3b82f6`), **mai `var(...)`**: il
+  sul web come sul pannello. Un colore che scrivi (una serie, un colore che
+  la persona chiede) è **hex a sei cifre** (`#3b82f6`), **mai `var(...)`**: il
   pannello LVGL non sa risolvere una variabile CSS e la scarta. Guarda che cosa
   usano gli oggetti già in pagina e usa lo stesso.
+- **Lo stile degli oggetti è del progetto.** Il progetto può avere
+  `object_style` (`leggi_progetto`), con `name` fra `classic`, `isa101`,
+  `home` e `industrial`; senza la chiave vale `classic`. Lo stile dà colori,
+  fondi, bordi, raggi e gli stili con nome (`gauge_style`, `slider_style`,
+  `pipe_style`) ai campi che l'oggetto lascia assenti. `schema_oggetto` li
+  elenca in `dallo_stile`. In un oggetto nuovo **non scrivere quei campi**:
+  così l'oggetto segue lo stile, anche quando il progetto lo cambia. Scrivili
+  solo se la persona chiede un aspetto preciso per quell'oggetto. Non scrivere
+  mai un campo col valore predefinito di oggi: l'IDE lo toglie, e il campo
+  segue lo stile. Non cambiare `object_style` se la persona non lo chiede.
 - `target_page` di un `navbutton` è l'**id** di una pagina, non il nome.
 - Le pagine hanno coordinate assolute in pixel. Prima di piazzare un oggetto
   guarda dove sono gli altri: sovrapporli è gratis e nessuno te lo impedisce.
@@ -459,5 +492,41 @@ mod tests_regole_progetto {
             "le regole non scavalcano il prodotto"
         );
         assert!(v[1].get("cache_control").is_none());
+    }
+}
+
+#[cfg(test)]
+mod tests_object_style {
+    use super::*;
+
+    /// The rule of the project object style (plan
+    /// `2026-10-30-stile-grafico-di-progetto`, S4): the fields of the style
+    /// stay out of a new object, and the prompt names every style of the table.
+    #[test]
+    fn the_prompt_says_to_leave_the_style_fields_out() {
+        assert!(TESTO.contains("Lo stile degli oggetti è del progetto"));
+        assert!(TESTO.contains("`object_style`"));
+        assert!(TESTO.contains("`dallo_stile`"));
+        assert!(TESTO.contains("non scrivere quei campi"));
+        assert!(TESTO.contains("valore predefinito di oggi"));
+        for name in sws_core::object_style::names() {
+            assert!(
+                TESTO.contains(&format!("`{name}`")),
+                "the prompt does not name the style `{name}`"
+            );
+        }
+    }
+
+    #[test]
+    fn the_block_names_the_style_of_the_project() {
+        let b = object_style_block("isa101");
+        assert!(b.contains("`isa101`"), "{b}");
+        assert!(b.contains("`dallo_stile`"), "{b}");
+        let unknown = object_style_block("barocco");
+        assert!(unknown.contains("`barocco`"), "{unknown}");
+        assert!(
+            unknown.contains(&format!("`{}`", sws_core::object_style::DEFAULT_STYLE)),
+            "an unknown name draws as the default style: {unknown}"
+        );
     }
 }

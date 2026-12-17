@@ -127,7 +127,6 @@ objects:
     y: 230.0
   - x: 540.0
     y: 230.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: p7_lab_inox
@@ -177,7 +176,6 @@ objects:
     y: 288.0
   - x: 540.0
     y: 288.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: p7_lab_insul
@@ -228,7 +226,6 @@ objects:
   - x: 540.0
     y: 346.0
   stroke_width: 7.5
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: p7_lab_pvc
@@ -278,7 +275,6 @@ objects:
     y: 404.0
   - x: 540.0
     y: 404.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: p7_lab_hose
@@ -328,7 +324,6 @@ objects:
     y: 462.0
   - x: 540.0
     y: 462.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: p7_lab_duct
@@ -378,7 +373,6 @@ objects:
     y: 520.0
   - x: 540.0
     y: 520.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: p7_lab_cable
@@ -429,7 +423,6 @@ objects:
   - x: 540.0
     y: 578.0
   stroke_width: 18.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: p7_lab_signal
@@ -479,7 +472,6 @@ objects:
     y: 636.0
   - x: 540.0
     y: 636.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: p7_lab_reducer
@@ -530,7 +522,6 @@ objects:
   - x: 540.0
     y: 694.0
   stroke_width: 16.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 
@@ -659,7 +650,6 @@ objects:
     y: 390.0
   - x: 820.0
     y: 390.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 # A different end piece on each side: a union on the valve, a weld on the pump.
@@ -682,7 +672,6 @@ objects:
     y: 390.0
   - x: 940.0
     y: 390.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 # 16 px on two nozzles of 10 px: `auto` puts a reducer at each end.
@@ -706,7 +695,6 @@ objects:
   - x: 1050.0
     y: 270.0
   stroke_width: 16.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 # inox: a weld at the two ends. Length 110 + 230 + 90 + 40 = 470 px;
@@ -735,7 +723,6 @@ objects:
   - x: 1130.0
     y: 540.0
   stroke_width: 10.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 # A branch: it starts on p7_b4 at 60 % and ends on the nozzle of the valve.
@@ -759,7 +746,6 @@ objects:
   - x: 1160.0
     y: 442.0
   stroke_width: 10.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 # A free end: `auto` puts nothing there, so the pipe asks a flange (end_marker).
@@ -781,7 +767,6 @@ objects:
     y: 442.0
   - x: 1020.0
     y: 500.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 # flessibile: a quick coupling at the two ends.
@@ -804,7 +789,6 @@ objects:
     y: 660.0
   - x: 1120.0
     y: 660.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: p7_b8
@@ -824,7 +808,6 @@ objects:
     y: 660.0
   - x: 980.0
     y: 660.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: p7_b9
@@ -844,7 +827,6 @@ objects:
     y: 660.0
   - x: 860.0
     y: 660.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 # The third nozzle of the tee: a short drain closed with a flange.
@@ -864,7 +846,6 @@ objects:
     y: 690.0
   - x: 950.0
     y: 728.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 # coibentato, 7.5 px (body 10 px): a flange on the valve and on the top of the tank.
@@ -892,6 +873,5 @@ objects:
   - x: 730.0
     y: 260.0
   stroke_width: 7.5
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12

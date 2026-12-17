@@ -416,11 +416,31 @@ pub fn campi_del_tipo(tipo: &str) -> Vec<&'static sch::Field> {
         .map(|(_, f)| *f)
         .unwrap_or(&[]);
     let prefisso = format!("{tipo}_");
+    // The fields of the object style exist for this type even when no
+    // template writes them any more (the IDE leaves them absent): without them
+    // a model asked for a specific look would not know their names.
+    let stile = style_fields(tipo);
     sch::OBJECT_FIELDS
         .iter()
-        .filter(|f| usati.contains(&f.name) || f.name.starts_with(&prefisso))
+        .filter(|f| {
+            usati.contains(&f.name) || f.name.starts_with(&prefisso) || stile.contains(&f.name)
+        })
         .collect()
 }
+
+/// The fields of a type that the project object style governs
+/// (`sws_core::object_style::governed`, from the same table as the IDE). An
+/// object that leaves them absent follows the style of the project. Read at
+/// run time and not generated: one table, no second copy to keep in step.
+pub fn style_fields(tipo: &str) -> Vec<&'static str> {
+    sws_core::object_style::governed(tipo).into_iter().collect()
+}
+
+/// What the schema says next to `dallo_stile`. In Italian: the model reads it.
+pub const STYLE_FIELDS_NOTE: &str = "«dallo_stile» sono i campi che lo stile degli oggetti del \
+     progetto (`object_style`) dà a questo tipo. In un oggetto nuovo lasciali assenti: \
+     l'oggetto segue lo stile. Scrivili solo se la persona chiede un aspetto preciso, e mai \
+     col valore predefinito.";
 
 /// Gli enum che riguardano i campi di quel tipo. Stessa regola, così un campo
 /// mostrato senza i suoi valori ammessi non esiste.
@@ -474,6 +494,8 @@ pub async fn schema_synoptic(Query(q): Query<TipoQuery>) -> Response {
         "campi": campi_tipo,
         "enum": Value::Object(enum_del_tipo(tipo)),
         "esempio_yaml": esempio,
+        "dallo_stile": style_fields(tipo),
+        "nota_stile": STYLE_FIELDS_NOTE,
         "nota": "«campi» sono quelli che questo tipo usa nei progetti reali, non un elenco \
                  chiuso: il modello dati è piatto. Se ti serve un campo che non c'è qui, \
                  cercalo nell'elenco completo (GET /api/schema/synoptic senza ?tipo).",

@@ -50,6 +50,36 @@ const BUTTON: Rgb = (0x33, 0x41, 0x55);
 const SELECTED: Rgb = (0x25, 0x63, 0xeb);
 const TILE: Rgb = (0x0f, 0x17, 0x2a);
 
+/// The inks of what is drawn on the surface under the object (N2 of the
+/// project object style): on a dark surface the constants above, on a light
+/// one a dark counterpart. The buttons keep theirs: they paint their own
+/// fill. Twin of `energyInks` in `sws-editor/src/canvas/chartInks.ts`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Inchiostri {
+    pub testo: Rgb,
+    pub tenue: Rgb,
+    pub tessera: Rgb,
+    pub bordo_tessera: Rgb,
+}
+
+pub(crate) fn inchiostri(chiaro: bool) -> Inchiostri {
+    if chiaro {
+        Inchiostri {
+            testo: (0x0f, 0x17, 0x2a),
+            tenue: (0x47, 0x55, 0x69),
+            tessera: (0xf1, 0xf5, 0xf9),
+            bordo_tessera: (0xcb, 0xd5, 0xe1),
+        }
+    } else {
+        Inchiostri {
+            testo: TEXT,
+            tenue: SUBTLE,
+            tessera: TILE,
+            bordo_tessera: BORDER,
+        }
+    }
+}
+
 /// What the project says of the object.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Config {
@@ -462,6 +492,8 @@ pub fn disegna(
 
     // No background and no frame, as on the web: the page shows through.
     px.fill(Color::TRANSPARENT);
+    // N2: so the page decides the inks of the texts on it.
+    let ink = inchiostri(crate::lvgl_render::surface_is_light(None));
     let mut p = Penna {
         px,
         sc: Scena::default(),
@@ -503,7 +535,7 @@ pub fn disegna(
             x,
             y + LATO / 2.0,
             nome,
-            if ultimo { TEXT } else { SUBTLE },
+            if ultimo { ink.testo } else { ink.tenue },
             fs,
             Orizz::Sx,
             ultimo,
@@ -576,7 +608,7 @@ pub fn disegna(
         (indietro.x + indietro.w + avanti.x) / 2.0,
         y + LATO / 2.0,
         titolo,
-        TEXT,
+        ink.testo,
         grande,
         Orizz::Centro,
         true,
@@ -632,14 +664,14 @@ pub fn disegna(
                         w: tw,
                         h: th,
                     };
-                    pieno(p.px, r, TILE, 1.0);
-                    contorno(p.px, r, BORDER, false);
+                    pieno(p.px, r, ink.tessera, 1.0);
+                    contorno(p.px, r, ink.bordo_tessera, false);
                     let nome = taglia(nome, piccolo, tw - 12.0, misura);
                     p.testo(
                         r.x + 6.0,
                         r.y + 5.0 + piccolo as f32 / 2.0,
                         nome,
-                        SUBTLE,
+                        ink.tenue,
                         piccolo,
                         Orizz::Sx,
                         false,
@@ -648,7 +680,7 @@ pub fn disegna(
                         r.x + 6.0,
                         r.y + th - 5.0 - grande as f32 / 2.0,
                         valore.clone(),
-                        TEXT,
+                        ink.testo,
                         grande,
                         Orizz::Sx,
                         true,
@@ -672,7 +704,7 @@ pub fn disegna(
                 corpo.x + corpo.w / 2.0,
                 corpo.y + corpo.h / 2.0,
                 parola(Voce::EnergyNone),
-                SUBTLE,
+                ink.tenue,
                 fs,
                 Orizz::Centro,
                 false,
@@ -729,7 +761,7 @@ pub fn disegna(
         plot.x,
         r_barre.y + testa / 2.0,
         model::kwh_text(Some(max)),
-        SUBTLE,
+        ink.tenue,
         piccolo,
         Orizz::Sx,
         false,
@@ -765,7 +797,7 @@ pub fn disegna(
                     h: plot.h,
                     ..colonna
                 },
-                TEXT,
+                ink.testo,
                 0.08,
             );
         }
@@ -799,7 +831,7 @@ pub fn disegna(
                     w: larga + 2.0,
                     h: ph,
                 },
-                SUBTLE,
+                ink.tenue,
                 true,
             );
         }
@@ -808,7 +840,7 @@ pub fn disegna(
                 colonna.x + passo / 2.0,
                 plot.y + plot.h + piede / 2.0 + 1.0,
                 etichetta_barra(stato.periodo, parti(b.start), lingua),
-                SUBTLE,
+                ink.tenue,
                 piccolo,
                 Orizz::Centro,
                 false,
@@ -827,7 +859,7 @@ pub fn disegna(
             plot.x + plot.w,
             r_barre.y + testa / 2.0,
             t,
-            TEXT,
+            ink.testo,
             fs,
             Orizz::Dx,
             true,
@@ -839,7 +871,7 @@ pub fn disegna(
             plot.x + plot.w,
             r_barre.y + testa / 2.0,
             t,
-            SUBTLE,
+            ink.tenue,
             piccolo,
             Orizz::Dx,
             false,
@@ -852,7 +884,7 @@ pub fn disegna(
                 w: 12.0,
                 h: 8.0,
             },
-            SUBTLE,
+            ink.tenue,
             true,
         );
     }
@@ -887,13 +919,13 @@ pub fn disegna(
                 model::pct_text(Some(r.pct))
             );
             let vw = misura(&valore, fs);
-            p.testo(l.x + l.w - 4.0, cy, valore, SUBTLE, fs, Orizz::Dx, false);
+            p.testo(l.x + l.w - 4.0, cy, valore, ink.tenue, fs, Orizz::Dx, false);
             let mut nome = r.name.clone();
             if scende {
                 nome.push_str(" ›");
             }
             let nome = taglia(&nome, fs, l.w - 18.0 - vw - 14.0, misura);
-            p.testo(l.x + 18.0, cy, nome, TEXT, fs, Orizz::Sx, false);
+            p.testo(l.x + 18.0, cy, nome, ink.testo, fs, Orizz::Sx, false);
             let bar = Rett {
                 x: l.x + 2.0,
                 y: ry + LATO - 6.0,
@@ -1336,6 +1368,32 @@ mod tests {
         assert!(ha(&sc, "No energy data"));
         // The header stays: the operator can go to another period.
         assert!(sc.tasti.iter().any(|(_, a)| *a == Azione::Prima));
+    }
+
+    #[test]
+    fn n2_the_inks_follow_the_surface() {
+        // N2 of the project object style: the object paints no background,
+        // so the page decides. The test thread has no page: dark, as before.
+        // Web twin: `energyInks` in `sws-editor/src/canvas/chartInks.test.ts`.
+        let c = cfg(820, 590);
+        let st = Stato::nuovo(&c, OGGI);
+        let sc = scena(
+            &c,
+            &st,
+            &Dati {
+                arrivati: true,
+                ..Default::default()
+            },
+        );
+        let nessuno = sc.testi.iter().find(|x| x.testo == "No energy data");
+        assert_eq!(nessuno.map(|t| t.colore), Some(SUBTLE));
+        assert_eq!(inchiostri(false).testo, TEXT);
+        assert_eq!(inchiostri(false).tessera, TILE);
+        let chiaro = inchiostri(true);
+        assert_eq!(chiaro.testo, (0x0f, 0x17, 0x2a));
+        assert_eq!(chiaro.tenue, (0x47, 0x55, 0x69));
+        assert_eq!(chiaro.tessera, (0xf1, 0xf5, 0xf9));
+        assert_eq!(chiaro.bordo_tessera, (0xcb, 0xd5, 0xe1));
     }
 
     #[test]

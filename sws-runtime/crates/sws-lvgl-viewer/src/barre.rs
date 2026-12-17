@@ -103,9 +103,19 @@ pub struct Config {
     /// The series whose value is not known now: state of the panel, written
     /// by `lvgl_render` at each frame.
     pub bad: Vec<usize>,
+    /// N3: the corner radius of the box (`corner_radius`, absent = 4).
+    pub raggio: f32,
 }
 
 const BORDO: Rgb = (0x33, 0x41, 0x55);
+
+/// N3: the (outer, inner) radii of the box. The inner fill sits 1 px inside
+/// the border, so its radius is 1 px smaller (`rx` of the web rect with its
+/// 1 px stroke). `None` = 4 and 3, as before.
+pub fn raggi(corner_radius: Option<f64>) -> (f32, f32) {
+    let r = corner_radius.map(|r| r as f32).unwrap_or(4.0).max(0.0);
+    (r, (r - 1.0).max(0.0))
+}
 const ETICHETTA: Rgb = (0x94, 0xa3, 0xb8);
 const VALORE: Rgb = (0xe2, 0xe8, 0xf0);
 const SU_BARRA: Rgb = (0x0f, 0x17, 0x2a);
@@ -123,6 +133,43 @@ const IGNOTO_TESTO: Rgb = (0x94, 0xa3, 0xb8);
 /// The track of a bar (`bar_track`, phase B6): the colour of the series at
 /// this opacity (`BAR_TRACK_OPACITY` on the web).
 const BINARIO_ALFA: f32 = 0.15;
+
+/// The inks of the texts on the background of the chart (N2 of the project
+/// object style): on a dark background the constants above, on a light one a
+/// dark counterpart. The text on a bar (`SU_BARRA`) does not change. Twin of
+/// `barInks` in `sws-editor/src/canvas/chartInks.ts`. The tick numbers take
+/// `Config::axis_color`, which `lvgl_render` chooses with the same rule.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Inchiostri {
+    pub valore: Rgb,
+    pub etichetta: Rgb,
+    pub tacca_predefinita: Rgb,
+    pub nascosta_testo: Rgb,
+    pub nascosta_campione: Rgb,
+    pub ignoto_testo: Rgb,
+}
+
+pub(crate) fn inchiostri(chiaro: bool) -> Inchiostri {
+    if chiaro {
+        Inchiostri {
+            valore: (0x0f, 0x17, 0x2a),
+            etichetta: (0x47, 0x55, 0x69),
+            tacca_predefinita: (0x47, 0x55, 0x69),
+            nascosta_testo: (0x94, 0xa3, 0xb8),
+            nascosta_campione: (0xcb, 0xd5, 0xe1),
+            ignoto_testo: (0x47, 0x55, 0x69),
+        }
+    } else {
+        Inchiostri {
+            valore: VALORE,
+            etichetta: ETICHETTA,
+            tacca_predefinita: (0x64, 0x74, 0x8b),
+            nascosta_testo: NASCOSTA_TESTO,
+            nascosta_campione: NASCOSTA_CAMPIONE,
+            ignoto_testo: IGNOTO_TESTO,
+        }
+    }
+}
 
 fn paint(c: Rgb, a: f32) -> Paint<'static> {
     let mut p = Paint::default();
@@ -233,13 +280,13 @@ fn grid_line(px: &mut Pixmap, l: &bl::Line, c: Rgb, width: f64, dash: &[f64], al
 /// here the label hangs from the bottom of its line. A turned text (phase
 /// B4) comes as its centre: the label is centred there and turns around it,
 /// like the Y title. `tick` is the colour of the tick numbers (`axis_color`).
-fn testo(sc: &mut Vec<Testo>, t: &bl::Text, tick: Rgb) {
+fn testo(sc: &mut Vec<Testo>, t: &bl::Text, tick: Rgb, ink: &Inchiostri) {
     let colore = match t.role {
-        bl::TextRole::Value => VALORE,
+        bl::TextRole::Value => ink.valore,
         bl::TextRole::OnBar => SU_BARRA,
-        bl::TextRole::Label | bl::TextRole::Legend => ETICHETTA,
-        bl::TextRole::LegendHidden => NASCOSTA_TESTO,
-        bl::TextRole::Unknown => IGNOTO_TESTO,
+        bl::TextRole::Label | bl::TextRole::Legend => ink.etichetta,
+        bl::TextRole::LegendHidden => ink.nascosta_testo,
+        bl::TextRole::Unknown => ink.ignoto_testo,
         bl::TextRole::Tick => tick,
     };
     let px = t.size.round().max(1.0) as u16;
@@ -342,9 +389,10 @@ pub fn disegna(cfg: &Config, valori: &[f64], px: &mut Pixmap, misura: Misura) ->
     let (w, h) = (cfg.w as f64, cfg.h as f64);
     let mut out = Vec::new();
     px.fill(resvg::tiny_skia::Color::TRANSPARENT);
-    // Il riquadro: sfondo, angoli 4, bordo #334155.
-    rett(px, 0.0, 0.0, w, h, BORDO, 4.0);
-    rett(px, 1.0, 1.0, w - 2.0, h - 2.0, cfg.sfondo, 3.0);
+    // Il riquadro: sfondo, angoli `raggio` (4 di solito), bordo #334155.
+    let (r_fuori, r_dentro) = raggi(Some(cfg.raggio as f64));
+    rett(px, 0.0, 0.0, w, h, BORDO, r_fuori);
+    rett(px, 1.0, 1.0, w - 2.0, h - 2.0, cfg.sfondo, r_dentro);
 
     let d = disposizione(cfg, valori, misura);
     let colore = |i: usize| {
@@ -370,8 +418,10 @@ pub fn disegna(cfg: &Config, valori: &[f64], px: &mut Pixmap, misura: Misura) ->
         linea(px, a, BORDO, None);
     }
     let tick = cfg.axis_color;
+    // N2: the texts follow the background of the chart.
+    let ink = inchiostri(crate::trend::superficie_chiara(cfg.sfondo));
     for t in &d.ticks {
-        testo(&mut out, t, tick);
+        testo(&mut out, t, tick, &ink);
     }
     // `negative_color` (phase B6): absent, the colour of the series.
     let colore_negativo = |i: usize| {
@@ -415,10 +465,10 @@ pub fn disegna(cfg: &Config, valori: &[f64], px: &mut Pixmap, misura: Misura) ->
             rett(px, r.x, r.y, r.w, r.h, c, b.radius as f32);
         }
         if let Some(t) = &b.value {
-            testo(&mut out, t, tick);
+            testo(&mut out, t, tick, &ink);
         }
         if let Some(t) = &b.label {
-            testo(&mut out, t, tick);
+            testo(&mut out, t, tick, &ink);
         }
     }
     for s in &d.thresholds {
@@ -431,20 +481,20 @@ pub fn disegna(cfg: &Config, valori: &[f64], px: &mut Pixmap, misura: Misura) ->
     for l in &d.legend {
         let r = &l.swatch;
         let c = if l.hidden {
-            NASCOSTA_CAMPIONE
+            ink.nascosta_campione
         } else {
             colore(l.index)
         };
         rett(px, r.x, r.y, r.w, r.h, c, 1.0);
         for t in [&l.text, &l.value].into_iter().flatten() {
-            testo(&mut out, t, tick);
+            testo(&mut out, t, tick, &ink);
         }
     }
     if let Some(t) = &d.legend_more {
-        testo(&mut out, t, tick);
+        testo(&mut out, t, tick, &ink);
     }
     if let Some(t) = &d.unknown_mark {
-        testo(&mut out, t, tick);
+        testo(&mut out, t, tick, &ink);
     }
     out
 }
@@ -517,6 +567,7 @@ mod tests {
             segno_bad: true,
             stale_after_s: None,
             bad: Vec::new(),
+            raggio: 4.0,
         }
     }
 
@@ -614,6 +665,26 @@ mod tests {
         let v = t.iter().find(|x| x.testo == "100.0").unwrap();
         assert_eq!(v.y, 19.0);
         assert_eq!(v.colore, VALORE);
+    }
+
+    #[test]
+    fn n2_the_texts_follow_the_background_of_the_chart() {
+        // N2 of the project object style: on the dark default the inks of
+        // before; on a light background the dark counterparts. Web twin:
+        // `barInks` in `sws-editor/src/canvas/chartInks.test.ts`.
+        let colore_di = |sfondo: Rgb, testo: &str| {
+            let mut c = cfg();
+            c.sfondo = sfondo;
+            let mut px = Pixmap::new(240, 180).unwrap();
+            let t = disegna(&c, &[50.0, 100.0], &mut px, &stima);
+            t.iter().find(|x| x.testo == testo).unwrap().colore
+        };
+        assert_eq!(colore_di((0x0f, 0x17, 0x2a), "100.0"), VALORE);
+        assert_eq!(colore_di((0x0f, 0x17, 0x2a), "A"), ETICHETTA);
+        assert_eq!(colore_di((0xff, 0xff, 0xff), "100.0"), (0x0f, 0x17, 0x2a));
+        assert_eq!(colore_di((0xff, 0xff, 0xff), "A"), (0x47, 0x55, 0x69));
+        assert_eq!(inchiostri(false).tacca_predefinita, (0x64, 0x74, 0x8b));
+        assert_eq!(inchiostri(true).tacca_predefinita, (0x47, 0x55, 0x69));
     }
 
     /// The columns of the row `y` (±1) where the grid colour (pure green
@@ -803,5 +874,27 @@ mod tests {
         assert_eq!(centro_titolo(&c, &stima), Some((7.0, 86.0, "kW".into())));
         c.titolo_y = None;
         assert_eq!(centro_titolo(&c, &stima), None);
+    }
+
+    /// N3: `corner_radius` gives the radii of the box; absent = 4 and 3.
+    #[test]
+    fn n3_i_raggi_del_riquadro() {
+        assert_eq!(raggi(None), (4.0, 3.0));
+        assert_eq!(raggi(Some(0.0)), (0.0, 0.0));
+        assert_eq!(raggi(Some(12.0)), (12.0, 11.0));
+        assert_eq!(raggi(Some(-2.0)), (0.0, 0.0));
+    }
+
+    /// N3: with 0 the corner pixel is the border, with 12 it stays clear.
+    #[test]
+    fn n3_gli_angoli_seguono_il_raggio() {
+        let angolo = |r: f32| {
+            let c = Config { raggio: r, ..cfg() };
+            let mut px = Pixmap::new(240, 180).unwrap();
+            disegna(&c, &[50.0, 100.0], &mut px, &stima);
+            px.pixel(1, 1).unwrap().alpha()
+        };
+        assert_eq!(angolo(0.0), 255);
+        assert_eq!(angolo(12.0), 0);
     }
 }

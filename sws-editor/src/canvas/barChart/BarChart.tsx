@@ -9,7 +9,10 @@
 // Phase B6: the quality of each bar (`unknownSeries`), the colour of the
 // negative values, the track. In the editor the quality shows only with
 // «Anteprima effetti» (UI rule 1), as the Bad cells of a table.
-import { useEffect, useState, type CSSProperties } from "react";
+import { useContext, useEffect, useState, type CSSProperties } from "react";
+import { surfaceIsLight } from "@/theme";
+import { DarkPage } from "@/canvas/pageTone";
+import { barInks } from "@/canvas/chartInks";
 import type { SynopticObject, TagState } from "@/types";
 import { PALETTE } from "@/canvas/TrendCanvas";
 import { maiRicevuto } from "@/canvas/maiRicevuto";
@@ -126,15 +129,20 @@ export function barChartLayout(
   return barLayout(barLayoutInput(obj, tagValues, hidden, bad), measureSynopticText);
 }
 
-const TEXT_COLOR: Record<BarText["role"], string> = {
-  value: BAR_COLORS.value,
-  onBar: BAR_COLORS.onBar,
-  label: BAR_COLORS.label,
-  tick: BAR_COLORS.tick,
-  legend: BAR_COLORS.label,
-  legendHidden: BAR_COLORS.hiddenText,
-  unknown: BAR_COLORS.unknownText,
-};
+/** The colour of each text role. N2: the texts on the background of the
+ *  object follow it (`barInks`); the text on a bar keeps its dark ink. */
+function textColors(light: boolean): Record<BarText["role"], string> {
+  const ink = barInks(light);
+  return {
+    value: ink.value,
+    onBar: BAR_COLORS.onBar,
+    label: ink.label,
+    tick: ink.tick,
+    legend: ink.label,
+    legendHidden: ink.hiddenText,
+    unknown: ink.unknownText,
+  };
+}
 
 interface BarChartProps {
   obj: SynopticObject;
@@ -156,9 +164,12 @@ export function BarChartContent({ obj, layout, barStyle, onLegendTap }: BarChart
   );
   // The weight is normal on the bar too, as on the panel: the layout
   // measured the text with the normal weight (phase B2).
+  // N2: the background the frame paints in `SvgCanvas.tsx` decides the inks.
+  const light = surfaceIsLight(obj.bg_color ?? "#0f172a", useContext(DarkPage));
+  const TEXT_COLOR = textColors(light);
   // `axis_color` colours the numbers of the ticks, `grid_color` the grid
   // (phase B3); the axis lines stay BAR_COLORS.axis.
-  const tickColor = obj.axis_color ?? BAR_COLORS.tick;
+  const tickColor = obj.axis_color ?? TEXT_COLOR.tick;
   // A turned text (phase B4) comes as its centre, like the Y title: it turns
   // around it.
   const text = (t: BarText, key?: string) => (
@@ -185,7 +196,7 @@ export function BarChartContent({ obj, layout, barStyle, onLegendTap }: BarChart
       {layout.ticks.map((t, i) => text(t, `bt${i}`))}
       {layout.yTitle && (
         <text x={ox + layout.yTitle.x} y={oy + layout.yTitle.y} textAnchor="middle" dominantBaseline="central"
-          fill={BAR_COLORS.label} fontSize={layout.yTitle.size}
+          fill={TEXT_COLOR.label} fontSize={layout.yTitle.size}
           transform={`rotate(-90 ${ox + layout.yTitle.x} ${oy + layout.yTitle.y})`}
           style={{ pointerEvents: "none" }}>
           {layout.yTitle.text}
@@ -216,7 +227,7 @@ export function BarChartContent({ obj, layout, barStyle, onLegendTap }: BarChart
       {layout.legend.map((l) => (
         <g key={`bl${l.index}`} style={{ pointerEvents: "none" }}>
           <rect x={ox + l.swatch.x} y={oy + l.swatch.y} width={l.swatch.w} height={l.swatch.h} rx={1}
-            fill={l.hidden ? BAR_COLORS.hiddenSwatch : color(l.index)} />
+            fill={l.hidden ? barInks(light).hiddenSwatch : color(l.index)} />
           {l.text && text(l.text)}
           {l.value && text(l.value)}
         </g>

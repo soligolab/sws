@@ -559,6 +559,11 @@ pub fn build(
             "/api/project/symbol-style",
             put(update_project_symbol_style),
         )
+        // The object style of the project (plan 2026-10-30-stile-grafico-di-progetto).
+        .route(
+            "/api/project/object-style",
+            put(update_project_object_style),
+        )
         // Le regole IA del progetto (04-11-2026, piano un-modello-per-ogni-scopo).
         .route("/api/project/ai", put(update_project_ai))
         .route("/api/project/pannello", put(update_project_pannello))
@@ -6717,6 +6722,7 @@ where
             control_panel: None,
             last_device: None,
             symbol_style: None,
+            object_style: None,
             ai: None,
             target: None,
             auto_backup_interval_minutes: None,
@@ -9333,8 +9339,16 @@ async fn get_synoptic(
                 if !zone_allowed(&user.allowed_zones, &page.zones) {
                     return StatusCode::FORBIDDEN.into_response();
                 }
+                // The object style of the project, for the composed page only.
+                let mut object_style: Option<Option<String>> = None;
                 if matches!(q.cornice.as_deref(), Some("1") | Some("true")) {
                     let progetto = sws_core::Project::load(&project_dir).ok();
+                    object_style = Some(
+                        progetto
+                            .as_ref()
+                            .and_then(|p| p.object_style.as_ref())
+                            .map(|o| o.name.clone()),
+                    );
                     let predefinita = progetto
                         .as_ref()
                         .and_then(|p| p.page_layout.as_ref())
@@ -9387,6 +9401,15 @@ async fn get_synoptic(
                 // Q30: la versione di **questa** pagina. Le pagine sono file
                 // distinti, quindi la corsa è fra due che salvano la stessa —
                 // e la versione va per file, non per progetto.
+                // A viewer receives the fields of the style already filled:
+                // the LVGL panel has no table of its own. The frame objects
+                // and the children of the grid cells are in the page by now.
+                if let Some(style) = object_style {
+                    if let Ok(mut v) = serde_json::to_value(&page) {
+                        sws_core::object_style::apply_page(&mut v, style.as_deref());
+                        return con_versione(Json(v).into_response(), &text);
+                    }
+                }
                 con_versione(Json(page).into_response(), &text)
             }
             Err(e) => {
@@ -13866,6 +13889,61 @@ async fn update_project_symbol_style(
         signal_project_changed(&s, "symbol_style");
     }
     res
+}
+
+/// `PUT /api/project/object-style` — the object style of the project. Body
+/// `null` or `{ "name": "classic" }` = no key in the file, the look of today.
+/// A name that is not in the table is a 400: the panel would draw `classic`
+/// and nobody would know why.
+async fn update_project_object_style(
+    State(s): State<AppState>,
+    Extension(user): Extension<AuthUser>,
+    headers: axum::http::HeaderMap,
+    Json(body): Json<Option<ObjectStyleBody>>,
+) -> Response {
+    let style = match body {
+        Some(b) if !sws_core::object_style::is_known(&b.name) => {
+            return (
+                StatusCode::BAD_REQUEST,
+                Json(serde_json::json!({
+                    "error": format!("unknown object style: {}", b.name),
+                    "names": sws_core::object_style::names(),
+                })),
+            )
+                .into_response()
+        }
+        Some(b) if b.name != sws_core::object_style::DEFAULT_STYLE => {
+            Some(sws_core::project::ObjectStyle { name: b.name })
+        }
+        _ => None,
+    };
+    let dir = match active_dir(&s).await {
+        Ok(d) => d,
+        Err(c) => return c.into_response(),
+    };
+    let res = patch_project_se(
+        &s.project_write_lock,
+        &dir,
+        versione_attesa(&headers),
+        |p| p.object_style = style,
+    )
+    .await;
+    if res.status() == StatusCode::NO_CONTENT {
+        s.audit.log(
+            "project.change",
+            Some(user.username),
+            serde_json::json!({"what": "object_style"}),
+        );
+        // The open viewers must draw the pages again with the new style.
+        signal_project_changed(&s, "object_style");
+    }
+    res
+}
+
+#[derive(serde::Deserialize, Clone)]
+#[serde(deny_unknown_fields)] // Q9: API-only payload, an unknown field is a 400
+struct ObjectStyleBody {
+    name: String,
 }
 
 #[derive(serde::Deserialize, Clone)]

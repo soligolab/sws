@@ -64,6 +64,29 @@ describe("la scheda Stile", () => {
     await waitFor(() => expect(salva).toHaveBeenCalledWith({ volume: 30 }));
     expect(useAppStore.getState().project?.symbol_style).toEqual({ volume: 30 });
   });
+
+  it("the «Objects» section saves the object style with the same Save, and only its own key", async () => {
+    const symbols = vi.spyOn(api, "updateSymbolStyle").mockResolvedValue(undefined);
+    const objects = vi.spyOn(api, "updateObjectStyle").mockResolvedValue(undefined);
+    useAppStore.setState({ project: { ...useAppStore.getState().project!, symbol_style: undefined, object_style: undefined } });
+    const { container } = render(<StileSimboliTab />);
+    const select = screen.getByLabelText("Object style") as HTMLSelectElement;
+    expect(select.value).toBe("classic");
+    // The preview is the real canvas: the lit led of classic is green.
+    expect(container.querySelector('[fill="#22c55e"]')).toBeTruthy();
+    fireEvent.change(select, { target: { value: "isa101" } });
+    // The draft reaches the preview before the Save: light led on the dark page.
+    await waitFor(() => expect(container.querySelector('[fill="#e2e8f0"]')).toBeTruthy());
+    await act(async () => { await useAppStore.getState().saveAll?.(); });
+    await waitFor(() => expect(objects).toHaveBeenCalledWith({ name: "isa101" }));
+    expect(symbols).not.toHaveBeenCalled();
+    expect(useAppStore.getState().project?.object_style).toEqual({ name: "isa101" });
+    // Back to classic: the key leaves the file.
+    fireEvent.change(screen.getByLabelText("Object style"), { target: { value: "classic" } });
+    await act(async () => { await useAppStore.getState().saveAll?.(); });
+    await waitFor(() => expect(objects).toHaveBeenLastCalledWith(null));
+    expect(useAppStore.getState().project?.object_style).toBeUndefined();
+  });
 });
 
 // Il pannello intero, con tutte le sezioni aperte una per una: dal 02-11-2026

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { corpoAnnotazione, corpoSecondario } from "@/canvas/geometriaTesto";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -14,6 +14,8 @@ import type { AlarmSeverity, AlarmState, ShelvedAlarm } from "@/types";
 import { CampoNumero } from "@/components/CampoNumero";
 import { testoSistema } from "@/i18n/testiSistema";
 import { useLinguaContenuti } from "@/i18n/linguaContenuti";
+import { DarkPage } from "@/canvas/pageTone";
+import { alarmBellInks, ALARM_BELL_SURFACE } from "@/canvas/widgetInks";
 
 // ── AlarmBellPanel ────────────────────────────────────────────────────────────
 //
@@ -47,6 +49,8 @@ export interface AlarmBellPanelProps {
 export function AlarmBellPanel({ idPrefix = "", allowedSev, showHistory = true, showShelve = true, badgeFill,
   sound = false, soundSeverities, soundRepeatS = 20, muted: mutedProp, corpo = 12 }: AlarmBellPanelProps) {
   const lingua = useLinguaContenuti();
+  // N2: the text of the button follows its fill (twin `alarm_bell_text_rgb`).
+  const ink = alarmBellInks(badgeFill, useContext(DarkPage));
   const { t } = useTranslation();
   useAlarmStream();
 
@@ -187,9 +191,9 @@ export function AlarmBellPanel({ idPrefix = "", allowedSev, showHistory = true, 
         title={visibleActive.length === 0 ? testoSistema("nessun_allarme_attivo", lingua.lang) : `${visibleActive.length} ${t("viewer.active")}`}
         style={{
           width: "100%", height: "100%", boxSizing: "border-box",
-          background: badgeFill ?? "#1e293b",
+          background: badgeFill ?? ALARM_BELL_SURFACE,
           border: `1px solid ${badgeColor}`,
-          color: "#e2e8f0",
+          color: ink.text,
           borderRadius: 999,
           cursor: "pointer",
           fontSize: corpo,
@@ -212,8 +216,8 @@ export function AlarmBellPanel({ idPrefix = "", allowedSev, showHistory = true, 
             onClick={(e) => { e.stopPropagation(); silenceNow(); }}
             style={{
               fontSize: corpo, padding: "0 4px", borderRadius: 4, cursor: "pointer",
-              background: muted ? "#334155" : "transparent",
-              color: muted ? "#64748b" : "#e2e8f0",
+              background: muted ? ink.mutedBg : "transparent",
+              color: muted ? ink.mutedText : ink.text,
             }}
           >
             {muted ? "🔕" : "🔊"}

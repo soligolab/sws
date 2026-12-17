@@ -53,8 +53,6 @@ objects:
   max: 100.0
   decimals: 1
   unit: '%'
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -95,8 +93,6 @@ objects:
   max: 100.0
   decimals: 1
   unit: '%'
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -131,8 +127,6 @@ objects:
   max: 100.0
   decimals: 1
   unit: '%'
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -166,8 +160,6 @@ objects:
   decimals: 1
   unit: '%'
   label: '{{t2511}}'
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -201,8 +193,6 @@ objects:
   max: 100.0
   decimals: 0
   unit: '%'
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -235,8 +225,6 @@ objects:
   decimals: 0
   unit: 'W'
   label: '{{t2512}}'
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -271,8 +259,6 @@ objects:
   max: 250.0
   decimals: 0
   unit: 'W'
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -309,8 +295,6 @@ objects:
   decimals: 0
   unit: 'W'
   label: '{{t2513}}'
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 14
   label_font_size: 9
@@ -342,8 +326,6 @@ objects:
   max: 10000.0
   decimals: 0
   unit: 'W'
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -374,8 +356,6 @@ objects:
   max: 100.0
   decimals: 1
   unit: '%'
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11

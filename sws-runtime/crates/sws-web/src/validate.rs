@@ -555,6 +555,24 @@ pub fn rilievi_cornici(
             "scegline una che c'è nelle impostazioni del progetto, oppure nessuna",
         ));
     }
+    // The project object style: an unknown name draws as `classic`, in silence.
+    if let Some(name) = project
+        .object_style
+        .as_ref()
+        .map(|o| o.name.as_str())
+        .filter(|n| !sws_core::object_style::is_known(n))
+    {
+        out.push(Finding::warn(
+            "object_style.name",
+            format!(
+                "lo stile degli oggetti `{name}` non esiste: le pagine si disegnano con `classic`"
+            ),
+            format!(
+                "scegli uno stile in Configurazione → Progetto → Stile: {}",
+                sws_core::object_style::names().join(", ")
+            ),
+        ));
+    }
     for c in cornici {
         for o in crate::cornici::oggetti_fuori_dalle_fasce(c) {
             out.push(Finding::warn(

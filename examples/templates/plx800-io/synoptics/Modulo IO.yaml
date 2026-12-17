@@ -208,7 +208,6 @@ objects:
   y: 405.0
   width: 135.0
   height: 43.2
-  fill: '#3b82f6'
   tag: io.out0
   label: '{{t0029}}'
   font_size: 17.55
@@ -218,7 +217,6 @@ objects:
   y: 405.0
   width: 135.0
   height: 43.2
-  fill: '#3b82f6'
   tag: io.out1
   label: '{{t0030}}'
   font_size: 17.55
@@ -228,7 +226,6 @@ objects:
   y: 405.0
   width: 135.0
   height: 43.2
-  fill: '#3b82f6'
   tag: io.out2
   label: '{{t0031}}'
   font_size: 17.55
@@ -238,7 +235,6 @@ objects:
   y: 405.0
   width: 135.0
   height: 43.2
-  fill: '#3b82f6'
   tag: io.out3
   label: '{{t0032}}'
   font_size: 17.55
@@ -248,7 +244,6 @@ objects:
   y: 405.0
   width: 135.0
   height: 43.2
-  fill: '#3b82f6'
   tag: io.out4
   label: '{{t0033}}'
   font_size: 17.55
@@ -258,7 +253,6 @@ objects:
   y: 405.0
   width: 135.0
   height: 43.2
-  fill: '#3b82f6'
   tag: io.out5
   label: '{{t0034}}'
   font_size: 17.55
@@ -268,7 +262,6 @@ objects:
   y: 405.0
   width: 135.0
   height: 43.2
-  fill: '#3b82f6'
   tag: io.out6
   label: '{{t0035}}'
   font_size: 17.55
@@ -278,7 +271,6 @@ objects:
   y: 405.0
   width: 135.0
   height: 43.2
-  fill: '#3b82f6'
   tag: io.out7
   label: '{{t0036}}'
   font_size: 17.55
@@ -288,7 +280,6 @@ objects:
   y: 494.1
   width: 405.0
   height: 43.2
-  fill: '#3b82f6'
   tag: io.led_a1_green
   label: '{{t0012}}'
   font_size: 17.55
@@ -310,8 +301,6 @@ objects:
   y: 604.8
   width: 391.5
   height: 270.0
-  fill: '#22c55e'
-  stroke: '#e2e8f0'
   tag: io.board_temp_c
   label: '{{t0007}}'
   min: 0.0

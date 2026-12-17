@@ -38,9 +38,6 @@ objects:
   color: '#94a3b8'
 - id: o_p22_quality
   type: bar_chart
-  axis_color: '#64748b'
-  grid_color: '#1e293b'
-  bg_color: '#0f172a'
   bar_gap: 0.2
   font_size: 10
   unit: 'W'
@@ -81,7 +78,6 @@ objects:
   label: '{{t2220}}'
   font_size: 12.0
   fill: '#334155'
-  color: '#ffffff'
   tag: p22.written
   button_mode: write
   write_value: 150
@@ -97,9 +93,6 @@ objects:
   color: '#94a3b8'
 - id: o_p22_stacked
   type: bar_chart
-  axis_color: '#64748b'
-  grid_color: '#1e293b'
-  bg_color: '#0f172a'
   bar_gap: 0.2
   font_size: 10
   unit: 'W'
@@ -138,9 +131,6 @@ objects:
   color: '#94a3b8'
 - id: o_p22_energy
   type: bar_chart
-  axis_color: '#64748b'
-  grid_color: '#1e293b'
-  bg_color: '#0f172a'
   bar_gap: 0.2
   font_size: 10
   unit: 'W'
@@ -182,9 +172,6 @@ objects:
   color: '#94a3b8'
 - id: o_p22_sorted
   type: bar_chart
-  axis_color: '#64748b'
-  grid_color: '#1e293b'
-  bg_color: '#0f172a'
   bar_gap: 0.2
   font_size: 10
   decimals: 0
@@ -224,7 +211,6 @@ objects:
   color: '#94a3b8'
 - id: o_p22_auto
   type: bar_chart
-  axis_color: '#64748b'
   grid_color: '#cbd5e1'
   bg_color: '#f8fafc'
   bar_gap: 0.2

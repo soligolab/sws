@@ -17,7 +17,7 @@
 import type { SynopticObject } from "@/types";
 import { normalizzaColore, predefinito } from "@/coloriPredefiniti";
 import { gaugeRadius } from "./Gauge";
-import { GAUGE_STYLE_FIELDS, gaugeStyleDefaults, type GaugeStyleDefaults, type GaugeStyleField, type GaugeStyleName } from "./gaugeStyle";
+import { GAUGE_STYLE_FIELDS, gaugeStyleDefaults, gaugeStyleName, type GaugeStyleDefaults, type GaugeStyleField, type GaugeStyleName } from "./gaugeStyle";
 
 export interface GaugePreset {
   id: string;
@@ -83,17 +83,21 @@ export const GAUGE_ACCENTS: readonly { id: string; color: string }[] = [
 /** The value of the menus when nothing in the list matches. */
 export const GAUGE_ACCENT_CUSTOM = "custom";
 
-/** The accent of `obj`: an absent `fill` is the default green. */
-export function gaugeAccentOf(obj: SynopticObject): string {
-  const c = normalizzaColore(obj.fill) ?? (obj.fill === undefined ? GAUGE_ACCENTS[0].color : undefined);
+/** The accent of `obj`: an absent `fill` is the colour of the project style
+ *  (`styleFill`), else the default green. */
+export function gaugeAccentOf(obj: SynopticObject, styleFill?: string): string {
+  const c = normalizzaColore(obj.fill) ?? (obj.fill === undefined ? normalizzaColore(styleFill) ?? GAUGE_ACCENTS[0].color : undefined);
   const a = c ? GAUGE_ACCENTS.find((x) => x.color === c.toLowerCase()) : undefined;
   return a ? a.id : GAUGE_ACCENT_CUSTOM;
 }
 
-/** The patch of an accent: the colour of the value arc. */
-export function gaugeAccentPatch(id: string): Partial<SynopticObject> {
+/** The patch of an accent: the colour of the value arc. The colour of the
+ *  project style (`styleFill`) is written as absent, so that the arc follows
+ *  the style (and its other tone of page). */
+export function gaugeAccentPatch(id: string, styleFill?: string): Partial<SynopticObject> {
   const a = GAUGE_ACCENTS.find((x) => x.id === id);
-  return a ? { fill: a.color } : {};
+  if (!a) return {};
+  return { fill: normalizzaColore(styleFill)?.toLowerCase() === a.color ? undefined : a.color };
 }
 
 /** The value of the menu when no preset matches. */
@@ -119,13 +123,16 @@ function same(a: unknown, b: unknown): boolean {
 /** The patch that applies `preset` to `obj`: every owned field, absent or
  *  with the value of the preset. A drawing field equal to the default of the
  *  style (on a dark and on a light page) stays absent, so the panel shows it
- *  in grey. */
-export function applyGaugePreset(obj: SynopticObject, preset: GaugePreset): Partial<SynopticObject> {
+ *  in grey. `styleGauge` is the `gauge_style` of the project object style:
+ *  an absent `gauge_style` draws it (else the classic), so the preset of that
+ *  style leaves the field absent, and the others write theirs, the classic
+ *  too. */
+export function applyGaugePreset(obj: SynopticObject, preset: GaugePreset, styleGauge?: string): Partial<SynopticObject> {
   const patch: Record<string, unknown> = {};
   for (const f of GAUGE_PRESET_FIELDS) patch[f] = undefined;
-  if (preset.style !== "classic") patch.gauge_style = preset.style;
+  if (preset.style !== gaugeStyleName(styleGauge)) patch.gauge_style = preset.style;
   // The radius of the gauge after the preset: its style and its angles.
-  const after = { ...obj, ...(patch as Partial<SynopticObject>), ...preset.fields } as SynopticObject;
+  const after = { ...obj, ...(patch as Partial<SynopticObject>), ...preset.fields, gauge_style: preset.style } as SynopticObject;
   const r = gaugeRadius(after);
   const defaults = [true, false].map((dark) => gaugeStyleDefaults(preset.style, r, dark));
   for (const [k, v] of Object.entries(preset.fields)) {
@@ -147,12 +154,17 @@ function drawn(f: string, v: unknown): unknown {
   return v;
 }
 
-/** The preset that `obj` has now, or `GAUGE_PRESET_CUSTOM`. */
-export function gaugePresetOf(obj: SynopticObject): string {
+/** The preset that `obj` has now, or `GAUGE_PRESET_CUSTOM`. The style is
+ *  compared as the gauge draws it: an absent `gauge_style` is the one of the
+ *  project object style (`styleGauge`). */
+export function gaugePresetOf(obj: SynopticObject, styleGauge?: string): string {
   const o = obj as unknown as Record<string, unknown>;
+  const drawnStyle = (v: unknown) => gaugeStyleName((v as string | undefined) ?? styleGauge);
   for (const p of GAUGE_PRESETS) {
-    const patch = applyGaugePreset(obj, p) as Record<string, unknown>;
-    if (GAUGE_PRESET_FIELDS.every((f) => same(drawn(f, o[f]), drawn(f, patch[f])))) return p.id;
+    const patch = applyGaugePreset(obj, p, styleGauge) as Record<string, unknown>;
+    if (GAUGE_PRESET_FIELDS.every((f) => (f === "gauge_style"
+      ? drawnStyle(o[f]) === drawnStyle(patch[f])
+      : same(drawn(f, o[f]), drawn(f, patch[f]))))) return p.id;
   }
   return GAUGE_PRESET_CUSTOM;
 }

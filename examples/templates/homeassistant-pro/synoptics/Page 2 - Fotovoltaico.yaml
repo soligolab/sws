@@ -171,9 +171,6 @@ objects:
   - tag: pv2.corrente_a
     label: '{{t0062}}'
     color: '#86efac'
-  axis_color: '#64748b'
-  grid_color: '#1e293b'
-  bg_color: '#0f172a'
   font_size: 10
 
 # ══════════════════════════════════════════════════════════════════════════════

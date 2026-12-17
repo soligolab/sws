@@ -447,7 +447,6 @@ objects:
   require_confirm: true
   confirm_message: '{{t0127}}'
   font_size: 13.0
-  color: '#ffffff'
 - id: stato_turbina
   type: state_lamp
   x: 728.0
@@ -462,7 +461,6 @@ objects:
   - color: '#64748b'
     label: '{{t0124}}'
     value: false
-  text_list_default_color: '#94a3b8'
   font_size: 13
 - id: turbina_stato
   type: symbol
@@ -525,7 +523,6 @@ objects:
   write_value: true
   button_mode: toggle
   font_size: 12.0
-  color: '#ffffff'
 - id: stato_illuminazione
   type: state_lamp
   x: 982.0
@@ -540,7 +537,6 @@ objects:
   - color: '#64748b'
     label: '{{t0126}}'
     value: false
-  text_list_default_color: '#94a3b8'
   font_size: 13
 - id: luce_villaggio_1
   type: led

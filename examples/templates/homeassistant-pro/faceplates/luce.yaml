@@ -35,7 +35,6 @@ objects:
   height: 24
   tag: '{p}'
   on_color: '#fbbf24'
-  off_color: '#374151'
 - id: comando
   type: button
   x: 216

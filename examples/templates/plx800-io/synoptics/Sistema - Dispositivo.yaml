@@ -170,7 +170,6 @@ objects:
   y: 553.5
   width: 162.0
   height: 48.6
-  bg_color: '#334155'
   font_size: 17.55
   target_lang: it
 - id: si_l_47
@@ -179,7 +178,6 @@ objects:
   y: 553.5
   width: 162.0
   height: 48.6
-  bg_color: '#334155'
   label: '{{t0078}}'
   font_size: 17.55
   target_lang: en
@@ -189,10 +187,8 @@ objects:
   y: 726.3
   width: 189.0
   height: 59.4
-  fill: '#3b82f6'
   label: '{{t0064}}'
   font_size: 21.6
-  color: '#ffffff'
   button_action:
     type: close_popup
 - id: si_l_48
@@ -201,7 +197,6 @@ objects:
   y: 553.5
   width: 162.0
   height: 48.6
-  bg_color: '#334155'
   label: '{{t0079}}'
   font_size: 17.55
   target_lang: es

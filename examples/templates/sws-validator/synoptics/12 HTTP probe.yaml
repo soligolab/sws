@@ -43,7 +43,6 @@ objects:
   width: 32.0
   height: 32.0
   tag: p12.a_online
-  on_color: '#22c55e'
   off_color: '#334155'
   font_size: 11
 - id: c_p12_a_online
@@ -142,7 +141,6 @@ objects:
   width: 32.0
   height: 32.0
   tag: p12.b_on
-  on_color: '#22c55e'
   off_color: '#334155'
   font_size: 11
 - id: c_p12_b_on
@@ -164,7 +162,6 @@ objects:
   width: 32.0
   height: 32.0
   tag: p12.b_online
-  on_color: '#22c55e'
   off_color: '#334155'
   font_size: 11
 - id: c_p12_b_online

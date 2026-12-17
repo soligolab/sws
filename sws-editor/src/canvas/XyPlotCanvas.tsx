@@ -55,6 +55,8 @@ interface XyPlotCanvasProps {
    *  other widgets' bg_color/bg_image. */
   bgColor?: string;
   bgImage?: string;
+  /** N3: `corner_radius` of the box. Absent: square, as before. */
+  cornerRadius?: number;
 }
 
 const PAD = 22;
@@ -74,7 +76,7 @@ const DEFAULT_COLORS = ["#3b82f6", "#22c55e", "#f59e0b", "#a855f7", "#ec4899"];
 export function XyPlotCanvas({
   series, trailS = 30, width, height,
   xMin, xMax, yMin, yMax, sampleMs = 200,
-  xLabel, yLabel, bgColor, bgImage, corpo,
+  xLabel, yLabel, bgColor, bgImage, corpo, cornerRadius,
 }: XyPlotCanvasProps) {
   const { t } = useTranslation();
   const latest = useRef<{ x?: number; y?: number }[]>([]);
@@ -162,7 +164,8 @@ export function XyPlotCanvas({
 
   return (
     <svg width={width} height={height} style={{ display: "block" }}>
-      <rect x={0} y={0} width={width} height={height} fill={bgColor ?? predefinito("xy_plot", "bg_color") ?? "#0f172a"} />
+      <rect x={0} y={0} width={width} height={height} rx={cornerRadius ? Math.max(0, cornerRadius) : undefined}
+        fill={bgColor ?? predefinito("xy_plot", "bg_color") ?? "#0f172a"} />
       {bgImage && (
         <ImmagineSvg href={bgImage} x={0} y={0} width={width} height={height}
           preserveAspectRatio="xMidYMid slice" style={{ pointerEvents: "none" }} />

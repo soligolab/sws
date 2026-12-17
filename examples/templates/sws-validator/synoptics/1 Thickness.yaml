@@ -67,7 +67,6 @@ objects:
   stroke: '#38bdf8'
   stroke_width: 5.0
   end_marker: arrow
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: r_metal
@@ -86,7 +85,6 @@ objects:
   stroke_width: 12.0
   start_marker: flange
   end_marker: flange
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: r_flow
@@ -135,7 +133,6 @@ objects:
     y: 272.0
   stroke: '#22c55e'
   stroke_width: 6.0
-  fill: '#4a90d9'
 
 - id: c_ref
   type: text

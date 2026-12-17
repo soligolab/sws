@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { formatFromTag, labelFromPoint, labelPlace, pipeLabelsOf, pipeLabelText } from "@/canvas/pipeLabels";
+import { formatFromTag, labelFromPoint, labelPlace, pipeLabelColor, pipeLabelsOf, pipeLabelText } from "@/canvas/pipeLabels";
 import { nextLabelPosition } from "@/editor/proprieta/PipeLabelsEditor";
 import { scalaOggetto } from "@/scala/scalaPagina";
 import type { SynopticObject } from "@/types";
@@ -67,5 +67,18 @@ describe("the list", () => {
     const pipe = { id: "p", type: "pipe", x: 0, y: 0, pipe_labels: [{ position: 0.3, offset: 10, font_size: 20 }] } as SynopticObject;
     const out = scalaOggetto(pipe, 0.5, (x, y) => ({ x: x * 0.5, y: y * 0.5 }));
     expect(out.pipe_labels).toEqual([{ position: 0.3, offset: 5, font_size: 10 }]);
+  });
+});
+
+describe("pipeLabelColor: N2, the label follows the page tone", () => {
+  it("dark page: the ink of before", () => {
+    expect(pipeLabelColor({}, undefined, true)).toBe("#e2e8f0");
+  });
+  it("light page: the dark ink", () => {
+    expect(pipeLabelColor({}, undefined, false)).toBe("#0f172a");
+  });
+  it("an explicit colour still wins: the label's, then the pipe's", () => {
+    expect(pipeLabelColor({ color: "#ff0000" }, "#00ff00", false)).toBe("#ff0000");
+    expect(pipeLabelColor({}, "#00ff00", false)).toBe("#00ff00");
   });
 });

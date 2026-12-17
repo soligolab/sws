@@ -19,9 +19,6 @@ objects:
   y: 126.0
   width: 1080.0
   height: 405.0
-  bg_color: '#0f172a'
-  axis_color: '#64748b'
-  grid_color: '#1e293b'
   window_s: 3600.0
   y_min: 0.0
   y_max: 30.0
@@ -57,9 +54,6 @@ objects:
   y: 126.0
   width: 540.0
   height: 405.0
-  bg_color: '#0f172a'
-  axis_color: '#64748b'
-  grid_color: '#1e293b'
   window_s: 3600.0
   y_min: 0.0
   y_max: 6.0
@@ -91,9 +85,6 @@ objects:
   y: 604.8
   width: 1080.0
   height: 270.0
-  bg_color: '#0f172a'
-  axis_color: '#64748b'
-  grid_color: '#1e293b'
   window_s: 3600.0
   y_min: 0.0
   y_max: 100.0
@@ -109,7 +100,6 @@ objects:
   y: 567.0
   width: 317.52
   height: 121.5
-  bg_color: '#1e293b'
   tag: io.supply_main_v
   label: '{{t0008}}'
   unit: V
@@ -124,7 +114,6 @@ objects:
   y: 567.0
   width: 317.52
   height: 121.5
-  bg_color: '#1e293b'
   tag: io.supply_cpu_v
   label: '{{t0009}}'
   unit: V
@@ -139,7 +128,6 @@ objects:
   y: 702.0
   width: 317.52
   height: 121.5
-  bg_color: '#1e293b'
   tag: io.supply_sec_v
   label: '{{t0080}}'
   unit: V
@@ -154,7 +142,6 @@ objects:
   y: 702.0
   width: 317.52
   height: 121.5
-  bg_color: '#1e293b'
   tag: io.vcap_v
   label: '{{t0010}}'
   unit: V
@@ -169,7 +156,6 @@ objects:
   y: 837.0
   width: 317.52
   height: 121.5
-  bg_color: '#1e293b'
   tag: io.vcap_switch_v
   label: '{{t0081}}'
   unit: V
@@ -184,7 +170,6 @@ objects:
   y: 837.0
   width: 317.52
   height: 121.5
-  bg_color: '#1e293b'
   tag: io.board_temp_c
   label: '{{t0007}}'
   unit: °C

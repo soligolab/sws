@@ -47,9 +47,6 @@ objects:
   - tag: p23.signed
     label: '{{t2307}}'
     color: '#0ea5e9'
-  axis_color: '#64748b'
-  grid_color: '#1e293b'
-  bg_color: '#0f172a'
   font_size: 11
 - id: c_p23_zero
   type: text
@@ -74,9 +71,6 @@ objects:
     color: '#0ea5e9'
   zero_line: true
   grid_major_every: 2
-  axis_color: '#64748b'
-  grid_color: '#1e293b'
-  bg_color: '#0f172a'
   font_size: 11
 - id: c_p23_dashed
   type: text
@@ -101,9 +95,6 @@ objects:
     color: '#0ea5e9'
   grid_style: dashed
   grid_line_width: 2
-  axis_color: '#64748b'
-  grid_color: '#1e293b'
-  bg_color: '#0f172a'
   font_size: 11
 - id: c_p23_dots
   type: text
@@ -130,9 +121,6 @@ objects:
   grid_major_every: 5
   y_min: 0.0
   y_max: 100.0
-  axis_color: '#64748b'
-  grid_color: '#1e293b'
-  bg_color: '#0f172a'
   font_size: 11
 - id: c_p23_none
   type: text
@@ -157,9 +145,6 @@ objects:
     color: '#0ea5e9'
   grid_style: none
   zero_line: true
-  axis_color: '#64748b'
-  grid_color: '#1e293b'
-  bg_color: '#0f172a'
   font_size: 11
 - id: c_p23_own
   type: text
@@ -186,7 +171,4 @@ objects:
     label: '{{t1502}}'
     color: '#f59e0b'
     own_scale: true
-  axis_color: '#64748b'
-  grid_color: '#1e293b'
-  bg_color: '#0f172a'
   font_size: 11

@@ -148,8 +148,6 @@ objects:
   unit: "kW"
   warn_high: 3.5
   alarm_high: 4.5
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -493,7 +491,6 @@ objects:
   height: 44
   alarm_bell_show_history: true
   alarm_bell_show_shelve: true
-  fill: '#1e293b'
   font_size: 12
 
 - id: ha1_alarm_banner

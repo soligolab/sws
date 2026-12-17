@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { tableInk, type TableInk } from "@/canvas/tableInk";
 
 // ── DataTable ──────────────────────────────────────────────────────────────
 //
@@ -52,25 +53,36 @@ export interface DataTableProps<T> {
    *  `ConfigView.tsx` (chrome IDE, deve seguire il tema) non passa la prop e
    *  resta invariato. */
   dark?: boolean;
+  /** N2 of the project object style: with `dark`, the surface under the
+   *  table is light, and the literals take their dark-ink counterparts
+   *  (`canvas/tableInk.ts`). Without `dark` it does nothing. */
+  light?: boolean;
+  /** N3: the corner radius of the frame (`corner_radius` of the table
+   *  object). Absent: 4, as before. */
+  radius?: number;
 }
 
 type SortDir = "asc" | "desc";
 
 export function DataTable<T>({
   columns, rows, rowKey, emptyLabel, maxHeight, onRowClick, selectedRowKey, compact = false,
-  fontSize: fontSizeProp, hideFilters = false, dark = false,
+  fontSize: fontSizeProp, hideFilters = false, dark = false, light = false, radius = 4,
 }: DataTableProps<T>) {
   const { t } = useTranslation();
   // Vedi il commento su `dark` in `DataTableProps`: letterale quando `dark`,
   // altrimenti il var() di sempre (comportamento invariato per ConfigView.tsx).
-  const tok = (varName: string, literal: string) => (dark ? literal : `var(${varName}, ${literal})`);
-  const nSurface = tok("--brand-surface", "#1e293b");
-  const nSurface2 = tok("--brand-surface-2", "#334155");
-  const nBg = tok("--brand-bg", "#0f172a");
-  const nText = tok("--brand-text", "#e2e8f0");
-  const nTextMuted = tok("--brand-text-muted", "#94a3b8");
-  const nTextSubtle = tok("--brand-text-subtle", "#94a3b8");
-  const nText2 = tok("--brand-text-2", "#cbd5e1");
+  // With `dark`, the literals follow the surface (`light`, N2); the var()
+  // fallbacks stay the dark ones of always.
+  const ink = tableInk(light);
+  const tok = (varName: string, key: Exclude<keyof TableInk, "light">) =>
+    (dark ? ink[key] : `var(${varName}, ${tableInk(false)[key]})`);
+  const nSurface = tok("--brand-surface", "surface");
+  const nSurface2 = tok("--brand-surface-2", "surface2");
+  const nBg = tok("--brand-bg", "bg");
+  const nText = tok("--brand-text", "text");
+  const nTextMuted = tok("--brand-text-muted", "textMuted");
+  const nTextSubtle = tok("--brand-text-subtle", "textSubtle");
+  const nText2 = tok("--brand-text-2", "text2");
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<SortDir>("asc");
   const [filters, setFilters] = useState<Record<string, string>>({});
@@ -116,7 +128,7 @@ export function DataTable<T>({
   const hasFilters = !hideFilters && columns.some((c) => c.filterable !== false);
 
   return (
-    <div style={{ overflow: "auto", maxHeight, border: `1px solid ${nSurface2}`, borderRadius: 4 }}>
+    <div style={{ overflow: "auto", maxHeight, border: `1px solid ${nSurface2}`, borderRadius: radius }}>
       <table style={{ width: "100%", borderCollapse: "collapse", fontSize }}>
         <thead>
           <tr>

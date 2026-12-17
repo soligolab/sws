@@ -27,9 +27,6 @@ objects:
   - tag: demo.sim.wave
     label: "{{t0050}}"
     color: '#f59e0b'
-  axis_color: '#64748b'
-  grid_color: '#1e293b'
-  bg_color: '#0f172a'
   font_size: 10
 - id: c_spark
   type: text
@@ -71,7 +68,6 @@ objects:
   xy_y_max: 100.0
   xy_trail_s: 60.0
   xy_series: [{tag: demo.sim.pressure, y_tag: demo.sim.flow}]
-  bg_color: '#0f172a'
   font_size: 10
   xy_sample_ms: 200
 - id: c_bar
@@ -108,9 +104,6 @@ objects:
   warn_high: 70.0
   alarm_high: 90.0
   bar_show_thresholds: true
-  axis_color: '#64748b'
-  grid_color: '#1e293b'
-  bg_color: '#0f172a'
   font_size: 10
   bar_gap: 0.2
   decimals: 1
@@ -143,14 +136,12 @@ objects:
     color: '#f59e0b'
   pie_show_labels: true
   pie_label_mode: label_percent
-  pie_hole_color: '#0f172a'
   pie_center_tag: demo.sim.pressure
   pie_center_format: '{value}'
   pie_group_below_pct: 8.0
   pie_group_label: "{{t0060}}"
   pie_group_color: '#475569'
   decimals: 0
-  bg_color: '#0f172a'
   font_size: 10
 - id: c_table
   type: text
@@ -180,7 +171,6 @@ objects:
     format: '{value:.0f} %'
   - label: "{{t0065}}"
     tag: demo.sim.mode
-  bg_color: '#1e293b'
   font_size: 11
 - id: c_grid
   type: text
@@ -212,7 +202,6 @@ objects:
       width: 40.0
       height: 40.0
       tag: demo.sim.running
-      on_color: '#22c55e'
       off_color: '#334155'
       on_value: 'true'
       font_size: 11
@@ -259,7 +248,6 @@ objects:
       - value: Fermo
         label: "{{t0068}}"
         color: '#64748b'
-      text_list_default_color: '#94a3b8'
       font_size: 13
 # La navigazione dentro la pagina (04-11-2026, R6): le pagine le cambia il
 # navigatore della cornice, nel piede, ma i due tipi devono restare coperti da
@@ -282,7 +270,6 @@ objects:
   label: "{{t0021}}"
   target_page: demo_p1
   fill: '#334155'
-  stroke: '#3b82f6'
   font_size: 13
 - id: c_page_navigator
   type: text

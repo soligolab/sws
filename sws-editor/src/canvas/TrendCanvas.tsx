@@ -1,4 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { surfaceIsLight } from "@/theme";
+import { DarkPage } from "@/canvas/pageTone";
+import { trendInks } from "@/canvas/chartInks";
 import { scaricaImmagine, serveScaricare } from "@/canvas/ImmagineSvg";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api/client";
@@ -302,6 +305,10 @@ interface TrendCanvasProps {
   axisColor?: string;
   /** Grid-lines color. */
   gridColor?: string;
+  /** N3: `corner_radius` of the box. Absent or 0: the square box of before.
+   *  The canvas is clipped to it and the frame follows it (twin of
+   *  `Config::raggio` in `trend.rs`). */
+  cornerRadius?: number;
   /** The grid of the bar chart, phase G1 (`trendGrid.ts`): `grid_style`,
    *  `grid_line_width`, `grid_major_every`, `zero_line`. Absent: the lines at
    *  the ticks, 1 px, solid, no zero line. */
@@ -480,6 +487,7 @@ export function TrendCanvas({
   gridMajorEvery,
   zeroLine,
   liveQualities,
+  cornerRadius,
 }: TrendCanvasProps) {
   const { t } = useTranslation();
   const lingua = useLinguaContenuti();
@@ -492,6 +500,9 @@ export function TrendCanvas({
     twoLines: dtTwoLines ?? DEFAULT_DT_CONFIG.twoLines,
     alwaysShowDate: dtAlwaysShowDate ?? DEFAULT_DT_CONFIG.alwaysShowDate,
   };
+  // N2: the inks of the texts follow the background of the trend.
+  const inkLight = surfaceIsLight(bgColor ?? DEF_TREND("bg_color"), useContext(DarkPage));
+  const ink = trendInks(inkLight);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   // The finger stays on the chart (29-11-2026, collaudo on the TC620): without
   // this, Chromium took a drag on a touch panel for a page scroll, the page
@@ -904,7 +915,7 @@ export function TrendCanvas({
 
   // What the background depends on. The reading pass runs on these too, after
   // the background pass of the same render.
-  const baseDeps = [series, envelopes, width, height, colors, effYMin, effYMax, tags.join(","), windowS, view, effHidden, seriesStyles, dtDateOrder, dtSeparator, dtTimeFormat, dtShowSeconds, dtShowYear, dtTwoLines, dtAlwaysShowDate, showThresholds, warnLow, warnHigh, alarmLow, alarmHigh, showAlarmMarkers, alarmEvents, bgColor, bgImage, bgImgTick, axisColor, gridColor, gridStyle, gridLineWidth, gridMajorEvery, zeroLine, logScale, yUnit, markersMode, markers?.map((m) => `${m.n}@${m.ts}`).join(","), markerPair?.from, markerPair?.to, seriesLabels, seriesUnits?.join("|"), seriesDecimals?.join("|"), editPreview, liveQualities, lingua, t, corpo, PAD_TOP, LEGEND_Y];
+  const baseDeps = [series, envelopes, width, height, colors, effYMin, effYMax, tags.join(","), windowS, view, effHidden, seriesStyles, dtDateOrder, dtSeparator, dtTimeFormat, dtShowSeconds, dtShowYear, dtTwoLines, dtAlwaysShowDate, showThresholds, warnLow, warnHigh, alarmLow, alarmHigh, showAlarmMarkers, alarmEvents, bgColor, bgImage, bgImgTick, axisColor, gridColor, gridStyle, gridLineWidth, gridMajorEvery, zeroLine, logScale, yUnit, markersMode, markers?.map((m) => `${m.n}@${m.ts}`).join(","), markerPair?.from, markerPair?.to, seriesLabels, seriesUnits?.join("|"), seriesDecimals?.join("|"), editPreview, liveQualities, lingua, t, corpo, PAD_TOP, LEGEND_Y, inkLight, cornerRadius];
 
   // Background pass: runs when the data, the view or a style change.
   useEffect(() => {
@@ -934,7 +945,15 @@ export function TrendCanvas({
     }
     ctx.strokeStyle = axisColor ?? TREND_FRAME_DEFAULT;
     ctx.lineWidth = 1;
-    ctx.strokeRect(0.5, 0.5, width - 1, height - 1);
+    const raggio = Math.max(0, cornerRadius ?? 0);
+    if (raggio > 0 && typeof ctx.roundRect === "function") {
+      // N3: the frame follows the rounded corners (`percorso_tondo` on LVGL).
+      ctx.beginPath();
+      ctx.roundRect(0.5, 0.5, width - 1, height - 1, Math.max(0, raggio - 0.5));
+      ctx.stroke();
+    } else {
+      ctx.strokeRect(0.5, 0.5, width - 1, height - 1);
+    }
 
     // I font del grafico, dal corpo. Col 10 di prima escono le stringhe di
     // prima, carattere per carattere; quello della lettura sta nel suo passo.
@@ -954,7 +973,7 @@ export function TrendCanvas({
     if (!hasAnyData) {
       const noTag = tags.length === 0 || tags.every((tag) => !tag);
       const bad = !noTag && badTrace.some(Boolean);
-      ctx.fillStyle = bad ? BAD_QUALITY_COLOR : "#475569";
+      ctx.fillStyle = bad ? ink.badQuality : "#475569";
       ctx.font = "11px system-ui, sans-serif, 'SWS Emoji'";
       ctx.textAlign = "center";
       // Testo di sistema (30-09-2026): lo scrive il motore dentro la pagina,
@@ -1101,7 +1120,7 @@ export function TrendCanvas({
     // would just be a confusing, meaningless 0-1 range. The unit goes with
     // the top number. The log scale has no text from trendGrid: fmtValue.
     if (hasSharedSeries) {
-      ctx.fillStyle = axisColor ?? DEF_TREND("axis_color");
+      ctx.fillStyle = axisColor ?? (inkLight ? ink.axisLabels : DEF_TREND("axis_color"));
       ctx.font = fontAsse;
       ctx.textAlign = "left";
       ctx.textBaseline = "middle";
@@ -1135,7 +1154,7 @@ export function TrendCanvas({
     // the context tinted with the last trace's color, and inheriting it here
     // painted the time labels in that color (regression from the own-scale
     // work, caught during the style pass).
-    ctx.fillStyle = axisColor ?? DEF_TREND("axis_color");
+    ctx.fillStyle = axisColor ?? (inkLight ? ink.axisLabels : DEF_TREND("axis_color"));
     ctx.textBaseline = "top";
     for (let i = 0; i <= 4; i++) {
       const ts = tMin + (tSpan * i) / 4;
@@ -1308,16 +1327,16 @@ export function TrendCanvas({
         if (!t) return;
         const name = seriesLabels?.[idx] ?? t;
         const hidden = effHidden.has(idx);
-        ctx.fillStyle = hidden ? "#334155" : colors[idx];
+        ctx.fillStyle = hidden ? ink.legendHiddenSwatch : colors[idx];
         ctx.fillRect(cx, cy - 4, 8, 8);
-        ctx.fillStyle = hidden ? "#475569" : "#cbd5e1";
+        ctx.fillStyle = hidden ? ink.legendHiddenText : ink.legendText;
         ctx.fillText(name, cx + 12, cy);
         let w = ctx.measureText(name).width;
         // A Bad trace says so next to its name; the other traces keep their
         // colours (test of the rc.29, 23-11-2026).
         if (badTrace[idx]) {
           const mark = `(${badText})`;
-          ctx.fillStyle = BAD_QUALITY_COLOR;
+          ctx.fillStyle = ink.badQuality;
           ctx.fillText(mark, cx + 12 + w + 4, cy);
           w += 4 + ctx.measureText(mark).width;
         }
@@ -1328,7 +1347,7 @@ export function TrendCanvas({
 
     // WYSIWYG: watermark anteprima (i dati potrebbero essere sinusoidi demo)
     if (editPreview) {
-      ctx.fillStyle = "rgba(148, 163, 184, 0.35)";
+      ctx.fillStyle = ink.watermark;
       ctx.font = "italic 10px sans-serif";
       ctx.textAlign = "right";
       ctx.textBaseline = "bottom";
@@ -1384,8 +1403,8 @@ export function TrendCanvas({
       const lastN = last.length === 1 ? drawableNumber(last[0]) : null;
       if (tags.length === 1 && (badTrace[0] || lastN !== null)) {
         badge = badTrace[0]
-          ? { text: badText, color: BAD_QUALITY_COLOR }
-          : { text: formatReading(lastN!, seriesDecimals?.[0], seriesUnits?.[0]), color: "#94a3b8" };
+          ? { text: badText, color: ink.badQuality }
+          : { text: formatReading(lastN!, seriesDecimals?.[0], seriesUnits?.[0]), color: ink.badge };
       }
     }
     frameRef.current = { tMin, tSpan, panMs: panPreviewRef.current, plotH, yAtFor, badge };
@@ -1551,7 +1570,9 @@ export function TrendCanvas({
     <div style={{ position: "relative", width, height, display: "block" }} data-gesto-proprio="">
       <canvas
         ref={canvasRef}
-        style={{ width, height, display: "block", touchAction: "none", cursor: overLegend ? "pointer" : onRangeSelect ? "crosshair" : "default" }}
+        style={{ width, height, display: "block", touchAction: "none", cursor: overLegend ? "pointer" : onRangeSelect ? "crosshair" : "default",
+          // N3: the rounded corners cut the canvas (clip_corner on LVGL).
+          borderRadius: cornerRadius && cornerRadius > 0 ? cornerRadius : undefined }}
         // Pointer events, not mouse events (29-11-2026): mouse, finger and pen
         // with one code, as the slider (`canvas/puntatore.ts`). On a touch
         // panel a finger drag gave no mouse events: the drag-to-zoom did not

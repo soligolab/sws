@@ -37,7 +37,8 @@
   ],
   "auto": {
     "testo":   { "scuro": "#e2e8f0", "chiaro": "#0f172a" },
-    "sottile": { "scuro": "#64748b", "chiaro": "#475569" }
+    "sottile": { "scuro": "#64748b", "chiaro": "#475569" },
+    "secondario": { "scuro": "#94a3b8", "chiaro": "#475569" }
   },
   "predefiniti": {
     "*": {

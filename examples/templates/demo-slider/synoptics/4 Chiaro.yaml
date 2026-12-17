@@ -26,7 +26,6 @@ objects:
   step: 1.0
   unit: '%'
   label: '{{t0003}}'
-  fill: '#3b82f6'
   font_size: 12
   label_font_size: 11
 - id: c_pi
@@ -42,7 +41,6 @@ objects:
   unit: '%'
   label: '{{t0005}}'
   slider_style: pillola
-  fill: '#3b82f6'
   font_size: 12
   label_font_size: 11
 - id: c_isa
@@ -59,7 +57,6 @@ objects:
   label: '{{t0007}}'
   slider_style: isa
   slider_tick_major: 25.0
-  fill: '#3b82f6'
   font_size: 12
   label_font_size: 11
 - id: c_tc
@@ -79,7 +76,6 @@ objects:
   slider_bands: sempre
   warn_high: 80.0
   alarm_high: 90.0
-  fill: '#3b82f6'
   font_size: 12
   label_font_size: 11
 - id: c_luce
@@ -148,7 +144,6 @@ objects:
   label: '{{t0046}}'
   slider_pv_tag: s.temperatura
   slider_tick_major: 5.0
-  fill: '#3b82f6'
   font_size: 12
   label_font_size: 11
 - id: c_tap
@@ -183,6 +178,5 @@ objects:
   slider_origin: 0.0
   slider_rest_value: 0.0
   label: '{{t0050}}'
-  fill: '#3b82f6'
   font_size: 12
   label_font_size: 11

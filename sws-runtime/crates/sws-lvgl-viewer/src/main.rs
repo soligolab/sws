@@ -1213,7 +1213,7 @@ fn servi_finestra(
                     // la decide `resolve_resolution` dal riquadro degli
                     // oggetti, come per una pagina senza width/height.
                     let dich = parametri::dichiarati_da_faceplate(d.params.as_ref());
-                    let v = serde_json::json!({
+                    let mut v = serde_json::json!({
                         "id": faceplate,
                         "name": d.label.clone().unwrap_or_else(|| faceplate.clone()),
                         "objects": d.objects,
@@ -1222,6 +1222,13 @@ fn servi_finestra(
                             .map(|p| serde_json::json!({ "name": p.name, "default": p.default }))
                             .collect::<Vec<_>>(),
                     });
+                    // The project object style (S3): these objects do not
+                    // pass through `get_synoptic`. The page has no background,
+                    // so the tone is the dark one of the window, as on the web.
+                    // No surface rule: the web draws them as faceplate children.
+                    if let Some(nome) = simbolo_lib::stile_oggetti(base_url, rt_handle) {
+                        sws_core::object_style::apply_window(&mut v, nome.as_deref());
+                    }
                     (
                         v,
                         parametri.clone(),

@@ -38,8 +38,6 @@ objects:
   max: 60.0
   label: '{{t1401}}'
   unit: l/s
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   font_size: 20
   label_font_size: 11
   unit_font_size: 11
@@ -85,7 +83,6 @@ objects:
   tag: p14.run
   button_mode: write
   write_value: true
-  color: '#ffffff'
   font_size: 16
 - id: o_p14_stop
   name: '{{t1404}}'
@@ -99,7 +96,6 @@ objects:
   tag: p14.run
   button_mode: write
   write_value: false
-  color: '#ffffff'
   font_size: 16
 - id: o_p14_run_led
   type: led
@@ -108,7 +104,6 @@ objects:
   width: 32.0
   height: 32.0
   tag: p14.run
-  on_color: '#22c55e'
   off_color: '#334155'
   font_size: 11
 - id: o_p14_sp
@@ -124,7 +119,6 @@ objects:
   max: 60.0
   step: 1.0
   fill: '#3b82f6'
-  confirm_fill: '#dd5d21'
   font_size: 12
   label_font_size: 11
   button_font_size: 12
@@ -143,7 +137,6 @@ objects:
     value: 1
   - label: '{{t1413}}'
     value: 2
-  fill: '#3b82f6'
   font_size: 13
   label_font_size: 11
 - id: o_p14_trend
@@ -160,9 +153,6 @@ objects:
   - tag: p14.pressure
     label: '{{t1402}}'
     color: '#f59e0b'
-  axis_color: '#64748b'
-  grid_color: '#1e293b'
-  bg_color: '#0f172a'
   font_size: 10
 - id: c_p14_note
   type: text

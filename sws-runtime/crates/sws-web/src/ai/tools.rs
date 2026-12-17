@@ -1051,6 +1051,8 @@ fn schema_oggetto(tipo: &str) -> Esito {
             .map(campo).collect::<Vec<_>>(),
         "enum": crate::schema_api::enum_del_tipo(tipo),
         "esempio_yaml": sch::TYPE_EXAMPLES.iter().find(|(t, _)| *t == tipo).map(|(_, e)| *e),
+        "dallo_stile": crate::schema_api::style_fields(tipo),
+        "nota_stile": crate::schema_api::STYLE_FIELDS_NOTE,
         "nota": "«campi» sono quelli che questo tipo usa nei progetti reali, più tutti \
                  quelli che ne portano il prefisso. Il modello dati è piatto: se ti serve \
                  un campo che non è elencato qui esiste comunque — ma verifica il nome, \
@@ -2094,6 +2096,52 @@ mod tests {
                 "`{estraneo}` non riguarda un bottone"
             );
         }
+    }
+
+    /// The project object style (S4): the schema of a type names the fields
+    /// of the style, lists them among its fields, and its example leaves them
+    /// out, because the model copies the example.
+    #[test]
+    fn the_schema_names_the_fields_of_the_object_style() {
+        for tipo in sch::OBJECT_TYPES {
+            let v = schema_oggetto(tipo).unwrap();
+            let stile: Vec<&str> = v["dallo_stile"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|x| x.as_str().unwrap())
+                .collect();
+            let attesi: Vec<&str> = sws_core::object_style::governed(tipo).into_iter().collect();
+            assert_eq!(stile, attesi, "{tipo}");
+            let campi: Vec<&str> = v["campi"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|c| c["nome"].as_str().unwrap_or(""))
+                .collect();
+            for f in &stile {
+                assert!(
+                    campi.contains(f),
+                    "`{f}` of the style is not a field of `{tipo}`"
+                );
+            }
+            if let Some(es) = v["esempio_yaml"].as_str() {
+                let es: serde_json::Value = serde_yaml::from_str(es).unwrap();
+                for f in &stile {
+                    assert!(
+                        es.get(*f).is_none(),
+                        "the example of `{tipo}` writes `{f}`, a field of the style"
+                    );
+                }
+            }
+        }
+        let led = schema_oggetto("led").unwrap();
+        assert!(led["dallo_stile"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|x| x == "on_color"));
+        assert!(led["nota_stile"].as_str().unwrap().contains("object_style"));
     }
 
     /// Il tipo di un tag si chiama `data_type`. Il modello ha sbagliato due volte

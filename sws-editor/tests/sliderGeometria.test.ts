@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import {
   altezzaZonaTacche, bande, decimaliDelPasso, fuoriDaiLimiti, passoEffettivo, tacche,
-  agganciaAlPasso, centroCursore, frazioneDaPunto, geometriaSlider, valoreDaFrazione, valoreDaTasto,
+  agganciaAlPasso, centroCursore, coloreEtichettaSlider, frazioneDaPunto, geometriaSlider, valoreDaFrazione, valoreDaTasto,
 } from "../src/canvas/slider/geometria";
 
 describe("geometria dello slider", () => {
@@ -107,5 +107,23 @@ describe("tacche e bande (fase 4)", () => {
     expect(altezzaZonaTacche(false, false, false, 11)).toBe(0);
     const g = geometriaSlider({ verticale: false, w: 300, h: 60, altoEtichetta: 0, altoValore: 18, altoTacche: 12 });
     expect(g.inizioTacche).toBe(g.traccia.y + g.traccia.h + 1);
+  });
+});
+
+describe("coloreEtichettaSlider: N2, the label follows the surface under it", () => {
+  it("dark page: the inks of before", () => {
+    expect(coloreEtichettaSlider("classico", undefined, true)).toBe("var(--brand-text-muted, #94a3b8)");
+    expect(coloreEtichettaSlider(undefined, undefined, true)).toBe("var(--brand-text-muted, #94a3b8)");
+    expect(coloreEtichettaSlider("piastra", undefined, true)).toBe("var(--synoptic-text, var(--brand-text, #e2e8f0))");
+  });
+  it("light page: the dark secondary ink; the plate keeps the page text tone", () => {
+    expect(coloreEtichettaSlider("classico", undefined, false)).toBe("#475569");
+    expect(coloreEtichettaSlider("isa", undefined, false)).toBe("#475569");
+    expect(coloreEtichettaSlider("piastra", undefined, false)).toBe("var(--synoptic-text, var(--brand-text, #e2e8f0))");
+  });
+  it("a bg_color decides before the page", () => {
+    expect(coloreEtichettaSlider("classico", "#1e293b", false)).toBe("var(--brand-text-muted, #94a3b8)");
+    expect(coloreEtichettaSlider("classico", "#ffffff", true)).toBe("#475569");
+    expect(coloreEtichettaSlider("classico", "transparent", false)).toBe("#475569");
   });
 });

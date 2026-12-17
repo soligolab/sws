@@ -8,7 +8,7 @@
 //!   max(4, sw × marker_size)` — centrata sul punto finale e orientata lungo
 //!   l'ultimo tratto; all'inizio è rovesciata (`auto-start-reverse`).
 //! - **Flusso**: un tratteggio `6 14` largo `max(2, sw × 0.35)` nel colore di
-//!   riempimento (o #e2e8f0), opaco al 90 %, che scorre di 20 px ogni 0,8 s
+//!   riempimento (o il suo default), opaco al 90 %, che scorre di 20 px ogni 0,8 s
 //!   (`@keyframes sws-flow`), all'indietro se il valore del tag è negativo.
 //!
 //! Si disegna su un canvas trasparente sopra il tubo, coordinate relative al

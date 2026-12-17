@@ -11,7 +11,6 @@
 // della palette nasca con un `var(` dentro.
 
 import type { SynopticObject } from "@/types";
-import { predefinito } from "@/coloriPredefiniti";
 import { riempiPredefiniti } from "@/predefinitiCampi";
 
 /** L'oggetto nuovo di `type` in (`x`, `y`), o `null` per i tipi che prima
@@ -29,10 +28,13 @@ export function oggettoNuovo(type: SynopticObject["type"], x: number, y: number)
 
 function forma(type: SynopticObject["type"], x: number, y: number): OggettoNuovo | null {
     switch (type) {
+      // The fill of the shapes and the border of the grid are not written
+      // here: `riempiPredefiniti` writes the fixed default, unless the project
+      // object style governs the field (`objectStyle.ts`, S3 group f).
       case "rect":
-        return { type, x, y, width: 150, height: 80, fill: "#4a90d9" };
+        return { type, x, y, width: 150, height: 80 };
       case "ellipse":
-        return { type, x, y, width: 120, height: 80, fill: "#4a90d9" };
+        return { type, x, y, width: 120, height: 80 };
       case "line":
         return { type, x, y, x2: x + 120, y2: y, stroke_width: 2 };
       // 26-09-2026. La polilinea di solito nasce a clic (modalità disegno,
@@ -41,11 +43,13 @@ function forma(type: SynopticObject["type"], x: number, y: number): OggettoNuovo
       case "polyline":
         return { type, x, y, points: [{ x, y: y + 40 }, { x: x + 60, y }, { x: x + 120, y: y + 40 }], stroke_width: 2 };
       case "polygon":
-        return { type, x, y, width: 100, height: 100, sides: 6, fill: predefinito("polygon", "fill") };
+        return { type, x, y, width: 100, height: 100, sides: 6 };
       case "text":
         return { type, x, y: y + 14, text: "Testo", font_size: 14, text_anchor: "start" };
       case "button":
-        return { type, x, y, width: 120, height: 40, fill: predefinito("button", "fill"), label: "Bottone", write_value: true };
+        // No `fill` and no led colours here: the project object style governs
+        // them, and a value written at birth would hide the style (plan S1).
+        return { type, x, y, width: 120, height: 40, label: "Bottone", write_value: true };
       case "navbutton":
         return { type, x, y, width: 140, height: 36, label: "Vai alla pagina" };
       case "page_navigator":
@@ -67,7 +71,7 @@ function forma(type: SynopticObject["type"], x: number, y: number): OggettoNuovo
       case "gauge":
         return { type, x, y, width: 180, height: 180, min: 0, max: 100, label: "Gauge" };
       case "led":
-        return { type, x, y, width: 40, height: 40, on_value: true, on_color: predefinito("led", "on_color"), off_color: predefinito("led", "off_color") };
+        return { type, x, y, width: 40, height: 40, on_value: true };
       case "state_lamp":
         return { type, x, y, width: 140, height: 24, font_size: 13,
           text_list_entries: [
@@ -76,7 +80,7 @@ function forma(type: SynopticObject["type"], x: number, y: number): OggettoNuovo
             { value: 2, label: "Allarme", color: "#ef4444" },
           ] };
       case "progress_bar":
-        return { type, x, y, width: 200, height: 30, min: 0, max: 100, fill: predefinito("progress_bar", "fill"), show_value: true };
+        return { type, x, y, width: 200, height: 30, min: 0, max: 100, show_value: true };
       case "table":
         return { type, x, y, width: 300, height: 120,
           table_rows: [{ label: "Tag 1", tag: "", format: "{value:.1f}" }] };
@@ -113,7 +117,7 @@ function forma(type: SynopticObject["type"], x: number, y: number): OggettoNuovo
           ] };
       case "sparkline":
         return { type, x, y, width: 120, height: 30, tag: "",
-          spark_window_s: 60, spark_color: predefinito("sparkline", "spark_color"),
+          spark_window_s: 60,
           spark_fill: true, spark_fill_opacity: 0.2, spark_stroke_width: 1.5 };
       case "clock":
         return { type, x, y, width: 180, height: 36, clock_formato: "ora", font_size: 18,
@@ -148,8 +152,7 @@ function forma(type: SynopticObject["type"], x: number, y: number): OggettoNuovo
           label: "Grid",
           grid_rows: 2, grid_cols: 2,
           grid_cells: [],
-          grid_show_borders: true,
-          grid_border_color: predefinito("grid", "grid_border_color") };
+          grid_show_borders: true };
       case "pipe":
         return {
           type, x, y,

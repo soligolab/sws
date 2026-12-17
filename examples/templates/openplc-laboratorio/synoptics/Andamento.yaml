@@ -7,9 +7,6 @@ objects:
   y: 80.0
   width: 820.0
   height: 420.0
-  bg_color: '#0f172a'
-  axis_color: '#64748b'
-  grid_color: '#1e293b'
   window_s: 600.0
   trend_tags:
   - label: '{{t0003}}'
@@ -29,6 +26,5 @@ objects:
   alarm_viewer_show_ts: true
   alarm_viewer_show_empty: true
   alarm_viewer_mode: list
-  alarm_viewer_bg_color: '#0f172a'
 width: 1280.0
 height: 800.0

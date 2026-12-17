@@ -55,8 +55,6 @@ objects:
   decimals: 1
   unit: '%'
   label: '{{t2412}}'
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -87,8 +85,6 @@ objects:
   decimals: 1
   unit: Hz
   label: '{{t2413}}'
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -117,8 +113,6 @@ objects:
   max: 100.0
   decimals: 1
   unit: kW
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -149,8 +143,6 @@ objects:
   decimals: 0
   alarm_high: 100.0
   unit: bar
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -180,8 +172,6 @@ objects:
   max: 100.0
   decimals: 0
   unit: °C
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -226,8 +216,6 @@ objects:
   gauge_sp_tag: p24.sp
   gauge_sp_color: '#38bdf8'
   unit: '%'
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   font_size: 20
   label_font_size: 11
   unit_font_size: 11
@@ -258,8 +246,6 @@ objects:
   show_value: false
   unit: '%'
   label: '{{t2412}}'
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -291,8 +277,6 @@ objects:
   flip_h: true
   unit: '%'
   label: '{{t2412}}'
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -325,7 +309,6 @@ objects:
   color: '#fbbf24'
   unit: '%'
   label: '{{t2412}}'
-  stroke: '#e2e8f0'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -359,8 +342,6 @@ objects:
   font_size: 14
   unit_font_size: 9
   label_font_size: 9
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   gauge_start_angle: -135
   gauge_end_angle: 135
@@ -389,8 +370,6 @@ objects:
   gauge_start_angle: -90
   gauge_end_angle: 90
   unit: '%'
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11

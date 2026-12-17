@@ -8,6 +8,8 @@
  *
  *  Tutte le coordinate sono relative all'angolo del riquadro dichiarato. */
 
+import { surfaceIsLight } from "@/theme";
+
 export type PosizioneValore = "sotto" | "sopra" | "dentro" | "cursore";
 export type StileSlider = "classico" | "pillola" | "piastra" | "isa";
 
@@ -37,6 +39,17 @@ export function aspettoStile(stile: StileSlider | undefined): AspettoStile {
 
 /** I colori fissi dello stile ISA-101: niente colori accesi (decisione 4). */
 export const COLORI_ISA = { traccia: "#64748b", indicatore: "#94a3b8", cursore: "#cbd5e1", bordo: "#334155" };
+/** The ink of the slider label (N2 of the project object style). On the plate
+ *  it takes the text tone of the page (it sits on the coloured track, which
+ *  covers the whole box). In the other styles it sits on the object's
+ *  `bg_color` when set (the `bgLayer` paints it), else on the page: the
+ *  secondary grey of today on a dark surface, `#475569` on a light one. Twin:
+ *  `colore_etichetta_slider` in `lvgl_render.rs`. */
+export function coloreEtichettaSlider(stile: StileSlider | undefined, sfondo: string | undefined, darkPage: boolean): string {
+  if (stile === "piastra") return "var(--synoptic-text, var(--brand-text, #e2e8f0))";
+  return surfaceIsLight(sfondo, darkPage) ? "#475569" : "var(--brand-text-muted, #94a3b8)";
+}
+
 /** Il cursore bianco della pillola, dentro la traccia. */
 export const CURSORE_PILLOLA = "#ffffff";
 /** Il margine interno della piastra. */

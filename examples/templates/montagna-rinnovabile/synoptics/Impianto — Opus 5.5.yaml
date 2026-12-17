@@ -360,7 +360,6 @@ objects:
   require_confirm: true
   confirm_message: '{{t0018}}'
   font_size: 13.0
-  color: '#ffffff'
 - id: idro_portata
   type: kpi_tile
   x: 708.0
@@ -535,7 +534,6 @@ objects:
   write_value: true
   button_mode: toggle
   font_size: 13.0
-  color: '#ffffff'
 background: '#0b1526'
 width: 1280.0
 height: 800.0

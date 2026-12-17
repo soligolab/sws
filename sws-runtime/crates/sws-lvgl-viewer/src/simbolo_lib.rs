@@ -56,9 +56,19 @@ pub fn invalida() {
 // ── lo stile del progetto ──────────────────────────────────────────────────
 
 type StileProgetto = sws_core::project::StileSimboliProgetto;
-static STILE: OnceLock<Mutex<Option<Option<Arc<StileProgetto>>>>> = OnceLock::new();
 
-fn stato_stile() -> &'static Mutex<Option<Option<Arc<StileProgetto>>>> {
+/// What the panel reads from `GET /api/project`, once per project.
+#[derive(Clone, Default)]
+struct LettoProgetto {
+    simboli: Option<Arc<StileProgetto>>,
+    /// The object style (`project.object_style.name`). `None`: the runtime
+    /// did not answer; `Some(None)`: the project names no style (`classic`).
+    oggetti: Option<Option<String>>,
+}
+
+static STILE: OnceLock<Mutex<Option<LettoProgetto>>> = OnceLock::new();
+
+fn stato_stile() -> &'static Mutex<Option<LettoProgetto>> {
     STILE.get_or_init(Default::default)
 }
 
@@ -66,6 +76,19 @@ fn stato_stile() -> &'static Mutex<Option<Option<Arc<StileProgetto>>>> {
 /// Un progetto senza stile, o un runtime che non risponde, dà `None`: i simboli
 /// restano col loro disegno, come prima che lo stile esistesse.
 pub fn stile_progetto(base_url: &str, rt: &tokio::runtime::Handle) -> Option<Arc<StileProgetto>> {
+    letto_progetto(base_url, rt).simboli
+}
+
+/// `project.object_style` of the runtime, read once per project together with
+/// the symbol style (plan 2026-10-30-stile-grafico-di-progetto, S3). The panel
+/// composes the faceplates by itself, so their children do not pass through
+/// `get_synoptic`, which fills the page objects. `None`: the runtime did not
+/// answer, the children stay as written. `Some(None)`: `classic`.
+pub fn stile_oggetti(base_url: &str, rt: &tokio::runtime::Handle) -> Option<Option<String>> {
+    letto_progetto(base_url, rt).oggetti
+}
+
+fn letto_progetto(base_url: &str, rt: &tokio::runtime::Handle) -> LettoProgetto {
     let mut g = stato_stile().lock().unwrap_or_else(|e| e.into_inner());
     if let Some(s) = g.as_ref() {
         return s.clone();
@@ -74,9 +97,13 @@ pub fn stile_progetto(base_url: &str, rt: &tokio::runtime::Handle) -> Option<Arc
     struct Progetto {
         #[serde(default)]
         symbol_style: Option<StileProgetto>,
+        // A loose value: a malformed `object_style` must not cost the
+        // symbol style, which this same answer carries.
+        #[serde(default)]
+        object_style: Option<serde_json::Value>,
     }
     let url = format!("{}/api/project", base_url.trim_end_matches('/'));
-    let letto: Option<Arc<StileProgetto>> = rt
+    let letto = rt
         .block_on(async {
             let client = reqwest::Client::builder()
                 .danger_accept_invalid_certs(true)
@@ -85,8 +112,17 @@ pub fn stile_progetto(base_url: &str, rt: &tokio::runtime::Handle) -> Option<Arc
             let resp = client.get(&url).send().await.ok()?;
             resp.json::<Progetto>().await.ok()
         })
-        .and_then(|p| p.symbol_style)
-        .map(Arc::new);
+        .map(|p| LettoProgetto {
+            simboli: p.symbol_style.map(Arc::new),
+            oggetti: Some(
+                p.object_style
+                    .as_ref()
+                    .and_then(|o| o.get("name"))
+                    .and_then(serde_json::Value::as_str)
+                    .map(str::to_string),
+            ),
+        })
+        .unwrap_or_default();
     *g = Some(letto.clone());
     letto
 }

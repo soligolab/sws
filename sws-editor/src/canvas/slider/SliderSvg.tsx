@@ -10,12 +10,13 @@
  *  valore in attesa dopo una scrittura — e chiama `scrivi` per scrivere: le
  *  regole di sicurezza (conferma, password) restano a `guardedWrite`. */
 import { htmlStabile } from "@/canvas/htmlStabile";
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
+import { DarkPage } from "@/canvas/pageTone";
 import { useDitoTrattenuto, useTrascinamento } from "@/canvas/puntatore";
 import { altezzaValore } from "@/canvas/geometriaTesto";
 import { corpoSecondario } from "@/canvas/geometriaTesto";
 import {
-  COLORI_BANDE, COLORI_ISA, CURSORE_PILLOLA, STRISCIA_BANDE, TACCA_MAGGIORE, TACCA_MINORE, altezzaZonaTacche, aspettoStile,
+  COLORI_BANDE, COLORI_ISA, CURSORE_PILLOLA, coloreEtichettaSlider, STRISCIA_BANDE, TACCA_MAGGIORE, TACCA_MINORE, altezzaZonaTacche, aspettoStile,
   bande, centroCursore, frazioneDaPunto, frazioneDaValore, fumettoCursore, fuoriDaiLimiti, geometriaSlider, passoEffettivo,
   puntiPv, tacche, valoreDaFrazione, valoreDaTasto, type Limiti, type PosizioneValore, type StileSlider,
 } from "./geometria";
@@ -65,6 +66,8 @@ export interface PropsSlider {
   /** Fase 5: il valore misurato. `undefined` = nessun PV; `null` = PV non numerico. */
   valorePv?: number | null;
   colorePv?: string;
+  /** N2: the `bg_color` painted under the texts, if any (it decides the label ink). */
+  sfondo?: string;
   etichetta?: string;
   corpoEtichetta: number;
   corpoValore: number;
@@ -95,6 +98,8 @@ export function SliderSvg(p: PropsSlider) {
   const [inAttesa, setInAttesa] = useState<number | null>(null);
   const [trascina, setTrascina] = useState(false);
   const [fuoco, setFuoco] = useState(false);
+  // N2: the label ink follows the surface under it (`bg_color`, else the page).
+  const darkPage = useContext(DarkPage);
   const ultimoScritto = useRef<number | null>(null);
   // Fase 6: quando è partita l'ultima scrittura della molla, e l'animazione del ritorno.
   const ultimaMolla = useRef(0);
@@ -368,7 +373,7 @@ export function SliderSvg(p: PropsSlider) {
       {p.etichetta && g.etichetta && (
         <text x={g.etichetta.cx} y={g.etichetta.cy} textAnchor={g.allinea} dominantBaseline="central"
           fontSize={p.corpoEtichetta}
-          fill={p.stile === "piastra" ? "var(--synoptic-text, var(--brand-text, #e2e8f0))" : "var(--brand-text-muted, #94a3b8)"} pointerEvents="none">
+          fill={coloreEtichettaSlider(p.stile, p.sfondo, darkPage)} pointerEvents="none">
           {p.etichetta}
         </text>
       )}

@@ -120,9 +120,8 @@ function risolvi(v: unknown, sp: Segnaposti): unknown {
 
 const idComposto = (cornice: string, oggetto: string) => `${PREFISSO_ID}${cornice}:${oggetto}`;
 
-/** Gli oggetti che la cornice aggiunge sotto una pagina, nell'ordine in cui si
- *  disegnano: fondi delle fasce, poi gli oggetti. Gemello di `componi`. */
-export function oggettiComposti(c: Cornice, sp: Segnaposti): SynopticObject[] {
+/** I fondi delle due fasce come i rettangoli che `componi` mette sotto tutto. */
+export function fondiFasce(c: Cornice): SynopticObject[] {
   const out: SynopticObject[] = [];
   const fondo = (quale: string, f: FasciaCornice, y: number) => {
     if (!f.sfondo || !(f.altezza > 0)) return;
@@ -130,6 +129,13 @@ export function oggettiComposti(c: Cornice, sp: Segnaposti): SynopticObject[] {
   };
   fondo("testata", c.testata, 0);
   fondo("piede", c.piede, c.altezza - c.piede.altezza);
+  return out;
+}
+
+/** Gli oggetti che la cornice aggiunge sotto una pagina, nell'ordine in cui si
+ *  disegnano: fondi delle fasce, poi gli oggetti. Gemello di `componi`. */
+export function oggettiComposti(c: Cornice, sp: Segnaposti): SynopticObject[] {
+  const out = fondiFasce(c);
   const propri = new Set(c.oggetti.map((o) => o.id));
   for (const o0 of c.oggetti) {
     const o = risolvi(o0, sp) as SynopticObject;

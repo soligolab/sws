@@ -46,8 +46,6 @@ objects:
   width: 130.0
   height: 110.0
   tag: p26.normal
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   font_size: 18
   label_font_size: 10
   unit_font_size: 10
@@ -70,8 +68,6 @@ objects:
   gauge_needle_shape: tapered
   gauge_needle_width: 5
   gauge_hub_size: 8
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   font_size: 18
   label_font_size: 10
   unit_font_size: 10
@@ -98,8 +94,6 @@ objects:
   gauge_minor_ticks: 4
   gauge_tick_length: 10
   gauge_ticks: 6
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   font_size: 18
   label_font_size: 10
   unit_font_size: 10
@@ -121,8 +115,6 @@ objects:
   tag: p26.normal
   gauge_start_angle: -90
   gauge_end_angle: 90
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   font_size: 18
   label_font_size: 10
   unit_font_size: 10
@@ -144,8 +136,6 @@ objects:
   tag: p26.normal
   gauge_style: arc
   font_family: sans
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   font_size: 18
   label_font_size: 10
   unit_font_size: 10
@@ -170,7 +160,6 @@ objects:
   gauge_needle_length: 90
   stroke: '#f97316'
   font_family: sans
-  fill: '#22c55e'
   font_size: 18
   label_font_size: 10
   unit_font_size: 10
@@ -194,8 +183,6 @@ objects:
   gauge_track_thickness: 20
   gauge_track_cap: flat
   font_family: sans
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   font_size: 18
   label_font_size: 10
   unit_font_size: 10
@@ -219,8 +206,6 @@ objects:
   gauge_track_thickness: 4
   gauge_tick_labels: false
   font_family: sans
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   font_size: 18
   label_font_size: 10
   unit_font_size: 10
@@ -244,8 +229,6 @@ objects:
   gauge_start_angle: -90
   gauge_end_angle: 90
   font_family: sans
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   font_size: 18
   label_font_size: 10
   unit_font_size: 10
@@ -269,8 +252,6 @@ objects:
   gauge_start_angle: -90
   gauge_end_angle: 0
   font_family: sans
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   font_size: 18
   label_font_size: 10
   unit_font_size: 10
@@ -293,8 +274,6 @@ objects:
   gauge_style: ring
   gauge_track_thickness: 6
   font_family: sans
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   font_size: 18
   label_font_size: 10
   unit_font_size: 10
@@ -316,8 +295,6 @@ objects:
   tag: p26.normal
   gauge_style: ring
   font_family: mono
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   font_size: 18
   label_font_size: 10
   unit_font_size: 10
@@ -341,8 +318,6 @@ objects:
   gauge_track_thickness: 16
   gauge_track_cap: round
   font_family: sans
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   font_size: 18
   label_font_size: 10
   unit_font_size: 10
@@ -364,8 +339,6 @@ objects:
   tag: p26.normal
   gauge_style: instrument
   font_family: serif
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   font_size: 18
   label_font_size: 10
   unit_font_size: 10
@@ -389,8 +362,6 @@ objects:
   gauge_dial_color: '#1e293b'
   gauge_bezel_color: '#64748b'
   font_family: sans
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   font_size: 18
   label_font_size: 10
   unit_font_size: 10
@@ -416,8 +387,6 @@ objects:
   gauge_dial_color: '#ffffff'
   gauge_bezel_color: '#94a3b8'
   font_family: sans
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   font_size: 18
   label_font_size: 10
   unit_font_size: 10
@@ -441,8 +410,6 @@ objects:
   gauge_start_angle: -90
   gauge_end_angle: 90
   font_family: sans
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   font_size: 18
   label_font_size: 10
   unit_font_size: 10
@@ -464,8 +431,6 @@ objects:
   tag: p26.normal
   gauge_style: isa
   font_family: sans
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   font_size: 18
   label_font_size: 10
   unit_font_size: 10
@@ -499,8 +464,6 @@ objects:
   tag: p26.normal
   gauge_style: arc
   font_family: sans
-  fill: '#22c55e'
-  stroke: '#e2e8f0'
   font_size: 18
   label_font_size: 10
   unit_font_size: 10
@@ -523,7 +486,6 @@ objects:
   gauge_style: arc
   font_family: sans
   fill: '#3b82f6'
-  stroke: '#e2e8f0'
   font_size: 18
   label_font_size: 10
   unit_font_size: 10
@@ -546,7 +508,6 @@ objects:
   gauge_style: arc
   font_family: sans
   fill: '#06b6d4'
-  stroke: '#e2e8f0'
   font_size: 18
   label_font_size: 10
   unit_font_size: 10
@@ -569,7 +530,6 @@ objects:
   gauge_style: arc
   font_family: sans
   fill: '#14b8a6'
-  stroke: '#e2e8f0'
   font_size: 18
   label_font_size: 10
   unit_font_size: 10
@@ -592,7 +552,6 @@ objects:
   gauge_style: arc
   font_family: sans
   fill: '#6366f1'
-  stroke: '#e2e8f0'
   font_size: 18
   label_font_size: 10
   unit_font_size: 10
@@ -615,7 +574,6 @@ objects:
   gauge_style: arc
   font_family: sans
   fill: '#8b5cf6'
-  stroke: '#e2e8f0'
   font_size: 18
   label_font_size: 10
   unit_font_size: 10
@@ -638,7 +596,6 @@ objects:
   gauge_style: arc
   font_family: sans
   fill: '#64748b'
-  stroke: '#e2e8f0'
   font_size: 18
   label_font_size: 10
   unit_font_size: 10
@@ -671,8 +628,6 @@ objects:
   height: 110.0
   tag: p26.warn
   font_family: mono
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   font_size: 18
   label_font_size: 10
   unit_font_size: 10
@@ -693,8 +648,6 @@ objects:
   height: 110.0
   tag: p26.alarm
   font_family: serif
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   font_size: 18
   label_font_size: 10
   unit_font_size: 10

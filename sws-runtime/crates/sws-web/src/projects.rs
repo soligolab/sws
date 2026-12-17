@@ -1333,6 +1333,7 @@ pub async fn create_project(
                 control_panel: None,
                 last_device: None,
                 symbol_style: None,
+                object_style: None,
                 ai: None,
                 target: req.target.clone(),
                 auto_backup_interval_minutes: None,

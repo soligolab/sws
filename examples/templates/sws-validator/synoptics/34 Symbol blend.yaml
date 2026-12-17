@@ -129,6 +129,5 @@ objects:
   min: 0.0
   max: 100.0
   step: 1
-  fill: '#3b82f6'
   font_size: 12
   label_font_size: 11

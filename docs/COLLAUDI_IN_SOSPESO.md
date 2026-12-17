@@ -28,6 +28,39 @@
 
 ---
 
+## Collaudo dello stile di progetto degli oggetti, fasi S1 e S2 — IDE e web, prossima dev
+
+Ramo `feat/object-style` (17-12-2026), annidato su `feat/symbol-blend`,
+[piano](plans/2026-10-30-stile-grafico-di-progetto.md). Su una **copia** di un progetto con dei led. Lo stile si
+sceglie in Configurazione → Progetto → Stile, sezione «Oggetti».
+
+- [ ] OS-1 IDE, senza `object_style`: il progetto si apre e i led sono verdi e grigi come prima
+- [ ] OS-2 IDE: dopo un salvataggio, nel file della pagina i led non hanno più `on_color: '#22c55e'` e `off_color: '#374151'`; un led con un colore scelto lo tiene
+- [ ] OS-3 IDE e viewer web, con `isa101`: su pagina scura il led acceso è chiaro e il led spento è scuro; su pagina chiara il contrario
+- [ ] OS-4 con `isa101`: un led con `on_color` scelto a mano tiene il suo colore; un led dentro una cella di griglia segue lo stile
+- [ ] OS-5 LVGL, con `isa101`: i led della pagina e della griglia hanno gli stessi colori del viewer web
+- [ ] OS-6 IDE, scheda Stile: le due sezioni «Simboli» e «Oggetti»; scegliendo ISA-101 i due led dell'anteprima cambiano subito, su pagina scura e chiara
+- [ ] OS-7 IDE, scheda Stile: un solo Save in alto a destra e la barra verde; dopo il Save `project.yaml` ha `object_style: { name: isa101 }`; tornando a Classic la chiave sparisce
+- [ ] OS-8 IDE: con `object_style: { name: pippo }` scritto a mano, il validatore avvisa e le pagine si disegnano come classic
+- [ ] OS-9 IDE, viewer web e LVGL, pagina chiara: table, data_log, recipe_panel, alarm_history, kpi_tile, alarm_bell, setpoint, lang_selector con un `bg_color`/`fill` chiaro hanno testi scuri e leggibili
+- [ ] OS-10 come OS-9 per trend, bar_chart, pie_chart, energy_view, e le etichette di pipe e slider sulla pagina chiara
+- [ ] OS-11 pagina scura, senza stile: gli stessi 14 tipi sono identici a prima (confronto con la dev precedente)
+- [ ] OS-12 pagina scura, senza stile: il validatore e i gemelli `demo-items-*` sono identici a prima, sui due motori
+- [ ] OS-13 pagina chiara, senza stile (classic): riquadri, grafici, tabelle, navbutton e page_navigator hanno fondi chiari e testi scuri; **CasaDomotica: contare prima le pagine chiare e chiedere il sì**
+- [ ] OS-14 IDE e web, `isa101` / `home` / `industrial` su pagina scura e chiara: ogni tipo segue lo stile; un colore scelto a mano vince
+- [ ] OS-15 LVGL, gli stessi tre stili: stessi colori, raggi e stili con nome del web; i figli di un faceplate seguono lo stile
+- [ ] OS-16 IDE: il bottone ha raggio, bordo e spessore nel pannello; i dieci riquadri di N3 hanno il raggio; assenti = come prima
+- [ ] OS-17 IDE: un tubo nuovo non ha `pipe_style` nel file; il flusso di un tubo senza colore è blu sui viewer come nell'editor
+- [ ] OS-18 IDE, con `isa101`: un led senza colori mostra nel pannello `on_color` dello stile in corsivo con «stile»; un bottone in `home` mostra raggio 20; scrivere 20 toglie il campo
+- [ ] OS-19 IDE: gauge, slider e tubo con uno stile di progetto; la tendina dice «(dallo stile)», le anteprime e il canvas sono uguali; scegliere classic/flat a mano e ricaricare
+- [ ] OS-20 IDE: con uno stile attivo, un bottone e un led nuovi dalla palette seguono subito lo stile, e salvati non hanno `fill`, `on_color`, `off_color`
+- [ ] OS-21 assistente IA in un progetto con `isa101`: gli oggetti nuovi non scrivono i colori governati
+- [ ] OS-22 validatore, pagine `v_p35` e `v_p36` sui due motori, con i quattro stili: le prove del README «Pending checks ▸ Object style»
+- [ ] OS-23 LVGL: una linea verso l'alto si vede intera; la torta è chiusa a ore 12; i messaggi dell'alarm_viewer si leggono
+- [ ] OS-24 pagina chiara: l'orologio della testata della cornice ha il riquadro scuro e la data si legge, sul web e su LVGL, in tutti gli stili
+
+---
+
 ## Collaudo della dissolvenza fra le foto del simbolo — web e IDE, prossima dev
 
 Ramo `feat/symbol-blend` (16-12-2026), annidato su `feat/area-anchor`,

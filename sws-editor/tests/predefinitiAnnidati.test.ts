@@ -24,12 +24,15 @@ describe("riempiPredefiniti scende nei contenitori", () => {
   it("riempie il figlio di una cella di griglia", () => {
     const griglia = {
       ...nudo("g", "grid"),
-      grid_cells: [{ row: 0, col: 0, child: nudo("g_led", "led") }],
+      grid_cells: [{ row: 0, col: 0, child: nudo("g_list", "text_list") }],
     } as SynopticObject;
     const [out] = riempiPredefinitiOggetti([griglia]);
     const figlio = out.grid_cells![0].child!;
-    expect(figlio.on_color, "un led in una cella deve avere il suo colore acceso").toBe("#22c55e");
-    expect(figlio.off_color).toBe("#374151");
+    // Not a led any more: its colours follow the project object style and are
+    // not written (`objectStyle.ts`).
+    expect(figlio.font_size, "una lista in una cella deve avere il suo corpo").toBe(16);
+    // Its default colour follows the project object style since S3: not written.
+    expect(figlio.text_list_default_color).toBeUndefined();
   });
 
   it("riempie anche il figlio di una sotto-cella, che annida a sua volta", () => {

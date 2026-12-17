@@ -52,7 +52,6 @@ objects:
   tag: p26.normal
   gauge_style: isa
   stroke: '#0f172a'
-  fill: '#22c55e'
   font_size: 20
   label_font_size: 11
   unit_font_size: 11
@@ -86,7 +85,6 @@ objects:
   tag: p26.warn
   gauge_style: isa
   stroke: '#0f172a'
-  fill: '#22c55e'
   font_size: 20
   label_font_size: 11
   unit_font_size: 11
@@ -120,7 +118,6 @@ objects:
   tag: p26.alarm
   gauge_style: isa
   stroke: '#0f172a'
-  fill: '#22c55e'
   font_size: 20
   label_font_size: 11
   unit_font_size: 11
@@ -154,7 +151,6 @@ objects:
   tag: p26.never
   gauge_style: isa
   stroke: '#0f172a'
-  fill: '#22c55e'
   font_size: 20
   label_font_size: 11
   unit_font_size: 11
@@ -188,7 +184,6 @@ objects:
   tag: p26.over
   gauge_style: isa
   stroke: '#0f172a'
-  fill: '#22c55e'
   font_size: 20
   label_font_size: 11
   unit_font_size: 11
@@ -234,7 +229,6 @@ objects:
   tag: p26.power
   gauge_style: isa
   stroke: '#0f172a'
-  fill: '#22c55e'
   font_size: 20
   label_font_size: 11
   unit_font_size: 11
@@ -266,7 +260,6 @@ objects:
   tag: p26.normal
   gauge_style: isa
   stroke: '#0f172a'
-  fill: '#22c55e'
   font_size: 20
   label_font_size: 11
   unit_font_size: 11
@@ -304,7 +297,6 @@ objects:
   min: 0.0
   max: 100.0
   step: 1
-  fill: '#3b82f6'
   font_size: 12
   label_font_size: 11
   read_only: true

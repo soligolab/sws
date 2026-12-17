@@ -652,6 +652,8 @@ pub struct TrendVivo {
     testi_fondo: usize,
     /// Posizione e misura nella pagina, per tornarci dallo schermo intero.
     riquadro: (i16, i16, u32, u32),
+    /// N3: the corner radius in the page; the full screen is square.
+    raggio_riquadro: f32,
 }
 
 /// Una coppia X/Y del `xy_plot` (F5.3x/T-70): il puntatore della serie
@@ -1903,6 +1905,8 @@ pub fn config_trend(obj: &SynopticObject, w: u32, h: u32) -> crate::trend::Confi
         lingua: "it".into(),
         // Un campo solo per tutto il testo del grafico (21-10-2026).
         corpo: obj.font_size.unwrap_or(10.0).round().clamp(6.0, 200.0) as u16,
+        // N3: absent = the square box of before.
+        raggio: obj.corner_radius.unwrap_or(0.0).max(0.0) as f32,
     }
 }
 
@@ -4165,6 +4169,36 @@ fn default_subtle_rgb(page_background: Option<&str>) -> Option<(u8, u8, u8)> {
     })
 }
 
+/// N2 of the project object style: the surface under an object's text is
+/// light. The object's own colour decides when it reads; else the page
+/// (`colori_predefiniti::dark_page`). Twin of `surfaceIsLight` in `theme.ts`.
+pub(crate) fn surface_is_light(background: Option<&str>) -> bool {
+    match background.and_then(parse_hex_color) {
+        Some(rgb) => relative_luminance(rgb) > 0.5,
+        None => !colori_predefiniti::dark_page(),
+    }
+}
+
+/// The text inside an object follows its background (N2). Twin of
+/// `objectTextColor` in `theme.ts`; tones `auto.testo` of the fixture.
+pub(crate) fn object_text_rgb(background: Option<&str>) -> (u8, u8, u8) {
+    if surface_is_light(background) {
+        (0x0f, 0x17, 0x2a)
+    } else {
+        (0xe2, 0xe8, 0xf0)
+    }
+}
+
+/// The secondary text inside an object (headers, axis labels, units). Twin of
+/// `objectSecondaryTextColor`; tones `auto.secondario` of the fixture.
+pub(crate) fn object_secondary_text_rgb(background: Option<&str>) -> (u8, u8, u8) {
+    if surface_is_light(background) {
+        (0x47, 0x55, 0x69)
+    } else {
+        (0x94, 0xa3, 0xb8)
+    }
+}
+
 /// I colori predefiniti che **questo motore** disegna con un letterale quando
 /// l'oggetto non ne dichiara uno: `(tipo, campo, hex)`.
 ///
@@ -4852,7 +4886,15 @@ fn render_clock(
     unsafe {
         testo_etichetta(lp, text_cstring(&testo).as_ptr());
         lvgl_sys::lv_obj_align(lp, allinea as lvgl_sys::lv_align_t, dx, 0);
-        if let Some(rgb) = obj.color.as_deref().and_then(parse_hex_color) {
+        // N2: without `color`, the text follows the box of the clock when it
+        // has one, else the page (inherited). Twin: the clock in `SvgCanvas.tsx`.
+        let testo = obj.color.as_deref().and_then(parse_hex_color).or_else(|| {
+            obj.bg_color
+                .as_deref()
+                .filter(|b| parse_hex_color(b).is_some())
+                .map(|b| object_text_rgb(Some(b)))
+        });
+        if let Some(rgb) = testo {
             lvgl_sys::lv_obj_set_style_text_color(lp, Color::from_rgb(rgb).into(), 0);
         }
     }
@@ -5409,6 +5451,28 @@ pub fn apri_finestra(
     ))
 }
 
+/// A border: the colour (`None` = no border) and the width.
+type ButtonBorder = (Option<(u8, u8, u8)>, f64);
+
+/// The border of a `button` (N1). `None`: neither field is set, the theme
+/// draws no border as before. Otherwise the colour (`None` = no border, for
+/// `stroke: "none"`) and the width. The web defaults: #2563eb, 1 px.
+fn button_border(stroke: Option<&str>, width: Option<f64>) -> Option<ButtonBorder> {
+    if stroke.is_none() && width.is_none() {
+        return None;
+    }
+    let rgb = if senza_riempimento(stroke) {
+        None
+    } else {
+        Some(
+            stroke
+                .and_then(parse_hex_color)
+                .unwrap_or((0x25, 0x63, 0xeb)),
+        )
+    };
+    Some((rgb, width.unwrap_or(1.0)))
+}
+
 #[allow(clippy::too_many_arguments)] // i canali e il contesto di rete, come `render_grid_slot`
 fn render_button(
     screen: &mut lvgl::Obj,
@@ -5429,6 +5493,20 @@ fn render_button(
             .unwrap_or(predefinito_lvgl("button", "fill")),
         styles,
     )?;
+    // N1: `corner_radius`, `stroke`, `stroke_width` as on the web. Absent, the
+    // theme keeps its radius and draws no border, the look of before.
+    unsafe {
+        let p = btn
+            .raw()
+            .map_err(|e| anyhow::anyhow!("raw: {e:?}"))?
+            .as_ptr();
+        if let Some(r) = obj.corner_radius {
+            stile::raggio(p, r, stile::MAIN);
+        }
+        if let Some((rgb, spessore)) = button_border(obj.stroke.as_deref(), obj.stroke_width) {
+            stile::bordo(p, rgb, spessore, stile::MAIN);
+        }
+    }
     let mut lbl = Label::create(&mut btn).map_err(|e| anyhow::anyhow!("Label::create: {e:?}"))?;
     lbl.set_text(&text_cstring(obj.label.as_deref().unwrap_or("Button")))
         .map_err(|e| anyhow::anyhow!("set_text: {e:?}"))?;
@@ -6631,6 +6709,20 @@ pub(crate) fn supera_deadband(v: f64, ultimo: Option<f64>, deadband: Option<f64>
     }
 }
 
+/// The ink of the slider label (N2 of the project object style). On the plate
+/// the text tone of the page (it sits on the coloured track, which covers the
+/// whole box). In the other styles it sits on the object's `bg_color` when set
+/// (the universal background paints it), else on the page: `#94a3b8`
+/// (`GRIGIO_ETICHETTA`, as before) on a dark surface, `#475569` on a light
+/// one. Twin of `coloreEtichettaSlider` in `canvas/slider/geometria.ts`.
+fn colore_etichetta_slider(piastra: bool, sfondo: Option<&str>) -> (u8, u8, u8) {
+    if piastra {
+        object_text_rgb(None)
+    } else {
+        object_secondary_text_rgb(sfondo)
+    }
+}
+
 fn render_slider(
     screen: &mut lvgl::Obj,
     obj: &SynopticObject,
@@ -6990,11 +7082,7 @@ fn render_slider(
     }
     // Sulla piastra i testi stanno sopra la traccia colorata: il tono testo
     // della pagina, non il grigio dell'etichetta.
-    let colore_etichetta = if stile == "piastra" {
-        colori_predefiniti::testo_pagina().unwrap_or((0xe2, 0xe8, 0xf0))
-    } else {
-        GRIGIO_ETICHETTA
-    };
+    let colore_etichetta = colore_etichetta_slider(stile == "piastra", obj.bg_color.as_deref());
     if let (Some(l), Some((cx, cy))) = (obj.label.as_deref().filter(|l| !l.is_empty()), g.etichetta)
     {
         // L'etichetta ha il suo campo dal 21-10-2026 (`label_font_size`):
@@ -7203,6 +7291,12 @@ fn render_slider(
                 let p = vp.as_ptr();
                 lvgl_sys::lv_obj_set_width(p, LV_SIZE_CONTENT);
                 stile::sfondo(p, (0x1e, 0x29, 0x3b), stile::MAIN);
+                // N2: the bubble paints its own dark surface. On a light page
+                // the value would inherit the dark ink of the page: it takes
+                // the ink of the bubble. On a dark page nothing changes.
+                if surface_is_light(None) {
+                    stile::testo(p, object_text_rgb(Some("#1e293b")), stile::MAIN);
+                }
                 stile::bordo(
                     p,
                     Some(colore_campo(obj.fill.as_deref(), "slider", "fill")),
@@ -7326,8 +7420,10 @@ fn render_progress_bar(
             colore_campo(obj.fill.as_deref(), "progress_bar", "fill"),
             stile::INDICATORE,
         );
-        stile::raggio(ptr.as_ptr(), 4.0, stile::MAIN);
-        stile::raggio(ptr.as_ptr(), 4.0, stile::INDICATORE);
+        // N3 of the object style: the corner radius, 4 when absent (as before).
+        let raggio = obj.corner_radius.unwrap_or(4.0);
+        stile::raggio(ptr.as_ptr(), raggio, stile::MAIN);
+        stile::raggio(ptr.as_ptr(), raggio, stile::INDICATORE);
         // Lo specchio di una barra è il verso in cui si riempie, e LVGL lo sa
         // fare da sé (02-10-2026): `base_dir` destra-sinistra. Non c'è niente
         // da ribaltare — una barra è simmetrica — ma riempirsi da destra è
@@ -7344,6 +7440,27 @@ fn render_progress_bar(
         }
     }
     init_bar_like(screen, ptr, obj, tags, true, None, None)
+}
+
+/// The value written inside a `progress_bar` follows its track (S3 of the
+/// object style): `bg_color`, or the table default (#1e293b) that keeps the
+/// light ink of before. Twin of `progressBarValueText` in
+/// `canvas/widgetInks.ts`.
+fn progress_bar_value_rgb(bg_color: Option<&str>) -> (u8, u8, u8) {
+    let traccia = colore_campo(bg_color, "progress_bar", "bg_color");
+    object_text_rgb(Some(&crate::simbolo_lib::esadecimale(traccia)))
+}
+
+#[cfg(test)]
+mod progress_bar_value_tests {
+    use super::*;
+
+    #[test]
+    fn progress_bar_value_follows_the_track() {
+        assert_eq!(progress_bar_value_rgb(None), (0xe2, 0xe8, 0xf0));
+        assert_eq!(progress_bar_value_rgb(Some("#1e293b")), (0xe2, 0xe8, 0xf0));
+        assert_eq!(progress_bar_value_rgb(Some("#e2e8f0")), (0x0f, 0x17, 0x2a));
+    }
 }
 
 /// `dentro`: il valore sta dentro la traccia, centrato (la barra di
@@ -7448,7 +7565,13 @@ fn init_bar_like(
                     0,
                     0,
                 );
-                stile::testo(l.as_ptr(), (0xe2, 0xe8, 0xf0), stile::MAIN);
+                // Only the progress bar writes inside: the value follows its
+                // track (the light ink of before on the default dark track).
+                stile::testo(
+                    l.as_ptr(),
+                    progress_bar_value_rgb(obj.bg_color.as_deref()),
+                    stile::MAIN,
+                );
                 stile::font(l.as_ptr(), corpo_valore as u16, stile::MAIN);
             }
             Some(l)
@@ -7559,6 +7682,11 @@ fn render_bar_chart(
     let w = obj.width.unwrap_or(240.0).round().clamp(20.0, 2048.0) as u32;
     let h = obj.height.unwrap_or(180.0).round().clamp(20.0, 2048.0) as u32;
     let serie = obj.bar_series.clone().unwrap_or_default();
+    // N2: the background decides the inks; without `axis_color` the tick
+    // numbers take the default of that background (`barInks` on the web).
+    let sfondo_barre = colore_campo(obj.bg_color.as_deref(), "bar_chart", "bg_color");
+    let chiaro_barre = crate::trend::superficie_chiara(sfondo_barre);
+    let ink_barre = crate::barre::inchiostri(chiaro_barre);
     let cfg = crate::barre::Config {
         w,
         h,
@@ -7585,7 +7713,11 @@ fn render_bar_chart(
         grid_width: obj.grid_line_width,
         grid_major_every: obj.grid_major_every,
         zero_line: obj.zero_line != Some(false),
-        axis_color: colore_campo(obj.axis_color.as_deref(), "bar_chart", "axis_color"),
+        axis_color: match obj.axis_color.as_deref().and_then(parse_hex_color) {
+            Some(c) => c,
+            None if chiaro_barre => ink_barre.tacca_predefinita,
+            None => colore_campo(None, "bar_chart", "axis_color"),
+        },
         grid_color: colore_campo(obj.grid_color.as_deref(), "bar_chart", "grid_color"),
         decimali: obj.decimals.unwrap_or(1) as usize,
         unita: obj.unit.clone().unwrap_or_default(),
@@ -7595,7 +7727,7 @@ fn render_bar_chart(
         warn_high: obj.warn_high,
         alarm_low: obj.alarm_low,
         alarm_high: obj.alarm_high,
-        sfondo: colore_campo(obj.bg_color.as_deref(), "bar_chart", "bg_color"),
+        sfondo: sfondo_barre,
         titolo_y: obj.bar_y_label.clone(),
         // Un campo solo per tutto il testo del grafico (21-10-2026).
         corpo: obj.font_size.unwrap_or(10.0).round().clamp(6.0, 200.0) as u16,
@@ -7615,6 +7747,7 @@ fn render_bar_chart(
         segno_bad: effects::segno_bad_attivo(obj.bad_value_style.as_deref()),
         stale_after_s: obj.stale_after_s,
         bad: Vec::new(),
+        raggio: crate::barre::raggi(obj.corner_radius).0,
     };
     let (canvas, buf) = canvas_alfa(screen, obj, w, h)?;
     // Phase B5: with the legend, a short tap on an entry hides or shows its
@@ -7644,7 +7777,7 @@ fn render_bar_chart(
         let p = l.raw().map_err(|e| anyhow::anyhow!("raw: {e:?}"))?.as_ptr();
         unsafe {
             stile::font(p, cfg.corpo, stile::MAIN);
-            stile::testo(p, GRIGIO_ETICHETTA, stile::MAIN);
+            stile::testo(p, ink_barre.etichetta, stile::MAIN);
             let lw = larghezza_testo(p);
             let lh = lvgl_sys::lv_obj_get_height(p) as f64;
             let (ax, ay) = (
@@ -8249,7 +8382,9 @@ pub fn svg_forma(obj: &SynopticObject) -> Option<FormaSvg> {
         .map(|(px, py)| format!("{:.2},{:.2}", px - ox, py - oy))
         .collect::<Vec<_>>()
         .join(" ");
-    let riempimento = if riempi {
+    // `fill: "none"` is no fill, as on the web (`fill="none"` of SVG), not the
+    // default colour: the object styles give it to the polyline.
+    let riempimento = if riempi && !senza_riempimento(obj.fill.as_deref()) {
         obj.fill
             .as_deref()
             .and_then(parse_hex_color)
@@ -8300,7 +8435,12 @@ fn render_line(
     let y1 = obj.y.unwrap_or(0.0);
     let x2 = obj.x2.unwrap_or(x1 + 100.0);
     let y2 = obj.y2.unwrap_or(y1);
-    line.set_pos(x1.round() as i16, y1.round() as i16)
+    // The widget sizes itself from the largest point and clips the rest: a
+    // point left of or above the origin was cut away (a line that goes up
+    // or left was a short dash). The origin is the top-left corner of the
+    // two points, so both points are positive.
+    let (ox, oy) = (x1.min(x2), y1.min(y2));
+    line.set_pos(ox.round() as i16, oy.round() as i16)
         .map_err(|e| anyhow::anyhow!("set_pos: {e:?}"))?;
 
     // lv_line_set_points salva solo l'indirizzo dell'array ("the array needs
@@ -8309,10 +8449,13 @@ fn render_line(
     // dopo la creazione (statica, come rect/ellipse), quindi due punti bastano
     // per tutta la vita del widget.
     let points: &'static [lvgl_sys::lv_point_t; 2] = Box::leak(Box::new([
-        lvgl_sys::lv_point_t { x: 0, y: 0 },
         lvgl_sys::lv_point_t {
-            x: (x2 - x1).round() as i16,
-            y: (y2 - y1).round() as i16,
+            x: (x1 - ox).round() as i16,
+            y: (y1 - oy).round() as i16,
+        },
+        lvgl_sys::lv_point_t {
+            x: (x2 - ox).round() as i16,
+            y: (y2 - oy).round() as i16,
         },
     ]));
     let ptr = line.raw().map_err(|e| anyhow::anyhow!("raw: {e:?}"))?;
@@ -9078,6 +9221,8 @@ pub struct TabellaViva {
     sporco: bool,
     tastiera: Option<(Tastiera, AzioneTastiera)>,
     tx: Option<mpsc::Sender<TagCommand>>,
+    /// N3: the outer corner radius of the box (`corner_radius`, absent = 4).
+    raggio: f32,
 }
 
 /// Le colonne di `table_columns` (array di stringhe), o quelle di default.
@@ -9121,7 +9266,13 @@ fn ora_hms(ts_ms: u64) -> String {
 }
 
 /// Le celle di una riga come le calcola `SvgCanvas.tsx` (ramo `table`).
-fn riga_tabella(r: &TableRow, colonne: &[ColTab], tags: &TagSnapshot) -> crate::tabella::Riga {
+/// `ink`: the inks of the surface the table paints (N2, `Config::inks`).
+fn riga_tabella(
+    r: &TableRow,
+    colonne: &[ColTab],
+    tags: &TagSnapshot,
+    ink: &crate::tabella::Inks,
+) -> crate::tabella::Riga {
     use crate::tabella::{Cella, Chiave};
     let tv = tags.get(&r.tag);
     let num = tv.and_then(|t| match &t.value {
@@ -9169,14 +9320,14 @@ fn riga_tabella(r: &TableRow, colonne: &[ColTab], tags: &TagSnapshot) -> crate::
     } else {
         num.and_then(|n| threshold_color(n, r.alarm_low, r.warn_low, r.warn_high, r.alarm_high))
             .unwrap_or_else(|| match tv.map(|t| &t.quality) {
-                Some(TagQuality::Good) => {
-                    colori_predefiniti::testo_pagina().unwrap_or((0xe2, 0xe8, 0xf0))
-                }
+                // N2: the text follows the surface of the table, not the page
+                // (a dark table on a light page drew dark on dark).
+                Some(TagQuality::Good) => ink.text,
                 Some(_) => (0xea, 0xb3, 0x08),
                 None => (0x47, 0x55, 0x69),
             })
     };
-    let testo2 = (0xcb, 0xd5, 0xe1);
+    let testo2 = ink.text2;
     let celle = colonne
         .iter()
         .map(|c| match c {
@@ -9308,9 +9459,10 @@ fn render_table(
         filtri: obj.table_filterable == Some(true),
         vuoto: "—".into(),
     };
+    let ink = cfg.inks();
     let righe = rows
         .iter()
-        .map(|r| riga_tabella(r, &colonne, tags))
+        .map(|r| riga_tabella(r, &colonne, tags, &ink))
         .collect();
     let viva = crea_tabella_viva(
         screen,
@@ -9374,6 +9526,7 @@ fn crea_tabella_viva(
         sporco: true,
         tastiera: None,
         tx,
+        raggio: crate::tabella::raggi(obj.corner_radius).0,
     });
     ridisegna_tabella(&mut t);
     Ok(t)
@@ -9382,7 +9535,7 @@ fn crea_tabella_viva(
 fn ridisegna_tabella(t: &mut TabellaViva) {
     let misura = |s: &str, px: u16| misura_trend(s, px).0;
     let scena = crate::tempi::misura("canvas.tabella", || {
-        crate::tabella::disegna(&t.cfg, &t.righe, &t.stato, &mut t.pixmap, &misura)
+        crate::tabella::disegna_raggio(&t.cfg, t.raggio, &t.righe, &t.stato, &mut t.pixmap, &misura)
     });
     pixmap_in_buffer_alfa(&t.pixmap, &mut t.buf);
     unsafe { lvgl_sys::lv_obj_invalidate(t.canvas.as_ptr()) };
@@ -9395,9 +9548,10 @@ fn ridisegna_tabella(t: &mut TabellaViva) {
 fn aggiorna_tabella(t: &mut TabellaViva, tags: &TagSnapshot) {
     use crate::tabella::Esito;
     if let SorgenteTabella::Righe { rows, colonne } = &t.sorgente {
+        let ink = t.cfg.inks();
         let nuove: Vec<_> = rows
             .iter()
-            .map(|r| riga_tabella(r, colonne, tags))
+            .map(|r| riga_tabella(r, colonne, tags, &ink))
             .collect();
         if nuove != t.righe {
             t.righe = nuove;
@@ -10448,6 +10602,10 @@ fn render_trend(
         // TC620: «se mentre sto selezionando una zona cambia il disegno del
         // trend perdo il focus»).
         lvgl_sys::lv_obj_clear_flag(canvas_ptr.as_ptr(), lvgl_sys::LV_OBJ_FLAG_SCROLLABLE);
+        // N3: the rounded corners cut the canvas, as `borderRadius` on the web.
+        if cfg.raggio > 0.0 {
+            trend_angoli(canvas_ptr.as_ptr(), cfg.raggio);
+        }
         let ctx: &'static CodaTocchi = Box::leak(Box::new(tocchi.clone()));
         for code in [
             lvgl_sys::lv_event_code_t_LV_EVENT_PRESSED,
@@ -10490,6 +10648,7 @@ fn render_trend(
         cfg.marcatori,
     );
     let stato = crate::trend::Stato::nuovo(&cfg);
+    let cfg_raggio = cfg.raggio;
     Ok(LiveBinding {
         kind: LiveKind::Trend(Box::new(TrendVivo {
             canvas: canvas_ptr,
@@ -10514,8 +10673,17 @@ fn render_trend(
                 w,
                 h,
             ),
+            raggio_riquadro: cfg_raggio,
         })),
     })
+}
+
+/// N3: the corner radius of the trend canvas; LVGL clips the content to
+/// it. The callers skip it for a trend without `corner_radius`, so that
+/// canvas stays as before.
+unsafe fn trend_angoli(canvas: *mut lvgl_sys::lv_obj_t, raggio: f32) {
+    stile::raggio(canvas, raggio as f64, stile::MAIN);
+    lvgl_sys::lv_obj_set_style_clip_corner(canvas, raggio > 0.0, stile::MAIN);
 }
 
 /// Porta il trend a schermo intero o lo rimette nel suo riquadro (18-10-2026,
@@ -10553,6 +10721,14 @@ fn ridimensiona_trend(t: &mut TrendVivo) {
     t.dito = None;
     t.cfg.w = w;
     t.cfg.h = h;
+    t.cfg.raggio = if t.stato.espanso {
+        0.0
+    } else {
+        t.raggio_riquadro
+    };
+    if t.raggio_riquadro > 0.0 {
+        unsafe { trend_angoli(t.canvas.as_ptr(), t.cfg.raggio) };
+    }
     // Lo sfondo a immagine era alla misura del riquadro: a schermo intero no.
     if t.stato.espanso {
         t.sfondo = None;
@@ -11586,6 +11762,15 @@ fn render_alarm_viewer(
 
     let row_h = (height / max_rows as f64).max(16.0);
     let hidden = lvgl_sys::LV_OBJ_FLAG_HIDDEN as lvgl_sys::lv_obj_flag_t;
+    // The texts of the rows follow the background of the list (N2): the
+    // message had the theme's dark ink, and read dark on the default
+    // `#0f172a`. Twin of `secondaryInk` and of the list text on the web.
+    let ink_bg = obj
+        .alarm_viewer_bg_color
+        .as_deref()
+        .unwrap_or(predefinito_lvgl("alarm_viewer", "alarm_viewer_bg_color"));
+    let msg_rgb = object_text_rgb(Some(ink_bg));
+    let ts_rgb = object_secondary_text_rgb(Some(ink_bg));
 
     let mut empty_label =
         Label::create(&mut container).map_err(|e| anyhow::anyhow!("Label::create: {e:?}"))?;
@@ -11651,7 +11836,7 @@ fn render_alarm_viewer(
                 .set_text(&text_cstring(""))
                 .map_err(|e| anyhow::anyhow!("set_text: {e:?}"))?;
             let mut ts_style = Style::default();
-            ts_style.set_text_color(Color::from_rgb((71, 85, 105))); // #475569
+            ts_style.set_text_color(Color::from_rgb(ts_rgb));
             ts_lbl
                 .add_style(Part::Main, &mut ts_style)
                 .map_err(|e| anyhow::anyhow!("add_style: {e:?}"))?;
@@ -11684,6 +11869,12 @@ fn render_alarm_viewer(
         msg_lbl
             .set_text(&text_cstring(""))
             .map_err(|e| anyhow::anyhow!("set_text: {e:?}"))?;
+        let mut msg_style = Style::default();
+        msg_style.set_text_color(Color::from_rgb(msg_rgb));
+        msg_lbl
+            .add_style(Part::Main, &mut msg_style)
+            .map_err(|e| anyhow::anyhow!("add_style: {e:?}"))?;
+        styles.push(msg_style);
         let msg_ptr = msg_lbl.raw().map_err(|e| anyhow::anyhow!("raw: {e:?}"))?;
         unsafe { stile::font(msg_ptr.as_ptr(), corpo as u16, stile::MAIN) };
         unsafe {
@@ -12019,7 +12210,8 @@ fn render_xy_plot(
             stile::MAIN,
         );
         stile::bordo(ptr.as_ptr(), Some((0x33, 0x41, 0x55)), 1.0, stile::MAIN);
-        stile::raggio(ptr.as_ptr(), 0.0, stile::MAIN);
+        // N3: absent = the square box of before.
+        stile::raggio(ptr.as_ptr(), obj.corner_radius.unwrap_or(0.0), stile::MAIN);
     }
 
     let trail_s = obj.xy_trail_s.unwrap_or(30.0).round().clamp(1.0, 600.0) as u64;
@@ -12211,6 +12403,30 @@ pub fn etichetta_spicchio(
     }
 }
 
+/// The text in the hole of the donut follows the hole colour (N2 of the
+/// project object style). Twin of `pieCenterText` in
+/// `sws-editor/src/canvas/chartInks.ts`.
+pub(crate) fn pie_center_text_rgb(foro: (u8, u8, u8)) -> (u8, u8, u8) {
+    object_text_rgb(Some(&colore_svg(foro)))
+}
+
+#[cfg(test)]
+mod pie_ink_tests {
+    #[test]
+    fn the_centre_text_follows_the_hole() {
+        // The dark default hole keeps the light text of the web; a light
+        // hole takes the dark ink. Web twin: `chartInks.test.ts`.
+        assert_eq!(
+            super::pie_center_text_rgb((0x0f, 0x17, 0x2a)),
+            (0xe2, 0xe8, 0xf0)
+        );
+        assert_eq!(
+            super::pie_center_text_rgb((0xff, 0xff, 0xff)),
+            (0x0f, 0x17, 0x2a)
+        );
+    }
+}
+
 fn render_pie_chart(
     screen: &mut lvgl::Obj,
     obj: &SynopticObject,
@@ -12231,7 +12447,8 @@ fn render_pie_chart(
         "pie_chart",
         (200.0, 200.0),
         Some((0x1e, 0x29, 0x3b)),
-        4.0,
+        // N3: absent = the 4 of the web.
+        obj.corner_radius.unwrap_or(4.0),
     )?;
 
     let mut canvas = unsafe {
@@ -12351,6 +12568,9 @@ fn render_pie_chart(
             if let Some(f) = lvgl_font::at_size(corpo + 3) {
                 lvgl_sys::lv_obj_set_style_text_font(lp.as_ptr(), f, 0);
             }
+            if let Some(rgb) = foro {
+                stile::testo(lp.as_ptr(), pie_center_text_rgb(rgb), stile::MAIN);
+            }
         }
         Some(lp)
     } else {
@@ -12448,15 +12668,16 @@ fn draw_pie_donut(
             // l'orientamento del donut web (SvgCanvas.tsx disegna a partire
             // dall'alto, non dalle ore 3 — verificato leggendo il blocco
             // pie_chart prima di assumerlo).
-            lvgl_sys::lv_canvas_draw_arc(
-                canvas_ptr.as_ptr(),
-                cx,
-                cy,
-                r,
-                (start_deg - 90.0).round() as i32,
-                (end_deg - 90.0).round() as i32,
-                &dsc,
-            );
+            // LVGL keeps the angles as u16: -90 became 65446, that is 286,
+            // and the first slice started 16° late (a gap at 12 o'clock).
+            // Angles in 0..360; a whole circle is start + 360 for LVGL.
+            let a0 = ((start_deg - 90.0).round() as i32).rem_euclid(360);
+            let a1 = if span_deg >= 359.5 {
+                a0 + 360
+            } else {
+                ((end_deg - 90.0).round() as i32).rem_euclid(360)
+            };
+            lvgl_sys::lv_canvas_draw_arc(canvas_ptr.as_ptr(), cx, cy, r, a0, a1, &dsc);
         }
         // L'etichetta a metà dello spessore dell'anello, all'angolo di mezzo
         // dello spicchio: è dove sta anche sul web, ed è l'unico posto dove
@@ -12577,6 +12798,43 @@ fn setpoint_current_text(word: &str, v: Option<f64>, decimali: usize, unit: &str
     }
 }
 
+/// N2: the inks of a `setpoint` on the surface under it. Twin of
+/// `setpointInks` in `canvas/widgetInks.ts`; on a dark surface, the
+/// literals of before (the field text and the ⌨ inherited the page tone).
+struct SetpointInks {
+    label: (u8, u8, u8),
+    current: (u8, u8, u8),
+    field_bg: (u8, u8, u8),
+    field_border: (u8, u8, u8),
+    field_text: (u8, u8, u8),
+    key_bg: (u8, u8, u8),
+    key_text: (u8, u8, u8),
+}
+
+fn setpoint_inks(surface: Option<&str>) -> SetpointInks {
+    if surface_is_light(surface) {
+        SetpointInks {
+            label: (0x47, 0x55, 0x69),
+            current: (0x47, 0x55, 0x69),
+            field_bg: (0xf1, 0xf5, 0xf9),
+            field_border: (0xcb, 0xd5, 0xe1),
+            field_text: (0x0f, 0x17, 0x2a),
+            key_bg: (0xe2, 0xe8, 0xf0),
+            key_text: (0x0f, 0x17, 0x2a),
+        }
+    } else {
+        SetpointInks {
+            label: (0x94, 0xa3, 0xb8),
+            current: (0x64, 0x74, 0x8b),
+            field_bg: (0x0f, 0x17, 0x2a),
+            field_border: (0x33, 0x41, 0x55),
+            field_text: (0xe2, 0xe8, 0xf0),
+            key_bg: (0x33, 0x41, 0x55),
+            key_text: (0xe2, 0xe8, 0xf0),
+        }
+    }
+}
+
 /// `setpoint`: the web's three rows (19-11-2026, plan
 /// `docs/archive/2026-11-19-setpoint-lvgl-come-il-web.md`) — the label, «Attuale:
 /// …», and a row with the field that fills the width, the ✓ and the ⌨. A touch
@@ -12619,6 +12877,9 @@ fn render_setpoint(
     let corpo_testo = obj.font_size.unwrap_or(12.0);
     let corpo_pulsanti = obj.button_font_size.unwrap_or(12.0);
     let px = |c: f64| c.round().clamp(6.0, 200.0) as u16;
+    // N2: the inks follow the page. The container paints no surface: its
+    // styles are removed, so the `fill` below sets a colour at zero opacity.
+    let ink = setpoint_inks(None);
 
     let mut container = create_child_obj(screen)?;
     let container_ptr = container.raw().map_err(|e| anyhow::anyhow!("raw: {e:?}"))?;
@@ -12660,7 +12921,7 @@ fn render_setpoint(
             lvgl_sys::lv_obj_set_pos(l, 2, y);
             testo_etichetta(l, text_cstring(label).as_ptr());
             // Attenuata come sul web (`--brand-text-muted`).
-            stile::testo(l, (0x94, 0xa3, 0xb8), stile::MAIN);
+            stile::testo(l, ink.label, stile::MAIN);
             stile::font(l, px(corpo_etichetta), stile::MAIN);
         }
         y += (corpo_etichetta * 1.2).round() as i16 + 3;
@@ -12686,7 +12947,7 @@ fn render_setpoint(
     let attuale_ptr = unsafe {
         let l = lvgl_sys::lv_label_create(container_ptr.as_ptr());
         lvgl_sys::lv_obj_set_pos(l, 2, y);
-        stile::testo(l, (0x64, 0x74, 0x8b), stile::MAIN);
+        stile::testo(l, ink.current, stile::MAIN);
         stile::font(l, px(corpo_attuale), stile::MAIN);
         testo_etichetta(
             l,
@@ -12727,8 +12988,9 @@ fn render_setpoint(
             lvgl_sys::LV_LABEL_LONG_CLIP as lvgl_sys::lv_label_long_mode_t,
         );
         stile::font(f, px(corpo_testo), stile::MAIN);
-        stile::sfondo(f, (0x0f, 0x17, 0x2a), stile::MAIN);
-        stile::bordo(f, Some((0x33, 0x41, 0x55)), 1.0, stile::MAIN);
+        stile::testo(f, ink.field_text, stile::MAIN);
+        stile::sfondo(f, ink.field_bg, stile::MAIN);
+        stile::bordo(f, Some(ink.field_border), 1.0, stile::MAIN);
         stile::raggio(f, 4.0, stile::MAIN);
         stile::margini(f, 3, 6, stile::MAIN);
         let testo = initial
@@ -12809,8 +13071,8 @@ fn render_setpoint(
             2 + field_w + 4 + ok_w + 4,
             kb_w,
             "⌨",
-            (0x33, 0x41, 0x55),
-            None,
+            ink.key_bg,
+            Some(ink.key_text),
         );
         unsafe {
             lvgl_sys::lv_obj_set_style_bg_opa(kb, 170, lvgl_sys::LV_STATE_PRESSED);
@@ -12866,6 +13128,19 @@ unsafe extern "C" fn sws_alarm_bell_clicked_cb(e: *mut lvgl_sys::lv_event_t) {
         } else {
             lvgl_sys::lv_obj_add_flag(panel_ptr, hidden);
         }
+    }
+}
+
+/// N2: the text of the `alarm_bell` button (label and bell icon) on its
+/// `fill` (or the table default). On a dark fill, the white of the LVGL theme
+/// button as before. Twin of `alarmBellInks(...).text` in
+/// `canvas/widgetInks.ts` (#e2e8f0 there on a dark fill, as before).
+fn alarm_bell_text_rgb(fill: Option<&str>) -> (u8, u8, u8) {
+    let painted = colore_campo(fill, "alarm_bell", "fill");
+    if surface_is_light(Some(&crate::simbolo_lib::esadecimale(painted))) {
+        (0x0f, 0x17, 0x2a)
+    } else {
+        (0xff, 0xff, 0xff)
     }
 }
 
@@ -12953,6 +13228,12 @@ fn render_alarm_bell(
         stile::sfondo(
             btn_ptr.as_ptr(),
             colore_campo(obj.fill.as_deref(), "alarm_bell", "fill"),
+            stile::MAIN,
+        );
+        // N2: label and icon inherit this colour from the button.
+        stile::testo(
+            btn_ptr.as_ptr(),
+            alarm_bell_text_rgb(obj.fill.as_deref()),
             stile::MAIN,
         );
     }
@@ -13176,10 +13457,17 @@ fn render_alarm_history(
         .map_err(|e| anyhow::anyhow!("set_pos: {e:?}"))?;
     t.set_text(&text_cstring(&titolo))
         .map_err(|e| anyhow::anyhow!("set_text: {e:?}"))?;
+    // N2: here the title sits on the page (the table starts under it), so
+    // the page tone decides: the grey of before on a dark page.
+    let colore_titolo = if surface_is_light(None) {
+        (0x47, 0x55, 0x69)
+    } else {
+        (0x64, 0x74, 0x8b)
+    };
     unsafe {
         let tp = t.raw().map_err(|e| anyhow::anyhow!("raw: {e:?}"))?.as_ptr();
         stile::font_grassetto(tp, corpo as u16, stile::MAIN);
-        stile::testo(tp, (0x64, 0x74, 0x8b), stile::MAIN);
+        stile::testo(tp, colore_titolo, stile::MAIN);
     }
     let sopra = corpo + 8.0;
 
@@ -13197,7 +13485,9 @@ fn render_alarm_history(
             eprintln!("[alarm_history] storico non disponibile ({e})");
             Vec::new()
         });
-    let testo2 = (0xcb, 0xd5, 0xe1);
+    // N2: the cell text follows the surface of the table.
+    let sfondo = colore_campo(obj.bg_color.as_deref(), "alarm_history", "bg_color");
+    let testo2 = crate::tabella::inks(crate::tabella::rgb_is_light(sfondo)).text2;
     let righe: Vec<Riga> = eventi
         .iter()
         .map(|e| {
@@ -13272,7 +13562,7 @@ fn render_alarm_history(
             ),
         ],
         corpo_px: corpo as u16,
-        sfondo: colore_campo(obj.bg_color.as_deref(), "alarm_history", "bg_color"),
+        sfondo,
         filtri: false,
         vuoto: "—".into(),
     };
@@ -13346,6 +13636,9 @@ fn render_data_log(
     // l'etichetta sta in alto a sinistra e la tabella sotto.
     let (ox, oy) = (obj.x.unwrap_or(0.0), obj.y.unwrap_or(0.0));
     let (ow, oh) = (obj.width.unwrap_or(380.0), obj.height.unwrap_or(240.0));
+    // N2: frame, label and cells follow the surface the object paints.
+    let sfondo = colore_campo(obj.bg_color.as_deref(), "data_log", "bg_color");
+    let ink = crate::tabella::inks(crate::tabella::rgb_is_light(sfondo));
     let etichetta = obj.label.as_deref().filter(|l| !l.is_empty());
     if let Some(l) = etichetta {
         riquadro(
@@ -13353,8 +13646,9 @@ fn render_data_log(
             obj,
             "data_log",
             (380.0, 240.0),
-            Some((0x33, 0x41, 0x55)),
-            4.0,
+            Some(ink.surface2),
+            // N3: absent = the 4 of the web.
+            obj.corner_radius.unwrap_or(4.0),
         )?;
         etichetta_piccola_corpo(
             screen,
@@ -13362,7 +13656,7 @@ fn render_data_log(
             ox + 6.0,
             oy + corpo_etichetta + 3.0,
             None,
-            GRIGIO_ETICHETTA,
+            ink.text_muted,
             corpo_etichetta as u16,
         )?;
     }
@@ -13373,6 +13667,9 @@ fn render_data_log(
             y: Some(oy + sopra),
             width: Some(ow - 8.0),
             height: Some(oh - sopra - 4.0),
+            // N3: `corner_radius` is the outer box; the inner table keeps
+            // its corners, as the inner list on the web.
+            corner_radius: None,
             ..obj.clone()
         }
     } else {
@@ -13382,7 +13679,7 @@ fn render_data_log(
     // 1-10-2026 (Fase 4): lo stesso motore della tabella, con le colonne del
     // web — data e ora locali, valore a destra, pallino della qualità — i più
     // recenti in alto. Prima: una `lv_table` a due colonne con l'ora in UTC.
-    let testo2 = (0xcb, 0xd5, 0xe1);
+    let testo2 = ink.text2;
     let righe: Vec<Riga> = campioni
         .iter()
         .rev()
@@ -13439,7 +13736,7 @@ fn render_data_log(
             col("Q".into(), Some(28.0), Orizz::Centro),
         ],
         corpo_px: corpo as u16,
-        sfondo: colore_campo(obj.bg_color.as_deref(), "data_log", "bg_color"),
+        sfondo,
         filtri: false,
         vuoto: "—".into(),
     };
@@ -13491,6 +13788,28 @@ pub(crate) fn kpi_mean_text(
     format!("{word} {}: {v}{u}", kpi_window_label(finestra_s))
 }
 
+/// N2: the inks of a `kpi_tile` on the surface it paints (`bg_color` or the
+/// table default). `label` is also the mean line; `value` applies when no
+/// threshold and no `color` does. Twin of `kpiTileInks` in
+/// `canvas/widgetInks.ts`.
+struct KpiTileInks {
+    label: (u8, u8, u8),
+    value: (u8, u8, u8),
+    unit: (u8, u8, u8),
+}
+
+fn kpi_tile_inks(surface: Option<&str>) -> KpiTileInks {
+    KpiTileInks {
+        label: object_secondary_text_rgb(surface),
+        value: object_text_rgb(surface),
+        unit: if surface_is_light(surface) {
+            (0x47, 0x55, 0x69)
+        } else {
+            (0x64, 0x74, 0x8b)
+        },
+    }
+}
+
 /// `kpi_tile`: pannello con etichetta, valore grande, unità e sparkline.
 ///
 /// Non ha un widget LVGL suo: è **composto** dai renderer che già esistono,
@@ -13530,18 +13849,19 @@ fn render_kpi_tile(
         .map_err(|e| anyhow::anyhow!("set_size: {e:?}"))?;
     // Fase 2 (30-09-2026): #1e293b come il web, dalla tabella condivisa
     // (qui era #0f172a).
+    let fondo = colore_campo(obj.bg_color.as_deref(), "kpi_tile", "bg_color");
+    // N2: the inks follow the colour painted here.
+    let ink = kpi_tile_inks(Some(&crate::simbolo_lib::esadecimale(fondo)));
+    let hex = crate::simbolo_lib::esadecimale;
     unsafe {
         let p = sfondo
             .raw()
             .map_err(|e| anyhow::anyhow!("raw: {e:?}"))?
             .as_ptr();
-        stile::sfondo(
-            p,
-            colore_campo(obj.bg_color.as_deref(), "kpi_tile", "bg_color"),
-            stile::MAIN,
-        );
+        stile::sfondo(p, fondo, stile::MAIN);
         stile::bordo(p, Some((0x33, 0x41, 0x55)), 1.0, stile::MAIN);
-        stile::raggio(p, 6.0, stile::MAIN);
+        // N3 of the object style: 6 when absent, as before.
+        stile::raggio(p, obj.corner_radius.unwrap_or(6.0), stile::MAIN);
     }
     let _ = &styles;
     // I tre corpi del web (25-10-2026, piano corpi-e-parita-lvgl): etichetta
@@ -13577,7 +13897,7 @@ fn render_kpi_tile(
                 .or_else(|| obj.tag.clone())
                 .unwrap_or_else(|| "KPI".into()),
         ),
-        color: Some("#94a3b8".into()),
+        color: Some(hex(ink.label)),
         ..Default::default()
     };
     etichetta.tag = None;
@@ -13612,7 +13932,7 @@ fn render_kpi_tile(
         // Senza `color` il web usa `--synoptic-text` (#e2e8f0); qui restava il
         // testo scuro del tema, illeggibile sul fondo della tessera (piano
         // parità LVGL §1.2, 11-11-2026).
-        color: obj.color.clone().or_else(|| Some("#e2e8f0".into())),
+        color: obj.color.clone().or_else(|| Some(hex(ink.value))),
         ..Default::default()
     };
     // Valore e unità in una riga flessibile (25-10-2026): l'unità segue il
@@ -13664,7 +13984,7 @@ fn render_kpi_tile(
             .as_ptr();
         unsafe {
             stile::font(up, corpo_unita as u16, stile::MAIN);
-            stile::testo(up, (0x64, 0x74, 0x8b), stile::MAIN);
+            stile::testo(up, ink.unit, stile::MAIN);
         }
     }
 
@@ -13690,7 +14010,7 @@ fn render_kpi_tile(
                 corpo_etichetta + 5.0 + (corpo_valore * 1.08).round() + corpo_etichetta + 4.0;
             unsafe {
                 stile::font(mp.as_ptr(), corpo_etichetta as u16, stile::MAIN);
-                stile::testo(mp.as_ptr(), (0x94, 0xa3, 0xb8), stile::MAIN);
+                stile::testo(mp.as_ptr(), ink.label, stile::MAIN);
                 lvgl_sys::lv_obj_set_pos(
                     mp.as_ptr(),
                     (x + 10.0).round() as i16,
@@ -13855,6 +14175,17 @@ fn origine_polilinea(punti: &[(f64, f64)]) -> (f64, f64) {
         .fold((f64::INFINITY, f64::INFINITY), |(ax, ay), (x, y)| {
             (ax.min(*x), ay.min(*y))
         })
+}
+
+/// The ink of a pipe label (N2 of the project object style): its own `color`,
+/// else the colour of the pipe, else the text tone of the page. The label sits
+/// on the page, so the page decides: `#e2e8f0` on a dark page as before,
+/// `#0f172a` on a light page. Twin of `pipeLabelColor` in `pipeLabels.ts`.
+fn colore_etichetta_tubo(label_color: Option<&str>, pipe_color: Option<&str>) -> (u8, u8, u8) {
+    label_color
+        .or(pipe_color)
+        .and_then(parse_hex_color)
+        .unwrap_or_else(|| object_text_rgb(None))
 }
 
 fn render_pipe(
@@ -14063,11 +14394,7 @@ fn render_pipe(
             stile::font(p.as_ptr(), corpo as u16, stile::MAIN);
             stile::testo(
                 p.as_ptr(),
-                def.color
-                    .as_deref()
-                    .or(obj.color.as_deref())
-                    .and_then(parse_hex_color)
-                    .unwrap_or((0xe2, 0xe8, 0xf0)),
+                colore_etichetta_tubo(def.color.as_deref(), obj.color.as_deref()),
                 stile::MAIN,
             );
         }
@@ -14103,11 +14430,9 @@ fn render_pipe(
             inizio,
             fine,
             dimensione: obj.marker_size.unwrap_or(1.0) as f32,
-            colore_flusso: obj
-                .fill_color
-                .as_deref()
-                .and_then(parse_hex_color)
-                .unwrap_or((0xe2, 0xe8, 0xf0)),
+            // Without `fill_color`, the default of the fill, as the web (S3 of
+            // the project object style): the IDE drops the written default.
+            colore_flusso: colore_campo(obj.fill_color.as_deref(), "pipe", "fill_color"),
         };
         let pts = &spec.waypoints;
         // Il lato delle frecce vale solo se ci sono: un tubo che ha soltanto il
@@ -15421,6 +15746,9 @@ fn render_recipe_panel(
 
     let mut container = create_child_obj(screen)?;
     set_pos_size(&mut container, obj, w, h)?;
+    // N2: border, names and empty text follow the surface of the panel.
+    let sfondo = colore_campo(obj.bg_color.as_deref(), "recipe_panel", "bg_color");
+    let ink = crate::tabella::inks(crate::tabella::rgb_is_light(sfondo));
     // Fase 2 (30-09-2026): `bg_color` del progetto, che qui era ignorato.
     unsafe {
         stile::sfondo(
@@ -15428,7 +15756,7 @@ fn render_recipe_panel(
                 .raw()
                 .map_err(|e| anyhow::anyhow!("raw: {e:?}"))?
                 .as_ptr(),
-            colore_campo(obj.bg_color.as_deref(), "recipe_panel", "bg_color"),
+            sfondo,
             stile::MAIN,
         );
         // Il padding e il bordo chiaro del tema spostavano le righe: i bottoni
@@ -15443,8 +15771,9 @@ fn render_recipe_panel(
         lvgl_sys::lv_obj_set_style_pad_left(cp, 0, 0);
         lvgl_sys::lv_obj_set_style_pad_right(cp, 0, 0);
         lvgl_sys::lv_obj_set_style_border_width(cp, 1, 0);
-        lvgl_sys::lv_obj_set_style_border_color(cp, Color::from_rgb((0x33, 0x41, 0x55)).into(), 0);
-        lvgl_sys::lv_obj_set_style_radius(cp, 4, 0);
+        lvgl_sys::lv_obj_set_style_border_color(cp, Color::from_rgb(ink.surface2).into(), 0);
+        // N3: absent = the 4 of the web.
+        stile::raggio(cp, obj.corner_radius.unwrap_or(4.0), 0);
     }
     let _ = &styles;
     let container_ptr = container.raw().map_err(|e| anyhow::anyhow!("raw: {e:?}"))?;
@@ -15478,7 +15807,15 @@ fn render_recipe_panel(
             .as_ptr();
         unsafe {
             stile::font(vp, corpo as u16, stile::MAIN);
-            stile::testo(vp, (0x64, 0x74, 0x8b), stile::MAIN);
+            stile::testo(
+                vp,
+                if crate::tabella::rgb_is_light(sfondo) {
+                    (0x47, 0x55, 0x69)
+                } else {
+                    (0x64, 0x74, 0x8b)
+                },
+                stile::MAIN,
+            );
         }
     }
     let esito: crate::net_worker::EsitoRicetta = Default::default();
@@ -15521,10 +15858,10 @@ fn render_recipe_panel(
         unsafe { stile::font(name_ptr.as_ptr(), corpo as u16, stile::MAIN) };
         unsafe {
             // Il nome in chiaro, come il pannello scuro del web: col testo del
-            // tema era scuro su scuro.
+            // tema era scuro su scuro. N2: dark on a light surface.
             lvgl_sys::lv_obj_set_style_text_color(
                 name_ptr.as_ptr(),
-                Color::from_rgb((0xe2, 0xe8, 0xf0)).into(),
+                Color::from_rgb(ink.text).into(),
                 0,
             );
             lvgl_sys::lv_label_set_long_mode(
@@ -17777,6 +18114,85 @@ unsafe extern "C" fn sws_lang_button_clicked_cb(e: *mut lvgl_sys::lv_event_t) {
         .send(Navigazione::Pagina(ctx.own_page_id.clone()));
 }
 
+/// The surface of a `lang_button`, and the ink of its label when it changes.
+type LangButtonInks = ((u8, u8, u8), Option<(u8, u8, u8)>);
+
+/// The surface of a `lang_button` and the ink of its label (S3 of the object
+/// style). The own surface is `fill`, or `bg_color` when not active, as on the
+/// web; without one (or one that does not read) #3b82f6 active, #334155 not.
+/// The ink is `Some(dark)` only on a light own surface: else the white of the
+/// theme stays, the look of before. Twin of `langButtonText` (`widgetInks.ts`).
+fn lang_button_inks(fill: Option<&str>, bg_color: Option<&str>, active: bool) -> LangButtonInks {
+    let own = fill
+        .or(if active { None } else { bg_color })
+        .and_then(parse_hex_color);
+    let surface = own.unwrap_or(if active {
+        (0x3b, 0x82, 0xf6)
+    } else {
+        (0x33, 0x41, 0x55)
+    });
+    let ink = own
+        .filter(|rgb| relative_luminance(*rgb) > 0.5)
+        .map(|_| (0x0f, 0x17, 0x2a));
+    (surface, ink)
+}
+
+/// S3 of the object style: the button border (N1) and the `lang_button`
+/// inks. The same cases are on the web in `tests/widgetInks.test.ts`.
+#[cfg(test)]
+mod button_style_tests {
+    use super::*;
+
+    #[test]
+    fn button_border_absent_keeps_the_theme() {
+        assert_eq!(button_border(None, None), None);
+        assert_eq!(
+            button_border(Some("#7f93ad"), None),
+            Some((Some((0x7f, 0x93, 0xad)), 1.0))
+        );
+        assert_eq!(
+            button_border(None, Some(2.0)),
+            Some((Some((0x25, 0x63, 0xeb)), 2.0))
+        );
+        assert_eq!(
+            button_border(None, Some(0.0)),
+            Some((Some((0x25, 0x63, 0xeb)), 0.0))
+        );
+        assert_eq!(button_border(Some("none"), Some(1.0)), Some((None, 1.0)));
+    }
+
+    #[test]
+    fn lang_button_follows_its_own_surface() {
+        // Without fields: the colours of before, the theme's white ink.
+        assert_eq!(
+            lang_button_inks(None, None, true),
+            ((0x3b, 0x82, 0xf6), None)
+        );
+        assert_eq!(
+            lang_button_inks(None, None, false),
+            ((0x33, 0x41, 0x55), None)
+        );
+        // `bg_color` is the inactive surface only.
+        assert_eq!(
+            lang_button_inks(None, Some("#cbd5e1"), true),
+            ((0x3b, 0x82, 0xf6), None)
+        );
+        assert_eq!(
+            lang_button_inks(None, Some("#cbd5e1"), false),
+            ((0xcb, 0xd5, 0xe1), Some((0x0f, 0x17, 0x2a)))
+        );
+        assert_eq!(
+            lang_button_inks(None, Some("#1b2a41"), false),
+            ((0x1b, 0x2a, 0x41), None)
+        );
+        // `fill` paints both states.
+        assert_eq!(
+            lang_button_inks(Some("#ffffff"), Some("#334155"), true),
+            ((0xff, 0xff, 0xff), Some((0x0f, 0x17, 0x2a)))
+        );
+    }
+}
+
 /// `lang_button`: bottone "attivo" (evidenziato) se `target_lang` combacia
 /// con la lingua corrente — calcolato una volta alla creazione, non un
 /// `LiveBinding`: dato che il click ricarica l'intera pagina (stesso
@@ -17814,8 +18230,10 @@ fn render_lang_button(
         // visivamente identici, trovato dal vivo sullo screenshot di
         // verifica (IT ed EN indistinguibili nonostante il colore
         // applicato correttamente solo al bottone giusto).
+        // `fill`, or `bg_color` when not active, as on the web (S3 of the
+        // object style); without them #3b82f6 active, #334155 not.
         let mut style = Style::default();
-        let rgb = if active { (59, 130, 246) } else { (51, 65, 85) }; // #3b82f6 attivo, #334155 inattivo
+        let (rgb, _) = lang_button_inks(obj.fill.as_deref(), obj.bg_color.as_deref(), active);
         style.set_bg_color(Color::from_rgb(rgb));
         btn.add_style(Part::Main, &mut style)
             .map_err(|e| anyhow::anyhow!("add_style: {e:?}"))?;
@@ -17867,6 +18285,14 @@ fn render_lang_button(
     // (22-10-2026): senza, su un progetto che il campo non ce l'ha il web
     // disegna 13 e qui restavano i 14 ereditati dallo schermo.
     apply_font_size_con_ripiego(&lbl, obj, Some(13.0))?;
+    // A light own surface takes the dark ink; else the white of the theme.
+    if let (_, Some(ink)) = lang_button_inks(obj.fill.as_deref(), obj.bg_color.as_deref(), active) {
+        let l = lbl
+            .raw()
+            .map_err(|e| anyhow::anyhow!("raw: {e:?}"))?
+            .as_ptr();
+        unsafe { stile::testo(l, ink, stile::MAIN) };
+    }
     let btn_ptr = btn.raw().map_err(|e| anyhow::anyhow!("raw: {e:?}"))?;
 
     let ctx: &'static LangButtonCtx = Box::leak(Box::new(LangButtonCtx {
@@ -17918,6 +18344,79 @@ unsafe extern "C" fn sws_lang_selector_changed_cb(e: *mut lvgl_sys::lv_event_t) 
     let _ = ctx
         .nav_tx
         .send(Navigazione::Pagina(ctx.own_page_id.clone()));
+}
+
+/// N2: the box and the text of a `lang_selector`: `fill` when it reads,
+/// else the dark box of before (#1e293b), and the text follows the box.
+/// Twin of `langSelectorText` in `canvas/widgetInks.ts` (the web box
+/// without `fill` is #334155, dark as well).
+fn lang_selector_inks(fill: Option<&str>) -> ((u8, u8, u8), (u8, u8, u8)) {
+    let fondo = fill.and_then(parse_hex_color).unwrap_or((0x1e, 0x29, 0x3b));
+    let testo = object_text_rgb(Some(&crate::simbolo_lib::esadecimale(fondo)));
+    (fondo, testo)
+}
+
+/// N2 inks of `kpi_tile`, `setpoint`, `lang_selector`, `alarm_bell`: a dark
+/// surface keeps the colours of before, a light one takes dark inks. The
+/// same values are checked on the web in `canvas/widgetInks.test.ts`.
+#[cfg(test)]
+mod widget_inks_tests {
+    use super::*;
+
+    const DARK_INK: (u8, u8, u8) = (0x0f, 0x17, 0x2a);
+    const LIGHT_INK: (u8, u8, u8) = (0xe2, 0xe8, 0xf0);
+
+    #[test]
+    fn kpi_tile_dark_and_light_surface() {
+        let d = kpi_tile_inks(Some("#1e293b"));
+        assert_eq!(d.label, (0x94, 0xa3, 0xb8));
+        assert_eq!(d.value, LIGHT_INK);
+        assert_eq!(d.unit, (0x64, 0x74, 0x8b));
+        let l = kpi_tile_inks(Some("#ffffff"));
+        assert_eq!(l.label, (0x47, 0x55, 0x69));
+        assert_eq!(l.value, DARK_INK);
+        assert_eq!(l.unit, (0x47, 0x55, 0x69));
+    }
+
+    #[test]
+    fn setpoint_follows_the_page() {
+        // Dark page (or not known): the literals of before.
+        colori_predefiniti::imposta_colori_pagina(Some(LIGHT_INK), None);
+        let d = setpoint_inks(None);
+        assert_eq!(d.label, (0x94, 0xa3, 0xb8));
+        assert_eq!(d.current, (0x64, 0x74, 0x8b));
+        assert_eq!(d.field_bg, (0x0f, 0x17, 0x2a));
+        assert_eq!(d.field_border, (0x33, 0x41, 0x55));
+        assert_eq!(d.field_text, LIGHT_INK);
+        assert_eq!(d.key_bg, (0x33, 0x41, 0x55));
+        // Light page: a light field and dark inks.
+        colori_predefiniti::imposta_colori_pagina(Some(DARK_INK), None);
+        let l = setpoint_inks(None);
+        assert_eq!(l.label, (0x47, 0x55, 0x69));
+        assert_eq!(l.current, (0x47, 0x55, 0x69));
+        assert_eq!(l.field_bg, (0xf1, 0xf5, 0xf9));
+        assert_eq!(l.field_border, (0xcb, 0xd5, 0xe1));
+        assert_eq!(l.field_text, DARK_INK);
+        assert_eq!(l.key_bg, LIGHT_INK);
+        assert_eq!(l.key_text, DARK_INK);
+        colori_predefiniti::imposta_colori_pagina(None, None);
+    }
+
+    #[test]
+    fn alarm_bell_text_follows_fill() {
+        assert_eq!(alarm_bell_text_rgb(None), (0xff, 0xff, 0xff));
+        assert_eq!(alarm_bell_text_rgb(Some("#1e293b")), (0xff, 0xff, 0xff));
+        assert_eq!(alarm_bell_text_rgb(Some("#f8fafc")), DARK_INK);
+    }
+
+    #[test]
+    fn lang_selector_text_follows_its_box() {
+        assert_eq!(lang_selector_inks(None), ((0x1e, 0x29, 0x3b), LIGHT_INK));
+        assert_eq!(
+            lang_selector_inks(Some("#e2e8f0")),
+            ((0xe2, 0xe8, 0xf0), DARK_INK)
+        );
+    }
 }
 
 /// `lang_selector`: `lv_dropdown` con `languages.langs` come opzioni
@@ -17984,24 +18483,18 @@ fn render_lang_selector(
         );
         // Scuro come il `<select>` del web (fondo #1e293b, testo #e2e8f0, bordo
         // #334155): col tema era una scheda bianca nella testata scura.
+        // N2: `fill` paints the box, and the text follows the box.
+        let (fondo, testo) = lang_selector_inks(obj.fill.as_deref());
         let p = dd_ptr.as_ptr();
-        lvgl_sys::lv_obj_set_style_bg_color(p, Color::from_rgb((0x1e, 0x29, 0x3b)).into(), 0);
-        lvgl_sys::lv_obj_set_style_text_color(p, Color::from_rgb((0xe2, 0xe8, 0xf0)).into(), 0);
+        lvgl_sys::lv_obj_set_style_bg_color(p, Color::from_rgb(fondo).into(), 0);
+        lvgl_sys::lv_obj_set_style_text_color(p, Color::from_rgb(testo).into(), 0);
         lvgl_sys::lv_obj_set_style_border_color(p, Color::from_rgb((0x33, 0x41, 0x55)).into(), 0);
         lvgl_sys::lv_obj_set_style_border_width(p, 1, 0);
         lvgl_sys::lv_obj_set_style_radius(p, 4, 0);
         let lista = lvgl_sys::lv_dropdown_get_list(p);
         if !lista.is_null() {
-            lvgl_sys::lv_obj_set_style_bg_color(
-                lista,
-                Color::from_rgb((0x1e, 0x29, 0x3b)).into(),
-                0,
-            );
-            lvgl_sys::lv_obj_set_style_text_color(
-                lista,
-                Color::from_rgb((0xe2, 0xe8, 0xf0)).into(),
-                0,
-            );
+            lvgl_sys::lv_obj_set_style_bg_color(lista, Color::from_rgb(fondo).into(), 0);
+            lvgl_sys::lv_obj_set_style_text_color(lista, Color::from_rgb(testo).into(), 0);
             lvgl_sys::lv_obj_set_style_border_color(
                 lista,
                 Color::from_rgb((0x33, 0x41, 0x55)).into(),
@@ -18768,9 +19261,15 @@ fn render_faceplate(
     let params = parametri_effettivi(defn.params.as_ref(), obj.faceplate_params.as_ref());
     let mut figli_sostituiti: Vec<serde_json::Value> = Vec::new();
     let scala = scala_del_faceplate(obj, &defn);
+    // The children do not pass through `get_synoptic`: the panel fills their
+    // governed fields itself, with the tone of the page that hosts them.
+    let nome_stile = crate::simbolo_lib::stile_oggetti(base_url, rt_handle);
+    let stile = nome_stile
+        .as_ref()
+        .map(|n| (n.as_deref(), colori_predefiniti::dark_page()));
 
     for raw_child in &defn.objects {
-        let (v, child) = figlio_sulla_pagina(obj, raw_child, &params, scala);
+        let (v, child) = figlio_sulla_pagina(obj, raw_child, &params, scala, stile);
         figli_sostituiti.push(v);
         let Some(child) = child else {
             continue;
@@ -18821,11 +19320,17 @@ fn render_faceplate(
 /// `render_faceplate` draws with it, and the ends of the pipes join with it
 /// (phase B4 point 4, `figli_sulla_pagina`): the end sits where the child
 /// shows. Twin of `childrenOnPage` in `sws-editor/src/canvas/faceplateChildren.ts`.
+///
+/// `stile` is the project object style and the tone of the page (S3 of plan
+/// 2026-10-30-stile-grafico-di-progetto): it fills the governed fields that
+/// the child leaves absent, after the overrides, as `styleAndDefaults` does
+/// for a child on the web. `None`: the child stays as written.
 fn figlio_sulla_pagina(
     obj: &SynopticObject,
     raw_child: &serde_json::Value,
     params: &std::collections::HashMap<String, String>,
     scala: Option<FaceplateFactors>,
+    stile: Option<(Option<&str>, bool)>,
 ) -> (serde_json::Value, Option<SynopticObject>) {
     let mut v = sostituisci_parametri(raw_child, params);
     // F6.4 del web: gli override dell'istanza vincono sul figlio, dopo la
@@ -18842,6 +19347,11 @@ fn figlio_sulla_pagina(
                 m.insert(k.clone(), val.clone());
             }
         }
+    }
+    // The page tone, not the surface rule: a child of a faceplate keeps the
+    // tone of the page, as on the web (`tone_from_surface` is for page objects).
+    if let (Some((nome, scura)), Some(m)) = (stile, v.as_object_mut()) {
+        sws_core::object_style::apply(m, nome, scura);
     }
     let Ok(mut child) = serde_json::from_value::<SynopticObject>(v.clone()) else {
         return (v, None); // figlio malformato: ignorato silenziosamente
@@ -18870,13 +19380,16 @@ fn figlio_sulla_pagina(
 fn figli_sulla_pagina(
     obj: &SynopticObject,
     defn: &crate::model::FaceplateDef,
+    stile: Option<(Option<&str>, bool)>,
 ) -> Vec<SynopticObject> {
     let params = parametri_effettivi(defn.params.as_ref(), obj.faceplate_params.as_ref());
     let scala = scala_del_faceplate(obj, defn);
     let istanza = obj.id.as_deref().unwrap_or("");
     defn.objects
         .iter()
-        .filter_map(|raw| figlio_sulla_pagina(obj, raw, &params, scala).1)
+        // The style too: the `pipe_style` of a child pipe sets the step back
+        // of a branch that joins it (`rientri_capi`), as `rientroCapo` on the web.
+        .filter_map(|raw| figlio_sulla_pagina(obj, raw, &params, scala, stile).1)
         .filter_map(|mut c| {
             c.id = Some(format!("{istanza}/{}", c.id.as_deref()?));
             Some(c)
@@ -18890,6 +19403,7 @@ fn figli_sulla_pagina(
 /// test a fixture. Borrowed, at no cost, when no pipe joins a child.
 fn con_figli_dei_faceplate<'a>(
     oggetti: &'a [SynopticObject],
+    stile: Option<(Option<&str>, bool)>,
     mut carica: impl FnMut(&str) -> Option<crate::model::FaceplateDef>,
 ) -> std::borrow::Cow<'a, [SynopticObject]> {
     let mut istanze: Vec<&str> = Vec::new();
@@ -18920,7 +19434,7 @@ fn con_figli_dei_faceplate<'a>(
             continue;
         }
         if let Some(defn) = o.faceplate_id.as_deref().and_then(&mut carica) {
-            out.extend(figli_sulla_pagina(o, &defn));
+            out.extend(figli_sulla_pagina(o, &defn, stile));
         }
     }
     std::borrow::Cow::Owned(out)
@@ -19205,7 +19719,11 @@ fn rendi_oggetti_in(
     // Phase B4 point 4: the children of the faceplate instances that a pipe
     // joins (`<instance>/<child>`), on the page as `render_faceplate` draws
     // them. A definition is fetched only when a pipe needs it.
-    let ancorabili = con_figli_dei_faceplate(&page.objects, |id| {
+    let nome_stile = crate::simbolo_lib::stile_oggetti(base_url, rt_handle);
+    let stile = nome_stile
+        .as_ref()
+        .map(|n| (n.as_deref(), colori_predefiniti::dark_page()));
+    let ancorabili = con_figli_dei_faceplate(&page.objects, stile, |id| {
         rt_handle
             .block_on(client::fetch_faceplate(base_url, id))
             .ok()
@@ -22679,6 +23197,51 @@ mod binding_tests {
     }
 
     #[test]
+    fn n2_pipe_and_slider_labels_follow_the_page_tone() {
+        // N2 of the project object style: these labels sit on the page. On a
+        // dark (or unknown) page the inks of before; on a light page the dark
+        // ones. Twin of the cases in `pipeLabels.test.ts` and
+        // `sliderGeometria.test.ts`.
+        use super::{colore_etichetta_slider, colore_etichetta_tubo, colori_predefiniti};
+        // Dark page.
+        colori_predefiniti::imposta_colori_pagina(Some((0xe2, 0xe8, 0xf0)), None);
+        assert_eq!(colore_etichetta_tubo(None, None), (0xe2, 0xe8, 0xf0));
+        assert_eq!(colore_etichetta_slider(false, None), (0x94, 0xa3, 0xb8));
+        assert_eq!(colore_etichetta_slider(true, None), (0xe2, 0xe8, 0xf0));
+        // Unknown page background: as a dark page.
+        colori_predefiniti::imposta_colori_pagina(None, None);
+        assert_eq!(colore_etichetta_tubo(None, None), (0xe2, 0xe8, 0xf0));
+        assert_eq!(colore_etichetta_slider(false, None), (0x94, 0xa3, 0xb8));
+        assert_eq!(colore_etichetta_slider(true, None), (0xe2, 0xe8, 0xf0));
+        // Light page.
+        colori_predefiniti::imposta_colori_pagina(Some((0x0f, 0x17, 0x2a)), None);
+        assert_eq!(colore_etichetta_tubo(None, None), (0x0f, 0x17, 0x2a));
+        assert_eq!(colore_etichetta_slider(false, None), (0x47, 0x55, 0x69));
+        assert_eq!(colore_etichetta_slider(true, None), (0x0f, 0x17, 0x2a));
+        // A bg_color decides before the page (twin of the web cases).
+        assert_eq!(
+            colore_etichetta_slider(false, Some("#1e293b")),
+            (0x94, 0xa3, 0xb8)
+        );
+        assert_eq!(
+            colore_etichetta_slider(false, Some("transparent")),
+            (0x47, 0x55, 0x69)
+        );
+        colori_predefiniti::imposta_colori_pagina(Some((0xe2, 0xe8, 0xf0)), None);
+        assert_eq!(
+            colore_etichetta_slider(false, Some("#ffffff")),
+            (0x47, 0x55, 0x69)
+        );
+        // An explicit colour still wins: the label's, then the pipe's.
+        assert_eq!(
+            colore_etichetta_tubo(Some("#ff0000"), Some("#00ff00")),
+            (0xff, 0, 0)
+        );
+        assert_eq!(colore_etichetta_tubo(None, Some("#00ff00")), (0, 0xff, 0));
+        colori_predefiniti::imposta_colori_pagina(None, None);
+    }
+
+    #[test]
     fn faceplate_children_move_their_line_ends_points_and_motion_path() {
         // Review of 25-11-2026: a line or a polyline in a faceplate kept its
         // definition coordinates, so it was drawn near the page corner and did
@@ -22876,14 +23439,15 @@ mod binding_tests {
     fn il_valore_della_riga_ha_decimali_unita_e_soglie_come_il_web() {
         let cols = vec![ColTab::Etichetta, ColTab::Valore, ColTab::Qualita];
         let t = snapshot(&[("p", TagValue::Float(6.0))]);
-        let r = riga_tabella(&riga("p"), &cols, &t);
+        let ink = crate::tabella::inks(false);
+        let r = riga_tabella(&riga("p"), &cols, &t, &ink);
         assert_eq!(r.celle[1].testo, "6.00 bar");
         // Sopra `warn_high`: ambra.
         assert_eq!(r.celle[1].colore, (0xea, 0xb3, 0x08));
         assert_eq!(r.scrivibile, Some(1));
         assert!(r.celle[2].punto.is_some());
         // Con la colonna unità, l'unità non si ripete nel valore.
-        let r = riga_tabella(&riga("p"), &[ColTab::Valore, ColTab::Unita], &t);
+        let r = riga_tabella(&riga("p"), &[ColTab::Valore, ColTab::Unita], &t, &ink);
         assert_eq!(r.celle[0].testo, "6.00");
         assert_eq!(r.celle[1].testo, "bar");
         // Senza valore: il trattino e il grigio del web.
@@ -22893,10 +23457,32 @@ mod binding_tests {
             ..riga("q")
         };
         let t2 = snapshot(&[("q", TagValue::Float(63.5))]);
-        assert_eq!(riga_tabella(&senza, &cols, &t2).celle[1].testo, "63.5 bar");
-        let r = riga_tabella(&riga("assente"), &cols, &t);
+        assert_eq!(
+            riga_tabella(&senza, &cols, &t2, &ink).celle[1].testo,
+            "63.5 bar"
+        );
+        let r = riga_tabella(&riga("assente"), &cols, &t, &ink);
         assert_eq!(r.celle[1].testo, "—");
         assert_eq!(r.celle[1].colore, (0x47, 0x55, 0x69));
+    }
+
+    /// N2: a Good value and the label follow the surface of the table. Dark
+    /// surface: the light literals of before; light surface: the dark inks.
+    #[test]
+    fn the_table_row_inks_follow_the_surface() {
+        let cols = vec![ColTab::Etichetta, ColTab::Valore];
+        let row = TableRow {
+            warn_high: None,
+            alarm_high: None,
+            ..riga("p")
+        };
+        let t = snapshot(&[("p", TagValue::Float(1.0))]);
+        let dark = riga_tabella(&row, &cols, &t, &crate::tabella::inks(false));
+        assert_eq!(dark.celle[0].colore, (0xcb, 0xd5, 0xe1));
+        assert_eq!(dark.celle[1].colore, (0xe2, 0xe8, 0xf0));
+        let light = riga_tabella(&row, &cols, &t, &crate::tabella::inks(true));
+        assert_eq!(light.celle[0].colore, (0x33, 0x41, 0x55));
+        assert_eq!(light.celle[1].colore, (0x0f, 0x17, 0x2a));
     }
 
     // ── Tracce del trend: formato nuovo, ripiego sul vecchio ────────────────
@@ -23234,7 +23820,7 @@ mod binding_tests {
             let istanza: SynopticObject = serde_json::from_value(c["instance"].clone()).unwrap();
             let ramo: SynopticObject = serde_json::from_value(c["branch"].clone()).unwrap();
             let oggetti = vec![istanza, ramo.clone()];
-            let ancorabili = con_figli_dei_faceplate(&oggetti, |id| {
+            let ancorabili = con_figli_dei_faceplate(&oggetti, None, |id| {
                 assert_eq!(id, "line_fp");
                 serde_json::from_value(f["faceplate"].clone()).ok()
             });
@@ -23252,8 +23838,99 @@ mod binding_tests {
         // No pipe joins a child: nothing is fetched and the list is borrowed.
         let solo: Vec<SynopticObject> =
             vec![serde_json::from_value(f["cases"][0]["instance"].clone()).unwrap()];
-        let l = con_figli_dei_faceplate(&solo, |_| panic!("nothing to fetch"));
+        let l = con_figli_dei_faceplate(&solo, None, |_| panic!("nothing to fetch"));
         assert!(matches!(l, std::borrow::Cow::Borrowed(_)));
+    }
+
+    /// S3 of the project object style: the children of a faceplate take the
+    /// style with the tone of the page, after the overrides of the instance,
+    /// as `styleAndDefaults` does on the web. No style read: as written.
+    #[test]
+    fn the_children_of_a_faceplate_follow_the_object_style() {
+        let istanza: SynopticObject = serde_json::from_value(serde_json::json!({
+            "id": "fp", "type": "faceplate", "x": 10, "y": 20,
+            "faceplate_overrides": { "c": { "off_color": "#00ff00" } }
+        }))
+        .unwrap();
+        let figli = [
+            serde_json::json!({ "id": "a", "type": "led", "x": 0, "y": 0 }),
+            serde_json::json!({ "id": "b", "type": "led", "x": 0, "y": 0, "on_color": "#ff0000" }),
+            serde_json::json!({ "id": "c", "type": "led", "x": 0, "y": 0 }),
+        ];
+        let params = std::collections::HashMap::new();
+        let colori =
+            |stile: Option<(Option<&str>, bool)>| -> Vec<(Option<String>, Option<String>)> {
+                figli
+                    .iter()
+                    .map(|r| {
+                        let c = figlio_sulla_pagina(&istanza, r, &params, None, stile)
+                            .1
+                            .unwrap();
+                        (c.on_color, c.off_color)
+                    })
+                    .collect()
+            };
+        let dallo_stile = |campo: &str, scura: bool| {
+            sws_core::object_style::value(Some("isa101"), "led", campo, scura)
+                .and_then(|v| v.as_str())
+                .map(str::to_string)
+        };
+        for scura in [true, false] {
+            let c = colori(Some((Some("isa101"), scura)));
+            assert_eq!(
+                c[0],
+                (
+                    dallo_stile("on_color", scura),
+                    dallo_stile("off_color", scura)
+                )
+            );
+            assert_eq!(
+                c[1].0.as_deref(),
+                Some("#ff0000"),
+                "the field of the child wins"
+            );
+            assert_eq!(c[2].1.as_deref(), Some("#00ff00"), "the override wins");
+        }
+        // The trial table of S1 has a led in isa101: the test means something.
+        assert!(dallo_stile("on_color", true).is_some());
+        // The runtime did not answer: the children stay as written.
+        assert_eq!(colori(None)[0], (None, None));
+    }
+
+    /// The anchors of a pipe take the object style too: the `pipe_style` of a
+    /// child pipe sets the step back of a branch that joins it, and the web
+    /// (`rientroCapo`) reads it from the style. Checked with the led of the
+    /// table, the pipe goes through the same `figlio_sulla_pagina`.
+    #[test]
+    fn the_anchors_in_a_faceplate_follow_the_object_style() {
+        let istanza: SynopticObject = serde_json::from_value(serde_json::json!({
+            "id": "fp", "type": "faceplate", "faceplate_id": "d", "x": 0, "y": 0
+        }))
+        .unwrap();
+        let ramo: SynopticObject = serde_json::from_value(serde_json::json!({
+            "id": "p", "type": "pipe", "x": 0, "y": 0, "to_obj_id": "fp/a",
+            "points": [{"x": 0, "y": 0}, {"x": 10, "y": 0}]
+        }))
+        .unwrap();
+        let oggetti = vec![istanza, ramo];
+        let defn = || {
+            serde_json::from_value(serde_json::json!({
+                "objects": [{ "id": "a", "type": "led", "x": 0, "y": 0 }]
+            }))
+            .ok()
+        };
+        let atteso = sws_core::object_style::value(Some("isa101"), "led", "on_color", true)
+            .and_then(|v| v.as_str())
+            .map(str::to_string);
+        assert!(atteso.is_some());
+        let figlio = |stile| {
+            con_figli_dei_faceplate(&oggetti, stile, |_| defn())
+                .iter()
+                .find(|o| o.id.as_deref() == Some("fp/a"))
+                .and_then(|o| o.on_color.clone())
+        };
+        assert_eq!(figlio(Some((Some("isa101"), true))), atteso);
+        assert_eq!(figlio(None), None);
     }
 
     #[test]
@@ -24918,6 +25595,27 @@ mod forme_svg_tests {
             "{}",
             c.svg
         );
+    }
+
+    /// `fill: "none"` (the object styles give it to the polyline) is no fill,
+    /// as on the web, not the default colour of the table.
+    #[test]
+    fn shape_fill_none_is_no_fill() {
+        for (tipo, extra) in [
+            ("polyline", serde_json::json!({ "closed": true })),
+            ("polygon", serde_json::json!({ "width": 50, "height": 50 })),
+        ] {
+            let mut v = serde_json::json!({
+                "type": tipo, "x": 0, "y": 0, "fill": "none",
+                "points": [{"x": 0, "y": 0}, {"x": 40, "y": 0}, {"x": 20, "y": 30}]
+            });
+            v.as_object_mut()
+                .unwrap()
+                .extend(extra.as_object().unwrap().clone());
+            let f = svg_forma(&oggetto(v)).unwrap();
+            assert!(f.svg.contains(r#"fill="none""#), "{tipo}: {}", f.svg);
+            assert!(!f.svg.contains("#4a90d9"), "{tipo}: {}", f.svg);
+        }
     }
 
     #[test]

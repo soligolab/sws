@@ -13,6 +13,71 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Aggiunto — lo stile di progetto degli oggetti, il meccanismo (17-12-2026, ramo `feat/object-style`)
+
+- La chiave `project.object_style: { name }`: uno stile con nome per tutti i tipi di oggetto. I nomi sono `classic`,
+  `isa101`, `home`, `industrial`. Assente = `classic`. Precedenza: campo dell'oggetto, poi lo stile, poi il default.
+- La tabella degli stili è un file solo, `sws-editor/src/objectStyles.json`, letto dall'editor e da
+  `sws-core/src/object_style.rs`. Per ora contiene una prova: il led di `isa101` (acceso chiaro, spento scuro).
+- Il server riempie i campi dello stile nella pagina che dà ai viewer. Il pannello LVGL non ha codice nuovo.
+- L'IDE non scrive più `on_color` e `off_color` dei led quando valgono il default, e li toglie all'apertura. Il
+  disegno non cambia. I file delle pagine cambiano al primo salvataggio.
+- Guardia nuova `check_stile_oggetti.sh`.
+- La scheda Configurazione → Progetto → Stile ha una sezione «Oggetti»: l'elenco degli stili e un'anteprima dal vero
+  su pagina scura e chiara. Il Save resta uno. Rotta nuova `PUT /api/project/object-style`.
+- Il validatore avvisa quando il nome dello stile non esiste.
+
+### Aggiunto — le tabelle dei quattro stili degli oggetti (S3, 17-12-2026, ramo `feat/object-style`)
+
+- `classic`, `isa101`, `home`, `industrial` danno colori, stili con nome (gauge, slider, pipe) e raggi a 34 tipi.
+  `classic` cambia solo le pagine chiare: fondi e bordi chiari invece di quelli scuri (decisione 6 del piano).
+- Il bottone ha `corner_radius`, `stroke`, `stroke_width` (N1). Dieci riquadri hanno `corner_radius` (N3). Assenti =
+  il disegno di prima.
+- Sul pannello LVGL anche i figli dei faceplate seguono lo stile del progetto.
+- L'IDE non scrive più alla creazione i campi che lo stile governa, e all'apertura toglie quelli uguali al default: i
+  file delle pagine cambiano al primo salvataggio, il disegno senza stile no. Tolti 822 valori da 85 template.
+- Corretti: il flusso di un tubo senza colore era grigio chiaro sui viewer e blu nell'editor; un tubo nuovo scriveva
+  `pipe_style: metallo`; sul pannello `fill: none` di polyline e polygon riempiva.
+
+### Aggiunto — lo stile degli oggetti nel pannello, nell'assistente e nel validatore (S4-S5, 17-12-2026, ramo `feat/object-style`)
+
+- Pannello proprietà: un campo che lo stile governa e che l'oggetto non scrive mostra il valore dello stile, nel
+  tono della pagina, in corsivo con «stile». Per i numeri (`corner_radius`, `stroke_width`) il valore dello stile
+  è il ripiego, e scrivere lo stesso valore toglie il campo dal file. ↺ riporta il campo allo stile.
+- Le tendine `gauge_style`, `slider_style` e `pipe_style` dicono «(dallo stile)» accanto al valore che viene dallo
+  stile; i preset del gauge e le anteprime di gauge e tubo disegnano con lo stile del progetto.
+- Un tubo senza stile di progetto: scegliere «flat» ora toglie `pipe_style` invece di scriverlo. Il disegno non
+  cambia, e il tubo segue uno stile scelto dopo (come gauge e slider).
+- La palette non fa più nascere scritti `fill` del bottone e della progress_bar, `on_color` e `off_color` del led,
+  `spark_color` della sparkline: con uno stile attivo l'oggetto nuovo segue lo stile subito, non solo dopo la
+  riapertura.
+- Assistente IA: lo schema dice quali campi governa lo stile, e il prompt chiede di non scriverli quando il progetto
+  ha uno stile. Gli esempi dello schema non scrivono più quei campi.
+- Validatore: pagine nuove «Object style» (`v_p35`, scura) e «Object style light» (`v_p36`, chiara), con le prove
+  nel README (Pending checks ▸ Object style).
+- Manuale (`04_editor_guide.md`, `05_widget_reference.md`) e `NOVITA.yaml`.
+- Corretti sul pannello LVGL: una `line` che va verso l'alto o verso sinistra era un trattino; alla torta mancava uno
+  spicchio di 16° a ore 12; i messaggi e l'ora dell'alarm_viewer non si leggevano sul fondo scuro.
+- Corretto sul web: un tubo `tube` dritto senza `stroke` era invisibile.
+- Corretto sui due motori: l'orologio prende il tono (scuro o chiaro) dal fondo sotto di lui, non dalla pagina. Su
+  una pagina chiara l'orologio della testata scura non ha più il riquadro chiaro sotto il testo chiaro (regressione
+  di S3). La tabella ha due chiavi nuove: `tone_from_surface` (i tipi che seguono il fondo, oggi `clock`) e
+  `surfaces` (i tipi che fanno da fondo, con il loro campo). Il fondo è l'ultimo oggetto disegnato prima che contiene
+  il centro dell'orologio e ha un colore esadecimale pieno. Il testo di un orologio senza `color` segue il suo
+  riquadro. Fixture: sezione `surface` in `object-styles.json`.
+
+### Corretto — i testi dentro gli oggetti seguono il loro fondo (N2, 17-12-2026, ramo `feat/object-style`)
+
+- Su una pagina chiara, o con un fondo chiaro scelto, 14 tipi scrivevano chiaro su chiaro: table, data_log,
+  recipe_panel, alarm_history, alarm_bell, kpi_tile, trend, bar_chart, pie_chart, setpoint, lang_selector,
+  energy_view, e le etichette di pipe e slider. Ora testi, intestazioni, righe e bordi interni seguono la luminanza
+  del fondo che l'oggetto disegna davvero; senza fondo, il tono della pagina. Sui due motori, con la stessa regola.
+- Su un fondo scuro i colori sono quelli di prima. Su una pagina chiara con un oggetto scuro, il testo dei valori di
+  table e data_log era scuro su scuro: ora è chiaro.
+- Aiuti comuni: `objectTextColor` e `surfaceIsLight` in `theme.ts`, gemelli in `lvgl_render.rs`; tono nuovo
+  `auto.secondario` in `colori-predefiniti.json`; fixture nuova `inchiostri-tabella.json`.
+- Sul pannello LVGL il lang_selector disegna il suo `fill`, come il web.
+
 ### Aggiunto — la dissolvenza fra le foto del simbolo, solo web (16-12-2026, ramo `feat/symbol-blend`)
 
 - Il campo `blend: true` di una parte `signal`: dentro l'intervallo di una voce, l'aspetto della voce successiva è

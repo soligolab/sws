@@ -56,8 +56,6 @@ objects:
   height: 140.0
   tag: p26.normal
   gauge_style: arc
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -90,8 +88,6 @@ objects:
   height: 140.0
   tag: p26.warn
   gauge_style: arc
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -124,8 +120,6 @@ objects:
   height: 140.0
   tag: p26.alarm
   gauge_style: arc
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -158,8 +152,6 @@ objects:
   height: 140.0
   tag: p26.never
   gauge_style: arc
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -192,8 +184,6 @@ objects:
   height: 140.0
   tag: p26.over
   gauge_style: arc
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -238,8 +228,6 @@ objects:
   height: 140.0
   tag: p26.normal
   gauge_style: ring
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -272,8 +260,6 @@ objects:
   height: 140.0
   tag: p26.warn
   gauge_style: ring
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -306,8 +292,6 @@ objects:
   height: 140.0
   tag: p26.alarm
   gauge_style: ring
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -340,8 +324,6 @@ objects:
   height: 140.0
   tag: p26.never
   gauge_style: ring
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -374,8 +356,6 @@ objects:
   height: 140.0
   tag: p26.over
   gauge_style: ring
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -420,8 +400,6 @@ objects:
   height: 85.0
   tag: p26.power
   gauge_style: arc
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -452,8 +430,6 @@ objects:
   height: 100.0
   tag: p26.power
   gauge_style: arc
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -484,8 +460,6 @@ objects:
   height: 70.0
   tag: p26.power
   gauge_style: ring
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -516,8 +490,6 @@ objects:
   height: 100.0
   tag: p26.power
   gauge_style: ring
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -548,8 +520,6 @@ objects:
   height: 100.0
   tag: p26.big
   gauge_style: arc
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11

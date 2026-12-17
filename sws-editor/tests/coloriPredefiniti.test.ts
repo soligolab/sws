@@ -8,6 +8,7 @@ import {
 import { impostaStileProgetto } from "../src/symbols/stileProgetto";
 import { riempiPredefiniti } from "../src/predefinitiCampi";
 import { oggettoNuovo } from "../src/editor/oggettiNuovi";
+import { isGoverned } from "../src/objectStyle";
 import { PALETTE_GROUPS } from "../src/editor/LeftPanel";
 import type { SynopticObject, SynopticPage } from "../src/types";
 
@@ -110,10 +111,14 @@ describe("oggettoNuovo — nessun oggetto nasce con un var() dentro", () => {
     expect(oggettoNuovo("pipe", 0, 0)).not.toHaveProperty("stroke");
   });
 
-  it("il bottone nasce con il colore fisso della tabella", () => {
-    expect(oggettoNuovo("button", 0, 0)?.fill).toBe(predefinito("button", "fill"));
-    expect(oggettoNuovo("rect", 0, 0)?.fill).toBe(predefinito("rect", "fill"));
-    expect(oggettoNuovo("led", 0, 0)?.off_color).toBe(predefinito("led", "off_color"));
+  it("un campo governato dallo stile degli oggetti non nasce scritto", () => {
+    // A field that the project object style governs is not written at birth
+    // (plan S1): a value in the file would hide the style.
+    for (const [tipo, campo] of [["button", "fill"], ["led", "on_color"], ["led", "off_color"], ["progress_bar", "fill"],
+      ["sparkline", "spark_color"], ["rect", "fill"], ["ellipse", "fill"], ["polygon", "fill"], ["grid", "grid_border_color"]] as const) {
+      const v = (oggettoNuovo(tipo, 0, 0) as unknown as Record<string, unknown>)[campo];
+      expect(v, `${tipo}.${campo}`).toBe(isGoverned(tipo, campo) ? undefined : predefinito(tipo, campo));
+    }
   });
 });
 

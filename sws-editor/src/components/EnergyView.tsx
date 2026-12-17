@@ -18,6 +18,10 @@ import {
   barsOf, breakdownRows, bucketLabel, canDescend, drillDown, HOUSE, isCurrent, kwhText, nodeName, pctText,
   periodTitle, powerText, rangeOf, scaleMax, shift, type Bar, type EnergyPeriod,
 } from "../canvas/energyViewModel";
+import { energyInks } from "../canvas/chartInks";
+
+/** N2: the inks of the object, from the tone of its background. */
+type Inks = ReturnType<typeof energyInks>;
 
 const REFRESH_MS = 60_000;
 const PERIODS: EnergyPeriod[] = ["day", "month", "year"];
@@ -29,9 +33,11 @@ interface Data {
   summary: EnergySummary | null;
 }
 
-export function EnergyView({ obj, width, editMode, tagValues, lang }: {
+export function EnergyView({ obj, width, editMode, tagValues, lang, light = false }: {
   obj: SynopticObject; width: number; editMode: boolean;
   tagValues: Record<string, TagState>; lang: string;
+  /** N2: the background of the object is light (`energySurfaceIsLight`). */
+  light?: boolean;
 }) {
   const cfg = useAppStore((s) => s.project?.energy ?? null);
   const remote = useAppStore((s) => s.remoteConnected);
@@ -86,14 +92,15 @@ export function EnergyView({ obj, width, editMode, tagValues, lang }: {
   const rows = useMemo(() => (data ? breakdownRows(data.breakdown, unattributed) : []), [data, unattributed]);
 
   const fs = obj.font_size ?? 12;
+  const ink = energyInks(light);
   const narrow = width < 560;
   const btn = (active: boolean): React.CSSProperties => ({
-    background: active ? "#334155" : "transparent", color: active ? "#f8fafc" : "#cbd5e1",
+    background: active ? "#334155" : "transparent", color: active ? "#f8fafc" : ink.buttonText,
     border: "1px solid #334155", borderRadius: 4, padding: "1px 7px", fontSize: fs * 0.92, cursor: "pointer",
   });
 
   if (!cfg) {
-    return <Centered fs={fs}>{w("energy_none")}</Centered>;
+    return <Centered fs={fs} ink={ink}>{w("energy_none")}</Centered>;
   }
 
   const current = isCurrent(period, anchor, new Date());
@@ -113,7 +120,7 @@ export function EnergyView({ obj, width, editMode, tagValues, lang }: {
   return (
     <div data-testid="energy-view" style={{
       width: "100%", height: "100%", boxSizing: "border-box", padding: 8, display: "flex", flexDirection: "column",
-      gap: 6, color: "#e2e8f0", fontSize: fs, overflow: "hidden",
+      gap: 6, color: ink.text, fontSize: fs, overflow: "hidden",
     }}>
       {/* The header: the node, the period, ◀ ▶, today. */}
       <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
@@ -122,7 +129,7 @@ export function EnergyView({ obj, width, editMode, tagValues, lang }: {
             <span key={id + i} style={{ display: "flex", alignItems: "center", gap: 3 }}>
               {i > 0 && <span style={{ color: "#64748b" }}>›</span>}
               <span data-testid={`energy-crumb-${id}`}
-                style={{ cursor: i < path.length - 1 ? "pointer" : "default", color: i < path.length - 1 ? "#93c5fd" : undefined }}
+                style={{ cursor: i < path.length - 1 ? "pointer" : "default", color: i < path.length - 1 ? ink.link : undefined }}
                 onClick={() => i < path.length - 1 && setPath(path.slice(0, i + 1))}>
                 {nodeName(cfg, id, w("energy_house"))}
               </span>
@@ -151,8 +158,8 @@ export function EnergyView({ obj, width, editMode, tagValues, lang }: {
       {showTotals && (
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           {tiles.map(([label, value]) => (
-            <div key={label} style={{ flex: "1 1 0", minWidth: fs * 7, background: "#0f172a", border: "1px solid #334155", borderRadius: 4, padding: "4px 8px" }}>
-              <div style={{ fontSize: fs * 0.8, color: "#94a3b8", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{label}</div>
+            <div key={label} style={{ flex: "1 1 0", minWidth: fs * 7, background: ink.tile, border: `1px solid ${ink.tileBorder}`, borderRadius: 4, padding: "4px 8px" }}>
+              <div style={{ fontSize: fs * 0.8, color: ink.subtle, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{label}</div>
               <div style={{ fontSize: fs * 1.25, fontWeight: 700, whiteSpace: "nowrap" }}>{value}</div>
             </div>
           ))}
@@ -161,14 +168,14 @@ export function EnergyView({ obj, width, editMode, tagValues, lang }: {
 
       <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: narrow ? "column" : "row", gap: 8 }}>
         <Bars bars={bars} period={period} lang={lang} fs={fs} width={narrow ? width : width * 0.6}
-          empty={failed || !data} emptyText={w("energy_none")} previousWord={w("energy_previous")}
+          empty={failed || !data} emptyText={w("energy_none")} previousWord={w("energy_previous")} ink={ink}
           onPick={(b) => {
             const down = drillDown(period);
             if (down) { setPeriod(down); setAnchor(new Date(b.start)); }
           }} />
         {(showFlow || showBreakdown) && (
           <div style={{ flex: 2, minWidth: 0, minHeight: 0, display: "flex", flexDirection: "column", gap: 6 }}>
-            {showFlow && <Flow cfg={cfg} tagValues={tagValues} lang={lang} fs={fs} w={w} />}
+            {showFlow && <Flow cfg={cfg} tagValues={tagValues} lang={lang} fs={fs} w={w} ink={ink} />}
             {showBreakdown && (
               <div data-testid="energy-breakdown" style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
                 {rows.map((r) => {
@@ -179,7 +186,7 @@ export function EnergyView({ obj, width, editMode, tagValues, lang }: {
                       style={{ display: "grid", gridTemplateColumns: "10px 1fr auto auto", alignItems: "center", gap: 6, padding: "2px 0", cursor: down ? "pointer" : "default" }}>
                       <span style={{ width: 10, height: 10, borderRadius: 2, background: r.color }} />
                       <span style={{ minWidth: 0 }}>
-                        <span style={{ display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", color: down ? "#93c5fd" : undefined }}>
+                        <span style={{ display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", color: down ? ink.link : undefined }}>
                           {r.name}{down ? " ›" : ""}
                         </span>
                         <span style={{ display: "block", height: 3, background: "#334155", borderRadius: 2 }}>
@@ -187,7 +194,7 @@ export function EnergyView({ obj, width, editMode, tagValues, lang }: {
                         </span>
                       </span>
                       <span style={{ whiteSpace: "nowrap" }}>{kwhText(r.kwh, lang)}</span>
-                      <span style={{ whiteSpace: "nowrap", color: "#94a3b8", minWidth: fs * 2.8, textAlign: "right" }}>{pctText(r.pct)}</span>
+                      <span style={{ whiteSpace: "nowrap", color: ink.subtle, minWidth: fs * 2.8, textAlign: "right" }}>{pctText(r.pct)}</span>
                     </div>
                   );
                 })}
@@ -200,18 +207,18 @@ export function EnergyView({ obj, width, editMode, tagValues, lang }: {
   );
 }
 
-function Centered({ fs, children }: { fs: number; children: React.ReactNode }) {
+function Centered({ fs, ink, children }: { fs: number; ink: Inks; children: React.ReactNode }) {
   return (
-    <div data-testid="energy-view" style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: "#94a3b8", fontSize: fs }}>
+    <div data-testid="energy-view" style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: ink.subtle, fontSize: fs }}>
       {children}
     </div>
   );
 }
 
 /** The bars: stacked parts, the period before as a dashed outline. */
-function Bars({ bars, period, lang, fs, width, empty, emptyText, previousWord, onPick }: {
+function Bars({ bars, period, lang, fs, width, empty, emptyText, previousWord, onPick, ink }: {
   bars: Bar[]; period: EnergyPeriod; lang: string; fs: number; width: number;
-  empty: boolean; emptyText: string; previousWord: string; onPick: (b: Bar) => void;
+  empty: boolean; emptyText: string; previousWord: string; onPick: (b: Bar) => void; ink: Inks;
 }) {
   const max = scaleMax(bars);
   // One label every `step` bars, so that they do not overlap.
@@ -219,10 +226,10 @@ function Bars({ bars, period, lang, fs, width, empty, emptyText, previousWord, o
   const canPick = drillDown(period) !== null;
   return (
     <div data-testid="energy-bars" style={{ flex: 3, minWidth: 0, minHeight: 0, display: "flex", flexDirection: "column", position: "relative" }}>
-      <div style={{ fontSize: fs * 0.8, color: "#94a3b8", display: "flex", justifyContent: "space-between" }}>
+      <div style={{ fontSize: fs * 0.8, color: ink.subtle, display: "flex", justifyContent: "space-between" }}>
         <span>{empty ? "" : kwhText(max, lang)}</span>
         <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
-          <span style={{ width: 10, height: 8, border: "1px dashed #94a3b8" }} />{previousWord}
+          <span style={{ width: 10, height: 8, border: `1px dashed ${ink.subtle}` }} />{previousWord}
         </span>
       </div>
       <div style={{ flex: 1, minHeight: 0, display: "flex", alignItems: "flex-end", gap: 2, borderBottom: "1px solid #475569", position: "relative" }}>
@@ -235,17 +242,17 @@ function Bars({ bars, period, lang, fs, width, empty, emptyText, previousWord, o
             ))}
             {b.previous !== null && b.previous > 0 && (
               <div style={{ position: "absolute", bottom: 0, left: "-1px", right: "-1px", height: `${(b.previous / max) * 100}%`,
-                border: "1px dashed #94a3b8", borderBottom: "none", boxSizing: "border-box", pointerEvents: "none" }} />
+                border: `1px dashed ${ink.subtle}`, borderBottom: "none", boxSizing: "border-box", pointerEvents: "none" }} />
             )}
           </div>
         ))}
         {empty && (
-          <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "#94a3b8" }}>
+          <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", color: ink.subtle }}>
             {emptyText}
           </div>
         )}
       </div>
-      <div style={{ display: "flex", gap: 2, fontSize: fs * 0.75, color: "#94a3b8" }}>
+      <div style={{ display: "flex", gap: 2, fontSize: fs * 0.75, color: ink.subtle }}>
         {bars.map((b, i) => (
           <span key={b.start} style={{ flex: 1, minWidth: 0, textAlign: "center", overflow: "hidden" }}>
             {i % step === 0 ? bucketLabel(period, b.start, lang) : ""}
@@ -258,10 +265,11 @@ function Bars({ bars, period, lang, fs, width, empty, emptyText, previousWord, o
 
 /** The flow: grid, production and storage toward the house, with the live
  *  power of the engine tags. Grid: + = import; storage: + = charge. */
-function Flow({ cfg, tagValues, lang, fs, w }: {
+function Flow({ cfg, tagValues, lang, fs, w, ink }: {
   cfg: NonNullable<ReturnType<typeof useAppStore.getState>["project"]>["energy"];
   tagValues: Record<string, TagState>; lang: string; fs: number;
   w: (k: Parameters<typeof testoSistema>[0]) => string;
+  ink: Inks;
 }) {
   const power = (id: string): number | null => {
     const v = Number(tagValues[`energy.${id}.power`]?.value);
@@ -297,8 +305,8 @@ function Flow({ cfg, tagValues, lang, fs, w }: {
     v === null || v === undefined || Math.abs(v) < 1 ? null : (v > 0) === positiveInto;
   // Two lines: the name (with the direction, when it has one), then the power.
   const label = (x: number, y: number, name: string, v: number | null | undefined, anchor: "start" | "end") => (
-    <text x={x} y={y} textAnchor={anchor} fill="#e2e8f0" fontSize={9}>
-      <tspan x={x} fill="#94a3b8">{name}</tspan>
+    <text x={x} y={y} textAnchor={anchor} fill={ink.text} fontSize={9}>
+      <tspan x={x} fill={ink.subtle}>{name}</tspan>
       <tspan x={x} dy={11} fontWeight={700}>{powerText(v === undefined || v === null ? null : Math.abs(v), lang)}</tspan>
     </text>
   );
@@ -312,7 +320,7 @@ function Flow({ cfg, tagValues, lang, fs, w }: {
       {grid !== undefined && <circle cx={34} cy={55} r={5} fill="#38bdf8" />}
       {pv !== undefined && <circle cx={110} cy={14} r={5} fill="#facc15" />}
       {bat !== undefined && <circle cx={110} cy={96} r={5} fill="#22c55e" />}
-      <circle cx={H[0]} cy={H[1]} r={7} fill="#e2e8f0" />
+      <circle cx={H[0]} cy={H[1]} r={7} fill={ink.houseDot} />
       {grid !== undefined && label(4, 30, w("energy_grid") + way(grid, w("energy_import"), w("energy_export")), grid, "start")}
       {pv !== undefined && label(102, 10, w("energy_production"), pv, "end")}
       {bat !== undefined && label(102, 92, w("energy_storage") + way(bat, w("energy_charge"), w("energy_discharge")), bat, "end")}

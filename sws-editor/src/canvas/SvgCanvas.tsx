@@ -2,10 +2,15 @@ import { PageNavigatorView } from "./PageNavigatorView";
 import { htmlStabile } from "@/canvas/htmlStabile";
 import { frazioneLivello } from "@/canvas/livello";
 import { ImmagineSvg } from "@/canvas/ImmagineSvg";
-import { defaultObjectSubtleColor, defaultObjectTextColor, isDarkPage } from "@/theme";
+import { defaultObjectSubtleColor, defaultObjectTextColor, isDarkPage, objectSecondaryTextColor } from "@/theme";
 import { DarkPage } from "./pageTone";
+import { energySurfaceIsLight, pieCenterText, pieLegendText } from "./chartInks";
+import { clockTextColor, kpiTileInks, KPI_TILE_SURFACE, langButtonText, langSelectorText, PROGRESS_BAR_TRACK, progressBarValueText, setpointInks } from "./widgetInks";
+import { ObjectStyleOverride } from "./objectStyleContext";
+import { styleAndDefaults } from "@/predefinitiCampi";
+import { objectStyleValue, surfaceTones } from "@/objectStyle";
 import { coloreEffettivo, predefinito } from "@/coloriPredefiniti";
-import { Fragment, memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { Fragment, memo, useCallback, useContext, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { dalTag, descrizioniDeiTag, etichettaDelValore, PREDEFINITI_DAL_TAG, type DescrizioneTag } from "@/tag/forma";
 import { useTranslation } from "react-i18next";
 import { PALETTE, TrendCanvas } from "@/canvas/TrendCanvas";
@@ -25,6 +30,7 @@ import { AlarmHistory } from "@/components/AlarmHistory";
 import { EnergyView } from "@/components/EnergyView";
 import { RecipePanel } from "@/components/RecipePanel";
 import { DataTable, type DataTableColumn } from "@/components/DataTable";
+import { tableInk, tableInkOn } from "./tableInk";
 import { SEV_COLOR } from "@/alarmSeverity";
 import { genId } from "@/id";
 import { ruoloCheServe } from "@/auth/permessoScrittura";
@@ -69,7 +75,7 @@ import { fattoreFondoRespiro, luminositaValida, parametriLuminosita } from "./lu
 import { puntiSvg, verticiPoligono } from "./forme";
 import { withFaceplateChildren } from "./faceplateChildren";
 import { bersaglioSuTubo, bersagli, calamita, frazioneLungo, diametriCapi, instrada, percorsoTubo, type Bersaglio } from "./tubazioni";
-import { labelFromPoint, labelPlace, pipeLabelsOf, pipeLabelText } from "./pipeLabels";
+import { labelFromPoint, labelPlace, pipeLabelColor, pipeLabelsOf, pipeLabelText } from "./pipeLabels";
 import {
   editablePipePath, editablePipePoints, insertMidpoint, moveSegment, removePipePoint, removePoint, samePoints, segmentGuide,
   slideBranchSegment,
@@ -226,6 +232,9 @@ interface SvgCanvasProps {
   sfondoArea?: SynopticObject;
   /** Editor: si può lasciare qui un faceplate trascinato dal suo ramo. */
   accettaFaceplate?: boolean;
+  /** False on a faceplate definition: its objects are drawn as faceplate
+   *  children, which keep the page tone (no `tone_from_surface`). */
+  surfaceRule?: boolean;
   /** Viewer: i dati a schermo sono in ritardo (§5-bis del piano
    *  2026-11-09-viewer-leggero). Tutti gli oggetti prendono lo stile «non
    *  aggiornato» dello stale. In modifica non vale: è un segnale per
@@ -775,6 +784,7 @@ export function SvgCanvas({
   corniceDellaPagina,
   sfondoArea,
   accettaFaceplate = false,
+  surfaceRule = true,
   nonAggiornato = false,
 }: SvgCanvasProps) {
   const { t } = useTranslation();
@@ -833,6 +843,30 @@ export function SvgCanvas({
   // file lo usa come prima. L'unico posto che guarda `backgroundProp` grezzo è
   // `pageFillOn`.
   const background = backgroundProp ?? SFONDO_PREDEFINITO;
+  // The tone of each clock from the surface under it (`tone_from_surface`),
+  // on the page as the server composes it: area image, frame bands, frame
+  // objects, page objects. Once per change of the objects, not per object.
+  const styleOverride = useContext(ObjectStyleOverride);
+  const projectStyleName = useAppStore((s) => s.project?.object_style?.name);
+  const surfaceStyle = styleOverride ?? projectStyleName;
+  const testata = fasceCornice?.testata ?? 0;
+  const piede = fasceCornice?.piede ?? 0;
+  const sfondoTestata = fasceCornice?.sfondoTestata;
+  const sfondoPiede = fasceCornice?.sfondoPiede;
+  const tonesOfSurface = useMemo(() => {
+    if (!surfaceRule) return new Map<string, boolean>();
+    // A frame open on the canvas: its bands, as `componi` adds them under a page.
+    const bands: SynopticObject[] = [];
+    if (pageWidth && pageHeight) {
+      if (sfondoTestata && testata > 0) {
+        bands.push({ id: "_testata", type: "rect", x: 0, y: 0, width: pageWidth, height: testata, fill: sfondoTestata } as SynopticObject);
+      }
+      if (sfondoPiede && piede > 0) {
+        bands.push({ id: "_piede", type: "rect", x: 0, y: pageHeight - piede, width: pageWidth, height: piede, fill: sfondoPiede } as SynopticObject);
+      }
+    }
+    return surfaceTones([...(sfondoArea ? [sfondoArea] : []), ...bands, ...(sottofondo ?? []), ...objects], surfaceStyle, isDarkPage(background));
+  }, [surfaceRule, objects, sottofondo, sfondoArea, testata, piede, sfondoTestata, sfondoPiede, pageWidth, pageHeight, surfaceStyle, background]);
   // Resolved selection set: prefer the explicit array, fall back to the
   // legacy single-id prop, then to "nothing selected".
   const selIds = selectedIds ?? (selectedId ? [selectedId] : []);
@@ -1241,7 +1275,11 @@ export function SvgCanvas({
         const p0 = b ? { x: b.x, y: b.y } : punto;
         const nuovo = st.tipoInDisegno === "pipe"
           ? { type: "pipe" as const, x: p0.x, y: p0.y, points: [p0],
-              routing: "orthogonal" as const, pipe_style: "metallo" as const,
+              routing: "orthogonal" as const,
+              // S3: born `metallo`, unless the project object style gives the
+              // `pipe_style`: a value written here would hide the style.
+              ...(objectStyleValue(st.project?.object_style?.name, "pipe", "pipe_style", true) === undefined
+                ? { pipe_style: "metallo" as const } : {}),
               ...(b ? { from_obj_id: b.objId, from_port: b.porta } : {}) }
           : { type: "polyline" as const, x: punto.x, y: punto.y, stroke_width: 2, points: [punto] };
         st.addObject(nuovo);
@@ -2220,6 +2258,7 @@ export function SvgCanvas({
         <g opacity={0.45} style={{ pointerEvents: "none" }} data-testid="sottofondo-cornice">
           {sottofondo.map((obj) => (
             <SvgObject key={obj.id} obj={obj} objects={sottofondo} tagValues={tagValues}
+              surfaceDark={tonesOfSurface.get(obj.id)}
               selected={false} selectedCount={0} isEditMode={!!onMove}
               customSymbols={customSymbols} faceplates={faceplates} />
           ))}
@@ -2418,6 +2457,7 @@ export function SvgCanvas({
               obj={obj}
               qualityDotOutside
               objects={objects}
+              surfaceDark={tonesOfSurface.get(obj.id)}
               tagValues={tagValues}
               selected={selSet.has(obj.id)}
               selectedCount={selIds.length}
@@ -3467,6 +3507,9 @@ export interface ObjProps {
   qualityDotOutside?: boolean;
   /** Full list of page objects — used by pipe rendering to resolve anchor points. */
   objects: SynopticObject[];
+  /** A top-level `tone_from_surface` object (the clock): the tone of the
+   *  surface under it (`surfaceTones`). Absent: the page tone. */
+  surfaceDark?: boolean;
   tagValues: Record<string, TagState>;
   selected: boolean;
   /** Size of the current multi-selection (whole page, not just this object).
@@ -3497,11 +3540,14 @@ export interface ObjProps {
 // ── Data log (F5.4): tabella storica paginata ───────────────────────────────
 // Scarica la finestra (fino a 5000 campioni) e pagina lato client — il
 // server non ha ancora un offset di paginazione; è annotato nel piano.
-function DataLogWidget({ tag, windowS, pageSize, width, height, decimals, unit, corpo = 11 }: {
+function DataLogWidget({ tag, windowS, pageSize, width, height, decimals, unit, corpo = 11, light = false }: {
   tag: string; windowS: number; pageSize: number; width: number; height: number;
   decimals: number; unit?: string;
   /** Il corpo della tabella e della barra delle pagine (25-10-2026). */
   corpo?: number;
+  /** N2: the surface of the object is light; the inks take their dark
+   *  counterparts (`tableInk`). False: the literals of before. */
+  light?: boolean;
 }) {
   const { t } = useTranslation();
   const [rows, setRows] = useState<Sample[]>([]);
@@ -3526,27 +3572,30 @@ function DataLogWidget({ tag, windowS, pageSize, width, height, decimals, unit, 
   const pageRows = rows.slice(page * pageSize, (page + 1) * pageSize);
   const qColor = (q: string) => q === "Good" ? "var(--brand-success, #22c55e)"
     : q === "Bad" ? "var(--brand-danger, #ef4444)" : "var(--brand-warning, #eab308)";
+  const ink = tableInk(light);
+  const dim = light ? "#475569" : "#64748b";
+  const btn = { background: ink.surface, border: `1px solid ${ink.surface2}`, borderRadius: 3, color: "inherit", cursor: "pointer", padding: "0 6px" };
 
   return (
     <div style={{ width, height, display: "flex", flexDirection: "column", fontSize: corpo,
-                  color: "var(--synoptic-text, #e2e8f0)", boxSizing: "border-box" }}>
+                  color: ink.text, boxSizing: "border-box" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "2px 4px", flexShrink: 0 }}>
         <button onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0}
-          style={{ background: "#1e293b", border: "1px solid #334155", borderRadius: 3, color: "inherit", cursor: "pointer", padding: "0 6px" }}>◀</button>
-        <span style={{ color: "#64748b" }}>{page + 1}/{pages}</span>
+          style={btn}>◀</button>
+        <span style={{ color: dim }}>{page + 1}/{pages}</span>
         <button onClick={() => setPage((p) => Math.min(pages - 1, p + 1))} disabled={page >= pages - 1}
-          style={{ background: "#1e293b", border: "1px solid #334155", borderRadius: 3, color: "inherit", cursor: "pointer", padding: "0 6px" }}>▶</button>
+          style={btn}>▶</button>
         <button onClick={() => void load()} title={t("canvas.refresh")}
-          style={{ background: "#1e293b", border: "1px solid #334155", borderRadius: 3, color: "inherit", cursor: "pointer", padding: "0 6px" }}>⟳</button>
+          style={btn}>⟳</button>
         <div style={{ flex: 1 }} />
         <button onClick={() => api.exportHistoryCsv([tag], Date.now() - windowS * 1000, Date.now())} title={t("canvas.exportCsv")}
-          style={{ background: "#1e293b", border: "1px solid #334155", borderRadius: 3, color: "inherit", cursor: "pointer", padding: "0 6px" }}>⬇ CSV</button>
-        {loading && <span style={{ color: "#64748b" }}>…</span>}
+          style={btn}>⬇ CSV</button>
+        {loading && <span style={{ color: dim }}>…</span>}
       </div>
-      <div style={{ flex: 1, overflowY: "auto", border: "1px solid #1e293b", borderRadius: 3 }}>
+      <div style={{ flex: 1, overflowY: "auto", border: `1px solid ${ink.surface}`, borderRadius: 3 }}>
         <table style={{ width: "100%", borderCollapse: "collapse" }}>
           <thead>
-            <tr style={{ position: "sticky", top: 0, background: "#1e293b", color: "#94a3b8" }}>
+            <tr style={{ position: "sticky", top: 0, background: ink.surface, color: ink.textMuted }}>
               <th style={{ textAlign: "left", padding: "2px 6px", fontWeight: 600 }}>Ora</th>
               <th style={{ textAlign: "right", padding: "2px 6px", fontWeight: 600 }}>{t("canvas.value")}</th>
               <th style={{ textAlign: "center", padding: "2px 6px", fontWeight: 600 }}>Q</th>
@@ -3556,7 +3605,7 @@ function DataLogWidget({ tag, windowS, pageSize, width, height, decimals, unit, 
             {pageRows.map((r, i) => {
               const n = Number(r.value);
               return (
-                <tr key={r.ts_ms + "-" + i} style={{ background: i % 2 === 0 ? "transparent" : "rgba(30,41,59,0.4)" }}>
+                <tr key={r.ts_ms + "-" + i} style={{ background: i % 2 === 0 ? "transparent" : light ? "#f1f5f9" : "rgba(30,41,59,0.4)" }}>
                   <td style={{ padding: "1px 6px", fontFamily: "monospace", whiteSpace: "nowrap" }}>
                     {panelDateTimeString(r.ts_ms, undefined, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" })}
                   </td>
@@ -3568,7 +3617,7 @@ function DataLogWidget({ tag, windowS, pageSize, width, height, decimals, unit, 
               );
             })}
             {pageRows.length === 0 && !loading && (
-              <tr><td colSpan={3} style={{ padding: 8, textAlign: "center", color: "#64748b" }}>{t("canvas.noSamplesInTheWindow")}</td></tr>
+              <tr><td colSpan={3} style={{ padding: 8, textAlign: "center", color: dim }}>{t("canvas.noSamplesInTheWindow")}</td></tr>
             )}
           </tbody>
         </table>
@@ -3608,7 +3657,7 @@ function KpiWindow({ tag, windowS, corpo = 11, aggiorna = true, delta: deltaAt, 
   /** Where the change goes: the right edge and the top. */
   delta: { right: number; y: number };
   /** Where the mean goes, and what it writes. Absent: no mean line. */
-  mean?: { x: number; baseline: number; word: string; decimals: number; unit?: string };
+  mean?: { x: number; baseline: number; word: string; decimals: number; unit?: string; color: string };
 }) {
   const [k, setK] = useState<{ delta: number | null; mean: number | null }>({ delta: null, mean: null });
   useEffect(() => {
@@ -3653,7 +3702,7 @@ function KpiWindow({ tag, windowS, corpo = 11, aggiorna = true, delta: deltaAt, 
         </foreignObject>
       )}
       {meanAt && k.mean !== null && (
-        <text x={meanAt.x} y={meanAt.baseline} fill="#94a3b8" fontSize={corpo} style={{ pointerEvents: "none" }}>
+        <text x={meanAt.x} y={meanAt.baseline} fill={meanAt.color} fontSize={corpo} style={{ pointerEvents: "none" }}>
           {kpiMeanText(meanAt.word, windowS, k.mean, meanAt.decimals, meanAt.unit)}
         </text>
       )}
@@ -3690,6 +3739,9 @@ function AlarmViewerWidget({ width, height, mode, maxRows, prefix, allowedSev, s
   // Il socket è condiviso (`socketCondiviso`), quindi due elenchi nella stessa
   // pagina non aprono due connessioni.
   useAlarmStream();
+  // The secondary texts (time, «no alarm») follow the surface: #94a3b8 on the
+  // dark default as before, the dark twin on a light background (S3).
+  const secondaryInk = objectSecondaryTextColor(bgColor ?? "#0f172a", useContext(DarkPage));
   const alarmsMap = useAppStore((s) => s.alarms);
   const authRole = useAppStore((s) => s.authRole);
   const canAck = authRole === "Admin" || authRole === "Supervisor" || authRole === "Operator";
@@ -3780,7 +3832,7 @@ function AlarmViewerWidget({ width, height, mode, maxRows, prefix, allowedSev, s
     return (
       <div style={containerStyle}>
         {showEmpty && (
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%", color: "#94a3b8" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%", color: secondaryInk }}>
             {testoSistema("nessun_allarme_attivo", msgLang)}
           </div>
         )}
@@ -3906,7 +3958,7 @@ function AlarmViewerWidget({ width, height, mode, maxRows, prefix, allowedSev, s
         }}>
           <span style={{ color: sevColor(sev), flexShrink: 0 }}>●</span>
           {showTs && a.activated_at_ms && (
-            <span style={{ color: "#94a3b8", flexShrink: 0 }}>
+            <span style={{ color: secondaryInk, flexShrink: 0 }}>
               {panelTimeString(a.activated_at_ms, "it-IT", { hour: "2-digit", minute: "2-digit" })}
             </span>
           )}
@@ -4103,7 +4155,7 @@ export const SvgObject = memo(function SvgObject(p: ObjProps) {
  *  per oggetto a ogni messaggio: nel profilo con 300 oggetti era la funzione
  *  JS più pesante (rilievo della revisione del 09-11-2026). */
 const PROP_DI_OBJ: Record<keyof ObjProps, true> = {
-  obj: true, qualityDotOutside: true, objects: true, tagValues: true, selected: true, selectedCount: true, isEditMode: true,
+  obj: true, qualityDotOutside: true, objects: true, surfaceDark: true, tagValues: true, selected: true, selectedCount: true, isEditMode: true,
   customSymbols: true, faceplates: true, selectedCell: true, selectedCellChild: true, selectedCellRange: true,
   selectedSubCell: true, onSelect: true, onStartDrag: true, onWriteTag: true, onScript: true, onNavigate: true,
   onSelectCell: true, onSelectCellChild: true, onSelectCellRange: true, onSelectSubCell: true, onExpandTrend: true,
@@ -4226,7 +4278,16 @@ function SvgObjectCorpo(p: ObjProps) {
   const linguaScelta = useAppStore((s) => s.projectLang);
   const lingueProgetto = useAppStore((s) => s.project?.languages);
   const descrizioni = projectTags ? descrizioniDeiTag(projectTags, projectTypes) : undefined;
-  const conDefault = applyTagDefaults(resolved, resolved.tag ? descrizioni?.get(resolved.tag) : undefined);
+  // The object style of the project fills the fields that the object leaves
+  // absent, then the default of today (`styleAndDefaults`). A viewer receives them already filled by the
+  // server; the editor resolves here, so that edit mode draws the same.
+  const projectObjectStyle = useAppStore((s) => s.project?.object_style?.name);
+  const objectStyleName = useContext(ObjectStyleOverride) ?? projectObjectStyle;
+  // A clock on a band takes the tone of the band (`tone_from_surface`).
+  const pageTone = useContext(DarkPage);
+  const darkPageTone = p.surfaceDark ?? pageTone;
+  const styled = styleAndDefaults(resolved, objectStyleName, darkPageTone);
+  const conDefault = applyTagDefaults(styled, styled.tag ? descrizioni?.get(styled.tag) : undefined);
   const lingua = useLinguaContenuti();
   // Read so that `{{user.*}}` redraws when who is signed in changes
   // (`auth/profiloUtente.ts` sets the resolver from the same store).
@@ -4887,7 +4948,12 @@ function SvgObjectCorpo(p: ObjProps) {
     const rientroCapo = (id: string | undefined, porta: string | undefined): number => {
       if (!id || frazioneLungo(porta) === undefined) return 0;
       const ospite = anchors.find((x) => x.id === id);
-      return ospite?.type === "pipe" ? rientroInnesto(ospite.pipe_style, ospite.stroke_width) : 0;
+      if (ospite?.type !== "pipe") return 0;
+      // The anchors are the raw objects of the page: a host pipe without its
+      // own `pipe_style` takes the one of the project object style, as the
+      // server fills it for the viewers (S3 of the project object style).
+      const hostStyle = ospite.pipe_style ?? (objectStyleValue(objectStyleName, "pipe", "pipe_style", darkPageTone) as SynopticObject["pipe_style"]);
+      return rientroInnesto(hostStyle, ospite.stroke_width);
     };
     let svgNuovo = "";
     if (stileNuovo) {
@@ -4915,8 +4981,22 @@ function SvgObjectCorpo(p: ObjProps) {
     // Gradient
     const useGrad = obj.pipe_gradient ?? (pipeStyle === "tube");
     const gradId = `pipe-grad-${obj.id}`;
-    const lightC = obj.gradient_light_color ?? lightenHex(pipeColor);
-    const darkC  = obj.gradient_dark_color  ?? darkenHex(pipeColor);
+    // lightenHex/darkenHex need a hex. A pipe without `stroke` has the
+    // automatic tone, a CSS variable: the shades take its hex for the tone of
+    // the page, as on LVGL (before: `#NaNNaNNaN`, an invisible tube).
+    const gradBase = pipeColor.startsWith("#") ? pipeColor : coloreEffettivo(obj, "stroke", darkPageTone ? "#000000" : "#ffffff");
+    const lightC = obj.gradient_light_color ?? lightenHex(gradBase);
+    const darkC  = obj.gradient_dark_color  ?? darkenHex(gradBase);
+    // A straight horizontal or vertical pipe has a bounding box with no
+    // height or no width: there a gradient in bounding-box units paints
+    // nothing (SVG spec). Then the shades go across the pipe in user units.
+    const gradYs = pts.map((p) => p.y), gradXs = pts.map((p) => p.x);
+    const gradAxis =
+      Math.max(...gradYs) - Math.min(...gradYs) < 0.5
+        ? { gradientUnits: "userSpaceOnUse" as const, x1: 0, x2: 0, y1: gradYs[0] - sw / 2, y2: gradYs[0] + sw / 2 }
+        : Math.max(...gradXs) - Math.min(...gradXs) < 0.5
+          ? { gradientUnits: "userSpaceOnUse" as const, y1: 0, y2: 0, x1: gradXs[0] - sw / 2, x2: gradXs[0] + sw / 2 }
+          : { x1: "0%", y1: "0%", x2: "0%", y2: "100%" };
 
     // Fill level
     const flTag = obj.fill_level_tag ? tagValues[obj.fill_level_tag] : undefined;
@@ -4970,7 +5050,7 @@ function SvgObjectCorpo(p: ObjProps) {
          style={{ cursor: editCursor }}>
         <defs>
           {useGrad && (
-            <linearGradient id={gradId} x1="0%" y1="0%" x2="0%" y2="100%">
+            <linearGradient id={gradId} {...gradAxis}>
               <stop offset="0%"   stopColor={lightC} />
               <stop offset="50%"  stopColor={pipeColor} />
               <stop offset="100%" stopColor={darkC} />
@@ -5047,7 +5127,10 @@ function SvgObjectCorpo(p: ObjProps) {
           const reverse = typeof ftv?.value === "number" && ftv.value < 0;
           return (
             <path d={pathD} fill="none"
-              stroke={obj.fill_color ?? "#e2e8f0"} strokeWidth={Math.max(2 * k, sw * 0.35)}
+              // Without `fill_color`, the default of the fill (S3 of the project
+              // object style): the IDE wrote it into every pipe, and now drops it
+              // when it equals the default, so absent must look the same.
+              stroke={obj.fill_color ?? fillColor} strokeWidth={Math.max(2 * k, sw * 0.35)}
               strokeLinecap="round" strokeLinejoin="round"
               strokeDasharray={scaledDash("6 14", k)} opacity={0.9}
               data-anim="1"
@@ -5070,7 +5153,7 @@ function SvgObjectCorpo(p: ObjProps) {
           <text key={`lbl-${i}`} x={place.x} y={place.y}
             textAnchor={place.side === "right" ? "start" : "middle"}
             dominantBaseline={place.side === "right" ? "middle" : undefined}
-            fill={l.color ?? obj.color ?? "#e2e8f0"} fontSize={l.font_size ?? obj.font_size ?? 12}
+            fill={pipeLabelColor(l, obj.color, darkPageTone)} fontSize={l.font_size ?? obj.font_size ?? 12}
             style={{ pointerEvents: "none" }}>
             {text}
           </text>
@@ -5099,7 +5182,7 @@ function SvgObjectCorpo(p: ObjProps) {
         {applyTransform(obj, w, h, <>
           {bgLayer(obj.x, obj.y, w, h, 3)}
           <text x={tx} y={obj.y + h / 2} textAnchor={anchor} dominantBaseline="central"
-            fill={obj.color ?? coloreEffettivo(obj, "color")} fontSize={obj.font_size ?? 16}
+            fill={obj.color ?? clockTextColor(obj.bg_color, darkPageTone) ?? coloreEffettivo(obj, "color")} fontSize={obj.font_size ?? 16}
             fontFamily={cssFamiglia(obj.font_family)}
             fontWeight={(obj.font_weight ?? "normal") as React.SVGAttributes<SVGTextElement>["fontWeight"]}
             style={{ pointerEvents: "none" }}>
@@ -5238,9 +5321,12 @@ function SvgObjectCorpo(p: ObjProps) {
           else onSelect?.(obj.id);
         }}>
         {applyTransform(obj, w, h, <>
-          <rect x={obj.x} y={obj.y} width={w} height={h} rx={6}
+          {/* N1: `corner_radius`, `stroke`, `stroke_width` as rect and navbutton;
+              absent = the look of before (twin `button_border` on LVGL). */}
+          <rect x={obj.x} y={obj.y} width={w} height={h} rx={obj.corner_radius ?? 6}
             fill={obj.fill ?? obj.bg_color ?? predefinito("button", "fill")!}
-            stroke={selected ? "#facc15" : "var(--brand-primary-hover, #2563eb)"} strokeWidth={selected ? 2 : 1}
+            stroke={selected ? "#facc15" : (obj.stroke ?? "var(--brand-primary-hover, #2563eb)")}
+            strokeWidth={selected ? 2 : (obj.stroke_width ?? 1)}
             style={transitionStyle(obj)} />
           {obj.bg_image && (
             <ImmagineSvg href={obj.bg_image} x={obj.x} y={obj.y} width={w} height={h}
@@ -5334,7 +5420,7 @@ function SvgObjectCorpo(p: ObjProps) {
               preserveAspectRatio="xMidYMid slice" style={{ pointerEvents: "none" }} />
           )}
           <text x={obj.x + w / 2} y={obj.y + h / 2 + 5} textAnchor="middle"
-            fill={active ? "#fff" : "var(--synoptic-text, #e2e8f0)"} fontSize={obj.font_size ?? 13} fontWeight={active ? 700 : 400}
+            fill={langButtonText(obj.fill, obj.bg_color, active)} fontSize={obj.font_size ?? 13} fontWeight={active ? 700 : 400}
             style={{ pointerEvents: "none" }}>
             {obj.label ?? (code ? code.toUpperCase() : "LANG")}
           </text>
@@ -5362,7 +5448,8 @@ function SvgObjectCorpo(p: ObjProps) {
             <select value={cur} disabled={isEditMode}
               onChange={(e) => useAppStore.getState().setProjectLang(e.target.value)}
               style={{ width: "100%", height: "100%", boxSizing: "border-box",
-                background: obj.fill ?? "#334155", color: "var(--synoptic-text, #e2e8f0)",
+                // N2: the text follows the box it sits on (twin `lang_selector_inks`).
+                background: obj.fill ?? "#334155", color: langSelectorText(obj.fill, darkPageTone),
                 border: "1px solid #475569",
                 borderRadius: 4, fontSize: obj.font_size ?? 13, padding: "0 6px",
                 ...(obj.bg_image ? { backgroundImage: `url(${obj.bg_image})`, backgroundSize: "cover", backgroundPosition: "center" } : {}) }}>
@@ -5497,6 +5584,8 @@ function SvgObjectCorpo(p: ObjProps) {
     const vertical = obj.orientation === "vertical";
     const barW = Math.round(pct * w);
     const barH = Math.round(pct * h);
+    // N3 of the object style: the corner radius, 4 when absent (as before).
+    const rad = obj.corner_radius ?? 4;
     // Posizione (x1,y1)-(x2,y2) del marker di soglia per un valore dato.
     const markerLine = (value: number) => {
       const p2 = clamp((value - min) / (max - min), 0, 1);
@@ -5511,26 +5600,26 @@ function SvgObjectCorpo(p: ObjProps) {
         {selRect(obj.x, obj.y, w, h)}
         {applyTransform(obj, w, h, <>
           {/* Track */}
-          <rect x={obj.x} y={obj.y} width={w} height={h} rx={4} fill={obj.bg_color ?? "#1e293b"} />
+          <rect x={obj.x} y={obj.y} width={w} height={h} rx={rad} fill={obj.bg_color ?? PROGRESS_BAR_TRACK} />
           {obj.bg_image && (
             <ImmagineSvg href={obj.bg_image} x={obj.x} y={obj.y} width={w} height={h}
               preserveAspectRatio="xMidYMid slice" style={{ pointerEvents: "none" }} />
           )}
           {/* Fill */}
           {(vertical ? barH : barW) > 0 && (vertical ? (
-            <rect x={obj.x} y={obj.y + h - barH} width={w} height={barH} rx={4} fill={barColor}
+            <rect x={obj.x} y={obj.y + h - barH} width={w} height={barH} rx={rad} fill={barColor}
               style={transitionStyle(obj)} />
           ) : (
-            <rect x={obj.x} y={obj.y} width={barW} height={h} rx={4} fill={barColor}
+            <rect x={obj.x} y={obj.y} width={barW} height={h} rx={rad} fill={barColor}
               style={transitionStyle(obj)} />
           ))}
           {/* Border */}
-          <rect x={obj.x} y={obj.y} width={w} height={h} rx={4}
+          <rect x={obj.x} y={obj.y} width={w} height={h} rx={rad}
             fill="none" stroke="#334155" strokeWidth={1} style={{ pointerEvents: "none" }} />
           {/* Value text */}
           {obj.show_value !== false && (
             <text x={obj.x + w / 2} y={obj.y + h / 2 + 4}
-              textAnchor="middle" fill="#e2e8f0" fontSize={obj.font_size ?? 11} fontWeight={600}
+              textAnchor="middle" fill={progressBarValueText(obj.bg_color)} fontSize={obj.font_size ?? 11} fontWeight={600}
               style={{ pointerEvents: "none" }}>
               {rawVal.toFixed(obj.decimals ?? 1)}{obj.unit ? ` ${obj.unit}` : ""}
             </text>
@@ -5634,6 +5723,7 @@ function SvgObjectCorpo(p: ObjProps) {
           origine={obj.slider_origin}
           valorePv={obj.slider_pv_tag ? (Number.isFinite(Number(tagValues[obj.slider_pv_tag]?.value)) && !maiRicevuto(tagValues[obj.slider_pv_tag]) ? Number(tagValues[obj.slider_pv_tag]?.value) : null) : undefined}
           colorePv={obj.slider_pv_color || undefined}
+          sfondo={obj.bg_color || undefined}
           etichetta={obj.label || undefined}
           corpoEtichetta={obj.label_font_size ?? 11}
           corpoValore={obj.font_size ?? 12}
@@ -5684,6 +5774,9 @@ function SvgObjectCorpo(p: ObjProps) {
     // cadere una riga o di stringere il testo.
     const hMin = altezzaMinimaSetpoint(corpoEtichetta, corpoTesto, corpoPulsanti, !!obj.label);
     const h = Math.max(obj.height ?? 56, hMin);
+    // N2: the inks follow `bg_color` (the only surface `bgLayer` paints), or
+    // the page without it. Twin `setpoint_inks`.
+    const spInk = setpointInks(obj.bg_color, darkPageTone);
 
     // WYSIWYG (2026-08-23): stesso layout del runtime anche in editor
     // (input disabilitati, pulsante ⌨ visibile) — l'anteprima non mente più.
@@ -5704,9 +5797,9 @@ function SvgObjectCorpo(p: ObjProps) {
           style={isEditMode ? { pointerEvents: "none" } : undefined}>
           <div style={{ display: "flex", flexDirection: "column", gap: 3, padding: "4px 2px", boxSizing: "border-box", height: "100%" }}>
             {obj.label && (
-              <span style={{ color: "var(--brand-text-muted, #94a3b8)", fontSize: corpoEtichetta }}>{obj.label}</span>
+              <span style={{ color: spInk.label, fontSize: corpoEtichetta }}>{obj.label}</span>
             )}
-            <span style={{ color: "var(--brand-text-subtle, #64748b)", fontSize: corpoAnnotazione(corpoTesto) }}>
+            <span style={{ color: spInk.current, fontSize: corpoAnnotazione(corpoTesto) }}>
               {testoSistema("sp_attuale", lingua.lang)} {currentVal !== undefined && Number.isFinite(currentVal) ? `${(currentVal as number).toFixed(obj.decimals ?? 1)}${unit}` : "—"}
             </span>
             <div style={{ display: "flex", gap: 4 }}>
@@ -5719,8 +5812,8 @@ function SvgObjectCorpo(p: ObjProps) {
                 onClick={(e) => e.stopPropagation()}
                 style={{
                   flex: 1, minWidth: 0, boxSizing: "border-box",
-                  background: "var(--brand-bg, #0f172a)", border: "1px solid var(--brand-surface-2, #334155)",
-                  borderRadius: 4, color: "var(--synoptic-text, var(--brand-text, #e2e8f0))", padding: "3px 6px", fontSize: corpoTesto,
+                  background: spInk.fieldBg, border: `1px solid ${spInk.fieldBorder}`,
+                  borderRadius: 4, color: spInk.fieldText, padding: "3px 6px", fontSize: corpoTesto,
                 }}
               />
               <button
@@ -5742,8 +5835,8 @@ function SvgObjectCorpo(p: ObjProps) {
                   onClick={(e) => { e.stopPropagation(); setKeypadOpen(true); }}
                   title={t("keypad.open")}
                   style={{
-                    background: "var(--brand-surface-2, #334155)", border: "none", borderRadius: 4,
-                    color: "var(--synoptic-text, var(--brand-text, #e2e8f0))", cursor: "pointer", padding: "0 8px",
+                    background: spInk.keyBg, border: "none", borderRadius: 4,
+                    color: spInk.keyText, cursor: "pointer", padding: "0 8px",
                     fontSize: corpoPulsanti, flexShrink: 0,
                   }}
                 >
@@ -5894,6 +5987,12 @@ function SvgObjectCorpo(p: ObjProps) {
     // `font_size` per tutti dal 21-10-2026; `table_font_size` resta letto
     // perché i progetti che ce l'hanno si disegnino identici.
     const fontSize = obj.font_size ?? obj.table_font_size ?? 11;
+    // N2: the inks follow the surface the table paints (twin of `riga_tabella`
+    // and `tabella::inks` on LVGL); on a dark surface they are the literals of before.
+    const tableBg = obj.bg_color ?? "#1e293b";
+    const ink = tableInkOn(tableBg, darkPageTone);
+    // N3: the corner radius of the box, 4 when absent (twin `tabella::raggi`).
+    const tableRadius = Math.max(0, obj.corner_radius ?? 4);
 
     /** Valore numerico della riga, quando è un numero. */
     const rowNum = (r: TableRow): number | undefined => {
@@ -5967,7 +6066,7 @@ function SvgObjectCorpo(p: ObjProps) {
           // `bad_value_style: "none"`.
           const bad = (!isEditMode || fxPreview) && badMarkShown(obj, tv);
           const color = bad ? BAD_CELL_GREY : thr
-            ?? (tv ? (tv.quality === "Good" ? "var(--synoptic-text, var(--brand-text, #e2e8f0))" : "#eab308")
+            ?? (tv ? (tv.quality === "Good" ? ink.text : "#eab308")
                    : "var(--brand-border, #475569)");
           if (r.writable && !isEditMode) {
             return (
@@ -5988,8 +6087,8 @@ function SvgObjectCorpo(p: ObjProps) {
                 data-table-input="1"
                 style={{
                   width: "100%", boxSizing: "border-box", textAlign: "right",
-                  background: "#0f172a", color,
-                  border: "1px solid #334155", borderRadius: 3,
+                  background: ink.bg, color,
+                  border: `1px solid ${ink.surface2}`, borderRadius: 3,
                   padding: "1px 4px", fontSize,
                 }}
                 title={t("canvas.setpointEnterToWrite")}
@@ -6011,13 +6110,13 @@ function SvgObjectCorpo(p: ObjProps) {
          style={{ cursor: editCursor }}>
         {selRect(obj.x, obj.y, w, totalH)}
         {applyTransform(obj, w, totalH, <>
-          {bgLayer(obj.x, obj.y, w, totalH, 4)}
+          {bgLayer(obj.x, obj.y, w, totalH, tableRadius)}
           <foreignObject x={obj.x} y={obj.y} width={w} height={totalH}
             style={isEditMode ? { pointerEvents: "none" } : undefined}>
             <div style={{
               width: "100%", height: "100%", boxSizing: "border-box",
-              background: obj.bg_color ?? "#1e293b",
-              borderRadius: 4, overflow: "hidden",
+              background: tableBg,
+              borderRadius: tableRadius, overflow: "hidden",
               ...(obj.bg_image ? { backgroundImage: `url(${obj.bg_image})`, backgroundSize: "cover", backgroundPosition: "center" } : {}),
             }}>
               <DataTable
@@ -6030,6 +6129,8 @@ function SvgObjectCorpo(p: ObjProps) {
                 fontSize={fontSize}
                 hideFilters={obj.table_filterable !== true}
                 dark
+                light={ink.light}
+                radius={tableRadius}
               />
             </div>
           </foreignObject>
@@ -6096,6 +6197,7 @@ function SvgObjectCorpo(p: ObjProps) {
                 gridLineWidth={obj.grid_line_width}
                 gridMajorEvery={obj.grid_major_every}
                 zeroLine={obj.zero_line}
+                cornerRadius={obj.corner_radius}
                 // The zooms, ↶, ⟲ and the pan live in the canvas (T2).
                 zoomable
                 panStepS={obj.pan_step_s}
@@ -6164,6 +6266,7 @@ function SvgObjectCorpo(p: ObjProps) {
             bgColor={obj.bg_color}
             bgImage={obj.bg_image}
             corpo={obj.font_size ?? 10}
+            cornerRadius={obj.corner_radius}
           />
         </foreignObject>
         {hitRect(obj.x, obj.y, w, h)}
@@ -6213,7 +6316,8 @@ function SvgObjectCorpo(p: ObjProps) {
     return (
       <g onMouseDown={handleMouseDown} onClick={(e) => e.stopPropagation()} style={{ cursor: editCursor }}>
         {selRect(obj.x, obj.y, w, h)}
-        <rect x={obj.x} y={obj.y} width={w} height={h} rx={4} fill={obj.bg_color ?? "#0f172a"} stroke={selected ? "#facc15" : "#334155"} strokeWidth={selected ? 2 : 1} />
+        {/* N3: `corner_radius`, 4 when absent (twin `barre::raggi`). */}
+        <rect x={obj.x} y={obj.y} width={w} height={h} rx={Math.max(0, obj.corner_radius ?? 4)} fill={obj.bg_color ?? "#0f172a"} stroke={selected ? "#facc15" : "#334155"} strokeWidth={selected ? 2 : 1} />
         {obj.bg_image && (
           <ImmagineSvg href={obj.bg_image} x={obj.x} y={obj.y} width={w} height={h}
             preserveAspectRatio="xMidYMid slice" style={{ pointerEvents: "none" }} />
@@ -6248,6 +6352,8 @@ function SvgObjectCorpo(p: ObjProps) {
     const dec = obj.decimals ?? 1;
     const labelMode = obj.pie_label_mode ?? "percent";
     const explode = obj.pie_explode_px ?? 0;
+    // N3: the corner radius of the box, 4 when absent (as the LVGL `riquadro`).
+    const pieRadius = Math.max(0, obj.corner_radius ?? 4);
 
     // WYSIWYG (2026-08-23): SVG puro su tagValues — stesso rendering in edit.
 
@@ -6257,7 +6363,7 @@ function SvgObjectCorpo(p: ObjProps) {
       return (
         <g onMouseDown={handleMouseDown} onClick={(e) => e.stopPropagation()}>
           {selRect(obj.x, obj.y, w, h)}
-          <rect x={obj.x} y={obj.y} width={w} height={h} rx={4} fill={obj.bg_color ?? "#0f172a"} stroke="#1e293b" />
+          <rect x={obj.x} y={obj.y} width={w} height={h} rx={pieRadius} fill={obj.bg_color ?? "#0f172a"} stroke="#1e293b" />
           {obj.bg_image && (
             <ImmagineSvg href={obj.bg_image} x={obj.x} y={obj.y} width={w} height={h}
               preserveAspectRatio="xMidYMid slice" style={{ pointerEvents: "none" }} />
@@ -6346,7 +6452,7 @@ function SvgObjectCorpo(p: ObjProps) {
     return (
       <g onMouseDown={handleMouseDown} onClick={(e) => e.stopPropagation()} style={{ cursor: editCursor }}>
         {selRect(obj.x, obj.y, w, h)}
-        {bgLayer(obj.x, obj.y, w, h, 4)}
+        {bgLayer(obj.x, obj.y, w, h, pieRadius)}
         {isFullCircle ? (
           <>
             <circle cx={cx2} cy={cy2} r={r} fill={singleVisible[0].color} />
@@ -6373,12 +6479,12 @@ function SvgObjectCorpo(p: ObjProps) {
         ))}
         {!isFullCircle && mode === "donut" && <circle cx={cx2} cy={cy2} r={r * innerR - 1} fill={holeColor} />}
         {!isFullCircle && mode === "donut" && centerText && (
-          <text x={cx2} y={cy2 + 5} textAnchor="middle" fill="#e2e8f0" fontSize={corpoCentro} fontWeight="bold" style={{ pointerEvents: "none" }}>{centerText}</text>
+          <text x={cx2} y={cy2 + 5} textAnchor="middle" fill={pieCenterText(holeColor, darkPageTone)} fontSize={corpoCentro} fontWeight="bold" style={{ pointerEvents: "none" }}>{centerText}</text>
         )}
         {showLegend && entries.map((e, i) => (
           <g key={i}>
             <rect x={obj.x + 6 + (i % 2) * (w / 2)} y={obj.y + chartH + 4 + Math.floor(i / 2) * 14} width={8} height={8} fill={e.color} rx={1} />
-            <text x={obj.x + 18 + (i % 2) * (w / 2)} y={obj.y + chartH + 11 + Math.floor(i / 2) * 14} fill="#94a3b8" fontSize={corpoMinore} style={{ pointerEvents: "none" }}>{e.label}</text>
+            <text x={obj.x + 18 + (i % 2) * (w / 2)} y={obj.y + chartH + 11 + Math.floor(i / 2) * 14} fill={pieLegendText(obj.bg_color, darkPageTone)} fontSize={corpoMinore} style={{ pointerEvents: "none" }}>{e.label}</text>
           </g>
         ))}
       </g>
@@ -6393,19 +6499,24 @@ function SvgObjectCorpo(p: ObjProps) {
     const corpoEtichetta = obj.label_font_size ?? 11;
     // Lo spazio dell'etichetta dal suo corpo: con 11 i 18 e 22 px di prima.
     const sopra = obj.label ? corpoEtichetta + 7 : 4;
+    // N2: the inks follow the surface the object paints (its `bg_color`, else
+    // the #0f172a of the frame). Twin of `render_data_log` on LVGL.
+    const ink = tableInkOn(obj.bg_color ?? "#0f172a", darkPageTone);
+    // N3: the corner radius of the box, 4 when absent (as the LVGL frame).
+    const logRadius = Math.max(0, obj.corner_radius ?? 4);
     return (
       <g onMouseDown={handleMouseDown} onClick={(e) => e.stopPropagation()} style={{ cursor: editCursor }}>
         {selRect(obj.x, obj.y, w, h)}
-        {bgLayer(obj.x, obj.y, w, h, 4)}
-        <rect x={obj.x} y={obj.y} width={w} height={h} rx={4} fill={obj.bg_color ? "transparent" : "#0f172a"}
-          stroke={selected ? "#facc15" : "#334155"} strokeWidth={selected ? 2 : 1}
+        {bgLayer(obj.x, obj.y, w, h, logRadius)}
+        <rect x={obj.x} y={obj.y} width={w} height={h} rx={logRadius} fill={obj.bg_color ? "transparent" : "#0f172a"}
+          stroke={selected ? "#facc15" : ink.surface2} strokeWidth={selected ? 2 : 1}
           style={{ pointerEvents: isEditMode ? undefined : "none" }} />
         {obj.label && (
-          <text x={obj.x + 6} y={obj.y + corpoEtichetta + 3} fill="#94a3b8" fontSize={corpoEtichetta}
+          <text x={obj.x + 6} y={obj.y + corpoEtichetta + 3} fill={ink.textMuted} fontSize={corpoEtichetta}
             style={{ pointerEvents: "none" }}>{obj.label}</text>
         )}
         {isEditMode ? (
-          <text x={obj.x + w / 2} y={obj.y + h / 2} textAnchor="middle" fill="#64748b" fontSize={corpo + 1}
+          <text x={obj.x + w / 2} y={obj.y + h / 2} textAnchor="middle" fill={ink.light ? "#475569" : "#64748b"} fontSize={corpo + 1}
             style={{ pointerEvents: "none" }}>
             Data log — {obj.tag || t("canvas.noTag")}
           </text>
@@ -6415,7 +6526,7 @@ function SvgObjectCorpo(p: ObjProps) {
               tag={obj.tag ?? ""} windowS={obj.window_s ?? 3600}
               pageSize={obj.datalog_page_size ?? 25}
               width={w - 8} height={h - sopra - 4}
-              decimals={obj.decimals ?? 1} unit={obj.unit} corpo={corpo} />
+              decimals={obj.decimals ?? 1} unit={obj.unit} corpo={corpo} light={ink.light} />
           </foreignObject>
         )}
       </g>
@@ -6426,10 +6537,12 @@ function SvgObjectCorpo(p: ObjProps) {
     const w = obj.width ?? 180; const h = obj.height ?? 100;
     const tv = obj.tag ? tagValues[obj.tag] : undefined;
     const rawVal = tv ? Number(tv.value) : NaN;
+    // N2: the inks follow the surface the tile paints (twin `kpi_tile_inks`).
+    const kpiInk = kpiTileInks(obj.bg_color ?? KPI_TILE_SURFACE, darkPageTone);
     const valColor =
       (Number.isFinite(rawVal)
         ? thresholdColor(rawVal, obj.alarm_low, obj.warn_low, obj.warn_high, obj.alarm_high)
-        : undefined) ?? obj.color ?? "var(--synoptic-text, #e2e8f0)";
+        : undefined) ?? obj.color ?? kpiInk.value;
     const windowS = obj.spark_window_s ?? 3600;
     // I tre corpi (25-10-2026): etichetta (e delta), valore, unità.
     const corpoEtichetta = obj.label_font_size ?? 11;
@@ -6445,19 +6558,19 @@ function SvgObjectCorpo(p: ObjProps) {
     return (
       <g onMouseDown={handleMouseDown} onClick={(e) => e.stopPropagation()} style={{ cursor: editCursor }}>
         {selRect(obj.x, obj.y, w, h)}
-        <rect x={obj.x} y={obj.y} width={w} height={h} rx={6}
+        <rect x={obj.x} y={obj.y} width={w} height={h} rx={obj.corner_radius ?? 6}
           fill={obj.bg_color ?? "#1e293b"}
           stroke={selected ? "#facc15" : "#334155"} strokeWidth={selected ? 2 : 1} />
         {obj.bg_image && (
           <ImmagineSvg href={obj.bg_image} x={obj.x} y={obj.y} width={w} height={h}
             preserveAspectRatio="xMidYMid slice" style={{ pointerEvents: "none" }} />
         )}
-        <text x={obj.x + 10} y={yEtichetta} fill="#94a3b8" fontSize={corpoEtichetta}
+        <text x={obj.x + 10} y={yEtichetta} fill={kpiInk.label} fontSize={corpoEtichetta}
           style={{ pointerEvents: "none" }}>{obj.label ?? obj.tag ?? "KPI"}</text>
         <text x={obj.x + 10} y={yValore} fill={valColor} fontSize={corpoValore} fontWeight={700}
           style={{ pointerEvents: "none" }}>
           {valueText}
-          {obj.unit && <tspan fontSize={corpoUnita} fill="#64748b"> {obj.unit}</tspan>}
+          {obj.unit && <tspan fontSize={corpoUnita} fill={kpiInk.unit}> {obj.unit}</tspan>}
         </text>
         {/* Anche in edit (regola UI 1, 09-11-2026): prima l'editor mostrava la
             kpi senza variazione né mini tendenza. In edit niente polling. */}
@@ -6471,6 +6584,7 @@ function SvgObjectCorpo(p: ObjProps) {
                 word: testoSistema("kpi_mean", lingua.lang),
                 decimals: obj.decimals ?? 1,
                 unit: obj.unit,
+                color: kpiInk.label,
               } : undefined} />
             <foreignObject x={obj.x + 6} y={obj.y + h - 34} width={w - 12} height={30} style={{ pointerEvents: "none" }}>
               <MiniTendenza
@@ -6619,18 +6733,22 @@ function SvgObjectCorpo(p: ObjProps) {
 
   if (obj.type === "alarm_history") {
     const w = obj.width ?? 420; const h = obj.height ?? 220;
+    // N2: the inks follow the surface (twin of `render_alarm_history`).
+    const ink = tableInkOn(obj.bg_color ?? "#1e293b", darkPageTone);
+    // N3: the corner radius of the box, 4 when absent (twin `tabella::raggi`).
+    const radius = Math.max(0, obj.corner_radius ?? 4);
     return (
       <g onMouseDown={handleMouseDown} onClick={(e) => e.stopPropagation()}>
         {selRect(obj.x, obj.y, w, h)}
-        {bgLayer(obj.x, obj.y, w, h, 4)}
+        {bgLayer(obj.x, obj.y, w, h, radius)}
         <foreignObject x={obj.x} y={obj.y} width={w} height={h}
           style={isEditMode ? { pointerEvents: "none" } : undefined}>
           <div style={{
             width: "100%", height: "100%", boxSizing: "border-box", overflow: "auto",
             background: obj.bg_color ?? "#1e293b",
-            border: "1px solid #334155", borderRadius: 4,
+            border: `1px solid ${ink.surface2}`, borderRadius: radius,
           }}>
-            <AlarmHistory alarmId={obj.alarm_history_id} corpo={obj.font_size ?? 11} />
+            <AlarmHistory alarmId={obj.alarm_history_id} corpo={obj.font_size ?? 11} light={ink.light} />
           </div>
         </foreignObject>
         {hitRect(obj.x, obj.y, w, h)}
@@ -6655,7 +6773,8 @@ function SvgObjectCorpo(p: ObjProps) {
             width: "100%", height: "100%", boxSizing: "border-box", overflow: "hidden",
             background: obj.bg_color ?? "#1e293b", border: "1px solid #334155", borderRadius: 4,
           }}>
-            <EnergyView obj={obj} width={w} editMode={isEditMode} tagValues={tagValues} lang={lingua.lang} />
+            <EnergyView obj={obj} width={w} editMode={isEditMode} tagValues={tagValues} lang={lingua.lang}
+              light={energySurfaceIsLight(obj.bg_color, darkPageTone)} />
           </div>
         </foreignObject>
         {hitRect(obj.x, obj.y, w, h)}
@@ -6667,6 +6786,8 @@ function SvgObjectCorpo(p: ObjProps) {
 
   if (obj.type === "recipe_panel") {
     const w = obj.width ?? 260; const h = obj.height ?? 160;
+    // N2: the inks follow the surface (twin of `render_recipe_panel`).
+    const ink = tableInkOn(obj.bg_color ?? "#1e293b", darkPageTone);
 
     // WYSIWYG (2026-08-23): lista ricette vera anche in editor — lo scheletro
     // di righe grigie non mostrava né i nomi veri né l'altezza reale delle voci.
@@ -6675,9 +6796,11 @@ function SvgObjectCorpo(p: ObjProps) {
         {selRect(obj.x, obj.y, w, h)}
         <foreignObject x={obj.x} y={obj.y} width={w} height={h}
           style={isEditMode ? { pointerEvents: "none" } : undefined}>
-          <div style={{ width: w, height: h, overflowY: "auto", boxSizing: "border-box", padding: 6, background: obj.bg_color ?? "#1e293b", border: "1px solid #334155", borderRadius: 4,
+          <div style={{ width: w, height: h, overflowY: "auto", boxSizing: "border-box", padding: 6, background: obj.bg_color ?? "#1e293b", border: `1px solid ${ink.surface2}`,
+            // N3: `corner_radius`, 4 when absent (as the LVGL container).
+            borderRadius: Math.max(0, obj.corner_radius ?? 4),
             ...(obj.bg_image ? { backgroundImage: `url(${obj.bg_image})`, backgroundSize: "cover", backgroundPosition: "center" } : {}) }}>
-            <RecipePanel idPrefix={obj.recipe_panel_id_prefix} compact dark corpo={obj.font_size ?? 11} />
+            <RecipePanel idPrefix={obj.recipe_panel_id_prefix} compact dark light={ink.light} corpo={obj.font_size ?? 11} />
           </div>
         </foreignObject>
         {hitRect(obj.x, obj.y, w, h)}

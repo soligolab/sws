@@ -818,6 +818,85 @@ autore. Restano nel progetto (`custom_symbols` in `project.yaml`) e si usano in 
 
 ---
 
+## Lo stile degli oggetti
+
+Dalla 2.28.0 (17-12-2026). Lo **stile degli oggetti** dà lo stesso aspetto a tutti gli oggetti del progetto. Lo
+scegli una volta per il progetto, non oggetto per oggetto.
+
+### Dove si sceglie
+
+Apri **Configurazione → Progetto → Stile**. La scheda ha due sezioni:
+
+- **Simboli**: lo stile dei simboli, come prima (colori di stato, materiali, volume, contorno, animazioni);
+- **Oggetti**: il menu **Stile degli oggetti** e un'anteprima. L'anteprima disegna la bozza su una pagina scura e su
+  una pagina chiara, prima del salvataggio.
+
+La scheda ha un solo **Salva**, in alto a destra nella testata. Salva le due sezioni insieme. Ogni sezione scrive la sua
+chiave solo se è cambiata. Nel file la scelta è `object_style: { name: isa101 }` in `project.yaml`. Lo stile `classic`
+toglie la chiave.
+
+### I quattro stili
+
+| Stile | Aspetto |
+|---|---|
+| `classic` | L'aspetto di sempre. È lo stile di un progetto senza scelta. Su pagina scura non cambia niente. Su pagina chiara i riquadri hanno fondi e bordi chiari |
+| `isa101` | Grigi, come chiede ISA-101. Il colore resta solo per gli stati anomali e gli allarmi. Il led non è verde: su pagina scura il led acceso è chiaro e quello spento è scuro; su pagina chiara è il contrario. Gauge `isa`, slider `isa`, tubo `flat`, angoli quasi vivi (2 px) |
+| `home` | Un accento verde acqua (`#14b8a6` su pagina scura, `#0d9488` su pagina chiara) e forme morbide: angoli di 12 px per i riquadri e i pulsanti di navigazione, 20 px per il pulsante (`button`). Gauge `arc`, slider `pillola`, tubo `tube` |
+| `industrial` | Riquadri grigio-blu, un accento blu (`#3b82f6` / `#2563eb`), angoli vivi e pulsanti con un bordo di 1 px. Gauge `instrument`, slider `piastra`, tubo `metallo` |
+
+Ogni stile segue il **tono della pagina**: per lo stesso campo ha un valore per la pagina scura e uno per la pagina
+chiara. Una pagina è chiara quando il suo sfondo ha una luminanza oltre 0,5. Una pagina senza sfondo è scura.
+
+In `isa101`, `home` e `industrial` anche le forme senza un colore proprio prendono un grigio dallo stile: il
+rettangolo, l'ellisse, il poligono, e il tratto di linea e polilinea. Il testo e l'immagine non seguono lo stile.
+
+Il viewer web e il pannello LVGL disegnano lo stesso stile. Seguono lo stile anche gli oggetti delle cornici, delle
+celle di una griglia e dei faceplate.
+
+### Chi vince
+
+1. **Un campo scritto sull'oggetto vince sempre.** Un pulsante con il suo `fill` tiene quel colore in ogni stile.
+2. Poi vince lo **stile del progetto**.
+3. Poi il **predefinito di oggi**.
+
+Per riportare un campo allo stile, togli il suo valore nel pannello proprietà. Per un colore, cancella il testo
+accanto al quadratino del colore. Anche lo stile proprio di gauge, slider e tubo (`gauge_style`, `slider_style`,
+`pipe_style`) è un campo dell'oggetto: se c'è, vince sullo stile del progetto.
+
+### Cosa cambia nei progetti esistenti
+
+> ⚠ **Le pagine chiare cambiano aspetto.** Su pagina chiara lo stile `classic` dà ora fondi e bordi chiari a 21 tipi
+> di oggetto: tabelle, grafici, riquadri KPI, allarmi, navigatori, orologio e altri. Prima questi riquadri erano
+> scuri. Dopo l'aggiornamento controlla le pagine chiare. Per tenere un fondo scuro, scrivilo nel campo dell'oggetto.
+> **Non scrivere il colore predefinito di prima** (per esempio `#1e293b` della tabella): all'apertura l'IDE lo toglie
+> dal file e il fondo torna chiaro. Scrivi un colore diverso, anche di poco (per esempio `#1e293c`).
+
+- Su pagina scura, senza scelta di stile, l'aspetto non cambia.
+- L'IDE non scrive più nel file i campi che lo stile governa, né alla creazione dell'oggetto né all'apertura della
+  pagina. All'apertura toglie i valori uguali al predefinito di oggi. Il file cambia al primo **Salva**; l'aspetto no.
+- Il limite: un valore scelto a mano e uguale al predefinito di oggi sparisce dal file, e da allora segue lo stile. È
+  lo stesso limite dei colori di stato dei simboli.
+
+### I limiti
+
+- **Uno stile non sceglie mai un valore che solo il viewer web disegna**: il led `square` e `triangle`
+  (`led_shape`), `pie_mode: pie`, `alarm_viewer_mode: table`, `fill_gradient: radial`. Questi valori li scegli solo
+  sull'oggetto.
+- La banda allarmi (`alarm_banner`) non segue lo stile.
+- Un nome di stile fuori elenco, scritto a mano nel file, disegna le pagine con `classic`. Il validatore lo segnala.
+
+### I campi nuovi che servono agli stili
+
+- **Pulsante**: `corner_radius` (Raggio angoli), `stroke` (Bordo) e `stroke_width` (Spessore bordo).
+- **Raggio degli angoli di dieci riquadri**: `corner_radius` per riquadro KPI, tabella, registro dati, pannello
+  ricette, storico allarmi, trend, grafico a barre, grafico a torta, grafico X-Y e progress bar.
+- **I testi dentro gli oggetti seguono il loro fondo**: su un fondo chiaro il testo è scuro, su un fondo scuro è chiaro
+  come prima.
+
+I dettagli sono nel [riferimento degli oggetti](05_widget_reference.md#angoli-bordi-e-testi-interni).
+
+---
+
 ## Faceplate (componenti parametrici)
 
 Un faceplate è un gruppo di widget riutilizzabile con parametri sostituibili.

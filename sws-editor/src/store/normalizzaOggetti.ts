@@ -12,15 +12,18 @@ import { normalizeTrendObjects } from "@/canvas/trendModel";
 import { normalizeXyObjects } from "@/canvas/xyModel";
 import { normalizzaColoriOggetti, togliColoriDiProgetto } from "@/coloriPredefiniti";
 import { normalizzaFontOggetti } from "@/font/famiglie";
-import { riempiPredefinitiOggetti } from "@/predefinitiCampi";
+import { dropStyleDefaults, riempiPredefinitiOggetti } from "@/predefinitiCampi";
 import type { SynopticObject } from "@/types";
 
 /** Trend e xy legacy → formato nuovo, colori `var(…)` → hex o automatico, i
  *  predefiniti fissi scritti, i colori di stato uguali al predefinito tolti, i
+ *  campi «dallo stile» uguali al predefinito tolti, i
  *  `font_family` scritti a mano → id dell'elenco. Restituisce lo stesso array
  *  se non cambia niente. */
 export function normalizzaOggetti(objects: SynopticObject[]): SynopticObject[] {
-  return normalizzaFontOggetti(riempiPredefinitiOggetti(
+  // The fields that a project object style governs lose the default of today
+  // (`dropStyleDefaults`), and `riempiPredefinitiOggetti` does not write them back.
+  return normalizzaFontOggetti(riempiPredefinitiOggetti(dropStyleDefaults(
     togliColoriDiProgetto(normalizzaColoriOggetti(normalizeXyObjects(normalizeTrendObjects(objects)))),
-  ));
+  )));
 }

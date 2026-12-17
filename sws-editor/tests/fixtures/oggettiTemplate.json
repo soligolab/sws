@@ -279,7 +279,6 @@
        "height": 250.0,
        "alarm_viewer_max_rows": 6.0,
        "alarm_viewer_show_ack": true,
-       "alarm_viewer_bg_color": "#0f172a",
        "font_size": 11
       },
       {
@@ -301,7 +300,6 @@
        "width": 600.0,
        "height": 250.0,
        "alarm_viewer_max_rows": 6.0,
-       "bg_color": "#1e293b",
        "font_size": 11
       },
       {
@@ -346,7 +344,6 @@
        "y": 474.0,
        "width": 600.0,
        "height": 250.0,
-       "bg_color": "#1e293b",
        "font_size": 11
       },
       {
@@ -410,7 +407,6 @@
        "stroke": "#334155",
        "stroke_width": 2.0,
        "routing": "straight",
-       "fill_color": "#3b82f6",
        "state_alarm_color": "#ef4444",
        "font_size": 12
       },
@@ -526,7 +522,6 @@
        ],
        "stroke": "#475569",
        "stroke_width": 10.0,
-       "fill_color": "#3b82f6",
        "state_alarm_color": "#ef4444",
        "font_size": 12
       }
@@ -572,7 +567,6 @@
        "to_port": "left",
        "pipe_style": "metallo",
        "stroke_width": 14.0,
-       "fill_color": "#3b82f6",
        "state_alarm_color": "#ef4444",
        "font_size": 12
       },
@@ -686,7 +680,6 @@
        "write_value": true,
        "require_confirm": true,
        "confirm_message": "{{t0029}}",
-       "color": "#ffffff",
        "font_size": 14
       },
       {
@@ -709,7 +702,6 @@
        "height": 32.0,
        "label": "{{t0031}}",
        "tag": "demo.cmd.enable",
-       "fill": "#3b82f6",
        "font_size": 13
       },
       {
@@ -745,7 +737,6 @@
          "value": "fuori_servizio"
         }
        ],
-       "fill": "#3b82f6",
        "font_size": 13,
        "label_font_size": 11
       },
@@ -773,7 +764,6 @@
        "max": 200.0,
        "step": 5.0,
        "fill": "#3b82f6",
-       "confirm_fill": "#dd5d21",
        "font_size": 12,
        "label_font_size": 11,
        "button_font_size": 12
@@ -806,7 +796,6 @@
        "slider_tick_minor": 5.0,
        "slider_tick_labels": false,
        "slider_pv_tag": "demo.cmd.setpoint",
-       "fill": "#3b82f6",
        "font_size": 12,
        "label_font_size": 11
       },
@@ -826,7 +815,6 @@
        "slider_value_position": "cursore",
        "slider_origin": 0.5,
        "slider_rest_value": 0.5,
-       "fill": "#3b82f6",
        "font_size": 12,
        "label_font_size": 11
       },
@@ -844,7 +832,6 @@
        "slider_style": "isa",
        "slider_bands": "sempre",
        "warn_high": 80.0,
-       "fill": "#3b82f6",
        "font_size": 12,
        "label_font_size": 11,
        "min": 0,
@@ -949,7 +936,6 @@
        "tag": "demo.sim.pressure",
        "unit": "bar",
        "show_mean": true,
-       "bg_color": "#1e293b",
        "font_size": 26,
        "label_font_size": 11,
        "unit_font_size": 12,
@@ -1068,7 +1054,6 @@
        "width": 72.0,
        "height": 72.0,
        "sides": 6,
-       "fill": "#4a90d9",
        "stroke": "#e2e8f0",
        "stroke_width": 2.0
       },
@@ -1112,8 +1097,7 @@
         }
        ],
        "stroke": "#22c55e",
-       "stroke_width": 3.0,
-       "fill": "#4a90d9"
+       "stroke_width": 3.0
       },
       {
        "id": "o_apri_finestra",
@@ -1130,8 +1114,6 @@
          "nome": "P-101"
         }
        },
-       "fill": "#3b82f6",
-       "color": "#ffffff",
        "font_size": 14
       }
      ]
@@ -1180,7 +1162,6 @@
        "label": "{{t0116}}",
        "tag": "energy.house.today",
        "unit": "kWh",
-       "bg_color": "#1e293b",
        "font_size": 26,
        "label_font_size": 11,
        "unit_font_size": 12,
@@ -1196,7 +1177,6 @@
        "label": "{{t0117}}",
        "tag": "energy.house.power",
        "unit": "W",
-       "bg_color": "#1e293b",
        "font_size": 26,
        "label_font_size": 11,
        "unit_font_size": 12,
@@ -1212,7 +1192,6 @@
        "label": "{{t0118}}",
        "tag": "energy.self_sufficiency_today",
        "unit": "%",
-       "bg_color": "#1e293b",
        "font_size": 26,
        "label_font_size": 11,
        "unit_font_size": 12,
@@ -1241,7 +1220,6 @@
        "width": 28.0,
        "height": 28.0,
        "tag": "demo.sim.running",
-       "on_color": "#22c55e",
        "off_color": "#334155",
        "on_value": "true",
        "font_size": 11
@@ -1267,7 +1245,6 @@
        "unit": "bar",
        "decimals": 1,
        "fill": "#3b82f6",
-       "confirm_fill": "#dd5d21",
        "font_size": 12,
        "label_font_size": 11,
        "button_font_size": 12,
@@ -1284,8 +1261,6 @@
        "button_action": {
         "type": "close_popup"
        },
-       "fill": "#3b82f6",
-       "color": "#ffffff",
        "font_size": 14
       }
      ]
@@ -1325,9 +1300,6 @@
          "color": "#f59e0b"
         }
        ],
-       "axis_color": "#64748b",
-       "grid_color": "#1e293b",
-       "bg_color": "#0f172a",
        "font_size": 10
       },
       {
@@ -1382,7 +1354,6 @@
          "y_tag": "demo.sim.flow"
         }
        ],
-       "bg_color": "#0f172a",
        "font_size": 10,
        "xy_sample_ms": 200
       },
@@ -1430,9 +1401,6 @@
        "warn_high": 70.0,
        "alarm_high": 90.0,
        "bar_show_thresholds": true,
-       "axis_color": "#64748b",
-       "grid_color": "#1e293b",
-       "bg_color": "#0f172a",
        "font_size": 10,
        "bar_gap": 0.2,
        "decimals": 1
@@ -1476,14 +1444,12 @@
        ],
        "pie_show_labels": true,
        "pie_label_mode": "label_percent",
-       "pie_hole_color": "#0f172a",
        "pie_center_tag": "demo.sim.pressure",
        "pie_center_format": "{value}",
        "pie_group_below_pct": 8.0,
        "pie_group_label": "{{t0060}}",
        "pie_group_color": "#475569",
        "decimals": 0,
-       "bg_color": "#0f172a",
        "font_size": 10
       },
       {
@@ -1526,7 +1492,6 @@
          "tag": "demo.sim.mode"
         }
        ],
-       "bg_color": "#1e293b",
        "font_size": 11
       },
       {
@@ -1563,7 +1528,6 @@
           "width": 40.0,
           "height": 40.0,
           "tag": "demo.sim.running",
-          "on_color": "#22c55e",
           "off_color": "#334155",
           "on_value": "true",
           "font_size": 11
@@ -1626,7 +1590,6 @@
             "color": "#64748b"
            }
           ],
-          "text_list_default_color": "#94a3b8",
           "font_size": 13
          }
         }
@@ -1653,7 +1616,6 @@
        "label": "{{t0021}}",
        "target_page": "demo_p1",
        "fill": "#334155",
-       "stroke": "#3b82f6",
        "font_size": 13
       },
       {
@@ -1710,7 +1672,6 @@
        "width": 56.0,
        "height": 56.0,
        "tag": "demo.sim.running",
-       "on_color": "#22c55e",
        "off_color": "#334155",
        "on_value": "true",
        "font_size": 11
@@ -1764,7 +1725,6 @@
          "color": "#64748b"
         }
        ],
-       "text_list_default_color": "#94a3b8",
        "font_size": 13
       },
       {
@@ -1826,7 +1786,6 @@
        "width": 64.0,
        "height": 64.0,
        "alarm_bell_show_history": true,
-       "fill": "#1e293b",
        "font_size": 12
       },
       {
@@ -1854,8 +1813,6 @@
        "unit": "%",
        "warn_high": 70.0,
        "alarm_high": 90.0,
-       "stroke": "#e2e8f0",
-       "fill": "#22c55e",
        "gauge_sp_color": "#f59e0b",
        "font_size": 20,
        "label_font_size": 11,
@@ -1885,7 +1842,6 @@
        "min": 0.0,
        "max": 100.0,
        "fill": "#0ea5e9",
-       "bg_color": "#1e293b",
        "font_size": 11,
        "label_font_size": 11
       },
@@ -1900,7 +1856,6 @@
        "min": 0.0,
        "max": 100.0,
        "fill": "#22c55e",
-       "bg_color": "#1e293b",
        "font_size": 11,
        "label_font_size": 11
       },
@@ -1985,7 +1940,6 @@
        ],
        "stroke": "#475569",
        "stroke_width": 10.0,
-       "fill_color": "#3b82f6",
        "state_alarm_color": "#ef4444",
        "font_size": 12
       },
@@ -2009,7 +1963,6 @@
        "height": 36.0,
        "label": "{{t0084}}",
        "target_lang": "it",
-       "bg_color": "#334155",
        "font_size": 13
       },
       {
@@ -2021,7 +1974,6 @@
        "height": 36.0,
        "label": "{{t0085}}",
        "target_lang": "en",
-       "bg_color": "#334155",
        "font_size": 13
       },
       {
@@ -2053,7 +2005,6 @@
        "height": 290.0,
        "tag": "demo.sim.pressure",
        "datalog_page_size": 12.0,
-       "bg_color": "#0f172a",
        "font_size": 11,
        "label_font_size": 11,
        "window_s": 3600,
@@ -2273,7 +2224,6 @@
        "to_port": "left",
        "stroke": "#38bdf8",
        "stroke_width": 6.0,
-       "fill_color": "#3b82f6",
        "state_alarm_color": "#ef4444",
        "font_size": 12
       },
@@ -2533,7 +2483,6 @@
        "height": 250.0,
        "alarm_viewer_max_rows": 6.0,
        "alarm_viewer_show_ack": true,
-       "alarm_viewer_bg_color": "#0f172a",
        "font_size": 11
       },
       {
@@ -2578,7 +2527,6 @@
        "y": 474.0,
        "width": 600.0,
        "height": 250.0,
-       "bg_color": "#1e293b",
        "font_size": 11
       },
       {
@@ -2600,7 +2548,6 @@
        "width": 600.0,
        "height": 250.0,
        "alarm_viewer_max_rows": 6.0,
-       "bg_color": "#1e293b",
        "font_size": 11
       },
       {
@@ -2664,7 +2611,6 @@
        "stroke": "#334155",
        "stroke_width": 2.0,
        "routing": "straight",
-       "fill_color": "#3b82f6",
        "state_alarm_color": "#ef4444",
        "font_size": 12
       },
@@ -2780,7 +2726,6 @@
        ],
        "stroke": "#475569",
        "stroke_width": 10.0,
-       "fill_color": "#3b82f6",
        "state_alarm_color": "#ef4444",
        "font_size": 12
       }
@@ -2826,7 +2771,6 @@
        "to_port": "left",
        "pipe_style": "metallo",
        "stroke_width": 14.0,
-       "fill_color": "#3b82f6",
        "state_alarm_color": "#ef4444",
        "font_size": 12
       },
@@ -2940,7 +2884,6 @@
        "write_value": true,
        "require_confirm": true,
        "confirm_message": "{{t0029}}",
-       "color": "#ffffff",
        "font_size": 14
       },
       {
@@ -2963,7 +2906,6 @@
        "height": 32.0,
        "label": "{{t0031}}",
        "tag": "demo.cmd.enable",
-       "fill": "#3b82f6",
        "font_size": 13
       },
       {
@@ -2999,7 +2941,6 @@
          "value": "fuori_servizio"
         }
        ],
-       "fill": "#3b82f6",
        "font_size": 13,
        "label_font_size": 11
       },
@@ -3027,7 +2968,6 @@
        "max": 200.0,
        "step": 5.0,
        "fill": "#3b82f6",
-       "confirm_fill": "#dd5d21",
        "font_size": 12,
        "label_font_size": 11,
        "button_font_size": 12
@@ -3060,7 +3000,6 @@
        "slider_tick_minor": 5.0,
        "slider_tick_labels": false,
        "slider_pv_tag": "demo.cmd.setpoint",
-       "fill": "#3b82f6",
        "font_size": 12,
        "label_font_size": 11
       },
@@ -3080,7 +3019,6 @@
        "slider_value_position": "cursore",
        "slider_origin": 0.5,
        "slider_rest_value": 0.5,
-       "fill": "#3b82f6",
        "font_size": 12,
        "label_font_size": 11
       },
@@ -3098,7 +3036,6 @@
        "slider_style": "isa",
        "slider_bands": "sempre",
        "warn_high": 80.0,
-       "fill": "#3b82f6",
        "font_size": 12,
        "label_font_size": 11,
        "min": 0,
@@ -3214,7 +3151,6 @@
        "tag": "demo.sim.pressure",
        "unit": "bar",
        "show_mean": true,
-       "bg_color": "#1e293b",
        "font_size": 26,
        "label_font_size": 11,
        "unit_font_size": 12,
@@ -3322,7 +3258,6 @@
        "width": 72.0,
        "height": 72.0,
        "sides": 6,
-       "fill": "#4a90d9",
        "stroke": "#e2e8f0",
        "stroke_width": 2.0
       },
@@ -3366,8 +3301,7 @@
         }
        ],
        "stroke": "#22c55e",
-       "stroke_width": 3.0,
-       "fill": "#4a90d9"
+       "stroke_width": 3.0
       },
       {
        "id": "o_apri_finestra",
@@ -3384,8 +3318,6 @@
          "nome": "P-101"
         }
        },
-       "fill": "#3b82f6",
-       "color": "#ffffff",
        "font_size": 14
       }
      ]
@@ -3434,7 +3366,6 @@
        "label": "{{t0116}}",
        "tag": "energy.house.today",
        "unit": "kWh",
-       "bg_color": "#1e293b",
        "font_size": 26,
        "label_font_size": 11,
        "unit_font_size": 12,
@@ -3450,7 +3381,6 @@
        "label": "{{t0117}}",
        "tag": "energy.house.power",
        "unit": "W",
-       "bg_color": "#1e293b",
        "font_size": 26,
        "label_font_size": 11,
        "unit_font_size": 12,
@@ -3466,7 +3396,6 @@
        "label": "{{t0118}}",
        "tag": "energy.self_sufficiency_today",
        "unit": "%",
-       "bg_color": "#1e293b",
        "font_size": 26,
        "label_font_size": 11,
        "unit_font_size": 12,
@@ -3495,7 +3424,6 @@
        "width": 28.0,
        "height": 28.0,
        "tag": "demo.sim.running",
-       "on_color": "#22c55e",
        "off_color": "#334155",
        "on_value": "true",
        "font_size": 11
@@ -3521,7 +3449,6 @@
        "unit": "bar",
        "decimals": 1,
        "fill": "#3b82f6",
-       "confirm_fill": "#dd5d21",
        "font_size": 12,
        "label_font_size": 11,
        "button_font_size": 12,
@@ -3538,8 +3465,6 @@
        "button_action": {
         "type": "close_popup"
        },
-       "fill": "#3b82f6",
-       "color": "#ffffff",
        "font_size": 14
       }
      ]
@@ -3579,9 +3504,6 @@
          "color": "#f59e0b"
         }
        ],
-       "axis_color": "#64748b",
-       "grid_color": "#1e293b",
-       "bg_color": "#0f172a",
        "font_size": 10
       },
       {
@@ -3636,7 +3558,6 @@
          "y_tag": "demo.sim.flow"
         }
        ],
-       "bg_color": "#0f172a",
        "font_size": 10,
        "xy_sample_ms": 200
       },
@@ -3684,9 +3605,6 @@
        "warn_high": 70.0,
        "alarm_high": 90.0,
        "bar_show_thresholds": true,
-       "axis_color": "#64748b",
-       "grid_color": "#1e293b",
-       "bg_color": "#0f172a",
        "font_size": 10,
        "bar_gap": 0.2,
        "decimals": 1
@@ -3730,14 +3648,12 @@
        ],
        "pie_show_labels": true,
        "pie_label_mode": "label_percent",
-       "pie_hole_color": "#0f172a",
        "pie_center_tag": "demo.sim.pressure",
        "pie_center_format": "{value}",
        "pie_group_below_pct": 8.0,
        "pie_group_label": "{{t0060}}",
        "pie_group_color": "#475569",
        "decimals": 0,
-       "bg_color": "#0f172a",
        "font_size": 10
       },
       {
@@ -3780,7 +3696,6 @@
          "tag": "demo.sim.mode"
         }
        ],
-       "bg_color": "#1e293b",
        "font_size": 11
       },
       {
@@ -3817,7 +3732,6 @@
           "width": 40.0,
           "height": 40.0,
           "tag": "demo.sim.running",
-          "on_color": "#22c55e",
           "off_color": "#334155",
           "on_value": "true",
           "font_size": 11
@@ -3880,7 +3794,6 @@
             "color": "#64748b"
            }
           ],
-          "text_list_default_color": "#94a3b8",
           "font_size": 13
          }
         }
@@ -3907,7 +3820,6 @@
        "label": "{{t0021}}",
        "target_page": "demo_p1",
        "fill": "#334155",
-       "stroke": "#3b82f6",
        "font_size": 13
       },
       {
@@ -3964,7 +3876,6 @@
        "width": 56.0,
        "height": 56.0,
        "tag": "demo.sim.running",
-       "on_color": "#22c55e",
        "off_color": "#334155",
        "on_value": "true",
        "font_size": 11
@@ -4018,7 +3929,6 @@
          "color": "#64748b"
         }
        ],
-       "text_list_default_color": "#94a3b8",
        "font_size": 13
       },
       {
@@ -4080,7 +3990,6 @@
        "width": 64.0,
        "height": 64.0,
        "alarm_bell_show_history": true,
-       "fill": "#1e293b",
        "font_size": 12
       },
       {
@@ -4108,8 +4017,6 @@
        "unit": "%",
        "warn_high": 70.0,
        "alarm_high": 90.0,
-       "stroke": "#e2e8f0",
-       "fill": "#22c55e",
        "gauge_sp_color": "#f59e0b",
        "font_size": 20,
        "label_font_size": 11,
@@ -4139,7 +4046,6 @@
        "min": 0.0,
        "max": 100.0,
        "fill": "#0ea5e9",
-       "bg_color": "#1e293b",
        "font_size": 11,
        "label_font_size": 11
       },
@@ -4154,7 +4060,6 @@
        "min": 0.0,
        "max": 100.0,
        "fill": "#22c55e",
-       "bg_color": "#1e293b",
        "font_size": 11,
        "label_font_size": 11
       },
@@ -4239,7 +4144,6 @@
        ],
        "stroke": "#475569",
        "stroke_width": 10.0,
-       "fill_color": "#3b82f6",
        "state_alarm_color": "#ef4444",
        "font_size": 12
       },
@@ -4263,7 +4167,6 @@
        "height": 36.0,
        "label": "{{t0084}}",
        "target_lang": "it",
-       "bg_color": "#334155",
        "font_size": 13
       },
       {
@@ -4275,7 +4178,6 @@
        "height": 36.0,
        "label": "{{t0085}}",
        "target_lang": "en",
-       "bg_color": "#334155",
        "font_size": 13
       },
       {
@@ -4307,7 +4209,6 @@
        "height": 290.0,
        "tag": "demo.sim.pressure",
        "datalog_page_size": 12.0,
-       "bg_color": "#0f172a",
        "font_size": 11,
        "label_font_size": 11,
        "window_s": 3600,
@@ -4527,7 +4428,6 @@
        "to_port": "left",
        "stroke": "#38bdf8",
        "stroke_width": 6.0,
-       "fill_color": "#3b82f6",
        "state_alarm_color": "#ef4444",
        "font_size": 12
       },
@@ -4833,7 +4733,6 @@
                   "height": 24,
                   "tag": "pump.running",
                   "on_value": true,
-                  "on_color": "#22c55e",
                   "off_color": "#475569",
                   "font_size": 11
                  }
@@ -4880,8 +4779,6 @@
           "warn_high": 70,
           "alarm_high": 85,
           "transition_duration_ms": 200,
-          "stroke": "#e2e8f0",
-          "fill": "#22c55e",
           "gauge_sp_color": "#f59e0b",
           "font_size": 20,
           "label_font_size": 11,
@@ -4925,7 +4822,6 @@
           "height": 62,
           "tag": "pump.running",
           "on_value": true,
-          "on_color": "#22c55e",
           "off_color": "#475569",
           "font_size": 11
          }
@@ -4941,14 +4837,12 @@
           "y": 53,
           "width": 180,
           "height": 56,
-          "fill": "#3b82f6",
           "label": "{{t0006}}",
           "tag": "counter",
           "button_mode": "increment",
           "step": 1,
           "min": 0,
           "max": 100,
-          "color": "#ffffff",
           "font_size": 14
          }
         },
@@ -4967,9 +4861,6 @@
           "tag": "counter",
           "window_s": 60,
           "line_color": "#fbbf24",
-          "axis_color": "#64748b",
-          "grid_color": "#1e293b",
-          "bg_color": "#0f172a",
           "font_size": 10
          }
         },
@@ -5008,7 +4899,6 @@
           "step": 1,
           "min": 0,
           "max": 100,
-          "color": "#ffffff",
           "font_size": 14
          }
         },
@@ -5026,7 +4916,6 @@
           "label": "{{t0008}}",
           "tag": "pump.running",
           "button_mode": "toggle",
-          "color": "#ffffff",
           "font_size": 14
          }
         },
@@ -5046,7 +4935,6 @@
           "max": 100,
           "step": 1,
           "orientation": "horizontal",
-          "fill": "#3b82f6",
           "font_size": 12,
           "label_font_size": 11
          }
@@ -5067,7 +4955,6 @@
           "max": 100,
           "unit": "%",
           "fill": "#22c55e",
-          "bg_color": "#1e293b",
           "font_size": 11,
           "label_font_size": 11
          }
@@ -5226,7 +5113,6 @@
           "max": 1,
           "step": 0.05,
           "orientation": "horizontal",
-          "fill": "#3b82f6",
           "font_size": 12,
           "label_font_size": 11
          }
@@ -5291,7 +5177,6 @@
        "height": 40,
        "alarm_bell_show_history": true,
        "alarm_bell_show_shelve": true,
-       "fill": "#1e293b",
        "font_size": 12
       },
       {
@@ -5334,7 +5219,6 @@
        "tag": "demo.fill_color",
        "write_value": "#dc2626",
        "group_id": "g_colori",
-       "color": "#ffffff",
        "font_size": 14
       },
       {
@@ -5349,7 +5233,6 @@
        "tag": "demo.fill_color",
        "write_value": "#16a34a",
        "group_id": "g_colori",
-       "color": "#ffffff",
        "font_size": 14
       },
       {
@@ -5364,7 +5247,6 @@
        "tag": "demo.fill_color",
        "write_value": "#2563eb",
        "group_id": "g_colori",
-       "color": "#ffffff",
        "font_size": 14
       },
       {
@@ -5379,7 +5261,6 @@
        "tag": "demo.fill_color",
        "write_value": "#ea580c",
        "group_id": "g_colori",
-       "color": "#ffffff",
        "font_size": 14
       },
       {
@@ -5394,7 +5275,6 @@
        "tag": "demo.fill_color",
        "write_value": "#9333ea",
        "group_id": "g_colori",
-       "color": "#ffffff",
        "font_size": 14
       },
       {
@@ -5461,7 +5341,6 @@
        "label": "{{t0024}}",
        "tag": "counter",
        "write_value": 50,
-       "color": "#ffffff",
        "font_size": 14
       },
       {
@@ -5475,7 +5354,6 @@
        "label": "{{t0025}}",
        "tag": "counter",
        "write_value": 95,
-       "color": "#ffffff",
        "font_size": 14
       },
       {
@@ -6159,8 +6037,7 @@
        "button_mode": "toggle",
        "require_confirm": true,
        "confirm_message": "{{t0127}}",
-       "font_size": 13.0,
-       "color": "#ffffff"
+       "font_size": 13.0
       },
       {
        "id": "stato_turbina",
@@ -6182,7 +6059,6 @@
          "value": false
         }
        ],
-       "text_list_default_color": "#94a3b8",
        "font_size": 13
       },
       {
@@ -6256,8 +6132,7 @@
        "label": "{{t0122}}",
        "write_value": true,
        "button_mode": "toggle",
-       "font_size": 12.0,
-       "color": "#ffffff"
+       "font_size": 12.0
       },
       {
        "id": "stato_illuminazione",
@@ -6279,7 +6154,6 @@
          "value": false
         }
        ],
-       "text_list_default_color": "#94a3b8",
        "font_size": 13
       },
       {
@@ -6815,8 +6689,7 @@
        "button_mode": "toggle",
        "require_confirm": true,
        "confirm_message": "{{t0018}}",
-       "font_size": 13.0,
-       "color": "#ffffff"
+       "font_size": 13.0
       },
       {
        "id": "idro_portata",
@@ -7029,8 +6902,7 @@
        "label": "{{t0025}}",
        "write_value": true,
        "button_mode": "toggle",
-       "font_size": 13.0,
-       "color": "#ffffff"
+       "font_size": 13.0
       }
      ]
     },

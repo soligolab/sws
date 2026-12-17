@@ -18,9 +18,6 @@ objects:
   y: 81.0
   width: 1015.2
   height: 486.0
-  bg_color: '#0f172a'
-  axis_color: '#64748b'
-  grid_color: '#1e293b'
   window_s: 3600.0
   trend_tags:
   - color: '#06b6d4'
@@ -38,7 +35,6 @@ objects:
   y: 588.6
   width: 324.0
   height: 121.5
-  bg_color: '#1e293b'
   tag: host.net_rx_kbs
   label: '{{t0070}}'
   unit: kB/s
@@ -53,7 +49,6 @@ objects:
   y: 588.6
   width: 324.0
   height: 121.5
-  bg_color: '#1e293b'
   tag: host.net_tx_kbs
   label: '{{t0071}}'
   unit: kB/s
@@ -68,10 +63,8 @@ objects:
   y: 726.3
   width: 189.0
   height: 59.4
-  fill: '#3b82f6'
   label: '{{t0064}}'
   font_size: 21.6
-  color: '#ffffff'
   button_action:
     type: close_popup
 background: '#0f172a'

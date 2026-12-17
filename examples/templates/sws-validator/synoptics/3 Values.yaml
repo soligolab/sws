@@ -109,7 +109,6 @@ objects:
   - tag: p3.pressure
   - tag: p3.temp
     position: 0.85
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: c_p3_a2
@@ -145,7 +144,6 @@ objects:
   - tag: p3.pressure
     format: '{{t0313}}'
     position: 0.84
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: c_p3_a3
@@ -192,7 +190,6 @@ objects:
     offset: 8.0
     color: '#a3e635'
     font_size: 10.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
 - id: c_p3_b1
   type: text
@@ -233,7 +230,6 @@ objects:
     offset: -12.0
   - tag: p3.temp
     position: 1.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: c_p3_b2
@@ -273,7 +269,6 @@ objects:
     offset: 20.0
   - tag: p3.temp
     position: 0.85
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: o_p3_steep_dn
@@ -292,7 +287,6 @@ objects:
   y: 340.0
   width: 30.0
   height: 52.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: o_p3_steep_up
@@ -311,7 +305,6 @@ objects:
   y: 340.0
   width: 30.0
   height: 52.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: c_p3_b3
@@ -346,7 +339,6 @@ objects:
   # Out of range on purpose: both engines hold it to the end (position 1).
   - text: '{{t0315}}'
     position: 1.4
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: o_p3_up
@@ -367,7 +359,6 @@ objects:
     position: 0.0
   - tag: p3.temp
     position: 0.25
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: c_p3_b4
@@ -406,7 +397,6 @@ objects:
   - tag: p3.temp
     position: 0.9
     color: '#fbbf24'
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
 - id: c_p3_c1
   type: text
@@ -439,7 +429,6 @@ objects:
     format: '[{value}]'
     position: 0.75
     color: '#fbbf24'
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: c_p3_c2
@@ -467,7 +456,6 @@ objects:
   stroke: '#475569'
   stroke_width: 10.0
   label: '{{t0332}}'
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: c_p3_c3
@@ -498,7 +486,6 @@ objects:
   - text: '{{t0334}}'
     tag: p3_meter1.power
     position: 0.5
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: o_p3_slider
@@ -511,7 +498,6 @@ objects:
   min: 0.0
   max: 10.0
   step: 0.1
-  fill: '#3b82f6'
   font_size: 12
   label_font_size: 11
 - id: c_p3_d

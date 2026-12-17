@@ -37,8 +37,6 @@ objects:
   warn_high: 50
   alarm_high: 60
   transition_duration_ms: 250
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -59,8 +57,6 @@ objects:
   warn_high: 6.0
   alarm_high: 8.0
   transition_duration_ms: 250
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -118,7 +114,6 @@ objects:
   height: 44
   tag: sim.machine_ready
   on_value: true
-  on_color: "#22c55e"
   off_color: "#475569"
   font_size: 11
 
@@ -184,9 +179,6 @@ objects:
   height: 228
   window_s: 120
   trend_tags: [{tag: sim.temperature, color: '#38bdf8'}, {tag: sim.pressure}]
-  axis_color: '#64748b'
-  grid_color: '#1e293b'
-  bg_color: '#0f172a'
   font_size: 10
 
 # ══════════════════════════════════════════════════════════════════
@@ -200,7 +192,6 @@ objects:
   height: 44
   alarm_bell_show_history: true
   alarm_bell_show_shelve: true
-  fill: '#1e293b'
   font_size: 12
 - id: o1_alarm_banner
   type: alarm_banner

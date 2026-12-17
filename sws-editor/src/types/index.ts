@@ -345,7 +345,9 @@ export interface SynopticObject {
   motion_anchor?: "center" | "top_left";
 
   // ── F7.6 — rifiniture di forma (rect/ellipse, gauge, led, grid, image) ────
-  /** Raggio degli angoli in px (rect). 0 = spigoli vivi. */
+  /** Raggio degli angoli in px: rect, navbutton, page_navigator, button (N1) e i dieci riquadri di N3
+   *  (kpi_tile, table, data_log, recipe_panel, alarm_history, trend, bar_chart, pie_chart, xy_plot,
+   *  progress_bar). 0 = spigoli vivi; assente = il raggio di oggi del tipo. */
   corner_radius?: number;
   /** Riempimento sfumato invece del colore piatto (rect/ellipse): la sfumatura
    *  va da `gradient_light_color` a `gradient_dark_color`, che se assenti sono
@@ -2614,6 +2616,9 @@ export interface ProjectInfo {
   last_device?: LastDevice;
   /** Lo stile dei simboli del progetto (Fase 4 del piano dei simboli di libreria). */
   symbol_style?: import("@/symbols/stileProgetto").StileSimboliProgetto;
+  /** The object style of the project: one named style for all the object
+   *  types (plan 2026-10-30-stile-grafico-di-progetto). Absent = `classic`. */
+  object_style?: import("@/objectStyle").ObjectStyle;
   /** Le regole di contesto dell'IA (04-11-2026): viaggiano col progetto. */
   ai?: RegoleIa;
   target?: ProjectTarget;

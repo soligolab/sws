@@ -217,6 +217,8 @@ Elemento interattivo che scrive sui tag, o fa un'azione, al click (`sws-editor/s
 | `require_confirm`, `confirm_message` | Una conferma prima di scrivere (una sola per tutte le assegnazioni) |
 | `critical`, `require_reason` | Comando critico: chiede di nuovo la password e, se richiesto, un motivo che finisce nell'audit |
 | `min_role`, `min_role_effect` | Ruolo minimo per usarlo; sotto, il pulsante si disabilita (`disable`, predefinito) o sparisce (`hide`) |
+| `corner_radius` | Raggio degli angoli, in px (dalla 2.28.0). Assente: 6 px sul web, il raggio del tema sul pannello LVGL |
+| `stroke`, `stroke_width` | Colore e spessore del bordo (dalla 2.28.0). `stroke_width: 0` toglie il bordo. Assenti tutti e due: il disegno di prima, cioè sul web un bordo blu di 1 px e sul pannello LVGL nessun bordo |
 
 **`button_mode`**:
 
@@ -1472,6 +1474,23 @@ confronti, ternario e funzioni. `tag` ed `expr` si escludono.
 |-----------|-------------|
 | `bad_value_style` | Dalla 2.28.0-dev.7 un valore Bad si vede **di default** su tutti gli oggetti con un tag: l'oggetto diventa grigio e un «?» bianco su un cerchio scuro sta nell'angolo in alto a sinistra. `none` lo toglie. `gray`, la scelta di prima, vale come il default. Su un led e in una tabella il Bad non è più rosso: il rosso è dell'allarme |
 | `stale_after_s` | Se l'ultimo aggiornamento del tag è più vecchio di N secondi, l'oggetto si attenua ed è marcato ⌛ |
+
+### Angoli, bordi e testi interni
+
+Dalla 2.28.0. Questi campi servono allo [stile degli oggetti](04_editor_guide.md#lo-stile-degli-oggetti) del
+progetto, e li puoi scrivere anche a mano su un oggetto. Un campo scritto sull'oggetto vince sullo stile.
+
+| Proprietà | Oggetti | Descrizione |
+|---|---|---|
+| `corner_radius` | `kpi_tile`, `table`, `data_log`, `recipe_panel`, `alarm_history`, `trend`, `bar_chart`, `pie_chart`, `xy_plot`, `progress_bar` | Raggio degli angoli del riquadro, in px («Raggio angoli»). Assente: il raggio di prima. Il web e il pannello LVGL disegnano lo stesso raggio |
+| `corner_radius`, `stroke`, `stroke_width` | `button` | Gli angoli e il bordo del pulsante: vedi [Pulsante](#pulsante-button) |
+
+**I testi dentro gli oggetti seguono il loro fondo.** Il fondo che l'oggetto disegna decide il colore dei suoi testi:
+su un fondo chiaro (luminanza oltre 0,5) il testo è scuro; su un fondo scuro il testo resta chiaro, come prima. Un
+oggetto senza fondo segue il tono della pagina. La regola vale sul web e sul pannello LVGL per 14 tipi: `table`,
+`data_log`, `recipe_panel`, `alarm_history`, `alarm_bell`, `kpi_tile`, `trend`, `bar_chart`, `pie_chart`,
+`setpoint`, `lang_selector`, `energy_view`, e le etichette di `pipe` e `slider`. I colori che hanno un significato
+(verde, rosso, giallo) non cambiano.
 
 ---
 

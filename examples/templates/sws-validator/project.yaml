@@ -153,6 +153,8 @@ page_layout:
     children:
     - id: v_p6
     - id: v_p34
+    - id: v_p35
+    - id: v_p36
   cornice_predefinita: cornice
 languages:
   default: en
@@ -2133,6 +2135,234 @@ languages:
     values:
       en: 'Light'
       it: 'Luce'
+  - key: t0035
+    values:
+      en: Object style
+      it: Stile degli oggetti
+  - key: t0036
+    values:
+      en: Object style, light page
+      it: Stile degli oggetti, pagina chiara
+  - key: t3500
+    values:
+      en: 'Each object leaves the fields of the style empty, so it follows the project style: Configuration → Project → Style → Objects. Without a style the page is «classic». The pairs of the style follow the tone of the page: «Object style» is dark, «Object style, light page» is light.'
+      it: 'Ogni oggetto lascia vuoti i campi dello stile, quindi segue lo stile di progetto: Configurazione → Progetto → Stile → Oggetti. Senza stile la pagina è «classic». Le coppie dello stile seguono il tono della pagina: «Stile degli oggetti» è scura, «Stile degli oggetti, pagina chiara» è chiara.'
+  - key: t3501
+    values:
+      en: button
+      it: button
+  - key: t3502
+    values:
+      en: navbutton
+      it: navbutton
+  - key: t3503
+    values:
+      en: checkbox
+      it: checkbox
+  - key: t3504
+    values:
+      en: radio
+      it: radio
+  - key: t3505
+    values:
+      en: setpoint
+      it: setpoint
+  - key: t3506
+    values:
+      en: lang_selector
+      it: lang_selector
+  - key: t3507
+    values:
+      en: lang_button
+      it: lang_button
+  - key: t3508
+    values:
+      en: page_navigator
+      it: page_navigator
+  - key: t3509
+    values:
+      en: led
+      it: led
+  - key: t3510
+    values:
+      en: state_lamp
+      it: state_lamp
+  - key: t3511
+    values:
+      en: text_list
+      it: text_list
+  - key: t3512
+    values:
+      en: progress_bar
+      it: progress_bar
+  - key: t3513
+    values:
+      en: kpi_tile
+      it: kpi_tile
+  - key: t3514
+    values:
+      en: clock
+      it: clock
+  - key: t3515
+    values:
+      en: sparkline
+      it: sparkline
+  - key: t3516
+    values:
+      en: gauge
+      it: gauge
+  - key: t3517
+    values:
+      en: slider
+      it: slider
+  - key: t3518
+    values:
+      en: trend
+      it: trend
+  - key: t3519
+    values:
+      en: bar_chart
+      it: bar_chart
+  - key: t3520
+    values:
+      en: pie_chart
+      it: pie_chart
+  - key: t3521
+    values:
+      en: xy_plot
+      it: xy_plot
+  - key: t3522
+    values:
+      en: table
+      it: table
+  - key: t3523
+    values:
+      en: data_log
+      it: data_log
+  - key: t3524
+    values:
+      en: recipe_panel
+      it: recipe_panel
+  - key: t3525
+    values:
+      en: alarm_viewer
+      it: alarm_viewer
+  - key: t3526
+    values:
+      en: alarm_history
+      it: alarm_history
+  - key: t3527
+    values:
+      en: alarm_bell
+      it: alarm_bell
+  - key: t3528
+    values:
+      en: grid
+      it: grid
+  - key: t3529
+    values:
+      en: rect
+      it: rect
+  - key: t3530
+    values:
+      en: ellipse
+      it: ellipse
+  - key: t3531
+    values:
+      en: polygon
+      it: polygon
+  - key: t3532
+    values:
+      en: polyline
+      it: polyline
+  - key: t3533
+    values:
+      en: line
+      it: line
+  - key: t3534
+    values:
+      en: pipe
+      it: pipe
+  - key: t3540
+    values:
+      en: 'B · the same types, with one field set by hand (in the caption). Correct if: that field does not change when the style changes; the other fields follow the style.'
+      it: 'B · gli stessi tipi, con un campo scritto a mano (nella didascalia). Corretto se: quel campo non cambia quando cambia lo stile; gli altri campi seguono lo stile.'
+  - key: t3541
+    values:
+      en: 'button · fill #b91c1c'
+      it: 'button · fill #b91c1c'
+  - key: t3542
+    values:
+      en: 'led · on #a855f7, off #3b0764'
+      it: 'led · on #a855f7, off #3b0764'
+  - key: t3543
+    values:
+      en: 'rect · fill #f97316, stroke #fde68a'
+      it: 'rect · fill #f97316, stroke #fde68a'
+  - key: t3544
+    values:
+      en: 'progress_bar · fill #ec4899'
+      it: 'progress_bar · fill #ec4899'
+  - key: t3545
+    values:
+      en: 'kpi_tile · bg_color #7c2d12'
+      it: 'kpi_tile · bg_color #7c2d12'
+  - key: t3546
+    values:
+      en: gauge · gauge_style ring
+      it: gauge · gauge_style ring
+  - key: t3547
+    values:
+      en: pipe · pipe_style inox
+      it: pipe · pipe_style inox
+  - key: t3550
+    values:
+      en: Start
+      it: Avvia
+  - key: t3551
+    values:
+      en: Light page
+      it: Pagina chiara
+  - key: t3552
+    values:
+      en: Dark page
+      it: Pagina scura
+  - key: t3553
+    values:
+      en: Enable
+      it: Abilita
+  - key: t3554
+    values:
+      en: Local
+      it: Locale
+  - key: t3555
+    values:
+      en: Remote
+      it: Remoto
+  - key: t3556
+    values:
+      en: Setpoint
+      it: Setpoint
+  - key: t3557
+    values:
+      en: Level
+      it: Livello
+  - key: t3558
+    values:
+      en: Flow
+      it: Portata
+  - key: t3559
+    values:
+      en: Stop
+      it: Fermo
+  - key: t3560
+    values:
+      en: Run
+      it: Marcia
+  - key: t3561
+    values:
+      en: Unknown
+      it: Sconosciuto
   - key: t0031
     values:
       en: 'Gauge presets'
@@ -2532,6 +2762,59 @@ tags:
     enabled: true
 - id: p34.manual
   description: 'Written by the slider of v_p34: the light of the sky symbol C.'
+  data_type: float
+  decimals: 0
+  write_min_role: Viewer
+- id: p35.level
+  description: 'Moves by itself: 0..100 in 30 s. The value of the objects of v_p35 and v_p36 (object style).'
+  data_type: float
+  decimals: 0
+  history: true
+  generator:
+    shape: triangle
+    period_ms: 30000
+    min: 0.0
+    max: 100.0
+    enabled: true
+- id: p35.flow
+  description: 'Moves by itself: 10..90 in 50 s. The second series of the charts of v_p35 and v_p36.'
+  data_type: float
+  decimals: 0
+  history: true
+  generator:
+    shape: triangle
+    period_ms: 50000
+    min: 10.0
+    max: 90.0
+    enabled: true
+- id: p35.run
+  description: 'Moves by itself: 0 and 1 every 3 s. The leds of v_p35 and v_p36, on and off.'
+  data_type: int
+  generator:
+    shape: square
+    period_ms: 6000
+    min: 0.0
+    max: 1.0
+    enabled: true
+- id: p35.mode
+  description: 'Moves by itself: 0 and 2 every 4 s. The state lamp and the text list of v_p35 and v_p36.'
+  data_type: int
+  generator:
+    shape: square
+    period_ms: 8000
+    min: 0.0
+    max: 2.0
+    enabled: true
+- id: p35.cmd
+  description: 'Written by the button and the checkbox of v_p35 and v_p36.'
+  data_type: bool
+  write_min_role: Viewer
+- id: p35.select
+  description: 'Written by the radio of v_p35 and v_p36: 0 local, 1 remote.'
+  data_type: int
+  write_min_role: Viewer
+- id: p35.sp
+  description: 'Written by the setpoint and the sliders of v_p35 and v_p36.'
   data_type: float
   decimals: 0
   write_min_role: Viewer

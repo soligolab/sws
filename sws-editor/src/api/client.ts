@@ -962,7 +962,7 @@ const PATH_VERSIONATI = [
   "/api/project/tags", "/api/project/types", "/api/project/languages", "/api/project/sources",
   "/api/project/alarms", "/api/project/functions", "/api/project/custom-symbols",
   "/api/project/datastores", "/api/project/global-scripts", "/api/project/reports", "/api/project/energy",
-  "/api/project/notifications", "/api/project/page-layout", "/api/project/target", "/api/project/symbol-style",
+  "/api/project/notifications", "/api/project/page-layout", "/api/project/target", "/api/project/symbol-style", "/api/project/object-style",
   "/api/project/backup-config", "/api/project/retention-time", "/api/project/tags/import-csv",
   "/api/project/simboli", "/api/project/ai", "/api/project/impostazione-iniziale", "/api/project/pannello",
   "/api/project/control-panel", "/api/project/last-device",
@@ -3364,6 +3364,14 @@ export const api = {
       method: "PUT",
       headers: { "Content-Type": "application/json", ...seVersionato("/api/project/symbol-style") },
       body: JSON.stringify(stile),
+    }),
+
+  /** The object style of the project: `null` = classic, the key leaves the file. */
+  updateObjectStyle: (style: import("@/objectStyle").ObjectStyle | null) =>
+    request<void>("/api/project/object-style", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", ...seVersionato("/api/project/object-style") },
+      body: JSON.stringify(style),
     }),
 
   /** La finestra «Impostazioni progetto» aperta da sola su un progetto appena

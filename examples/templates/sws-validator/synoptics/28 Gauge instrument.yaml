@@ -56,8 +56,6 @@ objects:
   height: 200.0
   tag: p26.normal
   gauge_style: instrument
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   font_size: 20
   label_font_size: 11
   unit_font_size: 11
@@ -90,8 +88,6 @@ objects:
   height: 200.0
   tag: p26.warn
   gauge_style: instrument
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   font_size: 20
   label_font_size: 11
   unit_font_size: 11
@@ -124,8 +120,6 @@ objects:
   height: 200.0
   tag: p26.alarm
   gauge_style: instrument
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   font_size: 20
   label_font_size: 11
   unit_font_size: 11
@@ -158,8 +152,6 @@ objects:
   height: 200.0
   tag: p26.never
   gauge_style: instrument
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   font_size: 20
   label_font_size: 11
   unit_font_size: 11
@@ -192,8 +184,6 @@ objects:
   height: 200.0
   tag: p28.over
   gauge_style: instrument
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   font_size: 20
   label_font_size: 11
   unit_font_size: 11
@@ -238,8 +228,6 @@ objects:
   height: 100.0
   tag: p26.normal
   gauge_style: instrument
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   font_size: 20
   label_font_size: 11
   unit_font_size: 11
@@ -272,8 +260,6 @@ objects:
   height: 100.0
   tag: p26.power
   gauge_style: instrument
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -304,8 +290,6 @@ objects:
   height: 180.0
   tag: p26.power
   gauge_style: instrument
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -337,8 +321,6 @@ objects:
   height: 180.0
   tag: p26.normal
   gauge_style: instrument
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -370,8 +352,6 @@ objects:
   height: 180.0
   tag: p26.alarm
   gauge_style: instrument
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   font_size: 20
   label_font_size: 11
   unit_font_size: 11

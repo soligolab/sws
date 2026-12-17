@@ -72,8 +72,6 @@ objects:
   unit: '%'
   warn_high: 70.0
   alarm_high: 90.0
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -93,8 +91,6 @@ objects:
   unit: '%'
   warn_high: 70.0
   alarm_high: 90.0
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -114,8 +110,6 @@ objects:
   unit: °C
   warn_high: 70.0
   alarm_high: 90.0
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -135,8 +129,6 @@ objects:
   unit: '%'
   warn_high: 70.0
   alarm_high: 90.0
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11

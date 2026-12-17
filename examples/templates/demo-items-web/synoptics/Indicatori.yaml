@@ -20,7 +20,6 @@ objects:
   width: 56.0
   height: 56.0
   tag: demo.sim.running
-  on_color: '#22c55e'
   off_color: '#334155'
   on_value: 'true'
   font_size: 11
@@ -61,7 +60,6 @@ objects:
   - value: Fermo
     label: "{{t0074}}"
     color: '#64748b'
-  text_list_default_color: '#94a3b8'
   font_size: 13
 - id: c_textlist
   type: text
@@ -108,7 +106,6 @@ objects:
   width: 64.0
   height: 64.0
   alarm_bell_show_history: true
-  fill: '#1e293b'
   font_size: 12
 - id: c_gauge
   type: text
@@ -132,8 +129,6 @@ objects:
   unit: '%'
   warn_high: 70.0
   alarm_high: 90.0
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -159,7 +154,6 @@ objects:
   min: 0.0
   max: 100.0
   fill: '#0ea5e9'
-  bg_color: '#1e293b'
   font_size: 11
   label_font_size: 11
 - id: o_progress2
@@ -172,7 +166,6 @@ objects:
   min: 0.0
   max: 100.0
   fill: '#22c55e'
-  bg_color: '#1e293b'
   font_size: 11
   label_font_size: 11
 - id: c_pipe
@@ -232,7 +225,6 @@ objects:
     y: 330.0
   stroke: '#475569'
   stroke_width: 10.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: c_lang
@@ -252,7 +244,6 @@ objects:
   height: 36.0
   label: "{{t0084}}"
   target_lang: it
-  bg_color: '#334155'
   font_size: 13
 - id: o_langbtn_en
   type: lang_button
@@ -262,7 +253,6 @@ objects:
   height: 36.0
   label: "{{t0085}}"
   target_lang: en
-  bg_color: '#334155'
   font_size: 13
 - id: o_langsel
   type: lang_selector
@@ -288,7 +278,6 @@ objects:
   height: 290.0
   tag: demo.sim.pressure
   datalog_page_size: 12.0
-  bg_color: '#0f172a'
   font_size: 11
   label_font_size: 11
   window_s: 3600
@@ -472,7 +461,6 @@ objects:
   to_port: left
   stroke: '#38bdf8'
   stroke_width: 6.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: c_clock

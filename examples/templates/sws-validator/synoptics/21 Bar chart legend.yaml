@@ -38,9 +38,6 @@ objects:
   color: '#94a3b8'
 - id: o_p21_right
   type: bar_chart
-  axis_color: '#64748b'
-  grid_color: '#1e293b'
-  bg_color: '#0f172a'
   bar_gap: 0.2
   x: 40.0
   y: 138.0
@@ -91,9 +88,6 @@ objects:
   color: '#94a3b8'
 - id: o_p21_top
   type: bar_chart
-  axis_color: '#64748b'
-  grid_color: '#1e293b'
-  bg_color: '#0f172a'
   bar_gap: 0.2
   x: 650.0
   y: 138.0
@@ -146,9 +140,6 @@ objects:
   color: '#94a3b8'
 - id: o_p21_auto
   type: bar_chart
-  axis_color: '#64748b'
-  grid_color: '#1e293b'
-  bg_color: '#0f172a'
   bar_gap: 0.2
   x: 40.0
   y: 450.0
@@ -199,9 +190,6 @@ objects:
   color: '#94a3b8'
 - id: o_p21_stacked
   type: bar_chart
-  axis_color: '#64748b'
-  grid_color: '#1e293b'
-  bg_color: '#0f172a'
   bar_gap: 0.2
   x: 470.0
   y: 450.0
@@ -237,9 +225,6 @@ objects:
   color: '#94a3b8'
 - id: o_p21_horizontal
   type: bar_chart
-  axis_color: '#64748b'
-  grid_color: '#1e293b'
-  bg_color: '#0f172a'
   bar_gap: 0.2
   x: 860.0
   y: 450.0

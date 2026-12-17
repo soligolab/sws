@@ -706,7 +706,26 @@ fn silent_assistant(content: &[Value]) -> Value {
 /// project, then the blocks that the options add. The export of the chat
 /// reads the same blocks.
 async fn system_blocks(s: &AppState, opzioni: tools::Opzioni) -> Vec<Value> {
-    let mut sistema = prompt::sistema_con(regole_del_progetto(s, "assistente").await.as_deref());
+    // The project is read once: its rules and its object style.
+    let progetto = match crate::router::active_dir(s).await {
+        Ok(dir) => sws_core::Project::load(&dir).ok(),
+        Err(_) => None,
+    };
+    let regole = progetto
+        .as_ref()
+        .and_then(|p| p.ai.as_ref()?.per_scopo("assistente"));
+    let mut sistema = prompt::sistema_con(regole.as_deref());
+    // The object style of the project, after the fixed prompt so that its
+    // cache holds. Not in the symbol editor: there are no pages there.
+    if !opzioni.symbol_scope {
+        if let Some(st) = progetto
+            .as_ref()
+            .and_then(|p| p.object_style.as_ref())
+            .filter(|st| !st.name.trim().is_empty())
+        {
+            sistema.push(json!({ "type": "text", "text": prompt::object_style_block(&st.name) }));
+        }
+    }
     // The prompt speaks of the snapshot in several places: one line says it is
     // not there, rather than a second prompt to keep in step with the first.
     if opzioni.no_snapshot {

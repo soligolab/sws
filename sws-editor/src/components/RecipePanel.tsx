@@ -26,14 +26,20 @@ export interface RecipePanelProps {
    *  dell'app, non un disegno di pagina) non passa la prop e segue il tema
    *  come sempre. */
   dark?: boolean;
+  /** N2 of the project object style: with `dark`, the surface under the
+   *  panel is light and the literals take their dark-ink counterparts
+   *  (`canvas/tableInk.ts`). Without `dark` it does nothing. */
+  light?: boolean;
 }
 
-export function RecipePanel({ idPrefix, compact = false, dark = false, corpo: corpoDato }: RecipePanelProps) {
+export function RecipePanel({ idPrefix, compact = false, dark = false, light = false, corpo: corpoDato }: RecipePanelProps) {
   const corpo = corpoDato ?? (compact ? 11 : 13);
   const tok = (varName: string, literal: string) => (dark ? literal : `var(${varName}, ${literal})`);
-  const nText = tok("--brand-text", "#e2e8f0");
-  const nTextSubtle = tok("--brand-text-subtle", "#64748b");
-  const nSurface = tok("--brand-surface", "#1e293b");
+  // `light` only changes the literals of `dark` (N2); the var() fallbacks stay.
+  const lit = (darkSurface: string, lightSurface: string) => (dark && light ? lightSurface : darkSurface);
+  const nText = tok("--brand-text", lit("#e2e8f0", "#0f172a"));
+  const nTextSubtle = tok("--brand-text-subtle", lit("#64748b", "#475569"));
+  const nSurface = tok("--brand-surface", lit("#1e293b", "#e2e8f0"));
   const nSuccess = tok("--brand-success", "#22c55e");
   const nDanger = tok("--brand-danger", "#ef4444");
   const { t } = useTranslation();

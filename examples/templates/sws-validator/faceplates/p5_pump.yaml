@@ -53,7 +53,6 @@ objects:
   width: 24
   height: 24
   tag: '{p}.command'
-  on_color: '#22c55e'
   off_color: '#475569'
 - id: lbl_flow
   type: text

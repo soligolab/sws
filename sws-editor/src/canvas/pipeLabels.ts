@@ -10,6 +10,7 @@ import type { DescrizioneTag } from "@/tag/forma";
 import { etichettaDelValore } from "@/tag/forma";
 import { formatValue } from "@/canvas/formatValue";
 import type { PipeLabel, SynopticObject } from "@/types";
+import { objectTextColor } from "@/theme";
 
 type Point = { x: number; y: number };
 
@@ -118,4 +119,13 @@ export function formatFromTag(
 export function pipeLabelsOf(obj: Pick<SynopticObject, "pipe_labels" | "label">): PipeLabel[] {
   if (obj.pipe_labels?.length) return obj.pipe_labels;
   return obj.label ? [{ text: obj.label }] : [];
+}
+
+/** The ink of a label (N2 of the project object style): its own `color`, else
+ *  the colour of the pipe, else the text tone of the page. The label sits on
+ *  the page, not on a surface of its own: on a dark page it is `#e2e8f0` as
+ *  before, on a light page `#0f172a`. Twin: `colore_etichetta_tubo` in
+ *  `lvgl_render.rs`. */
+export function pipeLabelColor(label: Pick<PipeLabel, "color">, pipeColor: string | undefined, darkPage: boolean): string {
+  return label.color ?? pipeColor ?? objectTextColor(undefined, darkPage);
 }

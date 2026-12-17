@@ -1,6 +1,11 @@
 // Configurazione → Progetto → Stile: lo stile dei simboli del progetto (Fase 4
 // del piano docs/archive/2026-10-14-motore-simboli-lib.md, decisioni 17, 18 e M5).
 //
+// Since 17-12-2026 the tab has two sections and one Save: «Symbols» (as before)
+// and «Objects», the project object style (`project.object_style`, plan
+// docs/plans/2026-10-30-stile-grafico-di-progetto.md). Each section writes its
+// own key; the preview of the objects is the real canvas with the draft.
+//
 // Quattro gruppi — stati, materiali, resa, animazioni — e un'anteprima viva di
 // alcuni simboli della libreria disegnati con la bozza, non con quanto salvato:
 // si vede l'effetto prima di salvare. Un campo vuoto vale il predefinito; ogni
@@ -17,6 +22,26 @@ import { svgLibCaricato, useManifestoLib } from "@/symbols/lib/libreria";
 import { SimboloLibSvg } from "@/symbols/lib/SimboloLib";
 import { CONTORNO_DISEGNO, type StileSimboliProgetto } from "@/symbols/stileProgetto";
 import { CampoNumero } from "@/components/CampoNumero";
+import { SvgCanvas } from "@/canvas/SvgCanvas";
+import { ObjectStyleOverride } from "@/canvas/objectStyleContext";
+import { DEFAULT_OBJECT_STYLE, OBJECT_STYLE_NAMES } from "@/objectStyle";
+import type { SynopticObject, TagState } from "@/types";
+
+/** The label of a style in the list: `stileTab.nomeIsa101` for `isa101`. */
+const chiaveNome = (n: string) => `stileTab.nome${n.charAt(0).toUpperCase()}${n.slice(1)}`;
+/** The objects of the preview: the types that a style changes today. */
+const OGGETTI_ANTEPRIMA = [
+  { id: "a_on", type: "led", x: 20, y: 16, width: 44, height: 44, tag: "_preview.on" },
+  { id: "a_off", type: "led", x: 84, y: 16, width: 44, height: 44, tag: "_preview.off" },
+] as unknown as SynopticObject[];
+const VALORI_ANTEPRIMA: Record<string, TagState> = {
+  "_preview.on": { value: true, quality: "Good", timestamp_ms: 0 },
+  "_preview.off": { value: false, quality: "Good", timestamp_ms: 0 },
+};
+const PAGINE_ANTEPRIMA = [
+  { chiave: "stileTab.paginaScura", sfondo: "#0f172a" /* fixed-colour */ },
+  { chiave: "stileTab.paginaChiara", sfondo: "#f8fafc" /* fixed-colour */ },
+];
 
 type Campo = keyof StileSimboliProgetto;
 const STATI: { campo: "state_off_color" | "state_on_color" | "state_alarm_color"; chiave: string }[] = [
@@ -52,16 +77,33 @@ export function StileSimboliTab() {
   const [toccato, setToccato] = useState(false);
   useEffect(() => { if (!toccato) setBozza(salvato ?? {}); }, [salvato, toccato]);
 
+  // The «Objects» section: its own draft, the same Save.
+  const stileSalvato = useAppStore((s) => s.project?.object_style?.name) ?? DEFAULT_OBJECT_STYLE;
+  const [stileOggetti, setStileOggetti] = useState(stileSalvato);
+  const [toccatoOggetti, setToccatoOggetti] = useState(false);
+  useEffect(() => { if (!toccatoOggetti) setStileOggetti(stileSalvato); }, [stileSalvato, toccatoOggetti]);
+
   const metti = (p: Partial<StileSimboliProgetto>) => { setToccato(true); setBozza((b) => ({ ...b, ...p })); };
   const mettiMateriale = (m: string, c: string | undefined) =>
     metti({ materials: { ...(bozza.materials ?? {}), [m]: c ?? "" } });
   const numero = (v: string) => (v.trim() === "" ? undefined : Number(v));
 
   const salva = async () => {
-    const corpo = pulito(bozza);
-    await api.updateSymbolStyle(corpo);
-    if (progetto) setProject({ ...progetto, symbol_style: corpo ?? undefined });
-    setToccato(false);
+    let dopo = progetto;
+    // Each section writes its own key, and only when it changed.
+    if (toccato) {
+      const corpo = pulito(bozza);
+      await api.updateSymbolStyle(corpo);
+      if (dopo) dopo = { ...dopo, symbol_style: corpo ?? undefined };
+      setToccato(false);
+    }
+    if (toccatoOggetti) {
+      const classic = stileOggetti === DEFAULT_OBJECT_STYLE;
+      await api.updateObjectStyle(classic ? null : { name: stileOggetti });
+      if (dopo) dopo = { ...dopo, object_style: classic ? undefined : { name: stileOggetti } };
+      setToccatoOggetti(false);
+    }
+    if (dopo && dopo !== progetto) setProject(dopo);
   };
 
   // Anteprima: la bozza al posto dello stile salvato, solo per questi disegni.
@@ -83,7 +125,8 @@ export function StileSimboliTab() {
 
   return (
     <div style={S.page}>
-      <SaveBar onSave={salva} section="symbol_style" dirty={toccato} />
+      <SaveBar onSave={salva} section="symbol_style" dirty={toccato || toccatoOggetti} />
+      <h3 style={{ margin: "0 0 6px", fontSize: 14 }}>{t("stileTab.sezioneSimboli")}</h3>
       <div style={{ fontSize: 12, color: "var(--brand-text-muted, #94a3b8)", marginBottom: 12, lineHeight: 1.5 }}>{t("stileTab.intro")}</div>
 
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
@@ -150,6 +193,38 @@ export function StileSimboliTab() {
               {colore(bozza.materials?.[m] || undefined, predef, (v) => mettiMateriale(m, v), `stile-mat-${m}`)}
             </div>
           ))}
+        </div>
+      </div>
+
+      <h3 style={{ margin: "22px 0 6px", fontSize: 14 }}>{t("stileTab.sezioneOggetti")}</h3>
+      <div style={{ fontSize: 12, color: "var(--brand-text-muted, #94a3b8)", marginBottom: 12, lineHeight: 1.5 }}>{t("stileTab.oggettiIntro")}</div>
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
+        <div>
+          <label style={S.label} htmlFor="stile-oggetti">{t("stileTab.stileOggetti")}</label>
+          <select id="stile-oggetti" style={S.input} value={stileOggetti}
+            onChange={(e) => { setToccatoOggetti(true); setStileOggetti(e.target.value); }}>
+            {/* A name that this version does not know stays in the list, so that Save does not change it by itself. */}
+            {[...OBJECT_STYLE_NAMES, ...(OBJECT_STYLE_NAMES.includes(stileOggetti) ? [] : [stileOggetti])].map((n) => (
+              <option key={n} value={n}>{OBJECT_STYLE_NAMES.includes(n) ? t(chiaveNome(n)) : n}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <div style={S.sectionTitle}>{t("stileTab.anteprimaOggetti")}</div>
+          <ObjectStyleOverride.Provider value={stileOggetti}>
+            <div style={{ display: "flex", gap: 10 }}>
+              {PAGINE_ANTEPRIMA.map(({ chiave, sfondo }) => (
+                <div key={chiave} style={{ flex: 1, minWidth: 0 }}>
+                  <div data-testid={`stile-anteprima-${sfondo}`} style={{ ...S.card, padding: 0, height: 76, overflow: "hidden", pointerEvents: "none" }}>
+                    <SvgCanvas objects={OGGETTI_ANTEPRIMA} tagValues={VALORI_ANTEPRIMA} background={sfondo}
+                      pageWidth={148} pageHeight={76} sizeMode="ratio" />
+                  </div>
+                  <div style={{ fontSize: 11, color: "var(--brand-text-subtle, #64748b)", marginTop: 2 }}>{t(chiave)}</div>
+                </div>
+              ))}
+            </div>
+          </ObjectStyleOverride.Provider>
+          <div style={{ fontSize: 11, color: "var(--brand-text-subtle, #64748b)", margin: "4px 0 14px" }}>{t("stileTab.anteprimaOggettiHint")}</div>
         </div>
       </div>
     </div>

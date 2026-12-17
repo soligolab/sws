@@ -45,9 +45,6 @@ objects:
     label: '{{t1603}}'
     color: '#0ea5e9'
     own_scale: true
-  axis_color: '#64748b'
-  grid_color: '#1e293b'
-  bg_color: '#0f172a'
   font_size: 12
 - id: c_p16_note
   type: text

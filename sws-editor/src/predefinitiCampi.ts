@@ -18,6 +18,7 @@
 
 import type { SynopticObject, GridCell, SubCellEntry } from "@/types";
 import { PREDEFINITI, daProgetto } from "@/coloriPredefiniti";
+import { governedFields, legacyFill, styleFields } from "@/objectStyle";
 
 export type MotivoVuoto =
   | "adatta" | "nome_tag" | "nessuna" | "codice_lingua" | "tacche_predefinite" | "dal_passo" | "dal_tag";
@@ -122,6 +123,16 @@ export function valorePredefinito(tipo: string, campo: string): number | string 
  *  Le voci `*` dei colori no: valgono per tipi che quel campo magari non lo
  *  usano affatto, e un file pieno di colori inerti non dice niente di vero. */
 export function fissiDelTipo(tipo: string): Record<string, number | string | boolean> {
+  const out = fixedDefaults(tipo);
+  // The fields that a project object style governs are not written: a value
+  // in the file would hide the style (`objectStyle.ts`).
+  for (const campo of governedFields(tipo)) delete out[campo];
+  return out;
+}
+
+/** The fixed defaults of a type, the governed fields included: what the type
+ *  draws when neither the object nor the style says a value. */
+export function fixedDefaults(tipo: string): Record<string, number | string | boolean> {
   const out: Record<string, number | string | boolean> = {};
   for (const [campo, r] of Object.entries(PREDEFINITI[tipo] ?? {})) {
     // I colori che seguono lo stile del progetto non si scrivono (Fase 4, M6).
@@ -131,6 +142,87 @@ export function fissiDelTipo(tipo: string): Record<string, number | string | boo
     if ("valore" in r) out[campo] = r.valore;
   }
   return out;
+}
+
+/** What the canvas draws: the fields of the project style, then the fixed
+ *  default of today for a governed field that is still absent. The same
+ *  reference when nothing changes. */
+export function styleAndDefaults(obj: SynopticObject, style: string | undefined, dark: boolean): SynopticObject {
+  const governed = governedFields(obj.type);
+  if (governed.size === 0) return obj;
+  const styled = styleFields(obj, style, dark);
+  const rec = styled as unknown as Record<string, unknown>;
+  const fixed = fixedDefaults(obj.type);
+  let out: Record<string, unknown> | null = null;
+  for (const campo of governed) {
+    if (rec[campo] !== undefined && rec[campo] !== null) continue;
+    if (!(campo in fixed) || skipsFixed(rec, campo)) continue;
+    out ??= { ...rec };
+    out[campo] = fixed[campo];
+  }
+  return (out ?? styled) as SynopticObject;
+}
+
+/** The two legacy cases where a fixed default must not be filled in (see
+ *  `riempiPredefiniti`): an old `bg_color` that stands for `fill`, and a table
+ *  that still has `table_font_size`. */
+function skipsFixed(rec: Record<string, unknown>, campo: string): boolean {
+  if (legacyFill(rec, campo)) return true;
+  return campo === "font_size" && rec.type === "table"
+    && rec.table_font_size !== undefined && rec.table_font_size !== null;
+}
+
+/** On open: removes the governed fields that hold the fixed default of today.
+ *  `riempiPredefiniti` wrote them into every object, and while they stay in
+ *  the file a project style never reaches them. The drawing does not change:
+ *  the canvas and the panel fall back to the same default. The limit is the
+ *  one of the symbol colours: a value chosen by hand and equal to the default
+ *  follows the style. It reaches the children of the grid cells; the same
+ *  reference when nothing changes. */
+export function dropStyleDefaults(objs: SynopticObject[]): SynopticObject[] {
+  let changed = false;
+  const out = objs.map((o) => { const n = dropInObject(o); if (n !== o) changed = true; return n; });
+  return changed ? out : objs;
+}
+
+function dropInObject(obj: SynopticObject): SynopticObject {
+  const governed = governedFields(obj.type);
+  let out = obj;
+  if (governed.size > 0) {
+    const fixed = fixedDefaults(obj.type);
+    const rec = obj as unknown as Record<string, unknown>;
+    let copy: Record<string, unknown> | null = null;
+    for (const campo of governed) {
+      // Not where the field covers a legacy one (`skipsFixed`): an old rect
+      // with `bg_color` and `fill: "#4a90d9"` would take the `bg_color` colour.
+      if (campo in fixed && !skipsFixed(rec, campo) && sameValue(rec[campo], fixed[campo])) { copy ??= { ...rec }; delete copy[campo]; }
+    }
+    if (copy) out = copy as unknown as SynopticObject;
+  }
+  const cells = out.grid_cells;
+  if (!cells?.length) return out;
+  let changed = false;
+  const next = cells.map((c) => { const n = dropInCell(c); if (n !== c) changed = true; return n; });
+  return changed ? { ...out, grid_cells: next } : out;
+}
+
+function dropInCell<T extends GridCell | SubCellEntry>(cell: T): T {
+  let out = cell;
+  if (cell.child) {
+    const n = dropInObject(cell.child);
+    if (n !== cell.child) out = { ...out, child: n };
+  }
+  if (cell.sub) {
+    const a = cell.sub.a ? dropInCell(cell.sub.a) : cell.sub.a;
+    const b = cell.sub.b ? dropInCell(cell.sub.b) : cell.sub.b;
+    if (a !== cell.sub.a || b !== cell.sub.b) out = { ...out, sub: { ...cell.sub, a, b } };
+  }
+  return out;
+}
+
+function sameValue(a: unknown, b: number | string | boolean): boolean {
+  if (typeof a === "string" && typeof b === "string") return a.trim().toLowerCase() === b.toLowerCase();
+  return a === b;
 }
 
 /** Scrive nell'oggetto i predefiniti fissi che mancano. Stesso riferimento se

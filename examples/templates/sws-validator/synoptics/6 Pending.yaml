@@ -54,7 +54,6 @@ objects:
   to_port: n-left
   stroke: '#475569'
   stroke_width: 10.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: o_p6_display
@@ -97,7 +96,6 @@ objects:
   to_port: n-left
   pipe_style: metallo
   stroke_width: 10.0
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 - id: o_p6_pump_move
@@ -151,7 +149,6 @@ objects:
   height: 32.0
   tag: p6.screen
   label: '{{t0603}}'
-  fill: '#3b82f6'
   font_size: 13
 - id: o_p6_image
   type: image
@@ -250,7 +247,6 @@ objects:
     faceplate_id: p6_value
     params:
       tag: p6.fast
-  color: '#ffffff'
   font_size: 14
 - id: c_p6_c2
   type: text
@@ -287,7 +283,6 @@ objects:
   button_mode: toggle
   require_confirm: true
   confirm_message: '{{t0612}}'
-  color: '#ffffff'
   font_size: 14
 - id: o_p6_bad_fp
   type: faceplate
@@ -315,7 +310,6 @@ objects:
   width: 32.0
   height: 32.0
   tag: p6.calc
-  on_color: '#22c55e'
   off_color: '#334155'
   font_size: 11
 - id: o_p6_bad_kpi
@@ -328,7 +322,6 @@ objects:
   label: '{{t0616}}'
   unit: l/min
   decimals: 2
-  bg_color: '#1e293b'
   font_size: 26
   label_font_size: 11
   unit_font_size: 12
@@ -380,7 +373,6 @@ objects:
   - label: '{{t0619}}'
     tag: p6.fast
     format: '{value:.2f}'
-  bg_color: '#1e293b'
   font_size: 11
 # ── E · history ────────────────────────────────────────────────────────────
 - id: c_p6_e
@@ -408,9 +400,6 @@ objects:
   - tag: p6.fast
     label: '{{t0632}}'
     color: '#0ea5e9'
-  axis_color: '#64748b'
-  grid_color: '#1e293b'
-  bg_color: '#0f172a'
   font_size: 10
 # The time-weighted «1 h mean» on p6.slow: after one still hour and a few
 # quick clicks it stays near the old value (a plain mean of the samples jumps).
@@ -425,7 +414,6 @@ objects:
   unit: l/min
   decimals: 1
   show_mean: true
-  bg_color: '#1e293b'
   font_size: 26
   label_font_size: 11
   unit_font_size: 12
@@ -439,7 +427,6 @@ objects:
   tag: p6.still
   label: '{{t0634}}'
   decimals: 1
-  bg_color: '#1e293b'
   font_size: 26
   label_font_size: 11
   unit_font_size: 12
@@ -512,7 +499,6 @@ objects:
   unit: bar
   decimals: 1
   fill: '#3b82f6'
-  confirm_fill: '#dd5d21'
   font_size: 12
   label_font_size: 11
   button_font_size: 12
@@ -531,7 +517,6 @@ objects:
   max: 10.0
   critical: true
   fill: '#3b82f6'
-  confirm_fill: '#dd5d21'
   font_size: 12
   label_font_size: 11
   button_font_size: 12
@@ -551,7 +536,6 @@ objects:
   release_value: false
   critical: true
   require_reason: true
-  color: '#ffffff'
 - id: o_p6_inc_btn
   type: button
   x: 1138.0
@@ -566,7 +550,6 @@ objects:
   step: 10.0
   min: 0.0
   max: 100.0
-  color: '#ffffff'
 # Writes 0 to p6.slow, so the stale and mean tests can start again without a
 # new deploy (the increment stops at 100).
 - id: o_p6_reset_btn
@@ -581,7 +564,6 @@ objects:
   tag: p6.slow
   button_mode: reset
   release_value: 0.0
-  color: '#ffffff'
 - id: o_p6_stale_pump
   type: symbol
   x: 860.0

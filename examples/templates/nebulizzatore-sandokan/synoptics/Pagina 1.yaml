@@ -75,7 +75,6 @@ objects:
   stroke_width: 6
   pipe_flow: true
   pipe_flow_tag: sandokan.running
-  fill_color: '#3b82f6'
   state_alarm_color: '#ef4444'
   font_size: 12
 
@@ -139,7 +138,6 @@ objects:
   tag: sandokan.state
   button_mode: toggle
   fill: "#16a34a"
-  color: '#ffffff'
 
 # ── Le letture della presa, dallo stesso topic MQTT con json_path diversi ──
 - id: s_box_letture
@@ -244,8 +242,6 @@ objects:
   min: 0
   max: 50
   transition_duration_ms: 200
-  stroke: '#e2e8f0'
-  fill: '#22c55e'
   gauge_sp_color: '#f59e0b'
   font_size: 20
   label_font_size: 11
@@ -301,7 +297,6 @@ objects:
   height: 44
   alarm_bell_show_history: true
   alarm_bell_show_shelve: true
-  fill: '#1e293b'
   font_size: 12
 
 - id: sand1_alarm_banner

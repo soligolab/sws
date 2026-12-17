@@ -3305,6 +3305,12 @@ pub struct Project {
     /// predefinito, cioè l'aspetto che i simboli avevano prima che esistesse.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub symbol_style: Option<StileSimboliProgetto>,
+    /// The object style of the project (plan
+    /// `docs/plans/2026-10-30-stile-grafico-di-progetto.md`): one named style
+    /// for all the object types. `None` = `classic`. The tables and the rule
+    /// are in `object_style.rs`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub object_style: Option<ObjectStyle>,
     /// Le regole di contesto per l'IA (04-11-2026, piano
     /// `docs/archive/2026-11-04-un-modello-per-ogni-scopo.md`): che impianto è, e
     /// cosa ogni scopo deve sapere. Stanno **nel progetto** perché descrivono
@@ -3501,6 +3507,13 @@ impl RegoleIa {
         .filter(|(_, n)| *n > REGOLE_IA_MAX)
         .collect()
     }
+}
+
+/// The object style of a project (`project.yaml`, `object_style`).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct ObjectStyle {
+    /// One of `object_style::names()`. An unknown name draws as `classic`.
+    pub name: String,
 }
 
 /// Lo stile dei simboli a livello di progetto (`project.yaml`, `symbol_style`).
