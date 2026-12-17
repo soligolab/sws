@@ -54,7 +54,9 @@ cache del service worker con la pagina dell'app.
 7. **Il titolare è una persona fisica**: **Mauro Soligo**, che pubblica SWS con il nome «Soligonet». Per ora SWS è il
    progetto di un privato in cerca di sponsor, non di una società. Quindi niente ragione sociale né partita IVA; il recapito postale è nei due testi (compilato il 07-12-2026). Il GDPR si applica lo stesso: chi offre un servizio al pubblico è titolare
    del trattamento anche se è un privato.
-8. **Un solo contatto**: `privacy@soligo.net`, anche per i contatti generali. Per le vulnerabilità vale
+8. **Due contatti** (dal 17-12-2026, decisione del maintainer: «per tutti i contatti generici usa info@»):
+   `info@soligo.net` per i contatti generali, `privacy@soligo.net` solo per la privacy. Fino al 17-12-2026 c'era un
+   contatto solo, `privacy@soligo.net`. Per le vulnerabilità vale
    `security@soligo.net`, che il codice pubblica già in `/.well-known/security.txt` e in `SECURITY.md`.
 9. **Foro del domicilio del titolare**; nelle condizioni si parla di «nomi» SWS e Soligonet, non di «marchi».
 10. **Copie di sicurezza**: una copia automatica al giorno dei dati degli account e dei progetti, sul server stesso
@@ -75,9 +77,9 @@ cache del service worker con la pagina dell'app.
     [`2026-10-29-licenza-del-software.md`](../archive/2026-10-29-licenza-del-software.md). Il **punto 10** delle
     condizioni (non 11, come diceva il seme) ora ha il testo vero: le due licenze, dove sta il sorgente, e che il
     servizio lo offre il titolare, che non è licenziatario di sé stesso.
-16. **Le richieste di licenza commerciale vanno a `privacy@soligo.net`**, come scritto in `LICENSING.md`, finché non
-    esiste una casella dedicata (per esempio `licenze@soligo.net`). Quando nasce, si cambia in `LICENSING.md` e nel
-    `CLA.md` (che ci manda le firme inviate per e-mail).
+16. **Le richieste di licenza commerciale vanno a `info@soligo.net`** (dal 17-12-2026; prima `privacy@soligo.net`),
+    come scritto in `LICENSING.md` e nella pagina iniziale. Anche le firme del `CLA.md` inviate per e-mail e le
+    segnalazioni del `CODE_OF_CONDUCT.md` vanno lì.
 
 ## Cosa è cambiato il 10-11-2026
 
@@ -137,7 +139,8 @@ Chiave `accesso.approvoClausole` (la seconda casella; poi l'equivalente in `en.j
 | Cosa | Dove | Stato |
 |---|---|---|
 | Recapito postale del titolare | condizioni §2, informativa §1 | **compilato il 07-12-2026** |
-| Casella `privacy@soligo.net` | ovunque | **attiva**, verificata il 09-12-2026 |
+| Casella `privacy@soligo.net` | condizioni §2, informativa | **attiva**, verificata il 09-12-2026 |
+| Casella `info@soligo.net` | condizioni §2, `LICENSING.md`, `CLA.md`, `CODE_OF_CONDUCT.md`, pagina iniziale | **attiva**, confermata dal maintainer il 17-12-2026 |
 | Casella `security@soligo.net` | condizioni §5 | **attiva**, verificata il 09-12-2026 |
 | Datacenter OVH «Francia (UE)» | informativa §4 | **confermato il 07-12-2026**: Strasburgo (SBG), dalla console OVH |
 | Limite del journal a 12 mesi | informativa §6 | **applicato l'08-12-2026** (`deploy/vps/sistema/90-sws-journal.conf`, `deploy/vps/STATO.md`) |

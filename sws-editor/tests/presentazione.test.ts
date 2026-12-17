@@ -43,10 +43,12 @@ describe("presentazione.html", () => {
     expect(html).toContain("Coming soon");
   });
 
-  it("collects no data: «Notify me» and «Contact us» are links that write an email to the maintainer", () => {
+  it("collects no data: «Notify me» and «Contact us» are links that write an email to info@", () => {
     const mail = [...html.matchAll(/href="mailto:([^"?]+)/g)].map((m) => m[1]);
     expect(mail.length).toBeGreaterThanOrEqual(4);
-    expect(new Set(mail)).toEqual(new Set(["mauro@soligo.net"]));
+    // Every generic contact goes to info@ (maintainer, 17-12-2026); privacy@ is for privacy only.
+    expect(new Set(mail)).toEqual(new Set(["info@soligo.net"]));
+    expect(html).toContain('href="mailto:info@soligo.net?subject=Licenza%20commerciale%20SWS"');
     expect(html).not.toMatch(/<form|<input/);
   });
 });

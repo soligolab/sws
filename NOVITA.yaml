@@ -75,6 +75,20 @@ versioni:
       - it: "Pagine chiare: tabelle, grafici, riquadri KPI e allarmi ora hanno fondi chiari. Per un fondo scuro, scrivi sull'oggetto un colore diverso dal predefinito di prima: quello il file lo perde."
         en: "Light pages: tables, charts, KPI tiles and alarms now have light backgrounds. For a dark background, write on the object a colour other than the old default: the file loses that one."
     voci:
+      # La messa in servizio e il prestito della porta (17-12-2026, piano 2026-12-17-moduli-modbus-setup-e-messa-in-servizio, fasi 3-5).
+      - it: "Modbus: «Messa in servizio…» scrive nel modulo l'indirizzo, il baud e la parità del progetto e li salva, passo per passo. Per ora c'è per il Pixsys 2000.35.021. Solo Admin."
+        en: "Modbus: «Commissioning…» writes the address, baud and parity of the project to the module and saves them, step by step. For now on the Pixsys 2000.35.021. Admin only."
+      - it: "Modbus RTU: durante una messa in servizio il bus presta la porta. Il pallino dice «in messa in servizio» e i tag sono Incerti. Il bus riparte da solo, al massimo dopo 5 minuti."
+        en: "Modbus RTU: during a commissioning the bus lends its port. The dot says «in commissioning» and the tags are Uncertain. The bus starts again by itself, at most after 5 minutes."
+      # «Applica ora» (17-12-2026, stesso piano, fase 2).
+      - it: "Modbus: «Applica ora» scrive subito nel modulo la configurazione della bozza, senza riavvio, e mostra l'esito di ogni parametro. Solo Admin."
+        en: "Modbus: «Apply now» writes the configuration of the draft to the module at once, with no restart, and shows the outcome of each parameter. Admin only."
+      # «Leggi dal modulo» (17-12-2026, piano 2026-12-17-moduli-modbus-setup-e-messa-in-servizio, fase 1).
+      - it: "Modbus: la configurazione del modulo mostra i valori letti dal modulo e segna quelli diversi dal progetto. «Usa i valori del modulo» li copia nella bozza, per i parametri gestiti."
+        en: "Modbus: the module configuration shows the values read from the module and marks the ones that differ from the project. «Use the module values» copies them into the draft, for the managed parameters."
+      # Il timeout delle scritture Modbus (17-12-2026, piano 2026-12-17-moduli-modbus-setup-e-messa-in-servizio, fase 0).
+      - it: "Modbus: una scrittura a un modulo che non risponde non blocca più il bus. Scade col timeout del dispositivo e conta nella diagnostica."
+        en: "Modbus: a write to a module that does not answer no longer blocks the bus. It expires with the device timeout and counts in the diagnostics."
       # Il catalogo dei dispositivi (17-12-2026, ramo feat/catalogo-2000-35-021).
       - it: "Dal catalogo: l'analizzatore di rete Pixsys 2000.35.021, con tensione, corrente, potenze, cos φ ed energie."
         en: "From the catalogue: the Pixsys 2000.35.021 power meter, with voltage, current, powers, cos φ and energies."

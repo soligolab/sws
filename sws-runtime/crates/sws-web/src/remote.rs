@@ -1126,6 +1126,80 @@ pub async fn remote_modbus_read(
     .await
 }
 
+/// `POST /api/remote/sources/modbus/setup` → `"{base}/api/sources/modbus/setup"`:
+/// «Applica ora» (17-12-2026), the setup of one module written by the panel
+/// that sees the field. A write to the plant: the audit line names the user
+/// here, because the panel sees every cloud request as the same user. The wait
+/// grows with the parameters: a read and a write each.
+pub async fn remote_modbus_setup(
+    State(s): State<AppState>,
+    Extension(user): Extension<AuthUser>,
+    Json(b): Json<serde_json::Value>,
+) -> Response {
+    let parametri = b
+        .get("setup")
+        .and_then(|v| v.as_array())
+        .map(|v| v.len())
+        .unwrap_or(0) as u64;
+    let timeout_ms = b.get("timeout_ms").and_then(|v| v.as_u64()).unwrap_or(1000);
+    // The panel waits at most 60 s, plus 5 s to connect (its own clamp).
+    let attesa = (timeout_ms
+        .clamp(50, 10_000)
+        .saturating_mul(2 * parametri.min(500) + 2)
+        / 1000)
+        .saturating_add(10)
+        .clamp(10, 75);
+    inoltra_al_pannello(
+        &s,
+        Some(&user),
+        reqwest::Method::POST,
+        "/api/sources/modbus/setup",
+        Some(b),
+        attesa,
+    )
+    .await
+}
+
+/// `POST /api/remote/sources/modbus/messa-in-servizio` →
+/// `"{base}/api/sources/modbus/messa-in-servizio"`: the commissioning of a
+/// module (17-12-2026), done by the panel that sees the field. A write to the
+/// plant: the audit line names the user here, because the panel sees every
+/// cloud request as the same user. The wait grows with the steps: one answer
+/// each.
+pub async fn remote_modbus_commissioning(
+    State(s): State<AppState>,
+    Extension(user): Extension<AuthUser>,
+    Json(b): Json<serde_json::Value>,
+) -> Response {
+    let r = b.get("ricetta");
+    let len = |k: &str| {
+        r.and_then(|r| r.get(k))
+            .and_then(|v| v.as_array())
+            .map(|v| v.len())
+            .unwrap_or(0) as u64
+    };
+    let steps = len("scritture") + len("salva") + 1;
+    let timeout_ms = b.get("timeout_ms").and_then(|v| v.as_u64()).unwrap_or(1000);
+    // The panel waits at most 60 s (its own clamp), plus the time a running
+    // bus has to lend its port at another serial (phase 5).
+    let lend = sws_plugin_modbus::messa_in_servizio::LEND_WAIT.as_secs();
+    let attesa = (timeout_ms
+        .clamp(50, 10_000)
+        .saturating_mul(steps.min(16) + 2)
+        / 1000)
+        .saturating_add(10 + lend)
+        .clamp(10, 75 + lend);
+    inoltra_al_pannello(
+        &s,
+        Some(&user),
+        reqwest::Method::POST,
+        "/api/sources/modbus/messa-in-servizio",
+        Some(b),
+        attesa,
+    )
+    .await
+}
+
 /// `GET /api/remote/energy/series` → `"{base}/api/energy/series"`: the energy
 /// of the linked panel (05-12-2026). The query passes as it is.
 pub async fn remote_energy_series(

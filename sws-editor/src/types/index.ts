@@ -1535,6 +1535,46 @@ export interface ElencoCatalogo {
   errori?: { file: string; errore: string }[];
 }
 
+/** The serial settings of a line or of a commissioning mode. */
+export interface SerialeModbus { baud_rate: number; parity: string; data_bits: number; stop_bits: number }
+
+/** One commissioning mode: the address and serial the module answers at
+ *  while it is in setup (dip switches), or `id: "attuali"` = the device
+ *  address and the bus serial of the project. */
+export interface ModoMessaInServizio {
+  id: string;
+  unit_id?: number;
+  seriale?: SerialeModbus;
+  /** What the operator does before the write (set the dips, power cycle). */
+  prima?: TestoIt;
+}
+
+/** A register write of the catalog, by register `nome`. */
+export interface ScritturaCatalogo { registro: string; valore: number }
+
+/** `modbus.messa_in_servizio` of a catalog entry (17-12-2026, plan
+ *  docs/plans/2026-12-17-moduli-modbus-setup-e-messa-in-servizio.md, phase 3).
+ *  Registers are named by `nome`; `scripts/check_catalogo.sh` checks the
+ *  block. */
+export interface MessaInServizio {
+  /** The registers that take the new address, baud code and parity code. */
+  registri: { indirizzo: string; baud?: string; parita?: string };
+  /** Code written to `registri.baud` → bps. */
+  codifica_baud?: Record<string, number>;
+  /** Code written to `registri.parita` → parity (and stop bits, 1 if absent). */
+  codifica_parita?: Record<string, { parity: string; stop_bits?: number }>;
+  /** The writes that store the new values (in order). */
+  salva?: ScritturaCatalogo[];
+  /** When the module uses the new values: after a power cycle, at once, or
+   *  after a restart of its own. */
+  effetto: "riaccensione" | "subito" | "automatico";
+  /** A read that proves the right model answers; `valore` absent = any. */
+  identita?: { registro: string; valore?: number };
+  modi: ModoMessaInServizio[];
+  /** What the operator does after the write (dips back, power cycle). */
+  dopo?: TestoIt;
+}
+
 /** Una voce intera, con gli include risolti dal runtime. */
 export interface VoceCatalogo extends VoceCatalogoElenco {
   versione?: number;
@@ -1554,6 +1594,8 @@ export interface VoceCatalogo extends VoceCatalogoElenco {
     pausa_ms?: number;
     tentativi?: number;
     blocchi?: BloccoModbus[];
+    /** How address, baud and parity are written into the module (17-12-2026). */
+    messa_in_servizio?: MessaInServizio;
   };
   /** «inverter»: i punti del gruppo `principali` parlano il vocabolario canonico. */
   categoria?: string;
@@ -1563,7 +1605,8 @@ export interface VoceCatalogo extends VoceCatalogoElenco {
 
 /** Lo stato di un bus o di un dispositivo (`GET /api/sources/stato`). */
 export interface StatoCollegamento {
-  stato: "mai_connesso" | "ok" | "non_risponde";
+  /** `in_messa_in_servizio`: a serial bus that lent its port to the commissioning of a module (17-12-2026). */
+  stato: "mai_connesso" | "ok" | "non_risponde" | "in_messa_in_servizio";
   errore?: string;
   da_ms: number;
 }
@@ -2137,6 +2180,92 @@ export interface ModbusTestRowResult { value?: unknown; error?: string }
 
 /** `rows` (one per row, in order), or `error` when the bus cannot be read. */
 export interface ModbusTestReadResponse { rows?: ModbusTestRowResult[]; error?: string }
+
+/** «Applica ora» (17-12-2026): the setup of one device, written now. The IDE
+ *  sends the bus and the setup of the draft. */
+export interface ModbusApplySetupRequest {
+  /** The bus, as in the draft. */
+  source: unknown;
+  unit_id: number;
+  timeout_ms?: number;
+  setup: ParametroSetup[];
+}
+
+/** What happened to one setup parameter (`sws_plugin_modbus::EsitoSetup`). */
+export type EsitoParametroSetup =
+  | { nome: string; outcome: "unchanged"; value: number }
+  | { nome: string; outcome: "written"; old?: number | null; new: number }
+  | { nome: string; outcome: "refused"; error: string }
+  | { nome: string; outcome: "no_answer" };
+
+/** `results` (one per parameter, in order), or `error` when the bus cannot be reached. */
+export interface ModbusApplySetupResponse { results?: EsitoParametroSetup[]; error?: string }
+
+/** The identity read of a commissioning: one register, and the value the
+ *  right model gives (`sws_plugin_modbus::messa_in_servizio::Identita`). */
+export interface IdentitaRicetta {
+  nome: string;
+  indirizzo: number;
+  area: "holding" | "input";
+  /** Absent = any answer proves the module is there. */
+  valore?: number;
+}
+
+/** A self-contained commissioning recipe, compiled by `messaInServizio.ts`:
+ *  what the runtime runs, in order (`sws_plugin_modbus::messa_in_servizio::Ricetta`). */
+export interface RicettaMessaInServizio {
+  /** The mode it comes from (`dip_1_0`, `attuali`, ...). */
+  modo: string;
+  /** Where the module answers now. */
+  attuale: { unit_id: number; seriale: SerialeModbus };
+  /** The current serial is the serial the bus runs at now (`inUso`, else the
+   *  bus given): the job runs inside the bus session. Otherwise the runtime
+   *  lends the port (phase 5). A hint: the runtime knows its own serial. */
+  seriale_del_bus: boolean;
+  identita?: IdentitaRicetta;
+  /** FC06 one at a time, in this order: address, baud code, parity code. */
+  scritture: ParametroSetup[];
+  /** The writes that store the values (FC06, in order), after `scritture`. */
+  salva: ParametroSetup[];
+  effetto: MessaInServizio["effetto"];
+  /** Where the module answers when the new values apply: the project. */
+  nuovo: { unit_id: number; seriale: SerialeModbus };
+}
+
+/** `POST /api/sources/modbus/messa-in-servizio` (17-12-2026, plan
+ *  docs/plans/2026-12-17-moduli-modbus-setup-e-messa-in-servizio.md, phase 4). */
+export interface ModbusMessaInServizioRequest {
+  /** The bus, as in the draft: its port, and its serial and devices when no
+   *  bus runs on the port. */
+  source: unknown;
+  ricetta: RicettaMessaInServizio;
+  /** The name of the device in the project: the address check skips it. */
+  dispositivo?: string;
+  /** The wait for one answer, ms (the runtime keeps it within 50-10000). */
+  timeout_ms?: number;
+}
+
+/** What happened to one step of a commissioning
+ *  (`sws_plugin_modbus::messa_in_servizio::EsitoPasso`). The first step that
+ *  does not succeed stops the sequence: the steps after it are `not_done`. */
+export type EsitoPassoMessaInServizio = { step: "identity" | "write" | "save"; nome: string; indirizzo: number } & (
+  | { outcome: "done"; value: number }
+  | { outcome: "mismatch"; expected: number; value: number }
+  | { outcome: "refused"; error: string }
+  | { outcome: "no_answer" }
+  | { outcome: "connection_lost"; error: string }
+  | { outcome: "not_done" }
+);
+
+/** `steps` (one per step, in order) and `completed` (every step done), or
+ *  `error` when the module cannot be reached. A refusal before the wire
+ *  (another serial on a running bus, an address conflict, a busy port) is a
+ *  409 with a code the client translates (`apiError.<code>`). */
+export interface ModbusMessaInServizioResponse {
+  steps?: EsitoPassoMessaInServizio[];
+  completed?: boolean;
+  error?: string;
+}
 
 export interface MqttBrowseRequest {
   host: string;

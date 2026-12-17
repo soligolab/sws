@@ -52,6 +52,20 @@ describe("useTestRead", () => {
     expect(m.modbusTestRead).toHaveBeenCalledTimes(2);
   });
 
+  it("paused from outside (the commissioning window), it sends nothing and starts again after", async () => {
+    m.modbusTestRead.mockResolvedValue({ rows: [{ value: 1 }] });
+    const d = device([reg({ formato: "u16" })]);
+    const { rerender } = renderHook(({ paused }) => useTestRead({ id: "bus" }, d, null, paused), { initialProps: { paused: true } });
+    await act(async () => { await vi.advanceTimersByTimeAsync(TEST_READ_EVERY_MS * 5); });
+    expect(m.modbusTestRead).not.toHaveBeenCalled();
+    rerender({ paused: false });
+    await act(async () => {});
+    expect(m.modbusTestRead).toHaveBeenCalledTimes(1);
+    rerender({ paused: true });
+    await act(async () => { await vi.advanceTimersByTimeAsync(TEST_READ_EVERY_MS * 5); });
+    expect(m.modbusTestRead).toHaveBeenCalledTimes(1);
+  });
+
   it("a device that cannot be read says why", async () => {
     m.modbusTestRead.mockResolvedValue({ error: "apertura di /dev/ttyS1: busy" });
     const { result } = renderHook(() => useTestRead({ id: "bus" }, device([reg({})]), null));

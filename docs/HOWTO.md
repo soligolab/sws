@@ -1678,6 +1678,22 @@ riavviare.
   `"setup": false` lo toglie (indirizzo, baud, parità: cambiarli dal progetto spezzerebbe la comunicazione). Se il
   modulo ha un'area di scrittura «ritardata», `modbus.setup_ritardato: {"da": 2001, "a": 2100, "scostamento": 2000}`
   fa scrivere i parametri letti in `da..a` a `scostamento` più in là (gli MCM260X: 4001-4100 salva dopo 10 s).
+- **La messa in servizio** (dal 17-12-2026, solo con `rtu`/`entrambi`): `modbus.messa_in_servizio` dice come si scrivono
+  nel modulo indirizzo, baud e parità. Va nel file del modello: gli `includi` non lo portano. Esempio completo nel
+  file `pixsys/2000-35-021.json`. Le chiavi:
+  - `registri`: `{"indirizzo": "<nome>", "baud": "<nome>", "parita": "<nome>"}`. I nomi sono registri holding a 16
+    bit, `rw`. Serve solo `indirizzo`.
+  - `codifica_baud` (codice → bps) e `codifica_parita` (codice → `{"parity": "N", "stop_bits": 1}`; senza
+    `stop_bits` vale 1). Le chiavi sono quelle di `valori` del registro.
+  - `salva`: le scritture che salvano, in ordine (`{"registro": "comando", "valore": 49600}`).
+  - `effetto`: `riaccensione`, `subito` o `automatico`. Dice quando il modulo usa i valori nuovi.
+  - `identita` (facoltativa): `{"registro": "id_macchina", "valore": 7}`, la lettura che riconosce il modello. Il
+    registro è un holding o un input.
+  - `modi`: dove il modulo risponde in setup, `{"id", "unit_id", "seriale", "prima"}`. Il modo `{"id": "attuali"}` usa
+    l'indirizzo del dispositivo e la seriale del bus in uso sul pannello (il progetto salvato, non la bozza).
+  - `dopo`: l'istruzione per l'operatore dopo la scrittura. `prima` e `dopo` vogliono `it` ed `en`.
+  - I valori scritti vengono sempre dal progetto: l'indirizzo del dispositivo, il baud e la parità del bus. Il
+    controllo rifiuta le chiavi sconosciute, i nomi che non ci sono, i baud non standard e gli indirizzi fuori da 1-247.
 
 **Prima di committare un file del prodotto**: `./scripts/check_catalogo.sh` (è anche in `check_static.sh`) controlla
 JSON, include, formati, bit, nomi ripetuti, le due lingue e l'immagine. Un file tuo sbagliato non rompe niente: il

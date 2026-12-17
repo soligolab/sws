@@ -23,6 +23,8 @@
 //! until third-party plugin support is needed (OPEN_QUESTIONS Q3).
 
 pub mod codec;
+pub mod messa_in_servizio;
+pub mod prestito;
 pub mod solarman;
 pub mod test_read;
 pub mod trama_rtu;
@@ -48,6 +50,7 @@ use tokio_util::sync::CancellationToken;
 use tracing::{debug, info, warn};
 
 use codec::Slot;
+use serde::Serialize;
 
 /// Giri consecutivi in cui **nessuna** mappatura di un dispositivo ha risposto:
 /// allora non è un registro sbagliato, è il dispositivo che non c'è. Se tacciono
@@ -670,39 +673,61 @@ pub fn da_scrivere(
     }
 }
 
-/// Una scrittura dal bus. `Err` solo per un guasto di trasporto.
+/// A request that does not answer within `timeout` comes back as
+/// `ErrorKind::TimedOut` (17-12-2026). Before, a tag write on RTU had no
+/// timeout: a silent device held the whole bus until a stop, and the tags of
+/// the other devices stayed `Good` with an old value.
+async fn entro<T>(
+    timeout: Duration,
+    f: impl std::future::Future<Output = io::Result<T>>,
+) -> io::Result<T> {
+    match tokio::time::timeout(timeout, f).await {
+        Ok(r) => r,
+        Err(_) => Err(io::Error::new(
+            io::ErrorKind::TimedOut,
+            format!("nessuna risposta in {} ms", timeout.as_millis()),
+        )),
+    }
+}
+
+/// Una scrittura dal bus. `Err` solo per un guasto di trasporto; `Ok(n)` con
+/// `n` le richieste rimaste senza risposta in `timeout` (17-12-2026): non si
+/// ripetono, e il chiamante le conta nella diagnostica.
+#[allow(clippy::too_many_arguments)]
 pub async fn scrivi<D: Dispositivo>(
     dev: &mut D,
     db: &TagDb,
     mappature: &[Mappatura],
     ordine: OrdineModbus,
+    timeout: Duration,
     req: WriteRequest,
     sorgente: &str,
-) -> anyhow::Result<()> {
+) -> anyhow::Result<u64> {
     let (tag, percorso, valore) = req;
     let Some(m) = mappature.iter().find(|m| m.tag == tag) else {
-        return Ok(());
+        return Ok(0);
     };
     if !m.area.scrivibile() || m.sola_lettura {
         warn!(source = %sorgente, %tag, area = ?m.area, "Modbus: scrittura rifiutata, registro di sola lettura");
-        return Ok(());
+        return Ok(0);
     }
     if let Some(bit) = m.bit {
-        return scrivi_bit_di_registro(dev, db, m, bit, &valore, sorgente).await;
+        return scrivi_bit_di_registro(dev, db, m, bit, &valore, timeout, sorgente).await;
     }
     let pezzi = match da_scrivere(m, percorso.as_deref(), &valore) {
         Ok(p) => p,
         Err(e) => {
             warn!(source = %sorgente, %tag, "Modbus: scrittura rifiutata: {e}");
-            return Ok(());
+            return Ok(0);
         }
     };
+    let mut senza_risposta = 0;
     for (slot, v) in pezzi {
         let addr = m.address + slot.offset;
         let (esito, eco) = if m.area.a_bit() {
             match codec::codifica_bit(&v) {
                 Ok(b) => (
-                    dev.scrivi_bit(addr, &[b]).await,
+                    entro(timeout, dev.scrivi_bit(addr, &[b])).await,
                     Ok(codec::decodifica_bit(slot.tipo.as_ref(), b)),
                 ),
                 Err(e) => {
@@ -721,7 +746,7 @@ pub async fn scrivi<D: Dispositivo>(
                         Some(f) => codec::decodifica_formato(f, &regs, ordine, m.scale),
                         None => codec::decodifica(slot.tipo.as_ref(), &regs, ordine, m.scale),
                     };
-                    (dev.scrivi_registri(addr, &regs).await, eco)
+                    (entro(timeout, dev.scrivi_registri(addr, &regs)).await, eco)
                 }
                 Err(e) => {
                     warn!(source = %sorgente, tag = %slot.percorso, "Modbus: scrittura rifiutata: {e}");
@@ -744,60 +769,74 @@ pub async fn scrivi<D: Dispositivo>(
                     slot.percorso
                 ))
             }
+            Err(e) if e.kind() == io::ErrorKind::TimedOut => {
+                senza_risposta += 1;
+                warn!(source = %sorgente, tag = %slot.percorso, addr, "Modbus: il dispositivo non risponde alla scrittura: {e}")
+            }
             Err(e) => {
                 warn!(source = %sorgente, tag = %slot.percorso, addr, "Modbus: il dispositivo rifiuta la scrittura: {e}")
             }
         }
     }
-    Ok(())
+    Ok(senza_risposta)
 }
 
 /// La scrittura di un bit dentro un registro: si legge il registro, si cambia
 /// il bit, si riscrive. Fra la lettura e la scrittura il dispositivo può aver
 /// cambiato un altro bit della stessa word: è il limite del leggi-modifica-
 /// scrivi su Modbus, che non ha una scrittura di bit nei registri.
+#[allow(clippy::too_many_arguments)]
 async fn scrivi_bit_di_registro<D: Dispositivo>(
     dev: &mut D,
     db: &TagDb,
     m: &Mappatura,
     bit: u8,
     valore: &TagValue,
+    timeout: Duration,
     sorgente: &str,
-) -> anyhow::Result<()> {
+) -> anyhow::Result<u64> {
     let acceso = match codec::codifica_bit(valore) {
         Ok(b) => b,
         Err(e) => {
             warn!(source = %sorgente, tag = %m.tag, "Modbus: scrittura rifiutata: {e}");
-            return Ok(());
+            return Ok(0);
         }
     };
-    let prima = match dev.leggi(m.area, m.address, 1).await {
+    let prima = match entro(timeout, dev.leggi(m.area, m.address, 1)).await {
         Ok(Letti::Registri(r)) if !r.is_empty() => r[0],
-        Ok(_) => return Ok(()),
+        Ok(_) => return Ok(0),
         Err(e) if e_trasporto(&e) => {
             return Err(anyhow::anyhow!("lettura di {} @{}: {e}", m.tag, m.address))
         }
+        Err(e) if e.kind() == io::ErrorKind::TimedOut => {
+            warn!(source = %sorgente, tag = %m.tag, "Modbus: il dispositivo non risponde alla lettura prima della scrittura del bit: {e}");
+            return Ok(1);
+        }
         Err(e) => {
             warn!(source = %sorgente, tag = %m.tag, "Modbus: il dispositivo rifiuta la lettura prima della scrittura del bit: {e}");
-            return Ok(());
+            return Ok(0);
         }
     };
     let dopo = codec::imposta_bit(prima, bit, acceso);
-    match dev.scrivi_registri(m.address, &[dopo]).await {
+    match entro(timeout, dev.scrivi_registri(m.address, &[dopo])).await {
         Ok(()) => {
             db.ingest(m.tag.clone(), TagValue::Bool(acceso), TagQuality::Good)
                 .await;
             info!(source = %sorgente, tag = %m.tag, addr = m.address, bit, "Modbus: scrittura del bit OK");
-            Ok(())
+            Ok(0)
         }
         Err(e) if e_trasporto(&e) => Err(anyhow::anyhow!(
             "scrittura di {} @{}: {e}",
             m.tag,
             m.address
         )),
+        Err(e) if e.kind() == io::ErrorKind::TimedOut => {
+            warn!(source = %sorgente, tag = %m.tag, "Modbus: il dispositivo non risponde alla scrittura del bit: {e}");
+            Ok(1)
+        }
         Err(e) => {
             warn!(source = %sorgente, tag = %m.tag, "Modbus: il dispositivo rifiuta la scrittura del bit: {e}");
-            Ok(())
+            Ok(0)
         }
     }
 }
@@ -963,52 +1002,135 @@ pub async fn applica_setup<D: Dispositivo>(
     u: &Unita,
     sorgente: &str,
 ) -> anyhow::Result<bool> {
+    let esiti = setup_con_esiti(dev, u.unit_id, u.timeout, &u.setup, sorgente).await?;
+    Ok(!esiti.iter().any(|e| e.outcome == EsitoParametro::NoAnswer))
+}
+
+/// What happened to one setup parameter («Applica ora», 17-12-2026, plan
+/// docs/plans/2026-12-17-moduli-modbus-setup-e-messa-in-servizio.md, phase 2).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(tag = "outcome", rename_all = "snake_case")]
+pub enum EsitoParametro {
+    /// The module already had the project value: nothing written.
+    Unchanged { value: u16 },
+    /// Written: the value read before (`None` = not a register), and the new one.
+    Written { old: Option<u16>, new: u16 },
+    /// The module refused the read or the write (a Modbus exception).
+    Refused { error: String },
+    /// No answer within the timeout. After the first one the session stops
+    /// asking: the parameters after it are not tried and get this too.
+    NoAnswer,
+}
+
+/// One parameter and its outcome, in the order of the setup.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct EsitoSetup {
+    pub nome: String,
+    #[serde(flatten)]
+    pub outcome: EsitoParametro,
+}
+
+/// [`applica_setup`] with the outcome of each parameter, for «Applica ora»:
+/// the same reads, the same writes and the same log. `Err` only for a
+/// transport fault (the connection is gone).
+pub async fn setup_con_esiti<D: Dispositivo>(
+    dev: &mut D,
+    unit_id: u8,
+    timeout: Duration,
+    setup: &[sws_core::ParametroSetup],
+    sorgente: &str,
+) -> anyhow::Result<Vec<EsitoSetup>> {
+    dev.imposta_unita(unit_id);
+    let mut esiti: Vec<EsitoSetup> = Vec::with_capacity(setup.len());
+    let esito = |p: &sws_core::ParametroSetup, outcome| EsitoSetup {
+        nome: p.nome.clone(),
+        outcome,
+    };
     let mut cambiati = 0;
     let mut rifiutati = 0;
-    for p in &u.setup {
+    for p in setup {
+        // One register: u16 (0..=65535) or s16 (down to -32768, written as
+        // its two's complement). Anything else would be written wrapped.
+        if !(i64::from(i16::MIN)..=i64::from(u16::MAX)).contains(&p.valore) {
+            warn!(source = %sorgente, unit_id, parametro = %p.nome, valore = p.valore,
+                "Modbus: module setup — the value does not fit one register, not written");
+            rifiutati += 1;
+            esiti.push(esito(
+                p,
+                EsitoParametro::Refused {
+                    error: format!("valore {} fuori da un registro", p.valore),
+                },
+            ));
+            continue;
+        }
         let voluto = p.valore as u16;
-        let letto = match tokio::time::timeout(
-            u.timeout,
-            dev.leggi(AreaModbus::Holding, p.indirizzo, 1),
-        )
-        .await
-        {
-            Err(_) => return Ok(false),
-            Ok(Err(e)) if e_trasporto(&e) => return Err(e.into()),
-            Ok(Err(e)) => {
-                warn!(source = %sorgente, unit_id = u.unit_id, parametro = %p.nome, indirizzo = p.indirizzo,
+        let letto =
+            match tokio::time::timeout(timeout, dev.leggi(AreaModbus::Holding, p.indirizzo, 1))
+                .await
+            {
+                Err(_) => break,
+                Ok(Err(e)) if e_trasporto(&e) => return Err(e.into()),
+                Ok(Err(e)) => {
+                    warn!(source = %sorgente, unit_id, parametro = %p.nome, indirizzo = p.indirizzo,
                     "Modbus: setup del modulo — il parametro non si legge ({e}), non lo scrivo");
-                rifiutati += 1;
-                continue;
-            }
-            Ok(Ok(Letti::Registri(v))) => v.first().copied(),
-            Ok(Ok(Letti::Bit(_))) => None,
-        };
+                    rifiutati += 1;
+                    esiti.push(esito(
+                        p,
+                        EsitoParametro::Refused {
+                            error: e.to_string(),
+                        },
+                    ));
+                    continue;
+                }
+                Ok(Ok(Letti::Registri(v))) => v.first().copied(),
+                Ok(Ok(Letti::Bit(_))) => None,
+            };
         if letto == Some(voluto) {
+            esiti.push(esito(p, EsitoParametro::Unchanged { value: voluto }));
             continue;
         }
         let dove = p.indirizzo_scrittura.unwrap_or(p.indirizzo);
-        match tokio::time::timeout(u.timeout, dev.scrivi_registri(dove, &[voluto])).await {
-            Err(_) => return Ok(false),
+        match tokio::time::timeout(timeout, dev.scrivi_registri(dove, &[voluto])).await {
+            Err(_) => break,
             Ok(Err(e)) if e_trasporto(&e) => return Err(e.into()),
             Ok(Err(e)) => {
-                warn!(source = %sorgente, unit_id = u.unit_id, parametro = %p.nome, indirizzo = dove, valore = p.valore,
+                warn!(source = %sorgente, unit_id, parametro = %p.nome, indirizzo = dove, valore = p.valore,
                     "Modbus: setup del modulo — il modulo rifiuta il valore ({e})");
                 rifiutati += 1;
+                esiti.push(esito(
+                    p,
+                    EsitoParametro::Refused {
+                        error: e.to_string(),
+                    },
+                ));
             }
             Ok(Ok(())) => {
-                info!(source = %sorgente, unit_id = u.unit_id, parametro = %p.nome,
+                info!(source = %sorgente, unit_id, parametro = %p.nome,
                     "Modbus: setup del modulo — {} da {} a {}", p.nome,
                     letto.map(|x| x.to_string()).unwrap_or_else(|| "?".into()), p.valore);
                 cambiati += 1;
+                esiti.push(esito(
+                    p,
+                    EsitoParametro::Written {
+                        old: letto,
+                        new: voluto,
+                    },
+                ));
             }
         }
     }
+    if esiti.len() < setup.len() {
+        // No answer: the rest is not tried (the round tries again later).
+        for p in &setup[esiti.len()..] {
+            esiti.push(esito(p, EsitoParametro::NoAnswer));
+        }
+        return Ok(esiti);
+    }
     if cambiati > 0 || rifiutati > 0 {
-        info!(source = %sorgente, unit_id = u.unit_id, cambiati, rifiutati, uguali = u.setup.len() - cambiati - rifiutati,
+        info!(source = %sorgente, unit_id, cambiati, rifiutati, uguali = setup.len() - cambiati - rifiutati,
             "Modbus: setup del modulo applicato");
     }
-    Ok(true)
+    Ok(esiti)
 }
 
 /// Una sessione sul bus: i dispositivi a turno, ognuno col suo intervallo, e le
@@ -1017,7 +1139,7 @@ pub async fn applica_setup<D: Dispositivo>(
 // connection, and each channel into it comes from the run that opened it.
 #[allow(clippy::too_many_arguments)]
 pub async fn sessione<D: Dispositivo>(
-    mut dev: D,
+    dev: D,
     sorgente: &str,
     unita: &mut [Unita],
     db: &TagDb,
@@ -1026,6 +1148,30 @@ pub async fn sessione<D: Dispositivo>(
     test_rx: Option<&Mutex<mpsc::Receiver<test_read::Job>>>,
     cancel: &CancellationToken,
 ) -> anyhow::Result<()> {
+    // A bus that does not lend its port (TCP) drops the request: the
+    // borrower hears «not lent».
+    sessione_o_prestito(
+        dev, sorgente, unita, db, stato, write_rx, test_rx, cancel, false,
+    )
+    .await
+    .map(drop)
+}
+
+/// [`sessione`] that can lend its port (17-12-2026, phase 5): with `presta`,
+/// a [`prestito::Lend`] job closes the connection and ends the session with
+/// `Ok(Some(lend))`. The caller serves the lend and opens the port again.
+#[allow(clippy::too_many_arguments)]
+pub async fn sessione_o_prestito<D: Dispositivo>(
+    mut dev: D,
+    sorgente: &str,
+    unita: &mut [Unita],
+    db: &TagDb,
+    stato: &StatoSorgenti,
+    write_rx: &Mutex<mpsc::Receiver<WriteRequest>>,
+    test_rx: Option<&Mutex<mpsc::Receiver<test_read::Job>>>,
+    cancel: &CancellationToken,
+    presta: bool,
+) -> anyhow::Result<Option<prestito::Lend>> {
     let mut rx = write_rx.lock().await;
     // The test reads of the IDE (05-12-2026): between two rounds, on the
     // connection the bus already has.
@@ -1046,7 +1192,7 @@ pub async fn sessione<D: Dispositivo>(
             .min()
             .unwrap_or_else(|| Instant::now() + Duration::from_secs(3600));
         tokio::select! {
-            _ = cancel.cancelled() => return Ok(()),
+            _ = cancel.cancelled() => return Ok(None),
             _ = tokio::time::sleep_until(prossimo) => {
                 let adesso = Instant::now();
                 for u in unita.iter_mut().filter(|u| u.prossimo <= adesso) {
@@ -1065,24 +1211,34 @@ pub async fn sessione<D: Dispositivo>(
                     return Err(anyhow::anyhow!("nessun dispositivo risponde da {GIRI_MUTI_PER_RICONNETTERE} giri"));
                 }
             }
-            Some((req, reply)) = async {
+            // The jobs of the IDE: the test read (05-12-2026) and «Applica
+            // ora» (17-12-2026). A transport fault ends the session.
+            Some(job) = async {
                 match test_rx.as_mut() {
                     Some(r) => r.recv().await,
                     None => std::future::pending().await,
                 }
             } => {
-                let esito = test_read::read_rows(&mut dev, &req).await;
-                let caduta = esito.as_ref().err().map(|e| e.to_string());
-                let _ = reply.send(esito);
-                if let Some(e) = caduta {
-                    return Err(anyhow::anyhow!("lettura di prova: {e}"));
+                // The port lent to the commissioning (phase 5): the
+                // connection closes here, before the borrower opens the tty.
+                let job = match job {
+                    test_read::Job::Lend(lend) if presta && !lend.given_up() => {
+                        drop(dev);
+                        return Ok(Some(lend));
+                    }
+                    test_read::Job::Lend(_) => continue,
+                    job => job,
+                };
+                if let Some(e) = job.serve(&mut dev, sorgente).await {
+                    return Err(anyhow::anyhow!(e));
                 }
             }
             Some(req) = rx.recv() => {
                 let Some(u) = unita.iter_mut().find(|u| u.possiede(&req.0)) else { continue };
                 dev.imposta_unita(u.unit_id);
                 let m = prepara(db, &u.registri).await;
-                scrivi(&mut dev, db, &m, u.ordine, req, sorgente).await?;
+                let senza_risposta = scrivi(&mut dev, db, &m, u.ordine, u.timeout, req, sorgente).await?;
+                u.diagnostica.timeout += senza_risposta;
             }
         }
     }
@@ -1329,6 +1485,9 @@ pub(crate) fn serial_settings(cfg: &ModbusRtuConfig) -> (Parity, DataBits, StopB
 
 /// Modbus RTU (seriale): la porta si apre una volta per tutto il bus, gli
 /// slave si interrogano a turno.
+///
+/// The bus lends its port to the commissioning of a module at another serial
+/// (17-12-2026, phase 5, [`prestito`]): see [`sessioni_rtu`].
 pub async fn run_rtu(
     cfg: ModbusRtuConfig,
     db: Arc<TagDb>,
@@ -1340,7 +1499,7 @@ pub async fn run_rtu(
     let registri = tutti_i_registri(&dispositivi);
     stato.registra(&cfg.id, dispositivi.iter().map(|d| d.unit_id.to_string()));
     let rx = registra(&bus, &registri).await;
-    let prove = test_read::register(&cfg.id, test_read::endpoint_rtu(&cfg));
+    let prove = test_read::register_rtu(&cfg);
     let (parity, data_bits, stop_bits) = serial_settings(&cfg);
     let mut unita: Vec<Unita> = dispositivi
         .iter()
@@ -1351,13 +1510,15 @@ pub async fn run_rtu(
         .collect();
     let primo = unita.first().map(|u| u.unit_id).unwrap_or(cfg.unit_id);
     let unita = Mutex::new(&mut unita);
+    let endpoint = test_read::endpoint_rtu(&cfg);
     sws_core::riconnessione::con_attesa(
         &cfg.id,
         cancel.clone(),
         || async {
-            let quieto = unita.lock().await.iter().all(|x| x.assente());
-            racconta!(quieto, source = %cfg.id, device = %cfg.device, baud = cfg.baud_rate, dispositivi = dispositivi.len(), "Modbus RTU: apertura");
-            let r = async {
+            let cfg = &cfg;
+            let n = dispositivi.len();
+            let open = move |quieto: bool| async move {
+                racconta!(quieto, source = %cfg.id, device = %cfg.device, baud = cfg.baud_rate, dispositivi = n, "Modbus RTU: apertura");
                 let stream = tokio_serial::new(&cfg.device, cfg.baud_rate)
                     .parity(parity)
                     .data_bits(data_bits)
@@ -1368,10 +1529,21 @@ pub async fn run_rtu(
                     .await
                     .map_err(|e| anyhow::anyhow!("connessione RTU {}: {e}", cfg.device))?;
                 racconta!(quieto, source = %cfg.id, "Modbus RTU: porta aperta");
-                stato.bus(&cfg.id, Collegamento::Ok, None);
-                let mut u = unita.lock().await;
-                sessione(ctx, &cfg.id, u.as_mut_slice(), &db, &stato, &rx, Some(&prove.rx), &cancel).await
-            }
+                Ok(ctx)
+            };
+            let mut u = unita.lock().await;
+            let r = sessioni_rtu(
+                open,
+                &cfg.id,
+                &endpoint,
+                u.as_mut_slice(),
+                &db,
+                &stato,
+                &rx,
+                &prove.rx,
+                &cancel,
+                prestito::LEND_MAX,
+            )
             .await;
             con_stato(&stato, &cfg.id, r).await
         },
@@ -1381,6 +1553,73 @@ pub async fn run_rtu(
         },
     )
     .await;
+}
+
+/// The sessions of a serial bus, and the lends of its port between them
+/// (17-12-2026, phase 5). `open` opens the port (`true` = all the devices
+/// are absent and already said: the log lines go to DEBUG).
+///
+/// A lend is not a fall: after it the port opens again here, without the
+/// `Err` that would run the tolerance round, the backoff and the «sessione
+/// caduta» line, and without the `Ok` that ends the source. `Ok` = cancelled;
+/// `Err` = the port did not open, or the session fell.
+// The inputs of a bus run, as `sessione` has them.
+#[allow(clippy::too_many_arguments)]
+pub(crate) async fn sessioni_rtu<D, O, Fut>(
+    mut open: O,
+    sorgente: &str,
+    endpoint: &str,
+    unita: &mut [Unita],
+    db: &TagDb,
+    stato: &StatoSorgenti,
+    write_rx: &Mutex<mpsc::Receiver<WriteRequest>>,
+    test_rx: &Mutex<mpsc::Receiver<test_read::Job>>,
+    cancel: &CancellationToken,
+    lend_max: Duration,
+) -> anyhow::Result<()>
+where
+    D: Dispositivo,
+    O: FnMut(bool) -> Fut,
+    Fut: std::future::Future<Output = anyhow::Result<D>>,
+{
+    loop {
+        let quieto = unita.iter().all(|x| x.assente());
+        let dev = open(quieto).await?;
+        stato.bus(sorgente, Collegamento::Ok, None);
+        // After a lend: the devices are no longer «in commissioning».
+        stato.fine_messa_in_servizio(sorgente);
+        let lend = sessione_o_prestito(
+            dev,
+            sorgente,
+            unita,
+            db,
+            stato,
+            write_rx,
+            Some(test_rx),
+            cancel,
+            true,
+        )
+        .await?;
+        let Some(lend) = lend else {
+            return Ok(());
+        };
+        let back = prestito::serve_lend(
+            lend,
+            sorgente,
+            endpoint,
+            unita,
+            db,
+            stato,
+            write_rx,
+            Some(test_rx),
+            cancel,
+            lend_max,
+        )
+        .await;
+        if !back {
+            return Ok(());
+        }
+    }
 }
 
 #[cfg(test)]

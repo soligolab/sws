@@ -107,8 +107,11 @@
     .profilo .btn { width: 100%; font-size: 14px; }
     .nota { color: var(--muted); font-size: 14px; margin: 16px 0 0; }
     /* Licence and «Ready to try it?» side by side. */
+    .licenze { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+    .domande { margin-top: 16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+    .domande h3 { font-size: 16px; }
+    .domande p { font-size: 14px; }
     .chiusura .contenitore { display: flex; flex-wrap: wrap; gap: 32px; }
-    .chiusura .licenza { flex: 1 1 420px; min-width: 0; }
     .chiusura .prova { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
     .chiusura .prova h2, .chiusura .prova p { margin: 0; }
     .chiusura .prova p { color: var(--text-2); }
@@ -222,7 +225,7 @@
             </ul>
             <div class="spinta"></div>
             <div class="stato" data-it="Prossimamente">Coming soon</div>
-            <a class="btn secondario" href="mailto:mauro@soligo.net?subject=SWS%20Professional%20profile%3A%20notify%20me" data-it="Avvisami">Notify me</a>
+            <a class="btn secondario" href="mailto:info@soligo.net?subject=SWS%20Professional%20profile%3A%20notify%20me" data-it="Avvisami">Notify me</a>
           </div>
           <div class="scheda profilo">
             <h3 data-it="Business">Business</h3>
@@ -234,7 +237,7 @@
             </ul>
             <div class="spinta"></div>
             <div class="stato" data-it="Prossimamente">Coming soon</div>
-            <a class="btn secondario" href="mailto:mauro@soligo.net?subject=SWS%20Business%20profile%3A%20notify%20me" data-it="Avvisami">Notify me</a>
+            <a class="btn secondario" href="mailto:info@soligo.net?subject=SWS%20Business%20profile%3A%20notify%20me" data-it="Avvisami">Notify me</a>
           </div>
           <div class="scheda profilo">
             <h3 data-it="Enterprise">Enterprise</h3>
@@ -246,20 +249,65 @@
             </ul>
             <div class="spinta"></div>
             <div class="stato" data-it="Su richiesta">On request</div>
-            <a class="btn secondario" href="mailto:mauro@soligo.net?subject=SWS%20Enterprise%20profile" data-it="Contattaci">Contact us</a>
+            <a class="btn secondario" href="mailto:info@soligo.net?subject=SWS%20Enterprise%20profile" data-it="Contattaci">Contact us</a>
           </div>
         </div>
         <p class="nota" data-it="I valori sono indicativi e possono cambiare. I profili a pagamento non sono ancora in vendita: lascia il tuo interesse con «Avvisami» e ti scriviamo quando sono pronti.">The values are indicative and may change. The paid profiles are not on sale yet: say you are interested with «Notify me» and we will write when they are ready.</p>
       </div>
     </section>
 
+    <section id="licenze">
+      <div class="contenitore">
+        <h2 data-it="Due licenze, scegli tu">Two licences, you choose</h2>
+        <p class="intro" data-it="SWS è open source: tutto il codice è pubblico, e puoi usarlo, studiarlo e modificarlo. Lo stesso codice è disponibile con una di due licenze. Sceglie chi lo usa.">SWS is open source: all the code is public, and you can use it, study it and change it. The same code is available under one of two licences. The user chooses.</p>
+        <div class="griglia licenze">
+          <div class="scheda profilo">
+            <h3 data-it="Open source — AGPL-3.0">Open source — AGPL-3.0</h3>
+            <p data-it="Per tutti: persone, aziende, scuole, enti. Anche per lavoro, anche facendosi pagare.">For everyone: individuals, companies, schools, public bodies. Also for work, also for a fee.</p>
+            <ul class="spinta">
+              <li data-it="Usi, copi, modifichi e ridistribuisci SWS senza chiedere niente a nessuno">You use, copy, change and redistribute SWS without asking anyone</li>
+              <li data-it="Se distribuisci SWS, anche installato sui pannelli che vendi, dai il sorgente completo con le tue modifiche">If you distribute SWS, also installed on the panels you sell, you give the complete source with your changes</li>
+              <li data-it="Se offri in rete una versione modificata, dai il sorgente delle modifiche a chi la usa">If you offer a changed version over a network, you give the source of your changes to its users</li>
+              <li data-it="Se lo usi sui tuoi impianti senza modificarlo, non hai altri obblighi">If you use it on your own plants without changing it, you have no other obligations</li>
+            </ul>
+            <div class="stato ora" data-it="Gratis">Free</div>
+          </div>
+          <div class="scheda profilo">
+            <h3 data-it="Commerciale">Commercial</h3>
+            <p data-it="Per chi non vuole gli obblighi dell'AGPL: costruttori di pannelli e di macchine, chi mette SWS in un prodotto chiuso.">For those who do not want the obligations of the AGPL: panel and machine builders, and those who put SWS in a closed product.</p>
+            <ul class="spinta">
+              <li data-it="Le tue modifiche e i tuoi driver restano tuoi: non pubblichi il sorgente">Your changes and your drivers stay yours: you do not publish the source</li>
+              <li data-it="Puoi offrire SWS modificato come servizio senza dare il sorgente">You can offer a changed SWS as a service without giving the source</li>
+              <li data-it="Tieni il sorgente completo di SWS, per leggerlo e correggerlo">You keep the complete source of SWS, to read it and fix it</li>
+              <li data-it="Un contratto con condizioni tue: garanzie, assistenza, responsabilità">A contract with your own terms: warranties, support, liability</li>
+            </ul>
+            <div class="stato" data-it="Su richiesta">On request</div>
+            <a class="btn secondario" href="mailto:info@soligo.net?subject=Licenza%20commerciale%20SWS" data-it="Contattaci per la licenza commerciale">Contact us about the commercial licence</a>
+          </div>
+        </div>
+        <div class="griglia domande">
+          <div class="scheda">
+            <h3 data-it="E senza la licenza commerciale?">And without the commercial licence?</h3>
+            <p data-it="SWS funziona uguale, con tutte le funzioni. Vale l'AGPL-3.0.">SWS works the same, with all its features. The AGPL-3.0 applies.</p>
+          </div>
+          <div class="scheda">
+            <h3 data-it="E il servizio cloud?">And the cloud service?</h3>
+            <p data-it="Ha i suoi profili d'uso e le sue condizioni. La licenza riguarda il codice, non il servizio.">It has its own usage profiles and its own terms. The licence covers the code, not the service.</p>
+          </div>
+          <div class="scheda">
+            <h3 data-it="Chi contribuisce?">Who contributes?</h3>
+            <p data-it="Firma un accordo di contribuzione (CLA): così ogni contributo si offre con tutte e due le licenze.">Signs a contributor licence agreement (CLA): so every contribution is offered under both licences.</p>
+          </div>
+          <div class="scheda">
+            <h3 data-it="E i componenti di terze parti?">And the third-party components?</h3>
+            <p data-it="Restano con le loro licenze, anche nella copia con licenza commerciale.">They keep their own licences, also in the copy with the commercial licence.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="chiusura">
       <div class="contenitore">
-        <div class="licenza">
-          <h2 data-it="Licenza">Licence</h2>
-          <p class="intro" style="margin-bottom:0" data-it="Open source con licenza AGPL-3.0. Per chi non vuole pubblicare le proprie modifiche c'è una licenza commerciale, con un contratto su richiesta.">Open source under the AGPL-3.0 licence. For those who do not want to publish their changes, a commercial licence is available, as a contract on request.</p>
-          <p style="margin:12px 0 0"><a href="mailto:mauro@soligo.net?subject=SWS%20commercial%20licence" style="font-weight:600" data-it="Contattaci per la licenza commerciale">Contact us about the commercial licence</a></p>
-        </div>
         <div class="scheda prova">
           <h2 data-it="Pronto a provarlo?">Ready to try it?</h2>
           <p data-it="Accedi con il tuo account, o registrati se non ne hai uno.">Log in with your account, or sign up if you do not have one.</p>

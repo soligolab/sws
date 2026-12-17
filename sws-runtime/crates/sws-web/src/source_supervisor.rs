@@ -20,6 +20,12 @@ use tokio::{sync::Mutex, task::JoinHandle};
 use tokio_util::sync::CancellationToken;
 use tracing::{info, warn};
 
+/// How long a `reload` waits for a serial bus that lent its port to a
+/// commissioning (17-12-2026, phase 5). A commissioning ends within about
+/// 70 s (`LEND_WAIT` plus 60 s of steps); past this the reload goes on, the
+/// bus stops, and the new one gets the port with its usual retries.
+const ATTESA_PRESTITO: Duration = Duration::from_secs(90);
+
 struct RunningSource {
     handle: JoinHandle<()>,
     cancel: CancellationToken,
@@ -362,6 +368,27 @@ impl SourceSupervisor {
                         }
                     }
                 }
+            }
+        }
+
+        // A serial bus that lent its port to a commissioning (17-12-2026,
+        // phase 5) is not stopped halfway: the commissioning writes and saves
+        // a module, and the bus started again would take the port from it.
+        // The plugin keeps the set of the lent buses; here the reload waits
+        // for them, bounded. Not when the operator stopped the acquisition
+        // (disarmed): nothing starts again to take the port, and «Stop» must
+        // not wait for a commissioning.
+        let lent: Vec<String> = to_stop
+            .iter()
+            .filter(|id| self.is_armed() && sws_plugin_modbus::prestito::is_lent(id))
+            .cloned()
+            .collect();
+        if !lent.is_empty() {
+            info!(sorgenti = ?lent, max_s = ATTESA_PRESTITO.as_secs(),
+                "reload: a bus has lent its port to a commissioning, waiting for it back");
+            if !sws_plugin_modbus::prestito::wait_returned(&lent, ATTESA_PRESTITO).await {
+                warn!(sorgenti = ?lent,
+                    "reload: the port did not come back in time, the bus is stopped anyway");
             }
         }
 
@@ -918,6 +945,46 @@ mod tests_q33 {
         assert_eq!(s.running_count().await, 2, "switched on again, both run");
         assert!(s.disabled.lock().unwrap().is_empty());
         s.reload(vec![]).await;
+    }
+
+    /// 17-12-2026, phase 5: a reload waits for a bus that lent its port to a
+    /// commissioning, and stops it once the port is back.
+    #[tokio::test]
+    async fn a_reload_waits_for_a_lent_bus() {
+        let s = supervisore();
+        s.reload(vec![sorgente("prestato")]).await;
+        assert_eq!(s.running_count().await, 1);
+        let mark = sws_plugin_modbus::prestito::mark_lent("prestato", "rtu:/dev/sws-test-lent");
+        let reload = {
+            let s = s.clone();
+            tokio::spawn(async move { s.reload(vec![]).await })
+        };
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        assert!(!reload.is_finished(), "the reload waits for the port");
+        assert_eq!(s.running_count().await, 1);
+        drop(mark);
+        let (_, stopped, _) = tokio::time::timeout(Duration::from_secs(5), reload)
+            .await
+            .expect("the reload ends once the port is back")
+            .unwrap();
+        assert_eq!(stopped, 1);
+        assert_eq!(s.running_count().await, 0);
+    }
+
+    /// 17-12-2026, phase 5: «Stop» of the operator (disarmed) does not wait
+    /// for a lent bus: nothing starts again to take the port.
+    #[tokio::test]
+    async fn a_stop_does_not_wait_for_a_lent_bus() {
+        let s = supervisore();
+        s.reload(vec![sorgente("prestato_stop")]).await;
+        let _mark =
+            sws_plugin_modbus::prestito::mark_lent("prestato_stop", "rtu:/dev/sws-test-lent-stop");
+        s.set_armed(false);
+        let (_, stopped, _) = tokio::time::timeout(Duration::from_secs(5), s.reload(vec![]))
+            .await
+            .expect("the stop does not wait for the port");
+        assert_eq!(stopped, 1);
+        assert_eq!(s.running_count().await, 0);
     }
 
     /// The field is written only when false: a project saved again does not

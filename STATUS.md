@@ -33,7 +33,7 @@
 - **Il 2000.35.021** (analizzatore di rete Pixsys): il file del catalogo è pronto, va nel ramo
   `feat/catalogo-2000-35-021`, annidato. Le prove al banco del 17-12-2026 (plx800-a-p3-c6-084dcf, `/dev/ttyCOM2`)
   confermano l'ordine `cdab`, la scala della corrente e la procedura dei dip del manuale (salvare con 0xC1C0,
-  riaccendere). Sono nel [seme del setup](docs/plans/semi/2026-12-06-configuratore-moduli-legge-e-applica.md).
+  riaccendere). Sono nel [seme del setup](docs/plans/2026-12-17-moduli-modbus-setup-e-messa-in-servizio.md).
 - **Prossimo passo**: la sessione di plan della «Messa in servizio» dei dispositivi Modbus, poi il collaudo dei tre
   rami e gli squash in ordine.
 - **Seme nuovo**: [CANopen e risorse dell'utente](docs/plans/semi/2026-12-17-canopen-e-risorse-dell-utente.md).
@@ -980,7 +980,7 @@ Piano [`docs/plans/2026-12-10-grafici-trend-e-barre.md`](docs/plans/2026-12-10-g
   in anteprima), dopo un piano breve. Gli altri protocolli sono nel seme
   [valori live, altri protocolli](docs/plans/semi/2026-12-06-valori-live-altri-protocolli.md); il setup dei moduli
   (leggere il valore vero, «Applica ora») nel seme
-  [configuratore moduli](docs/plans/semi/2026-12-06-configuratore-moduli-legge-e-applica.md).
+  [configuratore moduli](docs/plans/2026-12-17-moduli-modbus-setup-e-messa-in-servizio.md).
 - **Collaudo**: «Collaudo 2.28.0-dev.29» e «Collaudo 2.28.0-dev.27» in `docs/COLLAUDI_IN_SOSPESO.md` (sul ramo). Per la
   colonna «Value» su CasaDomotica serve tc620-garage aggiornato alla dev.29 (l'«Aggiorna ora» lo fa il maintainer).
 - **Regola nuova** (memoria): in sviluppo si aggiornano solo gateway e IDE (amd64); arm64 e pannelli solo quando il

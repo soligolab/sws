@@ -181,6 +181,7 @@ Tutto quello che legge la 7443, più:
 | GET | `/api/logs`, `/api/logs/files`, `/api/logs/file` | il log del runtime |
 | GET | `/api/sources/stato` | lo stato delle sorgenti |
 | POST | `/api/sources/mqtt/browse`, `/…/opcua/browse`, `/…/ha/browse` | esplora un dispositivo per importarne i tag |
+| POST | `/api/sources/modbus/read` | la lettura di prova di un dispositivo Modbus, senza tag (05-12-2026). Sulla porta di gestione del pannello è Admin. Vedi [i moduli Modbus](#admin--i-moduli-modbus) |
 | POST | `/api/sources/opcua/history`, `/…/opcua/detect-euromap` | storico e riconoscimento Euromap su OPC UA |
 
 > `GET /api/logs`, non `/api/log`.
@@ -285,6 +286,71 @@ Tutto quello che legge la 7443, più:
 | POST | `/api/device/probe` | interroga un dispositivo |
 | POST | `/api/device/hostkey/forget`, `/api/device/cert/forget` | dimentica una chiave host o un certificato |
 
+### Admin — i moduli Modbus
+
+Dal 17-12-2026 ([piano](../plans/2026-12-17-moduli-modbus-setup-e-messa-in-servizio.md), uso nel
+[T04 §5](T04_modbus.md#5-un-modulo-dal-catalogo-configurazione-e-messa-in-servizio)). Le due rotte scrivono in un
+modulo vero: sono **Admin** sulla 7444 dell'IDE e sulla porta di gestione del pannello, mai sulla 7443.
+
+| Metodo | Rotta | Cosa fa |
+|---|---|---|
+| POST | `/api/sources/modbus/setup` | «Applica ora»: scrive subito il setup di un dispositivo |
+| POST | `/api/sources/modbus/messa-in-servizio` | la messa in servizio: scrive indirizzo, baud e parità e li salva |
+
+Le regole comuni:
+
+- **Il corpo** ha il bus della bozza, `source` (un `SourceDef` Modbus, salvato o no), e i campi della rotta. Il
+  runtime passa dalla sessione del bus in marcia sulla stessa linea, o apre una connessione temporanea.
+- **409** nel cloud: la scrittura la fa il pannello collegato, con il gemello `/api/remote/…`. Senza un pannello
+  collegato l'IDE non chiama la rotta e dice il motivo.
+- **409** `{code: "modbus_line_busy"}` quando un'altra scrittura dei moduli è in corso sulla stessa linea.
+- **200** `{error}` quando il bus non si raggiunge (porta, connessione): l'IDE mostra il motivo.
+- **Una riga di audit** con l'utente: `modbus.setup` o `modbus.commissioning`. Dal cloud la scrive l'IDE, perché il
+  pannello vede ogni richiesta del cloud come lo stesso utente.
+
+**`POST /api/sources/modbus/setup`.** Corpo `{source, unit_id, timeout_ms, setup: [{nome, indirizzo, valore,
+indirizzo_scrittura?}]}`. Il runtime legge ogni parametro e scrive solo quelli diversi. Risposta `{results: [{nome,
+outcome, …}]}`, un elemento per parametro, nello stesso ordine. `outcome` vale:
+
+| `outcome` | Campi | Cosa vuol dire |
+|---|---|---|
+| `unchanged` | `value` | il modulo aveva già il valore |
+| `written` | `old`, `new` | scritto; `old` è `null` se la lettura non ha dato un registro |
+| `refused` | `error` | un'eccezione Modbus |
+| `no_answer` | — | nessuna risposta nel timeout; i parametri dopo non si provano |
+
+**`POST /api/sources/modbus/messa-in-servizio`.** Vale solo per un bus `modbus_rtu`. Corpo `{source, dispositivo?,
+timeout_ms, ricetta}`. La ricetta la compila l'IDE dal catalogo (`messaInServizio.ts`): il runtime il catalogo non lo
+legge.
+
+```json
+{
+  "modo": "dip_1_1",
+  "attuale": { "unit_id": 1, "seriale": { "baud_rate": 38400, "parity": "N", "data_bits": 8, "stop_bits": 1 } },
+  "identita": { "nome": "id_macchina", "indirizzo": 0, "area": "holding", "valore": 7 },
+  "scritture": [
+    { "nome": "indirizzo_modbus", "indirizzo": 2, "valore": 2 },
+    { "nome": "baudrate", "indirizzo": 4, "valore": 3 },
+    { "nome": "parita", "indirizzo": 5, "valore": 0 }
+  ],
+  "salva": [ { "nome": "comando", "indirizzo": 251, "valore": 49600 } ],
+  "effetto": "riaccensione",
+  "nuovo": { "unit_id": 2, "seriale": { "baud_rate": 9600, "parity": "N", "data_bits": 8, "stop_bits": 1 } }
+}
+```
+
+- Il runtime legge l'identità, poi scrive con un FC06 alla volta, nell'ordine: le `scritture`, poi `salva`. Il primo
+  passo che non riesce ferma la sequenza.
+- Risposta `{completed, steps: [{step, nome, indirizzo, outcome, …}]}`. `step` vale `identity`, `write` o `save`.
+  `outcome` vale `done` (`value`), `mismatch` (`expected`, `value`), `refused` (`error`), `no_answer`,
+  `connection_lost` (`error`) o `not_done`.
+- Un bus in marcia sulla stessa porta a un'altra seriale **presta la porta** per il tempo della richiesta: il bus è
+  `in_messa_in_servizio` in `/api/sources/stato`, al massimo 5 minuti.
+- I rifiuti, prima di ogni scrittura: **400** `modbus_recipe_invalid` (la ricetta non è valida); **409**
+  `modbus_address_conflict` con `nome` e `unit` (un altro dispositivo del bus risponde all'indirizzo attuale con la
+  stessa seriale; `dispositivo` dice il nome da saltare); **409** `modbus_port_busy` con `device` (la porta la tiene un
+  altro programma).
+
 ### Admin — il dispositivo collegato (`/api/remote/*`)
 
 Quando l'IDE è collegato a un pannello, queste rotte fanno **sul pannello** quello che le altre
@@ -302,6 +368,8 @@ fanno qui. L'IDE le chiama su sé stesso e il runtime inoltra.
 | GET / POST | `/api/remote/project/export`, `/api/remote/project/delete` | esporta ed elimina il progetto remoto |
 | GET | `/api/remote/system`, `/…/host/catalog`, `/…/host/seriali`, `/…/sources/stato` | lo stato del pannello |
 | GET | `/api/remote/history/export` | lo storico del pannello |
+| POST | `/api/remote/sources/modbus/read` | la lettura di prova sul pannello che vede il campo |
+| POST | `/api/remote/sources/modbus/setup`, `/api/remote/sources/modbus/messa-in-servizio` | «Applica ora» e la messa in servizio sul pannello; la riga di audit la scrive l'IDE, con l'utente |
 | GET / POST / DELETE | `/api/remote/backups`, `/…/:name`, `/…/:name/download`, `/…/:name/restore` | i backup del pannello |
 | GET / POST | `/api/remote/database/:id/download`, `/…/upload`, `/…/clean-history` | i datastore del pannello |
 | GET / POST | `/api/remote/datastores/retention`, `/api/remote/datastores/:id/retention/confirm` | la ritenzione automatica del pannello, coi suoi numeri |
@@ -351,7 +419,8 @@ Presenti solo in un'istanza avviata con `--gateway`. Il funzionamento è nel
 
 Sul pannello la 7444 ascolta su tutte le interfacce (`0.0.0.0`, perché l'IDE in rete locale la raggiunge) e porta
 **solo** quello che serve a gestirlo da remoto: apertura e chiusura di progetti, caricamento ed esportazione, utenti,
-backup, datastore e la loro ritenzione, log, aggiornamenti, `/ws/tags` e `/ws/alarms`. Tutto il resto dell'IDE — editor dei sinottici,
+backup, datastore e la loro ritenzione, log, aggiornamenti, `/ws/tags` e `/ws/alarms`, le prove di collegamento dei
+protocolli e i [moduli Modbus](#admin--i-moduli-modbus) (lettura di prova, setup, messa in servizio). Tutto il resto dell'IDE — editor dei sinottici,
 configurazione, git, pacchetti — **non c'è**, e una chiamata risponde 404.
 
 Questo è il motivo per cui una rotta che esiste sul proprio PC può non esistere su un pannello.

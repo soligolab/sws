@@ -54,12 +54,14 @@ export function useStatoSorgenti(): Record<string, StatoSorgente> {
 }
 
 /** Il colore di un pallino: risponde (con o senza errori parziali), non
- *  risponde, non attivo. */
-export type ColoreStato = "ok" | "parziale" | "errore" | "spento";
+ *  risponde, non attivo, e in messa in servizio (17-12-2026): il bus seriale ha
+ *  prestato la porta alla messa in servizio di un modulo e non legge niente. */
+export type ColoreStato = "ok" | "parziale" | "errore" | "spento" | "messaInServizio";
 
 export function coloreStato(s: StatoCollegamento | undefined): ColoreStato {
   if (!s || s.stato === "mai_connesso") return "spento";
   if (s.stato === "non_risponde") return "errore";
+  if (s.stato === "in_messa_in_servizio") return "messaInServizio";
   return s.errore ? "parziale" : "ok";
 }
 
@@ -68,7 +70,15 @@ export const COLORI_STATO: Record<ColoreStato, string> = {
   parziale: "var(--brand-warning, #f59e0b)",
   errore: "var(--brand-danger, #ef4444)",
   spento: "var(--brand-text-subtle, #64748b)",
+  messaInServizio: "var(--brand-info, #0ea5e9)",
 };
+
+/** Il motivo da mostrare accanto al testo dello stato. In messa in servizio il
+ *  runtime lo scrive per gli IDE di prima, che non conoscono lo stato: qui il
+ *  testo tradotto basta. */
+export function motivoStato(s: StatoCollegamento | undefined): string | undefined {
+  return s?.stato === "in_messa_in_servizio" ? undefined : s?.errore;
+}
 
 /** Lo stato di un dispositivo dentro lo stato del suo bus: l'unità Modbus o
  *  l'id di un dispositivo MQTT (08-11-2026). */

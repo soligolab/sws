@@ -38,7 +38,7 @@ Quando gli obblighi dell'AGPL non vanno bene. Per esempio, per:
 - avere un contratto con condizioni proprie (garanzie, assistenza, responsabilità).
 
 Il testo della licenza commerciale **non è pubblico**: è un contratto che si prepara su richiesta, caso per caso.
-Per chiederla scrivere a **privacy@soligo.net** (oggetto «Licenza commerciale SWS»).
+Per chiederla scrivere a **info@soligo.net** (oggetto «Licenza commerciale SWS»).
 
 ### Cosa non cambia
 
@@ -92,7 +92,7 @@ When the AGPL obligations do not suit you. For example, to:
 - have a contract with its own terms (warranties, support, liability).
 
 The commercial license text is **not public**: it is a contract prepared on request, case by case.
-To ask for one, write to **privacy@soligo.net** (subject "SWS commercial license").
+To ask for one, write to **info@soligo.net** (subject "SWS commercial license").
 
 ### What does not change
 

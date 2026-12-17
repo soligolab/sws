@@ -251,7 +251,7 @@ Il maintainer ha dato l'accesso il 17-12-2026; la regola 5 di `CLAUDE.md` resta:
 | Sistema | PixsysOS, kernel 6.12.19 PREEMPT_RT, aarch64 |
 | Seriali | `/dev/ttyCOM2` → `ttyS0` (l'analizzatore), `/dev/ttyCOM1` → `ttyS2` |
 | SWS | container `sws-runtime` (`ghcr.io/soligolab/sws-runtime:dev-arm64`), progetto `PowerCycleBench_Rev1`; c'è anche `openplc-runtime`. Il 17-12-2026 il maintainer ha tolto il bus `rtu-COM2` dal progetto per liberare la seriale |
-| Analizzatore | indirizzo 1, 9600 N 8 1, dip a 0-0. Prove di lettura e di scrittura del 17-12-2026 nel [seme del setup](plans/semi/2026-12-06-configuratore-moduli-legge-e-applica.md) |
+| Analizzatore | indirizzo 1, 9600 N 8 1, dip a 0-0. Prove di lettura e di scrittura del 17-12-2026 nel [seme del setup](plans/2026-12-17-moduli-modbus-setup-e-messa-in-servizio.md) |
 
 **Una scrittura nell'analizzatore chiede il sì del maintainer**, e lui deve essere al banco: dip e alimentazione del
 modulo si cambiano a mano. Prima di usare la seriale, `fuser /dev/ttyS0`: SWS non deve tenerla aperta.

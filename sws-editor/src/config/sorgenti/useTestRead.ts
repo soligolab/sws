@@ -38,11 +38,14 @@ export interface TestReadState {
   setRunning: (on: boolean) => void;
 }
 
-/** The test read of device `d` of `bus` (the bus as in the draft). */
+/** The test read of device `d` of `bus` (the bus as in the draft).
+ *  `paused`: no request while it is true, and the read starts again when it
+ *  goes back to false (the commissioning window holds the line, 17-12-2026). */
 export function useTestRead(
   bus: unknown,
   d: DispositivoModbus | undefined,
   project: Pick<ProjectInfo, "tags" | "types"> | null | undefined,
+  paused = false,
 ): TestReadState {
   const [results, setResults] = useState<ModbusTestRowResult[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -62,7 +65,7 @@ export function useTestRead(
   latest.current = request;
 
   useEffect(() => {
-    if (!running || !latest.current || latest.current.rows.length === 0) return;
+    if (paused || !running || !latest.current || latest.current.rows.length === 0) return;
     let alive = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const turn = async () => {
@@ -90,7 +93,7 @@ export function useTestRead(
       if (timer) clearTimeout(timer);
     };
     // `key`: a change of the rows starts again at once.
-  }, [running, key]);
+  }, [running, paused, key]);
 
   return { results, error, running, setRunning };
 }

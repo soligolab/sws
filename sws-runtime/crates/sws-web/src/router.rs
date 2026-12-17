@@ -1058,6 +1058,27 @@ pub fn build(
             "/api/remote/sources/modbus/read",
             post(crate::remote::remote_modbus_read),
         )
+        // «Applica ora» (17-12-2026): the setup of a module, written now.
+        // Admin: it writes to a real module. The local route serves the IDE
+        // with no panel linked (it writes from this machine).
+        .route(
+            "/api/sources/modbus/setup",
+            post(crate::modbus_test_read::setup_handler),
+        )
+        .route(
+            "/api/remote/sources/modbus/setup",
+            post(crate::remote::remote_modbus_setup),
+        )
+        // The commissioning of a module (17-12-2026): a new address, baud and
+        // parity written and saved. Admin, as the setup.
+        .route(
+            "/api/sources/modbus/messa-in-servizio",
+            post(crate::modbus_test_read::commissioning_handler),
+        )
+        .route(
+            "/api/remote/sources/modbus/messa-in-servizio",
+            post(crate::remote::remote_modbus_commissioning),
+        )
         .route(
             "/api/remote/energy/series",
             get(crate::remote::remote_energy_series),
@@ -2107,6 +2128,8 @@ pub fn build(
 /// | backup | `GET/POST /api/backups`, `GET /api/backups/:name/download`, `POST /api/backups/:name/restore`, `DELETE /api/backups/:name` |
 /// | datastore | `GET /api/datastores/:id/download`, `POST /api/datastores/:id/upload` |
 /// | override MQTT | `POST /api/mqtt/source/:id/client-id-override` |
+/// | setup dei moduli Modbus | `POST /api/sources/modbus/setup` («Applica ora», 17-12-2026) |
+/// | messa in servizio dei moduli Modbus | `POST /api/sources/modbus/messa-in-servizio` (17-12-2026) |
 ///
 /// # Cosa NON c'è, ed è il punto
 ///
@@ -2213,6 +2236,16 @@ fn deploy_only_app(state: AppState) -> Router<AppState> {
         .route(
             "/api/sources/modbus/read",
             post(crate::modbus_test_read::handler),
+        )
+        // «Applica ora» (17-12-2026): the setup of a module, written now.
+        .route(
+            "/api/sources/modbus/setup",
+            post(crate::modbus_test_read::setup_handler),
+        )
+        // The commissioning of a module (17-12-2026).
+        .route(
+            "/api/sources/modbus/messa-in-servizio",
+            post(crate::modbus_test_read::commissioning_handler),
         )
         // The energy of the plant, read by the IDE in the cloud (05-12-2026).
         .route("/api/energy/series", get(crate::energy::api::series))
@@ -16390,6 +16423,68 @@ mod rotte_del_dispositivo {
         assert!(
             !viewer.contains("/api/firewall"),
             "the viewer must not reach the firewall"
+        );
+    }
+
+    /// «Applica ora» (17-12-2026) writes to a real module: Admin on both
+    /// management routers, never in the Operator group, never on the viewer.
+    #[test]
+    fn the_modbus_setup_routes_stay_admin() {
+        let src = include_str!("router.rs");
+        let device = blocco(src, "fn deploy_only_app(", "let flussi");
+        let device = blocco(device, "let gestione", "require_admin))");
+        let ide = blocco(src, "let system_ctrl_routes", "require_admin));");
+        assert!(
+            device.contains("\"/api/sources/modbus/setup\""),
+            "the setup is not Admin on the management port"
+        );
+        assert!(
+            ide.contains("\"/api/sources/modbus/setup\""),
+            "the setup is not Admin in the full router"
+        );
+        assert!(ide.contains("\"/api/remote/sources/modbus/setup\""));
+        let full = blocco(src, "pub fn build(", "\nfn ");
+        let operator = blocco(full, "let operator_routes", ";\n");
+        assert!(
+            !operator.contains("/api/sources/modbus/setup"),
+            "the setup must not be Operator"
+        );
+        let viewer = blocco(src, "fn build_runtime_inner(", "\nfn ");
+        assert!(
+            !viewer.contains("/api/sources/modbus/setup"),
+            "the viewer must not write a module"
+        );
+    }
+
+    /// The commissioning (17-12-2026) writes address, baud and parity into a
+    /// real module: Admin on both management routers, never Operator, never
+    /// on the viewer.
+    #[test]
+    fn the_modbus_commissioning_routes_stay_admin() {
+        let src = include_str!("router.rs");
+        let device = blocco(src, "fn deploy_only_app(", "let flussi");
+        let device = blocco(device, "let gestione", "require_admin))");
+        let ide = blocco(src, "let system_ctrl_routes", "require_admin));");
+        let route = "\"/api/sources/modbus/messa-in-servizio\"";
+        assert!(
+            device.contains(route),
+            "the commissioning is not Admin on the management port"
+        );
+        assert!(
+            ide.contains(route),
+            "the commissioning is not Admin in the full router"
+        );
+        assert!(ide.contains("\"/api/remote/sources/modbus/messa-in-servizio\""));
+        let full = blocco(src, "pub fn build(", "\nfn ");
+        let operator = blocco(full, "let operator_routes", ";\n");
+        assert!(
+            !operator.contains("/api/sources/modbus/messa-in-servizio"),
+            "the commissioning must not be Operator"
+        );
+        let viewer = blocco(src, "fn build_runtime_inner(", "\nfn ");
+        assert!(
+            !viewer.contains("/api/sources/modbus/messa-in-servizio"),
+            "the viewer must not commission a module"
         );
     }
 

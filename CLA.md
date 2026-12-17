@@ -74,5 +74,5 @@ Add this sentence to the description of Your first pull request, with Your full 
 > I have read the SWS Individual Contributor License Agreement (CLA.md) at commit `<hash>` and I agree to it.
 > Full name: … — E-mail: …
 
-Alternatively, send the same sentence to **privacy@soligo.net**. The agreement covers all Your past and future
+Alternatively, send the same sentence to **info@soligo.net**. The agreement covers all Your past and future
 Contributions to SWS.

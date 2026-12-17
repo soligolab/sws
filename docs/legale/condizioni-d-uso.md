@@ -19,7 +19,7 @@ Chi non è d'accordo con queste condizioni non deve usare il servizio.
 ## 2. Chi lo offre
 
 Il servizio è offerto da **Mauro Soligo**, Via Molino Nuovo 31A, 35012 Camposampiero (PD), Italia, che pubblica SWS con il nome «**Soligonet**»
-(«Soligonet», «noi»). Per scriverci, anche per la privacy: **privacy@soligo.net**.
+(«Soligonet», «noi»). Per scriverci: **info@soligo.net**. Per la privacy: **privacy@soligo.net**.
 
 ## 3. Chi può usarlo
 

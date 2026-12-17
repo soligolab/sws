@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { StatoCollegamento } from "@/types";
-import { COLORI_STATO, coloreStato, statoComplessivo, useStatoSorgenti } from "@/config/sorgenti/statoSorgenti";
+import { COLORI_STATO, coloreStato, motivoStato, statoComplessivo, useStatoSorgenti } from "@/config/sorgenti/statoSorgenti";
 
 /** L'ora da cui una sorgente è in quello stato, scritta come la dice una
  *  persona: «14:09» se è oggi, «27/10 14:09» se no. Esportata per le prove. */
@@ -43,13 +43,14 @@ export function PastigliaStato({
   const testo =
     c === "ok" ? t("sorgenti.stato.risponde")
     : c === "parziale" ? t("sorgenti.stato.parziale")
+    : c === "messaInServizio" ? t("sorgenti.stato.messaInServizio")
     : c === "errore" ? (stato?.da_ms ? t("sorgenti.stato.nonRispondeDalle", { ora: oraDello(stato.da_ms, Date.now(), i18n.language) }) : t("sorgenti.stato.nonRisponde"))
     : t("sorgenti.stato.nonAttiva");
   return (
     <span
       data-testid={testid ?? `stato-${id}`}
       data-stato={c}
-      title={stato?.errore ? `${testo} — ${stato.errore}` : testo}
+      title={motivoStato(stato) ? `${testo} — ${motivoStato(stato)}` : testo}
       style={{
         display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", fontSize: 12,
         color: c === "errore" ? "var(--brand-danger-soft, #fca5a5)" : "var(--brand-text-subtle, #94a3b8)",

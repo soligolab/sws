@@ -451,4 +451,53 @@ mod tests {
             );
         }
     }
+
+    /// The commissioning block (17-12-2026, plan
+    /// docs/plans/2026-12-17-moduli-modbus-setup-e-messa-in-servizio.md,
+    /// phase 3) reaches the IDE as it is: the loader passes the `modbus`
+    /// header through, and the IDE compiles the recipe from it.
+    #[test]
+    fn the_2000_35_021_exposes_its_commissioning_block() {
+        let prodotto = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../catalogo/dispositivi");
+        let r = Radici {
+            utente: PathBuf::from("/nessuna"),
+            prodotto,
+        };
+        let v = voce(&r, "pixsys", "2000-35-021").unwrap_or_else(|e| panic!("{}", e.1));
+        let m = &v["modbus"]["messa_in_servizio"];
+        assert!(
+            m.is_object(),
+            "no modbus.messa_in_servizio: {}",
+            v["modbus"]
+        );
+        assert_eq!(m["registri"]["indirizzo"], "indirizzo_modbus");
+        assert_eq!(m["codifica_baud"]["3"], 9600);
+        assert_eq!(m["codifica_parita"]["2"]["parity"], "E");
+        assert_eq!(m["salva"][0]["registro"], "comando");
+        assert_eq!(m["salva"][0]["valore"], 49600);
+        assert_eq!(m["effetto"], "riaccensione");
+        let modi: Vec<&str> = m["modi"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|x| x["id"].as_str().unwrap())
+            .collect();
+        assert_eq!(modi, ["dip_1_0", "dip_1_1", "attuali"]);
+        // Every register the block names is in the resolved registers.
+        let nomi: Vec<&str> = v["registri"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|x| x["nome"].as_str())
+            .collect();
+        for n in [
+            "indirizzo_modbus",
+            "baudrate",
+            "parita",
+            "comando",
+            "id_macchina",
+        ] {
+            assert!(nomi.contains(&n), "{n} missing");
+        }
+    }
 }

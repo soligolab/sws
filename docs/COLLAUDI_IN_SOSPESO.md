@@ -28,14 +28,54 @@
 
 ---
 
+## Collaudo della messa in servizio dei moduli Modbus — IDE e pannello, prossima dev
+
+Ramo `feat/modbus-messa-in-servizio` (17-12-2026), annidato su `feat/catalogo-2000-35-021`,
+[piano](plans/2026-12-17-moduli-modbus-setup-e-messa-in-servizio.md). Banco: plx800-a-p3-c6-084dcf, bus RTU su
+`/dev/ttyCOM2` a 9600, Pixsys 2000.35.021 all'indirizzo 1 con i dip a 0-0. Uso: manuale
+[T04 §5](manual/T04_modbus.md#5-un-modulo-dal-catalogo-configurazione-e-messa-in-servizio).
+
+- **Prima di cominciare.** Sul pannello serve una dev costruita da questo ramo: «Applica ora» e la messa in servizio
+  sono rotte nuove del runtime. Un pannello più vecchio risponde «versione senza questa funzione». L'IDE è quello del
+  ramo, collegato al pannello, con un utente Admin.
+- **Ogni scrittura chiede il suo sì al maintainer.** Il maintainer sta ai dip e all'alimentazione del modulo.
+- Le voci vanno in ordine: MS-4, MS-5 e MS-6 cambiano l'indirizzo del modulo, e MS-6 lo riporta a 1.
+
+- [ ] MS-1 IDE, card del 2000.35.021 → «Configurazione del modulo»: all'apertura la sezione legge il modulo. Sotto i
+  quattro parametri c'è «Nel modulo: 1, 10, 2, 50». Il segno ≠ c'è solo dove il progetto gestisce un valore diverso.
+  «Rileggi» legge di nuovo. Il log del pannello non ha «port busy»
+- [ ] MS-2 «Applica ora»: `filtro_dc` da 10 a 20 nella bozza, senza Save → l'esito dice «Scritto: da 10 a 20», e la
+  sezione rilegge «Nel modulo: 20». Le letture dal vivo del bus continuano. Un secondo «Applica ora» dice «Già uguale,
+  non scritto». Poi `filtro_dc` di nuovo a 10, «Applica ora», Save. L'audit del pannello ha le righe `modbus.setup` con
+  l'utente dell'IDE. Se fallisce: la rotta, il gemello remoto o la scrittura nella sessione del bus
+- [ ] MS-3 la card ha il pulsante «Messa in servizio…» nell'intestazione. La finestra offre tre modi: dip 1-0, dip 1-1,
+  «Indirizzo e seriale attuali: indirizzo 1, 9600 8N1». I valori da scrivere sono in sola lettura. Annulla non scrive
+  niente (il log del pannello non ha righe «commissioning»)
+- [ ] MS-4 messa in servizio «attuali» verso l'indirizzo 2: indirizzo del dispositivo a 2 nella bozza, senza Save →
+  «Messa in servizio…», modo «attuali». La prova d'identità dice «`id_macchina` vale 7». «Scrivi e salva»: identità,
+  `indirizzo_modbus` = 2, `baudrate` = 3, `parita` = 0, salvataggio = 49600, tutti «fatto». Il registro 40004
+  (ritardo) non cambia. Spegni e riaccendi il modulo: la verifica dice «Il modulo risponde all'indirizzo 2», con
+  l'avviso di salvare. Save e deploy: il pallino del dispositivo torna verde all'indirizzo 2. Da annotare: come
+  risponde il modulo al salvataggio (risposta normale, oppure nessuna risposta e «salvataggio incerto»)
+- [ ] MS-5 messa in servizio con i dip 1-1 (38400) e il bus a 9600, quindi col prestito della porta: indirizzo del
+  dispositivo a 3 nella bozza → modo dip 1-1, conferma «in setup c'è solo il modulo nuovo». Istruzione: spegni, dip a
+  1-1, riaccendi, «Fatto». La prova d'identità dice che si fa all'inizio della scrittura. «Scrivi e salva»: tutti i passi
+  «fatto». Il log del pannello ha «port lent to the commissioning» e poi «port given back», senza «sessione caduta».
+  Durante il prestito (pochi secondi) il pallino del bus è azzurro, «in messa in servizio», e i tag del bus sono Incerti. Poi dip a 0-0
+  e riaccensione: la verifica dice «Il modulo risponde all'indirizzo 3». Save e deploy: pallino verde all'indirizzo 3.
+  Se fallisce: `prestito.rs` e la riapertura della porta in `run_rtu`
+- [ ] MS-6 ritorno all'indirizzo 1: indirizzo del dispositivo a 1 nella bozza → modo «attuali» (indirizzo 3, 9600
+  8N1), «Scrivi e salva», spegni e riaccendi, verifica all'indirizzo 1. Save e deploy. Alla fine il banco è come
+  all'inizio: indirizzo 1, 9600, dip 0-0, pallino verde, letture dal vivo di tensione e corrente come in EM-1
+
 ## Collaudo del 2000.35.021 dal catalogo — IDE e pannello, prossima dev
 
 Ramo `feat/catalogo-2000-35-021` (17-12-2026), annidato su `feat/object-style`. Banco: plx800-a-p3-c6-084dcf, bus
 RTU su `/dev/ttyCOM2` a 9600, modulo all'indirizzo 1 con i dip a 0-0.
 
-- [ ] EM-1 IDE, bus RTU → «Dal catalogo»: c'è il Pixsys 2000.35.021, con l'immagine e la descrizione della messa in servizio
+- [x] EM-1 IDE, bus RTU → «Dal catalogo»: c'è il Pixsys 2000.35.021, con l'immagine e la descrizione della messa in servizio — **passato il 17-12-2026** (IDE di prova del ramo, pannello del banco con la dev.51): il dispositivo nasce a unit 1, le letture dal vivo danno 25,5 V, 0,45 A, 12,2 W, cos φ 1, 0 Hz (continua)
 - [ ] EM-2 dopo il Save e il deploy, sul pannello tensione, corrente (in A), potenze e energie hanno i valori del carico (circa 25 V, 0,5 A, 12 W)
-- [ ] EM-3 la scheda del dispositivo non propone indirizzo, baud e parità fra i parametri di configurazione
+- [x] EM-3 la scheda del dispositivo non propone indirizzo, baud e parità fra i parametri di configurazione — **passato il 17-12-2026**: propone solo ritardo, filtro DC, flag di misura e cicli AC; né indirizzo, baud, parità, né i rapporti TV e TA (f32). «Leggi dal modulo» (fase 1 del piano dei moduli Modbus) mostra «nel modulo: 1, 10, 2, 50», come le letture al banco
 
 ## Collaudo dello stile di progetto degli oggetti, fasi S1 e S2 — IDE e web, prossima dev
 

@@ -1352,6 +1352,47 @@ column shows the tag, or a preview in italics before the tag exists. Use the sam
    Correct if: a warning says that the driver and the expression write the same value. The Tags tab shows the same
    warning under its λ.
 
+### Pending checks ▸ Read the module and «Apply now» (IDE, 17-12-2026)
+
+The section «Configurazione del modulo» / «Module configuration» of a device from the catalogue reads the module when
+it opens, and «Applica ora» / «Apply now» writes the managed parameters of the draft to the module at once. Plan
+[`docs/plans/2026-12-17-moduli-modbus-setup-e-messa-in-servizio.md`](../../../docs/plans/2026-12-17-moduli-modbus-setup-e-messa-in-servizio.md),
+phases 1 and 2. The real module (Pixsys 2000.35.021 on RS-485) is a bench check: `docs/COLLAUDI_IN_SOSPESO.md`,
+MS-1 to MS-6.
+
+Use the same copy of the project and the same `pymodbus` simulator as above, with two changes:
+
+- **A catalogue file of your own.** The 2000.35.021 of the product is RTU only, and «+ From catalogue…» does not offer
+  it to a TCP bus. Copy `catalogo/dispositivi/pixsys/2000-35-021.json` and its `.jpg` to
+  `<config>/catalogo-dispositivi/pixsys/` (`.run/config/…` with `start_runtime.sh`, `.run-editor/config/…` with
+  `start_editor_develop.sh`). In the copy, change `"trasporto": "rtu"` to `"trasporto": "entrambi"`. The file with the
+  same name wins, and the catalogue shows it as «yours».
+- **A second unit in the simulator**, unit 2, with its own holding registers (not the ones of unit 1). Addresses
+  0-13: `7, 34, 1, 1, 3, 0, 10, 2, 0, 0, 0, 0, 506, 50` (the values of the module on the bench). The simulator must
+  accept writes (FC06). Unit 1 is the device of check 1: the IDE refuses a second device with the same unit id on a bus.
+
+10. **IDE** — the Modbus TCP bus of check 1, «+ From catalogue…» / «+ Dal catalogo…», Pixsys 2000.35.021, unit 2. Do
+    not save.
+    Correct if: the section «Module configuration» shows four parameters, and under them «In the module: 1», «… 10»,
+    «… 2» and «… 50». Address, baud, parity and the TV and TA ratios are not there. The card has no «Commissioning…»
+    button: the bus is TCP.
+11. **IDE** — the same device
+    Set `filtro_dc` (holding 6) to 20. Do not save. Push «Apply now».
+    Correct if: under the parameter «Written: from 10 to 20». The simulator has 20 at holding 6 of unit 2. The section reads the
+    module again: «In the module: 20», no ≠. Push «Apply now» again: «Already the same, not written».
+12. **IDE** — the same device
+    Write 30 at holding 6 of unit 2 in the simulator. Push «Read again».
+    Correct if: «In the module: 30» with a ≠. «Use the module values» shows; push it. The control shows 30, the ≠ goes
+    away, and the button goes away. The three parameters still «— not managed —» stay not managed. After the Save,
+    `project.yaml` has `valore: 30` in the `setup` of the device.
+13. **IDE** — the same device
+    Stop the simulator. Push «Apply now».
+    Correct if: when the wait of the request ends, a red line «The setup was not written: …» with the reason. Nothing else
+    changes. Start the simulator again.
+14. **runtime log and audit** — after check 11
+    Correct if: the log has «Modbus: apply the module setup now» with the user. The audit log (the System tab, or
+    `GET /api/audit`) has a line `modbus.setup` with the user, the bus and `written: 1`.
+
 ## Communication ▸ HTTP probe (v_p12, 09-12-2026)
 
 The source `probe` (kind `http_probe`) sends an HTTP GET to two targets every 500 ms. Only an answer 200 is online.

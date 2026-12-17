@@ -41,9 +41,48 @@
 ## Presi il 07-12-2026, per la pagina iniziale
 
 La pagina iniziale presenta i quattro profili con valori indicativi e il segno «prossimamente» al posto dei prezzi. Il
-supporto a livelli **non** si presenta ancora. «Avvisami» e «Contattaci» sono `mailto:` a `mauro@soligo.net`: **la
+supporto a livelli **non** si presenta ancora. «Avvisami» e «Contattaci» sono `mailto:` a `info@soligo.net` (dal 17-12-2026; prima `mauro@soligo.net`): **la
 raccolta dei contatti sul server è rimandata** (nessun modulo, nessuna tabella). Restano da decidere i numeri veri, il
 supporto, i pagamenti e la società.
+
+## La doppia licenza spiegata bene: il modello di OpenPLC (17-12-2026)
+
+Il maintainer, 17-12-2026: integrare qui il concetto di doppia licenza come lo spiega Autonomy Logic per OpenPLC
+(`https://autonomylogic.com/licensing`, letta il 17-12-2026), e mettere nel sito una sezione analoga con i due tipi di
+licenza.
+
+**Come la spiega OpenPLC**, in ordine:
+
+1. **Tutto è open source**: il codice di ogni parte è pubblico; si può usare, studiare e modificare.
+2. **Una tabella componente → licenza**: l'editor e il compilatore GPLv3; il runtime «GPLv3, oppure una licenza
+   commerciale».
+3. **Cosa chiede la GPLv3**: chi distribuisce il runtime, o un prodotto che lo contiene, dà il sorgente completo con la
+   GPLv3, compresi i programmi PLC e i driver che girano con lui.
+4. **Chi ha bisogno della commerciale**: chi vuole tenere chiusi programmi e prodotti, per esempio chi vende
+   dispositivi col runtime dentro e i costruttori di macchine.
+5. **Cosa dà la commerciale**: toglie gli obblighi della GPLv3 (programmi e driver restano chiusi) e lascia il sorgente
+   completo del runtime, da leggere e correggere.
+6. **Il prezzo**: una tantum, al massimo 35 $ per runtime (un dispositivo, o un PLC virtuale su un host); legata
+   all'hardware, senza rinnovo; prezzi a volume su richiesta.
+7. **Come si compra**: dall'editor, quando si carica il programma sul dispositivo, o dal loro servizio cloud.
+8. **Chi vende hardware**: compra le licenze a volume e spedisce i dispositivi già licenziati; altrimenti i
+   dispositivi girano con la GPLv3, e il cliente compra la licenza dopo.
+9. **Senza licenza**: il runtime funziona uguale; l'editor mostra un avviso che il programma gira con la GPLv3.
+10. **Chi contribuisce** firma una CLA, così ogni contributo si offre con le due licenze.
+
+**Cosa vale già per SWS** (dal 10-11-2026, [`LICENSING.md`](../../../LICENSING.md)): la stessa struttura,
+`AGPL-3.0-only OR LicenseRef-SWS-Commercial`, su **tutti** i componenti (IDE, runtime, viewer LVGL, gateway), con la
+CLA per i contributi. Due differenze col modello di OpenPLC:
+
+- **l'AGPL ha la clausola di rete**: chi offre in rete un SWS modificato deve dare il sorgente delle modifiche a chi lo
+  usa. Per OpenPLC (GPLv3) l'obbligo nasce solo dalla distribuzione;
+- **la commerciale di SWS è un contratto su richiesta**, senza prezzo pubblico. OpenPLC ha un prezzo per runtime e la
+  compra dentro l'editor.
+
+**Il sito, 17-12-2026**: la pagina iniziale (`sws-editor/presentazione.html`) ha la sezione «Due licenze, scegli tu»
+(`#licenze`): due schede, open source AGPL-3.0 (gratis) e commerciale (su richiesta, «Contattaci»), con quattro
+domande brevi (senza licenza commerciale, il servizio cloud, chi contribuisce, i componenti di terze parti). Nessun
+prezzo, come deciso il 07-12-2026.
 
 ## Cosa c'è già (misurato il 22-11-2026)
 
@@ -80,6 +119,13 @@ dedicato. Da decidere se il supporto si compra a parte o è legato al profilo (n
 - **Il supporto**: legato al profilo o venduto a parte; cosa copre (il software, i progetti del cliente, i pannelli
   Pixsys?); chi lo dà oggi (il maintainer da solo) e cosa promettere di conseguenza.
 - **La licenza commerciale**: un listino o «su richiesta» come oggi; il caso Pixsys e i costruttori di pannelli.
+  Dal modello di OpenPLC (sezione sopra), da decidere:
+  - un prezzo **per runtime** (per pannello), una tantum e legato all'hardware, oppure un contratto per azienda;
+  - l'**acquisto dentro il prodotto**: dall'IDE al deploy, o dalla console del cloud;
+  - i **costruttori di pannelli**: licenze a volume e pannelli spediti già licenziati (il caso Pixsys), oppure il
+    cliente che compra dopo;
+  - un **avviso nell'IDE** quando un pannello gira con l'AGPL, come fa l'editor di OpenPLC, o nessun avviso;
+  - se la licenza commerciale si unisce ai profili del servizio cloud o resta separata.
 - **La registrazione gratuita**: senza approvazione a mano (oggi ogni azienda si approva) o con; verifica dell'email;
   limiti contro l'abuso del gratuito.
 - **Il passaggio di profilo dentro il prodotto**: una pagina «Il tuo profilo» nella console dell'azienda, il pagamento

@@ -1,7 +1,7 @@
 /** Bus e dispositivi Modbus nell'IDE (04-10-2026): l'elenco dei dispositivi
  *  dentro la card del bus, e la card di un dispositivo (unit id, ordine,
  *  polling, timeout, mappature). La logica pura sta in `modbusDispositivi.ts`. */
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { QuickCreateTagModal } from "@/components/QuickCreateTagModal";
 import type { DispositivoModbus, ParametroSetup, RegisterMapping, TagDef, VoceCatalogo } from "@/types";
@@ -16,14 +16,22 @@ import {
 } from "@/config/sorgenti/modbusDispositivi";
 import { tipoSuggeritoModbus } from "@/config/sorgenti/modbusRegistri";
 import {
-  COLORI_STATO, coloreStato, statoDispositivo, useStatoSorgenti,
+  COLORI_STATO, coloreStato, motivoStato, statoDispositivo, useStatoSorgenti,
 } from "@/config/sorgenti/statoSorgenti";
 import type { StatoCollegamento } from "@/types";
 import { api } from "@/api/client";
 import { CatalogoDispositiviModal, IconaCatalogo, useElencoCatalogo, voceDelModello } from "@/config/sorgenti/CatalogoDispositiviModal";
 import { catalogImportOf, type DaCatalogo } from "@/config/sorgenti/daCatalogo";
 import { pianoEliminazione } from "@/config/sorgenti/variabiliDispositivo";
-import { conParametro, parametriSetup } from "@/config/sorgenti/setupModulo";
+import {
+  cambiaColModulo, conParametro, conValoriDelModulo, descriviEsito, diversoDalModulo, haScritto, parametriSetup,
+  valoreDelModulo, valoreDelRegistro,
+} from "@/config/sorgenti/setupModulo";
+import { useLetturaSetup } from "@/config/sorgenti/useLetturaSetup";
+import { useApplicaSetup } from "@/config/sorgenti/useApplicaSetup";
+import { useVoceCatalogo } from "@/config/sorgenti/useVoceCatalogo";
+import { messaInServizioDisponibile } from "@/config/sorgenti/messaInServizio";
+import { MessaInServizioModal } from "@/config/sorgenti/MessaInServizioModal";
 import { CampoNumero } from "@/components/CampoNumero";
 
 /** «Salva subito questo bus» (04-10-2026), dato dalla scheda Protocolli: salva
@@ -116,7 +124,8 @@ const ETICHETTA = { fontSize: 11, color: "var(--brand-text-subtle, #64748b)", di
 export function PallinoStato({ stato, testid }: { stato: StatoCollegamento | undefined; testid?: string }) {
   const { t } = useTranslation();
   const c = coloreStato(stato);
-  const testo = t(`cfg.modbusStato.${c}`) + (stato?.errore ? ` — ${stato.errore}` : "");
+  const motivo = motivoStato(stato);
+  const testo = t(`cfg.modbusStato.${c}`) + (motivo ? ` — ${motivo}` : "");
   return (
     <span
       data-testid={testid}
@@ -238,7 +247,10 @@ export function DispositivoModbusCard<B extends BusModbus>({ bus, unit, onChange
   const { t } = useTranslation();
   const navigateToConfig = useAppStore((s) => s.navigateToConfig);
   const stato = useStatoSorgenti()[bus.id];
-  const voceCatalogo = voceDelModello(useElencoCatalogo(), dispositiviDi(bus).find((x) => x.unit_id === unit)?.modello);
+  const modello = dispositiviDi(bus).find((x) => x.unit_id === unit)?.modello;
+  const voceCatalogo = voceDelModello(useElencoCatalogo(), modello);
+  // The full entry (registers, `modbus` block): for the module configuration.
+  const voce = useVoceCatalogo(modello);
   const [quickCreate, setQuickCreate] = useState<{ rowIdx: number; prefill: string } | null>(null);
   // Il dispositivo c'è nel progetto salvato? Se no, è appena aggiunto: il
   // pulsante dice «Annulla» invece di «Elimina» (richiesta del maintainer,
@@ -252,9 +264,14 @@ export function DispositivoModbusCard<B extends BusModbus>({ bus, unit, onChange
   const elimina = useEliminaDispositivo(bus, onChange);
   const dispositivi = dispositiviDi(bus);
   const d = dispositivi.find((x) => x.unit_id === unit);
+  // The commissioning window (17-12-2026): only an Admin writes address,
+  // baud and parity into a real module; the runtime checks it too.
+  const admin = useAppStore((s) => s.authRole === "Admin");
+  const [messaInServizio, setMessaInServizio] = useState(false);
   // The values of the rows, read live before the tags exist (05-12-2026).
+  // Paused while the commissioning window holds the line.
   const project = useAppStore((s) => s.project);
-  const live = useTestRead(bus, d, project);
+  const live = useTestRead(bus, d, project, messaInServizio);
   // From the catalogue, not yet saved: type and variable wait for the Save.
   const waiting = useAppStore((s) => (d ? s.catalogImports.find((i) => d.registers.some((r) => r.tag.startsWith(`${i.tag.id}.`))) : undefined));
   if (!d) return null;
@@ -292,10 +309,18 @@ export function DispositivoModbusCard<B extends BusModbus>({ bus, unit, onChange
           <span style={{ color: "var(--brand-text-subtle, #64748b)" }}>›</span>
           <span style={{ fontWeight: 600, color: "var(--brand-text, #e2e8f0)" }}>{etichettaDispositivo(d)}</span>
         </div>
-        <button style={S.btn(salvato ? "danger" : "ghost")} onClick={togli} data-testid={`modbus-dev-remove-${bus.id}-${unit}`}
-          title={t(salvato ? "cfg.modbusEliminaHint" : "cfg.modbusAnnullaHint")}>
-          {t(salvato ? "cfgUi.delete" : "common.cancel")}
-        </button>
+        <div style={{ display: "flex", gap: 8 }}>
+          {admin && bus.kind === "modbus_rtu" && messaInServizioDisponibile(voce, bus) && (
+            <button style={S.btn("ghost")} onClick={() => setMessaInServizio(true)} data-testid={`modbus-dev-commission-${bus.id}-${unit}`}
+              title={t("messaInServizio.pulsanteHint")}>
+              {t("messaInServizio.pulsante")}
+            </button>
+          )}
+          <button style={S.btn(salvato ? "danger" : "ghost")} onClick={togli} data-testid={`modbus-dev-remove-${bus.id}-${unit}`}
+            title={t(salvato ? "cfg.modbusEliminaHint" : "cfg.modbusAnnullaHint")}>
+            {t(salvato ? "cfgUi.delete" : "common.cancel")}
+          </button>
+        </div>
       </div>
       <div style={{ padding: "14px 16px" }}>
         <div style={{ marginBottom: 16, display: "grid", gridTemplateColumns: "90px 1fr 160px 140px 140px", gap: 12 }}>
@@ -332,7 +357,10 @@ export function DispositivoModbusCard<B extends BusModbus>({ bus, unit, onChange
           </div>
         )}
 
-        {d.modello && <SetupModulo modello={d.modello} setup={d.setup} onChange={(setup) => cambia({ setup: setup.length ? setup : undefined })} />}
+        {voce && (
+          <SetupModulo voce={voce} bus={bus} dispositivo={d} setup={d.setup}
+            onChange={(setup) => cambia({ setup: setup.length ? setup : undefined })} />
+        )}
 
         {waiting && (
           <div data-testid="catalog-import-waiting" style={{ fontSize: 12, margin: "4px 0 8px", padding: "6px 8px", borderRadius: 4,
@@ -348,6 +376,9 @@ export function DispositivoModbusCard<B extends BusModbus>({ bus, unit, onChange
         </button>
       </div>
       {elimina.modale}
+      {messaInServizio && voce && bus.kind === "modbus_rtu" && (
+        <MessaInServizioModal bus={bus} dispositivo={d} voce={voce} onClose={() => setMessaInServizio(false)} />
+      )}
       {quickCreate !== null && (
         <QuickCreateTagModal
           initialId={quickCreate.prefill}
@@ -370,31 +401,100 @@ export function DispositivoModbusCard<B extends BusModbus>({ bus, unit, onChange
  *  configurazione del modello nel catalogo, il valore che il progetto vuole.
  *  Il runtime, a ogni sessione, legge e scrive solo le differenze. «Non
  *  gestito» lascia il modulo com'è. Si vede solo per un dispositivo nato dal
- *  catalogo, ed esce se il modello non ha parametri da fissare. */
-function SetupModulo({ modello, setup, onChange }: {
-  modello: string;
+ *  catalogo, ed esce se il modello non ha parametri da fissare.
+ *  Since 17-12-2026 it also reads the module once on open (and on «Rileggi»):
+ *  the module value shows beside each control, marked where it differs from
+ *  the project value; «Usa i valori del modulo» changes only the draft.
+ *  «Applica ora» (17-12-2026, Admin only) writes the setup of the draft to
+ *  the module now and shows the outcome under each parameter. */
+function SetupModulo({ voce, bus, dispositivo, setup, onChange }: {
+  voce: VoceCatalogo;
+  bus: unknown;
+  dispositivo: DispositivoModbus;
   setup: ParametroSetup[] | undefined;
   onChange: (s: ParametroSetup[]) => void;
 }) {
   const { t, i18n } = useTranslation();
   const lingua: "it" | "en" = i18n.language?.startsWith("en") ? "en" : "it";
-  const [voce, setVoce] = useState<VoceCatalogo | null>(null);
-  useEffect(() => {
-    let vivo = true;
-    api.voceCatalogo(modello.split("@")[0]).then((v) => { if (vivo) setVoce(v); }).catch(() => { /* fuori catalogo: niente setup */ });
-    return () => { vivo = false; };
-  }, [modello]);
-  if (!voce) return null;
   const parametri = parametriSetup(voce);
+  const lettura = useLetturaSetup(bus, dispositivo, parametri);
+  // Only an Admin writes to a real module; the runtime checks it too.
+  const admin = useAppStore((s) => s.authRole === "Admin");
+  const ritardato = !!voce.modbus?.setup_ritardato;
+  // After a write the module is read again, so the ≠ marks follow. Not on a
+  // module with a delayed save: its read area may still show the old value.
+  const applica = useApplicaSetup(bus, dispositivo, setup, ritardato ? undefined : lettura.rileggi);
   if (parametri.length === 0) return null;
   const valoreDi = (nome: string) => setup?.find((p) => p.nome === nome)?.valore;
+  const letti = lettura.letti;
+  const usaModulo = !!letti && cambiaColModulo(setup, voce, parametri, letti);
+  const conTesto = (r: (typeof parametri)[number], grezzo: number | undefined) => {
+    const v = valoreDelRegistro(r, grezzo);
+    return v === undefined ? "?" : r.valori?.[String(v)] ? `${v} — ${r.valori[String(v)][lingua]}` : String(v);
+  };
+  const COLORE_ESITO = {
+    ok: "var(--sws-success-text, #34d399)",
+    neutro: "var(--brand-text-subtle, #94a3b8)",
+    errore: "var(--brand-danger-soft, #f87171)",
+  } as const;
   return (
     <div style={{ marginBottom: 16 }} data-testid="setup-modulo">
-      <div style={{ fontSize: 12, fontWeight: 600, color: "var(--brand-text-muted, #94a3b8)", marginBottom: 4 }}>{t("cfg.modbusSetupTitolo")}</div>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
+        <span style={{ fontSize: 12, fontWeight: 600, color: "var(--brand-text-muted, #94a3b8)" }}>{t("cfg.modbusSetupTitolo")}</span>
+        <button data-testid="setup-rileggi" style={{ ...S.btn("ghost"), padding: "2px 8px", fontSize: 11 }}
+          title={t("cfg.modbusSetupRileggiHint")} disabled={lettura.inCorso} onClick={lettura.rileggi}>
+          {t("cfg.modbusSetupRileggi")}
+        </button>
+        {usaModulo && (
+          <button data-testid="setup-usa-modulo" style={{ ...S.btn("ghost"), padding: "2px 8px", fontSize: 11 }}
+            title={t("cfg.modbusSetupUsaModuloHint")}
+            onClick={() => onChange(conValoriDelModulo(setup, voce, parametri, letti ?? []))}>
+            {t("cfg.modbusSetupUsaModulo")}
+          </button>
+        )}
+        {admin && (
+          <button data-testid="setup-applica" style={{ ...S.btn("primary"), padding: "2px 8px", fontSize: 11 }}
+            title={t(setup?.length ? "cfg.modbusSetupApplicaHint" : "cfg.modbusSetupApplicaVuoto")}
+            disabled={!setup?.length || applica.inCorso || lettura.inCorso} onClick={applica.applica}>
+            {t("cfg.modbusSetupApplica")}
+          </button>
+        )}
+        {applica.inCorso && (
+          <span data-testid="setup-applicando" style={{ fontSize: 11, color: "var(--brand-text-subtle, #94a3b8)" }}>
+            {t("cfg.modbusSetupApplicando")}
+          </span>
+        )}
+        {!applica.inCorso && applica.errore && (
+          <span data-testid="setup-applica-errore" style={{ fontSize: 11, color: COLORE_ESITO.errore }}>
+            {t("cfg.modbusSetupNonApplicato", { errore: applica.errore })}
+          </span>
+        )}
+        {lettura.inCorso && (
+          <span data-testid="setup-lettura" style={{ fontSize: 11, color: "var(--brand-text-subtle, #94a3b8)" }}>
+            {t("cfg.modbusSetupLettura")}
+          </span>
+        )}
+        {!lettura.inCorso && lettura.errore && (
+          <span data-testid="setup-lettura-errore" style={{ fontSize: 11, color: "var(--brand-text-subtle, #94a3b8)" }}>
+            {t("cfg.modbusSetupNonLetto", { errore: lettura.errore })}
+          </span>
+        )}
+      </div>
       <div style={{ fontSize: 11, color: "var(--brand-text-subtle, #94a3b8)", marginBottom: 8, lineHeight: 1.5 }}>{t("cfg.modbusSetupSpiega")}</div>
+      {ritardato && haScritto(applica.esiti) && (
+        <div data-testid="setup-ritardato-avviso" style={{ fontSize: 12, margin: "0 0 8px", padding: "6px 8px", borderRadius: 4,
+          border: "1px solid var(--brand-warning, #f59e0b)", color: "var(--brand-text, #e2e8f0)" }}>
+          {t("cfg.modbusSetupRitardato")}
+        </div>
+      )}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 8 }}>
-        {parametri.map((r) => {
+        {parametri.map((r, i) => {
           const v = valoreDi(r.nome);
+          const risultato = letti?.[i];
+          const modulo = valoreDelModulo(risultato);
+          const diverso = diversoDalModulo(v, modulo);
+          const esito = applica.esiti?.find((e) => e.nome === r.nome);
+          const descritto = esito && descriviEsito(esito);
           return (
             <label key={r.nome} style={{ fontSize: 11, color: "var(--brand-text-subtle, #64748b)" }} title={r.descrizione?.[lingua]}>
               {r.nome}
@@ -408,6 +508,23 @@ function SetupModulo({ modello, setup, onChange }: {
                 <CampoNumero style={{ ...S.input, marginTop: 3 }} value={v ?? ""} placeholder={t("cfg.modbusSetupNonGestito")}
                   data-testid={`setup-${r.nome}`}
                   onTesto={(e) => onChange(conParametro(setup, voce, r, e.trim() === "" ? undefined : Number(e)))} />
+              )}
+              {risultato && (
+                <span data-testid={`setup-modulo-${r.nome}`} title={risultato.error}
+                  style={{ display: "block", marginTop: 2, color: diverso ? "var(--brand-warning, #f59e0b)" : "var(--brand-text-subtle, #94a3b8)" }}>
+                  {modulo === undefined
+                    ? t("cfg.modbusSetupModuloNonLetto")
+                    : t("cfg.modbusSetupModulo", { valore: r.valori?.[String(modulo)] ? `${modulo} — ${r.valori[String(modulo)][lingua]}` : String(modulo) })}
+                  {diverso && (
+                    <span data-testid={`setup-diverso-${r.nome}`} title={t("cfg.modbusSetupDiverso")} style={{ marginLeft: 6, fontWeight: 700 }}>≠</span>
+                  )}
+                </span>
+              )}
+              {esito && descritto && (
+                <span data-testid={`setup-esito-${r.nome}`} title={esito.outcome === "refused" ? esito.error : undefined}
+                  style={{ display: "block", marginTop: 2, color: COLORE_ESITO[descritto.tono] }}>
+                  {t(descritto.chiave, { da: conTesto(r, descritto.da), a: conTesto(r, descritto.a) })}
+                </span>
               )}
             </label>
           );

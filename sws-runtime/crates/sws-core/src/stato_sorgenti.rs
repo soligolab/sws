@@ -18,6 +18,13 @@ pub enum Collegamento {
     MaiConnesso,
     Ok,
     NonRisponde,
+    /// The serial bus has lent its port to the commissioning of a module
+    /// (17-12-2026, plan
+    /// `docs/plans/2026-12-17-moduli-modbus-setup-e-messa-in-servizio.md`,
+    /// phase 5): it reads nothing until the port comes back. An IDE older
+    /// than this value shows it as «responding, with errors», with the reason
+    /// in `errore`: the plugin always fills it.
+    InMessaInServizio,
 }
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -130,13 +137,51 @@ impl StatoSorgenti {
     }
 
     /// Il bus caduto: lui e tutti i suoi dispositivi non rispondono.
+    ///
+    /// A device «in commissioning» falls too (17-12-2026): a bus that cannot
+    /// open its port again after a lend does not leave its devices «in
+    /// commissioning».
     pub fn caduta(&self, sorgente: &str, errore: String) {
         let mut m = self.inner.write().unwrap_or_else(|e| e.into_inner());
         let s = m.entry(sorgente.to_string()).or_default();
         aggiorna(&mut s.bus, Collegamento::NonRisponde, Some(errore.clone()));
         for d in s.dispositivi.values_mut() {
-            if d.stato == Collegamento::Ok {
+            if matches!(d.stato, Collegamento::Ok | Collegamento::InMessaInServizio) {
                 aggiorna(d, Collegamento::NonRisponde, Some(errore.clone()));
+            }
+        }
+    }
+
+    /// The bus has lent its port (17-12-2026): it and its devices that
+    /// answered are «in commissioning», with `motivo` as the reason. The next
+    /// session says again who answers.
+    pub fn in_messa_in_servizio(&self, sorgente: &str, motivo: String) {
+        let mut m = self.inner.write().unwrap_or_else(|e| e.into_inner());
+        let s = m.entry(sorgente.to_string()).or_default();
+        aggiorna(
+            &mut s.bus,
+            Collegamento::InMessaInServizio,
+            Some(motivo.clone()),
+        );
+        for d in s.dispositivi.values_mut() {
+            if d.stato == Collegamento::Ok {
+                aggiorna(d, Collegamento::InMessaInServizio, Some(motivo.clone()));
+            }
+        }
+    }
+
+    /// The bus has its port again after a lend (17-12-2026): the devices «in
+    /// commissioning» go back to the state they had before it, `Ok`. Their
+    /// next round says again who answers; a device with a long poll interval
+    /// does not stay «in commissioning» until then.
+    pub fn fine_messa_in_servizio(&self, sorgente: &str) {
+        let mut m = self.inner.write().unwrap_or_else(|e| e.into_inner());
+        let Some(s) = m.get_mut(sorgente) else {
+            return;
+        };
+        for d in s.dispositivi.values_mut() {
+            if d.stato == Collegamento::InMessaInServizio {
+                aggiorna(d, Collegamento::Ok, None);
             }
         }
     }
@@ -187,5 +232,49 @@ mod tests {
         assert_eq!(j["dispositivi"]["1"]["errore"], "porta chiusa");
         s.rimuovi("linea");
         assert!(s.istantanea().is_empty());
+    }
+
+    /// A lent bus (17-12-2026): it and the devices that answered are «in
+    /// commissioning», with the reason an old IDE shows; a device that did
+    /// not answer keeps its state. The next session says Ok again.
+    #[test]
+    fn a_lent_bus_says_so_with_a_reason() {
+        let s = StatoSorgenti::new();
+        s.registra("linea", ["1".into(), "2".into(), "3".into()]);
+        s.bus("linea", Collegamento::Ok, None);
+        s.dispositivo("linea", 1, Collegamento::Ok, None);
+        s.dispositivo("linea", 2, Collegamento::NonRisponde, Some("muto".into()));
+        s.in_messa_in_servizio("linea", "porta prestata".into());
+        let i = s.istantanea();
+        let l = &i["linea"];
+        assert_eq!(l.bus.stato, Collegamento::InMessaInServizio);
+        assert_eq!(l.dispositivi["1"].stato, Collegamento::InMessaInServizio);
+        assert_eq!(l.dispositivi["2"].stato, Collegamento::NonRisponde);
+        assert_eq!(l.dispositivi["3"].stato, Collegamento::MaiConnesso);
+        let j = serde_json::to_value(l).unwrap();
+        assert_eq!(j["stato"], "in_messa_in_servizio");
+        assert_eq!(j["errore"], "porta prestata");
+        assert!(s.bus("linea", Collegamento::Ok, None));
+        assert_eq!(s.istantanea()["linea"].bus.errore, None);
+        s.fine_messa_in_servizio("linea");
+        let i = s.istantanea();
+        assert_eq!(i["linea"].dispositivi["1"].stato, Collegamento::Ok);
+        assert_eq!(i["linea"].dispositivi["1"].errore, None);
+        assert_eq!(i["linea"].dispositivi["2"].stato, Collegamento::NonRisponde);
+    }
+
+    /// A bus that cannot open its port again after a lend: its devices «in
+    /// commissioning» fall with it, they do not stay «in commissioning».
+    #[test]
+    fn a_fall_after_a_lend_takes_the_devices_too() {
+        let s = StatoSorgenti::new();
+        s.registra("linea", ["1".into()]);
+        s.bus("linea", Collegamento::Ok, None);
+        s.dispositivo("linea", 1, Collegamento::Ok, None);
+        s.in_messa_in_servizio("linea", "porta prestata".into());
+        s.caduta("linea", "apertura di /dev/ttyS1: occupata".into());
+        let i = s.istantanea();
+        assert_eq!(i["linea"].bus.stato, Collegamento::NonRisponde);
+        assert_eq!(i["linea"].dispositivi["1"].stato, Collegamento::NonRisponde);
     }
 }

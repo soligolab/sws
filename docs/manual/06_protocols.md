@@ -115,7 +115,9 @@ solo. Sugli MCM260X la scrittura va nell'area che salva in memoria dopo 10 secon
 scrittura, per non consumarla. Il log del runtime dice cosa ha cambiato («setup del modulo — tipo_sensore_ai1 da 0 a
 12») e cosa il modulo ha rifiutato. Indirizzo, baud e parità non si offrono: cambiati dal progetto, il runtime perderebbe
 il modulo. Nel YAML è `devices[].setup: [{nome, indirizzo, valore, indirizzo_scrittura}]`, completo: il runtime non
-legge il catalogo.
+legge il catalogo. Dal 17-12-2026 la sezione legge i valori del modulo all'apertura, **«Applica ora»** li scrive senza
+riavvio, e la **«Messa in servizio…»** scrive indirizzo, baud e parità: vedi il
+[T04 §5](T04_modbus.md#5-un-modulo-dal-catalogo-configurazione-e-messa-in-servizio).
 
 **Eliminare un dispositivo** salvato chiede cosa fare delle sue variabili: «Dispositivo e variabili» toglie anche le
 variabili che nessun altro mappa (e i tipi rimasti senza istanze); «Solo il dispositivo» le tiene, e un dispositivo nuovo

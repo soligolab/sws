@@ -14,7 +14,8 @@
 # uguale al percorso, include che esistono e non girano in tondo, registri con
 # nome, indirizzo e accesso, formato e tipo fra i tipi scalari (la fixture di
 # check_tipi_scalari), bit 0-15 senza doppioni, nomi di membro unici dopo gli
-# include, descrizioni in italiano e inglese, immagini presenti e leggere.
+# include, descrizioni in italiano e inglese, immagini presenti e leggere, e il
+# blocco `modbus.messa_in_servizio` (17-12-2026) senza chiavi sconosciute.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 exec python3 - "$PWD" <<'PY'
@@ -147,8 +148,154 @@ for idf, m in file.items():
 if not fail:
     ok(f"{len(file)} file, id e registri a posto")
 
+# La messa in servizio (17-12-2026, piano
+# docs/plans/2026-12-17-moduli-modbus-setup-e-messa-in-servizio.md, fase 3): il
+# blocco `modbus.messa_in_servizio` dice come si scrivono nel modulo indirizzo,
+# baud e parità, con i parametri temporanei dei dip. L'IDE compila la ricetta e
+# il runtime la esegue senza leggere il catalogo: un nome sbagliato, una codifica
+# che non coincide con `valori` o una chiave scritta male scriverebbero il
+# registro sbagliato su un modulo vero. Qui si rifiutano.
+BPS = {300, 600, 1200, 2400, 4800, 9600, 14400, 19200, 28800, 38400, 57600, 76800, 115200, 230400}
+EFFETTI = {"riaccensione", "subito", "automatico"}
+CHIAVI_MIS = {"registri", "codifica_baud", "codifica_parita", "salva", "effetto", "identita", "modi", "dopo"}
+CODIFICHE = {"baud": "codifica_baud", "parita": "codifica_parita"}
+
+def chiavi_note(x, note, dove):
+    if not isinstance(x, dict):
+        problema(f"{dove}: vuole un oggetto")
+        return False
+    ignote = sorted(set(x) - set(note))
+    if ignote:
+        problema(f"{dove}: chiavi sconosciute {ignote}")
+    return True
+
+def intero16(v):
+    return isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= 65535
+
+def registro_scrivibile(per_nome, nome, dove):
+    # FC06: un registro holding di 16 bit, scrivibile.
+    r = per_nome.get(nome) if isinstance(nome, str) else None
+    if r is None:
+        problema(f"{dove}: il registro «{nome}» non esiste")
+    elif r.get("accesso") != "rw" or r.get("area", "holding") != "holding" \
+            or r.get("formato", "u16") not in ("u16", "i16") or r.get("bit"):
+        problema(f"{dove}: il registro «{nome}» non è un holding a 16 bit «rw»")
+    return r
+
+def messa_in_servizio(idf, mb, regs):
+    dove = f"{idf}: modbus.messa_in_servizio"
+    b = mb["messa_in_servizio"]
+    if not chiavi_note(b, CHIAVI_MIS, dove):
+        return
+    if mb.get("trasporto") not in ("rtu", "entrambi"):
+        problema(f"{dove}: vale solo con trasporto «rtu» o «entrambi»")
+    per_nome = {r.get("nome"): r for r in regs}
+    rg = b.get("registri")
+    if chiavi_note(rg, ("indirizzo", "baud", "parita"), f"{dove}.registri"):
+        if "indirizzo" not in rg:
+            problema(f"{dove}.registri: manca «indirizzo»")
+        for ruolo, nome in rg.items():
+            registro_scrivibile(per_nome, nome, f"{dove}.registri.{ruolo}")
+        for ruolo, cod in CODIFICHE.items():
+            if (ruolo in rg) != (cod in b):
+                problema(f"{dove}: «registri.{ruolo}» e «{cod}» vanno insieme")
+    for ruolo, cod in CODIFICHE.items():
+        c = b.get(cod)
+        if c is None:
+            continue
+        if not isinstance(c, dict) or not c:
+            problema(f"{dove}.{cod}: vuole un oggetto non vuoto")
+            continue
+        for k in c:
+            if not re.fullmatch(r"\d+", k) or not intero16(int(k)):
+                problema(f"{dove}.{cod}: il codice «{k}» non è un intero 0-65535")
+        nome = rg.get(ruolo) if isinstance(rg, dict) else None
+        r = per_nome.get(nome) if isinstance(nome, str) else None
+        if r is not None and "valori" in r and set(c) != set(r["valori"]):
+            problema(f"{dove}.{cod}: i codici {sorted(c)} non coincidono con i «valori» di «{r['nome']}» {sorted(r['valori'])}")
+        if cod == "codifica_baud":
+            for k, v in c.items():
+                if v not in BPS:
+                    problema(f"{dove}.{cod}: il codice {k} vale {v!r}, non un baud standard")
+            visti = list(c.values())
+        else:
+            visti = []
+            for k, v in c.items():
+                if chiavi_note(v, ("parity", "stop_bits"), f"{dove}.{cod}.{k}"):
+                    if v.get("parity") not in ("N", "O", "E"):
+                        problema(f"{dove}.{cod}.{k}: «parity» vuole N, O o E")
+                    if v.get("stop_bits", 1) not in (1, 2):
+                        problema(f"{dove}.{cod}.{k}: «stop_bits» vuole 1 o 2")
+                    visti.append((v.get("parity"), v.get("stop_bits", 1)))
+        if len(visti) != len(set(map(str, visti))):
+            problema(f"{dove}.{cod}: due codici per la stessa impostazione")
+    sv = b.get("salva", [])
+    if not isinstance(sv, list):
+        problema(f"{dove}.salva: vuole un elenco")
+        sv = []
+    for j, s in enumerate(sv):
+        if chiavi_note(s, ("registro", "valore"), f"{dove}.salva[{j}]"):
+            r = registro_scrivibile(per_nome, s.get("registro"), f"{dove}.salva[{j}]")
+            if not intero16(s.get("valore")):
+                problema(f"{dove}.salva[{j}]: «valore» vuole un intero 0-65535")
+            elif r is not None and "valori" in r and str(s["valore"]) not in r["valori"]:
+                problema(f"{dove}.salva[{j}]: il valore {s['valore']} non è fra i «valori» di «{r['nome']}»")
+    if b.get("effetto") not in EFFETTI:
+        problema(f"{dove}.effetto: vuole {', '.join(sorted(EFFETTI))} (trovato {b.get('effetto')!r})")
+    idt = b.get("identita")
+    if idt is not None and chiavi_note(idt, ("registro", "valore"), f"{dove}.identita"):
+        if not isinstance(idt.get("registro"), str) or idt["registro"] not in per_nome:
+            problema(f"{dove}.identita: il registro «{idt.get('registro')}» non esiste")
+        elif per_nome[idt["registro"]].get("area", "holding") not in ("holding", "input") \
+                or per_nome[idt["registro"]].get("bit"):
+            # La lettura d'identità confronta una parola: niente coil né bit.
+            problema(f"{dove}.identita: il registro «{idt['registro']}» non è un holding o un input")
+        if "valore" in idt and not intero16(idt["valore"]):
+            problema(f"{dove}.identita: «valore» vuole un intero 0-65535")
+    modi = b.get("modi")
+    if not isinstance(modi, list) or not modi:
+        problema(f"{dove}.modi: vuole un elenco non vuoto")
+        modi = []
+    ids = []
+    for j, mo in enumerate(modi):
+        dm = f"{dove}.modi[{j}]"
+        if not chiavi_note(mo, ("id", "unit_id", "seriale", "prima"), dm):
+            continue
+        ids.append(mo.get("id"))
+        if not isinstance(mo.get("id"), str) or not NOME.match(mo["id"]):
+            problema(f"{dm}: «id» mancante o non valido (minuscole, cifre, _)")
+        if "prima" in mo:
+            due_lingue(mo["prima"], f"{dm}.prima")
+        if mo.get("id") == "attuali":
+            # Indirizzo e seriale attuali: quelli del dispositivo e del bus.
+            if "unit_id" in mo or "seriale" in mo:
+                problema(f"{dm}: il modo «attuali» prende indirizzo e seriale dal progetto")
+            continue
+        u = mo.get("unit_id")
+        if not isinstance(u, int) or isinstance(u, bool) or not 1 <= u <= 247:
+            problema(f"{dm}: «unit_id» vuole un intero 1-247")
+        se = mo.get("seriale")
+        if chiavi_note(se, ("baud_rate", "parity", "data_bits", "stop_bits"), f"{dm}.seriale"):
+            if se.get("baud_rate") not in BPS:
+                problema(f"{dm}.seriale: «baud_rate» {se.get('baud_rate')!r} non è un baud standard")
+            if se.get("parity") not in ("N", "O", "E"):
+                problema(f"{dm}.seriale: «parity» vuole N, O o E")
+            if se.get("data_bits") not in (7, 8):
+                problema(f"{dm}.seriale: «data_bits» vuole 7 o 8")
+            if se.get("stop_bits") not in (1, 2):
+                problema(f"{dm}.seriale: «stop_bits» vuole 1 o 2")
+    if len(ids) != len(set(map(str, ids))):
+        problema(f"{dove}.modi: «id» ripetuti")
+    if "dopo" in b:
+        due_lingue(b["dopo"], f"{dove}.dopo")
+
 print("=== 2. i modelli: include risolti, membri unici, immagine ===")
 prima = len(fail)
+# Le intestazioni non si ereditano con `includi` (solo i registri): un blocco
+# di messa in servizio in un file comune non arriverebbe a nessun modello.
+for idf in file:
+    if idf.split("/")[1].startswith("_") and "messa_in_servizio" in (file[idf].get("modbus") or {}):
+        problema(f"{idf}: modbus.messa_in_servizio in un file comune non si eredita: va nel file del modello")
 modelli = [i for i in file if not i.split("/")[1].startswith("_")]
 for idf in modelli:
     m = file[idf]
@@ -195,6 +342,8 @@ for idf in modelli:
         if not all(isinstance(sr.get(k), int) for k in ("da", "a", "scostamento")) or not 0 <= sr["da"] <= sr["a"] <= 65535 \
                 or not 0 <= sr["a"] + sr["scostamento"] <= 65535:
             problema(f"{idf}: modbus.setup_ritardato vuole da ≤ a e uno scostamento che resti in 0-65535")
+    if "messa_in_servizio" in mb:
+        messa_in_servizio(idf, mb, regs)
     img = m.get("immagine")
     if img:
         p = os.path.join(CAT, idf.split("/")[0], img)

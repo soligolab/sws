@@ -29,6 +29,10 @@ import type {
   LogEvent,
   LogFileEntry,
   MqttBrowseRequest,
+  ModbusApplySetupRequest,
+  ModbusApplySetupResponse,
+  ModbusMessaInServizioRequest,
+  ModbusMessaInServizioResponse,
   ModbusTestReadRequest,
   ModbusTestReadResponse,
   MqttBrowseResponse,
@@ -2757,6 +2761,29 @@ export const api = {
    *  sees the field reads the rows once, with no tag. */
   modbusTestRead: (req: ModbusTestReadRequest): Promise<ModbusTestReadResponse> =>
     suImpianto<ModbusTestReadResponse>("/api/sources/modbus/read", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(req),
+    }),
+
+  /** «Applica ora» (17-12-2026, plan
+   *  docs/plans/2026-12-17-moduli-modbus-setup-e-messa-in-servizio.md, phase
+   *  2): the runtime that sees the field writes the setup of one device now,
+   *  and says what happened to each parameter. Admin only. */
+  modbusApplySetup: (req: ModbusApplySetupRequest): Promise<ModbusApplySetupResponse> =>
+    suImpianto<ModbusApplySetupResponse>("/api/sources/modbus/setup", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(req),
+    }),
+
+  /** The commissioning of a module (17-12-2026, plan
+   *  docs/plans/2026-12-17-moduli-modbus-setup-e-messa-in-servizio.md, phase
+   *  4): the runtime that sees the field runs the recipe (identity read, FC06
+   *  writes one at a time, save) and says what happened to each step. Admin
+   *  only. A refusal before the wire comes back as a 409 with a code. */
+  modbusMessaInServizio: (req: ModbusMessaInServizioRequest): Promise<ModbusMessaInServizioResponse> =>
+    suImpianto<ModbusMessaInServizioResponse>("/api/sources/modbus/messa-in-servizio", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(req),

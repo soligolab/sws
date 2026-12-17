@@ -5,8 +5,8 @@
   "modello": "2000.35.021",
   "famiglia": "Energy meter",
   "descrizione": {
-    "it": "Analizzatore di rete monofase AC/DC TRMS, fino a 50 A e 800 V AC / 1000 V DC, RS485 Modbus RTU: tensione, corrente, potenze, cos φ, frequenza, THD, energia bidirezionale. Messa in servizio (manuale §7.1): dip 1-0 = indirizzo 1 a 9600 baud, dip 1-1 = indirizzo 1 a 38400; scritti indirizzo e baud, salvare con il comando 0xC1C0, spegnere, mettere i dip a 0-0 e riaccendere",
-    "en": "Single-phase AC/DC TRMS power meter, up to 50 A and 800 V AC / 1000 V DC, RS485 Modbus RTU: voltage, current, powers, cos φ, frequency, THD, bidirectional energy. Commissioning (manual §7.1): dips 1-0 = address 1 at 9600 baud, dips 1-1 = address 1 at 38400; write address and baud rate, save with command 0xC1C0, power off, set the dips to 0-0 and power on"
+    "it": "Analizzatore di rete monofase AC/DC TRMS, fino a 50 A e 800 V AC / 1000 V DC, RS485 Modbus RTU: tensione, corrente, potenze, cos φ, frequenza, THD, energia bidirezionale. Indirizzo, baud e parità si impostano con la messa in servizio della scheda del dispositivo (dip switch, manuale §7.1)",
+    "en": "Single-phase AC/DC TRMS power meter, up to 50 A and 800 V AC / 1000 V DC, RS485 Modbus RTU: voltage, current, powers, cos φ, frequency, THD, bidirectional energy. Address, baud rate and parity are set with the commissioning of the device card (dip switches, manual §7.1)"
   },
   "immagine": "2000-35-021.jpg",
   "modbus": {
@@ -18,6 +18,82 @@
       "parity": "N",
       "data_bits": 8,
       "stop_bits": 1
+    },
+    "messa_in_servizio": {
+      "registri": {
+        "indirizzo": "indirizzo_modbus",
+        "baud": "baudrate",
+        "parita": "parita"
+      },
+      "codifica_baud": {
+        "0": 1200,
+        "1": 2400,
+        "2": 4800,
+        "3": 9600,
+        "4": 19200,
+        "5": 38400,
+        "6": 57600,
+        "7": 115200
+      },
+      "codifica_parita": {
+        "0": {
+          "parity": "N"
+        },
+        "1": {
+          "parity": "O"
+        },
+        "2": {
+          "parity": "E"
+        }
+      },
+      "salva": [
+        {
+          "registro": "comando",
+          "valore": 49600
+        }
+      ],
+      "effetto": "riaccensione",
+      "identita": {
+        "registro": "id_macchina",
+        "valore": 7
+      },
+      "modi": [
+        {
+          "id": "dip_1_0",
+          "unit_id": 1,
+          "seriale": {
+            "baud_rate": 9600,
+            "parity": "N",
+            "data_bits": 8,
+            "stop_bits": 1
+          },
+          "prima": {
+            "it": "Spegni il modulo, metti i dip a 1-0 e riaccendilo",
+            "en": "Switch off the module, set the dips to 1-0 and switch it on again"
+          }
+        },
+        {
+          "id": "dip_1_1",
+          "unit_id": 1,
+          "seriale": {
+            "baud_rate": 38400,
+            "parity": "N",
+            "data_bits": 8,
+            "stop_bits": 1
+          },
+          "prima": {
+            "it": "Spegni il modulo, metti i dip a 1-1 e riaccendilo",
+            "en": "Switch off the module, set the dips to 1-1 and switch it on again"
+          }
+        },
+        {
+          "id": "attuali"
+        }
+      ],
+      "dopo": {
+        "it": "Spegni il modulo, metti i dip a 0-0 e riaccendilo",
+        "en": "Switch off the module, set the dips to 0-0 and switch it on again"
+      }
     }
   },
   "registri": [

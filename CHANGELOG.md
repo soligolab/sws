@@ -13,6 +13,62 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Cambiato — la pagina iniziale spiega le due licenze (17-12-2026)
+
+- La pagina iniziale del cloud (`presentazione.html`) ha una sezione «Due licenze, scegli tu» (`#licenze`): una
+  scheda per l'AGPL-3.0 (gratis: cosa permette, cosa chiede) e una per la licenza commerciale (per chi, cosa dà, su
+  richiesta), più quattro domande brevi. Prende il posto del paragrafo «Licenza» in fondo alla pagina. Il modello è
+  quello di OpenPLC, descritto nel seme del [modello di business](docs/plans/semi/2026-11-22-modello-di-business.md).
+- I contatti generici vanno a `info@soligo.net` (decisione del maintainer, 17-12-2026): «Avvisami», «Contattaci» e la
+  licenza commerciale nella pagina iniziale, `LICENSING.md`, `CLA.md`, `CODE_OF_CONDUCT.md`, le condizioni d'uso.
+  `privacy@soligo.net` resta per la privacy.
+
+### Aggiunto — i moduli Modbus: leggere il modulo, «Applica ora» e la messa in servizio (17-12-2026, ramo `feat/modbus-messa-in-servizio`)
+
+Piano: [moduli Modbus](docs/plans/2026-12-17-moduli-modbus-setup-e-messa-in-servizio.md), fasi 1-5. Uso:
+[T04 §5](docs/manual/T04_modbus.md#5-un-modulo-dal-catalogo-configurazione-e-messa-in-servizio). Rotte:
+[13 — API Reference](docs/manual/13_api_reference.md#admin--i-moduli-modbus).
+
+- **Leggere il modulo** (fase 1, solo IDE). La sezione «Configurazione del modulo» della card legge i parametri dal
+  modulo una volta all'apertura, e di nuovo con «Rileggi». Non legge a intervalli. Sotto ogni controllo c'è il valore
+  del modulo; un segno ≠ dice dove il modulo e il progetto differiscono (parola di 16 bit, come il runtime). «Usa i
+  valori del modulo» copia i valori letti nella bozza, **solo per i parametri gestiti** (scelta del maintainer,
+  `bd4f2192`). Il Save resta uno. Senza pannello, o con un modulo che non risponde, una riga dice il motivo. La card
+  prende la voce intera del catalogo una volta sola (`useVoceCatalogo`).
+- **«Applica ora»** (fase 2). Il pulsante scrive subito nel modulo i parametri gestiti della bozza, senza riavvio. Il
+  runtime legge ogni parametro e scrive solo quelli diversi; l'esito per parametro è uguale, scritto (da → a),
+  rifiutato o nessuna risposta. Il job passa dalla sessione del bus in marcia, o da una connessione temporanea
+  (`test_read::Job` ora è un enum). Rotta `POST /api/sources/modbus/setup` e gemello
+  `/api/remote/sources/modbus/setup`: solo Admin, riga di audit `modbus.setup` con l'utente, 409 nel cloud (lì scrive il
+  pannello collegato) e con una seconda scrittura sulla stessa linea (`modbus_line_busy`). Un valore fuori da un registro si
+  rifiuta. Sugli MCM260X l'avviso dice di non spegnere il modulo per 10 s.
+- **Il blocco `modbus.messa_in_servizio` del catalogo** (fase 3). Il 2000.35.021 lo ha: registri di indirizzo, baud e
+  parità, codifiche, salvataggio 0xC1C0, identità (`id_macchina` = 7), modi dip 1-0, dip 1-1 e «attuali», istruzioni
+  in italiano e in inglese. `check_catalogo.sh` controlla il blocco. HOWTO §22 lo descrive.
+- **La messa in servizio** (fasi 4 e 5). Il pulsante «Messa in servizio…» della card (solo Admin, bus RTU, modello col
+  blocco) apre una finestra in sei passi: modo, istruzione «prima», prova d'identità, scrittura e salvataggio con
+  l'esito per passo, istruzione «dopo», verifica all'indirizzo nuovo ogni 2 s per al massimo 2 minuti. I valori scritti
+  vengono dal progetto: l'indirizzo del dispositivo, il baud e la parità del bus. L'IDE compila la ricetta
+  (`messaInServizio.ts`); il runtime la esegue con un FC06 alla volta e si ferma al primo passo che non riesce
+  (`messa_in_servizio.rs`). Rotta `POST /api/sources/modbus/messa-in-servizio` e gemello remoto, con le regole del
+  setup, più i rifiuti `modbus_address_conflict`, `modbus_port_busy` e `modbus_recipe_invalid`.
+- **Il prestito della porta** (fase 5). Un bus RTU in marcia a un'altra seriale presta la porta alla messa in servizio
+  (`prestito.rs`): la sessione chiude la porta, i tag del bus vanno Incerti, lo stato del bus è
+  `in_messa_in_servizio` (pallino azzurro nell'IDE), una lettura di prova riceve un errore chiaro, una scrittura di tag
+  si butta con un WARN. Il bus riprende la porta alla fine, o da solo dopo 5 minuti, senza caduta e senza attesa
+  crescente. Un reload aspetta la fine del prestito, al massimo 90 s.
+- Una porta occupata da un altro programma (EBUSY) dà un errore chiaro, anche alla lettura di prova e ad «Applica
+  ora». Mentre la finestra è aperta, i valori live della tabella restano in pausa.
+- Manuale T04 §5, API Reference, una voce nel README di `sws-validator` (simulatore `pymodbus`), le voci MS-1…MS-6 in
+  `docs/COLLAUDI_IN_SOSPESO.md` per il banco.
+
+### Corretto — una scrittura a un modulo Modbus muto bloccava il bus (17-12-2026, ramo `feat/modbus-messa-in-servizio`)
+
+- Una scrittura di tag (registri, bobine, bit dentro un registro) non aveva un tempo massimo: su RTU un modulo che non
+  risponde teneva fermo tutto il bus fino a uno stop, e i tag degli altri moduli restavano buoni col valore vecchio.
+  Ora ogni scrittura usa il timeout del dispositivo, come le letture. Allo scadere non si ripete: va nel log e conta
+  nei timeout della diagnostica. Piano: [moduli Modbus](docs/plans/2026-12-17-moduli-modbus-setup-e-messa-in-servizio.md), fase 0.
+
 ### Aggiunto — l'analizzatore di rete Pixsys 2000.35.021 nel catalogo (17-12-2026, ramo `feat/catalogo-2000-35-021`)
 
 - `catalogo/dispositivi/pixsys/2000-35-021.json` e la sua immagine: analizzatore monofase AC/DC, Modbus RTU, 43

@@ -24,6 +24,10 @@ struct Finto {
     scritture_a: Vec<u8>,
     /// Quante letture sono arrivate al dispositivo.
     letture: u32,
+    /// Registers the device refuses to write (a Modbus exception).
+    scritture_rifiutate: HashSet<u16>,
+    /// Registers whose write never gets an answer (the request hangs).
+    scritture_mute: HashSet<u16>,
 }
 
 impl Dispositivo for Finto {
@@ -59,8 +63,17 @@ impl Dispositivo for Finto {
         })
     }
     async fn scrivi_registri(&mut self, addr: u16, regs: &[u16]) -> io::Result<()> {
+        if self.mute.contains(&self.unita) {
+            std::future::pending::<()>().await;
+        }
         if self.caduto {
             return Err(io::Error::new(io::ErrorKind::BrokenPipe, "chiuso"));
+        }
+        if self.scritture_mute.contains(&addr) {
+            std::future::pending::<()>().await;
+        }
+        if self.scritture_rifiutate.contains(&addr) {
+            return Err(io::Error::other("Illegal data value"));
         }
         for (i, r) in regs.iter().enumerate() {
             self.registri.insert(addr + i as u16, *r);
@@ -70,6 +83,9 @@ impl Dispositivo for Finto {
         Ok(())
     }
     async fn scrivi_bit(&mut self, addr: u16, bit: &[bool]) -> io::Result<()> {
+        if self.mute.contains(&self.unita) {
+            std::future::pending::<()>().await;
+        }
         for (i, b) in bit.iter().enumerate() {
             self.bit.insert(addr + i as u16, *b);
         }
@@ -295,6 +311,7 @@ async fn una_scrittura_su_una_foglia_tocca_solo_i_suoi_registri() {
         &db,
         &m,
         OrdineModbus::Abcd,
+        Duration::from_secs(1),
         ("m1".into(), Some(".velocita".into()), TagValue::Float(50.0)),
         "p",
     )
@@ -326,6 +343,7 @@ async fn una_scrittura_sul_tag_storico_usa_la_scala_una_volta() {
         &db,
         &m,
         OrdineModbus::Abcd,
+        Duration::from_secs(1),
         ("v".into(), None, TagValue::Float(12.3)),
         "p",
     )
@@ -349,6 +367,7 @@ async fn sulle_aree_di_sola_lettura_non_si_scrive() {
         &db,
         &m,
         OrdineModbus::Abcd,
+        Duration::from_secs(1),
         ("i".into(), None, TagValue::Int(5)),
         "p",
     )
@@ -544,6 +563,7 @@ async fn la_scrittura_seleziona_l_unita_giusta() {
         &db,
         &m,
         u.ordine,
+        u.timeout,
         ("b".into(), None, TagValue::Int(42)),
         "p",
     )
@@ -621,6 +641,7 @@ async fn scrivere_un_bit_cambia_solo_quel_bit() {
         &db,
         &m,
         OrdineModbus::Abcd,
+        Duration::from_secs(1),
         ("do3".into(), None, TagValue::Bool(true)),
         "p",
     )
@@ -632,6 +653,7 @@ async fn scrivere_un_bit_cambia_solo_quel_bit() {
         &db,
         &m,
         OrdineModbus::Abcd,
+        Duration::from_secs(1),
         ("do3".into(), None, TagValue::Bool(false)),
         "p",
     )
@@ -658,6 +680,7 @@ async fn una_scrittura_con_formato_divide_per_la_scala() {
         &db,
         &m,
         OrdineModbus::Abcd,
+        Duration::from_secs(1),
         ("sp1".into(), None, TagValue::Float(-5.5)),
         "p",
     )
@@ -682,6 +705,7 @@ async fn sola_lettura_rifiuta_anche_su_holding() {
         &db,
         &m,
         OrdineModbus::Abcd,
+        Duration::from_secs(1),
         ("pv".into(), None, TagValue::Int(1)),
         "p",
     )
@@ -842,6 +866,570 @@ async fn il_setup_si_applica_una_volta_per_sessione() {
         !applica_setup(&mut muto, &u2, "bus").await.unwrap(),
         "senza risposta si riprova"
     );
+}
+
+// ── «Applica ora» (17-12-2026, plan
+//    docs/plans/2026-12-17-moduli-modbus-setup-e-messa-in-servizio.md, phase 2)
+
+/// The outcome of each parameter: the same reads and writes as the setup of
+/// the session, plus what happened. The write goes to the delayed area.
+#[tokio::test(start_paused = true)]
+async fn the_setup_says_the_outcome_of_each_parameter() {
+    let mut dev = Finto::default();
+    dev.per_unita.insert((4, 2021), 0);
+    dev.per_unita.insert((4, 2022), 11);
+    dev.eccezioni.insert(2023);
+    dev.per_unita.insert((4, 30), 1);
+    dev.scritture_rifiutate.insert(30);
+    let setup = vec![
+        param("ai1", 2021, 12, Some(4021)),
+        param("ai2", 2022, 11, Some(4022)),
+        param("ai3", 2023, 11, Some(4023)),
+        param("filtro", 30, 9, None),
+    ];
+    let esiti = setup_con_esiti(&mut dev, 4, Duration::from_millis(100), &setup, "bus")
+        .await
+        .unwrap();
+    let outcomes: Vec<_> = esiti
+        .iter()
+        .map(|e| (e.nome.as_str(), e.outcome.clone()))
+        .collect();
+    assert_eq!(
+        outcomes[0],
+        (
+            "ai1",
+            EsitoParametro::Written {
+                old: Some(0),
+                new: 12
+            }
+        )
+    );
+    assert_eq!(
+        outcomes[1],
+        ("ai2", EsitoParametro::Unchanged { value: 11 })
+    );
+    assert!(
+        matches!(&outcomes[2].1, EsitoParametro::Refused { error } if error.contains("Illegal data address")),
+        "{:?}",
+        outcomes[2]
+    );
+    assert!(
+        matches!(&outcomes[3].1, EsitoParametro::Refused { error } if error.contains("Illegal data value")),
+        "{:?}",
+        outcomes[3]
+    );
+    assert_eq!(dev.scritture, vec![(4021, vec![12])]);
+    assert_eq!(
+        dev.scritture_a,
+        vec![4],
+        "the unit of the request, not the last one selected"
+    );
+    // The JSON the IDE reads.
+    let json = serde_json::to_value(&esiti).unwrap();
+    assert_eq!(
+        json[0],
+        serde_json::json!({"nome": "ai1", "outcome": "written", "old": 0, "new": 12})
+    );
+    assert_eq!(
+        json[1],
+        serde_json::json!({"nome": "ai2", "outcome": "unchanged", "value": 11})
+    );
+    assert_eq!(json[2]["outcome"], "refused");
+}
+
+/// A silent module: one timeout, then the rest is not tried. All are «no
+/// answer», nothing is written, and the round setup tries again later.
+#[tokio::test(start_paused = true)]
+async fn a_silent_module_gets_no_answer_for_each_parameter() {
+    let mut dev = Finto::default();
+    dev.mute.insert(2);
+    let setup = vec![param("a", 10, 1, None), param("b", 11, 2, None)];
+    let esiti = setup_con_esiti(&mut dev, 2, Duration::from_millis(100), &setup, "bus")
+        .await
+        .unwrap();
+    assert_eq!(esiti.len(), 2);
+    assert!(esiti.iter().all(|e| e.outcome == EsitoParametro::NoAnswer));
+    assert_eq!(dev.letture, 1, "one timeout is enough");
+    assert!(dev.scritture.is_empty());
+}
+
+/// «Applica ora» goes into the running session, between two rounds, and the
+/// session goes on: a later round still reads.
+#[tokio::test(start_paused = true)]
+async fn the_setup_goes_through_the_running_session() {
+    use crate::test_read::Job;
+    let db = db_con(&[tag("a", "u16")], &[]).await;
+    let mut dev = Finto::default();
+    dev.per_unita.insert((1, 0), 7);
+    dev.per_unita.insert((3, 2021), 0);
+    let mut unita = vec![Unita::da(
+        &disp(1, vec![mappa("a", 0, AreaModbus::Holding)]),
+        1_000,
+    )];
+    let stato = StatoSorgenti::new();
+    let (_wtx, wrx) = mpsc::channel(4);
+    let wrx = Mutex::new(wrx);
+    let (ttx, trx) = mpsc::channel::<Job>(4);
+    let trx = Mutex::new(trx);
+    let cancel = CancellationToken::new();
+    let c = cancel.clone();
+    let ask = async move {
+        let (reply, answer) = tokio::sync::oneshot::channel();
+        ttx.send(Job::Setup {
+            unit_id: 3,
+            timeout: Duration::from_millis(100),
+            parametri: vec![param("ai1", 2021, 12, Some(4021))],
+            reply,
+        })
+        .await
+        .unwrap();
+        let out = answer.await.unwrap().unwrap();
+        // A few rounds after the job: the session is still alive.
+        tokio::time::sleep(Duration::from_secs(3)).await;
+        c.cancel();
+        out
+    };
+    let (r, out) = tokio::join!(
+        sessione(
+            dev,
+            "bus",
+            &mut unita,
+            &db,
+            &stato,
+            &wrx,
+            Some(&trx),
+            &cancel
+        ),
+        ask
+    );
+    r.unwrap();
+    assert_eq!(
+        out,
+        vec![EsitoSetup {
+            nome: "ai1".into(),
+            outcome: EsitoParametro::Written {
+                old: Some(0),
+                new: 12
+            }
+        }]
+    );
+    assert_eq!(db.get("a").await.unwrap().value, TagValue::Int(7));
+}
+
+/// A transport fault during the setup ends the session (it reconnects), and
+/// the IDE gets the reason.
+#[tokio::test(start_paused = true)]
+async fn a_transport_fault_in_the_setup_ends_the_session() {
+    use crate::test_read::Job;
+    let db = db_con(&[], &[]).await;
+    let dev = Finto {
+        caduto: true,
+        ..Default::default()
+    };
+    let mut unita: Vec<Unita> = Vec::new();
+    let stato = StatoSorgenti::new();
+    let (_wtx, wrx) = mpsc::channel(4);
+    let wrx = Mutex::new(wrx);
+    let (ttx, trx) = mpsc::channel::<Job>(4);
+    let trx = Mutex::new(trx);
+    let cancel = CancellationToken::new();
+    let (reply, answer) = tokio::sync::oneshot::channel();
+    ttx.send(Job::Setup {
+        unit_id: 1,
+        timeout: Duration::from_millis(100),
+        parametri: vec![param("x", 1, 1, None)],
+        reply,
+    })
+    .await
+    .unwrap();
+    let r = sessione(
+        dev,
+        "bus",
+        &mut unita,
+        &db,
+        &stato,
+        &wrx,
+        Some(&trx),
+        &cancel,
+    )
+    .await;
+    let e = r.unwrap_err().to_string();
+    assert!(e.starts_with("setup del modulo:"), "{e}");
+    assert!(answer.await.unwrap().is_err());
+}
+
+/// A value that does not fit one register is refused, not written wrapped:
+/// 70000 as u16 would be 4464. An s16 value goes as its two's complement.
+#[tokio::test(start_paused = true)]
+async fn a_value_out_of_one_register_is_refused_and_not_written() {
+    let mut dev = Finto::default();
+    dev.per_unita.insert((1, 10), 0);
+    dev.per_unita.insert((1, 11), 0);
+    dev.per_unita.insert((1, 12), 0);
+    let setup = vec![
+        param("troppo", 10, 70_000, None),
+        param("negativo", 11, -40_000, None),
+        param("s16", 12, -5, None),
+    ];
+    let esiti = setup_con_esiti(&mut dev, 1, Duration::from_millis(100), &setup, "bus")
+        .await
+        .unwrap();
+    assert!(
+        matches!(&esiti[0].outcome, EsitoParametro::Refused { error } if error.contains("70000")),
+        "{:?}",
+        esiti[0]
+    );
+    assert!(matches!(&esiti[1].outcome, EsitoParametro::Refused { .. }));
+    assert_eq!(
+        esiti[2].outcome,
+        EsitoParametro::Written {
+            old: Some(0),
+            new: 65531
+        }
+    );
+    assert_eq!(dev.scritture, vec![(12, vec![65531])]);
+}
+
+/// A request that stopped waiting before its turn (its time ran out behind
+/// a slow round, or the IDE went away) is not done: a setup written late is
+/// a write the user was told did not happen.
+#[tokio::test(start_paused = true)]
+async fn a_job_given_up_before_its_turn_is_not_done() {
+    use crate::test_read::Job;
+    let mut dev = Finto::default();
+    dev.per_unita.insert((1, 10), 0);
+    let (reply, answer) = tokio::sync::oneshot::channel();
+    drop(answer);
+    let job = Job::Setup {
+        unit_id: 1,
+        timeout: Duration::from_millis(100),
+        parametri: vec![param("a", 10, 5, None)],
+        reply,
+    };
+    assert_eq!(job.serve(&mut dev, "bus").await, None);
+    assert_eq!(dev.letture, 0);
+    assert!(dev.scritture.is_empty());
+}
+
+/// One write of the IDE per line: the second waits for the first to end.
+#[test]
+fn a_line_takes_one_write_at_a_time() {
+    let first = crate::test_read::reserve("rtu:/dev/test-reserve").unwrap();
+    assert!(crate::test_read::reserve("rtu:/dev/test-reserve").is_none());
+    assert!(crate::test_read::reserve("rtu:/dev/test-other").is_some());
+    drop(first);
+    assert!(crate::test_read::reserve("rtu:/dev/test-reserve").is_some());
+}
+
+// ── The commissioning (17-12-2026, plan
+//    docs/plans/2026-12-17-moduli-modbus-setup-e-messa-in-servizio.md, phase 4)
+
+/// The recipe the IDE compiles for the 2000.35.021: identity 40001 = 7, then
+/// address (40003), baud code (40005), parity code (40006), and 0xC1C0 in
+/// COMMAND (40252). The module answers now at `attuale`, 9600 8N1.
+fn ricetta(attuale: u8, nuovo: u8) -> crate::messa_in_servizio::Ricetta {
+    serde_json::from_value(serde_json::json!({
+        "modo": "dip_1_0",
+        "attuale": {"unit_id": attuale, "seriale": {"baud_rate": 9600, "parity": "N", "data_bits": 8, "stop_bits": 1}},
+        "identita": {"nome": "id_macchina", "indirizzo": 0, "area": "holding", "valore": 7},
+        "scritture": [
+            {"nome": "indirizzo_modbus", "indirizzo": 2, "valore": nuovo},
+            {"nome": "baudrate", "indirizzo": 4, "valore": 3},
+            {"nome": "parita", "indirizzo": 5, "valore": 0},
+        ],
+        "salva": [{"nome": "comando", "indirizzo": 251, "valore": 49600}],
+        "effetto": "riaccensione",
+        "nuovo": {"unit_id": nuovo, "seriale": {"baud_rate": 9600, "parity": "N", "data_bits": 8, "stop_bits": 1}},
+    }))
+    .unwrap()
+}
+
+/// A 2000.35.021 at address `unit`: identity 7, the bench values.
+fn analizzatore(unit: u8) -> Finto {
+    let mut dev = Finto::default();
+    for (a, v) in [(0, 7), (1, 34), (2, 1), (3, 1), (4, 3), (5, 0)] {
+        dev.per_unita.insert((unit, a), v);
+    }
+    dev
+}
+
+fn outcomes(
+    steps: &[crate::messa_in_servizio::EsitoPasso],
+) -> Vec<(&str, crate::messa_in_servizio::EsitoOp)> {
+    steps
+        .iter()
+        .map(|s| (s.nome.as_str(), s.outcome.clone()))
+        .collect()
+}
+
+/// The writes go one register at a time (FC06), in the order of the recipe,
+/// to the current address: 40003, 40005, 40006, then the save. Register 3
+/// (40004, between address and baud) is never written.
+#[tokio::test(start_paused = true)]
+async fn the_commissioning_writes_one_register_at_a_time_in_order() {
+    use crate::messa_in_servizio::{completed, esegui, EsitoOp, Passo};
+    let mut dev = analizzatore(1);
+    let (steps, fault) = esegui(&mut dev, &ricetta(1, 5), Duration::from_millis(100), "bus").await;
+    assert!(fault.is_none());
+    assert!(completed(&steps), "{steps:?}");
+    assert_eq!(
+        dev.scritture,
+        vec![(2, vec![5]), (4, vec![3]), (5, vec![0]), (251, vec![49600])],
+        "one FC06 each, in order"
+    );
+    assert!(
+        dev.scritture.iter().all(|(a, _)| *a != 3),
+        "40004 never written"
+    );
+    assert_eq!(
+        dev.scritture_a,
+        vec![1, 1, 1, 1],
+        "all to the current address"
+    );
+    assert_eq!(
+        steps.iter().map(|s| s.step).collect::<Vec<_>>(),
+        vec![
+            Passo::Identity,
+            Passo::Write,
+            Passo::Write,
+            Passo::Write,
+            Passo::Save
+        ]
+    );
+    assert_eq!(steps[0].outcome, EsitoOp::Done { value: 7 });
+    assert_eq!(steps[4].outcome, EsitoOp::Done { value: 49600 });
+}
+
+/// A write that gets no answer stops the sequence: the save is not sent, and
+/// the steps after it say «not done».
+#[tokio::test(start_paused = true)]
+async fn a_write_that_times_out_stops_the_commissioning() {
+    use crate::messa_in_servizio::{completed, esegui, EsitoOp};
+    let mut dev = analizzatore(1);
+    dev.scritture_mute.insert(4);
+    let (steps, fault) = esegui(&mut dev, &ricetta(1, 5), Duration::from_millis(100), "bus").await;
+    assert!(fault.is_none(), "a timeout is not a transport fault");
+    assert!(!completed(&steps));
+    assert_eq!(
+        outcomes(&steps),
+        vec![
+            ("id_macchina", EsitoOp::Done { value: 7 }),
+            ("indirizzo_modbus", EsitoOp::Done { value: 5 }),
+            ("baudrate", EsitoOp::NoAnswer),
+            ("parita", EsitoOp::NotDone),
+            ("comando", EsitoOp::NotDone),
+        ]
+    );
+    assert_eq!(
+        dev.scritture,
+        vec![(2, vec![5])],
+        "no save after a lost write"
+    );
+}
+
+/// A write the module refuses stops the sequence too.
+#[tokio::test(start_paused = true)]
+async fn a_refused_write_stops_the_commissioning() {
+    use crate::messa_in_servizio::{esegui, EsitoOp};
+    let mut dev = analizzatore(1);
+    dev.scritture_rifiutate.insert(5);
+    let (steps, _) = esegui(&mut dev, &ricetta(1, 5), Duration::from_millis(100), "bus").await;
+    assert!(matches!(&steps[3].outcome, EsitoOp::Refused { error } if error.contains("Illegal")));
+    assert_eq!(steps[4].outcome, EsitoOp::NotDone);
+    assert!(dev.scritture.iter().all(|(a, _)| *a != 251));
+}
+
+/// The IDE stops waiting in the middle (its time ran out): the sequence
+/// stops before the next step, and the save is not sent.
+#[tokio::test(start_paused = true)]
+async fn a_commissioning_the_ide_gave_up_stops_before_the_save() {
+    use crate::messa_in_servizio::{esegui_finche, EsitoOp};
+    let mut dev = analizzatore(1);
+    let asked = std::cell::Cell::new(0);
+    // Identity and the address write go; then the IDE is gone.
+    let given_up = || {
+        asked.set(asked.get() + 1);
+        asked.get() > 2
+    };
+    let (steps, fault) = esegui_finche(
+        &mut dev,
+        &ricetta(1, 5),
+        Duration::from_millis(100),
+        "bus",
+        given_up,
+    )
+    .await;
+    assert!(fault.is_none());
+    assert_eq!(
+        outcomes(&steps),
+        vec![
+            ("id_macchina", EsitoOp::Done { value: 7 }),
+            ("indirizzo_modbus", EsitoOp::Done { value: 5 }),
+            ("baudrate", EsitoOp::NotDone),
+            ("parita", EsitoOp::NotDone),
+            ("comando", EsitoOp::NotDone),
+        ]
+    );
+    assert_eq!(
+        dev.scritture,
+        vec![(2, vec![5])],
+        "no save after the IDE left"
+    );
+}
+
+/// Another model answers (identity 8, not 7): nothing is written.
+#[tokio::test(start_paused = true)]
+async fn another_model_at_the_address_is_not_written() {
+    use crate::messa_in_servizio::{esegui, EsitoOp};
+    let mut dev = analizzatore(1);
+    dev.per_unita.insert((1, 0), 8);
+    let (steps, fault) = esegui(&mut dev, &ricetta(1, 5), Duration::from_millis(100), "bus").await;
+    assert!(fault.is_none());
+    assert_eq!(
+        steps[0].outcome,
+        EsitoOp::Mismatch {
+            expected: 7,
+            value: 8
+        }
+    );
+    assert!(steps[1..].iter().all(|s| s.outcome == EsitoOp::NotDone));
+    assert!(dev.scritture.is_empty());
+}
+
+/// Nobody answers at the current address (the dips are not in setup): the
+/// identity read times out and nothing is written.
+#[tokio::test(start_paused = true)]
+async fn a_silent_address_gets_no_write() {
+    use crate::messa_in_servizio::{esegui, EsitoOp};
+    let mut dev = analizzatore(1);
+    dev.mute.insert(1);
+    let (steps, _) = esegui(&mut dev, &ricetta(1, 5), Duration::from_millis(100), "bus").await;
+    assert_eq!(steps[0].outcome, EsitoOp::NoAnswer);
+    assert!(dev.scritture.is_empty());
+}
+
+/// The commissioning goes into the running session, between two rounds, at
+/// the current address; the session goes on and still reads its devices.
+#[tokio::test(start_paused = true)]
+async fn the_commissioning_goes_through_the_running_session() {
+    use crate::messa_in_servizio::{completed, EsitoPasso};
+    use crate::test_read::Job;
+    let db = db_con(&[tag("a", "u16")], &[]).await;
+    let mut dev = analizzatore(1);
+    dev.per_unita.insert((3, 0), 42);
+    let mut unita = vec![Unita::da(
+        &disp(3, vec![mappa("a", 0, AreaModbus::Holding)]),
+        1_000,
+    )];
+    let stato = StatoSorgenti::new();
+    let (_wtx, wrx) = mpsc::channel(4);
+    let wrx = Mutex::new(wrx);
+    let (ttx, trx) = mpsc::channel::<Job>(4);
+    let trx = Mutex::new(trx);
+    let cancel = CancellationToken::new();
+    let c = cancel.clone();
+    let ask = async move {
+        let (reply, answer) = tokio::sync::oneshot::channel();
+        ttx.send(Job::Ops {
+            ricetta: ricetta(1, 5),
+            timeout: Duration::from_millis(100),
+            reply,
+        })
+        .await
+        .unwrap();
+        let out: Vec<EsitoPasso> = answer.await.unwrap().unwrap();
+        tokio::time::sleep(Duration::from_secs(3)).await;
+        c.cancel();
+        out
+    };
+    let (r, out) = tokio::join!(
+        sessione(
+            dev,
+            "bus",
+            &mut unita,
+            &db,
+            &stato,
+            &wrx,
+            Some(&trx),
+            &cancel
+        ),
+        ask
+    );
+    r.unwrap();
+    assert!(completed(&out), "{out:?}");
+    assert_eq!(db.get("a").await.unwrap().value, TagValue::Int(42));
+}
+
+/// A bus runs on the port at the serial of the recipe: the job goes into its
+/// session (here a fake one that serves the registered queue).
+#[tokio::test]
+async fn at_the_bus_serial_the_commissioning_uses_the_running_bus() {
+    use crate::messa_in_servizio::{commission_rtu, completed, Commission};
+    let cfg: ModbusRtuConfig = serde_json::from_value(serde_json::json!({
+        "id": "bus_same_serial", "device": "/dev/sws-test-same-serial", "baud_rate": 9600,
+        "devices": [{"unit_id": 1, "nome": "analizzatore"}],
+    }))
+    .unwrap();
+    let registration = crate::test_read::register_rtu(&cfg);
+    let serve = async {
+        let job = registration.rx.lock().await.recv().await.unwrap();
+        let mut dev = analizzatore(1);
+        assert_eq!(job.serve(&mut dev, "bus").await, None);
+        dev
+    };
+    let req = Commission {
+        ricetta: ricetta(1, 5),
+        dispositivo: Some("analizzatore".into()),
+        timeout_ms: 100,
+    };
+    let (out, dev) = tokio::join!(commission_rtu(&cfg, req), serve);
+    let steps = out.unwrap();
+    assert!(completed(&steps), "{steps:?}");
+    assert_eq!(dev.scritture.len(), 4);
+}
+
+/// A transport fault in the middle: the IDE gets the steps done so far (the
+/// writes that reached the module), and the session ends to reconnect.
+#[tokio::test(start_paused = true)]
+async fn a_transport_fault_in_the_commissioning_ends_the_session() {
+    use crate::messa_in_servizio::EsitoOp;
+    use crate::test_read::Job;
+    let db = db_con(&[], &[]).await;
+    let dev = Finto {
+        caduto: true,
+        ..analizzatore(1)
+    };
+    let mut unita: Vec<Unita> = Vec::new();
+    let stato = StatoSorgenti::new();
+    let (_wtx, wrx) = mpsc::channel(4);
+    let wrx = Mutex::new(wrx);
+    let (ttx, trx) = mpsc::channel::<Job>(4);
+    let trx = Mutex::new(trx);
+    let cancel = CancellationToken::new();
+    let (reply, answer) = tokio::sync::oneshot::channel();
+    ttx.send(Job::Ops {
+        ricetta: ricetta(1, 5),
+        timeout: Duration::from_millis(100),
+        reply,
+    })
+    .await
+    .unwrap();
+    let r = sessione(
+        dev,
+        "bus",
+        &mut unita,
+        &db,
+        &stato,
+        &wrx,
+        Some(&trx),
+        &cancel,
+    )
+    .await;
+    let e = r.unwrap_err().to_string();
+    assert!(e.starts_with("messa in servizio:"), "{e}");
+    let steps = answer.await.unwrap().unwrap();
+    assert!(matches!(steps[0].outcome, EsitoOp::ConnectionLost { .. }));
+    assert!(steps[1..].iter().all(|s| s.outcome == EsitoOp::NotDone));
 }
 
 // ── Blocchi, plausibilità, testi, diagnostica (01-11-2026, piano
@@ -1384,7 +1972,7 @@ async fn a_test_read_goes_through_the_running_session() {
                 row(40, Some("u16"), None, 1.0),
             ],
         };
-        ttx.send((req, reply)).await.unwrap();
+        ttx.send(Job::Read { req, reply }).await.unwrap();
         let out = answer.await.unwrap().unwrap();
         c.cancel();
         out
@@ -1542,4 +2130,385 @@ async fn an_empty_address_waits_for_host_tag() {
     assert!(wait_for(&db, "dut.counter", 7.0).await);
     cancel.cancel();
     task.await.unwrap();
+}
+
+/// Una scrittura a un dispositivo muto non blocca il bus (17-12-2026): prima
+/// la richiesta restava appesa per sempre, il giro non ripartiva e i tag degli
+/// altri dispositivi restavano `Good` col valore vecchio.
+#[tokio::test(start_paused = true)]
+async fn una_scrittura_a_un_dispositivo_muto_scade_e_si_conta() {
+    let db = db_con(&[istanza("m1", "motore")], &[tipo_motore()]).await;
+    let mut dev = Finto::default();
+    dev.mute.insert(1);
+    dev.imposta_unita(1);
+    let regs = [mappa("m1", 100, AreaModbus::Holding)];
+    let m = prepara(&db, &regs).await;
+    let senza_risposta = scrivi(
+        &mut dev,
+        &db,
+        &m,
+        OrdineModbus::Abcd,
+        Duration::from_millis(500),
+        ("m1".into(), Some(".velocita".into()), TagValue::Float(50.0)),
+        "p",
+    )
+    .await
+    .unwrap();
+    assert_eq!(senza_risposta, 1);
+    assert!(dev.scritture.is_empty());
+}
+
+// ── The port lent to the commissioning (17-12-2026, phase 5) ────────────────
+
+/// A serial bus of one device at unit 3 that reads tag «a» = 42, run with
+/// [`sessioni_rtu`] on fake ports. `opens` counts the openings of the port.
+struct BusDiProva {
+    cfg: ModbusRtuConfig,
+    db: TagDb,
+    stato: StatoSorgenti,
+    registration: crate::test_read::Registration,
+    opens: Arc<std::sync::atomic::AtomicU32>,
+    cancel: CancellationToken,
+    wtx: mpsc::Sender<WriteRequest>,
+    wrx: Mutex<mpsc::Receiver<WriteRequest>>,
+}
+
+impl BusDiProva {
+    async fn new(id: &str) -> Self {
+        let cfg: ModbusRtuConfig = serde_json::from_value(serde_json::json!({
+            "id": id, "device": format!("/dev/sws-test-{id}"), "baud_rate": 9600,
+            "devices": [{"unit_id": 3, "nome": "contatore"}],
+        }))
+        .unwrap();
+        let stato = StatoSorgenti::new();
+        stato.registra(&cfg.id, ["3".to_string()]);
+        let (wtx, wrx) = mpsc::channel(4);
+        Self {
+            wtx,
+            wrx: Mutex::new(wrx),
+            registration: crate::test_read::register_rtu(&cfg),
+            db: db_con(&[tag("a", "u16")], &[]).await,
+            stato,
+            cfg,
+            opens: Default::default(),
+            cancel: CancellationToken::new(),
+        }
+    }
+
+    fn endpoint(&self) -> String {
+        crate::test_read::endpoint_rtu(&self.cfg)
+    }
+
+    /// The bus, until `cancel`, with lends of at most `lend_max`.
+    async fn run(&self, lend_max: Duration) -> anyhow::Result<()> {
+        let mut unita = vec![Unita::da(
+            &disp(3, vec![mappa("a", 0, AreaModbus::Holding)]),
+            1_000,
+        )];
+        let opens = self.opens.clone();
+        let open = move |_quiet: bool| {
+            opens.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            async {
+                let mut dev = Finto::default();
+                dev.per_unita.insert((3, 0), 42);
+                Ok(dev)
+            }
+        };
+        sessioni_rtu(
+            open,
+            &self.cfg.id,
+            &self.endpoint(),
+            &mut unita,
+            &self.db,
+            &self.stato,
+            &self.wrx,
+            &self.registration.rx,
+            &self.cancel,
+            lend_max,
+        )
+        .await
+    }
+
+    fn opens(&self) -> u32 {
+        self.opens.load(std::sync::atomic::Ordering::SeqCst)
+    }
+
+    fn tx(&self) -> mpsc::Sender<crate::test_read::Job> {
+        crate::test_read::running_line(&self.cfg.id, &self.endpoint())
+            .unwrap()
+            .0
+    }
+
+    fn bus_state(&self) -> Collegamento {
+        self.stato.istantanea()[&self.cfg.id].bus.stato
+    }
+
+    fn read(&self) -> crate::test_read::TestRead {
+        crate::test_read::TestRead {
+            unit_id: 3,
+            ordine: OrdineModbus::Abcd,
+            timeout_ms: 100,
+            rows: vec![crate::test_read::TestRow {
+                area: AreaModbus::Holding,
+                address: 0,
+                formato: None,
+                bit: None,
+                scale: 1.0,
+                testi: None,
+            }],
+        }
+    }
+}
+
+/// The bus closes its port for the lend, says so (registry, status, tags
+/// `Uncertain`), refuses the jobs of the IDE without opening anything, and
+/// opens the port again when it comes back: no fall, no backoff.
+#[tokio::test(start_paused = true)]
+async fn the_bus_lends_its_port_and_opens_it_again() {
+    use crate::prestito::{borrow, is_lent, BusLent};
+    use crate::test_read::{read_rtu, Job};
+    let b = BusDiProva::new("lend_resume").await;
+    let drive = async {
+        tokio::time::sleep(Duration::from_secs(2)).await;
+        assert_eq!(val(&b.db, "a").await, (TagValue::Int(42), TagQuality::Good));
+        assert_eq!(b.bus_state(), Collegamento::Ok);
+        let tx = b.tx();
+        let lent = borrow(&tx, Duration::from_secs(10)).await.unwrap();
+        assert!(is_lent(&b.cfg.id));
+        assert_eq!(b.opens(), 1);
+        assert_eq!(b.bus_state(), Collegamento::InMessaInServizio);
+        assert_eq!(
+            b.stato.istantanea()[&b.cfg.id].dispositivi["3"].stato,
+            Collegamento::InMessaInServizio
+        );
+        assert_eq!(
+            val(&b.db, "a").await,
+            (TagValue::Int(42), TagQuality::Uncertain)
+        );
+        // A test read: «bus in commissioning», and no port opened.
+        let e = read_rtu(&b.cfg, b.read()).await.unwrap_err();
+        assert!(e.downcast_ref::<BusLent>().is_some(), "{e}");
+        assert!(e.to_string().contains("messa in servizio"), "{e}");
+        // A job already on its way to the bus: refused at once, not after
+        // the lend.
+        let (reply, answer) = tokio::sync::oneshot::channel();
+        tx.send(Job::Read {
+            req: b.read(),
+            reply,
+        })
+        .await
+        .unwrap();
+        let e = answer.await.unwrap().unwrap_err();
+        assert!(e.downcast_ref::<BusLent>().is_some(), "{e}");
+        // A tag write during the lend is dropped, not kept for later.
+        b.wtx
+            .send(("a".into(), None, TagValue::Int(7)))
+            .await
+            .unwrap();
+        tokio::time::sleep(Duration::from_secs(60)).await;
+        assert_eq!(b.wtx.capacity(), 4, "the write did not wait for the port");
+        assert_eq!(b.opens(), 1, "the port stays closed during the lend");
+        lent.resume();
+        tokio::time::sleep(Duration::from_secs(2)).await;
+        assert_eq!(b.opens(), 2, "the port opens again");
+        assert!(!is_lent(&b.cfg.id));
+        assert_eq!(b.bus_state(), Collegamento::Ok);
+        assert_eq!(val(&b.db, "a").await, (TagValue::Int(42), TagQuality::Good));
+        let rows = read_rtu(&b.cfg, b.read()).await.unwrap();
+        assert_eq!(rows[0].value, Some(TagValue::Int(42)));
+        b.cancel.cancel();
+    };
+    let (r, ()) = tokio::join!(b.run(Duration::from_secs(300)), drive);
+    r.unwrap();
+}
+
+/// A lend nobody gives back (an IDE that went away): the bus takes the port
+/// back by itself after the maximum time.
+#[tokio::test(start_paused = true)]
+async fn a_lend_not_given_back_ends_by_itself() {
+    use crate::prestito::{borrow, is_lent};
+    let b = BusDiProva::new("lend_max").await;
+    let drive = async {
+        tokio::time::sleep(Duration::from_secs(2)).await;
+        let lent = borrow(&b.tx(), Duration::from_secs(10)).await.unwrap();
+        tokio::time::sleep(Duration::from_secs(299)).await;
+        assert!(is_lent(&b.cfg.id));
+        assert_eq!(b.opens(), 1);
+        tokio::time::sleep(Duration::from_secs(3)).await;
+        assert!(!is_lent(&b.cfg.id), "the bus took the port back");
+        assert_eq!(b.opens(), 2);
+        assert_eq!(b.bus_state(), Collegamento::Ok);
+        // Given back late: nothing happens.
+        drop(lent);
+        tokio::time::sleep(Duration::from_secs(2)).await;
+        assert_eq!(b.opens(), 2);
+        b.cancel.cancel();
+    };
+    let (r, ()) = tokio::join!(b.run(Duration::from_secs(300)), drive);
+    r.unwrap();
+}
+
+/// A bus stopped during a lend ends at once, and leaves the registry.
+#[tokio::test(start_paused = true)]
+async fn a_bus_stopped_during_a_lend_ends() {
+    use crate::prestito::{borrow, is_lent};
+    let b = BusDiProva::new("lend_cancel").await;
+    let drive = async {
+        tokio::time::sleep(Duration::from_secs(2)).await;
+        let _lent = borrow(&b.tx(), Duration::from_secs(10)).await.unwrap();
+        b.cancel.cancel();
+    };
+    let (r, ()) = tokio::join!(b.run(Duration::from_secs(300)), drive);
+    r.unwrap();
+    assert!(!is_lent(&b.cfg.id));
+    assert_eq!(b.opens(), 1);
+}
+
+/// A borrower that gave up before the session took its request: the bus
+/// does not close its port.
+#[tokio::test(start_paused = true)]
+async fn a_lend_given_up_before_its_turn_is_not_done() {
+    use crate::prestito::{is_lent, new_lend};
+    use crate::test_read::Job;
+    let b = BusDiProva::new("lend_given_up").await;
+    let drive = async {
+        let (lend, released, lent) = new_lend();
+        drop(released);
+        drop(lent);
+        b.tx().send(Job::Lend(lend)).await.unwrap();
+        tokio::time::sleep(Duration::from_secs(5)).await;
+        assert_eq!(b.opens(), 1);
+        assert!(!is_lent(&b.cfg.id));
+        assert_eq!(b.bus_state(), Collegamento::Ok);
+        b.cancel.cancel();
+    };
+    let (r, ()) = tokio::join!(b.run(Duration::from_secs(300)), drive);
+    r.unwrap();
+}
+
+/// A bus that does not lend its port (Modbus TCP, `sessione`): the borrower
+/// hears it at once, and the session goes on.
+#[tokio::test(start_paused = true)]
+async fn a_tcp_session_does_not_lend_its_port() {
+    use crate::prestito::borrow;
+    use crate::test_read::Job;
+    let db = db_con(&[tag("a", "u16")], &[]).await;
+    let mut dev = Finto::default();
+    dev.per_unita.insert((3, 0), 42);
+    let mut unita = vec![Unita::da(
+        &disp(3, vec![mappa("a", 0, AreaModbus::Holding)]),
+        1_000,
+    )];
+    let stato = StatoSorgenti::new();
+    let (_wtx, wrx) = mpsc::channel(4);
+    let wrx = Mutex::new(wrx);
+    let (ttx, trx) = mpsc::channel::<Job>(4);
+    let trx = Mutex::new(trx);
+    let cancel = CancellationToken::new();
+    let drive = async {
+        let e = borrow(&ttx, Duration::from_secs(10)).await.unwrap_err();
+        assert!(e.to_string().contains("non ha prestato"), "{e}");
+        tokio::time::sleep(Duration::from_secs(2)).await;
+        cancel.cancel();
+    };
+    let (r, ()) = tokio::join!(
+        sessione(
+            dev,
+            "bus_tcp",
+            &mut unita,
+            &db,
+            &stato,
+            &wrx,
+            Some(&trx),
+            &cancel
+        ),
+        drive
+    );
+    r.unwrap();
+    assert_eq!(val(&db, "a").await, (TagValue::Int(42), TagQuality::Good));
+}
+
+/// The commissioning at another serial than the running bus: the bus lends
+/// its port, the recipe goes to a port of its own (here it does not exist),
+/// and the bus opens its port again, also after a failure.
+#[tokio::test]
+async fn the_commissioning_at_another_serial_borrows_the_port() {
+    use crate::messa_in_servizio::{commission_rtu, Commission, Errore};
+    use crate::prestito::is_lent;
+    let b = BusDiProva::new("lend_commission").await;
+    let drive = async {
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        let mut r = ricetta(1, 5);
+        r.attuale.seriale.baud_rate = 38400;
+        let e = commission_rtu(
+            &b.cfg,
+            Commission {
+                ricetta: r,
+                dispositivo: Some("analizzatore".into()),
+                timeout_ms: 100,
+            },
+        )
+        .await
+        .unwrap_err();
+        assert!(
+            matches!(&e, Errore::Guasto(g) if g.to_string().contains("/dev/sws-test-lend_commission")),
+            "{e:?}"
+        );
+        for _ in 0..50 {
+            if b.opens() == 2 {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        assert_eq!(b.opens(), 2, "the bus opens its port again");
+        assert!(!is_lent(&b.cfg.id));
+        b.cancel.cancel();
+    };
+    let (r, ()) = tokio::join!(b.run(Duration::from_secs(300)), drive);
+    r.unwrap();
+}
+
+/// The supervisor waits for a lent bus at most its bound.
+#[tokio::test(start_paused = true)]
+async fn waiting_for_a_lent_bus_is_bounded() {
+    use crate::prestito::{mark_lent, wait_returned};
+    let ids = vec!["lend_wait".to_string()];
+    let mark = mark_lent("lend_wait", "rtu:/dev/sws-test-lend-wait");
+    assert!(!wait_returned(&ids, Duration::from_secs(90)).await);
+    let back = async {
+        tokio::time::sleep(Duration::from_secs(5)).await;
+        drop(mark);
+    };
+    let (ok, ()) = tokio::join!(wait_returned(&ids, Duration::from_secs(90)), back);
+    assert!(ok);
+    assert!(wait_returned(&["nobody".to_string()], Duration::ZERO).await);
+}
+
+/// The tags of a lent bus go `Uncertain`, but a tag already `Bad` stays
+/// `Bad`: here a value out of its plausibility limits, which is `Bad` without
+/// any tolerance round. A lend does not make it look better.
+#[tokio::test]
+async fn a_lend_leaves_a_bad_tag_bad() {
+    let db = db_con(&[tag("a", "u16"), tag("b", "u16")], &[]).await;
+    let mut b = mappa("b", 1, AreaModbus::Holding);
+    b.max = Some(10.0);
+    let regs = vec![mappa("a", 0, AreaModbus::Holding), b];
+    let mut dev = Finto::default();
+    dev.registri.insert(0, 42);
+    dev.registri.insert(1, 99);
+    // A value read before: the implausible one marks it `Bad`.
+    db.ingest("b".into(), TagValue::Int(5), TagQuality::Good)
+        .await;
+    giro(&mut dev, &db, &regs, OrdineModbus::Abcd)
+        .await
+        .unwrap();
+    assert_eq!(val(&db, "a").await, (TagValue::Int(42), TagQuality::Good));
+    assert_eq!(val(&db, "b").await.1, TagQuality::Bad);
+    let unita = vec![Unita::da(&disp(3, regs), 1_000)];
+    crate::prestito::tags_uncertain(&db, &unita).await;
+    assert_eq!(
+        val(&db, "a").await,
+        (TagValue::Int(42), TagQuality::Uncertain)
+    );
+    assert_eq!(val(&db, "b").await.1, TagQuality::Bad);
 }
