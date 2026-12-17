@@ -11,6 +11,27 @@
 > in [`docs/history/STATUS-2026-07_08.md`](docs/history/STATUS-2026-07_08.md) — una riga ciascuna
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
+## ▶ Riprendere da qui — la dev.52: cinque rami in `main`, da collaudare (2026-12-17 sera, `ut1-HP-EliteBook-850-G6`)
+
+- **Decisione del maintainer**: prima gli squash, poi la dev; il collaudo viene dopo, sul plx800-a-p3-c6-084dcf
+  (banco dell'analizzatore), coi dati misurati dal sensore nel progetto del banco.
+- **In `main`, squash in ordine** (alberi controllati, rami `feat/` eliminati): `6b769e1c` area-anchor, `8270dd1e`
+  symbol-blend, `a90439cc` object-style, `73cfb0f0` catalogo 2000.35.021, `ca2bfc06` modbus (piano
+  [moduli Modbus](docs/plans/2026-12-17-moduli-modbus-setup-e-messa-in-servizio.md), fasi 0-7: timeout delle
+  scritture, «Leggi dal modulo», «Applica ora», blocco `messa_in_servizio` del catalogo, messa in servizio con prestito
+  della porta, finestra a passi, documenti). Nello stesso squash: doppia licenza nella pagina iniziale, contatti a
+  info@soligo.net.
+- **La `2.28.0-dev.52`** (`1828031b`) è costruita sul portatile (amd64 e arm64, 40 min) e pubblicata su ghcr.io
+  (`dev-amd64`, `dev-arm64`). **Il tag è su origin, `main` no**: scelta del maintainer. Esce dalla regola «le dev solo
+  da `ufficio`» del [lavoro in due sessioni](docs/plans/2026-12-13-lavoro-in-due-sessioni.md), su sua decisione.
+- **Il collaudo, cosa guardare**: MS-1…MS-6 ed EM-2 sul plx800 (in ordine: MS-4…MS-6 cambiano l'indirizzo e MS-6 lo
+  riporta a 1); poi AA-1…AA-8, DS-1…DS-6, OS-1…OS-24. Tutto in `docs/COLLAUDI_IN_SOSPESO.md`.
+- **Da decidere col maintainer** (punti aperti del piano Modbus): «Applica ora» sul 2000.35.021 non manda 0xC1C0, quindi
+  il setup forse si perde allo spegnimento (il runtime lo riscrive al collegamento dopo); se il modulo risponde alla
+  scrittura del salvataggio 49600 (MS-4 lo annota); l'IDE usa la seriale del progetto salvato, non quella che gira.
+- **Restano da pushare**: `main` (12 commit avanti a origin). Il gateway del cloud è ancora sulla dev.51.
+- **Il worktree `tmp/wt-prova`** (IDE di prova, spento) è ancora sul disco: si toglie col sì del maintainer.
+
 ## ▶ Riprendere da qui — lo stile di progetto: S1-S5 scritte, da collaudare (2026-12-17, `ut1-HP-EliteBook-850-G6`)
 
 - **Tre rami annidati, nessuno in `main`**: `feat/area-anchor` → `feat/symbol-blend` → `feat/object-style`. Il
