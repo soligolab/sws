@@ -33,6 +33,7 @@ Prese dal sito pixsys.net il 04-10-2026, ridotte a 160×160:
 | `mcm280x` | https://www.pixsys.net/en/io-modules/remote/mcm280x | https://26282125.fs1.hubspotusercontent-eu1.net/hubfs/26282125/Prodotti/Moduli%20IO/MCM280X/MCM280X_trequarti.jpg |
 | `drr245` | https://www.pixsys.net/en/discontinued-products | https://26282125.fs1.hubspotusercontent-eu1.net/hubfs/26282125/Prodotti/Prodotti%20obsoleti/DRR245.jpg |
 | `drr460` | https://www.pixsys.net/regolatori-indicatori/regolatori-guida-din/drr460 | https://26282125.fs1.hubspotusercontent-eu1.net/hubfs/26282125/Prodotti/Regolatori/DRR460/DRR460_trequarti.jpg |
+| `2000-35-021` | https://www.pixsys.net/energia-e-misure-elettriche/analizzatore-di-rete-monofase-modbus | fornita dal maintainer il 17-12-2026; registri dal manuale 2300.10.219-RevA (Software Rev. 1.00), provati al banco il 17-12-2026 |
 
 ## Le varianti MCM260X
 

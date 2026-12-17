@@ -105,6 +105,11 @@ for idf, m in file.items():
                     due_lingue(testo, f"{dove} valore {k}")
         if "setup" in r and not isinstance(r["setup"], bool):
             problema(f"{dove}: «setup» vuole true o false")
+        # Il configuratore scrive un registro solo (17-12-2026): un parametro a 32 bit
+        # (f32, u32, ...) nel setup romperebbe metà del valore. Fuori con `setup: false`.
+        if (r.get("gruppo") == "configurazione" and r.get("accesso") == "rw" and r.get("setup") is not False
+                and "bit" not in r and r.get("formato", "u16") not in ("u16", "s16")):
+            problema(f"{dove}: parametro del configuratore in «{r.get('formato')}»: il setup scrive un solo registro, metti «setup»: false")
         # Inverter (01-11-2026, piano docs/archive/2026-11-01-inverter-solarman.md):
         # limiti di plausibilità e testi di enumerazioni e maschere di bit.
         for k in ("min", "max"):

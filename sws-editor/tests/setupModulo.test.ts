@@ -19,6 +19,17 @@ describe("il setup del modulo", () => {
   it("offre solo i parametri di configurazione scrivibili, non indirizzo e baud", () => {
     expect(parametriSetup(voce).map((r) => r.nome)).toEqual(["compatibilita_mcm260", "tipo_sensore_ai1"]);
   });
+  it("non offre un parametro di due registri: il setup ne scrive uno solo", () => {
+    const conF32 = {
+      ...voce,
+      registri: [
+        ...voce.registri,
+        { nome: "rapporto_tv", indirizzo: 8, accesso: "rw", gruppo: "configurazione", formato: "f32" },
+        { nome: "offset", indirizzo: 12, accesso: "rw", gruppo: "configurazione", formato: "s16" },
+      ],
+    } as unknown as VoceCatalogo;
+    expect(parametriSetup(conF32).map((r) => r.nome)).toEqual(["compatibilita_mcm260", "tipo_sensore_ai1", "offset"]);
+  });
   it("sugli MCM260X l'area 2001-2100 si scrive 2000 più in là", () => {
     expect(indirizzoScrittura(voce, 2021)).toBe(4021);
     expect(indirizzoScrittura(voce, 3)).toBeUndefined();

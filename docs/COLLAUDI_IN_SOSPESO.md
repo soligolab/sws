@@ -28,6 +28,15 @@
 
 ---
 
+## Collaudo del 2000.35.021 dal catalogo — IDE e pannello, prossima dev
+
+Ramo `feat/catalogo-2000-35-021` (17-12-2026), annidato su `feat/object-style`. Banco: plx800-a-p3-c6-084dcf, bus
+RTU su `/dev/ttyCOM2` a 9600, modulo all'indirizzo 1 con i dip a 0-0.
+
+- [ ] EM-1 IDE, bus RTU → «Dal catalogo»: c'è il Pixsys 2000.35.021, con l'immagine e la descrizione della messa in servizio
+- [ ] EM-2 dopo il Save e il deploy, sul pannello tensione, corrente (in A), potenze e energie hanno i valori del carico (circa 25 V, 0,5 A, 12 W)
+- [ ] EM-3 la scheda del dispositivo non propone indirizzo, baud e parità fra i parametri di configurazione
+
 ## Collaudo dello stile di progetto degli oggetti, fasi S1 e S2 — IDE e web, prossima dev
 
 Ramo `feat/object-style` (17-12-2026), annidato su `feat/symbol-blend`,

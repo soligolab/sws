@@ -8,9 +8,18 @@ import type { ParametroSetup, RegistroCatalogo, VoceCatalogo } from "@/types";
 
 /** I parametri che il progetto può fissare: gruppo «configurazione»,
  *  scrivibili, non esclusi dal catalogo (`setup: false` su indirizzo, baud,
- *  parità: cambiarli dal progetto spezzerebbe la comunicazione). */
+ *  parità: cambiarli dal progetto spezzerebbe la comunicazione), e di un solo
+ *  registro: il runtime scrive il setup con un FC06, quindi un f32 o un u32
+ *  resterebbe scritto a metà. */
 export function parametriSetup(voce: VoceCatalogo): RegistroCatalogo[] {
-  return voce.registri.filter((r) => r.gruppo === "configurazione" && r.accesso === "rw" && r.setup !== false && !r.bit);
+  return voce.registri.filter(
+    (r) =>
+      r.gruppo === "configurazione" &&
+      r.accesso === "rw" &&
+      r.setup !== false &&
+      !r.bit &&
+      (r.formato === undefined || r.formato === "u16" || r.formato === "s16"),
+  );
 }
 
 /** Dove si scrive un parametro letto a `indirizzo`: sugli MCM260X l'area

@@ -13,6 +13,19 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Aggiunto — l'analizzatore di rete Pixsys 2000.35.021 nel catalogo (17-12-2026, ramo `feat/catalogo-2000-35-021`)
+
+- `catalogo/dispositivi/pixsys/2000-35-021.json` e la sua immagine: analizzatore monofase AC/DC, Modbus RTU, 43
+  registri dal manuale 2300.10.219-RevA (tensione, corrente, potenze, cos φ, frequenza, THD, energie, minimi e
+  massimi, configurazione, comandi). Float con la word bassa prima (`cdab`), corrente in mA.
+- Indirizzo, baud e parità restano fuori dal configuratore (`"setup": false`): la descrizione dice la procedura dei
+  dip e del salvataggio con 0xC1C0. Anche i rapporti TV e TA restano fuori: sono f32.
+- Corretto: il configuratore dei moduli offriva anche un parametro di due registri (f32, u32), e il runtime ne
+  scriveva solo la prima metà. Ora `parametriSetup` tiene solo u16 e s16, e `check_catalogo.sh` rifiuta un
+  parametro di configurazione a 32 bit senza `"setup": false`.
+- Provato al banco il 17-12-2026 (plx800, `/dev/ttyCOM2`, carico in continua a 24 V): ordine dei float, scala della
+  corrente e procedura dei dip confermati.
+
 ### Aggiunto — lo stile di progetto degli oggetti, il meccanismo (17-12-2026, ramo `feat/object-style`)
 
 - La chiave `project.object_style: { name }`: uno stile con nome per tutti i tipi di oggetto. I nomi sono `classic`,

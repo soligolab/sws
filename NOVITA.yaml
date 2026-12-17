@@ -75,6 +75,9 @@ versioni:
       - it: "Pagine chiare: tabelle, grafici, riquadri KPI e allarmi ora hanno fondi chiari. Per un fondo scuro, scrivi sull'oggetto un colore diverso dal predefinito di prima: quello il file lo perde."
         en: "Light pages: tables, charts, KPI tiles and alarms now have light backgrounds. For a dark background, write on the object a colour other than the old default: the file loses that one."
     voci:
+      # Il catalogo dei dispositivi (17-12-2026, ramo feat/catalogo-2000-35-021).
+      - it: "Dal catalogo: l'analizzatore di rete Pixsys 2000.35.021, con tensione, corrente, potenze, cos φ ed energie."
+        en: "From the catalogue: the Pixsys 2000.35.021 power meter, with voltage, current, powers, cos φ and energies."
       - it: "Deploy a caldo: applica solo le differenze. Sorgenti, script e tag che non cambiano continuano, e la finestra dice cosa riparte."
         en: "Hot deploy: it applies the differences only. Sources, scripts and tags that do not change go on, and the window says what restarts."
       - it: "PLX800: «Alla fermata della sorgente» può tenere le uscite. Allo spegnimento del runtime vanno comunque allo stato sicuro."
