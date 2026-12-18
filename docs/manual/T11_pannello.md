@@ -62,8 +62,9 @@ OPC UA di cui si fida. Il pannello si collega da sé al PLC e al broker.
 
 ## 3. Sul pannello
 
-Il viewer (`http://127.0.0.1:7643`, sul pannello vero lo schermo stesso) mostra la pagina a chiunque, in sola
-lettura, con i valori veri:
+Il viewer (`http://127.0.0.1:7643`, sul pannello vero lo schermo stesso) mostra la pagina a chiunque sia nella rete
+del pannello, in sola lettura, con i valori veri. Da fuori la rete del pannello chiede prima il login, e fa entrare
+solo un utente con «Accesso remoto» ([09](09_auth_rbac.md) §3):
 
 ![Il pannello: la pagina Impianto con i dati del PLC](screenshots/tutorial/T11-03-pannello.png)
 

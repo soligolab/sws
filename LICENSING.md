@@ -6,7 +6,7 @@
 
 ## Italiano
 
-SWS (Soligo Web SCADA) è di **Mauro Soligo**, che lo pubblica con il nome **«Soligonet»**.
+SWS (SCADA Web Studio) è di **Mauro Soligo**, che lo pubblica con il nome **«Soligonet»**.
 
 **Dalla versione 2.26.0** SWS si può usare con una di due licenze. Sceglie chi lo usa:
 
@@ -60,7 +60,7 @@ contributo esterno richiede il `Signed-off-by:` (DCO) **e** l'accordo di contrib
 
 ## English
 
-SWS (Soligo Web SCADA) is owned by **Mauro Soligo**, who publishes it under the name **"Soligonet"**.
+SWS (SCADA Web Studio) is owned by **Mauro Soligo**, who publishes it under the name **"Soligonet"**.
 
 **From version 2.26.0** SWS is available under one of two licenses, at the user's choice:
 

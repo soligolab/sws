@@ -126,6 +126,8 @@ describe("the steps", () => {
     // 5. The instruction «after».
     expect(passo()).toBe("dopo");
     expect(screen.getByTestId("mis-istruzione").textContent).toBe("Spegni il modulo, metti i dip a 0-0 e riaccendilo");
+    // The DIP bank back in the working position (phase D5).
+    expect(screen.getByTestId("mis-dip-dopo").getAttribute("aria-label")).toBe("dip 1 (Addr) OFF, dip 2 (Baud) OFF");
     fireEvent.click(screen.getByTestId("mis-fatto"));
 
     // 6. The verify at the new address.
@@ -352,6 +354,78 @@ describe("the review of the window (17-12-2026)", () => {
     } finally {
       window.removeEventListener("keydown", sotto);
     }
+  });
+});
+
+/** The DIP bank drawn as the product manual shows it (18-12-2026, phase D5). */
+describe("the DIP drawing", () => {
+  const leve = (id: string) => [1, 2].map((n) => screen.getByTestId(`${id}-lever-${n}`).getAttribute("data-on"));
+
+  it("the modes with DIP positions show their bank, «attuali» does not", () => {
+    progetto(busRtu());
+    apri();
+    expect(screen.getByTestId("mis-dip-dip_1_0").getAttribute("aria-label")).toBe("dip 1 (Addr) ON, dip 2 (Baud) OFF");
+    expect(leve("mis-dip-dip_1_0")).toEqual(["1", "0"]);
+    expect(leve("mis-dip-dip_1_1")).toEqual(["1", "1"]);
+    expect(screen.queryByTestId("mis-dip-attuali")).toBeNull();
+    expect(screen.getAllByRole("img")).toHaveLength(2);
+  });
+
+  it("the step «before» draws the bank of the chosen mode", () => {
+    progetto(busRtu());
+    apri();
+    fireEvent.click(screen.getByTestId("mis-modo-dip_1_1"));
+    fireEvent.click(screen.getByTestId("mis-conferma-solo"));
+    fireEvent.click(avanti());
+    expect(passo()).toBe("prima");
+    const dip = screen.getByTestId("mis-dip-prima");
+    expect(dip.getAttribute("aria-label")).toBe("dip 1 (Addr) ON, dip 2 (Baud) ON");
+    expect(dip.querySelector("title")?.textContent).toBe("dip 1 (Addr) ON, dip 2 (Baud) ON");
+    expect(leve("mis-dip-prima")).toEqual(["1", "1"]);
+  });
+
+  it("in English the description keeps the switch names and ON/OFF", async () => {
+    await i18n.changeLanguage("en");
+    progetto(busRtu());
+    apri();
+    expect(screen.getByTestId("mis-dip-dip_1_0").getAttribute("aria-label")).toBe("dip 1 (Addr) ON, dip 2 (Baud) OFF");
+  });
+
+  it("a mode with DIP positions and no text still has the step «before», with the drawing", () => {
+    const b = voce.modbus!.messa_in_servizio!;
+    const senzaTesto: VoceCatalogo = {
+      ...voce,
+      modbus: { ...voce.modbus, messa_in_servizio: { ...b, modi: b.modi.map(({ prima: _prima, ...x }) => x) } },
+    };
+    progetto(busRtu());
+    render(<MessaInServizioModal bus={busRtu()} dispositivo={modulo} voce={senzaTesto} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByTestId("mis-conferma-solo"));
+    fireEvent.click(avanti());
+    expect(passo()).toBe("prima");
+    expect(screen.queryByTestId("mis-istruzione")).toBeNull();
+    expect(screen.getByTestId("mis-dip-prima").getAttribute("aria-label")).toBe("dip 1 (Addr) ON, dip 2 (Baud) OFF");
+    fireEvent.click(screen.getByTestId("mis-fatto"));
+    expect(passo()).toBe("identita");
+    fireEvent.click(screen.getByTestId("mis-indietro"));
+    expect(passo()).toBe("prima");
+  });
+
+  it("a catalog without DIP positions shows the text only (the key is optional)", () => {
+    const b = voce.modbus!.messa_in_servizio!;
+    const vecchia: VoceCatalogo = {
+      ...voce,
+      modbus: {
+        ...voce.modbus,
+        messa_in_servizio: { ...b, dip_dopo: undefined, dip_nomi: undefined, modi: b.modi.map(({ dip: _dip, ...x }) => x) },
+      },
+    };
+    progetto(busRtu());
+    render(<MessaInServizioModal bus={busRtu()} dispositivo={modulo} voce={vecchia} onClose={vi.fn()} />);
+    expect(screen.queryAllByRole("img")).toHaveLength(0);
+    fireEvent.click(screen.getByTestId("mis-conferma-solo"));
+    fireEvent.click(avanti());
+    expect(screen.getByTestId("mis-istruzione").textContent).toBe("Spegni il modulo, metti i dip a 1-0 e riaccendilo");
+    expect(screen.queryByTestId("mis-dip-prima")).toBeNull();
   });
 });
 

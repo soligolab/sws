@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
-  CHIAVI_MESSA_IN_SERVIZIO, avvisoConflitto, codiceBaud, codiceParita, compilaRicetta, conflittoIndirizzo, daSalvare,
-  descriviPasso, esitoProva, fermata, inUsoDalProgetto, messaInServizioDisponibile, modoTemporaneo, nomeProva, passiDellaRicetta,
+  CHIAVI_MESSA_IN_SERVIZIO, DIP_MAX, avvisoConflitto, codiceBaud, codiceParita, compilaRicetta, conflittoIndirizzo, daSalvare,
+  descriviPasso, dipDelModo, dipDopo, esitoProva, fermata, inUsoDalProgetto, messaInServizioDisponibile, modoTemporaneo, nomeProva, passiDellaRicetta,
   provaPossibile, richiestaProva, stessaSeriale, testoSeriale, type InUso, type RicettaMessaInServizio,
 } from "@/config/sorgenti/messaInServizio";
 import type {
@@ -427,12 +427,41 @@ describe("the review of the window (17-12-2026)", () => {
   });
 });
 
+/** The DIP positions of the catalog (18-12-2026, phase D5). */
+describe("the DIP positions", () => {
+  it("the 2000.35.021: Addr and Baud, 1-0 and 1-1 in setup, 0-0 after", () => {
+    expect(dipDelModo(blocco, "dip_1_0")).toEqual({ posizioni: [true, false], nomi: ["Addr", "Baud"] });
+    expect(dipDelModo(blocco, "dip_1_1")).toEqual({ posizioni: [true, true], nomi: ["Addr", "Baud"] });
+    expect(dipDopo(blocco)).toEqual({ posizioni: [false, false], nomi: ["Addr", "Baud"] });
+  });
+
+  it("«attuali», an unknown mode and a block without the keys draw nothing", () => {
+    expect(dipDelModo(blocco, "attuali")).toBeUndefined();
+    expect(dipDelModo({ ...blocco, modi: [...blocco.modi.slice(0, 2), { id: "attuali", dip: [0, 0] }] }, "attuali")).toBeUndefined();
+    expect(dipDelModo(blocco, "nessuno")).toBeUndefined();
+    const vecchio: MessaInServizio = { ...blocco, dip_dopo: undefined, modi: blocco.modi.map(({ dip: _dip, ...x }) => x) };
+    expect(dipDelModo(vecchio, "dip_1_0")).toBeUndefined();
+    expect(dipDopo(vecchio)).toBeUndefined();
+  });
+
+  it("a user file with wrong values draws nothing, wrong names are left out", () => {
+    const con = (dip: unknown, dip_nomi?: unknown) => ({ ...blocco, dip_dopo: dip, dip_nomi } as unknown as MessaInServizio);
+    for (const dip of [[], [1, 2], [true, false], "10", Array(DIP_MAX + 1).fill(0)]) {
+      expect(dipDopo(con(dip)), JSON.stringify(dip)).toBeUndefined();
+    }
+    expect(dipDopo(con(Array(DIP_MAX).fill(1)))?.posizioni).toHaveLength(DIP_MAX);
+    expect(dipDopo(con([1, 0], ["Addr"]))).toEqual({ posizioni: [true, false] });
+    expect(dipDopo(con([1, 0], ["Addr", " "]))).toEqual({ posizioni: [true, false] });
+    expect(dipDopo(con([1, 0], " Addr ,Baud".split(",")))).toEqual({ posizioni: [true, false], nomi: ["Addr", "Baud"] });
+  });
+});
+
 describe("the i18n keys", () => {
   function testo(o: unknown, chiave: string): unknown {
     return chiave.split(".").reduce<unknown>((x, k) => (x as Record<string, unknown> | undefined)?.[k], o);
   }
   it("every key the recipe returns exists in Italian and in English", () => {
-    for (const k of CHIAVI_MESSA_IN_SERVIZIO) {
+    for (const k of [...CHIAVI_MESSA_IN_SERVIZIO, "messaInServizio.dip.didascalia", "messaInServizio.dip.leva", "messaInServizio.dip.levaNome"]) {
       expect(typeof testo(it_, k), k).toBe("string");
       expect(typeof testo(en, k), k).toBe("string");
     }

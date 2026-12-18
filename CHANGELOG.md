@@ -13,6 +13,462 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Cambiato — lo shelving degli allarmi chiede il ruolo Supervisor (18-12-2026, ramo `feat/link-remoto`)
+
+Fase D10. Decisione 17 del maintainer (18-12-2026): il manuale (cap. 09, tabella dei ruoli, e cap. 13) dice
+Supervisor, il codice dava lo shelving a Operator. Si allinea il codice al manuale.
+
+- **Server.** `POST` e `DELETE /api/alarms/:id/shelve` passano dal gruppo Operator al gruppo Supervisor
+  (`require_supervisor`), sulla porta del viewer (gruppo nuovo `supervisor_routes` in `build_runtime_inner`, con
+  `require_password_changed`) e sulla porta di gestione (`supervisor_routes`). Un Operator riceve 403.
+  `GET /api/alarms/shelved` resta Operator: un Operator vede gli allarmi in silenzio.
+- **Schermo remoto.** Lo Sviluppatore dell'azienda entra come Operator e riceve 403; l'Amministratore entra come Admin
+  e può. Nessuna regola nuova: è il ruolo di `ruolo_cloud`.
+- **IDE e viewer web.** `canShelveAlarms` (`auth/permissions.ts`): l'alarm viewer mostra 🔇 (elenco e tabella) solo a
+  Supervisor e Admin; la campanella mostra 🔧 e «Riattiva» solo a loro. Un Operator vede la sezione «In silenzio» con
+  lo stato della condizione, e conferma. Il pannello LVGL non ha comandi di shelving: nessuna modifica. Il
+  suggerimento dell'alarm viewer nel pannello proprietà e i testi della pagina `v_p37` dicono «Supervisor o Admin».
+- **Decisioni 18 e 20 confermate, codice invariato.** Un allarme rientrato e non confermato, messo in silenzio,
+  diventa normale senza conferma (D4). Il messaggio «soppresso» va solo per email e Telegram, niente SMS e chiamate
+  (D3): il manuale 07 lo dice in modo esplicito.
+- **Prove.** Rust: `the_shelve_needs_a_supervisor_on_both_ports` (Operator 403, Supervisor 204, sulle due porte) e
+  `from_the_remote_screen_only_the_company_admin_shelves`. Vitest: `alarmViewerShelveRole.test.tsx` e due prove in
+  `alarmBellPanel.test.tsx`. Manuale cap. 05, 07, 09 e 13; validatore `v_p37` prova 16 (e l'utente Admin per le
+  prove 9-15); COLLAUDI D4-1, D4-5 e D4-7.
+
+### Corretto — il manuale del Pixsys 2000.35.021 è il 2300.35.219 (18-12-2026, ramo `feat/link-remoto`)
+
+Fase D10. Decisione 19 del maintainer: il numero «2300.10.219-RevA» era sbagliato. Corretti la tabella delle immagini
+in `catalogo/dispositivi/pixsys/README.md`, il piano dei moduli Modbus e la voce del 17-12-2026 qui sotto. Il JSON del
+catalogo, il manuale T04 e i collaudi dicevano già 2300.35.219.
+
+### Cambiato — la pagina di accesso del cloud è `/login` (18-12-2026, ramo `feat/link-remoto`)
+
+Fase D9. Decisione 16 del maintainer (18-12-2026): niente italiano negli indirizzi pubblici, anche per il login.
+
+- **Il login del cloud sta su `/login` e `/login/`.** Il gateway serve lì il documento dell'IDE, come prima su
+  `/accedi` (`gateway::rotte::login`, che serve anche `/open/<pannello>`). La pagina di presentazione (i tre pulsanti
+  «Accedi», «Registrati gratis» con `?registrati`, l'indirizzo in fondo e il vecchio QR `/#pair=…`), «Chiudi
+  progetto» ed «Esci» nel cloud (`INDIRIZZO_LOGIN_CLOUD` in `api/prefisso.ts`) portano a `/login`.
+- **`/accedi[/]` risponde 308 verso `/login[/]`**, con la query e `Cache-Control: no-store`
+  (`gateway::rotte::login_vecchio`). Il percorso di arrivo è fisso: dalla richiesta viene solo la query, quindi il
+  rimando resta sullo stesso nome. Il browser tiene il `#frammento`. Solo GET e HEAD: le altre richieste danno 405,
+  come prima. I segnalibri e i link già spediti funzionano ancora.
+- **L'e-mail «il tuo account è attivo»** (`registrazione::approved_notice`) porta il link `/login`. Le e-mail già
+  spedite con `/accedi` arrivano al login attraverso il 308. Le altre e-mail (PIN, registrazione, avvisi a chi
+  approva) non hanno link al login.
+- **Guardie e prove.** `check_rotte_preauth.sh` dichiara `/login[/]` e `/accedi[/]` col loro motivo. Prove Rust:
+  `login_serves_the_ide_and_the_old_path_redirects_with_the_query` (`router.rs`, GET e HEAD, query, 405 sul POST),
+  `l_indirizzo_vecchio_del_login_va_a_login_con_la_query` (`gateway/rotte.rs`),
+  `the_approved_notice_links_the_login_page` (`registrazione.rs`) e il nome dello schermo in `schermo.rs`. Vitest in
+  `presentazione`, `prefisso` e `paginaDalLink`. Manuale cap. 02, 09 e 18, validatore («Security ▸ The login page of
+  the cloud at `/login`»), COLLAUDI LR-12.
+- **NOVITA.yaml.** La voce del 07-12 della 2.28.0 («salva quell'indirizzo tra i segnalibri») ora dice `/login`, non
+  più `/accedi`: un consiglio sbagliato non resta nelle novità della stessa versione.
+
+### Cambiato — percorsi pubblici in inglese, `/open/` e `/screen/`, e il nome `hmi.sws.soligo.net` (18-12-2026, ramo `feat/link-remoto`)
+
+Fase D8. Decisioni 14 e 15 del maintainer (18-12-2026): niente italiano negli indirizzi pubblici.
+
+- **Il link dello schermo è `/open/<pannello>#pagina=<id>`.** Prima era `/apri/<pannello>`. «Copia link», il QR
+  dell'IDE e della console e il ritorno di uno schermo scaduto usano il percorso nuovo (`LinkSchermo.tsx`,
+  `schermo::indirizzo_del_link`). `/apri/<pannello>[/]` risponde **308** verso `/open/<pannello>[/]`, con la query
+  (`schermo::link_vecchio`): un link salvato o un QR già stampato funziona ancora, e il `#pagina=` resta nel browser.
+- **Lo schermo remoto è `/screen/<pannello>/`.** Prima era `/schermo/<pannello>/`. Il biglietto, il 303 dello scambio,
+  il `Path` del cookie `sws_schermo` e il nome dello schermo di L5 usano il percorso nuovo. `/schermo/<pannello>/…`
+  risponde **308** verso lo stesso indirizzo sotto `/screen/`, con il resto del percorso e la query, e
+  `Cache-Control: no-store` (`schermo::schermo_vecchio`). Se la richiesta porta il cookie di una sessione valida di
+  quel pannello, il 308 lo posa di nuovo sul percorso nuovo: uno schermo aperto non chiede di nuovo il login.
+- **Il percorso nel tunnel non cambia.** Il gateway chiede ancora `/schermo/…` al pannello (`PREFISSO_NEL_TUNNEL`):
+  un pannello della dev.52 parla con un gateway della dev.53, e il contrario. La pagina di un pannello della dev.53
+  trova il suo prefisso sotto `/screen/` e sotto `/schermo/` (`prefissoSchermo`). Un pannello della dev.53 marca le
+  risposte del suo schermo con `x-sws-schermo-screen`. Senza la marca (dev.52 e prima) la sua pagina conosce solo
+  `/schermo/`: il gateway rimanda la pagina lì (307, con il cookie su quel percorso) e la serve lì, solo con una
+  sessione valida di quel pannello. Senza sessione `/schermo/` dà lo stesso 308 per ogni nome: nessuno scopre quali
+  pannelli esistono (decisione 13).
+- **Il nome dello schermo su un'origine sua è `hmi.sws.soligo.net`**, non più `schermo.sws.soligo.net`. Il record
+  DNS c'è: `CNAME hmi.sws.soligo.net` → `sws.soligo.net`, solo DNS, creato da Mauro il 18-12-2026. Il router Traefik
+  ora è `traefik/dynamic/sws-hmi.yml` (router `sws-hmi`). Le chiavi `--gateway-schermo-host` e
+  `SWS_GATEWAY_SCHERMO_HOST` restano come sono.
+- **Guardie e prove.** `check_rotte_preauth.sh` dichiara `/open/:pannello[/]`, `/screen/:pannello[/][*resto]` e i
+  percorsi vecchi col loro motivo. Prove Rust in `schermo.rs`
+  (`la_rotta_pubblica_nuova_arriva_al_pannello_sul_percorso_vecchio`,
+  `il_percorso_vecchio_rimanda_al_nuovo_col_cookie`, `una_pagina_vecchia_resta_sul_percorso_vecchio`,
+  `il_link_vecchio_rimanda_al_nuovo`, `il_pannello_marca_ogni_risposta_dello_schermo`) e in `router.rs`
+  (`prove_link_dello_schermo`); vitest in `apriSchermo`, `linkSchermo` (anche il QR), `prefisso`, `paginaDalLink`,
+  `controlPanelPrefisso` e `sessioneDalGateway`. Manuale cap. 09, 13 e 18, validatore (README, `t3900`, `t3911`,
+  `v_p39`), COLLAUDI LR e SI, `deploy/vps/`.
+
+### Cambiato — il link remoto: un solo errore su `/open` prima del login, e i punti aperti di L1-L4 (18-12-2026, ramo `feat/link-remoto`)
+
+Fase D7. Decisione 13 del maintainer (18-12-2026) e i punti aperti lasciati dai revisori delle fasi L1-L6.
+
+- **Un solo errore prima del login del cloud.** `POST /api/pannelli/:nome/schermo/accesso` («Entra con un utente del
+  pannello» dalla pagina `/open/<pannello>`) rispondeva 404, 403 o 503 a chiunque: un anonimo poteva sapere se un
+  nome di pannello esiste, se il suo schermo è spento o se è collegato. Ora (`schermo.rs`, `accesso`) chi non ha una
+  sessione cloud che può parlare col pannello (`risposte_chiare`, la stessa regola del biglietto) riceve per tutti i
+  casi **401** con lo stesso corpo, `{"error":"pannello_o_credenziali","detail":"pannello non raggiungibile o
+  credenziali errate"}`: pannello sconosciuto, schermo spento, pannello non collegato o che non risponde, credenziali
+  sbagliate, utente senza «Accesso remoto», blocco del pannello (429 per utente) e pannello vecchio che non conosce il
+  login del link. Il limite di 10 tentativi per indirizzo resta, e conta anche questi casi. L'audit
+  `pannello.schermo_negato` tiene il motivo vero; il log del gateway lo scrive per ogni risposta generica. Con il
+  token del cloud (`api.accessoSchermoPannello` ora lo manda) i testi chiari restano. La pagina mostra «Pannello non
+  raggiungibile o credenziali errate.» (`apri.nonRaggiungibile`, it/en). Prove Rust:
+  `senza_sessione_cloud_il_rifiuto_e_uno_solo` (stesso stato e stesso corpo per ogni caso, e la riga dell'audit),
+  `con_la_sessione_cloud_i_rifiuti_restano_chiari`, `il_blocco_e_il_pannello_antico_restano_generici` (il 429 del
+  pannello e il 404 di un pannello vecchio, senza `Retry-After`); vitest in `apriSchermo.test.tsx`. Nella riga di log
+  il nome del pannello va con `?`: un nome con un a capo non scrive una riga falsa.
+- **Lo schermo dal link dice chi è entrato.** Un utente del pannello entrato dal link non ha un token nel browser: lo
+  mette il gateway. Il viewer teneva il sentinella `no-auth`, e la scheda «Altro» del telefono diceva «Senza
+  accesso», anche se i comandi passavano col suo ruolo. Ora lo store ha `sessioneDalGateway` (`"pannello"`,
+  `"cloud"` o `null`), scritto da `applicaChiSono` (`RuntimeViewer.tsx`) con `sessioneDalGateway`
+  (`auth/sessioneViewer.ts`), solo sotto `/screen/<pannello>/`. `MoreSection` mostra «Accesso come <utente>
+  (<ruolo>)»; «Esci» c'è per l'utente del pannello, non per l'utente cloud (esce dal cloud). Vitest
+  `sessioneDalGateway.test.tsx`.
+- **«Copia link» controlla prima il viewer.** In un IDE senza un runtime collegato (`start_editor.sh`) il link della
+  rete locale puntava alla porta dell'IDE meno 1, dove non c'è niente. Ora la finestra fa la stessa prova del pulsante
+  Viewer (`/health`, 4 s) prima di copiare (`LinkSchermo.tsx`, `copiaEApriLink` con `sonda`): se il viewer non
+  risponde non copia niente, non mostra QR né link, dice perché e offre «Riprova», che controlla di nuovo lo stesso
+  indirizzo (dopo il collegamento a un pannello si preme di nuovo «Copia link»). Il link del cloud si copia subito
+  come prima. Vitest in `linkSchermo.test.tsx`.
+- **Clippy su tutti i target è verde.** `cargo clippy --workspace --all-targets -- -D warnings` aveva 13 errori nel
+  codice di prova (mqtt, logiclab, lvgl-viewer, sws-core, sws-web): correzioni meccaniche, nessun `#[allow]`.
+- **`check_no_admin.sh` accetta `/ws/logs`.** La guardia pretendeva un 404 su `/ws/logs` della porta di gestione,
+  ma il router lo monta di proposito dal 18-10-2026 (`ws_logs_dispositivo`, solo Admin, da INFO in su). Ora pretende
+  il 101 dell'handshake sull'istanza senza autenticazione e il 401 sul pannello in attesa; `/ws/ai` deve restare
+  fuori. 37/37 verdi.
+- **Altro.** `symbolEditor.test.tsx` ha un tempo massimo di 20 s (cadeva sotto il carico di `cargo test`). NOVITA: le
+  due voci di compatibilità del link remoto (la regola di L1 e il viewer LVGL su un altro dispositivo) sono una.
+  Quattro semi nuovi: utenti LDAP da fuori, socket dello schermo dopo il logout dal cloud, link-local IPv6 e scope,
+  rotte pre-auth di `schermo_dal_gateway()`. Manuale cap. 18, validatore (link dello schermo prove 5-7 e 11-12,
+  «Copia link» prova 8, `v_p39` prova 7), COLLAUDI LR-5…LR-7.
+
+### Corretto — il deploy a caldo dall'IDE locale e la barra del Save (18-12-2026, ramo `feat/link-remoto`)
+
+Anomalie 1 e 2 del collaudo della dev.52 sul banco plx800 (fase D6). L'IDE locale era collegato al pannello con un
+utente del progetto. Ogni Save mostrava la barra verde «le modifiche valgono da subito», poi la finestra del rifiuto
+del deploy (`conferma: project-session`). Il pannello non riceveva niente.
+
+- **Il deploy a caldo passa.** `remote_deploy` (`sws-runtime/crates/sws-web/src/remote.rs`) controllava
+  `close_locks_out` prima di sapere se il deploy era a caldo. Ora il controllo viene dopo, nella funzione
+  `refuses_for_project_session`: il rifiuto vale solo per il deploy con riavvio (che chiude il progetto, anche
+  sostituendo un progetto con un altro nome) e per il deploy a caldo con gli utenti (che può chiudere le sessioni degli
+  utenti cambiati). Il deploy a caldo dello stesso progetto senza utenti non chiude il progetto e passa. Prove: un
+  pannello finto con `close_locks_out` (deploy a caldo accettato, deploy con riavvio e a caldo con utenti rifiutati).
+- **La barra del Save dice la verità.** Il deploy al salvataggio non apre più una finestra per un blocco (sessione del
+  progetto, foto nei simboli, pannello vecchio, Admin mancante): `bloccoDeploy` (`store/conferme428.ts`) dà il motivo
+  breve, che va nella barra e accanto a Deploy. Le domande (simboli mancanti e le altre) si fanno come prima. Lo store
+  tiene l'esito del deploy che segue il Save (`deployDopoSalvataggio`), e la barra (`config/dopoSalvataggio.ts`) dice
+  «Le mando al pannello…», poi «Valgono adesso anche sul pannello» solo se il deploy è riuscito. Se il pannello le
+  rifiuta, la barra è gialla: «Il pannello NON le ha ricevute: …», con il pulsante «Deploy…» che apre la finestra del
+  deploy. Il deploy dal pulsante mostra la finestra del blocco come prima, col testo aggiornato.
+- **Documenti.** Piano nuovo
+  [Admin del dispositivo sui pannelli abbinati prima della 2.27](docs/plans/2026-12-18-admin-del-dispositivo-sui-pannelli-abbinati-prima-della-2-27.md)
+  (anomalia 3, tre strade, nessuna decisione); seme
+  [stato della sorgente e configurazione distribuita](docs/plans/semi/2026-12-18-stato-della-sorgente-e-configurazione-distribuita.md);
+  `COLLAUDI_IN_SOSPESO.md` (HD-8, HD-9); validatore, «IDE ▸ Hot deploy» punti 6 e 7.
+
+### Aggiunto — il disegno dei dip nella messa in servizio (18-12-2026, ramo `feat/link-remoto`)
+
+Richiesta di Mauro al collaudo della dev.52 (decisione 9 del 18-12-2026, fase D5). Prima il catalogo diceva la
+posizione dei dip solo nel testo («metti i dip a 1-0»). Ora la finestra «Messa in servizio…» disegna il banco dei dip
+come il manuale del prodotto.
+
+- **Il catalogo.** Chiavi nuove e facoltative nel blocco `modbus.messa_in_servizio`: `dip` in un modo e `dip_dopo` (un
+  valore per dip, il dip 1 per primo, 1 = ON) e `dip_nomi` (i nomi stampati sul modulo). Un file senza queste chiavi
+  resta valido. Il Pixsys 2000.35.021 ha `dip_1_0` = `[1, 0]`, `dip_1_1` = `[1, 1]`, `dip_dopo` = `[0, 0]` e i nomi
+  `["Addr", "Baud"]`. La sua descrizione cita «manuale 2300.35.219 §7.1». Nessun altro file del catalogo nomina dei dip.
+- **La guardia** `scripts/check_catalogo.sh`. Rifiuta valori diversi da 0 e 1, elenchi vuoti o più lunghi di 12,
+  lunghezze diverse fra i modi, `dip` sul modo «attuali», un numero di nomi diverso dal numero di dip, `dip_nomi` senza
+  posizioni.
+- **L'IDE.** Componente nuovo `DipSwitch` (`sws-editor/src/config/sorgenti/DipSwitch.tsx`): un SVG nel colore del
+  testo del tema, leggibile in chiaro e in scuro, con la descrizione per i lettori di schermo («dip 1 (Addr) ON, dip 2
+  (Baud) OFF»). Il disegno è dell'IDE: la figura del costruttore non è nel prodotto. `dipDelModo` e `dipDopo` in
+  `messaInServizio.ts` leggono le chiavi; con un file utente sbagliato non disegnano niente. La finestra mostra il
+  disegno accanto a ogni modo dei dip, nel passo «prima» e nel passo «dopo». Il modo «attuali» non ha disegno. Un
+  modo con `dip` e senza il testo `prima` ha comunque il passo «prima», con il solo disegno.
+- **Documenti.** Manuale T04 §5.3, `docs/HOWTO.md` §22 (le chiavi), `catalogo/dispositivi/pixsys/README.md`,
+  `COLLAUDI_IN_SOSPESO.md` (MS-3b), validatore.
+
+### Cambiato — lo shelving degli allarmi segue ISA-18.2 (18-12-2026, ramo `feat/link-remoto`)
+
+Decisione 8 del maintainer del 18-12-2026, fase D4. Prima un allarme in silenzio (shelved) **non si valutava**: restava
+fermo nel suo stato, anche «attivo» nell'alarm viewer, che non lo nascondeva. Alla fine del silenzio non succedeva
+niente fino al valore successivo del tag, e un allarme ancora vero non scattava di nuovo. Una scadenza finiva solo al
+valore successivo di un tag.
+
+- **Il motore** (`sws-core/src/alarm.rs`). Alla messa in silenzio (`shelve_state`) l'allarme torna `Normal` senza
+  conferma, anche se era rientrato e non confermato; la riga di storico aperta si chiude con `shelved: true`; i
+  ritardi si azzerano. Mentre è in silenzio il motore lo valuta (`eval_shelved`): tiene l'ultimo valore e la sua
+  qualità, e `AlarmState::shelved_condition` dice se la condizione è vera: la soglia di scatto, senza banda morta,
+  come la valuta la fine del silenzio; manca con un valore non buono. Alla fine
+  (`end_shelves`: «Riattiva», o la scadenza) l'allarme si valuta da zero con le regole della fine dell'inibizione:
+  ritardi da zero e solo un valore Good. Una condizione vera è uno scatto nuovo, con riga nuova, conferma e
+  notifiche. La scadenza si controlla anche in `scadenze()`, ogni secondo, senza un valore nuovo. `unshelve`
+  restituisce se l'allarme era in silenzio. Campi nuovi `AlarmState::shelved`, `shelved_condition` e
+  `AlarmEvent::shelved`, scritti solo quando sono veri: i dati vecchi si leggono come prima.
+- **Le notifiche** (`sws-web/src/notifications.rs`). Uno stato con `shelved` non manda niente: né rientro, né
+  «soppresso per progetto». Lo scatto alla fine del silenzio notifica come ogni scatto.
+- **L'audit** (`sws-web/src/router.rs`). `alarm.shelve` (motivo e durata) e `alarm.unshelve`, con l'utente che ha
+  fatto l'accesso o il nome che il client manda.
+- **Lo storico SQLite** (`sws-historian`). Colonna nuova `shelved` (migrazione `ALTER TABLE`). Una riga in silenzio
+  dopo un riavvio non si riprende e non diventa interrotta.
+- **Web.** Lo storico scrive «In silenzio» e «Non serve». La campanella legge di nuovo l'elenco in silenzio quando lo
+  stato cambia (anche alla scadenza), lo filtra come gli attivi, e per ogni allarme dice «Condizione ancora vera» o
+  «Condizione rientrata». Le etichette della campanella dicono «Metti in silenzio» e «In silenzio» invece di
+  «Sopprimi» e «Soppressi»: soppresso è l'inibizione.
+- **LVGL.** La colonna Stato dello storico scrive «Silenz.» (voce `shelved` del testo di sistema, cinque lingue).
+- **Le prove.** Test di `sws-core` (`shelving_tests`): uscita dall'elenco senza conferma e riga chiusa; valutato ma
+  senza scatto, con la banda morta; rientro in silenzio e fine muta; scatto nuovo alla fine; scadenza senza valori
+  nuovi; `on_delay_s` da zero; valore Incerto alla fine; rientrato e non confermato; inibizione alla fine; seconda
+  messa in silenzio. Test di `sws-web` (notifiche), `sws-historian` (colonna), LVGL (`stato()`), vitest
+  (`alarmHistory.test.tsx`).
+- **La revisione della fase.** `shelved_condition` era vera anche dentro la banda morta, dove la fine del silenzio non
+  fa scattare niente, e restava «ancora vera» con il tag diventato Bad: ora è `Option<bool>`, senza banda morta, e un
+  valore non buono la toglie (con un broadcast). La voce `alarm.shelve` dell'audit si scriveva anche per un allarme
+  che non c'è (404): ora solo dopo la messa in silenzio. Nella campanella «Tacita» valeva per l'allarme fino alla
+  ricarica della pagina: lo scatto nuovo alla fine del silenzio non suonava. Ora vale per uno scatto. Una valutazione
+  che arriva fra la fine del silenzio e `end_shelves` toglie i flag del silenzio. Test nuovi in `shelving_tests`,
+  `shelve_audit_tests` e `tests/alarmBellPanel.test.tsx`.
+- **Documenti.** Manuale 07 (la tabella inibizione/shelving al posto del paragrafo della differenza, il capitolo
+  «Shelving: messa in silenzio», lo storico), manuale 13 (campi; l'esempio con `until_ms`, che il runtime rifiuta, ora
+  usa `duration_ms`), validatore, collaudo D4.
+
+### Aggiunto — la notifica «soppresso per progetto» quando l'inibizione fa rientrare un allarme (18-12-2026, ramo `feat/link-remoto`)
+
+Decisione 4 del maintainer del 18-12-2026, fase D3. Prima una soppressione non mandava niente: nella chat l'ultimo
+messaggio restava «allarme attivo».
+
+- **Il supervisore delle notifiche** (`sws-web/src/notifications.rs`). Un evento nuovo, `Evento::Soppressione`,
+  parte quando un allarme attivo torna normale con `suppressed` vero. Va sui canali della riga **scatto** della
+  tabella eventi × canali, ai destinatari dello scatto: `email_mode` e `telegram_mode` dell'allarme valgono come per
+  lo scatto. La riga **rientro** non conta. Un allarme che non era attivo (normale, o rientrato e non confermato)
+  non manda niente. SMS e chiamate non partono: la catena dei reperibili si ferma, come al rientro.
+- **Il testo.** Titolo «⚪ SOPPRESSO PER PROGETTO: allarme inibito», le righe dello scatto e la riga «Inibito da» con
+  il tag di inibizione. Oggetto dell'email `[SWS SUPPRESSED] <id> — <messaggio>`. Le due voci nuove
+  (`allarme_soppresso`, `inibito_da`) stanno nella tabella del testo di sistema, in cinque lingue: fixture,
+  `testi_sistema.rs`, `testiSistema.ts`.
+- **L'IDE.** La nota della tabella «Cosa si notifica, e dove» dice che la soppressione usa la riga «Allarme
+  scattato».
+- **Le prove.** Test di `sws-web` (`suppression_tests`): attivo, soppresso e di nuovo attivo sulle stesse chat;
+  nessun messaggio per un allarme mai annunciato; nessun messaggio con la riga scatto spenta o con `telegram_mode:
+  off`; un allarme ripreso dallo storico e già confermato manda «soppresso». Il test di prima che voleva «nessun
+  messaggio» è sostituito.
+- **Documenti.** Manuale 07 («Notifica di soppressione»), prova 8 di `v_p37` nel validatore, collaudo D3-1.
+
+### Cambiato — la home mostra i link legali solo dove i testi ci sono (18-12-2026, ramo `feat/link-remoto`)
+
+Decisione 3 del maintainer del 18-12-2026, fase D2. Un gateway senza testi legali risponde 404 su `/privacy` e
+`/condizioni`. I testi ci sono con `--gateway-testi-legali` o con la registrazione aperta (decisione 2).
+
+- **La home** (`presentazione.html`, `public/presentazione.js`). Lo script legge `testi_legali` da
+  `/api/identita/stato`, la stessa rotta pre-auth della schermata d'accesso: nessuna rotta nuova. Con `false`
+  nasconde i link Privacy e Condizioni del piè di pagina e il link alle condizioni nell'avviso sotto i profili,
+  con la nota inglese. Senza JavaScript, con un errore o con un gateway vecchio senza il campo, i link restano.
+- **Le prove.** `presentazione.test.ts` esegue lo script sulla pagina vera con un `fetch` finto: link nascosti con
+  `false`, visibili con `true`, con un errore, con una risposta non 200 e senza il campo. Un test di `sws-web`
+  (`the_home_page_reads_the_state_from_the_gateway_without_a_token`) chiede `/` e `/api/identita/stato` al
+  gateway senza token, per le tre combinazioni di testi e registrazione. Controlla anche che `/privacy` e
+  `/condizioni` si aprono solo quando il valore è `true`.
+- **Documenti.** Manuale 09 (registrazione) e collaudo SI-2b in `docs/COLLAUDI_IN_SOSPESO.md`.
+
+### Cambiato — il nome lungo del prodotto è «SCADA Web Studio» (18-12-2026, ramo `feat/link-remoto`)
+
+Decisione del maintainer del 18-12-2026. Il nome corto resta «SWS».
+
+- **Il nome vecchio «Soligo Web SCADA» sparisce** da `README.md`, `LICENSING.md`, `CLA.md`, `CONTRIBUTING.md`, dal
+  manuale (`MAIN.md`, `01_overview.md`), dalla specifica, da `docs/branding/BRAND_SWS.md`, dalla pagina iniziale
+  (`presentazione.html`: titolo e piè di pagina) e da `sws-runtime --help`. Il marchio dell'IDE, il manifest e il sito
+  del manuale dicevano già «SWS — SCADA Web Studio».
+- **I testi legali.** In `LICENSING.md` e `CLA.md` cambia solo il nome del prodotto; il resto non cambia.
+  `docs/legale/LEGGIMI.md`: scelta 25 nuova, e il punto 17 «da verificare» è chiuso. «Mauro Soligo» e «Soligonet»
+  restano: sono il titolare e il nome con cui pubblica.
+- **Le prove.** `presentazione.test.ts` controlla il titolo e il piè di pagina, e che il nome vecchio non torni. Un
+  test di `sws-runtime` (`help_shows_the_long_product_name`) controlla il testo di `--help`.
+
+### Aggiunto — il link remoto al sinottico: la prova nel validatore, il manuale e i collaudi (18-12-2026, ramo `feat/link-remoto`)
+
+Fase L6 del piano «link remoto al sinottico». Chiude le fasi L1-L5 con i documenti e la prova.
+
+- **Il validatore** (`examples/templates/sws-validator`): la pagina «Remote link» (`v_p39`, gruppo «Phone»). Mostra
+  chi è entrato e con che ruolo (`{{user.name}}`, `{{user.role}}`), e ha tre comandi: `p39.pump` (soglia Operator),
+  `p39.oven` (soglia Admin) e `p39.critical` (critico, col motivo). È la pagina del link: `#pagina=v_p39`. Il README
+  ha la sezione «Phone ▸ Remote link» (9 prove: LAN, da fuori, link del cloud, ruoli dell'azienda, utente del
+  pannello, «Copia link», LVGL), e i passi per creare `op_lan` e `op_remote` in «Before you start». Le sezioni
+  «Security ▸» delle fasi L1-L3 usano questa pagina al posto di una pagina scelta a mano.
+- **La guardia dei template** (`check_templates.sh`): R5 vieta `users.yaml` e `utenti_dispositivo.yaml` in un
+  template. Un progetto copia tutta la cartella del template: ogni progetto avrebbe le stesse password, e un utente
+  con «Accesso remoto» aprirebbe da Internet ogni pannello con quel progetto. La regola è in
+  `examples/templates/README.md`. I token `{{user.name}}`, `{{user.username}}`, `{{user.role}}`,
+  `{{user.last_login}}` non sono più «token senza voce in tabella»: i due motori li risolvono senza la tabella, anche
+  dentro un testo tradotto. `{{sys:…}}` resta segnalato: si risolve solo con un nome noto. Nuovo, solo per il validatore: ogni sottopagina di `page_tree` ha una sezione `## …` del README che
+  nomina il suo id, e ogni pagina di gruppo è nominata nel README (regole 1 e 2 di
+  `docs/regole/progetti-di-riferimento.md`).
+- **Il manuale.** Capitolo 09: la regola «da fuori» nel riassunto, il link con le due strade d'accesso, «I limiti
+  della regola da fuori» (il viewer LVGL su un altro dispositivo, il reverse proxy nella LAN, la rete bridge) e come
+  si prova. Capitolo 18: la 7443 da fuori, l'anonimo solo dentro, la tabella «Chi entra, e con che ruolo», il nome
+  di una pagina nel link (quello scritto nel file), le intestazioni `X-SWS-Remote-*`, `X-SWS-Dal-Gateway` e
+  `X-SWS-Accesso-Remoto`, tre righe di diagnosi. Capitolo 13: la tabella delle risposte da fuori
+  (`login_richiesto`, `accesso_remoto_negato`, `4403`), `remote_access` degli utenti, `dal_cloud` di `whoami`, le
+  rotte pubbliche del gateway fra quelle aperte. T10 e T11: una riga ciascuno su «Accesso remoto».
+- **I collaudi**: le voci LR-1…LR-10 in `docs/COLLAUDI_IN_SOSPESO.md`, che rimandano al validatore. LR-10 ricorda che
+  CasaDomotica aperta da Internet vuole un utente con «Accesso remoto» prima dell'aggiornamento del TC620.
+- Il piano ha lo stato delle fasi e le decisioni del 18-12-2026 (10-15). Le decisioni 13-15 restano da fare.
+
+### Aggiunto — lo schermo del pannello su un'origine sua, `--gateway-schermo-host` (18-12-2026, ramo `feat/link-remoto`)
+
+Fase L5 del piano «link remoto al sinottico» (decisione 8 del maintainer, 17-12-2026; era il seme del 29-10-2026,
+appendice B del piano). Prima la pagina di un pannello girava sotto il nome dell'IDE: un pannello manomesso poteva
+leggere il gettone del cloud nel `localStorage`. Senza l'opzione non cambia niente.
+
+- **L'opzione.** `--gateway-schermo-host <nome>` o `SWS_GATEWAY_SCHERMO_HOST` (es. `hmi.sws.soligo.net`). Il
+  valore si controlla all'avvio (`schermo::host_dello_schermo`): solo un nome, una porta facoltativa, mai il nome di
+  `--cloud-url`; `:443` si toglie. Un valore sbagliato ferma il gateway. Vuoto = spenta. Un nome fuori dal dominio di
+  `--cloud-url` dà un avviso nel log: il cookie `SameSite=Strict` dello schermo non tornerebbe.
+- **Il biglietto** (`POST /api/pannelli/:nome/schermo` e il login del pannello dal link) dà un indirizzo assoluto,
+  `https://<nome>/screen/<p>/?biglietto=…`. L'IDE, la console e `/open` lo aprivano già così com'è.
+- **Lo smistamento per nome** (`schermo::per_host`, uno strato del router dentro i limiti e le intestazioni di
+  sicurezza): `/screen/*` sugli altri nomi rimanda al nome dello schermo (307, percorso e query compresi); sul nome
+  dello schermo risponde solo `/screen/*`: GET e HEAD vanno a `--cloud-url` (307), gli altri metodi ricevono 404. Il nome si legge
+  dall'autorità dell'indirizzo o da `Host`, mai da `X-Forwarded-Host`.
+- **Uno schermo scaduto** sul nome dello schermo torna a `<--cloud-url>/open/<pannello>`; senza `--cloud-url` resta
+  il 401.
+- **Il cookie** `sws_schermo` resta host-only (nessun `Domain`). Lo scambio del biglietto di un utente del pannello
+  manda `Clear-Site-Data: "storage"`, solo sul nome dello schermo: come `ApriSchermo.tsx` sul nome dell'IDE, il
+  browser dimentica i login dello schermo salvati prima.
+- **VPS** (`deploy/vps/`): il router Traefik `traefik/dynamic/sws-hmi.yml` (`Host(hmi.sws.soligo.net)`,
+  certresolver `letsencrypt`), la riga commentata nel quadlet del gateway, i passi in `STATO.md`. Spento finché non
+  c'è il record DNS.
+- Prove: `schermo::tests` (il nome scritto bene, il confronto dei nomi, il biglietto con e senza l'opzione, lo
+  scambio e `Clear-Site-Data`, lo schermo scaduto, lo smistamento con un server vero), `router::prove_link_dello_schermo`
+  (lo strato nel router, con le intestazioni di sicurezza), `gateway_switch_tests` in `main.rs` (la variabile).
+
+### Aggiunto — «Copia link» e il QR dello schermo (18-12-2026, ramo `feat/link-remoto`)
+
+Fase L4 del piano «link remoto al sinottico» (decisione 7 del maintainer, 17-12-2026). Prima il link dello schermo si
+scriveva a mano.
+
+- **Nell'IDE**, accanto al pulsante Viewer, c'è «Copia link» (nel menù «⋯» quando la testata è stretta). Il link
+  apre la pagina aperta nell'editor:
+  - pannello del cloud: `https://<gateway>/open/<pannello>#pagina=<id>`, con il login della fase L3;
+  - pannello in rete locale: `https://<pannello>:7443/#pagina=<id>`, il viewer del pannello.
+
+  Una faceplate, una cornice, una pagina di boot o una pagina-finestra non si aprono da un link: allora il link
+  apre la pagina iniziale.
+- **Nella console**, scheda Pannelli, c'è «Copia link» accanto a ↗. Il link è `/open/<pannello>`, senza pagina. Si
+  vede anche quando il pannello è scollegato, perché è un link da tenere. Non si vede con lo schermo spento o con un
+  pannello sospeso o bandito.
+- **La finestra del link.** Il clic copia il link negli appunti e apre una finestra piccola con il QR, il link in
+  chiaro e l'esito della copia: una barra verde, o «copialo a mano» se il browser rifiuta (una pagina `http:`). Il
+  pulsante «Copia» riprova. Il QR usa `qrcode-generator`, che c'era già.
+- **Un link a `localhost`.** Se l'IDE è aperto su `localhost` o `127.0.0.1`, anche il link usa quell'indirizzo, e dal
+  telefono non si apre. La finestra lo dice con un avviso giallo.
+- Prove: vitest `linkSchermo` (le due forme del link, la pagina aperta, la finestra, la copia rifiutata, il link a
+  `localhost`, il menù «⋯», la console).
+
+### Aggiunto — il link dello schermo, `/open/<pannello>#pagina=<id>` (18-12-2026, ramo `feat/link-remoto`)
+
+Fase L3 del piano «link remoto al sinottico» (decisioni 1, 2 e 7 del maintainer, 17-12-2026). Prima lo schermo remoto
+si apriva solo dal pulsante dell'IDE o della console. Un indirizzo salvato, a sessione scaduta, dava un 401 di testo.
+
+- **Il link.** `https://<gateway>/open/<pannello>#pagina=<id>` è una rotta pubblica del gateway (`gateway_aperto`).
+  Serve lo stesso documento dell'IDE, senza dati. La pagina (`sws-editor/src/apri/ApriSchermo.tsx`) chiede il
+  biglietto dello schermo. Senza sessione mostra il login del cloud: PIN, «ricordami» 30 giorni e verifica in due
+  passaggi. Poi va allo schermo nella stessa scheda (`location.replace`). L'indirizzo lo dà il gateway: niente
+  indirizzo di ritorno libero.
+- **Gli errori hanno una pagina.** 404 «non c'è, o non è della tua azienda», 409 «non abbinato col codice», 403
+  «spento dalla console», 503 «non collegato». Con «Riprova» e «Entra con un altro account».
+- **«Entra con un utente del pannello».** Per chi non ha un account cloud. `POST /api/pannelli/:nome/schermo/accesso`
+  (pubblica) manda il login al pannello attraverso il tunnel, firmato e marcato come schermo remoto. Per il pannello
+  conta «da fuori»: entra solo un utente con «Accesso remoto». Il gateway apre lo schermo legato a quella sessione
+  del pannello, e mette `Authorization` nelle richieste quando il browser non lo manda. Contano anche qui il pannello
+  abbinato, lo schermo acceso e il tunnel collegato.
+- **Il limite di tentativi.** 10 tentativi falliti in 15 minuti per indirizzo, poi 429 con `Retry-After`. Un
+  indirizzo IPv6 conta per la sua rete /64: chi cambia gli ultimi 64 bit non riceve tentativi nuovi. Si somma al blocco
+  del pannello, che conta per utente. Un ingresso riuscito azzera il conto.
+- **Il socket dei tag con l'utente del pannello.** Il viewer senza sessione sua apre il socket con
+  `?token=no-auth`. Il pannello ora ignora quel valore e legge la sessione che il gateway mette in `Authorization`.
+  Prima il socket si chiudeva al primo controllo e ogni comando era rifiutato con `accesso_remoto_negato`.
+- **Un pannello vecchio non apre niente.** Il login del pannello da fuori, riuscito, porta ora
+  `X-SWS-Accesso-Remoto: 1`. Senza quell'intestazione (un pannello prima di questa versione) il gateway chiude la
+  sessione e risponde «il pannello va aggiornato». Così un pannello che non conosce la spunta non lascia entrare i
+  suoi utenti dal cloud. Anche un utente che deve cambiare la password è rifiutato: la cambia dalla rete del pannello.
+- **La pagina del link.** Il viewer legge `#pagina=` al primo caricamento: prima l'`id`, poi il `name` grezzo
+  (`viewer/paginaDalLink.ts`). La pagina del link vince sulle pagine del telefono fino alla prima navigazione. Se la
+  pagina non c'è, il viewer apre la pagina iniziale e mostra un avviso breve. Vale anche sul pannello:
+  `https://<pannello>:7443/#pagina=<id>`. Il frammento passa il 303 del biglietto, perché il `Location` non ne ha.
+- **Un indirizzo dello schermo salvato**, a sessione scaduta, porta ora al link `/open/<pannello>` (303), che chiede
+  il login e riapre lo schermo. Le chiamate della pagina restano 401.
+- **La guardia delle rotte pre-auth** (`check_rotte_preauth.sh`) legge anche `gateway_aperto` e `tunnel_aperto`, che
+  prima non vedeva, e ogni rotta ha il suo motivo.
+- Prove: 6 test Rust in `schermo` (il login dal link con un pannello finto dietro un tunnel vero, il limite, la
+  lettura della risposta), `prove_link_dello_schermo` nel router, l'intestazione nel test di L2; vitest
+  `apriSchermo`, `paginaDalLink`, `viewerPaginaDelLink`, `operatorPhone`.
+
+### Aggiunto — lo schermo remoto con l'utente cloud e il suo ruolo (18-12-2026, ramo `feat/link-remoto`)
+
+Fase L2 del piano «link remoto al sinottico» (decisioni 1-3 e 5 del maintainer, 17-12-2026). Prima chi apriva lo
+schermo remoto dal cloud era un Viewer anonimo per il pannello: per comandare serviva il login del pannello.
+
+- **Il ruolo dall'azienda.** Il gateway manda `X-SWS-Remote-Role` oltre a `X-SWS-Remote-User`, ricavato a ogni
+  richiesta dal ruolo nell'azienda del pannello: Amministratore → Admin, Sviluppatore → Operator, amministratore di
+  piattaforma → Admin (`tunnel/gateway.rs`, `ruolo_sul_pannello`, `ruolo_cloud`).
+- **La firma copre il ruolo.** La firma del gateway (`X-SWS-Dal-Gateway`) era la stessa per ogni richiesta e non
+  copriva le intestazioni. Ora `X-SWS-Remote-Signature` = HMAC(token del pannello, utente e ruolo)
+  (`abbinamento::firma_identita`). Un ruolo cambiato, un altro utente o la firma di un altro pannello non passano.
+- **Dentro il pannello.** `dal_gateway` controlla la firma, toglie le firme e il cookie, e gira la richiesta alla
+  porta del viewer con un **segreto interno**: casuale, nuovo a ogni avvio (`schermo::segreto_interno`,
+  `verso_il_viewer`). Il primo strato della porta del viewer (`schermo::fiducia_interna`) crede alle intestazioni
+  `X-SWS-Remote-*` solo con quel segreto e da `127.0.0.1`. Dalla LAN, da Internet o senza il segreto non contano
+  niente: il test lo prova.
+- **`cloud:<email>`** è l'utente per le soglie di scrittura dei tag, il `min_role` delle funzioni, le conferme e
+  l'audit, sulle API e sul socket dei tag. Un comando critico chiede conferma e motivo, non la password: il pannello
+  non conosce quella del cloud. Il reset completo resta vietato dallo schermo remoto (`from_the_cloud`).
+- **Lo schermo remoto conta sempre «da fuori».** Un utente del pannello che fa l'accesso lì segue la regola di L1:
+  serve «Accesso remoto». Il suo login vince sull'utente cloud. Il token di un utente senza la spunta non vale: con
+  l'utente cloud si entra come l'utente cloud (un login salvato prima di L2 non blocca più lo schermo), senza la
+  risposta è 403. Senza l'utente cloud firmato (un gateway di una versione precedente) lo schermo chiede il login del
+  pannello.
+- **Il viewer web** non manda più un token del pannello scaduto quando `whoami` risponde con l'utente cloud
+  (`dal_cloud`).
+- Manuale: capitolo 9 «Lo schermo remoto dal cloud: l'utente cloud e il suo ruolo», capitolo 18 §5.3 e §6. Prove: 5
+  test Rust del router (`remote_screen_identity_from_the_cloud`), la firma in `abbinamento`, `verso_il_viewer` e il
+  segreto in `schermo`, 3 di `ruolo_cloud`; vitest `sessioneViewer`.
+
+### Aggiunto — il pannello da fuori la sua rete: il login e la spunta «Accesso remoto» (18-12-2026, ramo `feat/link-remoto`)
+
+Fase L1 del piano «link remoto al sinottico» (decisioni del maintainer del 17-12-2026). Il pannello distingue chi
+chiama da dentro la sua rete e chi da fuori.
+
+- **«Da fuori».** Una richiesta è da fuori quando non viene dal loopback né da una sottorete delle schede del
+  pannello. IPv6: dentro solo `::1` e i link-local. Le schede dei container e delle VPN non contano come rete del
+  pannello. La lista si rilegge ogni 60 s (`sws-web/src/netif.rs`, `richiesta_esterna`, `RetiDelPannello`). Conta
+  solo l'indirizzo della connessione: `X-Forwarded-For` non si legge mai. Senza l'indirizzo la richiesta è da fuori.
+- **Il viewer (7443).** Da fuori non c'è più il Viewer anonimo: senza un token valido ogni API e ogni WebSocket
+  risponde 401 `login_richiesto`, anche `GET /api/project`. Un token di un utente senza la spunta risponde 403
+  `accesso_remoto_negato`. I file della SPA, `/health` e il login restano aperti. Dentro non cambia niente.
+- **La porta di gestione (7444)** segue la stessa regola: un token senza la spunta, portato fuori, risponde 403.
+- **Il login** da fuori rifiuta un utente senza la spunta **dopo** la password giusta (403, riga
+  `auth.login_remote_refused` nell'audit): prima direbbe a chiunque quali nomi esistono. Una password sbagliata dà il
+  401 di sempre e conta per il blocco. Un utente LDAP da fuori non entra.
+- **I socket dei tag e degli allarmi** aperti da fuori rileggono la spunta e la sessione ogni 2 s: quando non valgono
+  più, si chiudono con il codice `4403`. Il socket dei tag la rilegge anche a ogni scrittura: toglierla ferma i
+  comandi subito. Un 403 `accesso_remoto_negato` con una sessione riporta il viewer aperto alla schermata di accesso.
+- Anche una scheda di rete punto-punto (WireGuard, OpenVPN con un nome qualunque) conta come VPN, quindi da fuori.
+- **La spunta «Accesso remoto»** (`remote_access` in `users.yaml`, spenta di default e non scritta se spenta): nuova
+  colonna nella scheda Utenti dell'IDE, nella bozza con il Save della testata. I `users.yaml` dei progetti che
+  esistono si caricano come sono. L'**Admin dell'abbinamento** (`utenti_dispositivo.yaml`) entra sempre da fuori.
+- **Il viewer web**: un 401 all'avvio apre la schermata di accesso obbligata, senza «Annulla», con il motivo. Dopo
+  il login carica il progetto. Una sessione che finisce da fuori riporta la schermata; dentro il viewer resta
+  anonimo come dopo un deploy. Il login rifiutato per il luogo dice il motivo, non «credenziali sbagliate».
+- **«Connetti» dell'IDE** verso un pannello che lo vede da fuori: un messaggio chiaro (`accesso_remoto_negato`)
+  invece di «returned 403».
+- Restano dentro il kiosk e il viewer LVGL del pannello (`127.0.0.1`) e la pagina del certificato sulla porta HTTP.
+  Lo schermo remoto dal cloud conta da fuori dalla fase L2 (sopra).
+- Manuale, capitolo 9: «Accesso da fuori la rete del pannello», le due porte, l'audit. Prove: 9 test Rust del router
+  (`remote_access_from_outside`), 8 di `netif`, 4 di `sws-auth`; vitest `viewerLoginDaFuori`, `usersTabSave`,
+  `usersDraft`.
+
 ### Cambiato — condizioni d'uso e informativa privacy del 18 dicembre 2026 (18-12-2026, ramo `fix/sito-pagine`)
 
 Fase S4 del controllo legale del sito (17-12-2026): i due testi di `docs/legale/` dicono quello che il codice fa. Il
@@ -524,7 +980,7 @@ Piano: [moduli Modbus](docs/plans/2026-12-17-moduli-modbus-setup-e-messa-in-serv
 ### Aggiunto — l'analizzatore di rete Pixsys 2000.35.021 nel catalogo (17-12-2026, ramo `feat/catalogo-2000-35-021`)
 
 - `catalogo/dispositivi/pixsys/2000-35-021.json` e la sua immagine: analizzatore monofase AC/DC, Modbus RTU, 43
-  registri dal manuale 2300.10.219-RevA (tensione, corrente, potenze, cos φ, frequenza, THD, energie, minimi e
+  registri dal manuale 2300.35.219 (tensione, corrente, potenze, cos φ, frequenza, THD, energie, minimi e
   massimi, configurazione, comandi). Float con la word bassa prima (`cdab`), corrente in mA.
 - Indirizzo, baud e parità restano fuori dal configuratore (`"setup": false`): la descrizione dice la procedura dei
   dip e del salvataggio con 0xC1C0. Anche i rapporti TV e TA restano fuori: sono f32.

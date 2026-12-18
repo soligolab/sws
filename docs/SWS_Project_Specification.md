@@ -1,4 +1,4 @@
-# Soligo Web SCADA (SWS) — Project Specification
+# SCADA Web Studio (SWS) — Project Specification
 
 **Document version:** 1.0 (initial draft)
 **Date:** May 2026
@@ -25,7 +25,7 @@
 
 ## 1. Executive Summary
 
-Soligo Web SCADA (SWS) is an open-source (dual licensed: AGPL-3.0 or commercial), web-based SCADA platform designed from the ground up to run on embedded industrial hardware inside an OCI container, with a strong focus on EU Cyber Resilience Act (CRA) compliance, plugin extensibility, and a modern WYSIWYG web editor.
+SCADA Web Studio (SWS) is an open-source (dual licensed: AGPL-3.0 or commercial), web-based SCADA platform designed from the ground up to run on embedded industrial hardware inside an OCI container, with a strong focus on EU Cyber Resilience Act (CRA) compliance, plugin extensibility, and a modern WYSIWYG web editor.
 
 ### What SWS is not
 

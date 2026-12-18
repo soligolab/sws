@@ -730,7 +730,7 @@ mod tests {
         serde_json::from_str(include_str!("../../../../tests/fixtures/stili-tubo.json")).unwrap()
     }
 
-    pub(crate) fn esegui(c: &Caso) -> String {
+    fn esegui(c: &Caso) -> String {
         let punti: Vec<Punto> = c
             .punti
             .iter()

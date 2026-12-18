@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api/client";
 import { useAppStore } from "@/store";
+import { canShelveAlarms } from "@/auth/permissions";
 import { useAlarmStream } from "@/ws/alarmStream";
 import { AlarmHistory } from "@/components/AlarmHistory";
 import { effectiveProjectLang, resolveMsg } from "@/i18n/projectI18n";
@@ -46,6 +47,11 @@ export interface AlarmBellPanelProps {
   muted?: boolean;
 }
 
+/** One activation of one alarm: the key of «Silence». */
+function activationKey(a: AlarmState): string {
+  return `${a.def.id}@${a.activated_at_ms ?? 0}`;
+}
+
 export function AlarmBellPanel({ idPrefix = "", allowedSev, showHistory = true, showShelve = true, badgeFill,
   sound = false, soundSeverities, soundRepeatS = 20, muted: mutedProp, corpo = 12 }: AlarmBellPanelProps) {
   const lingua = useLinguaContenuti();
@@ -61,6 +67,9 @@ export function AlarmBellPanel({ idPrefix = "", allowedSev, showHistory = true, 
   const msgLang = effectiveProjectLang(langTable) || projLang;
   const updateAlarm = useAppStore((s) => s.updateAlarm);
   const authUser = useAppStore((s) => s.authUser);
+  // Shelve and unshelve are Supervisor+ (decision 17 of 18-12-2026, as the
+  // manual says). An Operator still sees the shelved alarms and their state.
+  const canShelve = canShelveAlarms(useAppStore((s) => s.authRole));
   const [open, setOpen] = useState(false);
   const [panelTab, setPanelTab] = useState<"attivi" | "storico">("attivi");
   const [shelved, setShelved] = useState<ShelvedAlarm[]>([]);
@@ -91,6 +100,9 @@ export function AlarmBellPanel({ idPrefix = "", allowedSev, showHistory = true, 
   // altrimenti "tacita" diventerebbe uno spegnimento permanente che nessuno
   // ricorda di annullare.
   const [muted, setMuted] = useState(false);
+  // Keyed by activation, not by alarm: a new activation of the same alarm
+  // sounds again (an alarm still true at the end of a shelve, ISA-18.2,
+  // 18-12-2026). Before, «Silence» muted that alarm until the page reloaded.
   const silencedRef = useRef<Set<string>>(new Set());
   const lastBeepRef = useRef(0);
 
@@ -100,7 +112,7 @@ export function AlarmBellPanel({ idPrefix = "", allowedSev, showHistory = true, 
 
   useEffect(() => {
     if (!sound || mutedProp) return;
-    const pending = soundable.filter((a) => !silencedRef.current.has(a.def.id));
+    const pending = soundable.filter((a) => !silencedRef.current.has(activationKey(a)));
     if (pending.length === 0) return;
     const sev = worstSeverity(pending.map((a) => a.def.severity));
     if (!sev) return;
@@ -117,20 +129,28 @@ export function AlarmBellPanel({ idPrefix = "", allowedSev, showHistory = true, 
 
   // "Tacita": segna come già suonati gli allarmi in corso.
   const silenceNow = () => {
-    for (const a of soundable) silencedRef.current.add(a.def.id);
+    for (const a of soundable) silencedRef.current.add(activationKey(a));
     setMuted(true);
   };
   // Quando non resta niente da suonare, il pulsante torna disponibile.
   useEffect(() => {
-    if (soundable.every((a) => silencedRef.current.has(a.def.id))) return;
+    if (soundable.every((a) => silencedRef.current.has(activationKey(a)))) return;
     setMuted(false);
   }, [soundable]);
 
+  // The shelved alarms as the engine broadcasts them (ISA-18.2, 18-12-2026):
+  // a shelve, an unshelve or an expiry changes this key, and the list with
+  // reason and duration is read again. Before, the list was read only when
+  // the panel opened, and an expired shelve stayed in it.
+  const shelvedKey = useMemo(() => Object.values(alarms)
+    .filter((a) => a.shelved).map((a) => a.def.id).sort().join("\n"), [alarms]);
+
   // Refresh shelved list when panel opens (skip entirely if shelve UI is disabled).
   useEffect(() => {
-    if (!open || !showShelve) return;
+    if (!showShelve) return;
+    if (!open && shelvedKey === "") { setShelved([]); return; }
     api.listShelved().then(setShelved).catch(() => {});
-  }, [open, showShelve]);
+  }, [open, showShelve, shelvedKey]);
 
   const handleAck = async (a: AlarmState) => {
     try {
@@ -151,7 +171,7 @@ export function AlarmBellPanel({ idPrefix = "", allowedSev, showHistory = true, 
   const handleShelve = async (id: string) => {
     const ms = shelveHours > 0 ? shelveHours * 3_600_000 : 0;
     try {
-      await api.shelveAlarm(id, shelveReason || t("viewer.maintenance"), ms, "operator");
+      await api.shelveAlarm(id, shelveReason || t("viewer.maintenance"), ms, authUser ?? "operator");
       const updated = await api.listShelved();
       setShelved(updated);
       setShelveOpen(null);
@@ -166,7 +186,14 @@ export function AlarmBellPanel({ idPrefix = "", allowedSev, showHistory = true, 
     } catch { /* ignore */ }
   };
 
-  const shelvedIds = showShelve ? new Set(shelved.map((s) => s.alarm_id)) : new Set<string>();
+  // The same filters as the active list: prefix and severity of this bell.
+  const shelvedHere = shelved.filter((sh) => {
+    if (idPrefix && !sh.alarm_id.startsWith(idPrefix)) return false;
+    const sev = alarms[sh.alarm_id]?.def.severity;
+    if (allowedSev && allowedSev.length > 0 && sev && !allowedSev.includes(sev)) return false;
+    return true;
+  });
+  const shelvedIds = showShelve ? new Set(shelvedHere.map((s) => s.alarm_id)) : new Set<string>();
   // Active = not shelved; shown in main list
   const visibleActive = active.filter((a) => !shelvedIds.has(a.def.id));
   const badgeColor = unack.filter((a) => !shelvedIds.has(a.def.id)).length > 0
@@ -228,9 +255,9 @@ export function AlarmBellPanel({ idPrefix = "", allowedSev, showHistory = true, 
             {visibleActive.length}
           </span>
         )}
-        {showShelve && shelved.length > 0 && (
+        {showShelve && shelvedHere.length > 0 && (
           <span style={{ background: "#475569", color: "#e2e8f0", padding: "1px 6px", borderRadius: 10, fontSize: corpoSecondario(corpo) }} title={t("viewer.suppressed")}>
-            ⏸{shelved.length}
+            ⏸{shelvedHere.length}
           </span>
         )}
       </button>
@@ -281,7 +308,7 @@ export function AlarmBellPanel({ idPrefix = "", allowedSev, showHistory = true, 
 
           {/* Active alarms */}
           {panelTab === "attivi" && <div style={{ overflowY: "auto", flex: 1 }}>
-            {visibleActive.length === 0 && shelved.length === 0 ? (
+            {visibleActive.length === 0 && shelvedHere.length === 0 ? (
               <div style={{ padding: 16, color: "#64748b", fontSize: corpo, textAlign: "center" }}>{t("alarmBell.noActiveAlarms")}</div>
             ) : visibleActive.map((a) => {
               const color = SEV_COLOR[a.def.severity ?? "Warning"];
@@ -295,8 +322,8 @@ export function AlarmBellPanel({ idPrefix = "", allowedSev, showHistory = true, 
                       <div style={{ color: "#e2e8f0", fontSize: corpo, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{a.def.id}</div>
                       <div style={{ color: "#94a3b8", fontSize: corpoSecondario(corpo), overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{resolveMsg(a.def.message ?? "", msgLang, langTable)}</div>
                     </div>
-                    {/* Shelve button */}
-                    {showShelve && (
+                    {/* Shelve button: Supervisor+ only */}
+                    {showShelve && canShelve && (
                       <button
                         onClick={() => { setShelveOpen(isShelving ? null : a.def.id); setShelveReason(""); setShelveHours(8); }}
                         title={t("viewer.suppressForMaintenance")}
@@ -313,7 +340,7 @@ export function AlarmBellPanel({ idPrefix = "", allowedSev, showHistory = true, 
                     )}
                   </div>
                   {/* Inline shelve form */}
-                  {showShelve && isShelving && (
+                  {showShelve && canShelve && isShelving && (
                     <div style={{ padding: "6px 12px 10px", background: "#1a1a2e", display: "flex", flexDirection: "column", gap: 6 }}>
                       <input
                         autoFocus
@@ -345,12 +372,16 @@ export function AlarmBellPanel({ idPrefix = "", allowedSev, showHistory = true, 
             })}
 
             {/* Shelved section */}
-            {showShelve && shelved.length > 0 && (
+            {showShelve && shelvedHere.length > 0 && (
               <>
                 <div style={{ padding: "4px 12px", background: "#1e293b", fontSize: corpoAnnotazione(corpo), color: "#64748b", fontWeight: 700, letterSpacing: 0.5, borderBottom: "1px solid #334155" }}>
-                  {t("alarmBell.soppressi", { n: shelved.length })}
+                  {t("alarmBell.soppressi", { n: shelvedHere.length })}
                 </div>
-                {shelved.map((sh) => (
+                {shelvedHere.map((sh) => {
+                  // The engine still evaluates a shelved alarm: the row says
+                  // what the unshelve will find.
+                  const st = alarms[sh.alarm_id];
+                  return (
                   <div key={sh.alarm_id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 12px", borderBottom: "1px solid #1e293b", opacity: 0.7 }}>
                     <span style={{ fontSize: corpo }}>⏸</span>
                     <div style={{ flex: 1, minWidth: 0 }}>
@@ -360,16 +391,28 @@ export function AlarmBellPanel({ idPrefix = "", allowedSev, showHistory = true, 
                         {sh.until_ms > 0 && ` · ${t("alarmBell.fino")} ${new Date(sh.until_ms).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })}`}
                         {sh.until_ms === 0 && ` · ${t("alarmBell.indefinito")}`}
                       </div>
+                      {st?.shelved && (
+                        <div title={t("alarmBell.condizioneHint")}
+                             style={{ color: st.shelved_condition === true ? "#f59e0b" : "#64748b", fontSize: corpoSecondario(corpo) }}>
+                          {st.shelved_condition === true ? t("alarmBell.condizioneVera")
+                            : st.shelved_condition === false ? t("alarmBell.condizioneRientrata")
+                            // No Good value: nobody knows, and the row says so.
+                            : t("alarmBell.condizioneIgnota")}
+                        </div>
+                      )}
                     </div>
-                    <button
-                      onClick={() => handleUnshelve(sh.alarm_id)}
-                      title={t("viewer.reactivateAlarm")}
-                      style={{ background: "transparent", border: "1px solid #334155", color: "#94a3b8", padding: "2px 8px", borderRadius: 4, cursor: "pointer", fontSize: corpoSecondario(corpo) }}
-                    >
-                      {t("alarmBell.riattiva")}
-                    </button>
+                    {canShelve && (
+                      <button
+                        onClick={() => handleUnshelve(sh.alarm_id)}
+                        title={t("viewer.reactivateAlarm")}
+                        style={{ background: "transparent", border: "1px solid #334155", color: "#94a3b8", padding: "2px 8px", borderRadius: 4, cursor: "pointer", fontSize: corpoSecondario(corpo) }}
+                      >
+                        {t("alarmBell.riattiva")}
+                      </button>
+                    )}
                   </div>
-                ))}
+                  );
+                })}
               </>
             )}
           </div>}

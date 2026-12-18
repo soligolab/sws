@@ -48,7 +48,7 @@ nel [capitolo 18, §2](18_container_e_comunicazione.md#2-sul-pannello).
 | Dove | Come | Indirizzo |
 |---|---|---|
 | **Sul PC** | `./scripts/start_editor.sh` da un checkout del repo | `http://localhost:8460` |
-| **Nel cloud** | niente da installare | `https://sws.soligo.net` |
+| **Nel cloud** | niente da installare | `https://sws.soligo.net/login` (la radice `https://sws.soligo.net` è la pagina di presentazione) |
 
 `start_editor.sh` compila il runtime al primo avvio (qualche minuto) e tiene i progetti in `~/sws_projects`.
 Servono Rust ≥ 1.88, Node 22, pnpm 9 e Python 3 con gli header (vedi [Indice](MAIN.md#prerequisiti-e-porte)).

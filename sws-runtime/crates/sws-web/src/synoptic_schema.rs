@@ -1845,8 +1845,11 @@ pub const TYPE_USAGE: &[(&str, &[&str])] = &[
     (
         "alarm_bell",
         &[
+            "alarm_bell_id_prefix",
             "alarm_bell_show_history",
             "alarm_bell_show_shelve",
+            "alarm_bell_sound",
+            "alarm_bell_sound_severities",
             "font_size",
             "height",
             "id",
@@ -1873,11 +1876,13 @@ pub const TYPE_USAGE: &[(&str, &[&str])] = &[
     (
         "alarm_viewer",
         &[
+            "alarm_shelve_minutes",
             "alarm_viewer_id_prefix",
             "alarm_viewer_max_rows",
             "alarm_viewer_mode",
             "alarm_viewer_show_ack",
             "alarm_viewer_show_empty",
+            "alarm_viewer_show_shelve",
             "alarm_viewer_show_ts",
             "font_size",
             "height",

@@ -903,6 +903,10 @@ pub struct AlarmHistoryEvent {
     /// acknowledgement, so it is not «to ack».
     #[serde(default)]
     pub suppressed: bool,
+    /// The row closed by a shelve of the operator (ISA-18.2, 18-12-2026): it
+    /// needs no acknowledgement, so it is not «to ack».
+    #[serde(default)]
+    pub shelved: bool,
     /// Il colore del marcatore sul trend (30-09-2026): `Info`/`Warning`/`Critical`.
     #[serde(default)]
     pub severity: String,
@@ -918,6 +922,8 @@ impl AlarmHistoryEvent {
             Testo::Interrotto
         } else if self.suppressed {
             Testo::Suppressed
+        } else if self.shelved {
+            Testo::Shelved
         } else if self.ts_normalized_ms.is_none() {
             Testo::Attivo
         } else if self.ts_acked_ms.is_none() {
@@ -2596,6 +2602,12 @@ mod tests_riconnessione {
         }))
         .unwrap();
         assert_eq!(soppressa.stato(), Testo::Suppressed);
+        // Shelved by the operator (18-12-2026): no ack, and none is needed.
+        let in_silenzio: AlarmHistoryEvent = serde_json::from_value(serde_json::json!({
+            "alarm_id": "a", "ts_activated_ms": 1, "ts_normalized_ms": 5, "shelved": true,
+        }))
+        .unwrap();
+        assert_eq!(in_silenzio.stato(), Testo::Shelved);
         // Un runtime di prima non manda né rientro né `interrotto`.
         let vecchio: AlarmHistoryEvent =
             serde_json::from_str(r#"{"alarm_id":"a","ts_activated_ms":1}"#).unwrap();

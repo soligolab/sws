@@ -175,5 +175,15 @@ describe("AlarmHistory — righe aperte e interrotte", () => {
     expect(await screen.findByText("alarmHist.interrupted")).toBeTruthy();
     expect(screen.queryByText("alarmHist.active")).toBeNull();
   });
+
+  it("una riga chiusa dalla messa in silenzio lo dice, e non chiede la conferma (ISA-18.2, 18-12-2026)", async () => {
+    getAlarmHistory.mockResolvedValue([
+      eventoConfermato({ ts_acked_ms: null, acked_by: null, ts_normalized_ms: 9_000, duration_s: 8, shelved: true }),
+    ]);
+    render(<AlarmHistory />);
+    expect(await screen.findByText("alarmHist.shelved")).toBeTruthy();
+    expect(screen.getByText("alarmHist.noAckNeeded")).toBeTruthy();
+    expect(screen.queryByText("alarmHist.unacked")).toBeNull();
+  });
 });
 

@@ -1553,6 +1553,9 @@ export interface ModoMessaInServizio {
   seriale?: SerialeModbus;
   /** What the operator does before the write (set the dips, power cycle). */
   prima?: TestoIt;
+  /** The DIP switch positions of this mode (18-12-2026): one value per
+   *  switch, switch 1 first, 1 = ON. The window draws them. */
+  dip?: number[];
 }
 
 /** A register write of the catalog, by register `nome`. */
@@ -1579,6 +1582,10 @@ export interface MessaInServizio {
   modi: ModoMessaInServizio[];
   /** What the operator does after the write (dips back, power cycle). */
   dopo?: TestoIt;
+  /** The DIP switch positions for the step «after» (18-12-2026), as `dip` of a mode. */
+  dip_dopo?: number[];
+  /** The name of each switch, as printed on the device (18-12-2026), switch 1 first. */
+  dip_nomi?: string[];
 }
 
 /** Una voce intera, con gli include risolti dal runtime. */
@@ -3036,6 +3043,16 @@ export interface AlarmState {
   /** True while the inhibit condition holds: suppressed by design (ISA-18.2),
    *  Normal and with no acknowledgement needed (17-12-2026). Absent when false. */
   suppressed?: boolean;
+  /** True while an operator has shelved the alarm (ISA-18.2, 18-12-2026): it
+   *  is Normal, it does not annunciate, and the engine still evaluates it.
+   *  Absent when false, and on older runtimes. */
+  shelved?: boolean;
+  /** While shelved: whether the condition of the alarm is true now, on the
+   *  last Good value (the raise threshold, as the unshelve evaluates it). At
+   *  the unshelve an alarm with a true condition fires again. Absent when the
+   *  alarm is not shelved, and while shelved when the value is not Good or not
+   *  known yet: then nobody knows. */
+  shelved_condition?: boolean;
 }
 
 export interface AlarmEvent {
@@ -3054,6 +3071,9 @@ export interface AlarmEvent {
    *  while the alarm was active (17-12-2026). It needs no acknowledgement.
    *  Absent when false, and on older runtimes. */
   suppressed?: boolean;
+  /** Row closed by a shelve of the operator (ISA-18.2, 18-12-2026). It needs
+   *  no acknowledgement. Absent when false, and on older runtimes. */
+  shelved?: boolean;
 }
 
 /** One entry of the append-only, hash-chained audit log (OPEN_QUESTIONS Q8). */

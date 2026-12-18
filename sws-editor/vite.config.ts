@@ -76,7 +76,7 @@ export default defineConfig({
   plugins: [react(), plexLicences()],
   // **La pagina operatore funziona sotto un prefisso** (29-10-2026, piano
   // `docs/archive/2026-10-29-schermo-remoto.md`): dal cloud si apre a
-  // `/schermo/<pannello>/`, e tutto — pagina, script, font — deve arrivare dal
+  // `/screen/<pannello>/` (`/schermo/<pannello>/` prima della fase D8), e tutto — pagina, script, font — deve arrivare dal
   // pannello, non dalla radice del sito. Quindi:
   //
   // - dentro script e fogli di stile gli indirizzi sono **relativi al file che

@@ -53,6 +53,11 @@ pub enum Testo {
     // Il rientro di un allarme, per le notifiche (29-09-2026: la tabella
     // eventi × canali ha una riga «rientro», che prima non esisteva).
     AllarmeRientrato,
+    /// The title of the notification sent when an inhibition suppresses an
+    /// active alarm (decision 4 of 18-12-2026): «suppressed by design».
+    AllarmeSoppresso,
+    /// The label of the inhibit tag in that notification.
+    InibitoDa,
     // La colonna «Stato» dello storico allarmi su LVGL (25-09-2026): da quando
     // la riga nasce allo scatto, una riga può essere ancora aperta.
     Stato,
@@ -63,6 +68,8 @@ pub enum Testo {
     /// The row closed by a suppression by design (inhibit condition true
     /// while the alarm was active, 17-12-2026).
     Suppressed,
+    /// The row closed by a shelve of the operator (ISA-18.2, 18-12-2026).
+    Shelved,
     // Le frasi dell'avviso di aggiornamento sullo schermo del pannello
     // (29-09-2026): le uniche con un segnaposto — `{a}` la versione nuova,
     // `{da}` quella che gira — che si sostituisce con `testo_con`.
@@ -198,12 +205,15 @@ pub const TUTTI: &[Testo] = &[
     Testo::AllarmeAttivo,
     Testo::EscalationNonRiconosciuta,
     Testo::AllarmeRientrato,
+    Testo::AllarmeSoppresso,
+    Testo::InibitoDa,
     Testo::Stato,
     Testo::Attivo,
     Testo::DaConfermare,
     Testo::Chiuso,
     Testo::Interrotto,
     Testo::Suppressed,
+    Testo::Shelved,
     Testo::AggTitolo,
     Testo::AggDa,
     Testo::AggNovita,
@@ -305,12 +315,15 @@ pub fn da_nome(nome: &str) -> Option<Testo> {
         "allarme_attivo" => Testo::AllarmeAttivo,
         "escalation_non_riconosciuta" => Testo::EscalationNonRiconosciuta,
         "allarme_rientrato" => Testo::AllarmeRientrato,
+        "allarme_soppresso" => Testo::AllarmeSoppresso,
+        "inibito_da" => Testo::InibitoDa,
         "stato" => Testo::Stato,
         "attivo" => Testo::Attivo,
         "da_confermare" => Testo::DaConfermare,
         "chiuso" => Testo::Chiuso,
         "interrotto" => Testo::Interrotto,
         "suppressed" => Testo::Suppressed,
+        "shelved" => Testo::Shelved,
         "agg_titolo" => Testo::AggTitolo,
         "agg_da" => Testo::AggDa,
         "agg_novita" => Testo::AggNovita,
@@ -497,6 +510,16 @@ pub fn testo(t: Testo, lingua: &str) -> &'static str {
         (AllarmeRientrato, "fr") => "🟢 RETOUR : alarme revenue à la normale",
         (AllarmeRientrato, "es") => "🟢 NORMALIZADA: alarma de vuelta a la normalidad",
         (AllarmeRientrato, _) => "🟢 CLEARED: alarm back to normal",
+        (AllarmeSoppresso, "it") => "⚪ SOPPRESSO PER PROGETTO: allarme inibito",
+        (AllarmeSoppresso, "de") => "⚪ UNTERDRÜCKT: Alarm gesperrt",
+        (AllarmeSoppresso, "fr") => "⚪ SUPPRIMÉE : alarme inhibée",
+        (AllarmeSoppresso, "es") => "⚪ SUPRIMIDA: alarma inhibida",
+        (AllarmeSoppresso, _) => "⚪ SUPPRESSED BY DESIGN: alarm inhibited",
+        (InibitoDa, "it") => "Inibito da",
+        (InibitoDa, "de") => "Gesperrt durch",
+        (InibitoDa, "fr") => "Inhibée par",
+        (InibitoDa, "es") => "Inhibida por",
+        (InibitoDa, _) => "Inhibited by",
         (Stato, "it") => "Stato",
         (Stato, "de") => "Status",
         (Stato, "fr") => "État",
@@ -527,6 +550,11 @@ pub fn testo(t: Testo, lingua: &str) -> &'static str {
         (Suppressed, "fr") => "Suppr.",
         (Suppressed, "es") => "Supr.",
         (Suppressed, _) => "Suppr.",
+        (Shelved, "it") => "Silenz.",
+        (Shelved, "de") => "Zurückg.",
+        (Shelved, "fr") => "Masqué",
+        (Shelved, "es") => "Silenc.",
+        (Shelved, _) => "Shelved",
 
         (AggTitolo, "it") => "Versione {a} disponibile",
         (AggTitolo, "de") => "Version {a} verfügbar",

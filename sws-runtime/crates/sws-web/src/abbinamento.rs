@@ -43,6 +43,29 @@ pub fn firma_gateway(token: &str) -> String {
     crate::gateway::ritorno::hmac_sha256_hex(token.as_bytes(), b"dal-gateway")
 }
 
+/// The gateway's signature of the cloud user and the role it sends with the
+/// remote screen (phase L2 of the remote link, 18-12-2026):
+/// `HMAC(panel token, "identita-schermo\n<user>\n<role>")`. The plain
+/// [`firma_gateway`] is the same on every request and covers no header: with
+/// it alone, whoever could change the traffic in the tunnel could change the
+/// role. A header value has no line feed, so the message is unambiguous.
+pub fn firma_identita(token: &str, utente: &str, ruolo: sws_auth::Role) -> String {
+    let messaggio = format!("identita-schermo\n{utente}\n{}", ruolo.as_str());
+    crate::gateway::ritorno::hmac_sha256_hex(token.as_bytes(), messaggio.as_bytes())
+}
+
+/// The role in the header, strictly: an unknown name is no role at all (the
+/// lenient `role_from_name` would make it Operator).
+pub fn ruolo_dal_nome(nome: &str) -> Option<sws_auth::Role> {
+    match nome {
+        "Viewer" => Some(sws_auth::Role::Viewer),
+        "Operator" => Some(sws_auth::Role::Operator),
+        "Supervisor" => Some(sws_auth::Role::Supervisor),
+        "Admin" => Some(sws_auth::Role::Admin),
+        _ => None,
+    }
+}
+
 /// Crockford base32, maiuscolo.
 const ALFABETO: &[u8; 32] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 const LUNGHEZZA: usize = 16;
@@ -296,6 +319,29 @@ impl Abbinamento {
         crate::router::confronto_costante(dato.as_bytes(), firma_gateway(&token).as_bytes())
     }
 
+    /// The cloud user and its role, when the request carries them with the
+    /// gateway's signature of both ([`firma_identita`]). `None` for a panel
+    /// not paired with the cloud, a missing header, an unknown role or a
+    /// signature that does not match: then nobody from the cloud is known.
+    pub fn identita_firmata(
+        &self,
+        intestazioni: &axum::http::HeaderMap,
+    ) -> Option<(String, sws_auth::Role)> {
+        let (_, token) = self.tunnel()?;
+        let testo = |nome: &str| intestazioni.get(nome).and_then(|v| v.to_str().ok());
+        let utente = testo(crate::control_panel::REMOTE_USER_HEADER)?;
+        let ruolo = ruolo_dal_nome(testo(crate::control_panel::REMOTE_ROLE_HEADER)?)?;
+        let firma = testo(crate::control_panel::REMOTE_SIGNATURE_HEADER)?;
+        if utente.is_empty() {
+            return None;
+        }
+        crate::router::confronto_costante(
+            firma.as_bytes(),
+            firma_identita(&token, utente, ruolo).as_bytes(),
+        )
+        .then(|| (utente.to_string(), ruolo))
+    }
+
     /// Cambia il nome nel tunnel (Rinomina dal cloud), token invariato.
     fn imposta_nome(&self, nome: &str) -> anyhow::Result<()> {
         let mut g = self.archivio.lock().unwrap_or_else(|e| e.into_inner());
@@ -317,7 +363,7 @@ impl Abbinamento {
         self.cambiato.clone()
     }
 
-    fn imposta_tunnel(&self, nome: &str, token: &str) -> anyhow::Result<()> {
+    pub(crate) fn imposta_tunnel(&self, nome: &str, token: &str) -> anyhow::Result<()> {
         let mut g = self.archivio.lock().unwrap_or_else(|e| e.into_inner());
         let Some(a) = g.as_mut() else {
             anyhow::bail!("nessun archivio di abbinamento")
@@ -625,6 +671,10 @@ pub async fn rivendica(
             must_change_password: false,
             allowed_zones: vec![],
             display_name: None,
+            // The Admin of the pairing enters from outside too (phase L1 of
+            // the remote link): the router lets every user of the device's
+            // own store in, and the flag says the same in its file.
+            remote_access: true,
         })
         .await
     {
@@ -775,7 +825,9 @@ mod tests {
         let local = status_from(&s, Listener::Viewer, "127.0.0.1", &[]).await;
         assert_eq!(local["codice"], code.as_str());
         assert_eq!(local["code_on_screen"], false);
-        let elsewhere: [(Listener, &str, &[(&'static str, &str)]); 4] = [
+        // Who asks, from where, with which headers.
+        type Chiamante<'a> = (Listener, &'a str, &'a [(&'static str, &'a str)]);
+        let elsewhere: [Chiamante; 4] = [
             // The LAN.
             (Listener::Viewer, "192.168.1.20", &[]),
             // The cloud's remote screen.
@@ -916,6 +968,65 @@ mod tests {
         a.imposta_nome("tc620-casa").unwrap();
         assert_eq!(a.tunnel().unwrap().0, "tc620-casa");
         assert!(a.firma_valida(&h));
+    }
+
+    /// Phase L2 of the remote link: the signature covers user and role. A
+    /// role changed on the way (Operator → Admin), another user, another
+    /// panel's token or a role the panel does not know: nobody from the cloud.
+    #[test]
+    fn la_firma_dell_identita_copre_utente_e_ruolo() {
+        use crate::control_panel::{
+            REMOTE_ROLE_HEADER, REMOTE_SIGNATURE_HEADER, REMOTE_USER_HEADER,
+        };
+        use sws_auth::Role;
+        let d = tempfile::tempdir().unwrap();
+        let a = Abbinamento::apri(d.path(), true);
+        let token = "token-del-pannello-lungo";
+        let con = |utente: &str, ruolo: &str, firma: &str| {
+            let mut h = axum::http::HeaderMap::new();
+            h.insert(REMOTE_USER_HEADER, utente.parse().unwrap());
+            h.insert(REMOTE_ROLE_HEADER, ruolo.parse().unwrap());
+            h.insert(REMOTE_SIGNATURE_HEADER, firma.parse().unwrap());
+            h
+        };
+        let giusta = firma_identita(token, "mauro@example.com", Role::Operator);
+        let h = con("mauro@example.com", "Operator", &giusta);
+        assert_eq!(a.identita_firmata(&h), None, "not paired: nobody");
+        a.imposta_tunnel("tc620", token).unwrap();
+        assert_eq!(
+            a.identita_firmata(&h),
+            Some(("mauro@example.com".to_string(), Role::Operator))
+        );
+        assert_eq!(
+            a.identita_firmata(&con("mauro@example.com", "Admin", &giusta)),
+            None,
+            "a changed role fails"
+        );
+        assert_eq!(
+            a.identita_firmata(&con("altro@example.com", "Operator", &giusta)),
+            None,
+            "another user fails"
+        );
+        let altro_pannello = firma_identita("altro-token", "mauro@example.com", Role::Admin);
+        assert_eq!(
+            a.identita_firmata(&con("mauro@example.com", "Admin", &altro_pannello)),
+            None,
+            "the signature of another panel fails"
+        );
+        let ignoto = firma_identita(token, "mauro@example.com", Role::Operator);
+        assert_eq!(
+            a.identita_firmata(&con("mauro@example.com", "Padrone", &ignoto)),
+            None,
+            "an unknown role is no role"
+        );
+        let mut senza_firma = h.clone();
+        senza_firma.remove(REMOTE_SIGNATURE_HEADER);
+        assert_eq!(a.identita_firmata(&senza_firma), None);
+        // The plain gateway signature is no signature of the identity.
+        assert_eq!(
+            a.identita_firmata(&con("mauro@example.com", "Operator", &firma_gateway(token))),
+            None
+        );
     }
 
     #[test]

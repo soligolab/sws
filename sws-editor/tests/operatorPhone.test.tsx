@@ -25,6 +25,7 @@ import { clampZoom } from "@/operator/Stage";
 import { commandAt, pageRows, phonePagesOf, trendTagsOf, formatRowValue, type CommandRow } from "@/operator/pageValues";
 import { CommandSheet, HOLD_MS, stepValue } from "@/operator/CommandSheet";
 import { alarmsToShow, unackedCount } from "@/operator/OperatorSections";
+import { _azzeraLink, scegliPaginaDelLink } from "@/viewer/paginaDalLink";
 import type { AlarmState, SynopticObject } from "@/types";
 
 const OBJECTS = [
@@ -325,5 +326,42 @@ describe("the viewer on a phone", () => {
     render(<RuntimeView />);
     expect(screen.queryByTestId("operator-frame")).toBeNull();
     expect(useAppStore.getState().currentPageId).toBe("ph");
+  });
+
+  // Phase L3 of the remote link (18-12-2026): the page of a link wins over
+  // the phone pages; the first navigation ends it.
+  it("the page of a link wins over the phone pages, until a navigation", () => {
+    _azzeraLink();
+    const pages = [
+      { id: "p1", name: "Impianto", width: 1024, height: 600, objects: OBJECTS },
+      { id: "p2", name: "Pensiline", width: 1024, height: 600, objects: [] },
+      { id: "ph", name: "Telefono", width: 390, height: 844, objects: [], phone: true },
+    ];
+    expect(scegliPaginaDelLink(pages, "#pagina=p1")).toEqual({ id: "p1" });
+    useAppStore.setState({ pages: pages as never, currentPageId: "p1" });
+    render(<RuntimeView />);
+    expect(useAppStore.getState().currentPageId).toBe("p1");
+    act(() => { useAppStore.getState().setCurrentPage("p2"); });
+    expect(useAppStore.getState().currentPageId).toBe("ph");
+    _azzeraLink();
+  });
+
+  // A navigation to a phone page ends the link too: a later jump back to the
+  // page of the link (a script, a button) gets the phone pages again.
+  it("a navigation to a phone page also ends the link", () => {
+    _azzeraLink();
+    const pages = [
+      { id: "p1", name: "Impianto", width: 1024, height: 600, objects: OBJECTS },
+      { id: "ph", name: "Telefono", width: 390, height: 844, objects: [], phone: true },
+    ];
+    expect(scegliPaginaDelLink(pages, "#pagina=p1")).toEqual({ id: "p1" });
+    useAppStore.setState({ pages: pages as never, currentPageId: "p1" });
+    render(<RuntimeView />);
+    expect(useAppStore.getState().currentPageId).toBe("p1");
+    act(() => { useAppStore.getState().setCurrentPage("ph"); });
+    expect(useAppStore.getState().currentPageId).toBe("ph");
+    act(() => { useAppStore.getState().setCurrentPage("p1"); });
+    expect(useAppStore.getState().currentPageId).toBe("ph");
+    _azzeraLink();
   });
 });

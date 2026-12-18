@@ -552,7 +552,7 @@ mod tests {
         big.input.bezel_color = Some("#64748b".into());
         big.input.bezel_width = Some(3.0);
         let m2 = margin(&big.input, EST);
-        assert!(m2 >= 25.0 && m2 < 40.0, "{m2}");
+        assert!((25.0..40.0).contains(&m2), "{m2}");
         // Drawn with its margin, the bottom of the bezel is in the pixmap.
         big.margin = m2;
         let side = |v: f64| (v + 2.0 * m2 as f64) as u32;

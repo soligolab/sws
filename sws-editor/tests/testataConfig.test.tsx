@@ -75,4 +75,38 @@ describe("the header of the Configuration", () => {
     act(() => { screen.getByRole("button").click(); });
     expect(screen.queryByTestId("barra-errore")).toBeNull();
   });
+
+  it("with a panel, green only after the deploy went; amber with Deploy… when the panel refused", async () => {
+    // Collaudo of the dev.52 on the PLX800 (18-12-2026): the green bar said
+    // «the changes apply now» while the panel refused the deploy.
+    const deployOra = vi.fn(async () => {});
+    useAppStore.setState({
+      saveStatus: "saving", saveError: null, ultimiTagCreati: [], pendingSections: {},
+      remoteConnected: true, deployAlSalvataggio: true, deployDopoSalvataggio: null, remoteDeployErrore: null, deployOra,
+    });
+    try {
+      render(<BarraEsito />);
+      act(() => { useAppStore.setState({ saveStatus: "ok", deployDopoSalvataggio: "in-corso" }); });
+      expect(screen.getByTestId("barra-salvato").textContent).toContain(t("cfgUi.savedNextSending"));
+      expect(screen.getByTestId("barra-salvato").textContent).not.toContain(t("cfgUi.savedNextApplied"));
+
+      act(() => {
+        useAppStore.setState({
+          deployDopoSalvataggio: "errore",
+          remoteDeployErrore: "Hot deploy not possible: orientation. Use «Deploy with restart».",
+        });
+      });
+      const barra = screen.getByTestId("barra-salvato-non-sul-pannello");
+      expect(barra.textContent).toContain("Use «Deploy with restart».");
+      expect(barra.textContent).not.toContain("..");
+      await act(async () => { screen.getByTestId("barra-salvato-deploy").click(); });
+      expect(deployOra).toHaveBeenCalledWith(false, "ask");
+
+      act(() => { useAppStore.setState({ deployDopoSalvataggio: "ok", remoteDeployErrore: null }); });
+      expect(screen.getByTestId("barra-salvato").textContent).toContain(t("cfgUi.savedNextOnPanel"));
+      expect(screen.queryByTestId("barra-salvato-deploy")).toBeNull();
+    } finally {
+      useAppStore.setState({ remoteConnected: false, deployDopoSalvataggio: null, remoteDeployErrore: null });
+    }
+  });
 });

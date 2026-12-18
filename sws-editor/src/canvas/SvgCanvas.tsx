@@ -24,6 +24,7 @@ import { api } from "@/api/client";
 import { avviso, chiedi, conferma } from "@/finestraAvviso/finestraAvviso";
 import { useAlarmStream } from "@/ws/alarmStream";
 import { AlarmBellPanel } from "@/components/AlarmBellPanel";
+import { canShelveAlarms } from "@/auth/permissions";
 import { NumericKeypad } from "@/components/NumericKeypad";
 import { AlarmBanner } from "@/components/AlarmBanner";
 import { AlarmHistory } from "@/components/AlarmHistory";
@@ -3745,6 +3746,9 @@ function AlarmViewerWidget({ width, height, mode, maxRows, prefix, allowedSev, s
   const alarmsMap = useAppStore((s) => s.alarms);
   const authRole = useAppStore((s) => s.authRole);
   const canAck = authRole === "Admin" || authRole === "Supervisor" || authRole === "Operator";
+  // The 🔇 is Supervisor+, as the manual says (decision 17 of 18-12-2026):
+  // an Operator acknowledges, but does not shelve.
+  const canShelve = canShelveAlarms(authRole);
   // F1.3: messaggi di allarme localizzati come ogni altro testo di progetto.
   const langTable = useAppStore((s) => s.project?.languages);
   const projLang = useAppStore((s) => s.projectLang);
@@ -3877,7 +3881,7 @@ function AlarmViewerWidget({ width, height, mode, maxRows, prefix, allowedSev, s
           ? panelTimeString(a.activated_at_ms, "it-IT", { hour: "2-digit", minute: "2-digit" })
           : "—",
       } satisfies DataTableColumn<AlarmState>] : []),
-      ...(showShelve && canAck ? [{
+      ...(showShelve && canShelve ? [{
         key: "shelve", header: "🔇", width: 30, align: "center" as const, sortable: false, filterable: false,
         accessor: () => "",
         render: (a: AlarmState) => (
@@ -3965,7 +3969,7 @@ function AlarmViewerWidget({ width, height, mode, maxRows, prefix, allowedSev, s
           <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {locMsg(a.def.message) || a.def.id}
           </span>
-          {showShelve && canAck && (
+          {showShelve && canShelve && (
             <button
               data-testid={`allarme-tacere-${a.def.id}`}
               onClick={(e) => { e.stopPropagation(); void handleShelve(a.def.id); }}

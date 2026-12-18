@@ -239,7 +239,15 @@ fn announce_new_account(s: &AppState, email: &str) {
 /// The mail to the user whose workspace has just been approved.
 fn approved_notice(public_url: Option<&str>) -> (String, String) {
     let link = public_url
-        .map(|u| format!("{}/accedi", u.trim_end_matches('/')))
+        // `/login` since decision 16 of 18-12-2026 (phase D9). The mails
+        // sent before carry `/accedi`, which redirects here.
+        .map(|u| {
+            format!(
+                "{}{}",
+                u.trim_end_matches('/'),
+                crate::gateway::rotte::PERCORSO_LOGIN
+            )
+        })
         .unwrap_or_default();
     (
         "SWS — your account is active".to_string(),
@@ -499,6 +507,17 @@ mod test {
         assert!(subject.contains("anna@example.test"));
         assert!(body.contains("https://sws.example.test/index-console.html"));
         let (_, without) = super::approval_notice("anna@example.test", None);
+        assert!(!without.contains("http"));
+    }
+
+    /// Phase D9 (decision 16): the mail «your account is active» links the
+    /// login page at `/login`, not the old `/accedi`.
+    #[test]
+    fn the_approved_notice_links_the_login_page() {
+        let (_, body) = super::approved_notice(Some("https://sws.example.test/"));
+        assert!(body.contains("https://sws.example.test/login"), "{body}");
+        assert!(!body.contains("/accedi"), "{body}");
+        let (_, without) = super::approved_notice(None);
         assert!(!without.contains("http"));
     }
 

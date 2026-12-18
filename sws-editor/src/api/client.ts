@@ -271,6 +271,21 @@ export class PairingRequiredError extends AuthError {
   }
 }
 
+/** The `error` of the 403 a panel gives to a user without «Remote access»
+ *  who calls from outside its networks (`router.rs`, phase L1 of the remote
+ *  link, 18-12-2026). */
+const REMOTE_ACCESS_DENIED = ["accesso", "remoto", "negato"].join("_");
+
+/** From outside the panel's networks, a user without «Remote access»: the
+ *  password was right, the place is not. A subclass of `AuthError`, so the
+ *  viewer and the IDE treat it as «log in again», with its own message. */
+export class RemoteAccessDeniedError extends AuthError {
+  constructor() {
+    super(REMOTE_ACCESS_DENIED);
+    this.name = "RemoteAccessDeniedError";
+  }
+}
+
 /** The runtime is not reachable (network error, or proxy returned 502/504).
  *  Distinct from AuthError so the UI can show "start the runtime" rather than
  *  "wrong password". */
@@ -854,6 +869,9 @@ export interface UserSummary {
   allowed_zones: string[];
   /** The name pages show (`{{user.name}}`, 22-11-2026). */
   display_name?: string;
+  /** «Remote access»: the user may sign in from outside the panel's
+   *  networks (18-12-2026). Absent on a runtime older than the flag. */
+  remote_access?: boolean;
 }
 
 export interface CreateUserBody {
@@ -873,6 +891,7 @@ export interface UpdateUserBody {
   allowed_zones?: string[];
   /** `null` clears it. */
   display_name?: string | null;
+  remote_access?: boolean;
 }
 
 /** Headers with the Bearer token attached, for the few endpoints (binary
@@ -1099,6 +1118,34 @@ export interface AnteprimaCron {
   pannello: boolean;
 }
 
+/** The answer of the two calls of the link page `/open/<panel>` (phase L3 of
+ *  the remote link): the address of the screen, or the status of the refusal
+ *  with its code (`schermo_spento`, `accesso_remoto_negato`, …) and, for a
+ *  429, the seconds to wait. */
+export type EsitoLinkSchermo =
+  | { ok: true; url: string }
+  | { ok: false; stato: number; codice: string | null; riprovaFra: number | null };
+
+const percorsoSchermoPannello = (nome: string) => `/api/pannelli/${encodeURIComponent(nome)}/schermo`;
+
+async function esitoLinkSchermo(res: Response): Promise<EsitoLinkSchermo> {
+  let corpo: unknown = null;
+  try { corpo = await res.json(); } catch { /* a text answer: the status says it */ }
+  const campo = (k: string) => {
+    const v = corpo && typeof corpo === "object" ? (corpo as Record<string, unknown>)[k] : undefined;
+    return typeof v === "string" ? v : null;
+  };
+  const url = campo("url");
+  if (res.ok && url) return { ok: true, url };
+  const secondi = parseInt(res.headers.get("Retry-After") ?? "", 10);
+  return {
+    ok: false,
+    stato: res.ok ? 502 : res.status,
+    codice: campo("error"),
+    riprovaFra: Number.isFinite(secondi) ? secondi : null,
+  };
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const headers = new Headers(init?.headers);
   if (TOKEN) headers.set("Authorization", `Bearer ${TOKEN}`);
@@ -1199,6 +1246,16 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     try { bodyText = await res.text(); } catch { /* ignore */ }
     if (bodyText.includes("password_change_required")) {
       throw new PasswordChangeRequiredError();
+    }
+    if (bodyText.includes(`"${REMOTE_ACCESS_DENIED}"`)) {
+      // A session that may no longer enter from here (the flag was turned
+      // off): the page must hear it as a session that ended, like a 401.
+      // Before, the viewer's watcher swallowed it and the page stayed on the
+      // last values (review of phase L1, 18-12-2026).
+      if (TOKEN && !PARLA_CON_UN_ALTRO_RUNTIME(path)) {
+        window.dispatchEvent(new CustomEvent("sws:session-expired"));
+      }
+      throw new RemoteAccessDeniedError();
     }
     if (bodyText.includes("account_pending_approval")) throw new AccountHeldError(false);
     if (bodyText.includes("account_suspended")) throw new AccountHeldError(true);
@@ -1834,6 +1891,9 @@ export const api = {
       display_name?: string;
       /** The login before this one on this device (`{{user.last_login}}`). */
       previous_login_ms?: number;
+      /** The cloud user of the remote screen (`cloud:<name>`, phase L2 of the
+       *  remote link): no panel session behind it. */
+      dal_cloud?: boolean;
     }>("/api/auth/whoami"),
 
   /** L'account si può chiudere da sé: solo chi si è registrato (30-10-2026). */
@@ -3814,6 +3874,31 @@ export const api = {
    *  in una scheda (29-10-2026). Lo dà il gateway, a nome di chi chiede. */
   bigliettoSchermo: (nome: string) =>
     request<{ url: string }>(`/api/pannelli/${encodeURIComponent(nome)}/schermo`, { method: "POST" }),
+  /** The ticket of the screen for the page of the link `/open/<panel>`
+   *  (phase L3 of the remote link): the same call, with the status of a
+   *  refusal for the page to explain. Always at the root: the link is served
+   *  there. Without a session it asks anyway (a gateway without
+   *  authentication answers), and a 401 means «sign in». */
+  apriSchermoDalLink: async (nome: string): Promise<EsitoLinkSchermo> => {
+    const headers = new Headers();
+    if (TOKEN && TOKEN !== "no-auth") headers.set("Authorization", `Bearer ${TOKEN}`);
+    const res = await fetch(`${percorsoSchermoPannello(nome)}`, { method: "POST", headers });
+    return esitoLinkSchermo(res);
+  },
+  /** «Sign in with a user of the panel» on the page of the link (phase L3):
+   *  the gateway sends the login to the panel, which wants «Remote access».
+   *  The cloud session goes too, if there is one: only with it does the
+   *  gateway give the clear refusals (decision 13, phase D7). */
+  accessoSchermoPannello: async (nome: string, username: string, password: string): Promise<EsitoLinkSchermo> => {
+    const headers = new Headers({ "Content-Type": "application/json" });
+    if (TOKEN && TOKEN !== "no-auth") headers.set("Authorization", `Bearer ${TOKEN}`);
+    const res = await fetch(`${percorsoSchermoPannello(nome)}/accesso`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ username, password }),
+    });
+    return esitoLinkSchermo(res);
+  },
   statoPannello: (nome: string, stato: "attivo" | "sospeso" | "bandito") =>
     request<void>(`/api/amministrazione/pannelli/${encodeURIComponent(nome)}/stato`, {
       method: "POST",

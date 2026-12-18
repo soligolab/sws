@@ -46,6 +46,10 @@ userà. La password è cifrata con Argon2id; nel file non c'è mai in chiaro.
 
 Gli utenti si salvano subito, senza «Salva progetto».
 
+La colonna **«Accesso remoto»** resta spenta per tutti e due. Serve solo a chi entra nel pannello da fuori la sua rete
+(da Internet, da un'altra LAN, da una VPN): senza la spunta, da lì il login è rifiutato. Dalla rete del pannello non
+conta. È nel [09 — Autenticazione e ruoli](09_auth_rbac.md) §3.
+
 ## 3. Chi può comandare cosa
 
 Ogni variabile ha già un ruolo per la scrittura: di default **Operator**. Gli oggetti possono chiedere di più, o

@@ -110,7 +110,8 @@ parola sono scelte della sessione, annunciate a lui)
     richiesta del PIN e nella registrazione.
 20. **`/privacy` e `/condizioni` solo sul gateway di Soligonet**, ma sempre, anche a registrazione chiusa: opzione
     `--gateway-testi-legali` (`SWS_GATEWAY_TESTI_LEGALI`), accesa nel quadlet del VPS. Il gateway di un cliente non
-    mostra le condizioni di Soligonet. Le rotte della registrazione restano legate a `--gateway-registrazione`.
+    mostra le condizioni di Soligonet. Le rotte della registrazione restano legate a `--gateway-registrazione`. Con
+    la registrazione accesa i due testi rispondono anche senza l'opzione (punto 26).
 21. **Visitatori inglesi**: accanto ai link legali in inglese c'è «(in Italian; the Italian text prevails)».
 22. **Avviso di sviluppo** sotto i profili della pagina iniziale: servizio in sviluppo e test, gratuito, senza garanzie,
     non per impianti in produzione, account attivo dopo l'approvazione, con il link alle condizioni.
@@ -118,6 +119,24 @@ parola sono scelte della sessione, annunciate a lui)
     errori». Chiudere l'account dice «scrivi a privacy@soligo.net».
 24. **Richieste «Avvisami»: al massimo 12 mesi** (informativa §6). Scelta della sessione, da confermare (punto 18 dei
     «Punti da verificare con chi rivede»).
+
+**18-12-2026, il nome del prodotto**
+
+25. **Il nome lungo del prodotto è «SCADA Web Studio»**, per decisione del maintainer del 18-12-2026. Il nome corto
+    resta «SWS». Il nome vecchio «Soligo Web SCADA» sparisce da `README.md`, `LICENSING.md`, `CLA.md`,
+    `CONTRIBUTING.md`, dalla pagina iniziale, dal manuale, dalla specifica e da `--help` del runtime. In
+    `LICENSING.md` e `CLA.md` cambia solo il nome del prodotto: il resto del testo legale non cambia. «Mauro Soligo»
+    e «Soligonet» restano: sono il titolare e il nome con cui pubblica.
+
+**18-12-2026, i testi legali e la pagina iniziale**
+
+26. **`/privacy` e `/condizioni` rispondono con l'opzione dei testi legali OPPURE con la registrazione accesa**
+    (`Regia::testi_legali()`), come fa il codice della fase S2. Il maintainer conferma questa scelta il 18-12-2026: un
+    gateway che accetta registrazioni mostra sempre i testi che la registrazione fa accettare. Completa il punto 20.
+27. **Pagina iniziale su un gateway senza testi legali: i link Privacy e Condizioni d'uso non ci sono**, né nel piè di
+    pagina né nell'avviso sotto i profili (decisione del maintainer del 18-12-2026, fase D2). La pagina legge
+    `testi_legali` da `/api/identita/stato`; solo un `false` esplicito nasconde i link. Così il gateway di un cliente
+    non mostra link che rispondono 404. Collaudo: voce SI-2b.
 
 ## Cosa è cambiato il 18-12-2026
 
@@ -246,11 +265,10 @@ In tutti i punti il testo è la forma migliore che riusciamo a dare noi. **La ve
     tratta i testi? I due testi dicono solo «non mettere dati personali nei testi da tradurre».
 16. **Immagini con un indirizzo esterno nei progetti.** La scarica il browser di chi guarda, e quel sito riceve il suo
     IP. L'informativa dice che lo decide l'utente. Il titolare è l'utente (B2B, condizioni §7)? Basta così?
-17. **Il nome del prodotto.** Nel repository convivono «Soligo Web SCADA» (`README.md`, `LICENSING.md`, `CLA.md`,
-    `CONTRIBUTING.md`, titolo e piè di pagina della pagina iniziale, manuale `MAIN.md` e `01_overview.md`, `--help`
-    del runtime) e «SCADA Web Studio» (`brand.json`, `index.html`, `manifest.webmanifest`, `branding/index.ts`,
-    titolo del manuale pubblico). I due testi legali dicono solo «SWS». Il maintainer sceglie il nome; i testi legali
-    non cambiano.
+17. **Il nome del prodotto.** Chiuso il 18-12-2026: il maintainer ha scelto «SCADA Web Studio» (punto 25 delle
+    scelte). Prima nel repository convivevano «Soligo Web SCADA» e «SCADA Web Studio». I due testi legali dicono solo
+    «SWS» e non cambiano. In `LICENSING.md` e `CLA.md` cambia solo il nome del prodotto. Chi rivede la bozza del CLA
+    la legge con il nome nuovo.
 18. **Quanto si tengono le richieste «Avvisami».** I testi dicono «al massimo 12 mesi». È la scelta della sessione del
     18-12-2026: va confermata, e serve un modo pratico per cancellarle dalla casella dopo 12 mesi.
 19. **La chiave `chiave_segreti` nelle copie vecchie.** L'informativa §7 dice che la chiave che apre le chiavi IA e il

@@ -41,7 +41,8 @@ e la Logica hanno cambiato l'interfaccia. Il sito si rigenera a ogni release, qu
 - Link che sul sito non funzionerebbero: **14** verso file del repo, **14** verso i capitoli esclusi (4 nelle barre
   «← →», che si spezzano), **31** con àncora nello stile di GitHub (5 con lettere accentate, una da un titolo con emoji),
   2 a GitHub. Il 18 ha 8 diagrammi Mermaid.
-- Nome e licenza in testa: `MAIN.md:3` dice «Soligo Web SCADA», il marchio «SWS — SCADA Web Studio»; `MAIN.md:5` e
+- Nome e licenza in testa: `MAIN.md:3` diceva «Soligo Web SCADA», il marchio «SWS — SCADA Web Studio» (dal 18-12-2026
+  `MAIN.md:3` dice «SCADA Web Studio», decisione del maintainer); `MAIN.md:5` e
   `01:199-204` dicevano AGPL-3.0; dal 10-11-2026 dicono la doppia licenza (AGPL-3.0 o commerciale, seme archiviato
   `docs/archive/2026-10-29-licenza-del-software.md`) e rimandano a `LICENSING.md` e `CLA.md`, due link in più verso
   file del repo.
@@ -160,7 +161,8 @@ La proposta vale se il maintainer non dice altro.
 2. Le parti per sviluppatori di 01, 02, 10, 11, 16 e 18: *proposta: restano, con un riquadro «per chi sviluppa SWS»;
    via solo il §«Pacchetto Runtime» del capitolo 11, che senza checkout non si vede.*
 3. I link a file del repo: *proposta: diventano testo* (il repo non è pubblico).
-4. Il nome in testa: *proposta: «SWS — SCADA Web Studio», come il marchio.*
+4. Il nome in testa: *proposta: «SWS — SCADA Web Studio», come il marchio.* Deciso il 18-12-2026: il nome lungo è
+   «SCADA Web Studio» (`docs/legale/LEGGIMI.md`, scelta 25).
 
 **M2**
 1. Il limite per indirizzo: *proposta: si fa prima l'indirizzo vero dietro Traefik* (il seme del 18-10, un pezzo di

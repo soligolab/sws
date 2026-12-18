@@ -28,6 +28,113 @@
 
 ---
 
+## Collaudo del link remoto al sinottico — telefono, cloud, pannello e IDE, dev.53
+
+Ramo `feat/link-remoto` (18-12-2026), fasi L1-L6 del piano
+[link remoto al sinottico](plans/2026-12-17-link-remoto-al-sinottico.md). Da fuori la rete del pannello il viewer
+chiede il login, e entra solo un utente con «Accesso remoto». Lo schermo remoto del cloud entra come `cloud:<email>`
+col ruolo dell'azienda. Il link `/open/<pannello>#pagina=<id>` apre lo schermo su una pagina, dopo il login. Dalla
+fase D8 i percorsi pubblici sono in inglese: `/open/` e `/screen/`; `/apri/` e `/schermo/` rimandano lì. Dalla fase
+D9 il login del cloud è `/login`; `/accedi` rimanda lì.
+Le prove sono nel validatore:
+[Phone ▸ Remote link](../examples/templates/sws-validator/README.md#phone--remote-link-v_p39-phone-cloud-web-viewer-lvgl-and-audit-18-12-2026) (la pagina
+`v_p39`), e i dettagli di ogni fase nelle sezioni «Security ▸» dello stesso README. Servono il pannello di prova
+abbinato a un'azienda del cloud, il validatore sul pannello con gli utenti `op_lan` (senza «Accesso remoto») e
+`op_remote` (con la spunta), un Amministratore e uno Sviluppatore dell'azienda, e un telefono con i dati mobili.
+
+⚠ Non sul TC620 di CasaDomotica, e mai una porta di un impianto vero aperta su Internet per la prova.
+
+- [ ] LR-1 Validatore `v_p39`, prove 1-2 (un PC della LAN, `https://<pannello>:7443/#pagina=v_p39`): la pagina
+  «Remote link» si apre senza login; con `op_lan` dice «Signed in as: op_lan», «Role: Operator»; «Pump» scrive,
+  «Oven» no.
+- [ ] LR-2 Validatore `v_p39`, prova 3, e
+  [Security ▸ Remote access to the panel](../examples/templates/sws-validator/README.md#security--remote-access-to-the-panel-ide-web-viewer-and-runtime-log-18-12-2026)
+  (da fuori la rete del pannello, per esempio una VPN su un'altra sottorete): la schermata di accesso subito, senza
+  «Annulla» e senza valori; `op_lan` rifiutato con «Questo utente non ha l'accesso remoto…» e
+  `auth.login_remote_refused` nell'audit; `op_remote` entra. `curl` senza token, anche con `X-Forwarded-For:
+  127.0.0.1`, risponde `401 login_richiesto`. Tolta la spunta a `op_remote`, il telefono torna alla schermata di
+  accesso entro pochi secondi.
+- [ ] LR-3 Validatore `v_p39`, prove 4-5 (telefono fuori casa): `sws.soligo.net/open/<pannello>#pagina=v_p39`, il
+  login del cloud con la verifica in due passaggi, poi lo schermo su «Remote link» nella stessa scheda. Lo
+  Sviluppatore è «cloud:<email>», «Role: Operator», e «Oven» apre il login senza scrivere; l'Amministratore è Admin e scrive «Oven».
+  L'audit del pannello dice `cloud:<email>`.
+- [ ] LR-4 Validatore `v_p39`, prova 6: «Critical» dallo schermo del cloud chiede la conferma e il motivo, non la
+  password; con `op_remote` entrato nello schermo chiede la password e il motivo. Il motivo è nell'audit.
+- [ ] LR-5 Validatore `v_p39`, prova 7, e
+  [Security ▸ The link of the panel's screen](../examples/templates/sws-validator/README.md#security--the-link-of-the-panels-screen-phone-cloud-web-viewer-and-audit-18-12-2026),
+  prove 5-6: «Entra con un utente del pannello» rifiuta `op_lan` con «Pannello non raggiungibile o credenziali errate.»
+  (fase D7) e fa entrare `op_remote` sulla pagina del link; un comando funziona ancora dopo 1 minuto. La scheda
+  «Altro» del telefono dice «Accesso come op_remote (Operator)» con «Esci». L'undicesima password sbagliata dà
+  «Troppi tentativi falliti».
+- [ ] LR-6 Stessa sezione, prove 3-4 e 7-9: `#pagina=` col nome scritto nel file apre la stessa pagina;
+  `#pagina=nessuna` apre la pagina iniziale con l'avviso; «Schermo remoto» spento dalla console e pannello scollegato
+  danno la pagina «Lo schermo non si apre» con il motivo; uno schermo a sessione scaduta torna a `/open/<pannello>`.
+  Prove 11-12 (fase D7, decisione 13): senza login del cloud, `/open/non-esiste`, lo schermo spento e il pannello
+  scollegato danno con `op_remote` lo stesso testo di una password sbagliata; dopo il login del cloud i testi chiari.
+- [ ] LR-7 Validatore `v_p39`, prova 8, e
+  [Security ▸ «Copia link» and the QR of the screen](../examples/templates/sws-validator/README.md#security--copia-link-and-the-qr-of-the-screen-ide-cloud-console-and-phone-18-12-2026):
+  «Copia link» nell'IDE del cloud dà `https://<gateway>/open/<pannello>#pagina=v_p39` e il QR, che il telefono apre;
+  il 🔗 della console dà il link senza pagina; l'IDE locale sul pannello dà `https://<pannello>:7443/#pagina=<id>`;
+  su `localhost` la finestra avvisa che il telefono non lo apre. Prova 8 (fase D7): con `start_editor.sh` senza un
+  pannello collegato la finestra dice che il viewer non risponde, senza QR e senza copiare; chiusa la finestra e
+  collegato il pannello, un nuovo «Copia link» copia il link.
+- [ ] LR-8 [Security ▸ The screen on an origin of its own](../examples/templates/sws-validator/README.md#security--the-screen-on-an-origin-of-its-own-cloud---gateway-schermo-host-18-12-2026),
+  **solo dopo** la riga `SWS_GATEWAY_SCHERMO_HOST` del quadlet e il router `sws-hmi.yml` (`deploy/vps/STATO.md`; il
+  record DNS `hmi.sws.soligo.net` c'è dal 18-12-2026): lo schermo si apre su `hmi.sws.soligo.net/screen/<pannello>/`,
+  senza `sws.auth` nel suo `localStorage`; `/screen/<pannello>/` sul nome dell'IDE rimanda là; il nome dello schermo
+  non serve l'IDE. Prima dell'accensione lo schermo resta sul nome dell'IDE.
+- [ ] LR-9 Validatore `v_p39`, prova 9 (il pannello di prova): il kiosk e il viewer LVGL del pannello mostrano la
+  pagina come prima, senza login: parlano col runtime su `127.0.0.1`.
+- [ ] LR-10 CasaDomotica, **solo il maintainer, prima di aggiornare il TC620**: se Mauro apre CasaDomotica da
+  Internet (port forwarding o VPN su un'altra sottorete), dopo l'aggiornamento serve un utente con «Accesso remoto».
+  Dalla LAN di casa non cambia niente. Questa sessione non ha toccato CasaDomotica: la spunta si accende solo col sì
+  del maintainer.
+- [ ] LR-11 [Security ▸ The public paths in English](../examples/templates/sws-validator/README.md#security--the-public-paths-in-english-open-and-screen-cloud-phone-and-browser-18-12-2026)
+  (fase D8, decisioni 14 e 15): Viewer apre `/screen/<pannello>/`, «Copia link» e il QR danno
+  `/open/<pannello>#pagina=<id>`. Il vecchio `/apri/<pannello>#pagina=<id>` arriva a `/open/…` con il `#pagina=` e
+  apre quella pagina; il vecchio `/schermo/<pannello>/` dà 308 verso `/screen/<pannello>/` (`Cache-Control: no-store`)
+  e lo schermo aperto non chiede di nuovo il login; `/apri/<pannello>?x=1` dà 308 con la query. Con un pannello
+  ancora sulla dev.52, se c'è: Viewer passa da `/screen/` a `/schermo/` e lo schermo funziona.
+- [ ] LR-12 [Security ▸ The login page of the cloud at `/login`](../examples/templates/sws-validator/README.md#security--the-login-page-of-the-cloud-at-login-cloud-browser-and-e-mail-18-12-2026)
+  (fase D9, decisione 16): «Accedi» della home apre `/login`; `/accedi` dà 308 verso `/login`
+  (`Cache-Control: no-store`) e `/accedi?registrati` verso `/login?registrati`, che apre la registrazione; il
+  vecchio QR `/#pair=…` arriva a `/login#pair=…`. «Chiudi progetto» ed «Esci» nel cloud portano a `/login`. L'e-mail
+  «account attivo» porta il link `/login`.
+
+---
+
+## Collaudo del sito pubblico e del manuale — cloud e browser, dopo il gateway e il manuale della dev.53
+
+Ramo `fix/sito-pagine` (18-12-2026), fasi S1, S2 e S4 del controllo legale del sito, con le decisioni del maintainer
+del 17-12-2026. Non c'è una pagina nel validatore: sono le pagine del sito, non una funzione del progetto. Per il
+manuale serve prima `scripts/manuale/pubblica.sh`; per il resto il gateway nuovo con `SWS_GATEWAY_TESTI_LEGALI=1`.
+
+- [ ] SI-1 `https://sws.soligo.net/` in italiano: il piè di pagina dice «Un progetto di Mauro Soligo (Soligonet) ·
+  Camposampiero (PD) · info@soligo.net · Privacy · Condizioni d'uso», e i due link aprono i testi. Il profilo
+  Gratuito dice «Per provarlo nella tua attività di impresa o professionale». Sotto i profili c'è l'avviso «Il
+  servizio cloud è in fase di sviluppo e test…» con il link alle condizioni. La sezione delle licenze ha i link a
+  GitHub e a `LICENSING.md`.
+- [ ] SI-2 La stessa home in inglese: accanto ai link legali c'è «(in Italian; the Italian text prevails)».
+- [ ] SI-2b (fase D2, 18-12-2026) Un gateway di prova senza testi legali: senza `--gateway-testi-legali` e con la
+  registrazione chiusa. La home `/` non ha i link Privacy e Condizioni d'uso, né nel piè di pagina né nell'avviso
+  sotto i profili. Anche la nota inglese non c'è. Il resto del piè di pagina c'è («Un progetto di Mauro Soligo
+  (Soligonet) · Camposampiero (PD) · info@soligo.net»). Sul cloud i testi sono accesi: i link ci sono, come in SI-1.
+- [ ] SI-3 `/privacy` e `/condizioni` si aprono anche con la registrazione chiusa, e in testa dicono «Versione del
+  18 dicembre 2026». Le condizioni, §5, dicono «3 progetti, 1 pannello e 1 GB di spazio». Sull'IDE locale
+  (`./scripts/start_editor.sh`, `https://localhost:8460/privacy`) la risposta è 404.
+- [ ] SI-4 La schermata di accesso del cloud: «Privacy · Condizioni d'uso» sotto il modulo della password e sotto la
+  richiesta del PIN. La registrazione: la prima casella dice «dichiaro di agire per la mia attività di impresa o
+  professionale e di essere maggiorenne». Sull'IDE locale i due link non ci sono.
+- [ ] SI-5 La chat: il titolo è «Assistente IA», anche nella finestra staccata («SWS — Assistente IA»); la chat vuota
+  dice «Le risposte vengono da un modello di IA e possono contenere errori.» In inglese: «AI assistant».
+- [ ] SI-6 Account → chiudi l'account (senza confermare): il testo dice «scrivi a privacy@soligo.net».
+- [ ] SI-7 Il manuale `https://sws.soligo.net/manuale/`, dopo la pubblicazione: negli strumenti del browser (Rete)
+  tutte le richieste vanno a `sws.soligo.net`, niente Google Fonts e niente unpkg. Il carattere è IBM Plex. La
+  console non ha errori della CSP. Il capitolo 18 disegna i diagrammi di Mermaid. Ogni pagina ha il piè di pagina
+  con Privacy e Condizioni d'uso.
+
+---
+
 ## Collaudo della quota di 1 GB — cloud, dopo l'aggiornamento del gateway
 
 Ramo `fix/sito-pagine` (18-12-2026), fase S3 del controllo legale del sito. Ogni account registrato ha 1 GB; con lo
@@ -100,6 +207,31 @@ esce col suo valore. Le prove sono nel validatore:
 - [ ] P4-2 Validatore `v_p37`, prova 2: dopo un riavvio del runtime la riga soppressa resta «Soppresso», non
   «Interrotto».
 - [ ] P5-1 Validatore, prova 7 (copia del progetto, broker locale): `level_u8` saturato esce `255`, non `null`.
+- [ ] D3-1 Validatore `v_p37`, prova 8 (copia del progetto con Telegram o email): l'allarme attivo inibito manda
+  «⚪ SOPPRESSO PER PROGETTO» (in inglese nel validatore) con la riga «Inibito da», nessun «🟢 RIENTRATO». Un allarme
+  non attivo inibito non manda niente. Decisione 4 del 18-12-2026, ramo `feat/link-remoto`.
+- [ ] D4-1 Validatore `v_p37`, prove 9-10, **con l'utente Admin** (dal 18-12-2026 lo shelving chiede Supervisor o
+  Admin, decisione 17): 🔇 su «Level high» attivo lo toglie dall'elenco senza conferma, sul web e
+  sul pannello LVGL. La riga è «In silenzio» sul web e «Silenz.» sul pannello. La campanella dice «Condizione ancora
+  vera» o «Condizione rientrata» senza ricaricare. Nell'audit c'è `alarm.shelve`. Decisione 8 del 18-12-2026, ramo
+  `feat/link-remoto`.
+- [ ] D4-2 Validatore `v_p37`, prova 11: alla scadenza di 1 minuto, con «Level» ancora sopra 60, «Level high» torna da
+  solo nell'elenco, da confermare, con una riga nuova. Prima alla scadenza non succedeva niente.
+- [ ] D4-3 Validatore `v_p37`, prove 12-13: la condizione rientra in silenzio e «Riattiva» non fa scattare niente; il
+  ritardo di `p37_delayed` riparte da zero a «Riattiva».
+- [ ] D4-4 Validatore `v_p37`, prova 14 (copia del progetto con Telegram o email): la messa in silenzio non manda
+  niente; «Riattiva» con la condizione vera manda un «🔴 ALLARME ATTIVO» nuovo.
+- [ ] D4-6 Validatore `v_p37`, prova 15 (audio del browser acceso): «Tacita» (🔊) nella campanella ferma il suono di
+  «Level high». Messa in silenzio e «Riattiva» con «Level» sopra 60: lo scatto nuovo suona di nuovo. Nella campanella
+  un allarme in silenzio su un tag non buono dice «Condizione sconosciuta». Revisione della fase D4, 18-12-2026.
+- [ ] D4-7 Validatore `v_p37`, prova 16: con l'utente Operator `op_lan` l'alarm viewer non ha 🔇, la campanella non
+  ha 🔧 né «Riattiva», ma elenca «Level high» in silenzio con lo stato della condizione. ACK funziona. Dallo schermo
+  remoto lo Sviluppatore dell'azienda non ha 🔇, l'Amministratore sì. Decisione 17 del 18-12-2026, fase D10, ramo
+  `feat/link-remoto`.
+- [ ] D4-5 CasaDomotica, **solo lettura**: il maintainer guarda se usa la messa in silenzio. Un allarme attivo messo in
+  silenzio ora esce dall'elenco, e alla fine scatta di nuovo se la condizione è vera. Un riavvio toglie il silenzio,
+  come prima. Il maintainer guarda anche il ruolo di chi la usa: dal 18-12-2026 (decisione 17) un utente Operator
+  non vede più 🔇, 🔧 e «Riattiva»; serve Supervisor o Admin.
 - [ ] P4-3 CasaDomotica, **solo lettura**: il maintainer guarda quali allarmi hanno `inhibit_tag`, e se la regola nuova
   (un allarme attivo rientra quando comincia l'inibizione) va bene per ognuno. Questa sessione non ha letto
   CasaDomotica. Se un allarme deve restare attivo durante l'inibizione, la proposta si fa con il sì del maintainer.
@@ -207,32 +339,47 @@ Ramo `feat/modbus-messa-in-servizio` (17-12-2026), annidato su `feat/catalogo-20
 - **Ogni scrittura chiede il suo sì al maintainer.** Il maintainer sta ai dip e all'alimentazione del modulo.
 - Le voci vanno in ordine: MS-4, MS-5 e MS-6 cambiano l'indirizzo del modulo, e MS-6 lo riporta a 1.
 
-- [ ] MS-1 IDE, card del 2000.35.021 → «Configurazione del modulo»: all'apertura la sezione legge il modulo. Sotto i
+- [x] MS-1 IDE, card del 2000.35.021 → «Configurazione del modulo»: all'apertura la sezione legge il modulo. Sotto i
   quattro parametri c'è «Nel modulo: 1, 10, 2, 50». Il segno ≠ c'è solo dove il progetto gestisce un valore diverso.
-  «Rileggi» legge di nuovo. Il log del pannello non ha «port busy»
-- [ ] MS-2 «Applica ora»: `filtro_dc` da 10 a 20 nella bozza, senza Save → l'esito dice «Scritto: da 10 a 20», e la
+  «Rileggi» legge di nuovo. Il log del pannello non ha «port busy» — **confermato dal maintainer il 18-12-2026**
+  (plx800 con la dev.52, IDE locale dev.52): «Nel modulo: 1, 10, 2, 50», «Rileggi» rilegge, nessun «port busy»
+- [x] MS-2 «Applica ora»: `filtro_dc` da 10 a 20 nella bozza, senza Save → l'esito dice «Scritto: da 10 a 20», e la
   sezione rilegge «Nel modulo: 20». Le letture dal vivo del bus continuano. Un secondo «Applica ora» dice «Già uguale,
   non scritto». Poi `filtro_dc` di nuovo a 10, «Applica ora», Save. L'audit del pannello ha le righe `modbus.setup` con
-  l'utente dell'IDE. Se fallisce: la rotta, il gemello remoto o la scrittura nella sessione del bus
+  l'utente dell'IDE. Se fallisce: la rotta, il gemello remoto o la scrittura nella sessione del bus — **confermato dal
+  maintainer il 18-12-2026**: 10→20 e 20→10 scritti nella sessione del bus (nessuna sessione caduta), due righe
+  `modbus.setup` con `admin` nell'audit; due «Applica ora» sul valore uguale con `written: 0`. Il Save locale non va
+  sul pannello: è l'anomalia 2 del collaudo, corretta nella fase D6 (voce HD-9)
 - [ ] MS-3 la card ha il pulsante «Messa in servizio…» nell'intestazione. La finestra offre tre modi: dip 1-0, dip 1-1,
   «Indirizzo e seriale attuali: indirizzo 1, 9600 8N1». I valori da scrivere sono in sola lettura. Annulla non scrive
-  niente (il log del pannello non ha righe «commissioning»)
+  niente (il log del pannello non ha righe «commissioning»). 18-12-2026: la finestra si apre e va bene; Annulla senza
+  scritture e i valori in sola lettura da confermare con MS-4
+- [ ] MS-3b il disegno dei dip (18-12-2026, fase D5). Nella finestra, accanto ai modi dip 1-0 e dip 1-1, c'è il banco
+  dei dip: «ON» in alto a sinistra, due fessure numerate 1 e 2, «Addr» e «Baud» in verticale sopra. Dip 1-0: la leva
+  del dip 1 è piena in alto (ON), quella del dip 2 in basso (OFF). Dip 1-1: tutte e due in alto. Il modo «attuali» non
+  ha disegno. Il passo «prima» ripete il disegno del modo scelto, il passo «dopo» mostra i due dip in basso (0-0).
+  **Confronta il disegno con la figura del manuale 2300.35.219 §7.1** (e con l'etichetta del modulo): il verso di ON, la
+  posizione delle leve, i nomi. Il disegno è generico, non la figura del costruttore. Prova anche il tema chiaro e
+  quello scuro. Se fallisce: `DipSwitch.tsx`, o le chiavi `dip`, `dip_dopo` e `dip_nomi` di `2000-35-021.json`
 - [ ] MS-4 messa in servizio «attuali» verso l'indirizzo 2: indirizzo del dispositivo a 2 nella bozza, senza Save →
   «Messa in servizio…», modo «attuali». La prova d'identità dice «`id_macchina` vale 7». «Scrivi e salva»: identità,
   `indirizzo_modbus` = 2, `baudrate` = 3, `parita` = 0, salvataggio = 49600, tutti «fatto». Il registro 40004
   (ritardo) non cambia. Spegni e riaccendi il modulo: la verifica dice «Il modulo risponde all'indirizzo 2», con
   l'avviso di salvare. Save e deploy: il pallino del dispositivo torna verde all'indirizzo 2. Da annotare: come
-  risponde il modulo al salvataggio (risposta normale, oppure nessuna risposta e «salvataggio incerto»)
+  risponde il modulo al salvataggio (risposta normale, oppure nessuna risposta e «salvataggio incerto»).
+  18-12-2026: rimandata, Mauro la prova dal vivo con i 3 dispositivi nuovi del banco
 - [ ] MS-5 messa in servizio con i dip 1-1 (38400) e il bus a 9600, quindi col prestito della porta: indirizzo del
   dispositivo a 3 nella bozza → modo dip 1-1, conferma «in setup c'è solo il modulo nuovo». Istruzione: spegni, dip a
   1-1, riaccendi, «Fatto». La prova d'identità dice che si fa all'inizio della scrittura. «Scrivi e salva»: tutti i passi
   «fatto». Il log del pannello ha «port lent to the commissioning» e poi «port given back», senza «sessione caduta».
   Durante il prestito (pochi secondi) il pallino del bus è azzurro, «in messa in servizio», e i tag del bus sono Incerti. Poi dip a 0-0
   e riaccensione: la verifica dice «Il modulo risponde all'indirizzo 3». Save e deploy: pallino verde all'indirizzo 3.
-  Se fallisce: `prestito.rs` e la riapertura della porta in `run_rtu`
+  Se fallisce: `prestito.rs` e la riapertura della porta in `run_rtu`. 18-12-2026: rimandata, Mauro la prova dal vivo
+  con i 3 dispositivi nuovi del banco
 - [ ] MS-6 ritorno all'indirizzo 1: indirizzo del dispositivo a 1 nella bozza → modo «attuali» (indirizzo 3, 9600
   8N1), «Scrivi e salva», spegni e riaccendi, verifica all'indirizzo 1. Save e deploy. Alla fine il banco è come
-  all'inizio: indirizzo 1, 9600, dip 0-0, pallino verde, letture dal vivo di tensione e corrente come in EM-1
+  all'inizio: indirizzo 1, 9600, dip 0-0, pallino verde, letture dal vivo di tensione e corrente come in EM-1.
+  18-12-2026: rimandata, Mauro la prova dal vivo con i 3 dispositivi nuovi del banco
 
 ## Collaudo del 2000.35.021 dal catalogo — IDE e pannello, prossima dev
 
@@ -240,7 +387,7 @@ Ramo `feat/catalogo-2000-35-021` (17-12-2026), annidato su `feat/object-style`. 
 RTU su `/dev/ttyCOM2` a 9600, modulo all'indirizzo 1 con i dip a 0-0.
 
 - [x] EM-1 IDE, bus RTU → «Dal catalogo»: c'è il Pixsys 2000.35.021, con l'immagine e la descrizione della messa in servizio — **passato il 17-12-2026** (IDE di prova del ramo, pannello del banco con la dev.51): il dispositivo nasce a unit 1, le letture dal vivo danno 25,5 V, 0,45 A, 12,2 W, cos φ 1, 0 Hz (continua)
-- [ ] EM-2 dopo il Save e il deploy, sul pannello tensione, corrente (in A), potenze e energie hanno i valori del carico (circa 25 V, 0,5 A, 12 W)
+- [x] EM-2 dopo il Save e il deploy, sul pannello tensione, corrente (in A), potenze e energie hanno i valori del carico (circa 25 V, 0,5 A, 12 W) — **confermato dal maintainer il 18-12-2026** (plx800 con la dev.52, deploy a caldo dal cloud): 25,52 V, 0,456 A, 12,12 W, cos φ 1, 0,265 kWh, qualità Good; `rtu-COM2` su `/dev/ttyCOM2` a 9600, 31 mappature
 - [x] EM-3 la scheda del dispositivo non propone indirizzo, baud e parità fra i parametri di configurazione — **passato il 17-12-2026**: propone solo ritardo, filtro DC, flag di misura e cicli AC; né indirizzo, baud, parità, né i rapporti TV e TA (f32). «Leggi dal modulo» (fase 1 del piano dei moduli Modbus) mostra «nel modulo: 1, 10, 2, 50», come le letture al banco
 
 ## Collaudo dello stile di progetto degli oggetti, fasi S1 e S2 — IDE e web, prossima dev
@@ -375,6 +522,19 @@ avere la stessa dev: uno più vecchio risponde 404 e l'IDE lo dice.
 - [ ] HD-6 pannello web aperto durante un deploy a caldo: la pagina si aggiorna in meno di un secondo
 - [ ] HD-7 la chiusura del progetto (Chiudi, o un deploy con riavvio) non perde gli ultimi campioni dello storico:
   il trend mostra i valori fino all'istante della chiusura
+- [ ] HD-8 (anomalia 1 del collaudo della dev.52, 18-12-2026, fase D6) plx800 del banco col teleruttore chiuso
+  (uscita 0), IDE **locale** collegato con un utente del progetto (`conferma: project-session` il 18-12): un Save con
+  «deploy al salvataggio» acceso fa il deploy a caldo, senza finestre; `io.out0` resta true, i 24 V restano presenti.
+  «Deploy con riavvio» dallo stesso IDE si ferma ancora prima di toccare niente, e la finestra dice che il deploy a
+  caldo senza utenti si può fare. Validatore: «IDE ▸ Hot deploy», punto 6
+- [ ] HD-9 (anomalia 2 dello stesso collaudo, fase D6) stesso banco: la barra verde sotto la testata dice «Valgono
+  adesso anche sul pannello» solo dopo un deploy riuscito. Con un cambio che non va a caldo (copia del progetto, misura
+  delle pagine), a ogni Save: nessuna finestra, barra gialla «Il pannello NON le ha ricevute: …» col pulsante
+  «Deploy…», che apre la finestra del deploy. Validatore: «IDE ▸ Hot deploy», punto 7
+- [x] HD-10 (voce nuova del collaudo della dev.52; nel resoconto del 18-12 si chiama «HD-1», ma il numero HD-1 era già
+  preso) deploy a caldo dal cloud sul plx800 del banco con il teleruttore chiuso (uscita 0) — **confermato dal
+  maintainer il 18-12-2026**: 566 letture ogni 0,5 s, `io.out0` sempre true, 24 V sempre presenti, ripartita solo
+  `rtu-COM2`, 0 script ripartiti. Il deploy a caldo vale solo per lo stesso progetto (stesso nome)
 
 ---
 

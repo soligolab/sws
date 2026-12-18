@@ -29,6 +29,11 @@ dispositivo** (rete, ora, riavvio, reset) non usa gli utenti del progetto: lo ap
 > La scorciatoia `--senza-autenticazione` esiste ancora per lo sviluppo locale, e il runtime
 > **rifiuta di partire** se la trova su una macchina con un indirizzo raggiungibile da Internet.
 
+**Da fuori la rete del pannello serve sempre il login** (dal 18-12-2026). Dentro la rete del pannello il viewer resta
+anonimo in sola lettura. Da Internet, da un'altra LAN o da una VPN su un'altra sottorete entra solo un utente con la
+spunta «Accesso remoto», o l'Admin del dispositivo. Lo schermo remoto del cloud fa entrare l'utente cloud col ruolo
+che ha nell'azienda del pannello. I dettagli sono nel §3.
+
 Chi può entrare dipende da che cosa è questa istanza. Il runtime lo decide una volta sola, e la
 stessa decisione vale per tutte le rotte:
 
@@ -92,6 +97,9 @@ gli altri — e ha ruolo `Admin` senza restrizioni di zona.
 È la differenza che conta quando un progetto viene sostituito: gli utenti del progetto arrivano e
 se ne vanno col deploy, l'Admin del dispositivo resta ed è la credenziale di servizio di quella
 scatola.
+
+L'Admin del dispositivo **entra anche da fuori** la rete del pannello, senza spunte: è la credenziale di servizio,
+e chi ha abbinato il pannello deve poterlo raggiungere. Vedi «Accesso da fuori la rete del pannello» nel §3.
 
 ### Abbinare dal cloud
 
@@ -164,9 +172,109 @@ users:
     allowed_zones: ["sala_a", "sala_b"]
     session_ttl_secs: 28800    # 8 ore (predefinito)
     must_change_password: false
+    remote_access: true        # entra anche da fuori la rete del pannello (spenta se manca)
 ```
 
 Si gestiscono da **Configurazione → Sicurezza → Utenti**.
+
+### Accesso da fuori la rete del pannello
+
+Dal 18-12-2026 il pannello distingue **dove** sta chi chiama.
+
+- **Dentro** = il loopback del pannello, oppure un indirizzo in una sottorete delle sue schede di rete. Esempio: il
+  pannello ha `192.168.0.201/23`; un PC con `192.168.1.77` è dentro.
+- **Da fuori** = tutto il resto: Internet, un'altra LAN, una VPN su un'altra sottorete.
+- **IPv6**: dentro solo il loopback `::1` e i link-local `fe80::/10`. Ogni altro indirizzo IPv6 è da fuori.
+- Le schede dei container (`veth`, `podman`, `docker`, `br-`…) e delle VPN (`tun`, `wg`, `ppp`…) non sono la rete
+  del pannello. Anche una scheda punto-punto non lo è, con qualunque nome: il kernel marca così WireGuard e OpenVPN.
+- La lista delle sottoreti si rilegge ogni 60 s: un DHCP che cambia rete si vede entro un minuto.
+
+Dentro non cambia niente: il viewer è anonimo in sola lettura, come prima. Da fuori valgono tre regole:
+
+1. Senza un token valido, ogni API e ogni WebSocket risponde **401 `login_richiesto`**. Non c'è il Viewer anonimo.
+   La pagina del viewer si carica e mostra la schermata di accesso, che non si chiude.
+2. Il login riesce solo per un utente con la spunta **«Accesso remoto»** (`remote_access: true`). Per un utente
+   senza la spunta, dopo la password giusta, il login risponde **403 `accesso_remoto_negato`** e lo dice. Con una
+   password sbagliata la risposta è il 401 di sempre, e conta per il blocco dei 5 tentativi.
+3. Un token di un utente senza la spunta, preso in rete locale e portato fuori, risponde **403** su tutte e due le
+   porte. La spunta si legge a ogni richiesta: toglierla ferma la richiesta successiva. Un socket dei tag o degli
+   allarmi già aperto da fuori rilegge la spunta e la sessione ogni 2 s: quando non valgono più, si chiude con il
+   codice `4403`. Ogni scrittura sul socket dei tag rilegge la spunta prima di scrivere. Il viewer aperto torna alla
+   schermata di accesso.
+
+La spunta sta in **Configurazione → Sicurezza → Utenti**, colonna «Accesso remoto». È **spenta di default**, anche
+per gli utenti dei progetti che esistono già. L'**Admin del dispositivo** (§1) entra anche senza. Un utente LDAP non
+ha la spunta: da fuori non entra.
+
+> ⚠ **Prima di aggiornare un pannello raggiunto da Internet** (per esempio con un port forwarding sul router), date
+> l'«Accesso remoto» a chi entra da lì. Dopo l'aggiornamento chi non ce l'ha vede la schermata di accesso.
+
+Cosa resta dentro:
+
+- il **kiosk** e il **viewer LVGL** sul pannello: parlano col runtime su `127.0.0.1`;
+- la pagina di accettazione del certificato sulla porta HTTP (`8080`): non ha dati.
+
+### Lo schermo remoto dal cloud: l'utente cloud e il suo ruolo
+
+Dal 18-12-2026 lo **schermo remoto** (il tasto Viewer dell'IDE o della console, capitolo 18 §5.3) conta **sempre da
+fuori**, anche se il tunnel arriva sul loopback. Chi apre lo schermo entra così:
+
+1. **L'utente cloud** che ha aperto lo schermo entra senza un altro login, come `cloud:<email>`. Il ruolo viene dal
+   suo ruolo nell'**azienda del pannello**, letto a ogni richiesta:
+
+   | Nel cloud | Sul pannello |
+   |---|---|
+   | Amministratore dell'azienda | Admin |
+   | Sviluppatore dell'azienda | Operator |
+   | Amministratore di piattaforma | Admin |
+
+2. **Un utente del pannello** può fare l'accesso dentro lo schermo. Segue le regole di sopra: serve la spunta
+   «Accesso remoto». Il suo login vince sull'utente cloud. Il token di un utente senza la spunta non vale: con
+   l'utente cloud si entra come l'utente cloud, senza l'utente cloud la risposta è 403. Un browser può avere ancora
+   un login di prima del 18-12-2026, quando lo schermo remoto contava «dentro».
+3. **Senza l'utente cloud** (per esempio un gateway di una versione precedente) lo schermo chiede il login del
+   pannello, come da fuori.
+4. **Dal link** `https://<gateway>/open/<pannello>#pagina=<id>` si entra con il login del cloud (punto 1), oppure con
+   «Entra con un utente del pannello» (punto 2: serve la spunta). Il link non porta segreti: chi lo apre fa il login.
+   Il link, il QR e l'origine dello schermo sono nel [capitolo 18](18_container_e_comunicazione.md) §5.3.
+
+`cloud:<email>` vale come un utente del pannello per le soglie di scrittura dei tag, il `min_role` delle funzioni,
+le conferme e il registro di audit (`tag.write`, `tag.write_denied`, `script.run`). Due differenze:
+
+- un comando **critico** chiede la conferma e il motivo, ma non la password: il pannello non conosce la password del
+  cloud. Chi ha aperto lo schermo ha già fatto il login del cloud, con la verifica in due passaggi se è accesa;
+- il **reset completo** del pannello resta vietato dallo schermo remoto (capitolo 17).
+
+**Come il pannello sa chi è.** Il gateway manda il nome e il ruolo (`X-SWS-Remote-User`, `X-SWS-Remote-Role`) con
+una **firma** che copre tutti e due (`X-SWS-Remote-Signature`, HMAC col token del pannello). Un ruolo cambiato per
+strada non passa la firma. La porta di gestione controlla la firma, toglie le firme e gira la richiesta alla porta
+del viewer con un **segreto interno** (`X-SWS-Remote-Secret`): un valore casuale, nuovo a ogni avvio del runtime. La
+porta del viewer crede alle intestazioni `X-SWS-Remote-*` **solo** con quel segreto **e** da `127.0.0.1`. Mandate
+dalla LAN, da Internet o senza il segreto, non contano niente.
+
+> ⚠ Un socket dei tag aperto dall'utente cloud tiene il ruolo che aveva all'apertura. Il gateway ricontrolla la
+> sessione cloud a ogni richiesta HTTP, non dentro un socket già aperto. Un cambio di ruolo nell'azienda vale per i
+> socket aperti dopo.
+
+### I limiti della regola «da fuori»
+
+Il pannello decide «dentro» o «da fuori» con l'indirizzo della connessione, e basta. Tre limiti, voluti:
+
+- **Un viewer LVGL su un altro dispositivo**, fuori dalla rete del pannello, non ha un login: è rifiutato. Mettilo
+  in una sottorete di una scheda del pannello. Il viewer LVGL sul pannello stesso usa `127.0.0.1` e non cambia.
+- **Un reverse proxy nella LAN** davanti al pannello fa sembrare dentro tutte le richieste, perché il pannello vede
+  l'indirizzo del proxy. `X-Forwarded-For` non si legge mai: lo scrive il client, quindi si può falsificare. Chi
+  mette un proxy davanti al pannello deve chiedere lui il login.
+- **Un container in rete bridge** (`install-container.sh --bridge`) può non vedere l'indirizzo vero di chi chiama:
+  dipende dalla rete rootless di podman. Allora tutte le richieste sembrano dentro, come col proxy. L'installazione
+  di default usa `Network=host` e vede l'indirizzo vero.
+
+Il registro di audit scrive `auth.login_remote_refused` per ogni login rifiutato da fuori.
+
+**Come si prova.** Il progetto di prova `sws-validator` ha la pagina «Remote link» (`v_p39`, gruppo «Phone»): mostra
+chi è entrato e con che ruolo, e ha tre comandi: soglia Operator, soglia Admin e un comando critico. Il suo README dice quali utenti creare e cosa
+guardare, dalla LAN, da fuori, dal link e dallo schermo del cloud. Un template non porta utenti (`users.yaml`): li
+crei a mano, con password che usi solo per la prova.
 
 ### Password
 
@@ -251,6 +359,9 @@ sessioni degli utenti che esistono ancora con la stessa password, ruolo e zone.
 I ruoli sono gerarchici: un controllo scritto come «almeno Supervisor» lascia passare anche
 l'Admin.
 
+Lo shelving degli allarmi segue questa tabella dal 18-12-2026 (decisione 17). Prima il codice lo dava anche a
+Operator. Vedi [Allarmi, «Shelving»](07_alarms.md#shelving-messa-in-silenzio-isa-182).
+
 ---
 
 ## 5. Le zone (ABAC)
@@ -319,7 +430,13 @@ Ogni azienda ha una cartella sotto la radice dei progetti, un marchio facoltativ
 
 ### Entrare: password, PIN, «ricordami»
 
-Un utente dell'installazione entra con email e password. Dalla 2.23.8, nella stessa schermata:
+Un utente dell'installazione entra con email e password. Nel cloud la schermata d'accesso sta su
+**`/login`** (per esempio `https://sws.soligo.net/login`): salva questo indirizzo tra i segnalibri. Fino
+al 18-12-2026 stava su `/accedi`. Il vecchio indirizzo funziona ancora: risponde **308** verso
+`/login` e tiene la query (`/accedi?registrati` apre `/login?registrati`). I link già spediti per
+posta, per esempio «il tuo account è attivo», portano quindi alla pagina giusta.
+
+Dalla 2.23.8, nella stessa schermata:
 
 - **«Ricordami su questo browser per 30 giorni»**: la sessione dura 30 giorni invece di 8 ore, e
   come quella normale si rinnova a ogni uso;
@@ -355,6 +472,11 @@ può rileggere. Un pannello, un IDE locale o il gateway di un cliente rispondono
 quelli del servizio di Soligonet. Dove i testi esistono, la schermata d'accesso mostra
 «Privacy · Condizioni d'uso» sotto il modulo della password e sotto la richiesta del PIN. In
 inglese aggiunge «(in Italian; the Italian text prevails)».
+
+La pagina iniziale del gateway (`/`) segue la stessa regola dal 18-12-2026. Legge `testi_legali` da
+`/api/identita/stato`. Se il valore è `false`, toglie i link Privacy e Condizioni dal piè di pagina e
+dall'avviso sotto i profili, con la nota in inglese. Senza JavaScript, o se la richiesta non riesce,
+i link restano: sono solo link.
 
 Per costruzione la schermata non dice mai se un indirizzo è iscritto: registrarsi con un
 indirizzo che ha già un account, o chiedere un PIN per uno che non ce l'ha, risponde allo stesso
@@ -425,20 +547,21 @@ almeno un'azienda; su un dispositivo la console non esiste e nessuno ci entra.
 
 | Porta | Senza utenti | Con utenti |
 |-------|---|---|
-| **7443** viewer | 401 `abbinamento_richiesto`, salvo le rotte pre-auth del §1 | autenticazione **facoltativa** — senza token si è Viewer anonimo |
-| **7444** gestione | 401 `abbinamento_richiesto`, salvo le rotte pre-auth del §1 | **obbligatoria** — senza token 401 |
+| **7443** viewer | 401 `abbinamento_richiesto`, salvo le rotte pre-auth del §1 | dentro la rete del pannello autenticazione **facoltativa** — senza token si è Viewer anonimo; **da fuori obbligatoria**, e solo per chi ha «Accesso remoto» (§3) |
+| **7444** gestione | 401 `abbinamento_richiesto`, salvo le rotte pre-auth del §1 | **obbligatoria** — senza token 401; da fuori solo per chi ha «Accesso remoto» |
 
 I file della SPA (le pagine, gli script, i font, le immagini) non chiedono un token, su tutte e due le porte: senza
 di loro non si vede la pagina di accesso. Fra questi file c'è `/THIRD-PARTY-NOTICES.txt`, le licenze dei componenti
 di terze parti: anche chi non ha un account deve poterle leggere. Con `--no-admin` la 7444 non serve la SPA: il
 fascicolo resta sulla 7443.
 
-**Viewer anonimo** (7443 con utenti, senza token): vede i sinottici e i tag live nei limiti delle
-zone, non scrive tag, non riconosce allarmi e non entra in configurazione. Un token scaduto o
-sconosciuto vale come nessun token: si resta anonimi, e le rotte che scrivono continuano a
-chiedere il ruolo.
+**Viewer anonimo** (7443 con utenti, senza token, dalla rete del pannello): vede i sinottici e i tag live nei limiti
+delle zone, non scrive tag, non riconosce allarmi e non entra in configurazione. Un token scaduto o sconosciuto vale
+come nessun token: si resta anonimi, e le rotte che scrivono continuano a chiedere il ruolo. Da fuori la rete del
+pannello l'anonimo non c'è: vedi «Accesso da fuori la rete del pannello» nel §3. Anche `GET /api/project`, pre-auth
+per il viewer della rete locale, da fuori vuole il login.
 
-Non esiste un'impostazione per spegnere l'accesso anonimo sulla 7443. Se la 7443 non deve essere
+Non esiste un'impostazione per spegnere l'accesso anonimo sulla 7443 dalla rete del pannello. Se la 7443 non deve essere
 raggiungibile, la si chiude a livello di rete; sul pannello la **7444 ascolta già solo su
 `127.0.0.1`** (`--no-admin`) e si raggiunge con un tunnel SSH o dal cloud. Vedi il
 [capitolo 17](17_sicurezza.md).
@@ -450,6 +573,7 @@ raggiungibile, la si chiude a livello di rete; sul pannello la **7444 ascolta gi
 | Evento | Cosa viene registrato |
 |--------|----------------------|
 | Login / Logout | Username, IP, timestamp, esito |
+| Login rifiutato da fuori la rete del pannello (`auth.login_remote_refused`) | Username, timestamp |
 | Codice di abbinamento sbagliato | timestamp |
 | Abbinamento riuscito | utente creato, se locale o dal cloud |
 | Primo amministratore dell'installazione | email |
@@ -517,6 +641,8 @@ recuperabili: quelle dicono chi può entrare, queste dicono come il progetto par
 | Abbinamento, codice, Admin del dispositivo | `sws-runtime/crates/sws-web/src/abbinamento.rs` |
 | Primo accesso dell'installazione | `router.rs:1811` (`identita_stato`), `router.rs:1851` |
 | Utenti del progetto, Argon2id, ruoli | `sws-runtime/crates/sws-auth/src/lib.rs` |
+| «Da fuori» e la spunta «Accesso remoto» | `router.rs` (`regola_da_fuori`, `rifiuto_da_fuori`), `sws-web/src/netif.rs` (`richiesta_esterna`) |
+| L'utente cloud dello schermo remoto e il suo ruolo | `schermo.rs` (`verso_il_viewer`, `fiducia_interna`, `SchermoRemoto`), `abbinamento.rs` (`firma_identita`), `tunnel/gateway.rs` (`ruolo_cloud`) |
 | Utenti dell'installazione, aziende, quote | `sws-runtime/crates/sws-identita/src/lib.rs` |
 | Zone | `router.rs:6623` (`zone_allowed`) |
 | La scorciatoia di sviluppo e il suo rifiuto | `sws-runtime/crates/sws-runtime/src/main.rs:1139` |

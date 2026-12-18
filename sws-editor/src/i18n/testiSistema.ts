@@ -25,7 +25,9 @@ export type VoceSistema =
   | "messaggio" | "severita" | "tag" | "valore" | "attivato"
   | "dati" | "unita" | "altro" | "nd"
   | "allarme_attivo" | "escalation_non_riconosciuta" | "allarme_rientrato"
-  | "stato" | "attivo" | "da_confermare" | "chiuso" | "interrotto" | "suppressed"
+  // The «suppressed by design» notification (decision 4 of 18-12-2026).
+  | "allarme_soppresso" | "inibito_da"
+  | "stato" | "attivo" | "da_confermare" | "chiuso" | "interrotto" | "suppressed" | "shelved"
   // L'avviso di aggiornamento sullo schermo del pannello (29-09-2026): le
   // uniche voci con un segnaposto, `{a}` e `{da}` — vedi `testoSistemaCon`.
   | "agg_titolo"
@@ -146,6 +148,8 @@ export const TESTI_SISTEMA: Record<VoceSistema, Record<LinguaSistema, string>> =
   chiuso: { it: "Chiuso", de: "Beendet", fr: "Clos", es: "Cerrado", en: "Closed" },
   interrotto: { it: "Interr.", de: "Abgebr.", fr: "Interr.", es: "Interr.", en: "Interr." },
   suppressed: { it: "Soppr.", de: "Unterdr.", fr: "Suppr.", es: "Supr.", en: "Suppr." },
+  // The row closed by a shelve of the operator (ISA-18.2, 18-12-2026).
+  shelved: { it: "Silenz.", de: "Zurückg.", fr: "Masqué", es: "Silenc.", en: "Shelved" },
   agg_titolo: {
     it: "Versione {a} disponibile",
     de: "Version {a} verfügbar",
@@ -414,6 +418,14 @@ export const TESTI_SISTEMA: Record<VoceSistema, Record<LinguaSistema, string>> =
   allarme_rientrato: {
     it: "🟢 RIENTRATO: allarme tornato normale", de: "🟢 ZURÜCKGEKEHRT: Alarm wieder normal", fr: "🟢 RETOUR : alarme revenue à la normale", es: "🟢 NORMALIZADA: alarma de vuelta a la normalidad", en: "🟢 CLEARED: alarm back to normal",
   },
+  allarme_soppresso: {
+    it: "⚪ SOPPRESSO PER PROGETTO: allarme inibito",
+    de: "⚪ UNTERDRÜCKT: Alarm gesperrt",
+    fr: "⚪ SUPPRIMÉE : alarme inhibée",
+    es: "⚪ SUPRIMIDA: alarma inhibida",
+    en: "⚪ SUPPRESSED BY DESIGN: alarm inhibited",
+  },
+  inibito_da: { it: "Inibito da", de: "Gesperrt durch", fr: "Inhibée par", es: "Inhibida por", en: "Inhibited by" },
 };
 
 function eLinguaSistema(l: string): l is LinguaSistema {

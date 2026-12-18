@@ -6,6 +6,7 @@ import { avviso, chiedi, conferma } from "@/finestraAvviso/finestraAvviso";
 import { scegliVersione } from "@/components/sceltaVersione";
 import { Icona } from "@/components/Icona";
 import { FONT_IDE_MONO } from "@/ui/fontIde";
+import { copiaEApriLink, FinestraLinkHost, linkCloud } from "@/components/LinkSchermo";
 
 /**
  * I pannelli del gateway (11-10-2026, fetta D dell'abbinamento): chi è
@@ -253,6 +254,18 @@ export function Pannelli() {
                         ↗
                       </button>
                     )}
+                    {/* «Copy link» (phase L4 of the remote link): the link of the
+                        gateway, `/open/<panel>`, with its login. It is a link to
+                        keep, so it shows also while the panel is away; the
+                        console has no open page, so the link opens the home. */}
+                    {!r.schermo_spento && r.stato === "attivo" && (
+                      <button onClick={() => copiaEApriLink(linkCloud(window.location.origin, r.nome), "cloud")}
+                        title={t("linkSchermo.pulsanteTitolo")} aria-label={t("linkSchermo.pulsante")}
+                        data-testid={`schermo-link-${r.nome}`}
+                        style={{ marginLeft: 6, background: "transparent", border: "1px solid var(--brand-surface-2, #334155)", borderRadius: 4, cursor: "pointer", color: "var(--brand-text, #e2e8f0)", fontSize: 12, padding: "1px 6px" }}>
+                        <Icona emoji="🔗" />
+                      </button>
+                    )}
                   </td>
                   <td style={{ whiteSpace: "nowrap", fontSize: 12 }}>
                     <span data-testid={`blocco-${r.nome}`}>{r.blocco_versione ?? t("console.pannelli.bloccoNessuno")}</span>
@@ -276,6 +289,7 @@ export function Pannelli() {
           ))}
         </div>
       )}
+      <FinestraLinkHost />
     </div>
   );
 }

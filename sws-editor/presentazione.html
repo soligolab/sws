@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SWS — Soligo Web SCADA</title>
+  <title>SWS — SCADA Web Studio</title>
   <meta name="description" content="SWS is an open-source SCADA and HMI that runs in the browser: design the pages, connect the PLCs, run the same project on a web viewer or on an embedded panel." />
   <link rel="icon" type="image/svg+xml" href="/icon-192.svg" />
   <!-- The IBM Plex Sans of the IDE. Vite bundles it: the files come from this
@@ -136,7 +136,7 @@
       <div class="marchio"><i>S</i> SWS</div>
       <div class="spazio"></div>
       <button class="lingua" id="lingua" type="button" aria-label="Language">IT / EN</button>
-      <a class="btn" id="accedi" href="/accedi" data-it="Accedi">Log in</a>
+      <a class="btn" id="accedi" href="/login" data-it="Accedi">Log in</a>
     </div>
   </header>
 
@@ -148,7 +148,7 @@
         <h1 data-it="Lo SCADA nel browser, dall'editor al pannello.">SCADA in the browser, from the editor to the panel.</h1>
         <p data-it="Disegni le pagine, colleghi i PLC, e lo stesso progetto gira nel viewer web e sullo schermo di un pannello industriale.">You design the pages, connect the PLCs, and the same project runs in the web viewer and on the screen of an industrial panel.</p>
         <div class="azioni">
-          <a class="btn" id="accedi2" href="/accedi" data-it="Accedi o registrati">Log in or sign up</a>
+          <a class="btn" id="accedi2" href="/login" data-it="Accedi o registrati">Log in or sign up</a>
           <a class="btn secondario" href="#funzioni" data-it="Cosa fa">What it does</a>
         </div>
         </div>
@@ -218,7 +218,7 @@
             </ul>
             <div class="spinta"></div>
             <div class="stato ora" data-it="Disponibile ora">Available now</div>
-            <a class="btn" href="/accedi?registrati" data-it="Registrati gratis">Sign up for free</a>
+            <a class="btn" href="/login?registrati" data-it="Registrati gratis">Sign up for free</a>
           </div>
           <div class="scheda profilo">
             <h3 data-it="Professionale">Professional</h3>
@@ -258,8 +258,9 @@
           </div>
         </div>
         <!-- The state of the service, before anyone signs up (17-12-2026).
-             `data-it` only on leaf elements: the script replaces their text. -->
-        <p class="nota" id="avviso-sviluppo"><span data-it="Il servizio cloud è in fase di sviluppo e test: gratuito, senza garanzie, non per impianti in produzione; l'account si attiva dopo la nostra approvazione.">The cloud service is under development and testing: free, with no warranties, not for plants in production; the account becomes active after our approval.</span> <a href="/condizioni" data-it="Vedi le condizioni d'uso.">See the terms of use.</a> <span class="solo-en">(in Italian; the Italian text prevails)</span></p>
+             `data-it` only on leaf elements: the script replaces their text.
+             `link-legali`: hidden where the gateway has no legal texts (18-12-2026). -->
+        <p class="nota" id="avviso-sviluppo"><span data-it="Il servizio cloud è in fase di sviluppo e test: gratuito, senza garanzie, non per impianti in produzione; l'account si attiva dopo la nostra approvazione.">The cloud service is under development and testing: free, with no warranties, not for plants in production; the account becomes active after our approval.</span><span class="link-legali"> <a href="/condizioni" data-it="Vedi le condizioni d'uso.">See the terms of use.</a> <span class="solo-en">(in Italian; the Italian text prevails)</span></span></p>
         <p class="nota" data-it="I valori sono indicativi e possono cambiare. I profili a pagamento non sono ancora in vendita: lascia il tuo interesse con «Avvisami» e ti scriviamo quando sono pronti.">The values are indicative and may change. The paid profiles are not on sale yet: say you are interested with «Notify me» and we will write when they are ready.</p>
       </div>
     </section>
@@ -321,7 +322,7 @@
         <div class="scheda prova">
           <h2 data-it="Pronto a provarlo?">Ready to try it?</h2>
           <p data-it="Accedi con il tuo account, o registrati se non ne hai uno.">Log in with your account, or sign up if you do not have one.</p>
-          <a class="btn" id="accedi3" href="/accedi" data-it="Accedi o registrati">Log in or sign up</a>
+          <a class="btn" id="accedi3" href="/login" data-it="Accedi o registrati">Log in or sign up</a>
         </div>
       </div>
     </section>
@@ -329,11 +330,12 @@
 
   <footer>
     <div class="contenitore">
-      <span>SWS, Soligo Web SCADA</span>
+      <span>SWS, SCADA Web Studio</span>
       <!-- Who offers the service (D.Lgs. 70/2003 art. 7, 17-12-2026). The full
-           postal address stays in the terms of use, section 2. -->
-      <span id="chi"><span data-it="Un progetto di Mauro Soligo (Soligonet)">A project by Mauro Soligo (Soligonet)</span> · Camposampiero (PD) · <a href="mailto:info@soligo.net">info@soligo.net</a> · <a href="/privacy" data-it="Privacy">Privacy</a> · <a href="/condizioni" data-it="Condizioni d'uso">Terms of use</a> <span class="solo-en">(in Italian; the Italian text prevails)</span></span>
-      <span><span data-it="L'indirizzo per accedere:">The address to log in:</span> <a href="/accedi"><code id="indirizzo">/accedi</code></a></span>
+           postal address stays in the terms of use, section 2. The legal links
+           are hidden where the gateway has no legal texts (18-12-2026). -->
+      <span id="chi"><span data-it="Un progetto di Mauro Soligo (Soligonet)">A project by Mauro Soligo (Soligonet)</span> · Camposampiero (PD) · <a href="mailto:info@soligo.net">info@soligo.net</a><span class="link-legali"> · <a href="/privacy" data-it="Privacy">Privacy</a> · <a href="/condizioni" data-it="Condizioni d'uso">Terms of use</a> <span class="solo-en">(in Italian; the Italian text prevails)</span></span></span>
+      <span><span data-it="L'indirizzo per accedere:">The address to log in:</span> <a href="/login"><code id="indirizzo">/login</code></a></span>
       <span><a href="/THIRD-PARTY-NOTICES.txt" data-it="Licenze di terze parti">Third-party licences</a></span>
     </div>
   </footer>

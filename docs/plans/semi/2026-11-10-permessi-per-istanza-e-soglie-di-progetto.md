@@ -95,6 +95,7 @@ Nota dell'appunto: «se serve, è una soglia per progetto, non una modifica dei 
 - Porta del viewer (`router.rs`, `build_runtime_inner`, riga ~2051): `POST /api/alarms/:id/ack`,
   `POST`/`DELETE /api/alarms/:id/shelve`, `GET /api/alarms/shelved`, `POST /api/recipes/:id/apply`,
   `POST /api/script/run/:name`, con `route_layer(require_operator)`.
+  Dal 18-12-2026 (decisione 17, fase D10) `POST`/`DELETE /api/alarms/:id/shelve` chiede Supervisor, sulle due porte.
 - Porta IDE/admin (riga ~711): le stesse più `/api/script/check`, `/api/script/nomi`, i log (`/api/logs`,
   `/api/logs/files`, `/api/logs/file`, `/ws/logs`), i browse delle sorgenti (MQTT, OPC-UA, Home Assistant),
   `/api/sources/stato`, `/api/simboli-lib`, `/api/system`.

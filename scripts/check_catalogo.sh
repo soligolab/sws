@@ -15,7 +15,8 @@
 # nome, indirizzo e accesso, formato e tipo fra i tipi scalari (la fixture di
 # check_tipi_scalari), bit 0-15 senza doppioni, nomi di membro unici dopo gli
 # include, descrizioni in italiano e inglese, immagini presenti e leggere, il
-# blocco `modbus.messa_in_servizio` (17-12-2026) senza chiavi sconosciute, e
+# blocco `modbus.messa_in_servizio` (17-12-2026) senza chiavi sconosciute, con
+# le posizioni dei dip coerenti (18-12-2026), e
 # `history` (18-12-2026): un bool, uguale su tutti i registri di un gruppo.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -171,7 +172,19 @@ if not fail:
 # registro sbagliato su un modulo vero. Qui si rifiutano.
 BPS = {300, 600, 1200, 2400, 4800, 9600, 14400, 19200, 28800, 38400, 57600, 76800, 115200, 230400}
 EFFETTI = {"riaccensione", "subito", "automatico"}
-CHIAVI_MIS = {"registri", "codifica_baud", "codifica_parita", "salva", "effetto", "identita", "modi", "dopo"}
+CHIAVI_MIS = {"registri", "codifica_baud", "codifica_parita", "salva", "effetto", "identita", "modi", "dopo",
+              "dip_dopo", "dip_nomi"}
+# Le posizioni dei dip (18-12-2026, fase D5): l'IDE disegna il banco dei dip
+# nella posizione che il modo chiede. Un valore per dip, il dip 1 per primo,
+# 1 = ON. Il limite è lo stesso di `DIP_MAX` in `messaInServizio.ts`.
+DIP_MAX = 12
+
+def posizioni_dip(v, dove):
+    if not isinstance(v, list) or not 1 <= len(v) <= DIP_MAX \
+            or any(isinstance(x, bool) or x not in (0, 1) for x in v):
+        problema(f"{dove}: vuole un elenco di 1-{DIP_MAX} valori 0 o 1 (il dip 1 per primo, 1 = ON)")
+        return None
+    return len(v)
 CODIFICHE = {"baud": "codifica_baud", "parita": "codifica_parita"}
 
 def chiavi_note(x, note, dove):
@@ -271,15 +284,21 @@ def messa_in_servizio(idf, mb, regs):
         problema(f"{dove}.modi: vuole un elenco non vuoto")
         modi = []
     ids = []
+    lunghezze_dip = []
     for j, mo in enumerate(modi):
         dm = f"{dove}.modi[{j}]"
-        if not chiavi_note(mo, ("id", "unit_id", "seriale", "prima"), dm):
+        if not chiavi_note(mo, ("id", "unit_id", "seriale", "prima", "dip"), dm):
             continue
         ids.append(mo.get("id"))
         if not isinstance(mo.get("id"), str) or not NOME.match(mo["id"]):
             problema(f"{dm}: «id» mancante o non valido (minuscole, cifre, _)")
         if "prima" in mo:
             due_lingue(mo["prima"], f"{dm}.prima")
+        if "dip" in mo:
+            if mo.get("id") == "attuali":
+                problema(f"{dm}: il modo «attuali» non cambia i dip: niente «dip»")
+            else:
+                lunghezze_dip.append((posizioni_dip(mo["dip"], f"{dm}.dip"), f"modi[{j}].dip"))
         if mo.get("id") == "attuali":
             # Indirizzo e seriale attuali: quelli del dispositivo e del bus.
             if "unit_id" in mo or "seriale" in mo:
@@ -302,6 +321,20 @@ def messa_in_servizio(idf, mb, regs):
         problema(f"{dove}.modi: «id» ripetuti")
     if "dopo" in b:
         due_lingue(b["dopo"], f"{dove}.dopo")
+    if "dip_dopo" in b:
+        lunghezze_dip.append((posizioni_dip(b["dip_dopo"], f"{dove}.dip_dopo"), "dip_dopo"))
+    # Lo stesso banco di dip in ogni disegno, e un nome per dip.
+    numeri = {n for n, _ in lunghezze_dip if n is not None}
+    if len(numeri) > 1:
+        problema(f"{dove}: i «dip» hanno lunghezze diverse ({', '.join(f'{d}: {n}' for n, d in lunghezze_dip)})")
+    if "dip_nomi" in b:
+        nomi = b["dip_nomi"]
+        if not lunghezze_dip:
+            problema(f"{dove}.dip_nomi: senza «dip» nei modi o «dip_dopo» non serve")
+        elif not isinstance(nomi, list) or any(not isinstance(x, str) or not x.strip() or len(x) > 12 for x in nomi):
+            problema(f"{dove}.dip_nomi: vuole un elenco di nomi non vuoti, al massimo 12 caratteri")
+        elif len(numeri) == 1 and len(nomi) != next(iter(numeri)):
+            problema(f"{dove}.dip_nomi: {len(nomi)} nomi per {next(iter(numeri))} dip")
 
 print("=== 2. i modelli: include risolti, membri unici, immagine ===")
 prima = len(fail)

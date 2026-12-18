@@ -1,6 +1,6 @@
 # SWS — Manuale Utente
 
-**Soligo Web SCADA** è una piattaforma SCADA open-source, web-based, progettata per hardware industriale embedded ARM64. Questo manuale copre installazione, configurazione, utilizzo operativo e deploy.
+**SCADA Web Studio** è una piattaforma SCADA open-source, web-based, progettata per hardware industriale embedded ARM64. Questo manuale copre installazione, configurazione, utilizzo operativo e deploy.
 
 > **Licenza**: dalla 2.26.0 doppia, AGPL-3.0 oppure commerciale ([`LICENSING.md`](../../LICENSING.md)) — © Mauro Soligo (Soligonet)
 >

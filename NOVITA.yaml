@@ -77,12 +77,71 @@ versioni:
       # L'inibizione degli allarmi come soppressione ISA-18.2 (piano 2026-12-17-assenza-prevista-e-code-inverter, fase P4).
       - it: "Allarmi con inibizione: quando l'inibizione comincia, un allarme attivo torna normale senza conferma e i ritardi ripartono da zero. Controlla gli allarmi con un tag di inibizione."
         en: "Alarms with an inhibit tag: when the inhibition starts, an active alarm returns to normal with no acknowledgement and the delays start from zero. Check the alarms with an inhibit tag."
+      # Il pannello da fuori la sua rete (piano 2026-12-17-link-remoto-al-sinottico, fase L1) e il viewer LVGL su un
+      # altro dispositivo (rischi e fase L6): una voce sola dalla fase D7 (18-12-2026).
+      - it: "Da fuori la rete del pannello il viewer chiede il login: entra solo un utente con «Accesso remoto» (spunta in Utenti). Un viewer LVGL su un altro dispositivo fuori rete è rifiutato."
+        en: "From outside the panel's network the viewer asks for a login: only a user with «Remote access» (box in Users) gets in. An LVGL viewer on another device outside the network is refused."
+      # L'utente cloud dello schermo remoto (piano 2026-12-17-link-remoto-al-sinottico, fase L2).
+      - it: "Schermo remoto dal cloud: un utente del pannello che fa l'accesso lì ora ha bisogno di «Accesso remoto». Gli utenti dell'IDE entrano col loro ruolo."
+        en: "Remote screen from the cloud: a panel user who signs in there now needs «Remote access». The IDE users get in with their own role."
+      # Lo shelving secondo ISA-18.2 (decisione 8 del 18-12-2026, fase D4).
+      - it: "Allarmi in silenzio: alla fine del silenzio un allarme ancora vero scatta di nuovo, chiede la conferma e notifica. Prima restava com'era."
+        en: "Shelved alarms: when the shelve ends, an alarm that is still true fires again, needs an acknowledgement and notifies. Before, it stayed as it was."
+      # Lo shelving da Supervisor (decisione 17 del 18-12-2026, fase D10).
+      - it: "Lo shelving degli allarmi ora chiede il ruolo Supervisor, come dice il manuale; un Operator non lo vede più. Dai il ruolo Supervisor a chi mette gli allarmi in silenzio."
+        en: "Alarm shelving now needs the Supervisor role, as the manual says; an Operator no longer sees it. Give the Supervisor role to whoever shelves alarms."
     voci:
+      # Lo shelving da Supervisor (decisione 17 del 18-12-2026, fase D10).
+      - it: "Allarmi: 🔇 nell'elenco, 🔧 e «Riattiva» nella campanella si vedono solo a Supervisor e Admin. Un Operator vede gli allarmi in silenzio e li conferma."
+        en: "Alarms: 🔇 in the list, 🔧 and «Unshelve» in the bell show only to Supervisor and Admin. An Operator sees the shelved alarms and acknowledges."
+      # La pagina di accesso del cloud in inglese (decisione 16 del 18-12-2026, fase D9).
+      - it: "Cloud: la pagina di accesso ora è /login. I vecchi link a /accedi funzionano ancora: portano a /login."
+        en: "Cloud: the login page is now /login. The old links to /accedi still work: they lead to /login."
+      # Percorsi pubblici in inglese (decisioni 14 e 15 del 18-12-2026, fase D8).
+      - it: "Cloud: il link dello schermo ora è /open/<pannello> e lo schermo remoto sta in /screen/<pannello>/. I link vecchi /apri e /schermo funzionano ancora."
+        en: "Cloud: the screen link is now /open/<panel> and the remote screen is at /screen/<panel>/. The old /apri and /schermo links still work."
+      # Il link remoto, i punti aperti (decisione 13 del 18-12-2026, fase D7).
+      - it: "Link /open: prima del login del cloud, l'accesso con un utente del pannello dà un solo messaggio per ogni rifiuto. Così nessuno scopre quali pannelli esistono."
+        en: "Link /open: before the cloud login, the sign-in with a panel user gives one message for every refusal. So nobody finds out which panels exist."
+      - it: "Schermo remoto: un utente del pannello entrato dal link ora si vede come entrato, col suo ruolo, e può uscire. Prima il viewer diceva «Senza accesso»."
+        en: "Remote screen: a panel user who came in from the link now shows as signed in, with its role, and can sign out. Before, the viewer said «Not signed in»."
+      - it: "«Copia link» in rete locale prima controlla che il viewer risponda. Senza un runtime collegato non copia niente e lo dice."
+        en: "«Copy link» in the local network first checks that the viewer answers. With no runtime connected it copies nothing and says so."
+      # Lo shelving secondo ISA-18.2 (decisione 8 del 18-12-2026, fase D4).
+      - it: "Allarmi: mettere in silenzio un allarme lo toglie dall'elenco senza conferma e senza notifica. Il motore lo valuta ancora, e la campanella dice se la condizione è vera."
+        en: "Alarms: shelving an alarm takes it out of the list with no acknowledgement and no notification. The engine still evaluates it, and the bell tells if the condition is true."
+      - it: "Campanella: «Tacita» vale per lo scatto in corso. Se lo stesso allarme scatta di nuovo, suona di nuovo."
+        en: "Alarm bell: «Silence» applies to the current activation. If the same alarm fires again, it sounds again."
+      - it: "Storico allarmi: la riga di un allarme messo in silenzio si chiude come «In silenzio», senza conferma. Sul pannello la colonna Stato dice «Silenz.»."
+        en: "Alarm history: the row of a shelved alarm closes as «Shelved», with no acknowledgement. On the panel the State column says «Shelved»."
+      # La notifica «soppresso per progetto» (decisione 4 del 18-12-2026, fase D3).
+      - it: "Notifiche: un allarme attivo soppresso dall'inibizione ora manda «Soppresso per progetto» con il tag che lo inibisce, a chi ha ricevuto lo scatto."
+        en: "Notifications: an active alarm suppressed by its inhibition now sends «Suppressed by design» with the inhibit tag, to whoever got the activation."
+      # Lo schermo su un'origine sua (piano 2026-12-17-link-remoto-al-sinottico, fase L5).
+      - it: "Cloud: lo schermo del pannello può aprirsi su un indirizzo suo, separato dall'IDE. Lì la pagina del pannello non vede la sessione del cloud."
+        en: "Cloud: the panel's screen can open on an address of its own, apart from the IDE. There the panel's page cannot see the cloud session."
+      # «Copia link» e QR (piano 2026-12-17-link-remoto-al-sinottico, fase L4).
+      - it: "«Copia link» accanto a Viewer e nella console: copia il link allo schermo sulla pagina aperta e mostra il suo QR."
+        en: "«Copy link» next to Viewer and in the console: it copies the link to the screen on the open page and shows its QR."
+      # Il link dello schermo (piano 2026-12-17-link-remoto-al-sinottico, fase L3).
+      - it: "Il link /open/<pannello>#pagina=<id> apre lo schermo del pannello su quella pagina, dopo il login del cloud o di un utente del pannello con «Accesso remoto»."
+        en: "The link /open/<panel>#pagina=<id> opens the panel's screen on that page, after the cloud login or the login of a panel user with «Remote access»."
+      # L'utente cloud dello schermo remoto (piano 2026-12-17-link-remoto-al-sinottico, fase L2).
+      - it: "Schermo remoto dal cloud: entri col tuo utente e comandi secondo il ruolo nell'azienda. Amministratore vale Admin, Sviluppatore vale Operator. Il registro dice cloud:<email>."
+        en: "Remote screen from the cloud: you get in with your user and command by your role in the company. Administrator counts as Admin, Developer as Operator. The log says cloud:<email>."
+      # Il pannello da fuori la sua rete (piano 2026-12-17-link-remoto-al-sinottico, fase L1).
+      - it: "Utenti: la spunta «Accesso remoto», spenta di default, lascia entrare un utente anche da fuori la rete del pannello. L'Admin dell'abbinamento entra sempre."
+        en: "Users: the «Remote access» box, off by default, lets a user sign in also from outside the panel's network. The Admin of the pairing always gets in."
+      - it: "Dalla rete del pannello il viewer resta anonimo come prima. Da fuori mostra la schermata di accesso, e dice quando un utente non ha l'accesso remoto."
+        en: "From the panel's network the viewer stays anonymous as before. From outside it shows the sign-in screen, and says when a user has no remote access."
       # Il sito pubblico, fase S2 del controllo legale (17-12-2026).
       - it: "Cloud: la home dice chi offre il servizio. Sotto il login e il PIN ci sono i link «Privacy» e «Condizioni d'uso»."
         en: "Cloud: the home page says who offers the service. Under the login and the PIN there are the «Privacy» and «Terms of use» links."
       - it: "Cloud: la home avvisa che il servizio è in sviluppo e test. Chi si registra dichiara di agire per la sua attività e di essere maggiorenne."
         en: "Cloud: the home page tells that the service is under development and testing. Whoever signs up declares that they act for their business and are of age."
+      # I link legali della home solo dove i testi ci sono (decisione del 18-12-2026, fase D2).
+      - it: "Gateway senza testi legali: la home non mostra più i link «Privacy» e «Condizioni d'uso», che lì non si aprono."
+        en: "Gateway without legal texts: the home page no longer shows the «Privacy» and «Terms of use» links, which do not open there."
       - it: "La chat si chiama «Assistente IA» e dice che le risposte vengono da un modello di IA e possono contenere errori."
         en: "The chat is now called «AI assistant» and tells that the answers come from an AI model and can contain errors."
       # La quota vera di 1 GB, fase S3 del controllo legale (18-12-2026).
@@ -122,6 +181,14 @@ versioni:
       # Le licenze di terze parti (17-12-2026, piano 2026-12-17-avvisi-delle-dipendenze, fasi F3-F4).
       - it: "Le licenze dei componenti di terze parti si leggono dal menu dell'account, voce «Licenze di terze parti», e dalla home page del cloud."
         en: "The licences of the third-party components open from the account menu, entry «Third-party licences», and from the home page of the cloud."
+      # Il deploy a caldo dall'IDE locale (collaudo della dev.52, 18-12-2026, fase D6).
+      - it: "Deploy a caldo dall'IDE locale: ora va anche se sei collegato al pannello con un utente del progetto. Si ferma solo il deploy che chiude il progetto o porta gli utenti."
+        en: "Hot deploy from the local IDE: it now works also when you are connected to the panel with a project user. Only a deploy that closes the project or sends the users stops."
+      - it: "Save con un pannello collegato: la barra verde dice «valgono sul pannello» solo dopo un deploy riuscito. Se il pannello le rifiuta, una barra gialla dice perché, senza finestre."
+        en: "Save with a connected panel: the green bar says «they apply on the panel» only after a deploy that worked. If the panel refuses them, an amber bar says why, with no window."
+      # Il disegno dei dip nella messa in servizio (18-12-2026, fase D5 del workflow 3).
+      - it: "Messa in servizio: la finestra disegna i dip switch nella posizione da usare, come il manuale del modulo. Il disegno sta accanto a ogni modo e nei passi «prima» e «dopo»."
+        en: "Commissioning: the window draws the DIP switches in the position to use, as the module manual does. The drawing is next to each mode and in the steps «before» and «after»."
       # La messa in servizio e il prestito della porta (17-12-2026, piano 2026-12-17-moduli-modbus-setup-e-messa-in-servizio, fasi 3-5).
       - it: "Modbus: «Messa in servizio…» scrive nel modulo l'indirizzo, il baud e la parità del progetto e li salva, passo per passo. Per ora c'è per il Pixsys 2000.35.021. Solo Admin."
         en: "Modbus: «Commissioning…» writes the address, baud and parity of the project to the module and saves them, step by step. For now on the Pixsys 2000.35.021. Admin only."
@@ -331,8 +398,8 @@ versioni:
       - it: "La console ha le voci in gruppi (Organizzazione, Infrastruttura, Servizi), si adatta agli schermi piccoli e la pagina scelta resta dopo un ricarico. Il menù utente dice chi sei."
         en: "The console has its sections in groups (Organisation, Infrastructure, Services), fits small screens and keeps the chosen page after a reload. The user menu says who you are."
       # La pagina di presentazione del cloud (07-12-2026).
-      - it: "Nel cloud la radice del sito è una pagina di presentazione. L'accesso e i progetti stanno su /accedi: salva quell'indirizzo tra i segnalibri."
-        en: "In the cloud the root of the site is a presentation page. The login and the projects are at /accedi: keep that address as a bookmark."
+      - it: "Nel cloud la radice del sito è una pagina di presentazione. L'accesso e i progetti stanno su /login: salva quell'indirizzo tra i segnalibri."
+        en: "In the cloud the root of the site is a presentation page. The login and the projects are at /login: keep that address as a bookmark."
       # La pagina dei progetti (06-12-2026).
       - it: "La pagina dei progetti ha ricerca, filtro Web/LVGL, ordine e la riga «Ultimi aperti». I pulsanti in basso restano sempre in vista. Si adatta agli schermi piccoli."
         en: "The projects page has search, a Web/LVGL filter, sorting and a «Recently opened» row. The buttons at the bottom always stay in view. It fits small screens."

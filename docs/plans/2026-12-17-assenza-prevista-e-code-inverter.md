@@ -1,7 +1,9 @@
 # L'assenza prevista delle sorgenti e le code dell'inverter
 
-> **Stato: pronto.** Piano nato il 17-12-2026 dal seme del 10-11-2026 (in fondo a questo file, testo originale),
-> dopo la sessione di plan del 17-12-2026: tre analisi e tre critiche in `tmp/tre-semi/analisi.json`, voce «assenze».
+> **Stato: verifica.** Il codice è fatto (fasi P0-P10, 18-12-2026, più le decisioni 4, 8 e 17 del 18-12 nelle fasi
+> D3, D4 e D10 del ramo `feat/link-remoto`); resta il collaudo, poi la chiusura P11. Piano nato il 17-12-2026 dal seme del
+> 10-11-2026 (in fondo a questo file, testo originale), dopo la sessione di plan del 17-12-2026: tre analisi e tre
+> critiche in `tmp/tre-semi/analisi.json`, voce «assenze».
 > Dove l'analisi e la critica sono diverse, vale la critica. Le decisioni sono del maintainer, date il 17-12-2026.
 > Ramo `feat/assenza-prevista`, annidato su `feat/avvisi-dipendenze` (regola «un ramo alla volta»).
 
@@ -9,23 +11,41 @@
 
 | Fase | Cosa | Stato | Commit |
 |---|---|---|---|
-| P0 | ramo, piano, seme della discovery di Home Assistant | fatta | `747e4309`, `e962867c`, revisione |
-| P1 | il modello: `expected_absence` e la fascia giornaliera pura | fatta il 18-12-2026 | in revisione |
-| P2 | supervisore e stato: «a riposo», il tag `<sorgente>.expected_absence` | fatta il 18-12-2026 (con la tolleranza infinita a riposo di P3a) | in revisione |
-| P3a | plugin Modbus: il silenzio a riposo | fatta il 18-12-2026 (con P3b) | in revisione |
-| P3b | riconnessione: il predicato `quiet` | fatta il 18-12-2026 (con P3a) | in revisione |
-| P4 | motore allarmi: l'inibizione fa rientrare e azzera i ritardi | fatta il 18-12-2026 (prova `v_p37` nel validatore) | in revisione |
-| P5 | pubblicazione MQTT: un valore Incerto esce col suo valore | fatta il 18-12-2026 | in revisione |
-| P6 | validatore del progetto, schema e tipi | fatta il 18-12-2026 con P1 (manca solo la prova, in P8) | in revisione |
-| P7 | IDE: la sezione «Assenza prevista» e lo stato «A riposo» | fatta il 18-12-2026 | in revisione |
-| P8 | prova nel `sws-validator`, banco, documenti | fatta il 18-12-2026 | in revisione |
-| P9 | code dell'inverter: lo storico dal catalogo e i documenti | fatta il 18-12-2026 | in revisione |
-| P10 | il certificato client OPC UA | fatta il 18-12-2026 | revisione fatta (lock per cartella) |
-| P11 | chiusura | da fare | — |
+| P0 | ramo, piano, seme della discovery di Home Assistant | fatta il 18-12-2026 | `747e4309`, `e962867c`, revisione `2995e10b` |
+| P1 | il modello: `expected_absence` e la fascia giornaliera pura | fatta il 18-12-2026 (con P6) | `19c9f952` |
+| P2 | supervisore e stato: «a riposo», il tag `<sorgente>.expected_absence` | fatta il 18-12-2026 (con la tolleranza infinita a riposo di P3a) | `29ca85b6` |
+| P3a | plugin Modbus: il silenzio a riposo | fatta il 18-12-2026 (con P3b) | `c4b728b9` |
+| P3b | riconnessione: il predicato `quiet` | fatta il 18-12-2026 (con P3a) | `c4b728b9` |
+| P4 | motore allarmi: l'inibizione fa rientrare e azzera i ritardi | fatta il 18-12-2026 (con P5; prova `v_p37` nel validatore) | `eaa96f1d` |
+| P5 | pubblicazione MQTT: un valore Incerto esce col suo valore | fatta il 18-12-2026 (con P4) | `eaa96f1d` |
+| P6 | validatore del progetto, schema e tipi | fatta il 18-12-2026 con P1 (la prova in P8) | `19c9f952` |
+| P7 | IDE: la sezione «Assenza prevista» e lo stato «A riposo» | fatta il 18-12-2026 | `2f8a5f0b` |
+| P8 | prova nel `sws-validator`, banco, documenti | fatta il 18-12-2026 | `450198a3` |
+| P9 | code dell'inverter: lo storico dal catalogo e i documenti | fatta il 18-12-2026 | `e8660647` |
+| P10 | il certificato client OPC UA | fatta il 18-12-2026 (revisione: lock per cartella) | `23d48a40` |
+| D3 | decisione 4 del 18-12: il messaggio «soppresso per progetto» | fatta il 18-12-2026 (ramo `feat/link-remoto`) | `da8846d9` |
+| D4 | decisione 8 del 18-12: lo shelving secondo ISA-18.2 | fatta il 18-12-2026 (ramo `feat/link-remoto`) | `7deb366a` |
+| D10 | decisioni 17, 18 e 20 del 18-12: lo shelving da Supervisor; 18 e 20 confermano D4 e D3 | fatta il 18-12-2026 (ramo `feat/link-remoto`) | `e88dcab0` |
+| P11 | chiusura | **in parte**: controlli completi e STATUS fatti (Z1); restano lo squash in `main`, il collaudo, l'archivio e la proposta per CasaDomotica | `86958358` (Z1), poi lo squash di `feat/assenza-prevista` |
+
+Il collaudo, in `docs/COLLAUDI_IN_SOSPESO.md`, con la dev.53: AP-1…AP-7 (assenza prevista; AP-7 al banco, solo col
+maintainer), P4-1…P4-3 e P5-1 (inibizione e MQTT), D3-1 («soppresso per progetto»), D4-1…D4-7 (shelving), INV-1…INV-3
+(code dell'inverter) e OC-1…OC-3 (certificato OPC UA). P4-3, D4-5 e INV-2 guardano CasaDomotica **solo in lettura**.
+Il piano va in `docs/archive/` solo dopo questo collaudo.
 
 P4 e P5 (18-12-2026): la pagina `v_p37` del validatore è «Pending checks ▸ Alarm inhibition». La pagina di P8 prende
 il primo numero libero, `v_p38`. Un valore mai ricevuto (Incerto con timestamp 0) esce `null` su MQTT, come lo storico
 lo salta. Trovato e corretto in P4: `off_delay_s` faceva scattare un allarme normale al primo valore falso.
+
+Decisione 4 del 18-12-2026, fase D3 (ramo `feat/link-remoto`): quando l'inibizione fa rientrare un allarme attivo,
+parte un messaggio «soppresso per progetto» a chi ha ricevuto «attivo». I canali sono quelli della riga «scatto»,
+i destinatari quelli dell'allarme. Codice in `sws-web/src/notifications.rs`.
+
+Decisione 8 del 18-12-2026, fase D4 (ramo `feat/link-remoto`): lo shelving segue ISA-18.2. Alla messa in silenzio
+l'allarme torna normale senza conferma e senza notifica, e la riga di storico si chiude come `shelved`. Il motore lo
+valuta ancora (`shelved_condition`). Alla fine, manuale o per scadenza, si valuta da zero con le regole della fine
+dell'inibizione: se la condizione è vera è uno scatto nuovo. Codice in `sws-core/src/alarm.rs` (`shelve_state`,
+`eval_shelved`, `end_shelves`); colonna `shelved` nello storico SQLite; manuale 07, «Shelving».
 
 P1 e P6 (18-12-2026), fatte insieme. Il campo sta su `ModbusTcpConfig` e `ModbusRtuConfig`; il supervisore lo legge
 solo da `SourceDef::expected_absence()`, che per gli altri protocolli dà `None`. `ExpectedAbsence::holds(valore,
@@ -111,6 +131,46 @@ finito.
    scaduto, o che scade entro 30 giorni, si rigenera da solo, con una riga INFO e la nuova impronta. I client
    temporanei usano lo stesso soggetto.
 8. **CasaDomotica non si tocca.** Una proposta arriva dopo, e si applica solo col sì del maintainer.
+
+## Le decisioni del maintainer (18-12-2026)
+
+Domande nate durante lo sviluppo delle fasi P2-P4, con le risposte del maintainer del 18-12-2026
+(`tmp/lavoro-notte/decisioni-18-12.md`, punti 4-8). I punti 5, 6 e 7 confermano il codice di oggi: nessuna modifica.
+
+4. **Allarme che rientra per l'inibizione: un messaggio «soppresso».** Quando l'inibizione fa rientrare un allarme
+   attivo, parte un messaggio «soppresso per progetto» (e-mail, Telegram) agli stessi destinatari, sui canali che
+   hanno mandato «attivo». Un allarme mai annunciato non manda niente. Fatta nella fase D3 (`da8846d9`), voce D3-1.
+5. **Ritmo a riposo: il rallentamento resta.** A riposo un dispositivo muto si interroga col suo intervallo, poi ogni
+   60 s dopo 5 minuti, come fuori dal riposo (nota di P3a e P3b qui sopra). Il codice non cambia.
+6. **Eccezione Modbus 0x0A o 0x0B a riposo: resta un WARN.** Il dispositivo, o il gateway, ha risposto: è una
+   risposta d'errore, non un silenzio. Un gateway che a dispositivo spento risponde 0x0B scrive un WARN per blocco a
+   ogni riposo, e lo si accetta. Il codice non cambia.
+7. **Un tag «Solo quando…» non bool resta un avviso** del validatore, non un errore. Un tag non bool, o non Good, non
+   mette a riposo (`ExpectedAbsence::holds`). Il codice non cambia.
+8. **Shelving secondo ISA-18.2, subito.** Un allarme messo in silenzio esce dall'elenco degli attivi e non suona, ma
+   il motore lo valuta ancora. Se la condizione rientra durante il silenzio, l'allarme torna normale. Alla fine del
+   silenzio (manuale o per scadenza) mostra il suo stato vero: un allarme ancora attivo è uno scatto nuovo, che chiede
+   la conferma. Fatta nella fase D4 (`7deb366a`): test in `sws-core`, elenchi web e LVGL, manuale 07, validatore
+   `v_p37` prove 9-15, voci D4-1…D4-6.
+
+Domande nate dalla revisione delle fasi D3 e D4, con le risposte del maintainer del pomeriggio del 18-12-2026
+(`tmp/lavoro-notte/decisioni-18-12.md`, punti 17, 18 e 20). Il punto 17 cambia il codice (fase D10); i punti 18 e 20
+confermano il codice di D4 e di D3.
+
+17. **Lo shelving chiede il ruolo Supervisor**, come dicono i capitoli 09 (tabella dei ruoli) e 13 del manuale. Il
+    codice lo dava a Operator: si allinea il **codice** al manuale. `POST` e `DELETE /api/alarms/:id/shelve` stanno
+    sotto `require_supervisor` sulla porta del viewer e su quella di gestione; `GET /api/alarms/shelved` resta
+    Operator. L'alarm viewer web mostra 🔇 e la campanella mostra 🔧 e «Riattiva» solo a Supervisor e Admin
+    (`canShelveAlarms`). Un Operator vede gli allarmi in silenzio, ma non li mette e non li toglie. Dallo schermo
+    remoto lo Sviluppatore dell'azienda è Operator e riceve 403; l'Amministratore è Admin. Il pannello LVGL non ha
+    comandi di shelving. Fatta nella fase D10 (ramo `feat/link-remoto`): test Rust
+    `the_shelve_needs_a_supervisor_on_both_ports` e `from_the_remote_screen_only_the_company_admin_shelves`, vitest
+    `alarmViewerShelveRole` e `alarmBellPanel`, validatore `v_p37` prova 16, voce D4-7.
+18. **Un allarme rientrato e non confermato, messo in silenzio, diventa normale** e non chiede più la conferma. È la
+    scelta di D4, confermata. Il codice non cambia.
+20. **Il messaggio «soppresso» va solo per email e Telegram.** Niente SMS e niente chiamata alla catena dei
+    reperibili, come al rientro: la catena avvisa solo un allarme attivo e non confermato, quindi si ferma. È il
+    codice di D3, confermato. Il manuale 07 («Notifica di soppressione») lo dice.
 
 ## Le scelte di questo piano (dalla sessione di plan)
 

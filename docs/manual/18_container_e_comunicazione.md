@@ -241,6 +241,10 @@ Il gateway è `sws-runtime` con `--gateway --gateway-immagine <immagine> --gatew
 
 - **La pagina la serve lui**: login, elenco dei progetti, console delle aziende, e il «guscio» dell'IDE
   (`index-admin.html` e `/assets/`), che è pubblico perché uguale per tutti.
+- **La radice e il login**: `/` è la pagina di presentazione; `/login` è l'IDE, che apre il login o l'elenco dei
+  progetti. Fino al 18-12-2026 (fase D9) il login stava su `/accedi`. Ora `/accedi` risponde **308** verso `/login`,
+  con la query, sullo stesso nome e su un percorso fisso: non porta mai a un altro sito. I segnalibri e le e-mail già
+  spedite funzionano ancora.
 - **I dati li serve il container**: tutto quello che sta sotto `/p/<azienda>/<progetto>/` e non è il guscio viene
   rigirato al container di quel progetto.
 - **Apre su richiesta**: la prima chiamata a un progetto chiuso lo apre e aspetta. Il **tetto** dei progetti aperti
@@ -250,6 +254,8 @@ Il gateway è `sws-runtime` con `--gateway --gateway-immagine <immagine> --gatew
 - **Riadotta**: al riavvio ritrova i container lasciati accesi e li riprende in carico.
 - **Segreto**: `<config>/segreto_gateway`, generato una volta e tenuto (permessi `0600`): i container riadottati lo
   conoscono, rigenerarlo li renderebbe irraggiungibili.
+- **Lo schermo dei pannelli e il suo link**: `/screen/<pannello>/` e `/open/<pannello>` (§5.3). Con
+  `--gateway-schermo-host <nome>` gli schermi vanno su un nome loro, separato dall'IDE.
 
 ### 3.3 Il container di progetto
 
@@ -281,7 +287,7 @@ identità. Lo storico non si ferma mai. Dettagli nel capitolo 9, «Lo spazio di 
 
 | Porta | Chi ascolta | Dove | A chi serve | Note |
 |---|---|---|---|---|
-| **7443** | runtime del pannello | `0.0.0.0` (`127.0.0.1` con `--kiosk`) | operatori: pagine, dati vivi, comandi, login | HTTP, o HTTPS se il TLS è attivo |
+| **7443** | runtime del pannello | `0.0.0.0` (`127.0.0.1` con `--kiosk`) | operatori: pagine, dati vivi, comandi, login | HTTP, o HTTPS se il TLS è attivo. Da fuori le reti del pannello chiede il login, e solo per chi ha «Accesso remoto» ([capitolo 09](09_auth_rbac.md) §3) |
 | **7444** | runtime del pannello (`--no-admin`) | `0.0.0.0` | l'IDE: deploy, utenti, backup, aggiornamento, storico, log | **API ristretta**, nessuna interfaccia; autenticata tranne l'abbinamento e il pannello di controllo del dispositivo (PIN di servizio) |
 | **8444** | gateway e container di progetto | rete interna del VPS | Traefik e il gateway | non esposta |
 | **8080** | runtime con TLS attivo (`--http-port`) | `0.0.0.0` | browser al primo accesso | pagina per accettare il certificato autofirmato e scaricarlo (`/cert`) |
@@ -298,7 +304,8 @@ identità. Lo storico non si ferma mai. Dettagli nel capitolo 9, «Lo spazio di 
 > nell'URL va corretto una volta.
 
 **Da aprire su un firewall di impianto**: la **7443** verso chi deve vedere le pagine, la **7444** verso chi usa
-l'IDE in LAN. La **8080** non serve sul pannello in container: l'immagine non la apre. **In uscita**, se il
+l'IDE in LAN. Una 7443 aperta verso Internet (un port forwarding) chiede il login a tutti, e fa entrare solo gli
+utenti con «Accesso remoto». La **8080** non serve sul pannello in container: l'immagine non la apre. **In uscita**, se il
 pannello deve essere raggiungibile dal cloud: **443 verso `tunnel.soligo.net`** e verso `ghcr.io` per gli
 aggiornamenti. Nient'altro in entrata: il tunnel lo apre il pannello.
 
@@ -328,8 +335,12 @@ sequenceDiagram
   superiore.
 - **Deploy**: il viewer si accorge di un progetto cambiato confrontando un'**impronta** (`/api/project/fingerprint`)
   e ricarica le pagine da sé; il viewer LVGL riceve un messaggio `project_changed` sul WebSocket.
-- **Anonimo**: senza login si è **Viewer** (vedere, non comandare). Un pannello **senza utenti** è chiuso finché non
-  viene abbinato.
+- **Anonimo**: senza login si è **Viewer** (vedere, non comandare), **solo dentro la rete del pannello**: il
+  loopback e le sottoreti delle sue schede di rete. **Da fuori** ogni API e ogni WebSocket, salvo il login e le rotte aperte, risponde
+  401 `login_richiesto`, e il login riesce solo per un utente con «Accesso remoto». Il kiosk e il viewer LVGL del
+  pannello usano `127.0.0.1`, quindi sono dentro. La regola e i suoi limiti (un viewer LVGL su un altro dispositivo,
+  un reverse proxy nella LAN) sono nel [capitolo 09](09_auth_rbac.md) §3. Un pannello **senza utenti** è chiuso
+  finché non viene abbinato.
 
 ### 5.2 L'IDE in rete locale e il pannello
 
@@ -423,30 +434,161 @@ sequenceDiagram
   participant P as pannello :7444
   participant V as pagina operatore :7443
   B->>G: POST /api/pannelli/<p>/schermo (Bearer)
-  G-->>B: /schermo/<p>/?biglietto=… (vale 60 s, una volta)
-  B->>G: GET /schermo/<p>/?biglietto=…
-  G-->>B: 303 + cookie sws_schermo (solo /schermo/<p>/)
-  B->>G: /schermo/<p>/… (cookie)
+  G-->>B: /screen/<p>/?biglietto=… (vale 60 s, una volta)
+  B->>G: GET /screen/<p>/?biglietto=…
+  G-->>B: 303 + cookie sws_schermo (solo /screen/<p>/)
+  B->>G: /screen/<p>/… (cookie)
   G->>P: /schermo/… senza cookie, con la firma del gateway
   P->>V: la stessa richiesta, websocket compresi
 ```
 
 - **Il biglietto e il cookie**: una scheda nuova e un websocket non possono mandare il gettone `Bearer`, quindi il
   gateway scambia un biglietto monouso con un cookie tecnico (`HttpOnly`, `Secure`, `SameSite=Strict`, ristretto a
-  `/schermo/<pannello>/`). Il cookie è **legato alla sessione cloud** di chi l'ha aperto: a ogni richiesta il gateway
+  `/screen/<pannello>/`). Il cookie è **legato alla sessione cloud** di chi l'ha aperto: a ogni richiesta il gateway
   ricontrolla quel gettone e l'azienda del pannello. Logout, scadenza, uscita dall'azienda o pannello spostato
   chiudono lo schermo subito; in ogni caso dopo 8 ore.
 - **Il pannello non vede le credenziali del cloud**: il gateway toglie il cookie e aggiunge la sua firma
   (`X-SWS-Dal-Gateway`). Sulla 7444 `/schermo/*` senza firma risponde 404: la porta di gestione non diventa una seconda
   porta della pagina operatore.
-- **Si entra come davanti allo schermo**: senza login del pannello, con quello che il progetto permette a chi non ha
-  fatto l'accesso. Il login, se serve, è quello degli utenti del progetto; la pagina lo tiene con una chiave sua
-  (`sws.auth@/schermo/<pannello>`), separata dal gettone dell'IDE.
+- **Due percorsi, uno fuori e uno dentro.** Il browser vede `/screen/<pannello>/` (dal 18-12-2026, fase D8; prima
+  `/schermo/<pannello>/`). Dentro il tunnel il gateway chiede al pannello sempre `/schermo/…`: questo percorso non
+  cambia, così un pannello e un gateway di versioni diverse si parlano ancora.
+- **Si entra con l'utente cloud e il ruolo dell'azienda** (dal 18-12-2026): `cloud:<email>`, Admin per chi
+  amministra l'azienda del pannello o la piattaforma, Operator per uno sviluppatore. Il gateway firma nome e ruolo
+  (`X-SWS-Remote-Signature`); il pannello li crede solo con la firma, e la pagina operatore solo col segreto interno
+  del processo e da `127.0.0.1`. Per il pannello lo schermo remoto conta sempre «da fuori»: a un utente del progetto
+  che fa l'accesso lì serve la spunta «Accesso remoto». La pagina tiene quel login con una chiave sua
+  (`sws.auth@/screen/<pannello>`), separata dal gettone dell'IDE. Dettagli nel [capitolo 09](09_auth_rbac.md) §3.
 - **La pagina è quella del pannello**: HTML, script e dati arrivano tutti dal pannello, anche con un pannello di
   una versione diversa dal cloud. Un pannello che non conosce `/schermo` risponde «va aggiornato».
 - **Acceso di default, spegnibile per pannello** dalla console (*Pannelli* → colonna *Schermo remoto*); ogni
   apertura si registra (`pannello.schermo` nel registro delle attività). Solo per i pannelli **abbinati col codice**:
   quelli dichiarati a mano non conoscono la firma del gateway.
+
+**Chi entra, e con che ruolo** (dal 18-12-2026):
+
+| Come si arriva | Il login | Chi è per il pannello | Il ruolo |
+|---|---|---|---|
+| Tasto Viewer dell'IDE nel cloud, ↗ o 🔗 della console, link `/open/<pannello>` | quello del cloud (PIN, «ricordami», verifica in due passaggi) | `cloud:<email>` | dall'azienda del pannello: Amministratore → Admin, Sviluppatore → Operator; amministratore di piattaforma → Admin |
+| Link `/open/<pannello>`, «Entra con un utente del pannello» | quello del pannello, attraverso il tunnel | l'utente del pannello | il suo, solo con «Accesso remoto» |
+| Accesso dentro lo schermo già aperto | quello del pannello | l'utente del pannello, al posto di `cloud:<email>` | il suo, solo con «Accesso remoto» |
+| `https://<pannello>:7443` dalla rete del pannello | nessuno, o quello del pannello | anonimo (Viewer), o l'utente | Viewer, o il suo |
+| `https://<pannello>:7443` da fuori la rete del pannello | obbligatorio | l'utente del pannello | il suo, solo con «Accesso remoto»; l'Admin del dispositivo entra sempre |
+
+Un comando critico di `cloud:<email>` chiede la conferma e il motivo, non la password. Il reset completo del pannello
+resta vietato dallo schermo remoto.
+
+##### Il link dello schermo: `/open/<pannello>#pagina=<id>`
+
+Dal 18-12-2026 lo schermo si apre anche da un **link**, per esempio salvato sul telefono:
+`https://sws.soligo.net/open/<pannello>#pagina=<id>`.
+
+1. La pagina del link chiede al gateway il biglietto dello schermo, con la sessione cloud se c'è.
+2. Senza sessione mostra il login del cloud: PIN, «ricordami» 30 giorni e verifica in due passaggi.
+3. Col biglietto va allo schermo nella stessa scheda. L'indirizzo lo dà il gateway.
+4. Il viewer apre la pagina del link: prima per `id`, poi per nome. Il nome è quello scritto nel file: con una
+   tabella lingue è il token (`{{t0039}}`), non il testo tradotto. Se la pagina non c'è, apre la pagina iniziale e
+   lo dice con un avviso breve. La pagina del link vince sulle pagine disegnate per il telefono, fino alla prima
+   navigazione.
+
+- **Il frammento `#pagina=` non arriva mai a un server.** Il browser lo tiene attraverso il 303 del biglietto, perché
+  il `Location` non ne ha uno.
+- **Gli errori hanno una pagina**: pannello che non c'è o non è dell'azienda, non abbinato col codice, schermo spento
+  dalla console, pannello non collegato. Con «Riprova». Queste pagine si vedono **dopo il login del cloud**.
+- **«Entra con un utente del pannello»**: per chi non ha un account cloud. Il gateway manda il login al pannello
+  attraverso il tunnel, firmato e marcato come schermo remoto: per il pannello conta «da fuori», quindi serve la spunta
+  «Accesso remoto». Il gateway apre lo schermo legato a quella sessione del pannello e la mette in `Authorization`
+  quando il browser non ne manda una. Il registro dice `pannello:<utente>`.
+- **Prima del login del cloud un rifiuto ha un solo testo** (decisione del 18-12-2026, fase D7): pannello che non c'è,
+  schermo spento, pannello non collegato o che non risponde, credenziali sbagliate e utente senza «Accesso remoto»
+  danno tutti 401 e «Pannello non raggiungibile o credenziali errate.». Così la pagina pubblica non dice a nessuno
+  quali nomi di pannello esistono. Il motivo vero resta nel log del gateway e, per un rifiuto del pannello, nel
+  registro delle attività (`pannello.schermo_negato`, con `motivo`). Anche il blocco del pannello (5 errori per
+  utente) dà quel testo. Con una sessione cloud che può parlare col pannello, i testi restano chiari.
+- **Lo schermo dice chi è entrato.** Un utente del pannello entrato dal link si vede nella scheda «Altro» del
+  telefono come «Accesso come <utente> (<ruolo>)», con «Esci», che chiude la sua sessione del pannello. L'utente
+  cloud si vede come `cloud:<email>`, senza «Esci»: esce dal cloud.
+- **Il limite di tentativi**: 10 errori in 15 minuti per indirizzo, poi 429. Un indirizzo IPv6 conta per la sua rete
+  /64. Si somma al blocco del pannello, che conta per utente.
+- **Un pannello di una versione precedente non apre niente** con un utente del pannello: il gateway vuole
+  l'intestazione `X-SWS-Accesso-Remoto` nella risposta del login, che dice «la regola da fuori è stata applicata».
+  Senza, chiude la sessione e risponde «il pannello va aggiornato».
+- **Un indirizzo dello schermo salvato**, a sessione scaduta, porta al link `/open/<pannello>`.
+- Anche il viewer del pannello legge `#pagina=`: `https://<pannello>:7443/#pagina=<id>`.
+
+**Il link si copia, non si scrive a mano.** Il pulsante «Copia link» sta in due posti:
+
+- **nell'IDE**, accanto a Viewer (nel menù «⋯» quando la testata è stretta). Il link apre la pagina aperta
+  nell'editor. Con un pannello del cloud è `https://<gateway>/open/<pannello>#pagina=<id>`; con un pannello in rete
+  locale è `https://<pannello>:7443/#pagina=<id>`. Una faceplate, una cornice o una pagina-finestra non si aprono da
+  un link: allora il link apre la pagina iniziale;
+- **nella console**, scheda Pannelli, accanto a ↗: `https://<gateway>/open/<pannello>`, senza pagina. C'è anche con
+  il pannello scollegato, non con lo schermo spento o con il pannello sospeso.
+
+Il clic copia il link negli appunti e apre una finestra con il QR e il link in chiaro, da inquadrare con il telefono.
+Se il browser non copia (una pagina `http:`), la finestra lo dice: il link si seleziona e si copia a mano. Se l'IDE è
+aperto su `localhost`, il link usa lo stesso indirizzo e dal telefono non si apre: la finestra lo dice. Apri l'IDE con
+l'indirizzo di rete del pannello e copia di nuovo il link.
+
+Con un pannello in rete locale, prima di copiare la finestra controlla che il viewer risponda (`/health`), come il
+pulsante Viewer. Se non risponde, non copia niente e lo dice: per esempio un IDE solo editor (`start_editor.sh`) senza
+un pannello collegato non ha un viewer, e il link non aprirebbe niente. Chiudi la finestra, collega l'IDE al pannello e
+premi di nuovo «Copia link». «Riprova» controlla di nuovo lo stesso indirizzo: serve dopo che hai acceso il pannello o
+accettato il suo certificato.
+
+##### I percorsi di prima: `/apri` e `/schermo`
+
+Dal 18-12-2026 (fase D8) gli indirizzi pubblici sono in inglese: `/open/<pannello>` per il link e `/screen/<pannello>/`
+per lo schermo. Prima erano `/apri/<pannello>` e `/schermo/<pannello>/`. I link salvati, i preferiti e i QR già
+stampati funzionano ancora:
+
+- `/apri/<pannello>` risponde **308** verso `/open/<pannello>`, con la query. Il `#pagina=` resta nel browser;
+- `/schermo/<pannello>/…` risponde **308** verso lo stesso indirizzo sotto `/screen/`, con il resto del percorso e la
+  query. Il browser non tiene questo rimando (`Cache-Control: no-store`). Se la richiesta porta il cookie di uno
+  schermo aperto, il 308 posa lo stesso cookie anche sotto `/screen/<pannello>/`: lo schermo non chiede di nuovo il
+  login;
+- il rimando resta sullo stesso nome e sotto un prefisso fisso: non porta mai a un altro sito.
+
+**Un pannello di prima della D8** (2.28.0-dev.52 e precedenti) parla con il gateway nuovo, perché il percorso nel
+tunnel è lo stesso. La sua pagina però conosce solo `/schermo/<pannello>/`: da `/screen/` manderebbe le sue chiamate
+alla radice del gateway. Un pannello nuovo marca ogni risposta del suo schermo con `X-SWS-Schermo-Screen`. Senza la
+marca il gateway rimanda la pagina a `/schermo/<pannello>/` (307, con il cookie su quel percorso) e la serve lì, solo a
+chi ha una sessione valida di quel pannello. Senza sessione `/schermo/` dà lo stesso 308 per ogni nome: non dice
+quali pannelli esistono. Dopo
+l'aggiornamento del pannello lo schermo torna su `/screen/`. Anche il contrario funziona: la pagina di un pannello
+nuovo trova il suo prefisso sotto tutti e due i percorsi, quindi va anche con un gateway di prima.
+
+##### Lo schermo su un'origine sua: `--gateway-schermo-host`
+
+Dal 18-12-2026 il gateway può servire gli schermi su un nome suo, per esempio `hmi.sws.soligo.net`. Senza
+l'opzione lo schermo resta sotto il nome dell'IDE, come prima.
+
+- **Perché.** La pagina dello schermo è quella del pannello: i suoi script girano nell'origine che la serve. Sotto il
+  nome dell'IDE potrebbero leggere il gettone del cloud (`localStorage`, chiave `sws.auth`). Un pannello nostro non
+  lo fa, ma un pannello manomesso potrebbe. Su un'origine dove l'IDE non gira mai, quel gettone non c'è.
+- **Come si accende.** `--gateway-schermo-host hmi.sws.soligo.net`, o `SWS_GATEWAY_SCHERMO_HOST`. Il valore è solo
+  il nome (una porta è ammessa; `:443` si toglie). Prima servono il record DNS e il certificato del nome. Un valore
+  che non è un nome, o che è il nome di `--cloud-url`, ferma il gateway all'avvio.
+- **Lo stesso sito.** Usa un nome sotto lo stesso dominio di `--cloud-url` (es. `hmi.sws.soligo.net` con
+  `sws.soligo.net`). Il cookie dello schermo è `SameSite=Strict`: con un dominio diverso il browser non lo rimanda
+  dopo il biglietto, e lo schermo torna sempre al link. Il gateway lo segnala nel log all'avvio.
+- **Cosa cambia:**
+  - il biglietto è un indirizzo assoluto, `https://<nome>/screen/<pannello>/?biglietto=…`. L'IDE, la console e la
+    pagina del link lo aprono così com'è;
+  - `/screen/*` (e il vecchio `/schermo/*`) sugli altri nomi del gateway rimanda allo stesso indirizzo sul nome dello
+    schermo (307). Un indirizzo salvato continua a funzionare;
+  - sul nome dello schermo rispondono solo `/screen/*` e `/schermo/*`. Una GET o una HEAD va allo stesso indirizzo sotto
+    `--cloud-url` (307); gli altri metodi ricevono 404. Così nessuno fa il login del cloud su quell'origine;
+  - uno schermo scaduto torna al link `<--cloud-url>/open/<pannello>`. Senza `--cloud-url` riceve il 401 di prima;
+  - il cookie `sws_schermo` resta host-only (senza `Domain`): il nome dell'IDE non lo riceve mai;
+  - un utente del pannello che entra dal link parte senza i login dello schermo salvati in quel browser: lo scambio
+    del biglietto manda `Clear-Site-Data: "storage"`, solo sul nome dello schermo.
+- **CSP e cornici.** Lo schermo porta la politica del pannello, con `frame-ancestors 'self'`: sul nome dello schermo
+  `'self'` è quel nome. L'IDE apre lo schermo in una scheda, mai in una cornice, quindi non serve altro.
+- **Il limite che resta.** Gli schermi dei pannelli diversi condividono il nome: un login del pannello fatto dentro
+  uno schermo resta leggibile dallo schermo di un altro pannello. Anche il cookie di uno schermo aperto parte con le
+  chiamate che la pagina di un altro pannello fa verso `/screen/<quel pannello>/`. Un nome per pannello vorrebbe un certificato jolly
+  (sfida DNS-01).
 
 ### 5.4 Il browser, il gateway e il container di progetto
 
@@ -515,7 +657,9 @@ acquisisce nel cloud). Dettagli e configurazione nel [capitolo 06](06_protocols.
 | **Gateway → container** | `X-SWS-Gateway: <segreto del container>` + `X-SWS-Utente: <email>` | ricavato da `segreto_gateway` e dal nome del progetto, passato al container in `SWS_SEGRETO_GATEWAY`: un container non conosce il segreto del gateway | finché non si cambia |
 | **Container → gateway** | `X-SWS-Figlio: <azienda>/<progetto>:<HMAC>` | calcolata dal segreto, mai salvata | idem |
 | **Pannello → gateway** (tunnel) | `Authorization: Bearer HMAC(segreto, identità hardware)` | config del pannello, ricevuto all'abbinamento | idem |
-| **Schermo remoto** (browser → gateway) | cookie `sws_schermo`, da un biglietto monouso | memoria del gateway; legato al gettone cloud | finché vale la sessione cloud, al massimo 8 h |
+| **Schermo remoto** (browser → gateway) | cookie `sws_schermo`, da un biglietto monouso | memoria del gateway; legato al gettone cloud, o alla sessione del pannello di chi è entrato dal link con un utente del pannello | finché vale quella sessione, al massimo 8 h |
+| **Schermo remoto** (gateway → pannello) | `X-SWS-Remote-User` + `X-SWS-Remote-Role` + `X-SWS-Remote-Signature: HMAC(token del pannello, utente e ruolo)` | calcolata a ogni richiesta, col ruolo letto adesso | una richiesta |
+| **Schermo remoto** (gestione → viewer, nel pannello) | `X-SWS-Remote-Secret: <segreto interno>`, solo da `127.0.0.1` | memoria del runtime, casuale | fino al riavvio |
 | **Prometheus → /metrics** | `Authorization: Bearer <SWS_METRICS_TOKEN>` | variabile d'ambiente | — |
 
 **I token di sessione** si mandano come `Authorization: Bearer …`; i WebSocket, che non possono mandare
@@ -530,7 +674,7 @@ Admin (tutto il resto). Dettagli nel [capitolo 09](09_auth_rbac.md).
 
 | Canale | Dove | Cosa porta | Chi |
 |---|---|---|---|
-| `/ws/tags` | 7443, 7444 | snapshot e variazioni dei tag sottoscritti; comandi | autenticato o anonimo (Viewer) |
+| `/ws/tags` | 7443, 7444 | snapshot e variazioni dei tag sottoscritti; comandi | autenticato, o anonimo (Viewer) solo dentro la rete del pannello. Da fuori: un utente con «Accesso remoto»; il socket si chiude con `4403` quando la spunta o la sessione non valgono più |
 | `/ws/alarms` | 7443, 7444 | stato degli allarmi | idem |
 | `/ws/logs` | IDE; 7444 del pannello | il log del runtime (pannello: da INFO, DEBUG a richiesta) | Operator nell'IDE; Admin sul pannello |
 | `/ws/ai` | IDE | la chat dell'assistente; per un progetto web anche la foto della pagina (`fotografa` → `foto`), che fa il browser | Admin |
@@ -545,7 +689,12 @@ Admin (tutto il resto). Dettagli nel [capitolo 09](09_auth_rbac.md).
 | `X-SWS-Origine` | gateway | container: l'indirizzo pubblico, per comporre i link |
 | `X-SWS-Figlio` | container di progetto | gateway, sulle chiamate `/dev/…` |
 | `X-SWS-Conflitto` | runtime | IDE: un salvataggio su un file cambiato nel frattempo |
-| `X-Forwarded-Proto`, `X-Forwarded-For` | Traefik | gateway (HSTS; indirizzo del client per i limiti) |
+| `X-SWS-Dal-Gateway` | gateway | pannello: la firma del gateway sulle richieste del tunnel (`/schermo/*`, il nome) |
+| `X-SWS-Schermo-Screen` | pannello | gateway: la pagina dello schermo di questo pannello va anche sotto `/screen/` (fase D8). Il gateway la toglie |
+| `X-SWS-Remote-User`, `X-SWS-Remote-Role`, `X-SWS-Remote-Signature` | gateway | pannello, porta 7444: l'utente cloud dello schermo remoto e il suo ruolo, con la firma che copre tutti e due |
+| `X-SWS-Remote-Screen`, `X-SWS-Remote-Secret` | porta 7444 del pannello | porta 7443 dello stesso pannello, solo da `127.0.0.1`: «questa richiesta viene dallo schermo remoto», col segreto interno del processo |
+| `X-SWS-Accesso-Remoto` | pannello, nella risposta del login | gateway: «la regola da fuori è stata applicata». Senza, il gateway non apre lo schermo a un utente del pannello |
+| `X-Forwarded-Proto`, `X-Forwarded-For` | Traefik | gateway (HSTS; indirizzo del client per i limiti). Il **pannello** non legge mai `X-Forwarded-For`: per la regola «da fuori» conta solo l'indirizzo vero della connessione |
 
 ---
 
@@ -596,6 +745,10 @@ richieste per indirizzo valgono su tutte le porte: [capitolo 17](17_sicurezza.md
 | Un progetto nel cloud non si apre | console: tetto dei progetti aperti, spazio | il tetto si rifiuta: chiudere un altro progetto o alzare il tetto dell'azienda |
 | Lo schermo non mostra il progetto | `target.kind` del progetto, unità `chromium@main-app` / `sws-lvgl-viewer` | il runtime commuta all'apertura; in modalità configurazione (STOP all'accensione) non tocca lo schermo |
 | L'aggiornamento non parte | IDE: Device → Aggiornamento; sul pannello `systemctl --user status podman-auto-update` | canale «fissato» (tag di versione o commit) non si aggiorna; serve accesso a `ghcr.io` |
+| Da Internet il viewer chiede il login, o dice «Questo utente non ha l'accesso remoto» | la regola «da fuori» ([capitolo 09](09_auth_rbac.md) §3); `audit.jsonl`: `auth.login_remote_refused` | accendi «Accesso remoto» all'utente in Configurazione → Sicurezza → Utenti, poi porta gli utenti sul pannello con il deploy |
+| Dalla LAN il viewer chiede il login | il pannello vede quell'indirizzo come da fuori: un'altra sottorete, una VPN | metti il PC in una sottorete di una scheda del pannello, o dai «Accesso remoto» all'utente |
+| Il link `/open/<pannello>` dice che lo schermo non si apre | la pagina del link: pannello non dell'azienda, schermo spento dalla console, pannello non collegato o da aggiornare | console → Pannelli: «Schermo remoto» acceso, pallino verde; aggiorna il pannello |
+| «Pannello non raggiungibile o credenziali errate.» con un utente del pannello | il registro delle attività del gateway: `pannello.schermo_negato` col motivo; il log del gateway: «panel login refused, generic answer» | entra prima col cloud per vedere il motivo; controlla nome del pannello, «Schermo remoto», collegamento, password e «Accesso remoto» |
 | Risposte `429` | log del runtime: «troppe richieste» | molti client dietro lo stesso indirizzo: alzare `SWS_LIMITE_LETTURE` |
 | Cosa succede adesso | IDE collegato: cassetto log (☰ Menu → Log), righe col nome del dispositivo | per il DEBUG serve l'amministratore di piattaforma |
 | Numeri | `/metrics` (con sessione o `SWS_METRICS_TOKEN`) | CPU e memoria del processo, richieste HTTP; [capitolo 16](16_prestazioni.md) per i riferimenti |
@@ -614,6 +767,7 @@ richieste per indirizzo valgono su tutte le porte: [capitolo 17](17_sicurezza.md
 | IDE ↔ dispositivo | `sws-web/src/remote.rs`, `remote_relay.rs`, `certificati.rs`, `sws-core/src/pin_tls.rs` |
 | Aggiornamento | `sws-web/src/aggiornamento*.rs`, `conferma_aggiornamento.rs`, `quadlet.rs`, `istantanea_dati.rs` |
 | Schermo | `sws-web/src/display_target.rs` |
+| Schermo remoto e link | `sws-web/src/schermo.rs`, `sws-web/src/netif.rs` (`richiesta_esterna`), `router.rs` (`regola_da_fuori`); IDE: `src/apri/ApriSchermo.tsx`, `src/components/LinkSchermo.tsx`, `src/viewer/paginaDalLink.ts` |
 | Protezioni | `sws-web/src/sicurezza_http.rs`, `limiti.rs` |
 
 ---

@@ -28,6 +28,11 @@
 #      router) ha aperte solo le sue due rotte dichiarate, e tutto il resto
 #      dietro la sessione di servizio. Fino al 18-11-2026 questa guardia non lo
 #      vedeva: stava in un altro file, dentro un `.merge` (CRA, sessione 3).
+#   5. i testi legali e la registrazione del gateway;
+#   6. i gruppi aperti del gateway e del tunnel (`gateway_aperto`,
+#      `tunnel_aperto`), che sono il primo elemento di una coppia e non un
+#      `let open`: fino al 18-12-2026 (fase L3 del link remoto) questa
+#      guardia non li leggeva.
 #
 # Uso: ./scripts/check_rotte_preauth.sh
 set -uo pipefail
@@ -108,7 +113,11 @@ esito() {
 #                                        solo il primo gruppo `open`). Porta con
 #                                        sé anche destinatari email e numeri dei
 #                                        reperibili: la decisione è nel seme
-#                                        docs/plans/semi/2026-10-26-progetto-letto-da-un-anonimo.md
+#                                        docs/plans/semi/2026-10-26-progetto-letto-da-un-anonimo.md.
+#                                        Dal 18-12-2026 (fase L1 del link
+#                                        remoto) è pre-auth solo DENTRO la rete
+#                                        del pannello: da fuori `login_da_fuori`
+#                                        vuole il login, come il resto delle API
 #   /api/prestazioni/richiesta           (26-10-2026) il viewer LVGL chiede se
 #   /api/prestazioni/viewer              qualcuno guarda le prestazioni, e se sì
 #                                        manda il riassunto delle fasi del suo
@@ -301,6 +310,117 @@ if [ "$reg_ok" -eq 1 ]; then
 else
     esito ko "\`registra\` o \`conferma\` non controllano più \`registrazione_aperta\`"
 fi
+
+# 6. i gruppi aperti del gateway e del tunnel (18-12-2026, fase L3 del link
+#    remoto). Sono il primo elemento di una coppia:
+#
+#        let (gateway_aperto, gateway_protetto) = if … { ( Router::new()…, Router::new()… ) }
+#
+#    Si legge dal primo `Router::new()` dopo il `let` fino alla riga che chiude
+#    le parentesi con una virgola, cioè la fine del primo elemento. I commenti
+#    si tolgono prima di contare le parentesi.
+#
+#   GATEWAY (`gateway_aperto`)
+#   /                                    la pagina di presentazione: pubblica
+#   /login  /login/                      il documento dell'IDE, che apre il
+#                                        login: nessun dato dentro (fino al
+#                                        18-12-2026 stava su /accedi)
+#   /accedi  /accedi/                    (fase D9, decisione 16) l'indirizzo di
+#                                        prima del login: solo un 308 verso
+#                                        /login, con la query; percorso fisso,
+#                                        nessun dato. Lo portano i segnalibri e
+#                                        le e-mail «account attivo» già spedite
+#   /open/:pannello  /open/:pannello/    (18-12-2026, fase L3; fase D8) il
+#                                        link dello schermo di un pannello: lo
+#                                        stesso documento dell'IDE. Chiede il
+#                                        login e poi il biglietto, che resta
+#                                        protetto
+#   /apri/:pannello  /apri/:pannello/    (fase D8) il link di prima: solo un
+#                                        308 verso /open, con la query; nessun
+#                                        dato, nessun cookie
+#   /p/:azienda/:progetto[/]             il guscio dell'IDE di un progetto: una
+#   /p/…/index-chat.html                 navigazione non porta il token (vedi il
+#   /p/…/index-log.html                  commento in router.rs); il resto sotto
+#   /p/…/index-symbols.html              il prefisso è dietro `require_auth`
+#
+#   TUNNEL (`tunnel_aperto`)
+#   /tunnel/v1                           il pannello che si collega: lo
+#                                        riconosce il suo token, a tempo costante
+#   /telefono/:pannello/:tipo            Twilio che richiama un pannello: la
+#                                        firma la verifica il pannello
+#   /screen/:pannello[/][*resto]         (fase D8) lo schermo remoto: lo
+#                                        protegge il cookie che il biglietto
+#                                        posa
+#   /schermo/:pannello[/][*resto]        (fase D8) il percorso di prima: un
+#                                        308 verso /screen, oppure lo schermo
+#                                        di un pannello di prima della D8, con
+#                                        lo stesso cookie
+#   /api/pannelli/:nome/schermo/accesso  (18-12-2026, fase L3) «Entra con un
+#                                        utente del pannello» dal link: il
+#                                        login va al pannello attraverso il
+#                                        tunnel e conta «da fuori», quindi
+#                                        serve «Accesso remoto»; il gateway
+#                                        limita i tentativi per indirizzo
+GATEWAY_ATTESE=(
+    "/"
+    "/login"
+    "/login/"
+    "/accedi"
+    "/accedi/"
+    "/open/:pannello"
+    "/open/:pannello/"
+    "/apri/:pannello"
+    "/apri/:pannello/"
+    "/p/:azienda/:progetto"
+    "/p/:azienda/:progetto/"
+    "/p/:azienda/:progetto/index-chat.html"
+    "/p/:azienda/:progetto/index-log.html"
+    "/p/:azienda/:progetto/index-symbols.html"
+)
+TUNNEL_ATTESE=(
+    "/tunnel/v1"
+    "/telefono/:pannello/:tipo"
+    "/screen/:pannello"
+    "/screen/:pannello/"
+    "/screen/:pannello/*resto"
+    "/schermo/:pannello"
+    "/schermo/:pannello/"
+    "/schermo/:pannello/*resto"
+    "/api/pannelli/:nome/schermo/accesso"
+)
+blocco_coppia() { # blocco_coppia <nome del primo elemento>
+    awk -v g="let ($1," '
+        index($0, g) { armato = 1; next }
+        armato && !dentro && /Router::new\(\)/ { dentro = 1; prof = 0 }
+        dentro {
+            riga = $0
+            sub(/\/\/.*/, "", riga)
+            print riga
+            prof += gsub(/\(/, "(", riga) - gsub(/\)/, ")", riga)
+            if (prof <= 0 && riga ~ /,[[:space:]]*$/) exit
+        }' "$ROUTER"
+}
+controlla_coppia() { # controlla_coppia <nome> <rotte attese…>
+    local nome=$1; shift
+    local attese=("$@") trovate intruse=() r a ok
+    mapfile -t trovate < <(blocco_coppia "$nome" | grep -oE '"/[^"]*"' | tr -d '"' | sort -u)
+    if [ "${#trovate[@]}" -eq 0 ]; then
+        esito ko "lettura di \`$nome\` fallita: il router è cambiato, aggiorna questa guardia"
+        return
+    fi
+    for r in "${trovate[@]}"; do
+        ok=0
+        for a in "${attese[@]}"; do [ "$r" = "$a" ] && ok=1 && break; done
+        [ "$ok" -eq 0 ] && intruse+=("$r")
+    done
+    if [ "${#intruse[@]}" -eq 0 ]; then
+        esito ok "\`$nome\` ha solo le ${#trovate[@]} rotte dichiarate"
+    else
+        esito ko "\`$nome\`, rotte pre-auth non dichiarate: ${intruse[*]} — dichiarale qui col motivo, o spostale nel gruppo protetto"
+    fi
+}
+controlla_coppia gateway_aperto "${GATEWAY_ATTESE[@]}"
+controlla_coppia tunnel_aperto "${TUNNEL_ATTESE[@]}"
 
 echo
 if [ "$passati" -eq "$fatti" ]; then

@@ -38,7 +38,7 @@ use crate::log_layer::LogBusLayer;
 // chi ha in mano un'immagine o un binario e vuole sapere cos'è senza avviarlo
 // (`podman run --rm <immagine> --version`); fino al 2026-09-10 rispondeva con
 // l'uso del comando, come se fosse un errore.
-#[command(name = "sws-runtime", about = "Soligo Web SCADA runtime", version)]
+#[command(name = "sws-runtime", about = "SCADA Web Studio runtime", version)]
 struct Args {
     /// Runtime config directory (TLS certificates stored here)
     #[arg(long, default_value = "/var/sws/config")]
@@ -276,6 +276,21 @@ struct Args {
     /// `--cloud-url`.
     #[arg(long, env = "SWS_GATEWAY_APPROVAL_EMAIL")]
     gateway_approval_email: Option<String>,
+
+    /// **The panel screens on a host of their own** (phase L5 of the remote
+    /// link, 18-12-2026), e.g. `hmi.sws.soligo.net`.
+    ///
+    /// With it the ticket of a screen is an absolute address on this host,
+    /// `/screen/*` answers only here (the other hosts send there), and this
+    /// host serves nothing else: the page of a panel runs on an origin where
+    /// the IDE never runs, so its scripts cannot read the cloud token. Its
+    /// pages go back to `--cloud-url`, which must name another host under the
+    /// same domain (the screen cookie is `SameSite=Strict`). The DNS record
+    /// and the certificate of the host come first.
+    ///
+    /// Empty or absent = the screens stay on every host, as before.
+    #[arg(long, env = "SWS_GATEWAY_SCHERMO_HOST")]
+    gateway_schermo_host: Option<String>,
 
     /// **L'indirizzo del gateway a cui questo pannello si collega.**
     ///
@@ -1426,6 +1441,30 @@ async fn main() -> anyhow::Result<()> {
         // sopravvivono al gateway, e dopo un riavvio li si riprende in carico
         // (`riadotta`) — con un segreto nuovo sarebbero tutti da buttare.
         let segreto = sws_web::gateway::segreto_persistente(&config_dir)?;
+        let schermo_host = match gateway_schermo_host(
+            args.gateway_schermo_host.as_deref(),
+            args.cloud_url.as_deref(),
+        ) {
+            Ok(h) => h,
+            Err(e) => {
+                error!("--gateway-schermo-host refused: {e}");
+                anyhow::bail!("--gateway-schermo-host: {e}");
+            }
+        };
+        match (&schermo_host, args.cloud_url.as_deref()) {
+            (Some(h), Some(c)) => {
+                info!("gateway: the panel screens answer only on https://{h}");
+                if schermo_su_un_altro_sito(h, Some(c)) {
+                    warn!(
+                        "gateway: https://{h} and --cloud-url {c} are not on the same site: the screen cookie (SameSite=Strict) will not come back after the ticket, use a name under the same domain"
+                    );
+                }
+            }
+            (Some(h), None) => warn!(
+                "gateway: the panel screens answer only on https://{h}, but without --cloud-url an expired screen gives 401 instead of going back to the link"
+            ),
+            (None, _) => {}
+        }
         let come = match &args.gateway_rete {
             Some(r) => sws_web::gateway::progetti::ComeRaggiungere::Rete(r.clone()),
             None => sws_web::gateway::progetti::ComeRaggiungere::PortaPubblicata,
@@ -1447,6 +1486,7 @@ async fn main() -> anyhow::Result<()> {
         .con_testi_legali(args.gateway_testi_legali)
         .con_quota_spazio(args.gateway_quota_spazio)
         .with_approval_notice(args.gateway_approval_email.clone(), args.cloud_url.clone())
+        .con_schermo_host(schermo_host.clone())
         .with_price_list(sws_web::ai::price_list::path(&config_dir));
         if !args.gateway_quota_spazio {
             warn!("gateway: the space quota is off (--gateway-quota-spazio off): sizes are measured, no write is refused");
@@ -2587,6 +2627,57 @@ fn is_normal_close(e: &(dyn std::error::Error + 'static)) -> bool {
     false
 }
 
+/// The host of the panel screens from `--gateway-schermo-host`, checked
+/// (phase L5 of the remote link). It must be a host name, and not the host
+/// of `--cloud-url`: there it would take the IDE away, because the screens'
+/// host serves nothing else.
+fn gateway_schermo_host(
+    valore: Option<&str>,
+    cloud_url: Option<&str>,
+) -> Result<Option<String>, String> {
+    let Some(host) = sws_web::schermo::host_dello_schermo(valore.unwrap_or(""))? else {
+        return Ok(None);
+    };
+    if host_del_cloud(cloud_url)
+        .as_deref()
+        .is_some_and(|p| senza_porta(p) == senza_porta(&host))
+    {
+        return Err(format!(
+            "«{host}» is the host of --cloud-url: the screens need a host of their own"
+        ));
+    }
+    Ok(Some(host))
+}
+
+/// The host of `--cloud-url`, a whole address `https://host[:port][/path]`.
+fn host_del_cloud(cloud_url: Option<&str>) -> Option<String> {
+    let u = cloud_url?.trim();
+    let resto = u
+        .strip_prefix("https://")
+        .or_else(|| u.strip_prefix("http://"))
+        .unwrap_or(u);
+    let host = resto.split('/').next()?;
+    sws_web::schermo::host_dello_schermo(host).ok().flatten()
+}
+
+fn senza_porta(h: &str) -> &str {
+    h.split(':').next().unwrap_or(h)
+}
+
+/// Whether the screens' host and the host of `--cloud-url` seem to belong to
+/// different sites (the last two labels differ). The cookie of the screen is
+/// `SameSite=Strict`: after the IDE of another site sends the browser to the
+/// ticket, the browser does not send that cookie back, and the screen goes
+/// back to the link for ever. A rough check, for a warning only: it does not
+/// know the public suffixes (`co.uk`).
+fn schermo_su_un_altro_sito(schermo: &str, cloud_url: Option<&str>) -> bool {
+    let sito = |h: &str| {
+        let etichette: Vec<&str> = senza_porta(h).split('.').collect();
+        etichette[etichette.len().saturating_sub(2)..].join(".")
+    };
+    host_del_cloud(cloud_url).is_some_and(|c| sito(&c) != sito(schermo))
+}
+
 #[cfg(test)]
 mod normal_close_tests {
     use super::is_normal_close;
@@ -2597,6 +2688,26 @@ mod normal_close_tests {
         assert!(is_normal_close(&reset));
         let other = std::io::Error::new(std::io::ErrorKind::PermissionDenied, "no");
         assert!(!is_normal_close(&other));
+    }
+}
+
+#[cfg(test)]
+mod product_name_tests {
+    use super::Args;
+    use clap::CommandFactory;
+
+    /// The long product name is «SCADA Web Studio» (maintainer decision of
+    /// 2026-12-18). `--help` shows it to anyone who has the binary.
+    #[test]
+    fn help_shows_the_long_product_name() {
+        let about = Args::command()
+            .get_about()
+            .map(|a| a.to_string())
+            .unwrap_or_default();
+        assert_eq!(about, "SCADA Web Studio runtime");
+        let help = Args::command().render_help().to_string();
+        assert!(help.contains("SCADA Web Studio"));
+        assert!(!help.contains("Soligo Web SCADA"));
     }
 }
 
@@ -2670,5 +2781,72 @@ mod gateway_switch_tests {
         // A typo is an error at start, not a silent «off».
         assert!(leggi(Some("spenta"), &[]).is_err());
         std::env::remove_var("SWS_GATEWAY_QUOTA_SPAZIO");
+    }
+
+    /// The host of the screens (phase L5 of the remote link): off when
+    /// absent or empty, as the commented line of the VPS quadlet leaves it;
+    /// a host name when written; refused when it is not a name or when it is
+    /// the host of `--cloud-url`.
+    #[test]
+    fn the_screen_host_is_off_unless_written() {
+        let _uno_alla_volta = AMBIENTE.lock().unwrap_or_else(|e| e.into_inner());
+        let leggi = |v: Option<&str>, argomenti: &[&str]| {
+            match v {
+                Some(v) => std::env::set_var("SWS_GATEWAY_SCHERMO_HOST", v),
+                None => std::env::remove_var("SWS_GATEWAY_SCHERMO_HOST"),
+            }
+            let mut tutti = vec!["sws-runtime"];
+            tutti.extend_from_slice(argomenti);
+            let a = Args::try_parse_from(tutti).unwrap();
+            super::gateway_schermo_host(
+                a.gateway_schermo_host.as_deref(),
+                Some("https://sws.soligo.net"),
+            )
+        };
+        assert_eq!(leggi(None, &[]), Ok(None));
+        assert_eq!(leggi(Some(""), &[]), Ok(None));
+        assert_eq!(
+            leggi(Some("hmi.sws.soligo.net"), &[]),
+            Ok(Some("hmi.sws.soligo.net".into()))
+        );
+        assert_eq!(
+            leggi(
+                None,
+                &["--gateway-schermo-host", "https://Hmi.Sws.Soligo.Net/"]
+            ),
+            Ok(Some("hmi.sws.soligo.net".into()))
+        );
+        assert!(
+            leggi(Some("sws.soligo.net"), &[]).is_err(),
+            "the IDE's host"
+        );
+        assert!(leggi(Some("hmi.sws.soligo.net/x"), &[]).is_err());
+        std::env::remove_var("SWS_GATEWAY_SCHERMO_HOST");
+
+        use super::gateway_schermo_host as h;
+        assert!(h(Some("sws.soligo.net:8443"), Some("https://sws.soligo.net/")).is_err());
+        assert!(h(Some("sws.soligo.net"), Some("http://sws.soligo.net:8460/x")).is_err());
+        assert_eq!(
+            h(Some("hmi.localhost:8460"), None),
+            Ok(Some("hmi.localhost:8460".into()))
+        );
+        // The port of https itself goes: a browser never writes it in `Host`.
+        assert_eq!(
+            h(
+                Some("hmi.sws.soligo.net:443"),
+                Some("https://sws.soligo.net")
+            ),
+            Ok(Some("hmi.sws.soligo.net".into()))
+        );
+
+        // The same site, for the `SameSite=Strict` cookie of the screen.
+        use super::schermo_su_un_altro_sito as altro;
+        assert!(!altro("hmi.sws.soligo.net", Some("https://sws.soligo.net")));
+        assert!(!altro(
+            "hmi.soligo.net:8460",
+            Some("https://sws.soligo.net:8443/x")
+        ));
+        assert!(altro("hmi.example.com", Some("https://sws.soligo.net")));
+        assert!(!altro("hmi.example.com", None));
     }
 }

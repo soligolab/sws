@@ -400,8 +400,10 @@ mod tests {
             leggi(d.path()).ultimo_giro_ms.is_none(),
             "senza file: stato vuoto"
         );
-        let mut st = StatoFile::default();
-        st.ultimo_giro_ms = Some(42);
+        let mut st = StatoFile {
+            ultimo_giro_ms: Some(42),
+            ..Default::default()
+        };
         st.conferme.insert(
             "default".into(),
             Conferma {

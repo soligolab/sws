@@ -107,6 +107,9 @@ pub struct UserSummary {
     pub allowed_zones: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub display_name: Option<String>,
+    /// «Remote access» (plan `2026-12-17-link-remoto-al-sinottico`, phase L1):
+    /// the user may sign in from outside the panel's networks.
+    pub remote_access: bool,
 }
 
 /// Patch shape for `PUT /api/auth/users/:username`. Every field is optional;
@@ -131,6 +134,9 @@ pub struct UserPatch {
     /// The name pages show; `null` clears it. Absent = unchanged.
     #[serde(default)]
     pub display_name: Option<Option<String>>,
+    /// «Remote access»: absent = unchanged.
+    #[serde(default)]
+    pub remote_access: Option<bool>,
 }
 
 /// Payload for `POST /api/auth/users`.
@@ -146,6 +152,10 @@ pub struct CreateUser {
     pub allowed_zones: Vec<String>,
     #[serde(default)]
     pub display_name: Option<String>,
+    /// «Remote access», off by default: a new user signs in only from the
+    /// panel's own networks until someone turns it on.
+    #[serde(default)]
+    pub remote_access: bool,
 }
 fn yes() -> bool {
     true
@@ -180,6 +190,16 @@ struct StoredUser {
     /// The name pages show (`{{user.name}}`); none = the login name.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     display_name: Option<String>,
+    /// «Remote access» (phase L1 of the remote link): the user may sign in
+    /// from outside the panel's networks. Off by default, and not written
+    /// while off, so the `users.yaml` of existing projects load and stay as
+    /// they are.
+    #[serde(default, skip_serializing_if = "is_false")]
+    remote_access: bool,
+}
+
+fn is_false(b: &bool) -> bool {
+    !*b
 }
 
 impl StoredUser {
@@ -193,6 +213,7 @@ impl StoredUser {
             session_ttl_secs: self.session_ttl_secs,
             allowed_zones: self.allowed_zones.clone(),
             display_name: self.display_name.clone(),
+            remote_access: self.remote_access,
         }
     }
 
@@ -394,6 +415,7 @@ fn applica_seed_di_recupero(
                 session_ttl_secs: None,
                 allowed_zones: vec![],
                 display_name: None,
+                remote_access: false,
             },
         );
         aggiunti = true;
@@ -535,6 +557,7 @@ impl AuthState {
                     session_ttl_secs: None,
                     allowed_zones: vec![],
                     display_name: None,
+                    remote_access: false,
                 },
             );
         }
@@ -875,15 +898,17 @@ impl AuthState {
                 role,
                 must_change_password: false,
                 allowed_zones: zones,
+                remote_access: false,
             });
         }
 
-        let (must_change, allowed_zones) = {
+        let (must_change, allowed_zones, remote_access) = {
             let users = self.users.read().await;
             let u = users.get(&username);
             (
                 u.map(|u| u.must_change_password).unwrap_or(false),
                 u.map(|u| u.allowed_zones.clone()).unwrap_or_default(),
+                u.is_some_and(|u| u.remote_access),
             )
         };
         Some(SessionInfo {
@@ -891,6 +916,7 @@ impl AuthState {
             role,
             must_change_password: must_change && !rimandato,
             allowed_zones,
+            remote_access,
         })
     }
 
@@ -995,6 +1021,7 @@ impl AuthState {
             session_ttl_secs: None,
             allowed_zones: p.allowed_zones,
             display_name: p.display_name.filter(|n| !n.trim().is_empty()),
+            remote_access: p.remote_access,
         };
         users.insert(p.username.clone(), u.clone());
         self.flush_locked(&users).await?;
@@ -1039,6 +1066,9 @@ impl AuthState {
         }
         if let Some(name) = patch.display_name {
             user.display_name = name.filter(|n| !n.trim().is_empty());
+        }
+        if let Some(remote) = patch.remote_access {
+            user.remote_access = remote;
         }
         user.updated_at_ms = now_unix_ms();
         let summary = user.to_summary();
@@ -1160,6 +1190,10 @@ pub struct SessionInfo {
     pub role: Role,
     pub must_change_password: bool,
     pub allowed_zones: Vec<String>,
+    /// The user's «Remote access», read now and not at the login: turning it
+    /// off stops the next request from outside. Always false for a user an
+    /// external directory vouched for (LDAP): there is no flag to read.
+    pub remote_access: bool,
 }
 
 fn now_unix_ms() -> u64 {
@@ -1218,6 +1252,7 @@ mod tests {
             session_ttl_secs: None,
             allowed_zones: vec![],
             display_name: None,
+            remote_access: false,
         };
         let f = UserFile { users: vec![u] };
         std::fs::write(&p, serde_yaml::to_string(&f).unwrap()).unwrap();
@@ -1249,6 +1284,7 @@ mod tests {
                 session_ttl_secs: None,
                 allowed_zones: vec![],
                 display_name: None,
+                remote_access: false,
             })
             .collect();
         std::fs::write(&p, serde_yaml::to_string(&UserFile { users }).unwrap()).unwrap();
@@ -1669,6 +1705,7 @@ mod tests {
                 must_change_password: true,
                 allowed_zones: vec![],
                 display_name: None,
+                remote_access: false,
             })
             .await
             .unwrap();
@@ -1684,6 +1721,7 @@ mod tests {
                 must_change_password: true,
                 allowed_zones: vec![],
                 display_name: None,
+                remote_access: false,
             })
             .await,
             Err(UserError::AlreadyExists)
@@ -1700,6 +1738,7 @@ mod tests {
                     session_ttl_secs: None,
                     allowed_zones: None,
                     display_name: None,
+                    remote_access: None,
                 },
             )
             .await
@@ -1737,6 +1776,7 @@ mod tests {
                     session_ttl_secs: None,
                     allowed_zones: None,
                     display_name: None,
+                    remote_access: None,
                 }
             )
             .await,
@@ -1754,6 +1794,7 @@ mod tests {
             must_change_password: true,
             allowed_zones: vec![],
             display_name: None,
+            remote_access: false,
         })
         .await
         .unwrap();
@@ -1791,6 +1832,7 @@ mod tests {
             must_change_password: true,
             allowed_zones: vec![],
             display_name: None,
+            remote_access: false,
         })
         .await
         .unwrap();
@@ -1826,5 +1868,98 @@ mod tests {
             .await
             .unwrap();
         assert!(!ok.must_change_password);
+    }
+
+    // ── «Remote access» (phase L1 of the remote link, 18-12-2026) ──────────
+
+    /// A `users.yaml` written before the flag existed loads as it is: every
+    /// user is without remote access, and the file is not rewritten.
+    #[tokio::test]
+    async fn an_old_users_file_loads_without_remote_access() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = users_yaml_con(dir.path(), "op");
+        let before = std::fs::read_to_string(&path).unwrap();
+        assert!(!before.contains("remote_access"));
+        let auth = stato(path.clone(), vec![]);
+        assert!(!auth.list_users().await[0].remote_access);
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), before);
+    }
+
+    /// The flag is off at creation, the patch turns it on and off, the file
+    /// keeps it, and the session reads it now and not at the login.
+    #[tokio::test]
+    async fn the_remote_access_flag_is_saved_and_read_live() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("users.yaml");
+        let auth = stato(path.clone(), seed_admin());
+        auth.create_user(CreateUser {
+            username: "op".into(),
+            password: "a-password-1".into(),
+            role: Role::Operator,
+            must_change_password: false,
+            allowed_zones: vec![],
+            display_name: None,
+            remote_access: false,
+        })
+        .await
+        .unwrap();
+        let ok = auth
+            .login(&Credentials {
+                username: "op".into(),
+                password: "a-password-1".into(),
+            })
+            .await
+            .unwrap();
+        assert!(!auth.validate(&ok.token).await.unwrap().remote_access);
+
+        let patch: UserPatch = serde_yaml::from_str(r#"{"remote_access": true}"#).unwrap();
+        let summary = auth.update_user("op", patch).await.unwrap();
+        assert!(summary.remote_access);
+        assert!(auth.validate(&ok.token).await.unwrap().remote_access);
+        assert!(std::fs::read_to_string(&path)
+            .unwrap()
+            .contains("remote_access: true"));
+        // The file read again keeps it.
+        let again = stato(path.clone(), vec![]);
+        assert!(
+            again
+                .list_users()
+                .await
+                .iter()
+                .find(|u| u.username == "op")
+                .unwrap()
+                .remote_access
+        );
+
+        // A patch without the field leaves it as it is.
+        let patch: UserPatch = serde_yaml::from_str(r#"{"display_name": "Op"}"#).unwrap();
+        assert!(auth.update_user("op", patch).await.unwrap().remote_access);
+        let patch: UserPatch = serde_yaml::from_str(r#"{"remote_access": false}"#).unwrap();
+        assert!(!auth.update_user("op", patch).await.unwrap().remote_access);
+        assert!(!auth.validate(&ok.token).await.unwrap().remote_access);
+        assert!(!std::fs::read_to_string(&path)
+            .unwrap()
+            .contains("remote_access"));
+    }
+
+    /// A user that an external directory vouched for (LDAP) has no flag to
+    /// read: from outside it is refused.
+    #[tokio::test]
+    async fn an_external_session_has_no_remote_access() {
+        let auth = admin_only("admin");
+        let ok = auth
+            .issue_external_session("ldap-user", Role::Operator, vec![], None)
+            .await
+            .unwrap();
+        assert!(!auth.validate(&ok.token).await.unwrap().remote_access);
+    }
+
+    /// The payload of the IDE: a new user without the field is without remote
+    /// access.
+    #[test]
+    fn a_new_user_is_without_remote_access_by_default() {
+        let c: CreateUser =
+            serde_yaml::from_str(r#"{"username":"a","password":"b","role":"Viewer"}"#).unwrap();
+        assert!(!c.remote_access);
     }
 }

@@ -1372,16 +1372,18 @@ mod tests {
     /// A conversation of the symbol editor with a confirmed sheet in `style`
     /// and an approved base photo of 1203×767, like the TV of the collaudo.
     fn tv_bench(style: &str) -> Banco {
-        let mut b = Banco::default();
-        b.sheet = Some(
-            symbol_sheet::read(&json!({
-                "name": "Televisore", "size": { "w": 160, "h": 100 }, "style": style,
-                "inputs": [{ "id": "acceso", "type": "bool" }],
-                "photo": { "description": "a black flat TV",
-                           "varies_with": { "input": "acceso", "mode": "on_off" } },
-            }))
-            .unwrap(),
-        );
+        let mut b = Banco {
+            sheet: Some(
+                symbol_sheet::read(&json!({
+                    "name": "Televisore", "size": { "w": 160, "h": 100 }, "style": style,
+                    "inputs": [{ "id": "acceso", "type": "bool" }],
+                    "photo": { "description": "a black flat TV",
+                               "varies_with": { "input": "acceso", "mode": "on_off" } },
+                }))
+                .unwrap(),
+            ),
+            ..Default::default()
+        };
         b.symbol_photos
             .push(super::super::symbol_photos::SymbolPhoto {
                 id: "photo-a64ca5".into(),

@@ -182,6 +182,13 @@
       "es": "Supr.",
       "en": "Suppr."
     },
+    "shelved": {
+      "it": "Silenz.",
+      "de": "Zurückg.",
+      "fr": "Masqué",
+      "es": "Silenc.",
+      "en": "Shelved"
+    },
     "allarme_attivo": {
       "it": "🔴 ALLARME ATTIVO",
       "de": "🔴 ALARM AKTIV",
@@ -202,6 +209,20 @@
       "fr": "🟢 RETOUR : alarme revenue à la normale",
       "es": "🟢 NORMALIZADA: alarma de vuelta a la normalidad",
       "en": "🟢 CLEARED: alarm back to normal"
+    },
+    "allarme_soppresso": {
+      "it": "⚪ SOPPRESSO PER PROGETTO: allarme inibito",
+      "de": "⚪ UNTERDRÜCKT: Alarm gesperrt",
+      "fr": "⚪ SUPPRIMÉE : alarme inhibée",
+      "es": "⚪ SUPRIMIDA: alarma inhibida",
+      "en": "⚪ SUPPRESSED BY DESIGN: alarm inhibited"
+    },
+    "inibito_da": {
+      "it": "Inibito da",
+      "de": "Gesperrt durch",
+      "fr": "Inhibée par",
+      "es": "Inhibida por",
+      "en": "Inhibited by"
     },
     "agg_titolo": {
       "it": "Versione {a} disponibile",

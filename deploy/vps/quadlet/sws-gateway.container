@@ -92,6 +92,17 @@ Environment=SWS_GATEWAY_TESTI_LEGALI=1
 # qui sotto: lo spazio si misura e si mostra lo stesso (console -> Risorse).
 # Prima di accenderla: misurare le cartelle u<id> in %h/sws-vps/progetti.
 #Environment=SWS_GATEWAY_QUOTA_SPAZIO=0
+# Lo schermo dei pannelli su un'origine sua (18-12-2026, `--gateway-schermo-host`,
+# fase L5 del link remoto). Il gateway risponde a /screen/* solo su questo
+# nome, e su questo nome risponde solo a /screen/* (e al vecchio /schermo/*,
+# che rimanda a /screen/*): la pagina di un pannello non gira piu' dove gira
+# l'IDE, e non legge il gettone del cloud. Spenta per difetto. Si accende in
+# quest'ordine: record DNS (c'e' dal 18-12-2026, `getent hosts
+# hmi.sws.soligo.net`), poi traefik/dynamic/sws-hmi.yml, poi questa riga
+# senza cancelletto e il riavvio del gateway. Il ritorno al link
+# /open/<pannello> usa SWS_CLOUD_URL, che l'immagine mette gia' a
+# https://sws.soligo.net. Un valore sbagliato ferma il gateway all'avvio.
+#Environment=SWS_GATEWAY_SCHERMO_HOST=hmi.sws.soligo.net
 
 # Niente --viewer-port: il gateway non fa girare nessun impianto, smista. E
 # niente --no-admin: l'IDE e' proprio quello che serve.

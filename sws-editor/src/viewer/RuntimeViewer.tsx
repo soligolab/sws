@@ -3,11 +3,15 @@ import { useTranslation } from "react-i18next";
 import {
   api,
   AuthError,
+  PairingRequiredError,
   PasswordChangeRequiredError,
+  RemoteAccessDeniedError,
   RuntimeUnavailableError,
 } from "@/api/client";
-import { useAppStore } from "@/store";
-import { tokenDelViewer } from "@/auth/sessioneViewer";
+import { LoginScreen } from "@/components/LoginScreen";
+import { useAppStore, type Role } from "@/store";
+import { sessioneDalGateway, tokenDelViewer } from "@/auth/sessioneViewer";
+import { prefissoSchermo } from "@/api/prefisso";
 import { RuntimeView } from "@/runtime-view/RuntimeView";
 import { VIEWER_HEIGHT } from "@/operator/viewport";
 import { ordinaPagine } from "@/pageTree";
@@ -21,6 +25,7 @@ import { riprovaFlussoAllarmi } from "@/ws/alarmStream";
 import { testoSistema } from "@/i18n/testiSistema";
 import { effectiveProjectLang, getStoredProjectLang } from "@/i18n/projectI18n";
 import { loadPanelTimeZone } from "@/canvas/panelTime";
+import { scegliPaginaDelLink } from "@/viewer/paginaDalLink";
 
 /** Ogni quanto la schermata «si sta riavviando» richiede il progetto. */
 export const RIPROVA_RIAVVIO_MS = 2_000;
@@ -96,10 +101,44 @@ function RuntimeRestartingScreen() {
   );
 }
 
+// ── Il login obbligato da fuori la rete del pannello (18-12-2026) ─────────────
+//
+// Fase L1 del piano `2026-12-17-link-remoto-al-sinottico`. Dalla rete del
+// pannello il viewer resta anonimo, come prima. Da fuori il runtime risponde
+// 401 a ogni API senza un token valido, e 403 `accesso_remoto_negato` a un
+// utente senza «Accesso remoto». Sulla porta del viewer un 401 che non è
+// «abbinamento richiesto» vuol dire proprio questo: dentro, `optional_auth` non
+// ne dà. Allora la pagina è il `LoginScreen`, senza «Annulla»: non c'è niente da
+// guardare senza entrare.
+
+/** Why the forced login is shown: the i18n key of the line above the form. */
+export type MotivoLogin = "viewerMsg.loginDaFuori" | "login.accessoRemotoNegato";
+
+/** The forced login for an error of the runtime, or `null` when the error
+ *  is not «sign in first». */
+export function motivoLoginObbligato(e: unknown): MotivoLogin | null {
+  if (e instanceof RemoteAccessDeniedError) return "login.accessoRemotoNegato";
+  if (e instanceof PairingRequiredError) return null;
+  if (e instanceof AuthError) return "viewerMsg.loginDaFuori";
+  return null;
+}
+
+/** `whoami`'s answer into the store: the token the viewer keeps
+ *  (`tokenDelViewer`) and, on the remote screen, who carries the session the
+ *  gateway puts into the requests (phase D7, 18-12-2026). Without the second
+ *  part a panel user who came in from the link read «not signed in» in the
+ *  operator sections, while the commands went with that user's role. */
+export function applicaChiSono(me: { username: string; role: Role; dal_cloud?: boolean }) {
+  const st = useAppStore.getState();
+  const token = tokenDelViewer(st.authToken, me.username, me.dal_cloud);
+  st.setAuth(token, me.username, me.role);
+  st.setSessioneDalGateway(sessioneDalGateway(token, me.username, !!me.dal_cloud, prefissoSchermo()));
+}
+
 // ── RuntimeViewer — top-level SPA for port 7443 ───────────────────────────────
 //
-// Anonymous access via optional_auth on 7443 (Viewer role by default).
-// No login prompt, no project management — just the live synoptic.
+// Anonymous access via optional_auth on 7443 (Viewer role by default) from
+// the panel's networks. From outside them, the forced login above.
 
 export function RuntimeViewer() {
   // Who is signed in, for the `{{user.*}}` of the pages (22-11-2026).
@@ -108,6 +147,14 @@ export function RuntimeViewer() {
   const [updatedNotice, setUpdatedNotice] = useState(false);
   const noticeTimer = useRef<number | null>(null);
   useEffect(() => () => { if (noticeTimer.current) window.clearTimeout(noticeTimer.current); }, []);
+  // The page of the link (`#pagina=`) that is not in the project: the home
+  // page opens, and this short notice says why (phase L3 of the remote link).
+  const [linkMancante, setLinkMancante] = useState<string | null>(null);
+  useEffect(() => {
+    if (linkMancante === null) return;
+    const id = window.setTimeout(() => setLinkMancante(null), 6000);
+    return () => window.clearTimeout(id);
+  }, [linkMancante]);
   const noActiveProject     = useAppStore((s) => s.noActiveProject);
   // Il runtime non ha ancora risposto al caricamento della pagina: si mostra
   // «si sta riavviando» e si riprova (10-11-2026).
@@ -119,6 +166,11 @@ export function RuntimeViewer() {
   const clearAuth           = useAppStore((s) => s.clearAuth);
   const setAuth             = useAppStore((s) => s.setAuth);
   const setMustChangePassword = useAppStore((s) => s.setMustChangePassword);
+  const authToken           = useAppStore((s) => s.authToken);
+  // From outside the panel's networks without a usable session (18-12-2026).
+  const [loginObbligato, setLoginObbligato] = useState<MotivoLogin | null>(null);
+  // Raised to load everything again after the forced login.
+  const [avvio, setAvvio] = useState(0);
 
   // Carica (o ricarica) progetto, pagine e faceplate dal runtime.
   // `keepPageId`: se quella pagina esiste ancora si resta lì — a un ricarico
@@ -133,10 +185,16 @@ export function RuntimeViewer() {
     const names = await api.listSynoptics();
     if (names.length > 0) {
       const pages = await Promise.all(names.map((n) => api.getPaginaComposta(n)));
-      const keep = keepPageId && pages.some((x) => x.id === keepPageId)
-        ? keepPageId
-        : pickInitialPageId(ordinaPagine(pages, p.page_layout?.page_tree), p.page_layout?.home_page_id);
-      setPages(pages, keep);
+      let keep = keepPageId && pages.some((x) => x.id === keepPageId) ? keepPageId : undefined;
+      // The first load with a link: its page, before the home page and before
+      // the phone pages (phase L3 of the remote link).
+      if (!keep) {
+        const link = scegliPaginaDelLink(pages);
+        if (link && "id" in link) keep = link.id;
+        else if (link) setLinkMancante(link.mancante);
+      }
+      setPages(pages, keep
+        ?? pickInitialPageId(ordinaPagine(pages, p.page_layout?.page_tree), p.page_layout?.home_page_id));
     } else {
       setPages([], "");
     }
@@ -195,7 +253,7 @@ export function RuntimeViewer() {
         // fa riaprire il flusso tag e butta via il ruolo stantio rimasto sul
         // socket aperto.
         void api.whoami()
-          .then((me) => setAuth(tokenDelViewer(useAppStore.getState().authToken, me.username), me.username, me.role))
+          .then((me) => applicaChiSono(me))
           .catch(() => { /* niente risposta: si resta com'era, ci riprova al prossimo deploy */ });
         // Avviso breve: l'operatore deve capire PERCHÉ la schermata è
         // cambiata sotto le sue mani, senza dovere premere nulla.
@@ -237,10 +295,12 @@ export function RuntimeViewer() {
       // la si sostituiva col sentinella, e l'operatore perdeva il login.
       // A ogni tentativo: col runtime fermo anche questa fallisce.
       api.whoami()
-        .then((me) => { if (vivo) setAuth(tokenDelViewer(useAppStore.getState().authToken, me.username), me.username, me.role); })
+        .then((me) => { if (vivo) applicaChiSono(me); })
         .catch(() => { /* anonymous viewer — reads work, writes need auth */ });
 
-      loadProjectData()
+      // After a forced login in the middle of the work the page stays; at
+      // the first load the home page, as before.
+      loadProjectData(avvio > 0 ? useAppStore.getState().currentPageId || undefined : undefined)
         .then(() => { if (vivo) setInRiavvio(false); })
         .catch((e) => {
           if (!vivo) return;
@@ -250,6 +310,13 @@ export function RuntimeViewer() {
             return;
           }
           setInRiavvio(false);
+          const motivo = motivoLoginObbligato(e);
+          if (motivo) {
+            // From outside: the login first, the project after it.
+            clearAuth();
+            setLoginObbligato(motivo);
+            return;
+          }
           if (e instanceof AuthError) {
             clearAuth();
           } else if (e instanceof PasswordChangeRequiredError) {
@@ -264,8 +331,48 @@ export function RuntimeViewer() {
       vivo = false;
       if (timer !== null) window.clearTimeout(timer);
     };
-  }, []);
+  }, [avvio]);
 
+  // The forced login done: everything again, with the new session.
+  useEffect(() => {
+    if (loginObbligato && authToken && authToken !== "no-auth") {
+      setLoginObbligato(null);
+      setAvvio((n) => n + 1);
+    }
+  }, [authToken, loginObbligato]);
+
+  // A session that ends while the page is open (`sws:session-expired`, sent
+  // by the client on a 401 with a token). Inside the panel's networks the
+  // viewer goes on as anonymous, as after a deploy; from outside `whoami`
+  // answers 401 too, and the forced login comes back. One check at a time:
+  // the 401 of `whoami` sends the event again.
+  const verificaSessione = useRef(false);
+  useEffect(() => {
+    const scaduta = () => {
+      if (verificaSessione.current) return;
+      verificaSessione.current = true;
+      void api.whoami()
+        .then((me) => applicaChiSono(me))
+        .catch((e) => {
+          const motivo = motivoLoginObbligato(e);
+          if (motivo) {
+            clearAuth();
+            setLoginObbligato(motivo);
+          }
+        })
+        .finally(() => { verificaSessione.current = false; });
+    };
+    window.addEventListener("sws:session-expired", scaduta);
+    return () => window.removeEventListener("sws:session-expired", scaduta);
+  }, [clearAuth, setAuth]);
+
+  if (loginObbligato) {
+    return (
+      <div data-testid="login-obbligato">
+        <LoginScreen motivo={loginObbligato} />
+      </div>
+    );
+  }
   if (inRiavvio) return <RuntimeRestartingScreen />;
   if (noActiveProject) return <RuntimeIdleScreen />;
 
@@ -274,6 +381,18 @@ export function RuntimeViewer() {
       display: "flex", flexDirection: "column", height: VIEWER_HEIGHT,
       fontFamily: "system-ui, sans-serif, 'SWS Emoji'", color: "var(--brand-text, #e2e8f0)", background: "var(--brand-bg, #0f172a)",
     }}>
+      {linkMancante !== null && (
+        <div data-testid="pagina-link-mancante" role="status" style={{
+          position: "fixed", top: 12, left: "50%", transform: "translateX(-50%)", zIndex: 9500,
+          background: "var(--brand-surface, #1e293b)",
+          border: "1px solid var(--brand-warning, #f59e0b)",
+          color: "var(--brand-warning-soft, #fbbf24)",
+          borderRadius: 6, padding: "6px 12px", fontSize: 13,
+          boxShadow: "0 4px 16px rgba(0,0,0,0.4)", pointerEvents: "none",
+        }}>
+          {t("viewer.paginaDelLinkMancante", { pagina: linkMancante })}
+        </div>
+      )}
       {updatedNotice && (
         <div style={{
           position: "fixed", top: 12, right: 12, zIndex: 9500,

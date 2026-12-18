@@ -187,3 +187,8 @@ gateway rifiuta le scritture che fanno crescere i file. Prima di aggiornare il g
 `du -sb ~/sws-vps/progetti/u*`. Se un'area supera già 1 GB (1073741824 byte), spegni i rifiuti nel quadlet con
 `Environment=SWS_GATEWAY_QUOTA_SPAZIO=0` (la riga è già scritta, commentata). Lo spazio si misura e si mostra lo
 stesso: console → Risorse. Il manuale ne parla nel capitolo 9, «Lo spazio di un'azienda».
+
+**Lo schermo dei pannelli su un'origine sua** (18-12-2026) è spento per difetto: `traefik/dynamic/sws-hmi.yml` e
+la riga commentata `SWS_GATEWAY_SCHERMO_HOST` nel quadlet del gateway. Il nome è `hmi.sws.soligo.net` (decisione 14
+del 18-12-2026), e il suo record DNS c'è già. L'ordine dei passi e la verifica stanno in [`STATO.md`](STATO.md),
+sezione «Nomi».

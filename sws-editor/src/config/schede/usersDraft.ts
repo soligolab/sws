@@ -4,6 +4,8 @@
 // saved by itself on leaving it, and «✓ Saved» showed for 2.5 s in the row:
 // the maintainer saw it at the third attempt.
 //
+// «Remote access» (18-12-2026) is a field of the draft like the role.
+//
 // The new password stays an action of its own, and saves at once (decision of
 // 27-11-2026): a password does not wait in a draft. Creating and deleting a
 // user stay actions of their own too.
@@ -18,6 +20,7 @@ export interface BozzaUtente {
   must_change_password?: boolean;
   session_ttl_secs?: number | null;
   zones?: string;
+  remote_access?: boolean;
 }
 
 export type BozzeUtenti = Record<string, BozzaUtente>;
@@ -41,6 +44,9 @@ export function patchDaBozza(u: UserSummary, b: BozzaUtente): UpdateUserBody {
   }
   if (b.session_ttl_secs !== undefined && b.session_ttl_secs !== u.session_ttl_secs) {
     p.session_ttl_secs = b.session_ttl_secs;
+  }
+  if (b.remote_access !== undefined && b.remote_access !== (u.remote_access ?? false)) {
+    p.remote_access = b.remote_access;
   }
   if (b.zones !== undefined) {
     const zones = zoneDaTesto(b.zones);

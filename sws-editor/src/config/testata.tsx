@@ -19,6 +19,7 @@ import { alberoCambiato, scriptCambiati, useAppStore } from "@/store";
 type Stato = ReturnType<typeof useAppStore.getState>;
 import { SCHEDE } from "@/config/schede";
 import { S } from "@/config/comuni";
+import { fraseDopoSalvataggio } from "@/config/dopoSalvataggio";
 export { AiutoTestata, AzioniTestata, SlotAiuto, SlotTestata } from "@/config/slotTestata";
 
 /** The label of a pending section: the tab that registers it, from `SCHEDE`.
@@ -94,6 +95,9 @@ export function BarraEsito() {
   const dirty = useAppStore((s) => sezioniModificate(s, t).length > 0);
   const remoteConnected = useAppStore((s) => s.remoteConnected);
   const deployOnSave = useAppStore((s) => s.deployAlSalvataggio);
+  const esitoDeploy = useAppStore((s) => s.deployDopoSalvataggio);
+  const erroreDeploy = useAppStore((s) => s.remoteDeployErrore);
+  const deployOra = useAppStore((s) => s.deployOra);
   const [esito, setEsito] = useState<"ok" | "error" | null>(null);
   const [salvate, setSalvate] = useState<string[]>([]);
   const prima = useRef(saveStatus);
@@ -114,20 +118,33 @@ export function BarraEsito() {
   }, [dirty, saveStatus]);
   if (esito === null) return null;
   const ok = esito === "ok";
-  const next = remoteConnected && !deployOnSave ? t("cfgUi.savedNextDeploy") : t("cfgUi.savedNextApplied");
+  // What happened to the deploy that followed the save (collaudo of the
+  // dev.52, 18-12-2026): green only when the panel has the changes; a
+  // warning, with the reason and the Deploy button, when it refused them.
+  const next = fraseDopoSalvataggio({ remoteConnected, deployOnSave, esito: esitoDeploy, errore: erroreDeploy }, t);
+  const avviso = ok && next.avviso;
+  const testa = salvate.length > 0
+    ? t("cfgUi.savedWhat", { tabs: salvate.join(", ") })
+    : remoteConnected ? t("cfgUi.savedPlain") : t("cfgUi.savedChangesAppliedImmediately");
   return (
-    <div role="status" className="sws-save-result" data-testid={ok ? "barra-salvato" : "barra-errore"} style={{
+    <div role="status" className="sws-save-result"
+      data-testid={avviso ? "barra-salvato-non-sul-pannello" : ok ? "barra-salvato" : "barra-errore"} style={{
       display: "flex", alignItems: "center", gap: 10, minHeight: 40, padding: "0 12px", borderRadius: 6, fontSize: 13,
       fontWeight: 600, boxSizing: "border-box",
-      background: ok ? "var(--brand-success-bg, #166534)" : "var(--brand-danger-bg, #7f1d1d)",
-      color: ok ? "var(--brand-success-soft, #4ade80)" : "var(--brand-danger-soft, #fca5a5)",
-      border: `1px solid ${ok ? "var(--sws-success-border, #15803d)" : "var(--sws-danger-border, #991b1b)"}`,
+      background: avviso ? "var(--brand-warning-bg, #78350f)" : ok ? "var(--brand-success-bg, #166534)" : "var(--brand-danger-bg, #7f1d1d)",
+      color: avviso ? "var(--brand-warning-soft, #fcd34d)" : ok ? "var(--brand-success-soft, #4ade80)" : "var(--brand-danger-soft, #fca5a5)",
+      border: `1px solid ${avviso ? "var(--brand-warning, #f59e0b)" : ok ? "var(--sws-success-border, #15803d)" : "var(--sws-danger-border, #991b1b)"}`,
     }}>
       <span style={{ flex: 1 }}>
         {ok
-          ? `${salvate.length > 0 ? t("cfgUi.savedWhat", { tabs: salvate.join(", ") }) : t("cfgUi.savedChangesAppliedImmediately")} ${next}${tagCreati.length > 0 ? ` · ${t("cfgUi.tagCreati", { n: tagCreati.length, ids: tagCreati.join(", ") })}` : ""}`
+          ? `${testa} ${next.testo}${tagCreati.length > 0 ? ` · ${t("cfgUi.tagCreati", { n: tagCreati.length, ids: tagCreati.join(", ") })}` : ""}`
           : saveError ?? t("cfgUi.saveFailed")}
       </span>
+      {ok && next.deploy && (
+        <button type="button" data-testid="barra-salvato-deploy" onClick={() => void deployOra(false, "ask")}
+          title={t("cfgUi.savedDeployTitle")}
+          style={{ ...S.btnXs, color: "inherit", borderColor: "currentColor" }}>{t("cfgUi.savedDeployButton")}</button>
+      )}
       <button type="button" aria-label={t("common.close")} onClick={() => setEsito(null)}
         style={{ ...S.btnXs, color: "inherit", borderColor: "currentColor" }}>✕</button>
     </div>

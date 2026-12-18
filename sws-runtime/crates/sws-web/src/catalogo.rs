@@ -483,6 +483,10 @@ mod tests {
             .map(|x| x["id"].as_str().unwrap())
             .collect();
         assert_eq!(modi, ["dip_1_0", "dip_1_1", "attuali"]);
+        // The DIP positions the IDE draws (18-12-2026, phase D5) pass through too.
+        assert_eq!(m["modi"][0]["dip"], serde_json::json!([1, 0]));
+        assert_eq!(m["dip_dopo"], serde_json::json!([0, 0]));
+        assert_eq!(m["dip_nomi"], serde_json::json!(["Addr", "Baud"]));
         // Every register the block names is in the resolved registers.
         let nomi: Vec<&str> = v["registri"]
             .as_array()

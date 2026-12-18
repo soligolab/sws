@@ -210,6 +210,9 @@ export function AlarmHistory({ alarmId, corpo = 11, light = false }: AlarmHistor
                       ) : ev.suppressed ? (
                         // A suppressed alarm needs no acknowledgement (ISA-18.2).
                         <span style={{ color: dim }} title={t("alarmHist.suppressedHint")}>{t("alarmHist.noAckNeeded")}</span>
+                      ) : ev.shelved ? (
+                        // A shelved alarm needs no acknowledgement (ISA-18.2, 18-12-2026).
+                        <span style={{ color: dim }} title={t("alarmHist.shelvedHint")}>{t("alarmHist.noAckNeeded")}</span>
                       ) : (
                         <span style={{ color: "#ef4444" }}>{t("alarmHist.unacked")}</span>
                       )}
@@ -224,6 +227,11 @@ export function AlarmHistory({ alarmId, corpo = 11, light = false }: AlarmHistor
                         <span style={{ color: dim, fontStyle: "italic" }}
                               title={`${t("alarmHist.suppressedHint")} (${fmtTs(ev.ts_normalized_ms)})`}>
                           {t("alarmHist.suppressed")}
+                        </span>
+                      ) : ev.shelved ? (
+                        <span style={{ color: dim, fontStyle: "italic" }}
+                              title={`${t("alarmHist.shelvedHint")} (${fmtTs(ev.ts_normalized_ms)})`}>
+                          {t("alarmHist.shelved")}
                         </span>
                       ) : ev.ts_normalized_ms ? fmtTs(ev.ts_normalized_ms) : <span style={{ color: "#eab308" }}>{t("alarmHist.active")}</span>}
                     </td>

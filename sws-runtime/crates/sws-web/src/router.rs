@@ -781,10 +781,8 @@ pub fn build(
     // below — Operators are runtime users, not project editors.
     let operator_routes = Router::new()
         .route("/api/alarms/:id/ack", post(ack_alarm))
-        .route(
-            "/api/alarms/:id/shelve",
-            post(shelve_alarm).delete(unshelve_alarm),
-        )
+        // The list of the shelved alarms stays Operator: an Operator sees
+        // the shelved state. The shelve itself is Supervisor (below).
         .route("/api/alarms/shelved", get(list_shelved_alarms))
         // Recipe apply — writes multiple tags atomically
         .route("/api/recipes/:id/apply", post(apply_recipe))
@@ -1221,6 +1219,12 @@ pub fn build(
         .route(
             "/api/synoptics/:name",
             put(save_synoptic).delete(delete_synoptic),
+        )
+        // Shelving an alarm is Supervisor, as the manual says (chapters 09
+        // and 13; decision 17 of 18-12-2026). Until then it was Operator.
+        .route(
+            "/api/alarms/:id/shelve",
+            post(shelve_alarm).delete(unshelve_alarm),
         )
         .route("/api/synoptics/import", post(import_synoptic_yaml))
         // La logica PLC (23-10-2026): si scarica e si rimanda su come cartella
@@ -1838,15 +1842,43 @@ pub fn build(
         (
             Router::new()
                 // The presentation page at `/`, the IDE and its login at
-                // `/accedi` (07-12-2026): public, like the shell below.
+                // `/login` (07-12-2026, `/accedi` until decision 16 of
+                // 18-12-2026): public, like the shell below.
                 .route(
                     "/",
                     axum::routing::get(crate::gateway::rotte::presentazione),
                 )
-                .route("/accedi", axum::routing::get(crate::gateway::rotte::accedi))
+                .route("/login", axum::routing::get(crate::gateway::rotte::login))
+                .route("/login/", axum::routing::get(crate::gateway::rotte::login))
+                // The old address (phase D9): only a 308 to `/login`, with the
+                // query. Bookmarks and e-mails already sent keep working.
+                .route(
+                    "/accedi",
+                    axum::routing::get(crate::gateway::rotte::login_vecchio),
+                )
                 .route(
                     "/accedi/",
-                    axum::routing::get(crate::gateway::rotte::accedi),
+                    axum::routing::get(crate::gateway::rotte::login_vecchio),
+                )
+                // The link of a panel's screen (phase L3 of the remote link,
+                // 18-12-2026): the same IDE document, which asks for the login
+                // and then for the ticket. No data in it. `/open` since
+                // decision 15 (phase D8); `/apri` answers with a 308 to it.
+                .route(
+                    "/open/:pannello",
+                    axum::routing::get(crate::gateway::rotte::login),
+                )
+                .route(
+                    "/open/:pannello/",
+                    axum::routing::get(crate::gateway::rotte::login),
+                )
+                .route(
+                    "/apri/:pannello",
+                    axum::routing::get(crate::schermo::link_vecchio),
+                )
+                .route(
+                    "/apri/:pannello/",
+                    axum::routing::get(crate::schermo::link_vecchio),
                 )
                 .route("/p/:azienda/:progetto", any(al_progetto))
                 .route("/p/:azienda/:progetto/", any(al_progetto))
@@ -1892,9 +1924,26 @@ pub fn build(
                 // portano il gettone. Lo protegge il cookie che il biglietto
                 // posa, ristretto a quel pannello; il biglietto lo dà
                 // `/api/pannelli/:nome/schermo`, che invece è protetta.
-                .route("/schermo/:pannello", any(crate::schermo::schermo))
-                .route("/schermo/:pannello/", any(crate::schermo::schermo))
-                .route("/schermo/:pannello/*resto", any(crate::schermo::schermo)),
+                // `/screen` since decision 15 (phase D8); the old `/schermo`
+                // answers with a 308 to it, or serves the screen of a panel
+                // whose page knows only that path (`schermo_vecchio`).
+                .route("/screen/:pannello", any(crate::schermo::schermo))
+                .route("/screen/:pannello/", any(crate::schermo::schermo))
+                .route("/screen/:pannello/*resto", any(crate::schermo::schermo))
+                .route("/schermo/:pannello", any(crate::schermo::schermo_vecchio))
+                .route("/schermo/:pannello/", any(crate::schermo::schermo_vecchio))
+                .route(
+                    "/schermo/:pannello/*resto",
+                    any(crate::schermo::schermo_vecchio),
+                )
+                // «Sign in with a user of the panel» from the link (phase L3):
+                // a panel user has no cloud session. The panel checks the
+                // password and «Remote access»; the gateway limits the
+                // attempts per address.
+                .route(
+                    "/api/pannelli/:nome/schermo/accesso",
+                    post(crate::schermo::accesso),
+                ),
             Router::new()
                 .route(
                     "/dev/:pannello/*resto",
@@ -1976,7 +2025,9 @@ pub fn build(
 
     // Lo schermo **sul pannello** (29-10-2026, `schermo.rs`): la pagina
     // operatore girata a chi arriva dal tunnel. Non su un gateway, che ha le
-    // sue rotte `/schermo/:pannello/…`. Senza credenziali di proposito — chi
+    // sue rotte `/screen/:pannello/…` (e le vecchie `/schermo/:pannello/…`).
+    // This path inside the tunnel stays `/schermo` (decision 15, phase D8):
+    // panel and gateway of different versions still meet. Senza credenziali di proposito — chi
     // apre lo schermo è come chi sta davanti al pannello — ma solo con la firma
     // del gateway, che l'handler verifica.
     let open = if state.tunnel.is_none() {
@@ -2070,6 +2121,14 @@ pub fn build(
     // bundle con l'hash, quindi trattiene indietro tutto il resto. Vedi
     // `cache.rs`: è la causa di una classe intera di «serve un riavvio?».
     app = app.layer(middleware::from_fn(crate::cache::intestazioni_cache));
+    // The panel screens on a host of their own (phase L5 of the remote link,
+    // `--gateway-schermo-host`): `/screen/*` only there, and nothing else
+    // there. Inside the limits and the security headers, so a redirect gets
+    // them too. Inert without the option. See `schermo::per_host`.
+    app = app.layer(middleware::from_fn_with_state(
+        state.clone(),
+        crate::schermo::per_host,
+    ));
     // Le intestazioni di sicurezza (C6, 17-10-2026): CSP, nosniff, referrer,
     // HSTS solo in HTTPS. Vedi `sicurezza_http.rs`.
     // I limiti per indirizzo (C6, seconda metà): dentro le intestazioni di
@@ -2450,7 +2509,9 @@ fn deploy_only_app(state: AppState) -> Router<AppState> {
 }
 
 /// Le rotte dello schermo remoto sul pannello (29-10-2026): la pagina operatore
-/// a chi arriva dal tunnel con la firma del gateway. Vedi `schermo.rs`.
+/// a chi arriva dal tunnel con la firma del gateway. Vedi `schermo.rs`. The
+/// path is the one inside the tunnel (`schermo::PREFISSO_NEL_TUNNEL`), not the
+/// public `/screen/` of the gateway: it does not change with decision 15.
 fn schermo_dal_gateway() -> Router<AppState> {
     Router::new()
         .route("/schermo", any(crate::schermo::dal_gateway))
@@ -2462,10 +2523,7 @@ fn build_runtime_inner(state: AppState, www_dir: Option<PathBuf>) -> Router {
     // Operator-required routes: alarm ops, recipe apply, scripts (tag writes: read_routes, 25-10-2026).
     let operator_routes = Router::new()
         .route("/api/alarms/:id/ack", post(ack_alarm))
-        .route(
-            "/api/alarms/:id/shelve",
-            post(shelve_alarm).delete(unshelve_alarm),
-        )
+        // An Operator sees the shelved alarms, but does not shelve them.
         .route("/api/alarms/shelved", get(list_shelved_alarms))
         .route("/api/recipes/:id/apply", post(apply_recipe));
     // Q47 (2026-09-09): `/api/script/exec` — esecuzione di Python arbitrario —
@@ -2478,6 +2536,18 @@ fn build_runtime_inner(state: AppState, www_dir: Option<PathBuf>) -> Router {
     let operator_routes = operator_routes
         .route_layer(middleware::from_fn(require_password_changed))
         .route_layer(middleware::from_fn(require_operator));
+
+    // Supervisor-required routes: the shelve and the unshelve of an alarm
+    // (decision 17 of 18-12-2026: the manual, chapters 09 and 13, says
+    // Supervisor; until then the code gave it to Operator). The same
+    // `require_supervisor` of the management port.
+    let supervisor_routes = Router::new()
+        .route(
+            "/api/alarms/:id/shelve",
+            post(shelve_alarm).delete(unshelve_alarm),
+        )
+        .route_layer(middleware::from_fn(require_password_changed))
+        .route_layer(middleware::from_fn(require_supervisor));
 
     // Anonymous-readable routes: synoptic, tags, alarms, history, WS streams.
     let read_routes = Router::new()
@@ -2578,6 +2648,7 @@ fn build_runtime_inner(state: AppState, www_dir: Option<PathBuf>) -> Router {
     // Wrap all gated routes with optional_auth so every request has AuthUser.
     let gated = read_routes
         .merge(operator_routes)
+        .merge(supervisor_routes)
         .merge(aggiornamento_routes)
         .merge(self_service)
         .route_layer(middleware::from_fn_with_state(state.clone(), optional_auth));
@@ -2612,7 +2683,14 @@ fn build_runtime_inner(state: AppState, www_dir: Option<PathBuf>) -> Router {
             "/api/prestazioni/viewer",
             post(crate::prestazioni::dal_viewer).layer(DefaultBodyLimit::max(16 * 1024)),
         )
-        .route("/api/project", get(get_project));
+        // Da fuori la rete del pannello vuole il login (fase L1 del link remoto).
+        .route(
+            "/api/project",
+            get(get_project).route_layer(middleware::from_fn_with_state(
+                state.clone(),
+                login_da_fuori,
+            )),
+        );
 
     let cors = CorsLayer::new()
         .allow_origin(Any)
@@ -2648,6 +2726,10 @@ fn build_runtime_inner(state: AppState, www_dir: Option<PathBuf>) -> Router {
         // Every request here knows it came to the operator page's port: only
         // there can it be the device's screen (CRA D13 and D16).
         .layer(axum::Extension(crate::control_panel::Listener::Viewer))
+        // The first layer (phase L2 of the remote link): the remote screen's
+        // headers are believed only with the internal secret and from the
+        // loopback; everything under it sees only what was believed.
+        .layer(middleware::from_fn(crate::schermo::fiducia_interna))
 }
 
 // ── Auth middleware ──────────────────────────────────────────────────────────
@@ -3177,19 +3259,218 @@ pub(crate) async fn utente_del_gettone(
 /// Il token appartiene a un utente del dispositivo: del progetto o l'Admin
 /// nato all'abbinamento.
 async fn valida_utente_dispositivo(s: &AppState, token: &str) -> Option<AuthUser> {
-    let info = match s.auth.validate(token).await {
-        Some(i) => Some(i),
-        None => s.auth_dispositivo.validate(token).await,
-    }?;
-    Some(AuthUser {
-        username: info.username,
-        role: info.role,
-        must_change_password: info.must_change_password,
-        allowed_zones: info.allowed_zones,
-        // Gli utenti del dispositivo non amministrano la piattaforma: quel
-        // concetto nel loro elenco non esiste.
-        amministratore_piattaforma: false,
-    })
+    valida_utente_dispositivo_con_accesso(s, token)
+        .await
+        .map(|(u, _)| u)
+}
+
+/// Come [`valida_utente_dispositivo`], più la risposta a «può entrare da
+/// fuori?» (fase L1 del link remoto, 18-12-2026): per un utente del progetto
+/// è la sua spunta «Accesso remoto», letta adesso; per l'Admin nato
+/// all'abbinamento è sempre sì (decisione del maintainer: chi ha abbinato il
+/// pannello entra anche da fuori, e il manuale lo dice).
+async fn valida_utente_dispositivo_con_accesso(
+    s: &AppState,
+    token: &str,
+) -> Option<(AuthUser, bool)> {
+    let (info, remoto) = match s.auth.validate(token).await {
+        Some(i) => {
+            let remoto = i.remote_access;
+            (i, remoto)
+        }
+        None => (s.auth_dispositivo.validate(token).await?, true),
+    };
+    Some((
+        AuthUser {
+            username: info.username,
+            role: info.role,
+            must_change_password: info.must_change_password,
+            allowed_zones: info.allowed_zones,
+            // Gli utenti del dispositivo non amministrano la piattaforma: quel
+            // concetto nel loro elenco non esiste.
+            amministratore_piattaforma: false,
+        },
+        remoto,
+    ))
+}
+
+// ── «Da fuori»: il login che il pannello chiede fuori dalle sue reti ─────────
+//
+// Fase L1 del piano `2026-12-17-link-remoto-al-sinottico` (decisioni 1, 2, 4,
+// 5 del maintainer, 17-12-2026). Una richiesta che non viene dal loopback né
+// dalle sottoreti delle schede del pannello (`netif::da_fuori`) non entra più
+// come anonimo Viewer: senza un token valido prende 401, con il token di un
+// utente senza «Accesso remoto» prende 403. Vale solo con gli utenti del
+// dispositivo (`FonteAutenticazione::Progetto`): un pannello in attesa di
+// abbinamento, un IDE e un container del cloud hanno già le loro regole.
+//
+// Il viewer LVGL e il kiosk parlano col runtime via loopback: sono dentro,
+// come prima. La pagina dello schermo remoto arriva dal tunnel via loopback,
+// ma dalla fase L2 (18-12-2026) conta **sempre** «da fuori»: o l'utente cloud
+// firmato dal gateway (`cloud:<nome>`, col ruolo dell'azienda), o un utente
+// del pannello con «Accesso remoto». Lo dice `schermo::SchermoRemoto`, che il
+// primo strato della porta del viewer mette solo col segreto interno.
+
+/// L'indirizzo di chi chiama: lo mette `main` su ogni connessione
+/// (`Extension<SocketAddr>`), oppure `axum::serve` con
+/// `into_make_service_with_connect_info` (le prove).
+pub(crate) fn peer_della_richiesta(req: &Request) -> Option<std::net::SocketAddr> {
+    req.extensions()
+        .get::<std::net::SocketAddr>()
+        .copied()
+        .or_else(|| {
+            req.extensions()
+                .get::<axum::extract::ConnectInfo<std::net::SocketAddr>>()
+                .map(|c| c.0)
+        })
+}
+
+/// Il codice dell'errore di un utente senza «Accesso remoto»: il viewer e la
+/// schermata di accesso lo riconoscono e mostrano il motivo.
+pub(crate) const ACCESSO_REMOTO_NEGATO: &str = "accesso_remoto_negato";
+
+fn login_richiesto_da_fuori() -> Response {
+    (
+        StatusCode::UNAUTHORIZED,
+        Json(serde_json::json!({
+            "error": "login_richiesto",
+            "detail": "fuori dalla rete del pannello serve il login",
+        })),
+    )
+        .into_response()
+}
+
+fn accesso_remoto_negato() -> Response {
+    (
+        StatusCode::FORBIDDEN,
+        Json(serde_json::json!({
+            "error": ACCESSO_REMOTO_NEGATO,
+            "detail": "questo utente non ha l'accesso remoto: entra solo dalla rete del pannello",
+        })),
+    )
+        .into_response()
+}
+
+/// Cosa decide la regola «da fuori» per una richiesta.
+enum DaFuori {
+    /// Dentro, o una fonte a cui la regola non si applica: decide il resto.
+    NonSiApplica,
+    /// Da fuori, con il token di un utente che può entrare.
+    Ammesso(AuthUser),
+    /// Dallo schermo remoto, l'utente cloud firmato dal gateway (fase L2):
+    /// `cloud:<nome>` col ruolo dell'azienda.
+    DalCloud(AuthUser),
+    /// Da fuori, e non entra: la risposta è già scritta.
+    Rifiutato(Response),
+}
+
+/// What follows the rule «from outside», once the user is on the request.
+enum Passo {
+    /// The rule does not apply: the rest decides.
+    Avanti,
+    /// The user is on the request: it goes on.
+    Entra,
+    /// Refused: the answer is written.
+    Fermo(Response),
+}
+
+impl DaFuori {
+    /// Puts the admitted user on the request.
+    fn metti(self, req: &mut Request) -> Passo {
+        match self {
+            DaFuori::NonSiApplica => Passo::Avanti,
+            DaFuori::Ammesso(u) => {
+                req.extensions_mut().insert(u);
+                Passo::Entra
+            }
+            DaFuori::DalCloud(u) => {
+                req.extensions_mut().insert(u);
+                req.extensions_mut().insert(UtenteDalCloud);
+                Passo::Entra
+            }
+            DaFuori::Rifiutato(r) => Passo::Fermo(r),
+        }
+    }
+}
+
+/// On a request whose user is the cloud user of the remote screen (phase L2):
+/// it has no panel session, so the live sockets take the user of the
+/// handshake, and no token is re-read.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct UtenteDalCloud;
+
+/// The remote screen of a request, if the first layer of the viewer port
+/// believed it ([`crate::schermo::fiducia_interna`]).
+pub(crate) fn schermo_della_richiesta(req: &Request) -> Option<crate::schermo::SchermoRemoto> {
+    req.extensions()
+        .get::<crate::schermo::SchermoRemoto>()
+        .cloned()
+}
+
+/// `peer` e `token` si leggono dalla richiesta prima di chiamarla: un
+/// `&Request` tenuto attraverso un `await` renderebbe il futuro non `Send`.
+///
+/// The remote screen (phase L2) is always «from outside». There the token of a
+/// panel user with «Remote access» decides first (the login of a panel user
+/// inside the screen follows the rule of L1); otherwise the cloud user the
+/// gateway signed; without that either, the login (401) or, for a token
+/// without the flag, 403.
+///
+/// A valid token without the flag does not hide the cloud user: the browser
+/// of the remote screen can keep one from before phase L2, when the screen
+/// counted as inside (a «remember me» login lasts 30 days). The cloud user is
+/// signed by the gateway on its own, so this gives that token nothing; with a
+/// 403 instead the screen showed a login its cloud user did not need.
+async fn regola_da_fuori(
+    s: &AppState,
+    fonte: FonteAutenticazione,
+    peer: Option<std::net::SocketAddr>,
+    schermo: Option<crate::schermo::SchermoRemoto>,
+    token: Option<String>,
+) -> DaFuori {
+    if fonte != FonteAutenticazione::Progetto
+        || (schermo.is_none() && !crate::netif::da_fuori(peer))
+    {
+        return DaFuori::NonSiApplica;
+    }
+    let cloud = schermo
+        .as_ref()
+        .and_then(crate::schermo::SchermoRemoto::utente);
+    let mut senza_spunta = false;
+    if let Some(token) = token {
+        match valida_utente_dispositivo_con_accesso(s, &token).await {
+            Some((utente, true)) => return DaFuori::Ammesso(utente),
+            Some((_, false)) => senza_spunta = true,
+            // A token that is no session: on the remote screen the cloud user
+            // still counts (a panel login kept in the browser and expired).
+            None => {}
+        }
+    }
+    match cloud {
+        Some(u) => DaFuori::DalCloud(u),
+        None if senza_spunta => DaFuori::Rifiutato(accesso_remoto_negato()),
+        None => DaFuori::Rifiutato(login_richiesto_da_fuori()),
+    }
+}
+
+/// Davanti a `GET /api/project` sulla porta del viewer: è pre-auth per il
+/// viewer anonimo della rete locale, ma da fuori vuole il login come il resto
+/// delle API (il progetto porta la topologia dell'impianto e i reperibili,
+/// vedi il seme `2026-10-26-progetto-letto-da-un-anonimo.md`).
+async fn login_da_fuori(State(s): State<AppState>, mut req: Request, next: Next) -> Response {
+    let fonte = fonte_auth_corrente(&s).await;
+    let esito = regola_da_fuori(
+        &s,
+        fonte,
+        peer_della_richiesta(&req),
+        schermo_della_richiesta(&req),
+        token_della_richiesta(&req),
+    )
+    .await;
+    if let Passo::Fermo(r) = esito.metti(&mut req) {
+        return r;
+    }
+    next.run(req).await
 }
 
 /// Il gateway di un pannello abbinato al cloud e ancora senza utenti (fetta E,
@@ -3378,6 +3659,24 @@ async fn require_auth(State(s): State<AppState>, mut req: Request, next: Next) -
         return next.run(req).await;
     }
 
+    // La stessa regola della porta del viewer (fase L1 del link remoto): da
+    // fuori la rete del pannello, il token deve essere di un utente con
+    // «Accesso remoto». Il login lo chiede già; qui si ferma un token preso in
+    // rete locale e portato fuori.
+    let esito = regola_da_fuori(
+        &s,
+        fonte,
+        peer_della_richiesta(&req),
+        schermo_della_richiesta(&req),
+        token_della_richiesta(&req),
+    )
+    .await;
+    match esito.metti(&mut req) {
+        Passo::Entra => return next.run(req).await,
+        Passo::Avanti => {}
+        Passo::Fermo(r) => return r,
+    }
+
     let Some(token) = token_della_richiesta(&req) else {
         return StatusCode::UNAUTHORIZED.into_response();
     };
@@ -3563,6 +3862,23 @@ async fn optional_auth(State(s): State<AppState>, mut req: Request, next: Next) 
         });
         req.extensions_mut().insert(utente);
         return next.run(req).await;
+    }
+
+    // Da fuori la rete del pannello non c'è l'anonimo Viewer (fase L1 del
+    // link remoto): o un utente con «Accesso remoto», o 401/403. Dallo schermo
+    // remoto anche l'utente cloud firmato dal gateway (fase L2).
+    let esito = regola_da_fuori(
+        &s,
+        fonte,
+        peer_della_richiesta(&req),
+        schermo_della_richiesta(&req),
+        token_della_richiesta(&req),
+    )
+    .await;
+    match esito.metti(&mut req) {
+        Passo::Entra => return next.run(req).await,
+        Passo::Avanti => {}
+        Passo::Fermo(r) => return r,
     }
 
     let token = token_della_richiesta(&req);
@@ -3796,6 +4112,9 @@ fn login_address_allowed(
 async fn login(
     State(s): State<AppState>,
     peer: Option<axum::extract::Extension<std::net::SocketAddr>>,
+    connessione: Option<axum::extract::ConnectInfo<std::net::SocketAddr>>,
+    // The remote screen counts as «from outside» (phase L2 of the remote link).
+    schermo: Option<axum::extract::Extension<crate::schermo::SchermoRemoto>>,
     Json(richiesta): Json<CredenzialiLogin>,
 ) -> Response {
     let ricordami = richiesta.ricordami;
@@ -3805,14 +4124,26 @@ async fn login(
         password: richiesta.password,
     };
     // IP allowlist check — only enforced when SWS_IP_ALLOWLIST is set.
-    let peer_ip = peer.map(|axum::extract::Extension(sa)| sa.ip());
+    let peer_ip = peer.as_ref().map(|axum::extract::Extension(sa)| sa.ip());
     if !login_address_allowed(&s.ip_allowlist, peer_ip) {
         warn!(peer = ?peer_ip, "login blocked by IP allowlist");
         return StatusCode::FORBIDDEN.into_response();
     }
+    let fonte = fonte_auth_corrente(&s).await;
+    // Fuori dalla rete del pannello entra solo chi ha «Accesso remoto» (fase
+    // L1 del link remoto). Si decide **dopo** la password: rifiutare prima
+    // direbbe a chiunque quali nomi esistono e non hanno la spunta.
+    // L'indirizzo come lo legge `peer_della_richiesta`: quello che mette
+    // `main`, o quello di `axum::serve` con le informazioni di connessione.
+    let indirizzo = peer
+        .as_ref()
+        .map(|axum::extract::Extension(sa)| *sa)
+        .or(connessione.map(|axum::extract::ConnectInfo(sa)| sa));
+    let da_fuori = fonte == FonteAutenticazione::Progetto
+        && (schermo.is_some() || crate::netif::da_fuori(indirizzo));
     // Su un'istanza IDE le credenziali sono quelle dell'installazione, non
     // quelle del progetto: `users.yaml` governa il pannello, non l'editor.
-    if fonte_auth_corrente(&s).await == FonteAutenticazione::Installazione {
+    if fonte == FonteAutenticazione::Installazione {
         let Some(id) = s.identita.as_ref() else {
             return StatusCode::SERVICE_UNAVAILABLE.into_response();
         };
@@ -3875,7 +4206,17 @@ async fn login(
     let esito = match esito {
         Err(LoginError::BadCredentials) => {
             match crate::ldap_auth::login_via_ldap(&s, &creds.username, &creds.password).await {
-                Some(ok) => return Json(with_previous_login(&s, ok).await).into_response(),
+                Some(ok) => {
+                    if da_fuori {
+                        if let Some(r) = rifiuto_da_fuori(&s, &ok).await {
+                            return r;
+                        }
+                    }
+                    return segna_accesso_remoto(
+                        Json(with_previous_login(&s, ok).await).into_response(),
+                        da_fuori,
+                    );
+                }
                 None => Err(LoginError::BadCredentials),
             }
         }
@@ -3883,12 +4224,20 @@ async fn login(
     };
     match esito {
         Ok(ok) => {
+            if da_fuori {
+                if let Some(r) = rifiuto_da_fuori(&s, &ok).await {
+                    return r;
+                }
+            }
             s.audit.log(
                 "auth.login",
                 Some(creds.username.clone()),
                 serde_json::json!({"role": ok.role}),
             );
-            Json(with_previous_login(&s, ok).await).into_response()
+            segna_accesso_remoto(
+                Json(with_previous_login(&s, ok).await).into_response(),
+                da_fuori,
+            )
         }
         Err(LoginError::BadCredentials) => {
             s.audit.log(
@@ -3907,6 +4256,41 @@ async fn login(
         )
             .into_response(),
     }
+}
+
+/// A login from outside that got in: the answer says so to the gateway
+/// (phase L3 of the remote link), which opens the screen of the link only on
+/// a panel that applies the rule «from outside».
+fn segna_accesso_remoto(mut r: Response, da_fuori: bool) -> Response {
+    if da_fuori {
+        r.headers_mut().insert(
+            crate::schermo::INTESTAZIONE_ACCESSO_REMOTO,
+            axum::http::HeaderValue::from_static("1"),
+        );
+    }
+    r
+}
+
+/// Un login riuscito da fuori la rete del pannello, per un utente senza
+/// «Accesso remoto»: la sessione appena nata si chiude, e la risposta dice il
+/// motivo. Non conta come tentativo sbagliato: la password era giusta.
+async fn rifiuto_da_fuori(s: &AppState, ok: &sws_auth::LoginOk) -> Option<Response> {
+    let ammesso = matches!(
+        valida_utente_dispositivo_con_accesso(s, &ok.token).await,
+        Some((_, true))
+    );
+    if ammesso {
+        return None;
+    }
+    s.auth.logout(&ok.token).await;
+    s.auth_dispositivo.logout(&ok.token).await;
+    s.audit.log(
+        "auth.login_remote_refused",
+        Some(ok.username.clone()),
+        serde_json::json!({"motivo": ACCESSO_REMOTO_NEGATO}),
+    );
+    warn!(user = %ok.username, "login from outside the panel's networks refused: no remote access");
+    Some(accesso_remoto_negato())
 }
 
 /// Returns true when `ip` falls within the CIDR block `network/prefix_len`.
@@ -4021,6 +4405,11 @@ struct Whoami {
     /// The login before this one on this device (`{{user.last_login}}`).
     #[serde(skip_serializing_if = "Option::is_none")]
     previous_login_ms: Option<u64>,
+    /// The cloud user of the remote screen (phase L2 of the remote link): no
+    /// panel session. A token the browser kept is not this user's, and the
+    /// viewer stops sending it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    dal_cloud: bool,
 }
 
 /// Would closing the project leave the caller of this request without access?
@@ -4078,6 +4467,7 @@ async fn whoami(State(s): State<AppState>, req: Request) -> Json<Whoami> {
         }
         _ => false,
     };
+    let dal_cloud = req.extensions().get::<UtenteDalCloud>().is_some();
     Json(Whoami {
         username: user.username,
         role: user.role,
@@ -4086,6 +4476,7 @@ async fn whoami(State(s): State<AppState>, req: Request) -> Json<Whoami> {
         recent_pin_login,
         display_name,
         previous_login_ms,
+        dal_cloud,
     })
 }
 
@@ -6391,23 +6782,56 @@ struct ShelveRequest {
     shelved_by: String,
 }
 
+/// Who shelves or unshelves: the signed-in user, else the name the client
+/// sends (`shelved_by`), else nobody.
+fn shelve_actor(user: Option<Extension<AuthUser>>, sent: &str) -> Option<String> {
+    user.map(|Extension(u)| u.username)
+        .or_else(|| (!sent.trim().is_empty()).then(|| sent.trim().to_string()))
+}
+
+/// Shelves an alarm (ISA-18.2 since 18-12-2026): it returns to normal with no
+/// acknowledgement and no notification, and the engine still evaluates it.
+/// The audit log keeps who, why and for how long. Supervisor and above
+/// (decision 17 of 18-12-2026): the route sits under `require_supervisor`.
 async fn shelve_alarm(
     State(s): State<AppState>,
     Path(id): Path<String>,
+    user: Option<Extension<AuthUser>>,
     Json(body): Json<ShelveRequest>,
 ) -> StatusCode {
+    let actor = shelve_actor(user, &body.shelved_by);
+    let shelved_by = actor.clone().unwrap_or(body.shelved_by);
+    let detail = serde_json::json!({
+        "alarm": id.clone(), "reason": body.reason.clone(), "duration_ms": body.duration_ms,
+    });
     if s.alarms
-        .shelve(&id, body.reason, body.duration_ms, body.shelved_by)
+        .shelve(&id, body.reason, body.duration_ms, shelved_by)
         .await
     {
+        // Only a shelve that happened goes in the audit log: an unknown
+        // alarm (404) changes nothing (review of D4, 18-12-2026).
+        s.audit.log("alarm.shelve", actor, detail);
         StatusCode::NO_CONTENT
     } else {
         StatusCode::NOT_FOUND
     }
 }
 
-async fn unshelve_alarm(State(s): State<AppState>, Path(id): Path<String>) -> StatusCode {
-    s.alarms.unshelve(&id).await;
+/// Ends the shelve of an alarm. The alarm is evaluated again from zero: an
+/// alarm whose condition is still true fires again as a new activation.
+async fn unshelve_alarm(
+    State(s): State<AppState>,
+    Path(id): Path<String>,
+    user: Option<Extension<AuthUser>>,
+) -> StatusCode {
+    let was_shelved = s.alarms.unshelve(&id).await;
+    if was_shelved {
+        s.audit.log(
+            "alarm.unshelve",
+            shelve_actor(user, ""),
+            serde_json::json!({ "alarm": id }),
+        );
+    }
     StatusCode::NO_CONTENT
 }
 
@@ -6415,11 +6839,18 @@ async fn list_shelved_alarms(State(s): State<AppState>) -> Json<Vec<sws_core::Sh
     Json(s.alarms.shelved_snapshot().await)
 }
 
-async fn ws_alarms_handler(ws: WebSocketUpgrade, State(s): State<AppState>) -> impl IntoResponse {
-    ws.on_upgrade(move |socket| handle_alarms_ws(socket, s.alarms))
+async fn ws_alarms_handler(
+    ws: WebSocketUpgrade,
+    State(s): State<AppState>,
+    uri: axum::http::Uri,
+    headers: axum::http::HeaderMap,
+    da: Provenienza,
+) -> impl IntoResponse {
+    let guardia = GuardiaDaFuori::per_il_socket(&s, &uri, &headers, da).await;
+    ws.on_upgrade(move |socket| handle_alarms_ws(socket, s.alarms, guardia))
 }
 
-async fn handle_alarms_ws(mut socket: WebSocket, alarms: Arc<AlarmDb>) {
+async fn handle_alarms_ws(mut socket: WebSocket, alarms: Arc<AlarmDb>, guardia: GuardiaDaFuori) {
     // Send the current snapshot first so a fresh client sees the full state,
     // then forward live broadcasts.
     for state in alarms.snapshot().await {
@@ -6430,21 +6861,146 @@ async fn handle_alarms_ws(mut socket: WebSocket, alarms: Arc<AlarmDb>) {
         }
     }
     let mut rx = alarms.subscribe();
+    let mut controllo = tokio::time::interval(INTERVALLO_GUARDIA_DA_FUORI);
+    controllo.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     loop {
-        match rx.recv().await {
-            Ok(state) => {
-                if let Ok(text) = serde_json::to_string(&state) {
-                    if socket.send(Message::Text(text)).await.is_err() {
-                        break;
-                    }
+        tokio::select! {
+            _ = controllo.tick(), if guardia.attiva() => {
+                if !guardia.ancora_ammesso().await {
+                    let _ = socket.send(guardia.chiusura()).await;
+                    let _ = socket.close().await;
+                    break;
                 }
             }
-            Err(tokio::sync::broadcast::error::RecvError::Lagged(n)) => {
-                warn!("ws/alarms subscriber lagged by {n}");
-            }
-            Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
+            res = rx.recv() => match res {
+                Ok(state) => {
+                    if let Ok(text) = serde_json::to_string(&state) {
+                        if socket.send(Message::Text(text)).await.is_err() {
+                            break;
+                        }
+                    }
+                }
+                Err(tokio::sync::broadcast::error::RecvError::Lagged(n)) => {
+                    warn!("ws/alarms subscriber lagged by {n}");
+                }
+                Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
+            },
         }
     }
+}
+
+/// How often an open socket from outside checks that its user may still be
+/// there (phase L1 of the remote link, review of 18-12-2026).
+const INTERVALLO_GUARDIA_DA_FUORI: std::time::Duration = std::time::Duration::from_secs(2);
+
+/// The close code of a socket from outside whose access ended: the flag
+/// «Remote access» was turned off, or the session ended.
+const CHIUSURA_ACCESSO_DA_FUORI_FINITO: u16 = 4403;
+
+/// The guard of a live socket (tags, alarms) opened from outside the panel's
+/// networks. The handshake passed `optional_auth`, so at that moment the user
+/// had «Remote access». Without this guard the socket kept sending the plant's
+/// values after the flag was turned off or the session ended, until the
+/// client closed it: from outside nobody is anonymous, not even later
+/// (review of phase L1, 18-12-2026).
+struct GuardiaDaFuori {
+    /// `None` inside the panel's networks, or where the rule does not apply.
+    controllo: Option<(AppState, Option<String>)>,
+}
+
+/// Where a live socket comes from, as its handshake saw it: one extractor for
+/// the address and the marks the auth layers left on the request.
+struct Provenienza {
+    /// The address of the connection: the one `main` puts, or the one of
+    /// `axum::serve` with the connection info (the tests).
+    indirizzo: Option<std::net::SocketAddr>,
+    /// The cloud's remote screen, believed by the first layer (phase L2).
+    schermo: bool,
+    /// The handshake passed as the cloud user the gateway signed.
+    dal_cloud: bool,
+}
+
+#[axum::async_trait]
+impl<S: Send + Sync> axum::extract::FromRequestParts<S> for Provenienza {
+    type Rejection = std::convert::Infallible;
+
+    async fn from_request_parts(
+        parts: &mut axum::http::request::Parts,
+        _: &S,
+    ) -> Result<Self, Self::Rejection> {
+        let e = &parts.extensions;
+        Ok(Self {
+            indirizzo: e.get::<std::net::SocketAddr>().copied().or_else(|| {
+                e.get::<axum::extract::ConnectInfo<std::net::SocketAddr>>()
+                    .map(|c| c.0)
+            }),
+            schermo: e.get::<crate::schermo::SchermoRemoto>().is_some(),
+            dal_cloud: e.get::<UtenteDalCloud>().is_some(),
+        })
+    }
+}
+
+impl GuardiaDaFuori {
+    /// The guard for a socket being opened: active only for a request from
+    /// outside on a device with users (`FonteAutenticazione::Progetto`). The
+    /// remote screen is outside (phase L2); its cloud user has no panel
+    /// session to re-read, and the gateway checks the cloud session at every
+    /// request instead: no guard for it.
+    async fn per_il_socket(
+        s: &AppState,
+        uri: &axum::http::Uri,
+        headers: &axum::http::HeaderMap,
+        da: Provenienza,
+    ) -> Self {
+        let da_fuori = fonte_auth_corrente(s).await == FonteAutenticazione::Progetto
+            && (da.schermo || crate::netif::da_fuori(da.indirizzo))
+            && !da.dal_cloud;
+        Self {
+            controllo: da_fuori.then(|| (s.clone(), token_del_socket(uri, headers))),
+        }
+    }
+
+    fn attiva(&self) -> bool {
+        self.controllo.is_some()
+    }
+
+    /// May the socket go on? Always yes inside; from outside only while the
+    /// session lives and its user has «Remote access» (read now).
+    async fn ancora_ammesso(&self) -> bool {
+        match &self.controllo {
+            None => true,
+            Some((s, token)) => scrive_da_fuori(s, token.as_ref()).await,
+        }
+    }
+
+    fn chiusura(&self) -> Message {
+        Message::Close(Some(axum::extract::ws::CloseFrame {
+            code: CHIUSURA_ACCESSO_DA_FUORI_FINITO,
+            reason: ACCESSO_REMOTO_NEGATO.into(),
+        }))
+    }
+}
+
+/// The token of a WebSocket: `?token=…` (a browser cannot set headers on a
+/// WebSocket), or `Authorization: Bearer …` for a client that is not a browser.
+///
+/// The viewer's sentinel `?token=no-auth` is «nobody», not a session: then the
+/// header counts. It is where the gateway puts the panel session of a panel
+/// user who entered from the link (phase L3 of the remote link); without this
+/// the socket of that screen re-read «no-auth», closed at the first check and
+/// refused every write.
+fn token_del_socket(uri: &axum::http::Uri, headers: &axum::http::HeaderMap) -> Option<String> {
+    url_form_decode(uri.query().unwrap_or(""))
+        .into_iter()
+        .find(|(k, v)| k == "token" && !v.is_empty() && v != "no-auth")
+        .map(|(_, v)| v)
+        .or_else(|| {
+            headers
+                .get(axum::http::header::AUTHORIZATION)
+                .and_then(|v| v.to_str().ok())
+                .and_then(|v| v.strip_prefix("Bearer "))
+                .map(str::to_string)
+        })
 }
 
 // ── Project endpoints ─────────────────────────────────────────────────────────
@@ -10898,21 +11454,25 @@ async fn ws_tags_handler(
     // non può mettere intestazioni su una WebSocket (`sws-editor/src/ws/wsUrl.ts`).
     uri: axum::http::Uri,
     headers: axum::http::HeaderMap,
+    da: Provenienza,
 ) -> impl IntoResponse {
+    // From outside the panel's networks the user must keep its «Remote
+    // access» while the socket lives, not only at the handshake (phase L1 of
+    // the remote link): turning the flag off stops the commands at once, and
+    // the values within `INTERVALLO_GUARDIA_DA_FUORI`.
+    let dal_cloud = da.dal_cloud;
+    let guardia = GuardiaDaFuori::per_il_socket(&s, &uri, &headers, da).await;
     let epoch_rx = s.project_epoch.subscribe();
-    let token = url_form_decode(uri.query().unwrap_or(""))
-        .into_iter()
-        .find(|(k, _)| k == "token")
-        .map(|(_, v)| v)
-        // A client that is not a browser can send it as on the REST routes:
-        // it must be re-read at every write all the same (CRA session 3).
-        .or_else(|| {
-            headers
-                .get(axum::http::header::AUTHORIZATION)
-                .and_then(|v| v.to_str().ok())
-                .and_then(|v| v.strip_prefix("Bearer "))
-                .map(str::to_string)
-        });
+    // A client that is not a browser can send it as on the REST routes: it
+    // must be re-read at every write all the same (CRA session 3). The cloud
+    // user of the remote screen (phase L2) has no panel session: a token the
+    // browser kept (expired, or it would have won) is not re-read, and every
+    // write goes as `cloud:<name>` with the role of the handshake.
+    let token = if dal_cloud {
+        None
+    } else {
+        token_del_socket(&uri, &headers)
+    };
     // Whoever must change the password reads but does not command, from the
     // handshake on (D17), not only once a token is re-read.
     let handshake = if user.must_change_password {
@@ -10932,6 +11492,7 @@ async fn ws_tags_handler(
             stato,
             token,
             handshake_user,
+            guardia,
         )
     })
 }
@@ -10981,6 +11542,18 @@ async fn writer_now(
     }
 }
 
+/// From outside the panel's networks: may the session `token` still write?
+/// Only a user with «Remote access» (or the Admin of the pairing), read now.
+async fn scrive_da_fuori(s: &AppState, token: Option<&String>) -> bool {
+    match token {
+        Some(t) => matches!(
+            valida_utente_dispositivo_con_accesso(s, t).await,
+            Some((_, true))
+        ),
+        None => false,
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 async fn handle_ws(
     socket: WebSocket,
@@ -10991,6 +11564,7 @@ async fn handle_ws(
     stato: AppState,
     token: Option<String>,
     handshake_user: String,
+    guardia: GuardiaDaFuori,
 ) {
     use futures_util::{SinkExt, StreamExt};
     use std::collections::{HashMap, HashSet};
@@ -11105,10 +11679,18 @@ async fn handle_ws(
     // vecchi scartano un tipo che non conoscono.
     let mut battito = tokio::time::interval(std::time::Duration::from_secs(2));
     battito.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+    // From outside, the battito checks too that the user may still be there
+    // (review of phase L1): when not, the socket closes with its reason.
+    let guardia = StdArc::new(guardia);
+    let guardia_batcher = StdArc::clone(&guardia);
     let broadcast_task = tokio::spawn(async move {
         loop {
             tokio::select! {
                 _ = battito.tick() => {
+                    if guardia_batcher.attiva() && !guardia_batcher.ancora_ammesso().await {
+                        let _ = broadcast_tx.send(guardia_batcher.chiusura()).await;
+                        break;
+                    }
                     let msg = serde_json::json!({ "type": "tick", "ts": sws_core::now_ms() }).to_string();
                     if broadcast_tx.send(Message::Text(msg)).await.is_err() { break; }
                 }
@@ -11200,6 +11782,33 @@ async fn handle_ws(
                 };
                 match msg {
                     InboundMsg::Write { tag, value, req_id } => {
+                        // From outside the panel's networks a write needs a
+                        // user with «Remote access» now, not only at the
+                        // handshake (phase L1 of the remote link): turning
+                        // the flag off, or the session ending, stops the
+                        // commands of an open socket. Not even a tag open to
+                        // «anyone» is written: from outside nobody is anonymous.
+                        if !guardia.ancora_ammesso().await {
+                            ws_audit.record(crate::ws_audit::WsWrite {
+                                action: "tag.write_denied",
+                                who: None,
+                                tag: tag.clone(),
+                                detail: serde_json::json!({"tag": tag.clone(), "motivo": ACCESSO_REMOTO_NEGATO, "via": "ws"}),
+                            });
+                            let ack = WriteAck {
+                                ty: "ack",
+                                req_id,
+                                tag,
+                                ok: false,
+                                error: Some(format!("forbidden: {ACCESSO_REMOTO_NEGATO}")),
+                            };
+                            let _ = out_tx
+                                .send(Message::Text(
+                                    serde_json::to_string(&ack).unwrap_or_default(),
+                                ))
+                                .await;
+                            continue;
+                        }
                         // Il ruolo si rilegge dal token a OGNI scrittura: fidarsi
                         // di quello dell'handshake vuol dire che una sessione
                         // finita continua a comandare finché il socket regge.
@@ -17015,6 +17624,7 @@ mod password_change_on_the_viewer {
                 must_change_password: false,
                 allowed_zones: vec![],
                 display_name: None,
+                remote_access: false,
             })
             .await
             .unwrap();
@@ -17077,12 +17687,22 @@ mod password_change_on_the_viewer {
                 must_change_password: false,
                 allowed_zones: vec![],
                 display_name: None,
+                remote_access: false,
             })
             .await
             .unwrap();
         let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let port = l.local_addr().unwrap().port();
-        tokio::spawn(async move { axum::serve(l, viewer).await.unwrap() });
+        // From the loopback, with the address of the connection like the
+        // runtime's server: inside the panel's networks (phase L1).
+        tokio::spawn(async move {
+            axum::serve(
+                l,
+                viewer.into_make_service_with_connect_info::<std::net::SocketAddr>(),
+            )
+            .await
+            .unwrap()
+        });
         let login: serde_json::Value = reqwest::Client::new()
             .post(format!("http://127.0.0.1:{port}/api/auth/login"))
             .json(&serde_json::json!({"username": "op", "password": "a-password-1"}))
@@ -17181,12 +17801,22 @@ mod password_change_on_the_viewer {
                 must_change_password: true,
                 allowed_zones: vec![],
                 display_name: None,
+                remote_access: false,
             })
             .await
             .unwrap();
         let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base = format!("http://127.0.0.1:{}", l.local_addr().unwrap().port());
-        tokio::spawn(async move { axum::serve(l, viewer).await.unwrap() });
+        // From the loopback, with the address of the connection like the
+        // runtime's server: inside the panel's networks (phase L1).
+        tokio::spawn(async move {
+            axum::serve(
+                l,
+                viewer.into_make_service_with_connect_info::<std::net::SocketAddr>(),
+            )
+            .await
+            .unwrap()
+        });
         let c = reqwest::Client::new();
         let login: serde_json::Value = c
             .post(format!("{base}/api/auth/login"))
@@ -17240,6 +17870,1023 @@ mod password_change_on_the_viewer {
 }
 
 #[cfg(test)]
+mod remote_access_from_outside {
+    //! Phase L1 of the remote link (18-12-2026): from outside the panel's
+    //! networks the viewer asks for a login, and only a user with «Remote
+    //! access» gets in. The address of the connection is put by hand on the
+    //! request, as `main` does on each connection.
+    use super::*;
+
+    /// An address on the Internet: never in a subnet of a test machine.
+    const FUORI: &str = "198.51.100.4:40000";
+
+    /// Serves `router` as if every connection came from `peer`.
+    async fn servi_da(router: Router, peer: &str) -> String {
+        let peer: std::net::SocketAddr = peer.parse().unwrap();
+        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://127.0.0.1:{}", l.local_addr().unwrap().port());
+        let app = router.layer(axum::Extension(peer));
+        tokio::spawn(async move { axum::serve(l, app).await.unwrap() });
+        base
+    }
+
+    async fn utente(s: &AppState, nome: &str, remote_access: bool) {
+        s.auth
+            .create_user(sws_auth::CreateUser {
+                username: nome.into(),
+                password: "a-password-1".into(),
+                role: sws_auth::Role::Operator,
+                must_change_password: false,
+                allowed_zones: vec![],
+                display_name: None,
+                remote_access,
+            })
+            .await
+            .unwrap();
+    }
+
+    /// A panel with two project users: `op` without the flag, `remoto` with it.
+    async fn pannello(dir: &std::path::Path) -> (Router, Router, AppState) {
+        let (viewer, admin, s) = build_di_prova(dir, None, None).await;
+        s.auth
+            .swap_store(dir.join("users.yaml"), Vec::new())
+            .await
+            .unwrap();
+        utente(&s, "op", false).await;
+        utente(&s, "remoto", true).await;
+        (viewer, admin, s)
+    }
+
+    async fn login(c: &reqwest::Client, base: &str, nome: &str) -> reqwest::Response {
+        c.post(format!("{base}/api/auth/login"))
+            .json(&serde_json::json!({"username": nome, "password": "a-password-1"}))
+            .send()
+            .await
+            .unwrap()
+    }
+
+    async fn token(c: &reqwest::Client, base: &str, nome: &str) -> String {
+        let r = login(c, base, nome).await;
+        assert_eq!(r.status(), 200, "login of {nome}");
+        r.json::<serde_json::Value>().await.unwrap()["token"]
+            .as_str()
+            .unwrap()
+            .to_string()
+    }
+
+    #[tokio::test]
+    async fn from_outside_without_a_token_the_api_and_the_sockets_answer_401() {
+        let dir = tempfile::tempdir().unwrap();
+        let (viewer, _, _s) = pannello(dir.path()).await;
+        let fuori = servi_da(viewer, FUORI).await;
+        let c = reqwest::Client::new();
+        for path in [
+            "/api/tags",
+            "/api/project",
+            "/api/auth/whoami",
+            "/ws/tags",
+            "/ws/alarms",
+        ] {
+            let r = c.get(format!("{fuori}{path}")).send().await.unwrap();
+            assert_eq!(r.status(), 401, "{path}");
+        }
+        // A token that is not a session is not a login either.
+        let r = c
+            .get(format!("{fuori}/api/tags"))
+            .bearer_auth("not-a-session")
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(r.status(), 401);
+        assert_eq!(
+            r.json::<serde_json::Value>().await.unwrap()["error"],
+            "login_richiesto"
+        );
+        // The page and the login stay open: the login screen must load.
+        assert_eq!(
+            c.get(format!("{fuori}/health"))
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            200
+        );
+        assert_eq!(login(&c, &fuori, "remoto").await.status(), 200);
+    }
+
+    #[tokio::test]
+    async fn from_outside_a_user_without_remote_access_gets_403_and_with_it_200() {
+        let dir = tempfile::tempdir().unwrap();
+        let (viewer, _, _s) = pannello(dir.path()).await;
+        let dentro = servi_da(viewer.clone(), "127.0.0.1:40000").await;
+        let fuori = servi_da(viewer, FUORI).await;
+        let c = reqwest::Client::new();
+
+        // A token taken on the loopback and carried outside.
+        let op = token(&c, &dentro, "op").await;
+        let r = c
+            .get(format!("{fuori}/api/tags"))
+            .bearer_auth(&op)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(r.status(), 403);
+        assert_eq!(
+            r.json::<serde_json::Value>().await.unwrap()["error"],
+            ACCESSO_REMOTO_NEGATO
+        );
+        let r = c
+            .get(format!("{fuori}/ws/tags?token={op}"))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(r.status(), 403, "the socket too");
+
+        let remoto = token(&c, &fuori, "remoto").await;
+        for path in ["/api/tags", "/api/auth/whoami"] {
+            let r = c
+                .get(format!("{fuori}{path}"))
+                .bearer_auth(&remoto)
+                .send()
+                .await
+                .unwrap();
+            assert_eq!(r.status(), 200, "{path}");
+        }
+        let me: serde_json::Value = c
+            .get(format!("{fuori}/api/auth/whoami"))
+            .bearer_auth(&remoto)
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        assert_eq!(me["username"], "remoto");
+        assert_eq!(me["role"], "Operator");
+    }
+
+    /// The flag is read at each request: turning it off stops the next one.
+    #[tokio::test]
+    async fn turning_the_flag_off_stops_the_next_request_from_outside() {
+        let dir = tempfile::tempdir().unwrap();
+        let (viewer, _, s) = pannello(dir.path()).await;
+        let fuori = servi_da(viewer, FUORI).await;
+        let c = reqwest::Client::new();
+        let remoto = token(&c, &fuori, "remoto").await;
+        let leggi = || {
+            c.get(format!("{fuori}/api/tags"))
+                .bearer_auth(&remoto)
+                .send()
+        };
+        assert_eq!(leggi().await.unwrap().status(), 200);
+        s.auth
+            .update_user(
+                "remoto",
+                sws_auth::UserPatch {
+                    remote_access: Some(false),
+                    ..Default::default()
+                },
+            )
+            .await
+            .unwrap();
+        assert_eq!(leggi().await.unwrap().status(), 403);
+    }
+
+    #[tokio::test]
+    async fn the_login_from_outside_refuses_a_user_without_remote_access() {
+        let dir = tempfile::tempdir().unwrap();
+        let (viewer, _, s) = pannello(dir.path()).await;
+        let fuori = servi_da(viewer, FUORI).await;
+        let c = reqwest::Client::new();
+        let sessioni_prima = s.auth.session_count().await;
+        let r = login(&c, &fuori, "op").await;
+        assert_eq!(r.status(), 403);
+        let corpo: serde_json::Value = r.json().await.unwrap();
+        assert_eq!(corpo["error"], ACCESSO_REMOTO_NEGATO);
+        assert!(corpo.get("token").is_none(), "no token goes out");
+        assert_eq!(
+            s.auth.session_count().await,
+            sessioni_prima,
+            "the session born with the login is closed"
+        );
+        // A wrong password says only that, as for everybody: the refusal
+        // above is for who knows the password.
+        let r = c
+            .post(format!("{fuori}/api/auth/login"))
+            .json(&serde_json::json!({"username": "op", "password": "wrong-password"}))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(r.status(), 401);
+        // The user with the flag enters.
+        assert_eq!(login(&c, &fuori, "remoto").await.status(), 200);
+    }
+
+    /// The Admin of the pairing enters from outside too: the maintainer's
+    /// decision, written in the manual.
+    #[tokio::test]
+    async fn the_admin_of_the_pairing_enters_from_outside() {
+        let dir = tempfile::tempdir().unwrap();
+        let (viewer, _, s) = pannello(dir.path()).await;
+        // An Admin of the device's own store, as an old pairing left it:
+        // without the flag in its file.
+        s.auth_dispositivo
+            .create_user(sws_auth::CreateUser {
+                username: "installatore".into(),
+                password: "a-password-1".into(),
+                role: sws_auth::Role::Admin,
+                must_change_password: false,
+                allowed_zones: vec![],
+                display_name: None,
+                remote_access: false,
+            })
+            .await
+            .unwrap();
+        let fuori = servi_da(viewer, FUORI).await;
+        let c = reqwest::Client::new();
+        let t = token(&c, &fuori, "installatore").await;
+        let r = c
+            .get(format!("{fuori}/api/tags"))
+            .bearer_auth(&t)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(r.status(), 200);
+    }
+
+    /// The loopback (the kiosk, the LVGL viewer, the page of the remote
+    /// screen) and the panel's own networks: anonymous Viewer as before.
+    #[tokio::test]
+    async fn inside_the_viewer_stays_anonymous_as_before() {
+        let dir = tempfile::tempdir().unwrap();
+        let (viewer, _, _s) = pannello(dir.path()).await;
+        let mut dentro = vec!["127.0.0.1:40000".to_string(), "[::1]:40000".to_string()];
+        // An address in a subnet of this machine, when it has one: a PC of
+        // the plant network.
+        match crate::netif::reti_per_l_accesso().first() {
+            Some(n) => dentro.push(format!("{}:40000", n.addr)),
+            None => eprintln!("no network on this machine: only the loopback is tried"),
+        }
+        let c = reqwest::Client::new();
+        for peer in dentro {
+            let base = servi_da(viewer.clone(), &peer).await;
+            let r = c.get(format!("{base}/api/tags")).send().await.unwrap();
+            assert_eq!(r.status(), 200, "{peer}");
+            let me: serde_json::Value = c
+                .get(format!("{base}/api/auth/whoami"))
+                .send()
+                .await
+                .unwrap()
+                .json()
+                .await
+                .unwrap();
+            assert_eq!(me["username"], "", "{peer}: anonymous");
+            assert_eq!(me["role"], "Viewer", "{peer}");
+            // `/api/project` is not refused for the login: without a project
+            // it says so (503), as before.
+            let r = c.get(format!("{base}/api/project")).send().await.unwrap();
+            assert_ne!(r.status(), 401, "{peer}");
+            // And the login of a user without the flag works inside.
+            assert_eq!(login(&c, &base, "op").await.status(), 200, "{peer}");
+        }
+    }
+
+    /// The management port follows the same rule: a token without the flag,
+    /// carried outside, is refused there too.
+    #[tokio::test]
+    async fn the_management_port_refuses_a_token_without_the_flag_from_outside() {
+        let dir = tempfile::tempdir().unwrap();
+        let (viewer, admin, _s) = pannello(dir.path()).await;
+        let dentro = servi_da(viewer, "127.0.0.1:40000").await;
+        let fuori = servi_da(admin, FUORI).await;
+        let c = reqwest::Client::new();
+        let op = token(&c, &dentro, "op").await;
+        let r = c
+            .get(format!("{fuori}/api/auth/whoami"))
+            .bearer_auth(&op)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(r.status(), 403);
+        let r = c
+            .get(format!("{fuori}/api/auth/whoami"))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(r.status(), 401);
+        let remoto = token(&c, &fuori, "remoto").await;
+        let r = c
+            .get(format!("{fuori}/api/auth/whoami"))
+            .bearer_auth(&remoto)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(r.status(), 200);
+    }
+
+    /// An answer of a live socket after a write: the ack, or the close of a
+    /// socket whose access from outside ended (`None` = closed with 4403).
+    async fn ack_o_chiusura<S>(ws: &mut S, id: Option<&str>) -> Option<serde_json::Value>
+    where
+        S: futures_util::Stream<
+                Item = Result<
+                    tokio_tungstenite::tungstenite::Message,
+                    tokio_tungstenite::tungstenite::Error,
+                >,
+            > + Unpin,
+    {
+        use futures_util::StreamExt;
+        use tokio_tungstenite::tungstenite::Message as T;
+        loop {
+            let m = tokio::time::timeout(std::time::Duration::from_secs(8), ws.next())
+                .await
+                .expect("an answer within 8 s")
+                .expect("the socket does not end without a close frame")
+                .expect("a frame");
+            match m {
+                T::Close(Some(f)) => {
+                    assert_eq!(u16::from(f.code), CHIUSURA_ACCESSO_DA_FUORI_FINITO);
+                    assert_eq!(f.reason, ACCESSO_REMOTO_NEGATO);
+                    return None;
+                }
+                T::Close(None) => panic!("a close without its reason"),
+                T::Text(t) => {
+                    let v: serde_json::Value = serde_json::from_str(&t).unwrap_or_default();
+                    if let Some(id) = id {
+                        if v["type"] == "ack" && v["req_id"] == id {
+                            return Some(v);
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    /// An open tag socket from outside: the flag is read at every write, and
+    /// turning it off stops the commands at once.
+    #[tokio::test]
+    async fn the_tag_socket_from_outside_stops_writing_when_the_flag_goes_off() {
+        use futures_util::SinkExt;
+        use tokio_tungstenite::tungstenite::Message as T;
+        let dir = tempfile::tempdir().unwrap();
+        let (viewer, _, s) = pannello(dir.path()).await;
+        let fuori = servi_da(viewer, FUORI).await;
+        let c = reqwest::Client::new();
+        let remoto = token(&c, &fuori, "remoto").await;
+        let (mut ws, _) = tokio_tungstenite::connect_async(format!(
+            "{}/ws/tags?token={remoto}",
+            fuori.replace("http://", "ws://")
+        ))
+        .await
+        .expect("socket");
+        let scrivi = |id: &str| {
+            T::Text(format!(
+                r#"{{"type":"write","tag":"light","value":true,"req_id":"{id}"}}"#
+            ))
+        };
+        ws.send(scrivi("1")).await.unwrap();
+        let ack = ack_o_chiusura(&mut ws, Some("1")).await.expect("open");
+        assert_eq!(ack["ok"], true, "{ack}");
+        s.auth
+            .update_user(
+                "remoto",
+                sws_auth::UserPatch {
+                    remote_access: Some(false),
+                    ..Default::default()
+                },
+            )
+            .await
+            .unwrap();
+        // The write is refused; the guard of the socket may close it first.
+        ws.send(scrivi("2")).await.unwrap();
+        if let Some(ack) = ack_o_chiusura(&mut ws, Some("2")).await {
+            assert_eq!(ack["ok"], false, "{ack}");
+            assert!(
+                ack["error"]
+                    .as_str()
+                    .unwrap()
+                    .contains(ACCESSO_REMOTO_NEGATO),
+                "{ack}"
+            );
+        }
+    }
+
+    /// The values stop too (review of phase L1): an open socket from outside
+    /// closes with 4403 when the flag goes off or the session ends. Before,
+    /// it kept sending the plant's values until the client closed it.
+    #[tokio::test]
+    async fn the_live_sockets_from_outside_close_when_the_access_ends() {
+        let dir = tempfile::tempdir().unwrap();
+        let (viewer, _, s) = pannello(dir.path()).await;
+        let fuori = servi_da(viewer, FUORI).await;
+        let c = reqwest::Client::new();
+        let remoto = token(&c, &fuori, "remoto").await;
+        let ws_base = fuori.replace("http://", "ws://");
+        let (mut tags, _) =
+            tokio_tungstenite::connect_async(format!("{ws_base}/ws/tags?token={remoto}"))
+                .await
+                .expect("tag socket");
+        let (mut allarmi, _) =
+            tokio_tungstenite::connect_async(format!("{ws_base}/ws/alarms?token={remoto}"))
+                .await
+                .expect("alarm socket");
+        // The flag goes off: both close with their reason.
+        s.auth
+            .update_user(
+                "remoto",
+                sws_auth::UserPatch {
+                    remote_access: Some(false),
+                    ..Default::default()
+                },
+            )
+            .await
+            .unwrap();
+        assert!(ack_o_chiusura(&mut tags, None).await.is_none());
+        assert!(ack_o_chiusura(&mut allarmi, None).await.is_none());
+
+        // The session that ends closes it too.
+        s.auth
+            .update_user(
+                "remoto",
+                sws_auth::UserPatch {
+                    remote_access: Some(true),
+                    ..Default::default()
+                },
+            )
+            .await
+            .unwrap();
+        let t = token(&c, &fuori, "remoto").await;
+        let (mut tags, _) =
+            tokio_tungstenite::connect_async(format!("{ws_base}/ws/tags?token={t}"))
+                .await
+                .expect("tag socket");
+        s.auth.logout(&t).await;
+        assert!(ack_o_chiusura(&mut tags, None).await.is_none());
+    }
+
+    /// Inside the panel's networks the guard does nothing: an anonymous
+    /// socket stays open as before.
+    #[tokio::test]
+    async fn inside_the_live_sockets_have_no_guard() {
+        use futures_util::StreamExt;
+        let dir = tempfile::tempdir().unwrap();
+        let (viewer, _, _s) = pannello(dir.path()).await;
+        let dentro = servi_da(viewer, "127.0.0.1:40000").await;
+        let (mut tags, _) = tokio_tungstenite::connect_async(format!(
+            "{}/ws/tags",
+            dentro.replace("http://", "ws://")
+        ))
+        .await
+        .expect("tag socket");
+        // Two beats of the socket (2 s each) and no close.
+        let fine = tokio::time::Instant::now() + std::time::Duration::from_millis(4500);
+        while let Ok(Some(m)) = tokio::time::timeout_at(fine, tags.next()).await {
+            assert!(!m.unwrap().is_close(), "inside, the socket stays open");
+        }
+    }
+
+    /// A header written by the client does not move the request inside: the
+    /// rule reads only the address of the connection.
+    #[tokio::test]
+    async fn x_forwarded_for_is_never_trusted() {
+        let dir = tempfile::tempdir().unwrap();
+        let (viewer, _, _s) = pannello(dir.path()).await;
+        let fuori = servi_da(viewer, FUORI).await;
+        let r = reqwest::Client::new()
+            .get(format!("{fuori}/api/tags"))
+            .header("x-forwarded-for", "127.0.0.1")
+            .header("x-real-ip", "127.0.0.1")
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(r.status(), 401);
+    }
+}
+
+#[cfg(test)]
+mod remote_screen_identity_from_the_cloud {
+    //! Phase L2 of the remote link (18-12-2026): the viewer believes the
+    //! `x-sws-remote-*` headers only with the internal secret and from the
+    //! loopback. Then the cloud user is `cloud:<name>` with the role of its
+    //! company, and the remote screen counts as «from outside» for the panel
+    //! users. The requests are written here as `dal_gateway` writes them.
+    use super::*;
+    use crate::control_panel::{
+        REMOTE_ROLE_HEADER, REMOTE_SCREEN_HEADER, REMOTE_SECRET_HEADER, REMOTE_USER_HEADER,
+    };
+
+    const LOOPBACK: &str = "127.0.0.1:40000";
+    const FUORI: &str = "198.51.100.4:40000";
+
+    async fn servi_da(router: Router, peer: &str) -> String {
+        let peer: std::net::SocketAddr = peer.parse().unwrap();
+        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://127.0.0.1:{}", l.local_addr().unwrap().port());
+        let app = router.layer(axum::Extension(peer));
+        tokio::spawn(async move { axum::serve(l, app).await.unwrap() });
+        base
+    }
+
+    async fn utente(s: &AppState, nome: &str, remote_access: bool) {
+        s.auth
+            .create_user(sws_auth::CreateUser {
+                username: nome.into(),
+                password: "a-password-1".into(),
+                role: sws_auth::Role::Operator,
+                must_change_password: false,
+                allowed_zones: vec![],
+                display_name: None,
+                remote_access,
+            })
+            .await
+            .unwrap();
+    }
+
+    /// A panel with two project users (`op` without «Remote access», `remoto`
+    /// with it) and two tags: `pompa` without threshold (Operator) and
+    /// `forno` for the Admin only.
+    async fn pannello(dir: &std::path::Path) -> (Router, AppState) {
+        let (viewer, _, s) = build_di_prova(dir, None, None).await;
+        s.auth
+            .swap_store(dir.join("users.yaml"), Vec::new())
+            .await
+            .unwrap();
+        utente(&s, "op", false).await;
+        utente(&s, "remoto", true).await;
+        s.db.set_write_roles(std::collections::HashMap::from([(
+            "forno".to_string(),
+            "Admin".to_string(),
+        )]))
+        .await;
+        (viewer, s)
+    }
+
+    /// What the remote screen's request carries: the marker, the secret (the
+    /// right one or not), and the cloud user with its role.
+    fn dallo_schermo(
+        r: reqwest::RequestBuilder,
+        segreto: &str,
+        cloud: Option<(&str, &str)>,
+    ) -> reqwest::RequestBuilder {
+        let r = r
+            .header(REMOTE_SCREEN_HEADER, "1")
+            .header(REMOTE_SECRET_HEADER, segreto);
+        match cloud {
+            Some((u, ruolo)) => r
+                .header(REMOTE_USER_HEADER, u)
+                .header(REMOTE_ROLE_HEADER, ruolo),
+            None => r,
+        }
+    }
+
+    fn segreto() -> &'static str {
+        crate::schermo::segreto_interno()
+    }
+
+    async fn whoami(r: reqwest::RequestBuilder) -> (u16, serde_json::Value) {
+        let r = r.send().await.unwrap();
+        let st = r.status().as_u16();
+        (st, r.json().await.unwrap_or_default())
+    }
+
+    /// The audit row of `azione` on `tag`, waiting for the writer.
+    async fn riga_audit(dir: &std::path::Path, azione: &str, tag: &str) -> serde_json::Value {
+        let log = dir.join("audit.jsonl");
+        for _ in 0..60 {
+            let text = std::fs::read_to_string(&log).unwrap_or_default();
+            if let Some(v) = text
+                .lines()
+                .filter_map(|l| serde_json::from_str::<serde_json::Value>(l).ok())
+                .find(|v| v["action"] == azione && v["detail"]["tag"] == tag)
+            {
+                return v;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+        panic!("no {azione} row for {tag} in the audit log");
+    }
+
+    #[tokio::test]
+    async fn the_signed_cloud_user_writes_with_the_role_of_its_company() {
+        let dir = tempfile::tempdir().unwrap();
+        let (viewer, _s) = pannello(dir.path()).await;
+        let base = servi_da(viewer, LOOPBACK).await;
+        let c = reqwest::Client::new();
+        let operatore = Some(("mauro@example.com", "Operator"));
+
+        let (st, me) = whoami(dallo_schermo(
+            c.get(format!("{base}/api/auth/whoami")),
+            segreto(),
+            operatore,
+        ))
+        .await;
+        assert_eq!(st, 200);
+        assert_eq!(me["username"], "cloud:mauro@example.com");
+        assert_eq!(me["role"], "Operator");
+        assert_eq!(me["dal_cloud"], true);
+
+        // A tag without threshold: the Operator writes, and the audit says
+        // who, with the reason of the confirmation.
+        let r = dallo_schermo(
+            c.put(format!("{base}/api/tags/pompa")),
+            segreto(),
+            operatore,
+        )
+        .json(&serde_json::json!({"value": true, "reason": "prova da remoto"}))
+        .send()
+        .await
+        .unwrap();
+        assert_ne!(
+            r.status(),
+            403,
+            "the Operator writes a tag without threshold"
+        );
+        let riga = riga_audit(dir.path(), "tag.write", "pompa").await;
+        assert_eq!(riga["actor"], "cloud:mauro@example.com");
+        assert_eq!(riga["detail"]["reason"], "prova da remoto");
+
+        // A tag for the Admin only: the Developer of the company does not
+        // write it, the Administrator does.
+        let r = dallo_schermo(
+            c.put(format!("{base}/api/tags/forno")),
+            segreto(),
+            operatore,
+        )
+        .json(&serde_json::json!({"value": true}))
+        .send()
+        .await
+        .unwrap();
+        assert_eq!(r.status(), 403);
+        let riga = riga_audit(dir.path(), "tag.write_denied", "forno").await;
+        assert_eq!(riga["actor"], "cloud:mauro@example.com");
+        let r = dallo_schermo(
+            c.put(format!("{base}/api/tags/forno")),
+            segreto(),
+            Some(("mauro@example.com", "Admin")),
+        )
+        .json(&serde_json::json!({"value": true}))
+        .send()
+        .await
+        .unwrap();
+        assert_ne!(r.status(), 403, "the company's Administrator is Admin");
+    }
+
+    /// Decision 17 of 18-12-2026, phase D10: from the remote screen the
+    /// Developer of the company (Operator) does not shelve an alarm; the
+    /// Administrator of the company (Admin) does.
+    #[tokio::test]
+    async fn from_the_remote_screen_only_the_company_admin_shelves() {
+        let dir = tempfile::tempdir().unwrap();
+        let (viewer, s) = pannello(dir.path()).await;
+        let def: sws_core::AlarmDef = serde_yaml::from_str(
+            "id: a1\ntag: t\nlevels:\n- condition: {kind: above, threshold: 1.0}\n  severity: Warning\n  message: high\n",
+        )
+        .unwrap();
+        s.alarms.load(vec![def]).await;
+        let base = servi_da(viewer, LOOPBACK).await;
+        let c = reqwest::Client::new();
+        let shelve = |ruolo: &'static str| {
+            dallo_schermo(
+                c.post(format!("{base}/api/alarms/a1/shelve")),
+                segreto(),
+                Some(("mauro@example.com", ruolo)),
+            )
+            .json(&serde_json::json!({"reason": "maintenance", "duration_ms": 60_000}))
+        };
+        let r = shelve("Operator").send().await.unwrap();
+        assert_eq!(r.status(), 403, "the Developer of the company");
+        assert!(!s.alarms.snapshot().await[0].shelved);
+        let r = shelve("Admin").send().await.unwrap();
+        assert_eq!(r.status(), 204, "the Administrator of the company");
+        assert!(s.alarms.snapshot().await[0].shelved);
+    }
+
+    /// The test the plan asks for: the viewer port is open on the LAN, and
+    /// the headers sent from there, or from outside, or from the loopback
+    /// without the secret, count for nothing.
+    #[tokio::test]
+    async fn the_headers_without_the_secret_or_from_the_lan_count_for_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        let (viewer, _s) = pannello(dir.path()).await;
+        let c = reqwest::Client::new();
+        let admin = Some(("mauro@example.com", "Admin"));
+
+        // From a PC of the plant network, even with the right secret: the
+        // anonymous Viewer of the LAN, as before.
+        match crate::netif::reti_per_l_accesso().first() {
+            Some(n) => {
+                let lan = servi_da(viewer.clone(), &format!("{}:40000", n.addr)).await;
+                let (st, me) = whoami(dallo_schermo(
+                    c.get(format!("{lan}/api/auth/whoami")),
+                    segreto(),
+                    admin,
+                ))
+                .await;
+                assert_eq!(st, 200);
+                assert_eq!(me["username"], "", "LAN: anonymous");
+                assert_eq!(me["role"], "Viewer");
+                let r = dallo_schermo(c.put(format!("{lan}/api/tags/pompa")), segreto(), admin)
+                    .json(&serde_json::json!({"value": true}))
+                    .send()
+                    .await
+                    .unwrap();
+                assert_eq!(r.status(), 403, "LAN: no command");
+            }
+            None => eprintln!("no network on this machine: the LAN case is not tried"),
+        }
+
+        // From outside, even with the right secret: the login of L1.
+        let fuori = servi_da(viewer.clone(), FUORI).await;
+        let (st, me) = whoami(dallo_schermo(
+            c.get(format!("{fuori}/api/auth/whoami")),
+            segreto(),
+            admin,
+        ))
+        .await;
+        assert_eq!(st, 401);
+        assert_eq!(me["error"], "login_richiesto");
+
+        // From the loopback with a wrong secret, or none: nobody from the
+        // cloud.
+        let dentro = servi_da(viewer, LOOPBACK).await;
+        for sbagliato in ["", "0000", "not-the-secret"] {
+            let (st, me) = whoami(dallo_schermo(
+                c.get(format!("{dentro}/api/auth/whoami")),
+                sbagliato,
+                admin,
+            ))
+            .await;
+            assert_eq!(st, 200, "{sbagliato:?}");
+            assert_eq!(me["username"], "", "{sbagliato:?}: anonymous");
+            assert_eq!(me["role"], "Viewer", "{sbagliato:?}");
+        }
+        let r = c
+            .put(format!("{dentro}/api/tags/pompa"))
+            .header(REMOTE_USER_HEADER, "mauro@example.com")
+            .header(REMOTE_ROLE_HEADER, "Admin")
+            .json(&serde_json::json!({"value": true}))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(r.status(), 403, "without the secret no command");
+    }
+
+    /// The remote screen is always «from outside» for the panel: without the
+    /// cloud user the login is needed, and a panel user needs «Remote
+    /// access», in the login and with a token taken elsewhere.
+    #[tokio::test]
+    async fn the_remote_screen_counts_as_outside_for_the_panel_users() {
+        let dir = tempfile::tempdir().unwrap();
+        let (viewer, _s) = pannello(dir.path()).await;
+        let base = servi_da(viewer, LOOPBACK).await;
+        let c = reqwest::Client::new();
+
+        // No cloud user (a gateway of an older version): the login.
+        for path in ["/api/tags", "/api/project", "/api/auth/whoami"] {
+            let r = dallo_schermo(c.get(format!("{base}{path}")), segreto(), None)
+                .send()
+                .await
+                .unwrap();
+            assert_eq!(r.status(), 401, "{path}");
+        }
+
+        let accedi = |nome: &str| {
+            dallo_schermo(c.post(format!("{base}/api/auth/login")), segreto(), None)
+                .json(&serde_json::json!({"username": nome, "password": "a-password-1"}))
+                .send()
+        };
+        let r = accedi("op").await.unwrap();
+        assert_eq!(r.status(), 403);
+        assert_eq!(
+            r.json::<serde_json::Value>().await.unwrap()["error"],
+            ACCESSO_REMOTO_NEGATO
+        );
+        let r = accedi("remoto").await.unwrap();
+        assert_eq!(r.status(), 200);
+        // Phase L3: the answer says the rule «from outside» counted, so the
+        // gateway may open the screen of the link.
+        assert_eq!(
+            r.headers()
+                .get(crate::schermo::INTESTAZIONE_ACCESSO_REMOTO)
+                .map(|v| v.to_str().unwrap()),
+            Some("1")
+        );
+        let remoto = r.json::<serde_json::Value>().await.unwrap()["token"]
+            .as_str()
+            .unwrap()
+            .to_string();
+
+        // The token of `op`, taken in front of the panel (or kept by the
+        // browser of the remote screen from before L2): in the remote screen
+        // it is not `op`. Without the cloud user 403; with it, the cloud user
+        // and nothing of `op`, on the REST routes and on the tag socket.
+        let r = c
+            .post(format!("{base}/api/auth/login"))
+            .json(&serde_json::json!({"username": "op", "password": "a-password-1"}))
+            .send()
+            .await
+            .unwrap();
+        assert!(
+            !r.headers()
+                .contains_key(crate::schermo::INTESTAZIONE_ACCESSO_REMOTO),
+            "inside the panel's network the login is not «from outside»"
+        );
+        let op: serde_json::Value = r.json().await.unwrap();
+        let op = op["token"].as_str().unwrap();
+        let (st, me) = whoami(
+            dallo_schermo(c.get(format!("{base}/api/auth/whoami")), segreto(), None)
+                .bearer_auth(op),
+        )
+        .await;
+        assert_eq!(st, 403);
+        assert_eq!(me["error"], ACCESSO_REMOTO_NEGATO);
+        let cloud = Some(("mauro@example.com", "Operator"));
+        let (st, me) = whoami(
+            dallo_schermo(c.get(format!("{base}/api/auth/whoami")), segreto(), cloud)
+                .bearer_auth(op),
+        )
+        .await;
+        assert_eq!(st, 200, "{me}");
+        assert_eq!(me["username"], "cloud:mauro@example.com");
+        assert_eq!(me["dal_cloud"], true);
+        let r = dallo_schermo(c.put(format!("{base}/api/tags/forno")), segreto(), cloud)
+            .bearer_auth(op)
+            .json(&serde_json::json!({"value": true}))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(
+            r.status(),
+            403,
+            "Admin threshold, the cloud user's Operator"
+        );
+        let riga = riga_audit(dir.path(), "tag.write_denied", "forno").await;
+        assert_eq!(riga["actor"], "cloud:mauro@example.com", "not `op`");
+
+        // A panel user with the flag wins over the cloud user.
+        let (st, me) = whoami(
+            dallo_schermo(c.get(format!("{base}/api/auth/whoami")), segreto(), cloud)
+                .bearer_auth(&remoto),
+        )
+        .await;
+        assert_eq!(st, 200);
+        assert_eq!(me["username"], "remoto");
+        assert!(me.get("dal_cloud").is_none(), "{me}");
+
+        // A token that is no session (a panel login kept and expired): the
+        // cloud user still counts.
+        let (st, me) = whoami(
+            dallo_schermo(c.get(format!("{base}/api/auth/whoami")), segreto(), cloud)
+                .bearer_auth("not-a-session"),
+        )
+        .await;
+        assert_eq!(st, 200);
+        assert_eq!(me["username"], "cloud:mauro@example.com");
+        assert_eq!(me["dal_cloud"], true);
+    }
+
+    /// The ack of the write `id` on a tag socket that must stay open.
+    async fn ack_di<S>(ws: &mut S, id: &str) -> serde_json::Value
+    where
+        S: futures_util::Stream<
+                Item = Result<
+                    tokio_tungstenite::tungstenite::Message,
+                    tokio_tungstenite::tungstenite::Error,
+                >,
+            > + Unpin,
+    {
+        use futures_util::StreamExt;
+        loop {
+            let m = tokio::time::timeout(std::time::Duration::from_secs(8), ws.next())
+                .await
+                .expect("an answer within 8 s")
+                .expect("open")
+                .expect("a frame");
+            assert!(!m.is_close(), "the cloud user's socket stays open");
+            let v: serde_json::Value =
+                serde_json::from_str(&m.into_text().unwrap_or_default()).unwrap_or_default();
+            if v["type"] == "ack" && v["req_id"] == id {
+                return v;
+            }
+        }
+    }
+
+    /// The tag socket of the remote screen: the cloud user writes as
+    /// `cloud:<name>`, the audit says so, and a token the browser kept does
+    /// not make it anonymous.
+    #[tokio::test]
+    async fn the_tag_socket_writes_as_the_cloud_user() {
+        use futures_util::SinkExt;
+        use tokio_tungstenite::tungstenite::client::IntoClientRequest;
+        use tokio_tungstenite::tungstenite::Message as T;
+        let dir = tempfile::tempdir().unwrap();
+        let (viewer, _s) = pannello(dir.path()).await;
+        let base = servi_da(viewer, LOOPBACK).await;
+        let mut req = format!(
+            "{}/ws/tags?token=not-a-session",
+            base.replace("http://", "ws://")
+        )
+        .into_client_request()
+        .unwrap();
+        for (k, v) in [
+            (REMOTE_SCREEN_HEADER, "1"),
+            (REMOTE_SECRET_HEADER, segreto()),
+            (REMOTE_USER_HEADER, "mauro@example.com"),
+            (REMOTE_ROLE_HEADER, "Operator"),
+        ] {
+            req.headers_mut().insert(k, v.parse().unwrap());
+        }
+        let (mut ws, _) = tokio_tungstenite::connect_async(req).await.expect("socket");
+        let scrivi = |tag: &str, id: &str| {
+            T::Text(format!(
+                r#"{{"type":"write","tag":"{tag}","value":true,"req_id":"{id}"}}"#
+            ))
+        };
+        ws.send(scrivi("pompa", "1")).await.unwrap();
+        let a = ack_di(&mut ws, "1").await;
+        assert_eq!(a["ok"], true, "{a}");
+        let riga = riga_audit(dir.path(), "tag.write", "pompa").await;
+        assert_eq!(riga["actor"], "cloud:mauro@example.com");
+        assert_eq!(riga["detail"]["via"], "ws");
+        ws.send(scrivi("forno", "2")).await.unwrap();
+        let a = ack_di(&mut ws, "2").await;
+        assert_eq!(a["ok"], false, "Admin threshold, Operator role: {a}");
+    }
+
+    /// Phase L3: the screen of a panel user who entered from the link. The
+    /// viewer has no session of its own and opens the socket with the
+    /// sentinel `?token=no-auth`; the gateway puts the panel session in
+    /// `Authorization`. The socket must use that session: it stays open
+    /// and the user writes with its own name.
+    #[tokio::test]
+    async fn the_tag_socket_of_the_link_uses_the_panel_session_of_the_gateway() {
+        use futures_util::SinkExt;
+        use tokio_tungstenite::tungstenite::client::IntoClientRequest;
+        use tokio_tungstenite::tungstenite::Message as T;
+        let dir = tempfile::tempdir().unwrap();
+        let (viewer, _s) = pannello(dir.path()).await;
+        let base = servi_da(viewer, LOOPBACK).await;
+        let c = reqwest::Client::new();
+        let r = dallo_schermo(c.post(format!("{base}/api/auth/login")), segreto(), None)
+            .json(&serde_json::json!({"username": "remoto", "password": "a-password-1"}))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(r.status(), 200);
+        let remoto = r.json::<serde_json::Value>().await.unwrap()["token"]
+            .as_str()
+            .unwrap()
+            .to_string();
+
+        let mut req = format!("{}/ws/tags?token=no-auth", base.replace("http://", "ws://"))
+            .into_client_request()
+            .unwrap();
+        for (k, v) in [
+            (REMOTE_SCREEN_HEADER, "1".to_string()),
+            (REMOTE_SECRET_HEADER, segreto().to_string()),
+            ("authorization", format!("Bearer {remoto}")),
+        ] {
+            req.headers_mut().insert(k, v.parse().unwrap());
+        }
+        let (mut ws, _) = tokio_tungstenite::connect_async(req).await.expect("socket");
+        ws.send(T::Text(
+            r#"{"type":"write","tag":"pompa","value":true,"req_id":"1"}"#.into(),
+        ))
+        .await
+        .unwrap();
+        let a = ack_di(&mut ws, "1").await;
+        assert_eq!(a["ok"], true, "{a}");
+        let riga = riga_audit(dir.path(), "tag.write", "pompa").await;
+        assert_eq!(riga["actor"], "remoto");
+    }
+
+    /// The control panel still sees the remote screen as the cloud: the full
+    /// reset stays refused (`from_the_cloud`), and the device's PIN does not
+    /// count there.
+    #[tokio::test]
+    async fn the_control_panel_still_sees_the_cloud() {
+        let dir = tempfile::tempdir().unwrap();
+        let (viewer, s) = pannello(dir.path()).await;
+        assert!(s.is_device(), "the control panel exists only on a device");
+        let base = servi_da(viewer, LOOPBACK).await;
+        let c = reqwest::Client::new();
+        let origine = |segreto: &'static str| {
+            dallo_schermo(
+                c.get(format!("{base}/api/control-panel")),
+                segreto,
+                Some(("mauro@example.com", "Admin")),
+            )
+            .send()
+        };
+        for segreto in [segreto(), "wrong"] {
+            let v: serde_json::Value = origine(segreto).await.unwrap().json().await.unwrap();
+            assert_eq!(v["origin"], "remote_screen", "secret {segreto:?}");
+        }
+    }
+}
+
+#[cfg(test)]
 mod factory_password_not_postponed {
     use super::*;
 
@@ -17262,13 +18909,23 @@ mod factory_password_not_postponed {
                     must_change_password: true,
                     allowed_zones: vec![],
                     display_name: None,
+                    remote_access: false,
                 })
                 .await
                 .unwrap();
         }
         let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base = format!("http://127.0.0.1:{}", l.local_addr().unwrap().port());
-        tokio::spawn(async move { axum::serve(l, viewer).await.unwrap() });
+        // From the loopback, with the address of the connection like the
+        // runtime's server: inside the panel's networks (phase L1).
+        tokio::spawn(async move {
+            axum::serve(
+                l,
+                viewer.into_make_service_with_connect_info::<std::net::SocketAddr>(),
+            )
+            .await
+            .unwrap()
+        });
         let c = reqwest::Client::new();
         for (name, password, expected) in
             [("admin", "admin", 403u16), ("op", "old-password-1", 204)]
@@ -17393,6 +19050,161 @@ mod legal_links_in_the_login_state {
                 .unwrap(),
         );
         assert_eq!(testi_legali(&s).await, serde_json::json!(true));
+    }
+
+    /// The home page (`presentazione.js`) reads the same state, pre-auth, from
+    /// the root of the gateway, and hides its Privacy and Condizioni links on
+    /// `false` (decision of the maintainer, 18-12-2026). Open registration
+    /// alone turns the texts on (decision 2 of the same day).
+    #[tokio::test]
+    async fn the_home_page_reads_the_state_from_the_gateway_without_a_token() {
+        let fuori: std::net::SocketAddr = "198.51.100.4:40000".parse().unwrap();
+        for (testi, registrazione, atteso) in [
+            (false, false, false),
+            (true, false, true),
+            (false, true, true),
+        ] {
+            let dir = tempfile::tempdir().unwrap();
+            let www = dir.path().join("www");
+            std::fs::create_dir_all(&www).unwrap();
+            std::fs::write(
+                www.join(crate::gateway::rotte::PRESENTAZIONE),
+                "<html>home</html>",
+            )
+            .unwrap();
+            let regia = Regia::nuova(
+                Podman::nuovo(dir.path().join("podman.sock")),
+                "immagine-di-prova",
+                dir.path(),
+                ComeRaggiungere::PortaPubblicata,
+                "segretolungoabbastanza0123",
+                "test-container-key",
+            )
+            .con_testi_legali(testi)
+            .con_registrazione(registrazione);
+            let (_, admin, _s) = build_di_prova(dir.path(), Some(www), Some(Arc::new(regia))).await;
+            let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let base = format!("http://127.0.0.1:{}", l.local_addr().unwrap().port());
+            let app = admin.layer(axum::Extension(fuori));
+            tokio::spawn(async move { axum::serve(l, app).await.unwrap() });
+            let c = reqwest::Client::new();
+
+            let home = c.get(format!("{base}/")).send().await.unwrap();
+            assert_eq!(home.status(), 200);
+            assert_eq!(home.text().await.unwrap(), "<html>home</html>");
+
+            let r = c
+                .get(format!("{base}/api/identita/stato"))
+                .send()
+                .await
+                .unwrap();
+            assert_eq!(
+                r.status(),
+                200,
+                "testi={testi} registrazione={registrazione}"
+            );
+            let v: serde_json::Value = r.json().await.unwrap();
+            assert_eq!(
+                v["testi_legali"],
+                serde_json::json!(atteso),
+                "testi={testi} registrazione={registrazione}"
+            );
+
+            // The value the home page reads says the truth about the links:
+            // `/privacy` and `/condizioni` open exactly when it is `true`.
+            for testo in ["/privacy", "/condizioni"] {
+                let r = c.get(format!("{base}{testo}")).send().await.unwrap();
+                let previsto = if atteso { 200 } else { 404 };
+                assert_eq!(
+                    r.status(),
+                    previsto,
+                    "{testo} testi={testi} registrazione={registrazione}"
+                );
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod login_page_of_the_cloud {
+    use super::*;
+    use crate::gateway::podman::Podman;
+    use crate::gateway::progetti::{ComeRaggiungere, Regia};
+
+    /// Phase D9 (decision 16 of 18-12-2026): `/login` serves the IDE
+    /// document, pre-auth; the old `/accedi` answers with a 308 to `/login`
+    /// with the query, on this host, and serves nothing itself.
+    #[tokio::test]
+    async fn login_serves_the_ide_and_the_old_path_redirects_with_the_query() {
+        let dir = tempfile::tempdir().unwrap();
+        let www = dir.path().join("www");
+        std::fs::create_dir_all(&www).unwrap();
+        std::fs::write(www.join(crate::gateway::rotte::IDE), "<html>ide</html>").unwrap();
+        std::fs::write(
+            www.join(crate::gateway::rotte::PRESENTAZIONE),
+            "<html>home</html>",
+        )
+        .unwrap();
+        let regia = Regia::nuova(
+            Podman::nuovo(dir.path().join("podman.sock")),
+            "immagine-di-prova",
+            dir.path(),
+            ComeRaggiungere::PortaPubblicata,
+            "segretolungoabbastanza0123",
+            "test-container-key",
+        );
+        let (_, admin, _s) = build_di_prova(dir.path(), Some(www), Some(Arc::new(regia))).await;
+        let fuori: std::net::SocketAddr = "198.51.100.4:40000".parse().unwrap();
+        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://127.0.0.1:{}", l.local_addr().unwrap().port());
+        let app = admin.layer(axum::Extension(fuori));
+        tokio::spawn(async move { axum::serve(l, app).await.unwrap() });
+        let c = reqwest::Client::builder()
+            .redirect(reqwest::redirect::Policy::none())
+            .build()
+            .unwrap();
+
+        // The new page: the IDE document, with no token.
+        for percorso in ["/login", "/login/", "/login?registrati"] {
+            let r = c.get(format!("{base}{percorso}")).send().await.unwrap();
+            assert_eq!(r.status(), 200, "{percorso}");
+            assert_eq!(r.text().await.unwrap(), "<html>ide</html>", "{percorso}");
+        }
+        // The root stays the presentation page.
+        let r = c.get(format!("{base}/")).send().await.unwrap();
+        assert_eq!(r.text().await.unwrap(), "<html>home</html>");
+
+        // The old page: a permanent redirect, the query kept, a fixed path.
+        for (vecchio, nuovo) in [
+            ("/accedi", "/login"),
+            ("/accedi/", "/login/"),
+            ("/accedi?registrati", "/login?registrati"),
+            (
+                "/accedi?x=1&y=%2F%2Fevil.example",
+                "/login?x=1&y=%2F%2Fevil.example",
+            ),
+        ] {
+            for metodo in [reqwest::Method::GET, reqwest::Method::HEAD] {
+                let r = c
+                    .request(metodo.clone(), format!("{base}{vecchio}"))
+                    .send()
+                    .await
+                    .unwrap();
+                assert_eq!(r.status(), 308, "{metodo} {vecchio}");
+                assert_eq!(
+                    r.headers().get("location").unwrap(),
+                    nuovo,
+                    "{metodo} {vecchio}"
+                );
+                assert_eq!(r.headers().get("cache-control").unwrap(), "no-store");
+                if metodo == reqwest::Method::GET {
+                    assert_eq!(r.text().await.unwrap(), "", "{vecchio}");
+                }
+            }
+        }
+        // Only the page moved: a write to the old path is not redirected.
+        let r = c.post(format!("{base}/accedi")).send().await.unwrap();
+        assert_eq!(r.status(), 405);
     }
 }
 
@@ -17671,6 +19483,222 @@ mod prove_finestre_staccate {
         assert_eq!(chiedi("/p/-/Prova/api/project").await.0, 401);
         assert_eq!(chiedi("/p/-/Prova/index-admin.html").await.0, 401);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+/// Phase L3 of the remote link: the link `/open/<panel>` (decision 15, phase
+/// D8; `/apri/<panel>` before, now a 308) is the IDE document
+/// with no session and nothing else; the panel login of the link is reachable
+/// without a token; a saved address of the screen with no session goes to the
+/// link.
+#[cfg(test)]
+mod prove_link_dello_schermo {
+    use super::*;
+    use crate::gateway::{
+        podman::Podman,
+        progetti::{ComeRaggiungere, Regia},
+    };
+
+    #[tokio::test]
+    async fn il_link_e_pubblico_e_senza_segreti() {
+        let dir = tempfile::tempdir().unwrap();
+        let www = dir.path().join("www");
+        std::fs::create_dir_all(&www).unwrap();
+        std::fs::write(www.join("index-admin.html"), "index-admin.html").unwrap();
+        let regia = Regia::nuova(
+            Podman::nuovo(dir.path().join("podman.sock")),
+            "immagine-di-prova",
+            dir.path(),
+            ComeRaggiungere::PortaPubblicata,
+            "segretolungoabbastanza0123",
+            "test-container-key",
+        );
+        let (_, admin, _) = build_di_prova(dir.path(), Some(www), Some(Arc::new(regia))).await;
+        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let porta = l.local_addr().unwrap().port();
+        tokio::spawn(async move {
+            axum::serve(
+                l,
+                admin.into_make_service_with_connect_info::<std::net::SocketAddr>(),
+            )
+            .await
+            .unwrap()
+        });
+        let c = reqwest::Client::builder()
+            .redirect(reqwest::redirect::Policy::none())
+            .build()
+            .unwrap();
+        let base = format!("http://127.0.0.1:{porta}");
+
+        for percorso in ["/open/tc620", "/open/tc620/"] {
+            let r = c.get(format!("{base}{percorso}")).send().await.unwrap();
+            assert_eq!(r.status(), 200, "{percorso}");
+            assert!(
+                r.headers().get(header::SET_COOKIE).is_none(),
+                "{percorso}: no cookie, no session"
+            );
+            assert_eq!(r.text().await.unwrap(), "index-admin.html", "{percorso}");
+        }
+
+        // The old link (decision 15, phase D8): a 308 to the new one, with
+        // the query; nothing else.
+        for (vecchio, nuovo) in [
+            ("/apri/tc620", "/open/tc620"),
+            ("/apri/tc620/?x=1", "/open/tc620/?x=1"),
+        ] {
+            let r = c.get(format!("{base}{vecchio}")).send().await.unwrap();
+            assert_eq!(r.status(), 308, "{vecchio}");
+            assert_eq!(r.headers().get(header::LOCATION).unwrap(), nuovo);
+            assert!(r.headers().get(header::SET_COOKIE).is_none(), "{vecchio}");
+        }
+
+        // The panel login of the link: no token needed (the answer is the
+        // handler's: no panel paired with that name), and a JSON code. With
+        // no cloud session it is the one answer of decision 13 (phase D7).
+        let r = c
+            .post(format!("{base}/api/pannelli/tc620/schermo/accesso"))
+            .json(&serde_json::json!({"username": "op", "password": "x"}))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(r.status(), 401);
+        assert_eq!(
+            r.json::<serde_json::Value>().await.unwrap()["error"],
+            crate::schermo::NON_RAGGIUNGIBILE_O_CREDENZIALI
+        );
+        // The ticket of a cloud user stays behind the login.
+        let r = c
+            .post(format!("{base}/api/pannelli/tc620/schermo"))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(r.status(), 401);
+
+        // A saved address of the screen, with no session: the page goes to
+        // the link; a call of the page keeps the 401.
+        let r = c
+            .get(format!("{base}/screen/tc620/"))
+            .header("sec-fetch-mode", "navigate")
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(r.status(), 303);
+        assert_eq!(r.headers().get(header::LOCATION).unwrap(), "/open/tc620");
+        let r = c
+            .get(format!("{base}/screen/tc620/api/project"))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(r.status(), 401);
+        // A saved address on the old path (phase D8): a 308 to the new one,
+        // with the rest of the path and the query, not kept by the browser.
+        let r = c
+            .get(format!("{base}/schermo/tc620/api/project?a=1"))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(r.status(), 308);
+        assert_eq!(
+            r.headers().get(header::LOCATION).unwrap(),
+            "/screen/tc620/api/project?a=1"
+        );
+        assert_eq!(r.headers().get(header::CACHE_CONTROL).unwrap(), "no-store");
+    }
+
+    /// Phase L5: with `--gateway-schermo-host` the whole gateway sorts by
+    /// host. The layer sits inside the security headers, so a redirect gets
+    /// them too; an expired screen goes back to the link on the main host.
+    #[tokio::test]
+    async fn lo_schermo_sul_suo_host_attraverso_il_router() {
+        let dir = tempfile::tempdir().unwrap();
+        let www = dir.path().join("www");
+        std::fs::create_dir_all(&www).unwrap();
+        std::fs::write(www.join("index-admin.html"), "index-admin.html").unwrap();
+        let regia = Regia::nuova(
+            Podman::nuovo(dir.path().join("podman.sock")),
+            "immagine-di-prova",
+            dir.path(),
+            ComeRaggiungere::PortaPubblicata,
+            "segretolungoabbastanza0123",
+            "test-container-key",
+        )
+        .with_approval_notice(None, Some("https://sws.example.net".into()))
+        .con_schermo_host(Some("hmi.example.net".into()));
+        let (_, admin, _) = build_di_prova(dir.path(), Some(www), Some(Arc::new(regia))).await;
+        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let porta = l.local_addr().unwrap().port();
+        tokio::spawn(async move {
+            axum::serve(
+                l,
+                admin.into_make_service_with_connect_info::<std::net::SocketAddr>(),
+            )
+            .await
+            .unwrap()
+        });
+        let c = reqwest::Client::builder()
+            .redirect(reqwest::redirect::Policy::none())
+            .build()
+            .unwrap();
+        let base = format!("http://127.0.0.1:{porta}");
+
+        // The main host: the IDE as before, the screen goes to its host.
+        let r = c
+            .get(format!("{base}/open/tc620"))
+            .header("host", "sws.example.net")
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(r.status(), 200);
+        let r = c
+            .get(format!("{base}/screen/tc620/?biglietto=xyz"))
+            .header("host", "sws.example.net")
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(r.status(), 307);
+        assert_eq!(
+            r.headers().get(header::LOCATION).unwrap(),
+            "https://hmi.example.net/screen/tc620/?biglietto=xyz"
+        );
+        assert!(r.headers().contains_key(header::CONTENT_SECURITY_POLICY));
+        assert_eq!(
+            r.headers().get(header::X_CONTENT_TYPE_OPTIONS).unwrap(),
+            "nosniff"
+        );
+
+        // The screens' host: an expired screen goes to the link on the main
+        // host; the IDE and its API are not there.
+        let r = c
+            .get(format!("{base}/screen/tc620/"))
+            .header("host", "hmi.example.net")
+            .header("sec-fetch-mode", "navigate")
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(r.status(), 303);
+        assert_eq!(
+            r.headers().get(header::LOCATION).unwrap(),
+            "https://sws.example.net/open/tc620"
+        );
+        let r = c
+            .get(format!("{base}/open/tc620"))
+            .header("host", "hmi.example.net")
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(r.status(), 307);
+        assert_eq!(
+            r.headers().get(header::LOCATION).unwrap(),
+            "https://sws.example.net/open/tc620"
+        );
+        let r = c
+            .post(format!("{base}/api/auth/login"))
+            .header("host", "hmi.example.net")
+            .json(&serde_json::json!({"username": "a", "password": "b"}))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(r.status(), 404);
     }
 }
 
@@ -18099,12 +20127,22 @@ mod project_lock_on_the_router {
                 must_change_password: false,
                 allowed_zones: vec![],
                 display_name: None,
+                remote_access: false,
             })
             .await
             .unwrap();
         let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base = format!("http://127.0.0.1:{}", l.local_addr().unwrap().port());
-        tokio::spawn(async move { axum::serve(l, ide).await.unwrap() });
+        // From the loopback, with the address of the connection like the
+        // runtime's server: inside the panel's networks (phase L1).
+        tokio::spawn(async move {
+            axum::serve(
+                l,
+                ide.into_make_service_with_connect_info::<std::net::SocketAddr>(),
+            )
+            .await
+            .unwrap()
+        });
         let c = reqwest::Client::new();
         let login: serde_json::Value = c
             .post(format!("{base}/api/auth/login"))
@@ -18308,5 +20346,204 @@ mod third_party_notices_are_public {
         let (_, gateway, s) = build_di_prova(dir.path(), Some(www), Some(Arc::new(regia))).await;
         assert!(!s.is_device());
         assert_readable("gateway", get(gateway).await, &file);
+    }
+}
+
+#[cfg(test)]
+mod shelve_audit_tests {
+    //! Shelving as ISA-18.2 (decision 8 of 18-12-2026, phase D4): the shelve
+    //! and the unshelve are commands of a Supervisor (decision 17, phase
+    //! D10), and the audit log keeps who, why and for how long.
+    use super::*;
+
+    async fn entries(s: &AppState, n: usize) -> Vec<sws_audit::AuditEntry> {
+        for _ in 0..100 {
+            let tail = s.audit.tail(50).await;
+            if tail.len() >= n {
+                return tail;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+        s.audit.tail(50).await
+    }
+
+    #[tokio::test]
+    async fn the_shelve_and_the_unshelve_go_in_the_audit_log() {
+        let tmp = tempfile::tempdir().unwrap();
+        let s = stato_di_prova(tmp.path()).await;
+        let def: sws_core::AlarmDef = serde_yaml::from_str(
+            "id: a1\ntag: t\nlevels:\n- condition: {kind: above, threshold: 1.0}\n  severity: Warning\n  message: high\n",
+        )
+        .unwrap();
+        s.alarms.load(vec![def]).await;
+
+        let status = shelve_alarm(
+            State(s.clone()),
+            Path("a1".to_string()),
+            None,
+            Json(ShelveRequest {
+                reason: "maintenance".into(),
+                duration_ms: 60_000,
+                shelved_by: "op".into(),
+            }),
+        )
+        .await;
+        assert_eq!(status, StatusCode::NO_CONTENT);
+        assert!(s.alarms.snapshot().await[0].shelved);
+        let status = unshelve_alarm(State(s.clone()), Path("a1".to_string()), None).await;
+        assert_eq!(status, StatusCode::NO_CONTENT);
+        assert!(!s.alarms.snapshot().await[0].shelved);
+        // An unshelve of an alarm that is not shelved writes nothing.
+        unshelve_alarm(State(s.clone()), Path("a1".to_string()), None).await;
+
+        let tail = entries(&s, 2).await;
+        let shelve = tail
+            .iter()
+            .find(|e| e.action == "alarm.shelve")
+            .expect("alarm.shelve");
+        assert_eq!(shelve.actor.as_deref(), Some("op"));
+        assert_eq!(shelve.detail["reason"], "maintenance");
+        assert_eq!(shelve.detail["duration_ms"], 60_000);
+        assert_eq!(
+            tail.iter().filter(|e| e.action == "alarm.unshelve").count(),
+            1
+        );
+
+        let missing = shelve_alarm(
+            State(s.clone()),
+            Path("nope".to_string()),
+            None,
+            Json(ShelveRequest {
+                reason: "x".into(),
+                duration_ms: 0,
+                shelved_by: String::new(),
+            }),
+        )
+        .await;
+        assert_eq!(missing, StatusCode::NOT_FOUND);
+        // The 404 writes nothing: the audit has one shelve, of `a1`.
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        let shelves: Vec<_> = s
+            .audit
+            .tail(50)
+            .await
+            .into_iter()
+            .filter(|e| e.action == "alarm.shelve")
+            .collect();
+        assert_eq!(shelves.len(), 1, "{shelves:?}");
+        assert_eq!(shelves[0].detail["alarm"], "a1");
+    }
+
+    /// Serves `router` on the loopback, with the address of the connection
+    /// like the runtime's server: inside the panel's networks (phase L1).
+    async fn serve(router: Router) -> String {
+        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://127.0.0.1:{}", l.local_addr().unwrap().port());
+        tokio::spawn(async move {
+            axum::serve(
+                l,
+                router.into_make_service_with_connect_info::<std::net::SocketAddr>(),
+            )
+            .await
+            .unwrap()
+        });
+        base
+    }
+
+    /// Decision 17 of 18-12-2026, phase D10: the shelve and the unshelve need
+    /// the Supervisor role, as the manual says (chapters 09 and 13), on the
+    /// viewer port and on the management port. An Operator gets 403, and
+    /// still reads the list of the shelved alarms.
+    #[tokio::test]
+    async fn the_shelve_needs_a_supervisor_on_both_ports() {
+        let dir = tempfile::tempdir().unwrap();
+        let (viewer, admin, s) = build_di_prova(dir.path(), None, None).await;
+        s.auth
+            .swap_store(dir.path().join("users.yaml"), Vec::new())
+            .await
+            .unwrap();
+        for (name, role) in [
+            ("op", sws_auth::Role::Operator),
+            ("sup", sws_auth::Role::Supervisor),
+        ] {
+            s.auth
+                .create_user(sws_auth::CreateUser {
+                    username: name.into(),
+                    password: "a-password-1".into(),
+                    role,
+                    must_change_password: false,
+                    allowed_zones: vec![],
+                    display_name: None,
+                    remote_access: false,
+                })
+                .await
+                .unwrap();
+        }
+        let def: sws_core::AlarmDef = serde_yaml::from_str(
+            "id: a1\ntag: t\nlevels:\n- condition: {kind: above, threshold: 1.0}\n  severity: Warning\n  message: high\n",
+        )
+        .unwrap();
+        s.alarms.load(vec![def]).await;
+        let c = reqwest::Client::new();
+        for (port, router) in [("viewer", viewer), ("management", admin)] {
+            let base = serve(router).await;
+            let token = |name: &'static str| {
+                let c = c.clone();
+                let base = base.clone();
+                async move {
+                    let r = c
+                        .post(format!("{base}/api/auth/login"))
+                        .json(&serde_json::json!({"username": name, "password": "a-password-1"}))
+                        .send()
+                        .await
+                        .unwrap();
+                    assert_eq!(r.status(), 200, "login of {name} on the {port} port");
+                    r.json::<serde_json::Value>().await.unwrap()["token"]
+                        .as_str()
+                        .unwrap()
+                        .to_string()
+                }
+            };
+            let shelve = format!("{base}/api/alarms/a1/shelve");
+            let body = serde_json::json!({"reason": "maintenance", "duration_ms": 60_000});
+
+            let op = token("op").await;
+            let r = c
+                .post(&shelve)
+                .bearer_auth(&op)
+                .json(&body)
+                .send()
+                .await
+                .unwrap();
+            assert_eq!(r.status(), 403, "Operator shelve, {port} port");
+            assert!(!s.alarms.snapshot().await[0].shelved);
+            let r = c.delete(&shelve).bearer_auth(&op).send().await.unwrap();
+            assert_eq!(r.status(), 403, "Operator unshelve, {port} port");
+            let r = c
+                .get(format!("{base}/api/alarms/shelved"))
+                .bearer_auth(&op)
+                .send()
+                .await
+                .unwrap();
+            assert_eq!(r.status(), 200, "Operator reads the list, {port} port");
+
+            let sup = token("sup").await;
+            let r = c
+                .post(&shelve)
+                .bearer_auth(&sup)
+                .json(&body)
+                .send()
+                .await
+                .unwrap();
+            assert_eq!(r.status(), 204, "Supervisor shelve, {port} port");
+            assert!(s.alarms.snapshot().await[0].shelved);
+            // An Operator does not take the shelve away either.
+            let r = c.delete(&shelve).bearer_auth(&op).send().await.unwrap();
+            assert_eq!(r.status(), 403, "Operator unshelve, {port} port");
+            assert!(s.alarms.snapshot().await[0].shelved);
+            let r = c.delete(&shelve).bearer_auth(&sup).send().await.unwrap();
+            assert_eq!(r.status(), 204, "Supervisor unshelve, {port} port");
+            assert!(!s.alarms.snapshot().await[0].shelved);
+        }
     }
 }

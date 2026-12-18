@@ -73,6 +73,35 @@ describe("the Users page", () => {
     expect(screen.queryByTestId("utente-modificato-op")).toBeNull();
   });
 
+  // «Remote access» (18-12-2026, phase L1 of the remote link): off by default,
+  // a field of the draft like the role.
+  it("shows «Remote access» off for a user without it, and the Save turns it on", async () => {
+    listUsers.mockResolvedValue([op, { ...op, username: "remoto", remote_access: true }]);
+    updateUser.mockResolvedValue({});
+    render(<UsersTab />);
+    const box = (await screen.findByTestId("utente-accesso-remoto-op")) as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    expect((screen.getByTestId("utente-accesso-remoto-remoto") as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByText(i18n.t("cfgUi.accessoRemoto"))).toBeTruthy();
+    fireEvent.click(box);
+    expect(box.checked).toBe(true);
+    expect(updateUser).not.toHaveBeenCalled();
+    await waitFor(() => expect(pending()).toBeDefined());
+    await act(async () => { await pending()!(); });
+    expect(updateUser).toHaveBeenCalledTimes(1);
+    expect(updateUser).toHaveBeenCalledWith("op", { remote_access: true });
+  });
+
+  it("is not changed when «Remote access» goes back to what it was", async () => {
+    listUsers.mockResolvedValue([op]);
+    render(<UsersTab />);
+    const box = await screen.findByTestId("utente-accesso-remoto-op");
+    fireEvent.click(box);
+    await waitFor(() => expect(pending()).toBeDefined());
+    fireEvent.click(box);
+    await waitFor(() => expect(pending()).toBeUndefined());
+  });
+
   it("says why the Save is refused, and the save fails", async () => {
     listUsers.mockResolvedValue([{ ...op, role: "Admin" as const }]);
     updateUser.mockRejectedValue(new Error("409 last_admin"));

@@ -30,6 +30,7 @@ import { FONT_IDE_MONO } from "@/ui/fontIde";
 import { OperatorFrame } from "@/operator/OperatorFrame";
 import { useViewportKind } from "@/operator/viewport";
 import { phonePagesOf } from "@/operator/pageValues";
+import { vinceIlLink } from "@/viewer/paginaDalLink";
 
 // ── Script output toast ───────────────────────────────────────────────────────
 
@@ -211,7 +212,12 @@ export function RuntimeView() {
   const onPhone = viewport !== "full";
   const phoneMode: "none" | "pages" | "frame" = !onPhone ? "none" : phonePages.length > 0 ? "pages" : "frame";
   useEffect(() => {
+    // The page of a link (`#pagina=`, phase L3 of the remote link) wins over
+    // the phone pages, until the first navigation. Read at every page change,
+    // also to a phone page: that one is the first navigation too.
+    const link = vinceIlLink(currentPageId);
     if (phoneMode !== "pages" || phonePages.some((p) => p.id === currentPageId)) return;
+    if (link) return;
     const home = project?.page_layout?.home_page_id;
     setCurrentPage((phonePages.find((p) => p.id === home) ?? phonePages[0]).id);
   }, [phoneMode, phonePages, currentPageId, project?.page_layout?.home_page_id, setCurrentPage]);

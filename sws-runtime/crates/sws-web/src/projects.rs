@@ -846,6 +846,12 @@ pub struct Appartenenze {
     pub amministrate: Vec<i64>,
     /// Se fa parte dell'azienda implicita, cioe della radice.
     pub implicita: bool,
+    /// The folders of the companies it **administers** (`amministrate` by
+    /// folder): the role of a cloud user on a panel's remote screen comes from
+    /// the role in the panel's company (phase L2 of the remote link).
+    pub cartelle_amministrate: Vec<String>,
+    /// It administers the implicit company.
+    pub implicita_amministrata: bool,
     /// Se non c'e `identita`, o se chi guarda non e un utente
     /// dell'installazione (admin sintetico, utente di progetto): allora non
     /// si filtra e non si nega niente, come e sempre stato sul dispositivo.
@@ -877,14 +883,19 @@ pub async fn appartenenze_di(s: &AppState, chi: Option<&crate::router::AuthUser>
             continue;
         }
         if let Some(az) = tutte.iter().find(|x| x.id == aid) {
+            let amministra = ruolo == sws_identita::Ruolo::Amministratore;
             if az.cartella.is_empty() {
                 a.implicita = true;
+                a.implicita_amministrata |= amministra;
             } else {
                 a.cartelle.push(az.cartella.clone());
+                if amministra {
+                    a.cartelle_amministrate.push(az.cartella.clone());
+                }
             }
             a.nomi.push(az.nome.clone());
             a.ids.push(az.id);
-            if ruolo == sws_identita::Ruolo::Amministratore {
+            if amministra {
                 a.amministrate.push(az.id);
             }
         }
@@ -4972,14 +4983,14 @@ datastores:
         );
     }
 
-    /// La forma che usa l'**upload**: la cartella di un'azienda che non esiste
-    /// ancora, sotto la radice che esiste.
-    ///
-    /// Fino al 07-10-2026 `upload_project_zip` non passava da qui affatto:
-    /// faceva `create_dir_all` su qualunque percorso assoluto gli arrivasse.
-    /// `create_project` era stato corretto il 09-09 con Q46, l'upload no — e
-    /// il buco e rimasto aperto un mese, su una rotta che fino a ieri era
-    /// perfino pre-auth.
+    // La forma che usa l'**upload**: la cartella di un'azienda che non esiste
+    // ancora, sotto la radice che esiste.
+    //
+    // Fino al 07-10-2026 `upload_project_zip` non passava da qui affatto:
+    // faceva `create_dir_all` su qualunque percorso assoluto gli arrivasse.
+    // `create_project` era stato corretto il 09-09 con Q46, l'upload no — e
+    // il buco e rimasto aperto un mese, su una rotta che fino a ieri era
+    // perfino pre-auth.
 
     /// La soglia che avvisa e il limite che rifiuta sono due cose diverse.
     ///

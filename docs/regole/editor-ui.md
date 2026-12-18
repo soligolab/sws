@@ -25,4 +25,6 @@
    schede con modifiche (decisione del 22-09-2026, confermata il 25-11). La conferma è una **barra verde** ben
    visibile. Il resto dell'IDE si allinea man mano. Nato dal collaudo della 2.27.0-dev.3: il «Salvato» della pagina
    Utenti, piccolo nella colonna «Aggiornato», il maintainer l'ha visto al terzo tentativo; nella scheda Tags le righe
-   scorrevano sotto il pulsante.
+   scorrevano sotto il pulsante. **Con un pannello collegato** (collaudo della dev.52, 18-12-2026) la barra dice «valgono
+   sul pannello» solo dopo un deploy riuscito. Se il pannello rifiuta il deploy del Save, la barra è gialla, col motivo
+   e il pulsante «Deploy…»: nessuna finestra a ogni Save.

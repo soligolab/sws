@@ -20,8 +20,8 @@ Un processo `sws-runtime` apre fino a due porte, e ognuna ha il suo router:
 
 | Porta | Chi la usa | Autenticazione |
 |---|---|---|
-| **7443** | viewer operatori | facoltativa: senza token si è Viewer anonimo |
-| **7444** | IDE e amministrazione | obbligatoria |
+| **7443** | viewer operatori | dentro la rete del pannello facoltativa: senza token si è Viewer anonimo. Da fuori obbligatoria, solo con «Accesso remoto» |
+| **7444** | IDE e amministrazione | obbligatoria; da fuori la rete del pannello solo con «Accesso remoto» |
 
 Su un pannello **senza utenti** entrambe rispondono `401 abbinamento_richiesto` a tutto quello
 che non è nell'elenco delle rotte aperte qui sotto. Un'istanza **IDE** (`start_editor.sh`, il
@@ -30,6 +30,20 @@ con il TLS attivo, `https://`.
 
 **Il token** si manda come `Authorization: Bearer <token>`. I WebSocket, che dal browser non
 possono mandare intestazioni, lo passano come `?token=<token>`.
+
+**Da fuori la rete del pannello** (dal 18-12-2026; [capitolo 09](09_auth_rbac.md) §3). «Dentro» è il loopback, o
+un indirizzo in una sottorete delle schede di rete del pannello; in IPv6 solo `::1` e `fe80::/10`. Il pannello guarda
+l'indirizzo della connessione, mai `X-Forwarded-For`. Da fuori, su tutte e due le porte:
+
+| Caso | Risposta |
+|---|---|
+| Nessun token valido, su una API o un WebSocket che non è fra le rotte aperte | `401 {"error":"login_richiesto"}`. Anche `GET /api/project`, che dentro è aperta. Il login, `/health` e l'abbinamento restano aperti |
+| Login giusto di un utente senza «Accesso remoto» | `403 {"error":"accesso_remoto_negato"}`; il registro di audit scrive `auth.login_remote_refused` |
+| Token di un utente senza «Accesso remoto» | `403 accesso_remoto_negato` a ogni richiesta |
+| Socket dei tag o degli allarmi, quando la spunta o la sessione non valgono più | chiuso con il codice `4403` |
+| I file della SPA (`/`, `/assets/…`) | serviti: la pagina di login deve caricarsi |
+
+L'Admin del dispositivo entra anche senza la spunta.
 
 I ruoli nominati nelle tabelle sono quelli del [capitolo 09](09_auth_rbac.md#4-i-quattro-ruoli-rbac):
 Viewer, Operator, Supervisor, Admin, gerarchici — «Supervisor» vuol dire «Supervisor o Admin».
@@ -56,7 +70,10 @@ Viewer, Operator, Supervisor, Admin, gerarchici — «Supervisor» vuol dire «S
 | GET | `/condizioni`, `/privacy` | le condizioni d'uso e l'informativa, in testo semplice: solo sul gateway con `--gateway-testi-legali` o `--gateway-registrazione`, anche a registrazione chiusa; altrove 404 | 7444 |
 | GET | `/THIRD-PARTY-NOTICES.txt` | le licenze dei componenti di terze parti: un file della SPA, `text/plain` con BOM UTF-8 | 7443, 7444 |
 | GET | `/branding/:marchio/:file` | logo, favicon e `brand.json` di un marchio | 7444 |
-| GET | `/api/project` | il progetto attivo, coi segreti mascherati | **solo 7443** |
+| GET | `/api/project` | il progetto attivo, coi segreti mascherati; da fuori la rete del pannello vuole il login | **solo 7443** |
+| GET | `/open/:pannello` | il link dello schermo di un pannello (§«Il gateway e il tunnel») | solo gateway |
+| GET | `/apri/:pannello` | il link di prima della fase D8: 308 verso `/open/:pannello` | solo gateway |
+| POST | `/api/pannelli/:nome/schermo/accesso` | «Entra con un utente del pannello» dalla pagina del link (§«Il gateway e il tunnel») | solo gateway |
 
 > `GET /cert`, non `/api/cert`.
 
@@ -76,7 +93,7 @@ curl -k -H "Authorization: Bearer $SWS_METRICS_TOKEN" https://localhost:7443/met
 | Metodo | Rotta | Cosa fa | Porte |
 |---|---|---|---|
 | POST | `/api/auth/login` | apre una sessione | 7443, 7444 |
-| GET | `/api/auth/whoami` | chi sono, con ruolo e zone | 7443, 7444 |
+| GET | `/api/auth/whoami` | chi sono, con ruolo e zone. Nello schermo remoto, per l'utente cloud: `username` `cloud:<email>`, il ruolo dall'azienda e `dal_cloud: true` | 7443, 7444 |
 | POST | `/api/auth/logout` | chiude la sessione | 7443, 7444 |
 | POST | `/api/auth/change-password` | cambia la propria password | 7443, 7444 |
 | POST | `/api/auth/verify-password` | riconferma la password senza rifare il login | 7443, 7444 |
@@ -103,7 +120,7 @@ curl -k -X POST https://localhost:7444/api/auth/login \
 
 ## Porta 7443 — il viewer
 
-### Lettura (anche anonima)
+### Lettura (anche anonima, dentro la rete del pannello)
 
 | Metodo | Rotta | Cosa fa |
 |---|---|---|
@@ -133,11 +150,21 @@ curl -k -X POST https://localhost:7444/api/auth/login \
 |---|---|---|
 | PUT | `/api/tags/:id` | scrive un tag |
 | POST | `/api/alarms/:id/ack` | riconosce un allarme |
-| POST / DELETE | `/api/alarms/:id/shelve` | mette o toglie un allarme dallo scaffale (Supervisor) |
-| GET | `/api/alarms/shelved` | gli allarmi sullo scaffale |
+| GET | `/api/alarms/shelved` | gli allarmi sullo scaffale (in silenzio) |
 | POST | `/api/recipes/:id/apply` | applica una ricetta |
 | POST | `/api/script/run/:name` | esegue una funzione Python del progetto |
 | GET | `/api/system` | stato della macchina, intero |
+
+### Supervisor
+
+Dal 18-12-2026 (decisione 17) lo shelving chiede il ruolo Supervisor, come dice la tabella dei ruoli del
+[capitolo 09](09_auth_rbac.md). Prima bastava Operator. Un Operator riceve 403, e legge ancora
+`GET /api/alarms/shelved`. Vale anche sulla porta 7444 e dallo schermo remoto: lì lo Sviluppatore dell'azienda è
+Operator, l'Amministratore è Admin.
+
+| Metodo | Rotta | Cosa fa |
+|---|---|---|
+| POST / DELETE | `/api/alarms/:id/shelve` | mette o toglie un allarme dallo scaffale (in silenzio, ISA-18.2) |
 
 ### Admin
 
@@ -193,6 +220,7 @@ Tutto quello che legge la 7443, più:
 |---|---|---|
 | PUT / DELETE | `/api/synoptics/:name` | salva o elimina un sinottico |
 | POST | `/api/synoptics/import` | importa sinottici |
+| POST / DELETE | `/api/alarms/:id/shelve` | mette o toglie un allarme dallo scaffale (dal 18-12-2026; prima Operator) |
 | PUT / DELETE | `/api/boot-pages/:name`, `PUT /…/png` | le immagini di avvio |
 | POST / DELETE | `/api/project/images/:name` | le immagini del progetto |
 | POST | `/api/project/git/commit` | commit |
@@ -213,7 +241,7 @@ Tutto quello che legge la 7443, più:
 | POST | `/api/project/rollback` — torna a uno stato precedente |
 | GET / PUT | `/api/project/export`, `/api/project/import` |
 | GET / POST / DELETE | `/api/backups`, `/api/backups/:name`, `/…/restore`, `/…/download` |
-| GET / POST / PUT / DELETE | `/api/auth/users`, `/api/auth/users/:username`, `/api/auth/users-file` |
+| GET / POST / PUT / DELETE | `/api/auth/users`, `/api/auth/users/:username`, `/api/auth/users-file` — un utente ha `remote_access` (booleano, `false` se manca): con `true` entra anche da fuori la rete del pannello |
 | GET | `/api/schema/synoptic`, `/api/schema/source` — gli schemi per l'assistente IA |
 | GET | `/ws/ai` — la chat dell'assistente |
 
@@ -413,6 +441,12 @@ Presenti solo in un'istanza avviata con `--gateway`. Il funzionamento è nel
 | GET | `/api/pannelli` | i pannelli visibili |
 | POST | `/api/pannelli/abbina` | abbina un pannello col suo codice |
 | POST | `/api/pannelli/:nome/rinomina` | rinomina un pannello |
+| POST | `/api/pannelli/:nome/schermo` | il biglietto dello schermo remoto, per una persona con la sessione cloud: risponde `{url}`, assoluto sul nome dello schermo con `--gateway-schermo-host`; 404 pannello non tuo, 409 non abbinato col codice, 403 schermo spento, 503 non collegato |
+| POST | `/api/pannelli/:nome/schermo/accesso` | **pubblica** (dal 18-12-2026): «Entra con un utente del pannello» dalla pagina del link. Corpo `{username, password}`; il login va al pannello e conta «da fuori», quindi serve «Accesso remoto». Risponde `{url}` come il biglietto, o `{error}`: `credenziali` (401), `accesso_remoto_negato`, `schermo_spento`, `cambio_password` (403), `pannello_non_trovato` (404), `pannello_da_aggiornare` (409), `troppi_tentativi` (429, con `Retry-After`: 10 errori in 15 minuti per indirizzo, per rete /64 in IPv6), `non_collegato` (503) |
+| GET | `/open/:pannello` | **pubblica** (dal 18-12-2026): il link dello schermo di un pannello, `#pagina=<id>` facoltativo. Serve il documento dell'IDE, che chiede il login e poi il biglietto |
+| GET | `/apri/:pannello` | **pubblica**: il link di prima della fase D8 (18-12-2026). 308 verso `/open/:pannello`, con la query; nient'altro |
+| — | `/screen/:pannello/*resto` | lo schermo remoto, col cookie del biglietto (`Path=/screen/<pannello>/`). Una pagina aperta senza sessione valida va a `/open/:pannello` (303). Con `--gateway-schermo-host` risponde solo su quel nome: sugli altri rimanda là (307), e quel nome non serve altro (GET e HEAD vanno a `--cloud-url` con 307, gli altri metodi 404). Verso il pannello il gateway chiede sempre `/schermo/…` |
+| — | `/schermo/:pannello/*resto` | il percorso di prima della fase D8. 308 verso lo stesso indirizzo sotto `/screen/`, con la query e `Cache-Control: no-store`; col cookie di una sessione valida il 308 lo posa anche sotto `/screen/<pannello>/`. Per un pannello senza `X-SWS-Schermo-Screen` (2.28.0-dev.52 e prima) serve lo schermo qui, come prima, ma solo con una sessione valida di quel pannello. Senza sessione il 308 è lo stesso per ogni nome |
 
 ---
 
@@ -432,7 +466,7 @@ Questo è il motivo per cui una rotta che esiste sul proprio PC può non esister
 
 | Canale | Porte | Cosa porta | Chi |
 |---|---|---|---|
-| `/ws/tags` | 7443, 7444 | istantanea e variazioni dei tag sottoscritti; comandi | autenticato o anonimo |
+| `/ws/tags` | 7443, 7444 | istantanea e variazioni dei tag sottoscritti; comandi | autenticato, o anonimo dentro la rete del pannello; da fuori solo con «Accesso remoto» (chiusura `4403`) |
 | `/ws/alarms` | 7443, 7444 | stato degli allarmi | idem |
 | `/ws/logs` | 7444 | il log del runtime | Operator nell'IDE, Admin sul pannello |
 | `/ws/ai` | 7444 (IDE) | la chat dell'assistente | Admin |
@@ -506,11 +540,20 @@ Dal 17-12-2026 una riga può avere `suppressed: true`: l'inibizione è cominciat
 chiusa anche con `ts_acked_ms` a `null`. Il campo manca quando è falso. Lo stato di un allarme
 (`GET /api/alarms`, `/ws/alarms`) ha lo stesso campo `suppressed`, vero mentre vale l'inibizione.
 
+Dal 18-12-2026 una riga può avere `shelved: true`: un Supervisor ha messo in silenzio l'allarme mentre la riga era aperta
+(vedi [Allarmi](07_alarms.md#shelving-messa-in-silenzio-isa-182)). La riga è chiusa anche con `ts_acked_ms` a `null`. Il
+campo manca quando è falso. Lo stato di un allarme ha `shelved`, vero mentre l'allarme è in silenzio, e
+`shelved_condition`: `true` o `false` secondo la condizione in quel momento (la soglia di scatto, senza banda morta). Il
+campo manca se l'allarme non è in silenzio, o se il valore del tag non è buono.
+
 ```bash
 curl -k "https://localhost:7443/api/alarms/history?limit=50" -H "Authorization: Bearer $TOKEN"
 ```
 
 ### Riconoscere e mettere sullo scaffale
+
+Il riconoscimento chiede Operator, lo scaffale Supervisor (dal 18-12-2026). Con il token di un Operator la seconda e
+la terza chiamata rispondono 403.
 
 ```bash
 curl -k -X POST https://localhost:7443/api/alarms/pressione_alta/ack \
@@ -519,8 +562,16 @@ curl -k -X POST https://localhost:7443/api/alarms/pressione_alta/ack \
 curl -k -X POST https://localhost:7443/api/alarms/pressione_alta/shelve \
   -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"reason": "Manutenzione P1", "until_ms": 0}'
+  -d '{"reason": "Manutenzione P1", "duration_ms": 3600000}'
+
+curl -k -X DELETE https://localhost:7443/api/alarms/pressione_alta/shelve \
+  -H "Authorization: Bearer $TOKEN"
 ```
+
+`duration_ms` è la durata in millisecondi; `0` (o assente) = senza scadenza. Il runtime rifiuta un campo
+sconosciuto (per esempio `until_ms`). Un allarme attivo messo in silenzio torna normale, senza conferma e senza
+notifica. Alla fine del silenzio, se la condizione è ancora vera, l'allarme scatta di nuovo (ISA-18.2, dal
+18-12-2026).
 
 ### Eseguire una funzione Python
 
@@ -593,6 +644,8 @@ curl -k -X POST https://localhost:7444/api/deploy/device \
 | Il router della 7443 | `router.rs:1482` (`build_runtime_inner`) |
 | La porta di gestione ridotta di `--no-admin` | `router.rs:1353` (`deploy_only_app`) |
 | Chi può chiamare cosa | `router.rs:2166` (`require_auth`), `router.rs:2351` (`optional_auth`) |
+| «Da fuori» e «Accesso remoto» | `router.rs` (`regola_da_fuori`, `rifiuto_da_fuori`), `sws-web/src/netif.rs` (`richiesta_esterna`) |
+| Lo schermo remoto, il link e il suo accesso | `sws-runtime/crates/sws-web/src/schermo.rs` |
 | Le rotte della console | `sws-runtime/crates/sws-web/src/amministrazione.rs:612` e `:633` |
 | Gateway e tunnel | `sws-runtime/crates/sws-web/src/gateway/`, `…/tunnel/` |
 | Abbinamento | `sws-runtime/crates/sws-web/src/abbinamento.rs` |

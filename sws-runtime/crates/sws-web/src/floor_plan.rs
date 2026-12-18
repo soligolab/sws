@@ -974,7 +974,7 @@ mod tests {
         for d in walls.split("d=\"").skip(1) {
             let d = d.split('"').next().unwrap();
             let v: Vec<f64> = d
-                .split(|c: char| c == 'M' || c == 'L' || c == ' ')
+                .split(['M', 'L', ' '])
                 .filter(|x| !x.is_empty())
                 .map(|x| x.parse().unwrap())
                 .collect();

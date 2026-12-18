@@ -1,6 +1,6 @@
 # Brand SWS — palette KATODO
 
-> Brief di identità visiva per "SWS" (Soligo Web SCADA), incollato dal maintainer il 2026-08-01.
+> Brief di identità visiva per "SWS" (SCADA Web Studio), incollato dal maintainer il 2026-08-01.
 > Salvato qui per non perderlo tra sessioni sparse (vedi `CLAUDE.md` — rischio #1 di questo repo).
 > Gli asset grafici veri (logo, sfondi boot) **non esistono ancora**: il maintainer li genera altrove
 > con i prompt qui sotto e li integra in una sessione successiva. Fino ad allora il brand "sws" nel
@@ -144,8 +144,8 @@ risoluzione dalla stessa composizione, così il branding resta coerente e centra
 ### Prompt background
 
 ```
-A clean, minimal industrial boot/login background for "SWS" (Soligo Web
-SCADA). Dark graphite base (#2B2B2B) with a subtle geometric texture,
+A clean, minimal industrial boot/login background for "SWS" (SCADA Web
+Studio). Dark graphite base (#2B2B2B) with a subtle geometric texture,
 NOT busy. SWS monogram logo centered, in orange (#DD5D21) and golden
 yellow (#D9B200), with a thin sky-blue accent line (#7EB5E1). Plenty of
 empty margin around the logo (safe-area friendly). Flat, modern, sober.
@@ -214,7 +214,7 @@ riferimento per un'eventuale evoluzione dello schema — non ancora deciso, vedi
 ```yaml
 brand:
   name: "SWS"
-  display_name: "Soligo Web SCADA"
+  display_name: "SCADA Web Studio"
   tagline: ""
   logo_full_light: "assets/logo-full-light.svg"
   logo_full_dark:  "assets/logo-full-dark.svg"

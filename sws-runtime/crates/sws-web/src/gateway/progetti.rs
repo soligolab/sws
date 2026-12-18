@@ -228,6 +228,11 @@ pub struct Regia {
     approval_email: Option<String>,
     /// The public address of this gateway, for the console link in that mail.
     public_url: Option<String>,
+    /// The host of the panel screens (`--gateway-schermo-host`, phase L5 of
+    /// the remote link, 18-12-2026): `/screen/*` answers only there, and
+    /// nothing else does. `None` = the screens stay on every host of the
+    /// gateway, as before. See `schermo::per_host`.
+    schermo_host: Option<String>,
     /// The key of the project containers (D10): see `container_key()`.
     container_key: Arc<String>,
     /// Il segreto che il figlio pretende a ogni richiesta (`--auth-delegata`).
@@ -276,6 +281,7 @@ impl Regia {
             quota_spazio: true,
             approval_email: None,
             public_url: None,
+            schermo_host: None,
             segreto: Arc::new(segreto.into()),
             aperti: RwLock::new(HashMap::new()),
             apertura: tokio::sync::Mutex::new(()),
@@ -343,6 +349,18 @@ impl Regia {
 
     pub fn public_url(&self) -> Option<&str> {
         self.public_url.as_deref()
+    }
+
+    /// The panel screens on a host of their own (phase L5 of the remote
+    /// link): the value already checked by `schermo::host_dello_schermo`.
+    pub fn con_schermo_host(mut self, host: Option<String>) -> Self {
+        self.schermo_host = host;
+        self
+    }
+
+    /// The host of the panel screens, if this gateway has one.
+    pub fn schermo_host(&self) -> Option<&str> {
+        self.schermo_host.as_deref()
     }
 
     pub fn registrazione_aperta(&self) -> bool {

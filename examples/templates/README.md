@@ -95,6 +95,11 @@ accompagnano. Si usano nomi riservati (`mqtt.example.invalid`, RFC 2606), le ret
 documentazione (`192.0.2.0/24`, RFC 5737), `localhost`, o il nome mDNS convenzionale di un
 prodotto (`homeassistant.local`, che è documentazione del prodotto e non la rete di qualcuno).
 
+**Nessun utente** (dal 18-12-2026): niente `users.yaml` e niente `utenti_dispositivo.yaml` nella cartella del
+template. Un progetto nuovo copia tutta la cartella, quindi avrebbe gli stessi utenti e le stesse password di ogni
+altro. Un utente con «Accesso remoto» aprirebbe da Internet ogni pannello con quel progetto. Il README del template
+dice quali utenti creare a mano. La guardia è `check_templates.sh`.
+
 *Il 16-09-2026 creare un progetto da `nebulizzatore-sandokan` ha prodotto 1950 righe su 2000 di
 `connection refused` in pochi minuti: quel template dichiarava `192.168.1.6`, il broker di casa
 dell'autore. Il rumore è stato mitigato con un backoff, ma quello era il sintomo. E non si ferma

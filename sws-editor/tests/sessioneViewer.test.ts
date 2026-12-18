@@ -16,4 +16,10 @@ describe("tokenDelViewer", () => {
     expect(tokenDelViewer("no-auth", "admin")).toBe("no-auth");
     expect(tokenDelViewer(null, "")).toBe("no-auth");
   });
+  it("nello schermo remoto l'utente cloud non tiene un token del pannello scaduto (fase L2)", () => {
+    expect(tokenDelViewer("eb9d81c8-a3c5", "cloud:mauro@example.com", true)).toBe("no-auth");
+    expect(tokenDelViewer(null, "cloud:mauro@example.com", true)).toBe("no-auth");
+    // Un utente del pannello che ha fatto l'accesso nello schermo tiene il suo.
+    expect(tokenDelViewer("eb9d81c8-a3c5", "remoto", false)).toBe("eb9d81c8-a3c5");
+  });
 });

@@ -1103,7 +1103,7 @@ L'icona col contatore degli allarmi attivi, e il **suono**. Cliccandola si apre 
 | `alarm_bell_severities` | Quali gravità contare |
 | `alarm_bell_id_prefix` | Conta solo gli allarmi di una zona |
 | `alarm_bell_show_history` | Mostra anche lo storico nel pannello |
-| `alarm_bell_show_shelve` | Permette di mettere a tacere un allarme (shelve) |
+| `alarm_bell_show_shelve` | Permette di mettere a tacere un allarme (shelve). Il pulsante si vede solo a Supervisor e Admin (dal 18-12-2026) |
 
 ```yaml
 id: cl1_alarm_bell

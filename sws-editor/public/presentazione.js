@@ -6,11 +6,16 @@
 // 2. The texts are English in the HTML. The Italian ones are in `data-it`.
 //    The language is the saved one, or the one of the browser.
 // 3. Whoever has a session already sees «Open your projects» instead of «Log in».
+// 4. The links to /privacy and /condizioni (`.link-legali`) go away where the
+//    gateway does not serve those texts (decision of 18-12-2026). The page asks
+//    `/api/identita/stato`, the same state the login screen reads. Only an
+//    explicit `testi_legali: false` hides them: without the answer, the links
+//    stay (they are only links).
 (function () {
   "use strict";
 
   if (location.hash.indexOf("#pair=") === 0) {
-    location.replace("/accedi" + location.hash);
+    location.replace("/login" + location.hash);
     return;
   }
 
@@ -49,7 +54,22 @@
   });
 
   var ind = document.getElementById("indirizzo");
-  if (ind) ind.textContent = location.origin + "/accedi";
+  if (ind) ind.textContent = location.origin + "/login";
 
   applica();
+
+  function nascondiLinkLegali() {
+    Array.prototype.forEach.call(document.querySelectorAll(".link-legali"), function (n) {
+      n.hidden = true;
+    });
+  }
+
+  if (typeof fetch === "function") {
+    try {
+      fetch("/api/identita/stato", { headers: { Accept: "application/json" }, cache: "no-store" })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (st) { if (st && st.testi_legali === false) nascondiLinkLegali(); })
+        .catch(function () { /* no answer: the links stay */ });
+    } catch (e) { /* no answer: the links stay */ }
+  }
 })();

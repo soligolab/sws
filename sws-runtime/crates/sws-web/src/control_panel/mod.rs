@@ -60,6 +60,18 @@ pub const REMOTE_SCREEN_HEADER: &str = "x-sws-remote-screen";
 /// The cloud user behind the remote screen. The gateway sets it and removes one
 /// sent by the browser; the panel reads it only on a remote-screen request.
 pub const REMOTE_USER_HEADER: &str = "x-sws-remote-user";
+/// The role of that cloud user on this panel, from the role in the panel's
+/// company (phase L2 of the remote link, 18-12-2026): `Admin` or `Operator`.
+pub const REMOTE_ROLE_HEADER: &str = "x-sws-remote-role";
+/// The gateway's signature of user and role
+/// ([`crate::abbinamento::firma_identita`]): the plain gateway signature does
+/// not cover the headers, and a changed role must not pass.
+pub const REMOTE_SIGNATURE_HEADER: &str = "x-sws-remote-signature";
+/// The per-process secret `dal_gateway` puts on what it forwards to the
+/// operator page ([`crate::schermo::segreto_interno`]). The viewer port is open
+/// on the LAN: without this secret, and from an address other than the
+/// loopback, the `x-sws-remote-*` headers count for nothing.
+pub const REMOTE_SECRET_HEADER: &str = "x-sws-remote-secret";
 
 /// The port the panel's routes are mounted on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

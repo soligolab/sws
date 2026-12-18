@@ -185,7 +185,8 @@ mod tests {
     fn the_compaction_keeps_the_sums() {
         let d = tempfile::tempdir().unwrap();
         let mut c = open(d.path()).unwrap();
-        let h = 1_765_000_800_000_i64 - 1_765_000_800_000_i64 % 3_600_000; // an hour
+        let h = 1_765_000_800_000_i64; // the start of an hour
+        assert_eq!(h % 3_600_000, 0);
         for m in 0..60 {
             let r = Row {
                 kwh_in: 0.01,

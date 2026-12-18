@@ -10,6 +10,10 @@
 #                  same value; the project wants one alarm per tag)
 #   p37.level_u8   derived, u8, level × 3: above 85 it saturates and is
 #                  Uncertain (the MQTT check of the README uses it)
+# Shelving (18-12-2026, decision 8, phase D4): the 🔇 of the list shelves an
+# alarm for 1 minute, the bell o_p37_bell for the hours it asks. A shelved
+# alarm is ISA-18.2 «shelved»: normal with no acknowledgement, still
+# evaluated, and at the end it fires again if the condition is still true.
 # The checks are in README.md, «Pending checks ▸ Alarm inhibition».
 id: v_p37
 name: '{{t0037}}'
@@ -75,7 +79,7 @@ objects:
   type: text
   x: 578.0
   y: 136.0
-  width: 680.0
+  width: 500.0
   height: 44.0
   text: '{{t3704}}'
   font_size: 12.0
@@ -102,6 +106,23 @@ objects:
   font_size: 12
   alarm_viewer_max_rows: 3
   alarm_viewer_id_prefix: p37_
+  alarm_viewer_show_shelve: true
+  alarm_shelve_minutes: 1
+- id: o_p37_bell
+  type: alarm_bell
+  x: 1090.0
+  y: 138.0
+  width: 170.0
+  height: 40.0
+  font_size: 12
+  alarm_bell_id_prefix: p37_
+  alarm_bell_show_shelve: true
+  alarm_bell_show_history: true
+  # Sound for p37_high only (Warning): check 15 of the README, «Silence»
+  # applies to one activation (review of D4, 18-12-2026).
+  alarm_bell_sound: true
+  alarm_bell_sound_severities:
+  - Warning
 - id: c_p37_hist_high
   type: text
   x: 20.0

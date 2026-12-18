@@ -37,6 +37,7 @@ troverò tutte le funzioni di SWS man mano che evolve». È quello che CasaDomot
 
 1. **Una funzione visibile nuova porta la sua prova nel validatore**: una sottopagina (o oggetti in una esistente) e
    una sezione nel suo `README.md`, con «where — objects, action, Correct if». Una funzione cambiata aggiorna le due.
+   Dal 18-12-2026 `check_templates.sh` controlla che ogni sottopagina abbia una sezione `## …` col suo id.
 2. **Le pagine stanno in un albero**: un gruppo per tema alla radice di `page_tree`, le prove come sottopagine. Il piede
    della cornice sceglie il gruppo, la testata la pagina del gruppo.
 3. **La lingua è l'inglese**, con l'italiano come seconda lingua. Lo spagnolo non c'è. L'italiano resta per parlare con

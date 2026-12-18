@@ -7,7 +7,9 @@
  *  the bus baud and parity) and show read-only: the device card and the bus
  *  card are the only places that change them (editor rule 2). «Annulla»
  *  before the write writes nothing. While the write runs the window does not
- *  close. The recipe logic is in `messaInServizio.ts`. */
+ *  close. The recipe logic is in `messaInServizio.ts`. A mode with DIP
+ *  positions in the catalog, and the step «after», show the DIP bank drawn
+ *  in that position (18-12-2026, phase D5). */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api/client";
@@ -15,10 +17,11 @@ import { S } from "@/config/comuni";
 import { useAppStore } from "@/store";
 import type { Avviso } from "@/config/sorgenti/daCatalogo";
 import { etichettaDispositivo } from "@/config/sorgenti/modbusDispositivi";
+import { DipSwitch } from "@/config/sorgenti/DipSwitch";
 import {
   MODO_ATTUALI, VERIFICA_MAX_MS, VERIFICA_OGNI_MS, avvisoConflitto, compilaRicetta, conflittoIndirizzo, daSalvare,
-  descriviPasso, esitoProva, fermata, inUsoDalProgetto, messaInServizioDi, modoTemporaneo, nomeProva, passiDellaRicetta,
-  provaPossibile, richiestaProva, serialeDelBus, testoSeriale, type EsitoProva,
+  descriviPasso, dipDelModo, dipDopo, esitoProva, fermata, inUsoDalProgetto, messaInServizioDi, modoTemporaneo, nomeProva, passiDellaRicetta,
+  provaPossibile, richiestaProva, serialeDelBus, testoSeriale, type EsitoProva, type PosizioneDip,
 } from "@/config/sorgenti/messaInServizio";
 import type {
   DispositivoModbus, EsitoPassoMessaInServizio, ModbusRtuSource, RicettaMessaInServizio, VoceCatalogo,
@@ -40,6 +43,17 @@ const ISTRUZIONE = {
   fontSize: 13, color: "var(--brand-text, #e2e8f0)", padding: "10px 12px", borderRadius: 6, lineHeight: 1.5,
   border: "1px solid var(--brand-warning, #f59e0b)", background: "var(--brand-bg, #0f172a)",
 } as const;
+
+/** The DIP bank of a step, with its caption. */
+function DisegnoDip({ dip, testId }: { dip: PosizioneDip; testId: string }) {
+  const { t } = useTranslation();
+  return (
+    <div style={{ marginTop: 10, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4 }}>
+      <span style={SPIEGA}>{t("messaInServizio.dip.didascalia")}</span>
+      <DipSwitch posizioni={dip.posizioni} nomi={dip.nomi} scala={1.8} testId={testId} />
+    </div>
+  );
+}
 
 /** A read in progress, or what it said. */
 type StatoLettura = { stato: "attesa" } | EsitoProva;
@@ -107,6 +121,9 @@ export function MessaInServizioModal({ bus, dispositivo, voce, onClose }: {
   const avantiDalModo = errori.length === 0 && compilata?.ok === true && (!temporaneo || confermato);
   const modoScelto = m?.modi.find((x) => x.id === modo);
   const prima = modoScelto?.prima?.[lingua];
+  const dipPrima = m ? dipDelModo(m, modo) : undefined;
+  // The step «before» shows when the catalog gives its text or its DIP positions.
+  const passoPrima = !!prima || !!dipPrima;
 
   // Step 3: one identity read at the current address, when the test read can reach it.
   useEffect(() => {
@@ -158,7 +175,7 @@ export function MessaInServizioModal({ bus, dispositivo, voce, onClose }: {
     setProva(null);
     setEsiti(null);
     setCompletata(false);
-    vaiA(prima ? "prima" : "identita");
+    vaiA(passoPrima ? "prima" : "identita");
   };
 
   // One write at a time, also on a double click before the next render.
@@ -196,6 +213,7 @@ export function MessaInServizioModal({ bus, dispositivo, voce, onClose }: {
   const scrittoQualcosa = dove === "durante" || dove === "salvataggio";
   const prova3 = !!ricetta && provaPossibile(ricetta, inEsercizio);
   const salvare = ricetta ? daSalvare(ricetta, inUso) : undefined;
+  const dipFinale = dipDopo(m);
   const dopo = m.dopo?.[lingua] ?? t(m.effetto === "automatico" ? "messaInServizio.dopoAutomatico" : "messaInServizio.dopoRiaccensione");
   const testoModo = (id: string) => {
     if (id === MODO_ATTUALI) {
@@ -229,16 +247,20 @@ export function MessaInServizioModal({ bus, dispositivo, voce, onClose }: {
           <>
             <label style={ETICHETTA}>{t("messaInServizio.sceltaModo")}</label>
             <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 14 }}>
-              {m.modi.map((x) => (
-                <label key={x.id} style={{ ...TESTO, display: "flex", gap: 8, alignItems: "flex-start", cursor: "pointer" }}>
-                  <input type="radio" name="mis-modo" checked={modo === x.id} data-testid={`mis-modo-${x.id}`}
-                    onChange={() => { setModo(x.id); setConfermato(false); }} />
-                  <span>
-                    {testoModo(x.id)}
-                    {x.prima?.[lingua] && <span style={{ ...SPIEGA, display: "block" }}>{x.prima[lingua]}</span>}
-                  </span>
-                </label>
-              ))}
+              {m.modi.map((x) => {
+                const dip = dipDelModo(m, x.id);
+                return (
+                  <label key={x.id} style={{ ...TESTO, display: "flex", gap: 8, alignItems: "flex-start", cursor: "pointer" }}>
+                    <input type="radio" name="mis-modo" checked={modo === x.id} data-testid={`mis-modo-${x.id}`}
+                      onChange={() => { setModo(x.id); setConfermato(false); }} />
+                    <span style={{ flex: 1 }}>
+                      {testoModo(x.id)}
+                      {x.prima?.[lingua] && <span style={{ ...SPIEGA, display: "block" }}>{x.prima[lingua]}</span>}
+                    </span>
+                    {dip && <DipSwitch posizioni={dip.posizioni} nomi={dip.nomi} scala={1.3} testId={`mis-dip-${x.id}`} />}
+                  </label>
+                );
+              })}
             </div>
             <label style={ETICHETTA}>{t("messaInServizio.valoriDaScrivere")}</label>
             <div style={{ ...TESTO, marginBottom: 4 }} data-testid="mis-valori">
@@ -262,7 +284,8 @@ export function MessaInServizioModal({ bus, dispositivo, voce, onClose }: {
 
         {passo === "prima" && (
           <>
-            <div style={ISTRUZIONE} data-testid="mis-istruzione">{prima}</div>
+            {prima && <div style={ISTRUZIONE} data-testid="mis-istruzione">{prima}</div>}
+            {dipPrima && <DisegnoDip dip={dipPrima} testId="mis-dip-prima" />}
             <div style={{ ...SPIEGA, marginTop: 8 }}>{t("messaInServizio.istruzioneFatto")}</div>
           </>
         )}
@@ -335,6 +358,7 @@ export function MessaInServizioModal({ bus, dispositivo, voce, onClose }: {
         {passo === "dopo" && (
           <>
             <div style={ISTRUZIONE} data-testid="mis-istruzione">{dopo}</div>
+            {dipFinale && <DisegnoDip dip={dipFinale} testId="mis-dip-dopo" />}
             <div style={{ ...SPIEGA, marginTop: 8 }}>{t("messaInServizio.istruzioneFatto")}</div>
           </>
         )}
@@ -369,7 +393,7 @@ export function MessaInServizioModal({ bus, dispositivo, voce, onClose }: {
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 16, flexWrap: "wrap" }}>
           {(passo === "prima" || passo === "identita" || (passo === "scrittura" && !esiti)) && (
             <button style={S.btn("ghost")} disabled={lavoro} data-testid="mis-indietro"
-              onClick={() => vaiA(passo === "identita" && prima ? "prima" : passo === "scrittura" ? "identita" : "modo")}>
+              onClick={() => vaiA(passo === "identita" && passoPrima ? "prima" : passo === "scrittura" ? "identita" : "modo")}>
               {t("messaInServizio.indietro")}
             </button>
           )}

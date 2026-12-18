@@ -5,8 +5,8 @@
   "modello": "2000.35.021",
   "famiglia": "Energy meter",
   "descrizione": {
-    "it": "Analizzatore di rete monofase AC/DC TRMS, fino a 50 A e 800 V AC / 1000 V DC, RS485 Modbus RTU: tensione, corrente, potenze, cos φ, frequenza, THD, energia bidirezionale. Indirizzo, baud e parità si impostano con la messa in servizio della scheda del dispositivo (dip switch, manuale §7.1)",
-    "en": "Single-phase AC/DC TRMS power meter, up to 50 A and 800 V AC / 1000 V DC, RS485 Modbus RTU: voltage, current, powers, cos φ, frequency, THD, bidirectional energy. Address, baud rate and parity are set with the commissioning of the device card (dip switches, manual §7.1)"
+    "it": "Analizzatore di rete monofase AC/DC TRMS, fino a 50 A e 800 V AC / 1000 V DC, RS485 Modbus RTU: tensione, corrente, potenze, cos φ, frequenza, THD, energia bidirezionale. Indirizzo, baud e parità si impostano con la messa in servizio della scheda del dispositivo (dip switch, manuale 2300.35.219 §7.1)",
+    "en": "Single-phase AC/DC TRMS power meter, up to 50 A and 800 V AC / 1000 V DC, RS485 Modbus RTU: voltage, current, powers, cos φ, frequency, THD, bidirectional energy. Address, baud rate and parity are set with the commissioning of the device card (dip switches, manual 2300.35.219 §7.1)"
   },
   "immagine": "2000-35-021.jpg",
   "modbus": {
@@ -70,7 +70,8 @@
           "prima": {
             "it": "Spegni il modulo, metti i dip a 1-0 e riaccendilo",
             "en": "Switch off the module, set the dips to 1-0 and switch it on again"
-          }
+          },
+          "dip": [1, 0]
         },
         {
           "id": "dip_1_1",
@@ -84,7 +85,8 @@
           "prima": {
             "it": "Spegni il modulo, metti i dip a 1-1 e riaccendilo",
             "en": "Switch off the module, set the dips to 1-1 and switch it on again"
-          }
+          },
+          "dip": [1, 1]
         },
         {
           "id": "attuali"
@@ -93,7 +95,9 @@
       "dopo": {
         "it": "Spegni il modulo, metti i dip a 0-0 e riaccendilo",
         "en": "Switch off the module, set the dips to 0-0 and switch it on again"
-      }
+      },
+      "dip_dopo": [0, 0],
+      "dip_nomi": ["Addr", "Baud"]
     }
   },
   "registri": [

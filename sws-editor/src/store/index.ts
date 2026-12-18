@@ -8,7 +8,8 @@ import { impostaStileProgetto } from "@/symbols/stileProgetto";
 import { setCustomSymbolPorts } from "@/symbols/lib/libreria";
 import i18n from "i18next";
 import { api, setAuthToken, ProjectChangedError, type RilievoProgetto, type DeployMode } from "@/api/client";
-import { confermaDopo428, NESSUNA_CONFERMA } from "./conferme428";
+import { bloccoDeploy, confermaDopo428, NESSUNA_CONFERMA } from "./conferme428";
+import type { EsitoDeploySalvataggio } from "@/config/dopoSalvataggio";
 import { segnaPannelloCollegato } from "@/api/pannello";
 import { aggiungi, ordinaPagine, posizioneDi, riconcilia, rimuovi, sposta } from "@/pageTree";
 import { applyAppearance, getStoredMode, getStoredSoberColors, getStoredStyle, initThemeStorageListener, storeIdeStyle, type IdeStyle, type SoberColorSet, type ThemeMode } from "@/theme";
@@ -169,7 +170,11 @@ const LOG_LIMIT = 2000;
 // Con la stessa chiave manderebbe al pannello il gettone del cloud, e un login
 // fatto lì sovrascriverebbe quello dell'IDE nelle altre schede. Il login dello
 // schermo è del pannello: ha una chiave sua, una per pannello.
-const AUTH_KEY = prefissoSchermo() ? `sws.auth@${prefissoSchermo()}` : "sws.auth";
+/** The key of the session kept in this browser for a page under `prefisso`
+ *  (`prefissoSchermo`): the page of the link `/open/<panel>` clears the one
+ *  of the screen before it opens it (phase L3 of the remote link). */
+export const chiaveSessione = (prefisso: string) => (prefisso ? `sws.auth@${prefisso}` : "sws.auth");
+const AUTH_KEY = chiaveSessione(prefissoSchermo());
 
 type PersistedAuth = { token: string; username: string; role?: string; must_change_password?: boolean; expires_at_ms?: number | null };
 
@@ -375,6 +380,9 @@ export interface VoceElencoConfig {
    *  l'albero ne mostra icona e descrizione. */
   modello?: string;
 }
+
+/** Who carries the session of the remote screen: see `sessioneDalGateway`. */
+export type SessioneDalGateway = "pannello" | "cloud" | null;
 
 interface AppState {
   // Auth
@@ -641,6 +649,14 @@ interface AppState {
    *  due cose diverse da quel giorno, e confonderle fa mentire l'avviso sul
    *  ruolo minimo. */
   progettoHaUtenti: boolean | null;
+  /** On the remote screen (`/screen/<panel>/`, `/schermo/<panel>/` before phase D8), the session the gateway
+   *  carries for this browser while the viewer itself holds only the
+   *  `"no-auth"` sentinel (phase D7, 18-12-2026): `"pannello"` for a panel
+   *  user who signed in on the page of the link, `"cloud"` for the cloud user
+   *  of the company. `null` everywhere else. The operator sections read it to
+   *  show who is in. */
+  sessioneDalGateway: SessioneDalGateway;
+  setSessioneDalGateway: (v: SessioneDalGateway) => void;
 
   setAuth: (token: string, username: string, role: Role, mustChangePassword?: boolean, expiresAtMs?: number | null) => void;
   setExpiresAtMs: (ms: number | null) => void;
@@ -1016,6 +1032,9 @@ interface AppState {
   remoteDeployStatus: "idle" | "syncing" | "ok" | "error";
   /** Perché l'ultimo deploy è fallito, per il tooltip della testata. */
   remoteDeployErrore: string | null;
+  /** The deploy that followed the last save, for the save bar (collaudo of
+   *  the dev.52, 18-12-2026): `null` = none followed it. */
+  deployDopoSalvataggio: EsitoDeploySalvataggio;
   /** Deploy automatico a ogni salvataggio (26-09-2026: interruttore della
    *  testata, ricordato nel browser; acceso di default, com'era prima). */
   deployAlSalvataggio: boolean;
@@ -1078,11 +1097,12 @@ function autoDeployIfConnected() {
   // A deploy is running (an explicit one, or the one of a save before): this
   // save waits for it and goes after, once. Started alongside, it took 409
   // and its error covered the other's (review of the rc.30).
+  useAppStore.setState({ deployDopoSalvataggio: "in-corso" });
   if (remoteDeployStatus === "syncing") { deployDopo = true; return; }
   // The deploy on save is always hot (13-12-2026): a save does not stop the
   // plant. When the hot deploy is not possible, the panel changes nothing and
   // the bar says why.
-  void eseguiDeploy(false, "hot");
+  void eseguiDeploy(false, "hot", true);
 }
 
 /** A save came while a deploy was running: one deploy on save follows it. */
@@ -1152,8 +1172,8 @@ export { testoSostituzione, testoSimboliMancanti } from "./conferme428";
  *    progetto non ha utenti il server risponde 428 e chi guarda decide.
  *  Il registro in streaming si legge fino in fondo: l'ultima riga che inizia
  *  con ✗ è il motivo, e finisce nel tooltip della testata. */
-async function eseguiDeploy(completo: boolean, modo: DeployMode = "restart"): Promise<void> {
-  useAppStore.setState({ remoteDeployStatus: "syncing", remoteDeployErrore: null });
+async function eseguiDeploy(completo: boolean, modo: DeployMode = "restart", alSalvataggio = false): Promise<void> {
+  useAppStore.setState({ remoteDeployStatus: "syncing", remoteDeployErrore: null, deployDopoSalvataggio: "in-corso" });
   let errore: string | null = null;
   try {
     let conferme = NESSUNA_CONFERMA;
@@ -1168,18 +1188,32 @@ async function eseguiDeploy(completo: boolean, modo: DeployMode = "restart"): Pr
       // touched. In rc.29 it stopped without asking, because two deploys ran
       // together and the question of one looked like the other's; now a save
       // during a deploy waits for it (`deployDopo`).
-      const esito = await confermaDopo428(await res.clone().json().catch(() => ({})), conferme);
+      const dati = await res.clone().json().catch(() => ({}));
+      // A block (not a question) on a deploy started by a save: no window
+      // (collaudo of the dev.52, 18-12-2026: the same window at every Save).
+      // The save bar and the chip next to Deploy say it once, with the way.
+      const blocco = alSalvataggio ? bloccoDeploy(dati) : null;
+      if (blocco) { errore = blocco; break; }
+      const esito = await confermaDopo428(dati, conferme);
       if (esito.tipo === "riprova") { conferme = esito.conferme; continue; }
-      if (esito.tipo === "annullato") { useAppStore.setState({ remoteDeployStatus: "idle" }); return; }
+      if (esito.tipo === "annullato") {
+        useAppStore.setState({ remoteDeployStatus: "idle", deployDopoSalvataggio: "fermo" });
+        return;
+      }
       if (esito.tipo === "serve-admin") {
-        useAppStore.setState({ remoteDeployStatus: "error", remoteDeployErrore: i18n.t("abbinamento.serveAdminBreve") });
+        useAppStore.setState({
+          remoteDeployStatus: "error",
+          remoteDeployErrore: i18n.t("abbinamento.serveAdminBreve"),
+          deployDopoSalvataggio: "errore",
+        });
         return;
       }
       break; // un 428 che non chiede niente: è l'errore qui sotto
     }
-    if (!res.ok || !res.body) {
+    // `errore` already set: a block of a deploy on save, said above.
+    if (errore === null && (!res.ok || !res.body)) {
       errore = (await res.text().catch(() => "")).trim() || `${res.status} ${res.statusText}`;
-    } else {
+    } else if (errore === null && res.body) {
       const rdr = res.body.getReader();
       const dec = new TextDecoder();
       let testo = "";
@@ -1190,7 +1224,11 @@ async function eseguiDeploy(completo: boolean, modo: DeployMode = "restart"): Pr
   } catch (e) {
     errore = errText(e);
   }
-  useAppStore.setState({ remoteDeployStatus: errore ? "error" : "ok", remoteDeployErrore: errore });
+  useAppStore.setState({
+    remoteDeployStatus: errore ? "error" : "ok",
+    remoteDeployErrore: errore,
+    deployDopoSalvataggio: errore ? "errore" : "ok",
+  });
   // A save that came meanwhile goes now, once.
   if (deployDopo) { deployDopo = false; autoDeployIfConnected(); }
   // **Un errore non si auto-cancella** (20-10-2026). Fino a oggi «Sync err.»
@@ -1480,6 +1518,9 @@ export const useAppStore = create<AppState>((set, get) => {
       set({ expiresAtMs: ms });
     },
 
+    sessioneDalGateway: null,
+    setSessioneDalGateway: (v) => set({ sessioneDalGateway: v }),
+
     setReAuthNeeded: (v) => set({ reAuthNeeded: v }),
     setProgettoHaUtenti: (v) => set({ progettoHaUtenti: v }),
     setAuthProfilo: (p) => set({ authProfilo: p }),
@@ -1509,7 +1550,7 @@ export const useAppStore = create<AppState>((set, get) => {
       // acceso attraverso il logout e ricompariva **subito dopo il login
       // successivo**, su una sessione nuova di zecca. Segnalato dal
       // maintainer il 07-10-2026.
-      set({ authToken: null, authUser: null, authRole: null, expiresAtMs: null, mustChangePassword: false, reAuthNeeded: false });
+      set({ authToken: null, authUser: null, authRole: null, expiresAtMs: null, mustChangePassword: false, reAuthNeeded: false, sessioneDalGateway: null });
     },
 
     setNoActiveProject: (flag) => set({ noActiveProject: flag }),
@@ -3411,6 +3452,7 @@ export const useAppStore = create<AppState>((set, get) => {
     setRemoteAutenticato: (remoteAutenticato) => set({ remoteAutenticato }),
     remoteDeployStatus: "idle",
     remoteDeployErrore: null,
+    deployDopoSalvataggio: null,
     deployAlSalvataggio: (() => { try { return localStorage.getItem(CHIAVE_DEPLOY_AL_SALVATAGGIO) !== "0"; } catch { return true; } })(),
     setDeployAlSalvataggio: (v) => {
       try { localStorage.setItem(CHIAVE_DEPLOY_AL_SALVATAGGIO, v ? "1" : "0"); } catch { /* senza memoria */ }
@@ -3693,7 +3735,8 @@ export const useAppStore = create<AppState>((set, get) => {
           return;
         }
         if (saveOkTimer !== null) { window.clearTimeout(saveOkTimer); saveOkTimer = null; }
-        set({ saveStatus: "saving", saveError: null, saveConflict: false, ultimiTagCreati: [] });
+        // The deploy of the save before does not speak for this one.
+        set({ saveStatus: "saving", saveError: null, saveConflict: false, ultimiTagCreati: [], deployDopoSalvataggio: null });
 
         const failures: string[] = [];
 

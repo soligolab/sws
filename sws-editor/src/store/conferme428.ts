@@ -135,6 +135,20 @@ export function testoSostituzioneUtenti(d: Dati428): string {
   return `${base}${cambio}\n\n${i18n.t("cfg.deployUtentiTieni")}`;
 }
 
+/** The short reason of a 428 that is a block and not a question, or `null`
+ *  (collaudo of the dev.52, 18-12-2026). A deploy started by a save does not
+ *  open a window for a block: at every Save it opened the same one. The save
+ *  bar and the chip next to Deploy say this text, which says what to do. */
+export function bloccoDeploy(d: Dati428): string | null {
+  switch (d.conferma) {
+    case "project-session": return i18n.t("cfg.deployProjectSessionBreve");
+    case "symbol-photos-unsupported": return i18n.t("cfg.deploySymbolPhotosBreve");
+    case "plant-identity-unsupported": return i18n.t("cfg.deployPlantIdentityBreve");
+    case "serve-admin": return i18n.t("abbinamento.serveAdminBreve");
+    default: return null;
+  }
+}
+
 /** Chiede quello che il 428 chiede, e dice come proseguire. */
 export async function confermaDopo428(d: Dati428, gia: ConfermeDeploy): Promise<Esito428> {
   // The questions of the deploy together, in one window (phase B): when the
@@ -162,6 +176,8 @@ export async function confermaDopo428(d: Dati428, gia: ConfermeDeploy): Promise<
   // The session held for the panel is a project user's: the deploy closes
   // the project, the session ends with it, and the panel would stay without a
   // project half way (rc.30, collaudo on the PLX800). Not a confirmation.
+  // Since 18-12-2026 only the deploys that close the project or replace the
+  // users stop here: the hot deploy without users goes.
   if (d.conferma === "project-session") {
     await avviso({ livello: "errore", testo: i18n.t("cfg.deployProjectSession") });
     return { tipo: "annullato" };

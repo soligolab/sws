@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import "@/i18n";
 import { rispondi, type Richiesta } from "@/finestraAvviso/finestraAvviso";
-import { confermaDopo428, NESSUNA_CONFERMA, testoSostituzioneUtenti } from "./conferme428";
+import { bloccoDeploy, confermaDopo428, NESSUNA_CONFERMA, testoSostituzioneUtenti } from "./conferme428";
 
 describe("il deploy che sostituisce gli utenti (07-11-2026)", () => {
   let fine: (() => void) | null = null;
@@ -53,5 +53,17 @@ describe("rc.30, collaudo on the PLX800", () => {
     expect(e).toEqual({ tipo: "annullato" });
     expect(r.chiamate[0].tipo).toBe("avviso");
     expect(JSON.stringify(r.chiamate[0])).toMatch(/Admin del dispositivo|device Admin/);
+  });
+});
+
+describe("the blocks of a deploy on save (collaudo of the dev.52, 18-12-2026)", () => {
+  it("a block has a short reason that says the way; a question has none", () => {
+    expect(bloccoDeploy({ conferma: "project-session" })).toMatch(/deploy a caldo|hot deploy/i);
+    expect(bloccoDeploy({ conferma: "symbol-photos-unsupported" })).toBeTruthy();
+    expect(bloccoDeploy({ conferma: "plant-identity-unsupported" })).toBeTruthy();
+    expect(bloccoDeploy({ conferma: "serve-admin" })).toBeTruthy();
+    for (const conferma of ["simboli-mancanti", "utenti-sostituiti", "rotate-screen", "sostituisce-progetti", undefined]) {
+      expect(bloccoDeploy({ conferma })).toBeNull();
+    }
   });
 });

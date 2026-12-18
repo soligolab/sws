@@ -4,7 +4,7 @@ import { prendiAvvisoAccesso } from "@/auth/avvisoAccesso";
 import { useTranslation } from "react-i18next";
 import { BrandLogo } from "@/components/BrandLogo";
 import { getBrand } from "@/branding";
-import { api, AccountHeldError, DaConfermareError, RateLimitedError, RuntimeUnavailableError, type LoginOk } from "@/api/client";
+import { api, AccountHeldError, DaConfermareError, RateLimitedError, RemoteAccessDeniedError, RuntimeUnavailableError, type LoginOk } from "@/api/client";
 import { useAppStore } from "@/store";
 import {
   campoAccesso,
@@ -44,8 +44,13 @@ export function LoginScreen({
   onCancel,
   motivo,
   testoAttesa,
+  altraStrada,
 }: {
   onCancel?: () => void;
+  /** One more way in, under the form: on the page of the link of a panel's
+   *  screen, «Sign in with a user of the panel» (phase L3 of the remote
+   *  link, 18-12-2026). */
+  altraStrada?: { testo: string; onClick: () => void };
   /** Il testo del pulsante mentre la richiesta è in volo, al posto di
    *  «Accesso…»: il login chiesto da «Aggiorna ora» dice «Aggiornamento in
    *  avvio…», perché è quello che sta succedendo. */
@@ -147,6 +152,9 @@ export function LoginScreen({
     } catch (e: unknown) {
       if (ctrl.signal.aborted) {
         setError(t("login.nessunaRisposta"));
+      } else if (e instanceof RemoteAccessDeniedError) {
+        // The password was right, the place is not (18-12-2026).
+        setError(t("login.accessoRemotoNegato"));
       } else if (e instanceof AccountHeldError) {
         setError(t(e.suspended ? "accesso.accountSospeso" : "accesso.inAttesa"));
       } else if (e instanceof DaConfermareError) {
@@ -175,11 +183,11 @@ export function LoginScreen({
       <div style={schedaModulo(vista === "registrazione" ? 380 : 320)}>
         {/* Il marchio, non «SWS» cablato (28-10-2026): su un'istanza con un
             marchio proprio la schermata d'accesso era l'unico posto che
-            diceva ancora «SWS». Il nome lungo viene dal brand, e non è più
-            «Soligo Web SCADA» — quello è un nome che il prodotto non usa più.
-            **La versione del runtime qui NON si mette**, ed è una scelta del
-            maintainer: dirla prima del login la dice anche a chi non è
-            entrato. Vedi `versioneRuntime.ts`. */}
+            diceva ancora «SWS». The long name comes from the brand: for the
+            "sws" brand it is «SWS — SCADA Web Studio» (maintainer decision of
+            2026-12-18). **La versione del runtime qui NON si mette**, ed è
+            una scelta del maintainer: dirla prima del login la dice anche a
+            chi non è entrato. Vedi `versioneRuntime.ts`. */}
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 4 }}>
           <BrandLogo />
           <span style={{ color: "var(--brand-text-subtle, #64748b)", fontSize: TEXT_SCALE.text }}>{getBrand().name}</span>
@@ -255,6 +263,12 @@ export function LoginScreen({
               <button type="button" onClick={() => setVista("registrazione")} style={collegamentoAccesso}>{t("accesso.creaAccount")}</button>
             )}
           </div>
+        )}
+        {altraStrada && (
+          <button type="button" onClick={altraStrada.onClick} style={collegamentoAccesso}
+            data-testid="altra-strada">
+            {altraStrada.testo}
+          </button>
         )}
         {onCancel && (
           <button

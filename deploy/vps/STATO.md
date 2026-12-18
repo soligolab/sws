@@ -21,11 +21,50 @@ da ghcr.io (decisione 39).
 |---|---|
 | `sws.soligo.net` | l'IDE, interfaccia web |
 | `tunnel.soligo.net` | la connessione uscente dei pannelli |
+| `hmi.sws.soligo.net` | lo schermo dei pannelli su un'origine sua (18-12-2026) — record DNS fatto, **gateway non ancora acceso**, vedi sotto |
 
-Tutti e due su Cloudflare **come solo DNS** (nuvola grigia) → 37.187.181.142. Il proxy è spento di
+I nomi accesi stanno su Cloudflare **come solo DNS** (nuvola grigia) → 37.187.181.142. Il proxy è spento di
 proposito: terminerebbe il TLS vedendo in chiaro i dati d'impianto dei clienti, imporrebbe la sfida
 DNS-01 per i certificati, e chiude le connessioni ferme dopo un centinaio di secondi — cioè
 taglierebbe un tunnel che per natura sta zitto per ore (decisione 41).
+
+### `hmi.sws.soligo.net`, lo schermo su un'origine sua (18-12-2026)
+
+Fase L5 del piano «link remoto al sinottico» (`docs/plans/2026-12-17-link-remoto-al-sinottico.md`). Il codice
+arriva con il ramo `feat/link-remoto`, dopo la 2.28.0-dev.52 (`--gateway-schermo-host`, `SWS_GATEWAY_SCHERMO_HOST`).
+Il nome è `hmi.sws.soligo.net` e non `schermo.sws.soligo.net` (decisione 14 del 18-12-2026): niente italiano in un
+nome pubblico. Anche i percorsi pubblici sono in inglese (decisione 15, fase D8): `/screen/<pannello>/` e il link
+`/open/<pannello>`. I vecchi `/schermo/…` e `/apri/…` rimandano ai nuovi con un 308.
+**Stato al 18-12-2026: record DNS fatto, gateway spento.** Mauro ha creato il record il 18-12-2026: un `CNAME`
+`hmi.sws.soligo.net` → `sws.soligo.net`, solo DNS (nuvola grigia). Il router non è sul VPS e la riga del quadlet è
+commentata.
+
+- **Perché.** Oggi la pagina di un pannello gira su `sws.soligo.net`, la stessa origine dell'IDE. Un pannello
+  manomesso potrebbe leggere il gettone del cloud di chi apre il suo schermo. Su un'origine sua il gettone non c'è.
+- **Cosa fa il gateway con l'opzione.** Il biglietto dello schermo è un indirizzo assoluto su
+  `https://hmi.sws.soligo.net/screen/<pannello>/`. `/screen/*` (e il vecchio `/schermo/*`) su `sws.soligo.net` e
+  `tunnel.soligo.net` rimanda là (307). Su `hmi.sws.soligo.net` risponde solo `/screen/*` e `/schermo/*`: GET e
+  HEAD vanno a `sws.soligo.net` (307), gli altri metodi ricevono 404. Uno schermo scaduto torna al link
+  `https://sws.soligo.net/open/<pannello>`, che si legge da `SWS_CLOUD_URL` (l'immagine lo mette già). Il cookie
+  `sws_schermo` resta host-only, senza `Domain`.
+- **I pannelli di prima della D8.** Dentro il tunnel il percorso resta `/schermo`, quindi un pannello della
+  2.28.0-dev.52 parla ancora con un gateway nuovo. La sua pagina però conosce solo `/schermo/<pannello>/`: il
+  gateway se ne accorge (manca l'intestazione `x-sws-schermo-screen`) e tiene il suo schermo su `/schermo/`.
+- **Il limite che resta.** Gli schermi di pannelli diversi stanno sulla stessa origine: un login del pannello fatto
+  dentro uno schermo è leggibile dallo schermo di un altro pannello, e il cookie di uno schermo aperto parte anche
+  con le chiamate della pagina di un altro pannello. È la strada 1 dell'appendice B del piano, scelta dal
+  maintainer (decisione 8).
+- **Come si accende**, in quest'ordine:
+  1. record DNS: fatto il 18-12-2026 (`CNAME hmi.sws.soligo.net` → `sws.soligo.net`, solo DNS, nuvola grigia);
+  2. `getent hosts hmi.sws.soligo.net` sul VPS: deve dare 37.187.181.142;
+  3. `traefik/dynamic/sws-hmi.yml` in `~/sws-vps/traefik/dynamic/` (si ricarica a caldo; certificato HTTP-01);
+  4. nel quadlet del gateway, togliere il cancelletto a `Environment=SWS_GATEWAY_SCHERMO_HOST=…`;
+  5. `systemctl --user daemon-reload && systemctl --user restart sws-gateway`.
+- **Verifica.** `curl -sI https://sws.soligo.net/screen/x/` → 307 verso `https://hmi.sws.soligo.net/screen/x/`;
+  `curl -sI https://hmi.sws.soligo.net/` → 307 verso `https://sws.soligo.net/`;
+  `curl -sI https://sws.soligo.net/apri/x` → 308 verso `/open/x`. Poi Viewer dall'IDE: la scheda si apre su
+  `hmi.sws.soligo.net/screen/<pannello>/`.
+- **Come si spegne.** Il cancelletto di nuovo davanti alla riga e il riavvio. Il router può restare.
 
 ## Fatto finora (06-10-2026)
 

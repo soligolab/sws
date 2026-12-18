@@ -96,7 +96,8 @@ CHANGELOG, NOVITA, collaudi.
 **Fatto e validato dal maintainer, archiviato il 29-10-2026.** I quattro passi sono entrati in `main` con lo squash
 `b4b0330b` e sono usciti nella **2.23.7**. Il maintainer l'ha provato dal cloud, col gateway e il pannello alla
 2.23.7: «funziona perfettamente lo schermo remoto». Il limite qui sotto è diventato il seme
-[lo schermo del pannello su un'origine sua](../plans/semi/2026-10-29-schermo-su-un-origine-sua.md).
+[lo schermo del pannello su un'origine sua](../plans/2026-12-17-link-remoto-al-sinottico.md#appendice-b--il-seme-del-29-10-2026-testo-originale),
+che dal 18-12-2026 è l'appendice B del piano del link remoto al sinottico.
 
 Quello che è andato diverso dal disegno, detto qui:
 

@@ -1,0 +1,36 @@
+# hmi.sws.soligo.net → lo schermo dei pannelli, sullo stesso gateway (18-12-2026).
+#
+# Fase L5 del piano «link remoto al sinottico» (docs/plans/2026-12-17-link-remoto-al-sinottico.md).
+# Il nome è hmi.sws.soligo.net dalla fase D8 (decisione 14 del 18-12-2026): niente italiano in un nome
+# pubblico. Prima si chiamava schermo.sws.soligo.net, e il file sws-schermo.yml.
+# La pagina di un pannello gira su un'origine sua, dove l'IDE non c'è: i suoi script non leggono il
+# gettone del cloud. Il gateway risponde qui solo a /screen/* (e al vecchio /schermo/*, che rimanda a
+# /screen/*), e solo se il quadlet ha SWS_GATEWAY_SCHERMO_HOST=hmi.sws.soligo.net (vedi
+# quadlet/sws-gateway.container).
+#
+# Il record DNS c'è: CNAME hmi.sws.soligo.net → sws.soligo.net, solo DNS (nuvola grigia), creato da
+# Mauro il 18-12-2026. Prima di copiare questo file sul VPS, controllare che il nome si risolva:
+#     getent hosts hmi.sws.soligo.net     # atteso: 37.187.181.142
+# Senza il record, Let's Encrypt non verifica il nome (sfida HTTP-01) e Traefik riprova a vuoto. Gli
+# altri nomi non si fermano, ma i tentativi falliti hanno un limite orario.
+#
+# L'ordine giusto: record DNS (fatto) → questo file → la riga del quadlet → riavvio del gateway. Il
+# router senza la variabile non rompe niente: il gateway risponde anche qui come su sws.soligo.net, e
+# nessun link porta qui.
+#
+# Solo `websecure`: i container dei progetti non chiamano mai lo schermo, quindi l'entrypoint `inside`
+# e un NetworkAlias non servono.
+http:
+  routers:
+    sws-hmi:
+      rule: "Host(`hmi.sws.soligo.net`)"
+      entryPoints: [websecure]
+      service: sws-gateway-hmi
+      tls:
+        certResolver: letsencrypt
+
+  services:
+    sws-gateway-hmi:
+      loadBalancer:
+        servers:
+          - url: "http://sws-gateway:8444"

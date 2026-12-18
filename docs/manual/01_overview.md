@@ -11,7 +11,7 @@
 
 ---
 
-**Soligo Web SCADA (SWS)** è una piattaforma SCADA open-source, completamente web-based, progettata per hardware industriale embedded ARM64. Sostituisce gli SCADA tradizionali che richiedono workstation Windows con un approccio moderno: un singolo binario Rust in un container, un browser (o lo schermo LVGL del pannello) come client, progetti in YAML versionati con Git.
+**SCADA Web Studio (SWS)** è una piattaforma SCADA open-source, completamente web-based, progettata per hardware industriale embedded ARM64. Sostituisce gli SCADA tradizionali che richiedono workstation Windows con un approccio moderno: un singolo binario Rust in un container, un browser (o lo schermo LVGL del pannello) come client, progetti in YAML versionati con Git.
 
 ---
 

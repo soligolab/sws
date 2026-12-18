@@ -28,7 +28,7 @@ for pagina in ("sws-editor/index.html", "sws-editor/index-admin.html"):
         print(f"{pagina} non richiama /fonts/font.css: lì i font dell'elenco non si vedono")
         sys.exit(1)
 # Indirizzi relativi al file (29-10-2026): la pagina operatore si serve anche sotto
-# `/schermo/<pannello>/`, e un `/fonts/` assoluto prenderebbe i font del cloud.
+# `/screen/<pannello>/` (`/schermo/<pannello>/` prima della fase D8), e un `/fonts/` assoluto prenderebbe i font del cloud.
 # Un woff2, oppure il ttf originale del pannello (i DSEG: la licenza riserva il nome).
 facce = set((fam, nome, peso) for fam, nome, est, fmt, peso in re.findall(
     r'@font-face \{ font-family: "([^"]+)"; src: url\("\./([^"/]+)\.(woff2|ttf)"\) format\("(woff2|truetype)"\); font-weight: (normal|bold);', html)

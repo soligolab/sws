@@ -714,7 +714,16 @@ for nome in nomi:
     usati = set()
     for percorso in [f"{d}/project.yaml"] + sorted(glob.glob(f"{d}/synoptics/*.yaml")):
         usati |= set(re.findall(r"\{\{\s*([^}\s]+)\s*\}\}", open(percorso).read()))
-    orfani = sorted(usati - chiavi)
+    # `{{user.<field>}}` (who is signed in, 22-11-2026) resolves without the
+    # table, in both engines and also inside a translated text (`campoUtente`
+    # in projectI18n.ts, `user_field` in lvgl_render.rs). Only the fields that
+    # exist: `{{user.nome}}` stays a token on the panel. `{{sys:<name>}}` is
+    # not here on purpose: only the known names resolve, and not inside a
+    # translated text on the web, so a template that uses one needs its own
+    # check of the name.
+    di_sistema = {u for u in usati
+                  if u in ("user.name", "user.username", "user.role", "user.last_login")}
+    orfani = sorted(usati - chiavi - di_sistema)
     if orfani:
         problema(f"{nome}: {len(orfani)} token senza voce in tabella "
                  f"({', '.join(orfani[:4])}{'…' if len(orfani) > 4 else ''}) — "
@@ -819,6 +828,31 @@ for nome in nomi:
             if val and val not in ("~", "null"):
                 problema(f"{nome}: R5 — `{chiave}` valorizzato in un template — "
                          f"un template si dà a chi con quell'impianto non c'entra niente")
+    # R5 — no users either (18-12-2026, plan 2026-12-17-link-remoto-al-sinottico,
+    # phase L6). A project copies the whole folder of its template, so a
+    # `users.yaml` here would give every new project the same passwords, and
+    # a user with «Remote access» would open every panel from the Internet.
+    # The README of a template says which users to add, by hand.
+    for fu in ("users.yaml", "utenti_dispositivo.yaml"):
+        if os.path.exists(f"{d}/{fu}"):
+            problema(f"{nome}: R5 — `{fu}` in un template: ogni progetto nuovo avrebbe gli stessi utenti e le "
+                     f"stesse password. Togli il file; il README dice quali utenti creare")
+
+    # A validator page has its checks in the README (rules 1 and 2 of the
+    # validator, docs/regole/progetti-di-riferimento.md; guard since
+    # 18-12-2026): each sub-page of `page_tree` has a `## …` heading that
+    # names its id, each group page is named in the README.
+    if nome in VALIDATORI:
+        leggimi = open(f"{d}/README.md", encoding="utf-8").read() if os.path.exists(f"{d}/README.md") else ""
+        titoli = "\n".join(l for l in leggimi.splitlines() if l.startswith("## "))
+        for gruppo in (prj.get("page_layout") or {}).get("page_tree") or []:
+            gid = gruppo.get("id")
+            if gid and f"`{gid}`" not in leggimi:
+                problema(f"{nome}: la pagina di gruppo `{gid}` non è nel README")
+            for figlio in gruppo.get("children") or []:
+                fid = figlio.get("id")
+                if fid and not re.search(rf"\b{re.escape(fid)}\b", titoli):
+                    problema(f"{nome}: la pagina `{fid}` non ha una sezione `## …` nel README con le sue prove")
 
     # ── R6, R7, R8 (04-11-2026) ─────────────────────────────────────────────
     cornici = {}

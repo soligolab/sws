@@ -11,58 +11,191 @@
 > in [`docs/history/STATUS-2026-07_08.md`](docs/history/STATUS-2026-07_08.md) — una riga ciascuna
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
-## ▶ Riprendere da qui — tre rami annidati del 17-12, nessuno in `main`, da collaudare (2026-12-18 notte, `ut1-HP-EliteBook-850-G6`)
+## ▶ Riprendere da qui — le decisioni del 18-12 applicate su `feat/link-remoto` (fasi D1-D10), controlli completi e piani aggiornati (Z4, Z5), il collaudo della dev.52 registrato (2026-12-18 sera, `ut1-HP-EliteBook-850-G6`)
 
-Lavoro di notte senza supervisione, con le risposte del maintainer date il 17-12-2026. **Niente è pushato, niente è
-in `main`, nessuna dev è costruita.** Gli squash, la dev.53, il manuale e il gateway li fa la sessione principale.
+Lavoro senza supervisione, con le risposte del maintainer del 18-12-2026 (`tmp/lavoro-notte/decisioni-18-12.md`).
+**Niente è pushato, niente è in `main`, nessuna dev è costruita.** I cinque rami annidati della sezione qui sotto sono
+gli stessi; le fasi D1-D10, Z3, Z4 e Z5 stanno in cima a `feat/link-remoto`. Gli squash, la dev.53, il manuale e il gateway
+li fa la sessione principale.
 
-- **Tre rami annidati**, da `main` (`1e1ab0ce`): `fix/sito-legale` → `feat/avvisi-dipendenze` →
-  `feat/assenza-prevista`. Si squashano in quest'ordine, con il controllo degli alberi.
-  - **`fix/sito-legale`** (1 commit, `2468bf3b`): SunSpec fra le idee abbandonate, con le scelte della sessione di
-    plan. **Le fasi del sito (A0, S1-S4) NON sono fatte su questo ramo**: i sottoagenti erano in plan mode e non
-    hanno scritto niente. A0 è fatta il 18-12-2026 su `fix/sito-pagine` (`987559c8`). I passi pronti sono in
-    `tmp/lavoro-notte/piani-bloccati/` (A0.md, S1.md…S4.md). Il workflow 2
-    (`tmp/lavoro-notte/wf2-sito-link-remoto.js`) li riprende sul ramo `fix/sito-pagine`, annidato su
-    `feat/assenza-prevista`, e poi fa il link remoto su `feat/link-remoto`.
-  - **`feat/avvisi-dipendenze`** (4 commit, `c7bccdac`…`86402922`): i font con la loro licenza e i DSEG originali nel
-    browser (F1); il fascicolo `THIRD-PARTY-NOTICES.txt` con il BOM (F2a); la guardia `check_licenze.sh` (F2b); il
-    fascicolo in ogni copia di SWS e i link dalla home, dal piè di pagina e dal menu dell'account (F3, F4). Il seme è
-    diventato il piano [avvisi delle dipendenze](docs/plans/2026-12-17-avvisi-delle-dipendenze.md) (fase A0 del
-    18-12-2026, ramo `fix/sito-pagine`): stato «verifica», resta il collaudo AV-1…AV-9.
-  - **`feat/assenza-prevista`** (11 commit, `747e4309`…`e8660647` più Z1): il piano
-    [assenza prevista e code dell'inverter](docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md), fasi P0-P10.
-    Il modello e la fascia giornaliera (P1, P6); il supervisore, il tag `<sorgente>.expected_absence` e `disponibile`
-    che dice la verità (P2); il Modbus che tace a riposo (P3a, P3b); l'inibizione che fa rientrare l'allarme (P4); su
-    MQTT l'Incerto col suo valore (P5); la sezione nell'IDE con la luna (P7); `v_p37`, `v_p38`, banco e documenti
-    (P8); lo storico dal catalogo per gruppo (P9); il certificato client OPC UA (P10). **P11 (chiusura) resta da
-    fare** dopo il collaudo: piano in `docs/archive/`, proposta per CasaDomotica solo col sì.
-- **Z1 (questa fase)**: il fascicolo rigenerato due volte è uguale byte per byte a quello committato (`cargo fetch
-  --locked` per i tre target prima); `check_licenze.sh` verde, 498 componenti. Un test OPC UA cadeva con `cargo test
-  --workspace` (la chiave RSA nel profilo di debug costava fino a 15 s): `sws-runtime/Cargo.toml` ottimizza `rsa` e
-  `num-bigint-dig` nel profilo `dev`. Le voci OC-1…OC-3 del certificato sono nuove in `docs/COLLAUDI_IN_SOSPESO.md`.
-- **Il collaudo, cosa guardare** (tutto in `docs/COLLAUDI_IN_SOSPESO.md`, dopo una dev):
-  - assenza prevista: AP-1…AP-7 (AP-7, il banco PowerCycleBench sul PLX800, solo col maintainer);
-  - inibizione e MQTT: P4-1…P4-3, P5-1; code dell'inverter: INV-1…INV-3 (CasaDomotica **in sola lettura**);
-    certificato OPC UA: OC-1…OC-3;
+- **Collaudo 2.28.0-dev.52 del 18-12 sul plx800: 4 passate (EM-2, MS-1, MS-2, HD-1), 3 anomalie.** Pannello
+  `plx800-a-p3-c6-084dcf` con la dev.52, IDE locale dev.52, gateway del cloud dev.51, progetto `PowerCycleBench_Rev1`.
+  Resoconto: `tmp/test-changes/2026-12-18/esito.md`. In `docs/COLLAUDI_IN_SOSPESO.md` la voce «HD-1» del resoconto
+  si chiama **HD-10**: il numero HD-1 era già preso da un'altra voce del deploy a caldo (ancora aperta).
+  - EM-2: 25,52 V, 0,456 A, 12,12 W, cos φ 1, 0,265 kWh, qualità Good. MS-1: «Nel modulo: 1, 10, 2, 50», nessun
+    «port busy». MS-2: 10→20 e 20→10 nella sessione del bus, due righe `modbus.setup` nell'audit. HD-10: deploy a caldo
+    dal cloud col teleruttore chiuso, `io.out0` sempre true, ripartita solo `rtu-COM2`.
+  - MS-3 resta aperta (la finestra va bene; Annulla e la sola lettura con MS-4). MS-4, MS-5 e MS-6 rimandate: Mauro le
+    prova dal vivo con i 3 dispositivi nuovi del banco.
+  - Anomalia 1, il deploy a caldo rifiutato con una sessione del progetto (`conferma: project-session`): corretta nella
+    **fase D6** (`3d1809f2`), voce HD-8.
+  - Anomalia 2, il Save dell'IDE locale con la barra verde e poi la finestra del rifiuto: corretta nella **fase D6**,
+    voce HD-9.
+  - Anomalia 3, un pannello abbinato prima della 2.27 senza l'Admin del dispositivo: **il piano**
+    [Admin del dispositivo sui pannelli abbinati prima della 2.27](docs/plans/2026-12-18-admin-del-dispositivo-sui-pannelli-abbinati-prima-della-2-27.md).
+  - La card della sorgente mostra lo stato del pannello anche con una configurazione diversa dalla bozza: **il seme**
+    [stato della sorgente e configurazione distribuita](docs/plans/semi/2026-12-18-stato-della-sorgente-e-configurazione-distribuita.md).
+  - Sul pannello la cartella inutile `/data/user/sws/projects/PowerCycleBench_Rev2` (solo `persistent_values.json`,
+    copia di Rev1) è stata tolta il 18-12-2026 alle 12:18, col sì di Mauro. Resta solo `PowerCycleBench_Rev1`.
+- **Le decisioni del maintainer del 18-12-2026** e dove stanno:
+  1. Nome lungo «SCADA Web Studio», il corto resta «SWS»: fase D1 (`870c50c5`); `docs/legale/LEGGIMI.md` punto 25.
+  2. `/privacy` e `/condizioni` con l'opzione dei testi legali **o** con la registrazione (com'è): LEGGIMI punto 26.
+  3. Home su un gateway senza testi legali: niente link Privacy e Condizioni: fase D2 (`c64716dc`); LEGGIMI punto 27.
+  4. Allarme che rientra per l'inibizione: messaggio «soppresso» a chi ha ricevuto «attivo»: fase D3 (`da8846d9`).
+  5. A riposo il rallentamento resta (60 s dopo 5 minuti). 6. Eccezione Modbus 0x0A/0x0B a riposo: WARN. 7. Tag
+     «Solo quando…» non bool: avviso. Nessuna modifica al codice. I punti 4-8 sono nel piano
+     [assenza prevista](docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md), «Le decisioni del maintainer
+     (18-12-2026)».
+  8. Shelving secondo ISA-18.2 (nascosto ma valutato, alla fine uno scatto nuovo se ancora attivo): fase D4
+     (`7deb366a`).
+  9. Disegno dei dip nella messa in servizio: fase D5 (`3740a6fd`); piano dei
+     [moduli Modbus](docs/plans/2026-12-17-moduli-modbus-setup-e-messa-in-servizio.md).
+  10. «Da fuori serve la spunta» anche sulla 7444 (L1). 11. Token del pannello senza la spunta più l'utente cloud
+      firmato: entra come `cloud:<email>` (L2). 12. Comando critico dal cloud: conferma e motivo, niente password
+      (L2). 13. `/apri` prima del login cloud: un solo messaggio generico: fase D7 (`66e404e8`). 14. Host
+      `hmi.sws.soligo.net`. 15. Percorsi `/open/` e `/screen/`, coi rimandi 308: fase D8 (`f15c33e0`). I punti 10-15
+      sono nella tabella del piano [link remoto](docs/plans/2026-12-17-link-remoto-al-sinottico.md).
+  16. La pagina di accesso del cloud `/accedi` diventa `/login`, col rimando 308 permanente dal vecchio percorso
+      (con la query, `no-store`): fase D9 (`4266f4b4`). Home, «Chiudi progetto», «Esci» e l'e-mail «account attivo»
+      usano `/login`. Da collaudare con LR-12. La decisione è nella tabella del piano
+      [link remoto](docs/plans/2026-12-17-link-remoto-al-sinottico.md), accanto alle 10-15.
+  17. Lo shelving chiede il ruolo **Supervisor**, come dicono i capitoli 09 e 13 del manuale: si allinea il codice.
+      `POST` e `DELETE /api/alarms/:id/shelve` sotto `require_supervisor` sulle porte 7443 e 7444; `GET
+      /api/alarms/shelved` resta Operator. 🔇, 🔧 e «Riattiva» solo a Supervisor e Admin (`canShelveAlarms`). Dallo
+      schermo remoto lo Sviluppatore dell'azienda è Operator (403), l'Amministratore è Admin. Fase D10 (`e88dcab0`).
+  18. Un allarme rientrato e non confermato, messo in silenzio, diventa normale senza conferma: la scelta di D4,
+      confermata. Nessuna modifica al codice.
+  19. Il manuale del 2000.35.021 è il **2300.35.219** dappertutto, anche dove c'era «2300.10.219-RevA»: README delle
+      immagini Pixsys, piano dei moduli Modbus, voce del 17-12. Fase D10 (`e88dcab0`).
+  20. Il messaggio «soppresso» va solo per e-mail e Telegram, niente SMS e niente chiamata ai reperibili: il codice di
+      D3, confermato; il manuale 07 lo dice. Nessuna modifica al codice.
+  Le decisioni 17, 18 e 20 sono nel piano [assenza prevista](docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md),
+  la 19 nel piano dei [moduli Modbus](docs/plans/2026-12-17-moduli-modbus-setup-e-messa-in-servizio.md).
+- **Z5 (questa fase)**: controlli completi sulla cima di `feat/link-remoto` (dopo D10), tutti verdi: `cargo fmt
+  --check`, `cargo check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace` (2911
+  prove), `tsc`, `pnpm lint`, `pnpm build`, `vitest` (422 file, 4491 prove), `check_static.sh` (62 guardie),
+  `check_novita.sh`, `check_documenti.sh`. Nessuna correzione è stata necessaria. Nel primo giro di `vitest`, con
+  `cargo test` in parallelo, una prova di `symbolGalleryKind.test.tsx` ha superato i 5 s (come `controlPanel` in Z4);
+  da sola e nel secondo giro completo è verde. Log in `tmp/lavoro-notte/Z5-*.log`.
+- **Z4**: controlli completi sulla cima di `feat/link-remoto` (dopo D9), tutti verdi: `cargo fmt
+  --check`, `cargo check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace` (2909
+  prove), `tsc`, `pnpm lint`, `pnpm build`, `vitest` (421 file, 4485 prove), `check_static.sh` (62 guardie),
+  `check_novita.sh`, `check_documenti.sh`, `licenze_terze_parti.py --controlla` (498 componenti, fascicolo
+  aggiornato). Nel primo giro di `vitest`, con `cargo test` in parallelo, una prova di `controlPanel.test.tsx` ha
+  superato i 5 s; da sola e nel secondo giro completo è verde. Log in `tmp/lavoro-notte/Z4-*.log`. I piani aggiornati,
+  senza archiviare niente (l'archivio aspetta il collaudo di Mauro):
+  - [link remoto](docs/plans/2026-12-17-link-remoto-al-sinottico.md): stato «verifica», le fasi L0-L6 e D7-D9 con i
+    commit, la decisione 16 accanto alle 10-15;
+  - [assenza prevista](docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md): stato «verifica», i commit di
+    P0-P10, D3 e D4; P11 in parte (Z1 `86958358`, poi lo squash di `feat/assenza-prevista`); le voci del collaudo;
+  - [avvisi delle dipendenze](docs/plans/2026-12-17-avvisi-delle-dipendenze.md): il fascicolo controllato in Z2-Z4 e
+    la licenza di Mermaid (S1);
+  - [moduli Modbus](docs/plans/2026-12-17-moduli-modbus-setup-e-messa-in-servizio.md): stato «verifica», lo squash
+    `ca2bfc06` già in `main` (dev.52), le fasi D5 e D6, il collaudo del 18-12 (MS-1 e MS-2 passate, MS-3 in parte,
+    MS-3b e MS-4…MS-6 da fare);
+  - `docs/plans/README.md`: le quattro righe dicono «verifica», con le voci del collaudo che restano.
+- **Z3**: collaudo del 18-12 registrato, decisioni scritte nei piani e in LEGGIMI, controlli completi
+  sulla cima. Nessun lock e nessun file di `third-party/` è cambiato dopo Z2: il fascicolo `THIRD-PARTY-NOTICES.txt`
+  non cambia (`check_licenze.sh` verde). Tutti i controlli verdi sulla cima: `cargo fmt --check`, `cargo check`,
+  `cargo clippy --workspace -- -D warnings`, `cargo test --workspace` (2906 prove), `tsc`, `pnpm lint`, `pnpm build`,
+  `vitest` (421 file, 4484 prove), `check_static.sh` (62 guardie), `check_novita.sh`, `check_documenti.sh`. Log in
+  `tmp/lavoro-notte/Z3-*.log`.
+- **Il collaudo, cosa guardare** (dopo la dev.53, in aggiunta all'elenco della sezione qui sotto):
+  - D2: SI-2b (home senza link legali su un gateway di prova senza testi legali);
+  - D3: D3-1 («soppresso per progetto» via Telegram o e-mail, `v_p37` prova 8);
+  - D4: D4-1…D4-6 (shelving ISA-18.2, `v_p37` prove 9-15; D4-5 su CasaDomotica **solo in lettura**);
+  - D5: MS-3b (il disegno dei dip, da confrontare col manuale 2300.35.219 §7.1), poi MS-3…MS-6 al banco;
+  - D6: HD-8 e HD-9 sul plx800 del banco, con l'IDE locale;
+  - D7: LR-5 (il testo unico per `op_lan`), LR-6 (prove 11-12, il messaggio generico prima del login cloud) e LR-7
+    (prova 8, «Copia link» senza viewer); D8: LR-11 (`/apri` e `/schermo` rimandano a `/open` e `/screen`) e LR-8 su
+    `hmi.sws.soligo.net`; D9: LR-12 (`/accedi` dà 308 verso `/login`, anche `/accedi?registrati`, e l'e-mail
+    «account attivo» porta `/login`).
+  - D10: D4-7 (`v_p37` prova 16: `op_lan` senza 🔇, 🔧 e «Riattiva»; dallo schermo remoto lo Sviluppatore senza 🔇,
+    l'Amministratore con 🔇); D4-1 ora si prova **con l'utente Admin**; D4-5 su CasaDomotica (**solo in lettura**)
+    guarda anche il ruolo di chi usa la messa in silenzio; MS-3b si confronta col manuale 2300.35.219.
+- **Prossimo passo**: gli squash dei cinque rami nell'ordine della sezione qui sotto, uno alla volta con il controllo
+  degli alberi; poi la dev.53, il manuale, il gateway e `/test-changes`. Dopo il collaudo, i quattro piani in
+  `docs/archive/` (l'assenza prevista con la sua P11 e la proposta per CasaDomotica, solo col sì di Mauro).
+
+## ▶ Riprendere da qui — cinque rami annidati del 17 e 18-12, nessuno in `main`, da collaudare (2026-12-18, `ut1-HP-EliteBook-850-G6`)
+
+Lavoro senza supervisione, con le risposte del maintainer del 17-12-2026. **Niente è pushato, niente è in `main`,
+nessuna dev è costruita.** Gli squash, la dev.53, il manuale e il gateway li fa la sessione principale. L'arrivo
+voluto è in `tmp/lavoro-notte/goal.md`.
+
+- **Cinque rami annidati**, da `main` (`1e1ab0ce`). Si squashano in quest'ordine, uno alla volta, con il controllo
+  degli alberi:
+  1. **`fix/sito-legale`** (1 commit, `2468bf3b`): SunSpec fra le idee abbandonate, con le scelte della sessione di
+     plan. Le fasi del sito non sono qui: sono su `fix/sito-pagine`.
+  2. **`feat/avvisi-dipendenze`** (4 commit, `c7bccdac`…`86402922`): i font con la loro licenza e i DSEG originali
+     nel browser (F1); il fascicolo `THIRD-PARTY-NOTICES.txt` con il BOM (F2a); la guardia `check_licenze.sh`
+     (F2b); il fascicolo in ogni copia di SWS e i link dalla home, dal piè di pagina e dal menu dell'account (F3,
+     F4). Piano [avvisi delle dipendenze](docs/plans/2026-12-17-avvisi-delle-dipendenze.md), stato «verifica».
+  3. **`feat/assenza-prevista`** (12 commit, `747e4309`…`86958358`): il piano
+     [assenza prevista e code dell'inverter](docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md), fasi
+     P0-P10, e la fase Z1. Il modello e la fascia giornaliera (P1, P6); il supervisore, il tag
+     `<sorgente>.expected_absence` e `disponibile` che dice la verità (P2); il Modbus che tace a riposo (P3a, P3b);
+     l'inibizione che fa rientrare l'allarme (P4); su MQTT l'Incerto col suo valore (P5); la sezione nell'IDE con la
+     luna (P7); `v_p37`, `v_p38`, banco e documenti (P8); lo storico dal catalogo per gruppo (P9); il certificato
+     client OPC UA (P10). Z1: `rsa` e `num-bigint-dig` ottimizzati nel profilo `dev` (un test OPC UA cadeva per
+     tempo). **P11 (chiusura) resta da fare** dopo il collaudo: piano in `docs/archive/`, proposta per CasaDomotica
+     solo col sì.
+  4. **`fix/sito-pagine`** (6 commit, `987559c8`…`40173a60`): il piano degli avvisi da seme a piano (A0); il
+     manuale pubblico senza Google Fonts e senza unpkg (S1); chi offre il servizio, i link legali, l'avviso di
+     sviluppo, la chat «Assistente IA» e l'opzione `--gateway-testi-legali` (S2); 1 GB di spazio vero per le aziende
+     personali, con l'interruttore `--gateway-quota-spazio` (S3); condizioni e informativa del 18 dicembre (S4).
+  5. **`feat/link-remoto`** (7 commit più Z2, `fc04f79a`…): il piano
+     [link remoto al sinottico](docs/plans/2026-12-17-link-remoto-al-sinottico.md), fasi L0-L6. Da fuori la rete
+     del pannello il login e la spunta «Accesso remoto» (L1); lo schermo remoto con l'utente cloud e il ruolo
+     dell'azienda (L2); il link `/apri/<pannello>#pagina=<id>` (L3); «Copia link» e il QR (L4); lo schermo su
+     un'origine sua, `--gateway-schermo-host`, spento finché non c'è il record DNS (L5); manuale, `v_p39` e
+     collaudi (L6).
+- **Z2 (questa fase)**, in cima a `feat/link-remoto`: il fascicolo rigenerato con
+  `python3 -I scripts/licenze_terze_parti.py --scrivi` è uguale byte per byte a quello committato (nessun lock
+  cambiato dopo Z1); `check_licenze.sh` verde, 498 componenti. Tutti i controlli verdi sulla cima: `cargo fmt
+  --check`, `cargo check`, `cargo clippy --workspace -- -D warnings`, `cargo test --workspace`, `tsc`, `pnpm lint`,
+  `pnpm build`, `vitest` (416 file, 4415 prove), `check_static.sh` (62 guardie), `check_novita.sh`,
+  `check_documenti.sh`. Log in `tmp/lavoro-notte/Z2-*.log`. Nota: `symbolEditor.test.tsx` («a dropped shape
+  stays…») ha superato i 5 s una volta, con `cargo test` in parallelo; da solo e nel secondo giro è verde.
+- **Il collaudo, cosa guardare** (tutto in `docs/COLLAUDI_IN_SOSPESO.md`, dopo la dev.53):
+  - sito e manuale: SI-1…SI-7 e SI-2b (dopo `scripts/manuale/pubblica.sh` e il gateway nuovo); quota di 1 GB: QS-1…QS-6;
   - avvisi delle dipendenze e font: AV-1…AV-9;
-  - sito: niente ancora, le fasi S1-S4 non ci sono (vedi sopra).
-- **Le decisioni del maintainer del 17-12-2026** (applicate dove il lavoro è fatto):
+  - assenza prevista: AP-1…AP-7 (AP-7, il banco PowerCycleBench sul PLX800, solo col maintainer); inibizione e
+    MQTT: P4-1…P4-3, P5-1; code dell'inverter: INV-1…INV-3 (CasaDomotica **in sola lettura**); certificato OPC UA:
+    OC-1…OC-3;
+  - link remoto: LR-1…LR-10 (LR-8 solo dopo il record DNS; LR-10 su CasaDomotica, solo il maintainer).
+- **Le decisioni del maintainer del 17-12-2026**:
   - sito: piè di pagina «Un progetto di Mauro Soligo (Soligonet) · Camposampiero (PD) · info@soligo.net · Privacy ·
-    Condizioni d'uso»; gli stessi link sotto il login e sotto il PIN; profilo Free «per la tua attività di impresa o
-    professionale» e la spunta «dichiaro di agire… e di essere maggiorenne»; 1 GB di spazio vero alla
-    registrazione; l'avviso «servizio in sviluppo e test»; per chi legge in inglese «(in Italian; the Italian text
-    prevails)»; la chat «Assistente IA» con l'avviso sugli errori; `/privacy` e `/condizioni` sempre servite;
-  - avvisi: MPL-2.0 ammessa con il link al sorgente; fascicolo pubblico ovunque con il BOM; `LICENSING.md` non cambia;
-    foto e loghi con una riga generica e un punto per il legale (Pixsys: permesso scritto); DSEG originali; OFL
-    accanto a IBM Plex e Noto Emoji; il firmware Realtek come eccezione con nome; i crate di SWS fuori dalla guardia;
-    i crate con patch puntano al repository di SWS; una dev sola alla fine;
-  - assenza prevista: a riposo il runtime tace, i tag tengono l'ultimo valore Incerto; «Solo quando…» è un tag bool
-    o una fascia giornaliera; `disponibile` dice la verità, `expected_absence` è vero a riposo; ogni allarme inibito
-    rientra e i ritardi ripartono da zero; su MQTT l'Incerto esce col suo valore, solo il Bad è `null`; lo storico
-    dell'inverter dal catalogo (`main` sì, `diagnostics` no); discovery di Home Assistant in un
-    [seme](docs/plans/semi/2026-12-17-discovery-home-assistant.md); certificato OPC UA nuovo con il soggetto di SWS,
-    5 anni, rinnovo da solo; **CasaDomotica non si tocca** (la proposta viene dopo, col sì).
-- **Nota**: `tmp/lavoro-notte/goal.md` descrive l'arrivo voluto (tutto in `main` e la dev.53), non lo stato di oggi.
+    Condizioni d'uso» (l'indirizzo completo resta nelle condizioni §2); gli stessi link sotto il login e sotto il
+    PIN; profilo Gratuito «per la tua attività di impresa o professionale» e la prima casella «dichiaro di agire…
+    e di essere maggiorenne»; 1 GB di spazio vero, con i rifiuti solo per le scritture nuove; l'avviso «servizio in
+    sviluppo e test»; per chi legge in inglese «(in Italian; the Italian text prevails)»; la chat «Assistente IA»
+    con l'avviso sugli errori; «scrivi a privacy@soligo.net»; un link `<a>` a github.com è permesso nella home;
+  - avvisi: MPL-2.0 ammessa con il link al sorgente; fascicolo pubblico ovunque con il BOM; `LICENSING.md` non
+    cambia; DSEG originali; OFL accanto a IBM Plex e Noto Emoji; il firmware Realtek come eccezione con nome;
+  - assenza prevista: a riposo il runtime tace, i tag tengono l'ultimo valore Incerto; `disponibile` dice la
+    verità; ogni allarme inibito rientra; su MQTT solo il Bad è `null`; **CasaDomotica non si tocca**;
+  - link remoto: il piano approvato (decisioni 1-8): login da fuori, spunta «Accesso remoto» spenta per difetto,
+    ruolo cloud dall'azienda, «da fuori» senza mai leggere `X-Forwarded-For`, sempre acceso, «Copia link» e QR.
+- **Le scelte della sessione (default annunciati al maintainer)**:
+  - **CSP del manuale**: `script-src 'self'` più gli hash sha256 degli script in linea di Material, mai
+    `'unsafe-inline'`. La guardia `scripts/manuale/controlla_sito.py` è rossa se un aggiornamento di Material cambia
+    uno script in linea: allora si aggiornano gli hash in `deploy/vps/manuale/nginx.conf`.
+  - **Mermaid al build**: 11.17.2 dal registro npm, integrity sha512 controllata da `genera_sito.sh`, nessuna copia
+    in git, nessuna dipendenza npm; licenza MIT in `third-party/manuale/mermaid.md`.
+  - **Testi legali solo con l'opzione**: `/privacy` e `/condizioni` rispondono solo con `--gateway-testi-legali`
+    (`SWS_GATEWAY_TESTI_LEGALI=1`, acceso nel quadlet del VPS) o con la registrazione accesa; un gateway di un
+    cliente, un IDE locale e un pannello rispondono 404.
+  - **1 GB anche alle aziende personali di prima**: lo schema 11 dà `max_byte` = 1 GiB una volta. Lo storico `*.db`
+    del runtime conta nello spazio ma non si blocca mai. Prima di aggiornare il gateway: `du -sb` sul VPS; un'area
+    sopra 1 GB → `SWS_GATEWAY_QUOTA_SPAZIO=0` (spenta, lo spazio si misura e si mostra ancora in console → Risorse).
+  - **Nome lungo del prodotto**: «SCADA Web Studio», scelta di Mauro del 18-12 mattina. La fase D1 del workflow 3
+    lo applica a `README.md`, `LICENSING.md`, `CLA.md`, `CONTRIBUTING.md`, al manuale, alla specifica,
+    a `BRAND_SWS.md`, a `presentazione.html` e a `--help` del runtime. `docs/legale/LEGGIMI.md`: scelta 25, punto 17
+    «da verificare» chiuso.
+- **Dopo questi rami**: le decisioni del 18-12-2026 (`tmp/lavoro-notte/decisioni-18-12.md`, fra cui `hmi.sws.soligo.net`
+  al posto di `schermo.sws.soligo.net` e i percorsi `/open/` e `/screen/`) le applica il workflow 3
+  (`tmp/lavoro-notte/wf3-decisioni.js`), su `feat/link-remoto`, prima degli squash.
 
 ## ▶ Riprendere da qui — la dev.52: cinque rami in `main`, da collaudare (2026-12-17 sera, `ut1-HP-EliteBook-850-G6`)
 
@@ -78,7 +211,7 @@ in `main`, nessuna dev è costruita.** Gli squash, la dev.53, il manuale e il ga
   (`dev-amd64`, `dev-arm64`). **Il tag è su origin, `main` no**: scelta del maintainer. Esce dalla regola «le dev solo
   da `ufficio`» del [lavoro in due sessioni](docs/plans/2026-12-13-lavoro-in-due-sessioni.md), su sua decisione.
 - **Il collaudo, cosa guardare**: MS-1…MS-6 ed EM-2 sul plx800 (in ordine: MS-4…MS-6 cambiano l'indirizzo e MS-6 lo
-  riporta a 1); poi AA-1…AA-8, DS-1…DS-6, OS-1…OS-24. Tutto in `docs/COLLAUDI_IN_SOSPESO.md`.
+  riporta a 1; MS-1, MS-2 ed EM-2 passate il 18-12-2026, vedi la sezione in cima); poi AA-1…AA-8, DS-1…DS-6, OS-1…OS-24. Tutto in `docs/COLLAUDI_IN_SOSPESO.md`.
 - **Da decidere col maintainer** (punti aperti del piano Modbus): «Applica ora» sul 2000.35.021 non manda 0xC1C0, quindi
   il setup forse si perde allo spegnimento (il runtime lo riscrive al collegamento dopo); se il modulo risponde alla
   scrittura del salvataggio 49600 (MS-4 lo annota); l'IDE usa la seriale del progetto salvato, non quella che gira.
@@ -959,7 +1092,7 @@ Piano [`docs/plans/2026-12-10-grafici-trend-e-barre.md`](docs/plans/2026-12-10-g
 ## dev.37 — falle note, MQTT, immagine base (2026-12-08, `ufficio`)
 
 - **dev.37 (`9507f7bb`)** da `main`: Sparkplug B col TLS e verifica CA con la rustls 0.23, base `2026.12.1`, lista
-  bianca del login. Link dal telefono: [seme](docs/plans/semi/2026-12-08-link-al-pannello-dal-telefono.md).
+  bianca del login. Link dal telefono: [seme](docs/plans/2026-12-17-link-remoto-al-sinottico.md), dal 18-12-2026 piano.
 
 ## Prima — l'indirizzo vero dietro Traefik, sul VPS (2026-12-08, `ufficio`)
 
@@ -4058,7 +4191,8 @@ eliminati. **Niente è pushato da questo squash**: su origin restano i sette ram
 - **Validato dal maintainer** la sera stessa, sulla 2.23.7: «funziona perfettamente lo schermo remoto». Piano in
   archivio.
 - **Decisione aperta**: la pagina del pannello gira sull'origine `sws.soligo.net`, e un pannello manomesso potrebbe
-  leggere il gettone cloud di chi apre il suo schermo. È il seme `docs/plans/semi/2026-10-29-schermo-su-un-origine-sua.md`,
+  leggere il gettone cloud di chi apre il suo schermo. Era il seme `2026-10-29-schermo-su-un-origine-sua.md`,
+  dal 18-12-2026 appendice B di `docs/plans/2026-12-17-link-remoto-al-sinottico.md`,
   da decidere prima di aprire lo schermo a clienti veri.
 - **Annotato in `Appunti.txt`**: l'IDE non mostra più «nuova versione disponibile» (il controllo prende 404 dal
   ripiego della SPA), dal 28-10.

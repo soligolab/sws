@@ -1,6 +1,15 @@
 import { describe, it, expect } from "vitest";
-import { addressAfterRename, percorsoFinestra, prefissoGateway, prefissoSchermo, progettoDalPercorso } from "@/api/prefisso";
+import { addressAfterRename, INDIRIZZO_LOGIN_CLOUD, percorsoFinestra, prefissoGateway, prefissoSchermo, progettoDalPercorso } from "@/api/prefisso";
 import { pannelloDelTunnel } from "@/components/ViewerLink";
+
+describe("INDIRIZZO_LOGIN_CLOUD", () => {
+  // Phase D9 (decision 16 of 18-12-2026): «Chiudi progetto» and «Esci» in the
+  // cloud go to `/login`; the gateway sends the old `/accedi` there.
+  it("is /login, a fixed path of the site and not a project", () => {
+    expect(INDIRIZZO_LOGIN_CLOUD).toBe("/login");
+    expect(prefissoGateway(INDIRIZZO_LOGIN_CLOUD)).toBe("");
+  });
+});
 
 describe("prefissoGateway", () => {
   it("riconosce un progetto servito dal gateway", () => {
@@ -37,6 +46,11 @@ describe("prefissoGateway", () => {
 /** Lo schermo di un pannello aperto dal cloud (29-10-2026). */
 describe("prefissoSchermo", () => {
   it("riconosce lo schermo di un pannello", () => {
+    // Il percorso pubblico dalla fase D8 (decisione 15 del 18-12-2026).
+    expect(prefissoSchermo("/screen/tc620-garage/")).toBe("/screen/tc620-garage");
+    expect(prefissoSchermo("/screen/tc620-garage")).toBe("/screen/tc620-garage");
+    expect(prefissoSchermo("/screen/tc620-garage/assets/main.js")).toBe("/screen/tc620-garage");
+    // Quello di prima: un gateway vecchio, o un pannello con la pagina vecchia.
     expect(prefissoSchermo("/schermo/tc620-garage/")).toBe("/schermo/tc620-garage");
     expect(prefissoSchermo("/schermo/tc620-garage")).toBe("/schermo/tc620-garage");
     expect(prefissoSchermo("/schermo/tc620-garage/assets/main.js")).toBe("/schermo/tc620-garage");
@@ -46,9 +60,13 @@ describe("prefissoSchermo", () => {
     expect(prefissoSchermo("/")).toBe("");
     expect(prefissoSchermo("/p/acme/impianto/")).toBe("");
     expect(prefissoSchermo("/schermo/")).toBe("");
+    expect(prefissoSchermo("/screen/")).toBe("");
+    expect(prefissoSchermo("/screens/x/")).toBe("");
+    expect(prefissoSchermo("/open/tc620")).toBe("");
     expect(prefissoSchermo("/schermi/x/")).toBe("");
     // Il viewer servito dal pannello in rete locale non ha prefisso.
     expect(prefissoGateway("/schermo/tc620-garage/")).toBe("");
+    expect(prefissoGateway("/screen/tc620-garage/")).toBe("");
   });
 });
 

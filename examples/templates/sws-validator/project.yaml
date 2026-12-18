@@ -196,6 +196,7 @@ page_layout:
   - id: v_phone
     children:
     - id: v_p14
+    - id: v_p39
   - id: v_charts
     children:
     - id: v_p15
@@ -1223,8 +1224,8 @@ languages:
       it: 'Telefono'
   - key: t0981
     values:
-      en: 'Phone: the web viewer under 600 px of width. The operator frame, «In this page», the confirmation with «Hold down», the alarms and the trends.'
-      it: 'Telefono: il viewer web sotto 600 px di larghezza. La cornice dell''operatore, «In questa pagina», la conferma con «Tieni premuto», gli allarmi e i trend.'
+      en: 'Phone: the web viewer under 600 px of width. The operator frame, «In this page», the confirmation with «Hold down», the alarms and the trends. The remote link opens a page from the phone.'
+      it: 'Telefono: il viewer web sotto 600 px di larghezza. La cornice dell''operatore, «In questa pagina», la conferma con «Tieni premuto», gli allarmi e i trend. Il link remoto apre una pagina dal telefono.'
   - key: t1400
     values:
       en: 'Open this page in the web viewer with a width under 600 px (a phone, or the device mode of the browser). The viewer puts the operator frame around the page. Correct if: the checks in the README of the template («Phone ▸ Operator on a phone») are true.'
@@ -2219,8 +2220,8 @@ languages:
       it: 'Inibizione degli allarmi'
   - key: t3700
     values:
-      en: 'Both alarms are true above 60 and have the inhibit tag p37.inhibit. While the inhibition is on, an active alarm returns to normal with no acknowledgement, and its history row says «Suppressed». At the end, the alarm starts again from zero. p37_delayed has a delay of 20 s.'
-      it: 'I due allarmi sono veri sopra 60 e hanno il tag di inibizione p37.inhibit. Con l''inibizione accesa, un allarme attivo torna normale senza conferma, e la sua riga di storico dice «Soppresso». Alla fine l''allarme riparte da zero. p37_delayed ha un ritardo di 20 s.'
+      en: 'Both alarms are true above 60 and have the inhibit tag p37.inhibit. While the inhibition is on, an active alarm returns to normal with no acknowledgement, and its history row says «Suppressed». At the end, the alarm starts again from zero. p37_delayed has a delay of 20 s. Shelving (🔇 of the list, bell on the right) works in the same way, but a Supervisor or an Admin starts and ends it: the row says «Shelved».'
+      it: 'I due allarmi sono veri sopra 60 e hanno il tag di inibizione p37.inhibit. Con l''inibizione accesa, un allarme attivo torna normale senza conferma, e la sua riga di storico dice «Soppresso». Alla fine l''allarme riparte da zero. p37_delayed ha un ritardo di 20 s. La messa in silenzio (🔇 dell''elenco, campanella a destra) fa lo stesso, ma la comanda un Supervisor o un Admin: la riga dice «In silenzio».'
   - key: t3701
     values:
       en: 'Level {value:.0f}'
@@ -2239,8 +2240,8 @@ languages:
       it: 'Acceso = l''inibizione è accesa (p37.inhibit vero). Sopra 85 il valore «Livello × 3» satura a 255 ed è Incerto.'
   - key: t3705
     values:
-      en: 'Active alarms of this page (p37_)'
-      it: 'Allarmi attivi di questa pagina (p37_)'
+      en: 'Active alarms of this page (p37_). 🔇 shelves an alarm for 1 minute (Supervisor or Admin).'
+      it: 'Allarmi attivi di questa pagina (p37_). 🔇 mette in silenzio un allarme per 1 minuto (Supervisor o Admin).'
   - key: t3706
     values:
       en: 'History of p37_high (no delay)'
@@ -2321,6 +2322,58 @@ languages:
     values:
       en: 'The source absent does not answer'
       it: 'La sorgente absent non risponde'
+  - key: t0039
+    values:
+      en: 'Remote link'
+      it: 'Link remoto'
+  - key: t3900
+    values:
+      en: 'The link of the remote screen opens this page: https://<gateway>/open/<panel>#pagina=v_p39, or https://<panel>:7443/#pagina=v_p39 in the panel''s network. From outside the panel''s networks the viewer asks for a login first.'
+      it: 'Il link dello schermo remoto apre questa pagina: https://<gateway>/open/<pannello>#pagina=v_p39, o https://<pannello>:7443/#pagina=v_p39 nella rete del pannello. Da fuori le reti del pannello il viewer chiede prima il login.'
+  - key: t3901
+    values:
+      en: 'Signed in as: {{user.name}}'
+      it: 'Utente: {{user.name}}'
+  - key: t3902
+    values:
+      en: 'Role: {{user.role}}'
+      it: 'Ruolo: {{user.role}}'
+  - key: t3903
+    values:
+      en: 'Empty = anonymous Viewer, only in the panel''s network. A cloud user is cloud:<email>: Administrator of the company = Admin, Developer = Operator. A panel user from outside needs «Remote access».'
+      it: 'Vuoto = Viewer anonimo, solo nella rete del pannello. Un utente cloud è cloud:<email>: Amministratore dell''azienda = Admin, Sviluppatore = Operator. Un utente del pannello da fuori vuole «Accesso remoto».'
+  - key: t3904
+    values:
+      en: 'Pump'
+      it: 'Pompa'
+  - key: t3905
+    values:
+      en: 'p39.pump, the default threshold: Operator. Correct if: an Operator, an Admin and a cloud Developer write it. A Viewer does not.'
+      it: 'p39.pump, la soglia predefinita: Operator. Corretto se: lo scrivono un Operator, un Admin e uno Sviluppatore del cloud. Un Viewer no.'
+  - key: t3906
+    values:
+      en: 'Oven'
+      it: 'Forno'
+  - key: t3907
+    values:
+      en: 'p39.oven, threshold Admin. Correct if: an Admin and a cloud Administrator write it. An Operator and a cloud Developer do not.'
+      it: 'p39.oven, soglia Admin. Corretto se: lo scrivono un Admin e un Amministratore del cloud. Un Operator e uno Sviluppatore del cloud no.'
+  - key: t3908
+    values:
+      en: 'Critical'
+      it: 'Critico'
+  - key: t3909
+    values:
+      en: 'p39.critical, critical with a reason. Correct if: a panel user gives the password and the reason. A cloud user gives the confirmation and the reason, with no password. The audit has the reason.'
+      it: 'p39.critical, critico con il motivo. Corretto se: un utente del pannello dà la password e il motivo. Un utente cloud dà la conferma e il motivo, senza password. L''audit ha il motivo.'
+  - key: t3910
+    values:
+      en: 'From outside (a phone on mobile data): no value shows before the login. A user without «Remote access» is refused with «This user has no remote access…». In the panel''s network the page opens anonymous, as before.'
+      it: 'Da fuori (un telefono con i dati mobili): nessun valore si vede prima del login. Un utente senza «Accesso remoto» è rifiutato con «Questo utente non ha l''accesso remoto…». Nella rete del pannello la pagina si apre anonima, come prima.'
+  - key: t3911
+    values:
+      en: '«Copia link» / «Copy link» in the IDE, with this page open, copies the link with #pagina=v_p39 and shows its QR. The link has no secret: who opens it must sign in.'
+      it: '«Copia link» nell''IDE, con questa pagina aperta, copia il link con #pagina=v_p39 e mostra il suo QR. Il link non ha segreti: chi lo apre deve fare il login.'
   - key: t3500
     values:
       en: 'Each object leaves the fields of the style empty, so it follows the project style: Configuration → Project → Style → Objects. Without a style the page is «classic». The pairs of the style follow the tone of the page: «Object style» is dark, «Object style, light page» is light.'
@@ -4337,6 +4390,16 @@ tags:
     min: 140.0
     max: 140.0
     enabled: true
+- id: p39.pump
+  description: 'Written by the button «Pump» of v_p39. No write_min_role: the default threshold, Operator.'
+  data_type: bool
+- id: p39.oven
+  description: 'Written by the button «Oven» of v_p39. Threshold Admin: a cloud Developer (Operator) cannot write it.'
+  data_type: bool
+  write_min_role: Admin
+- id: p39.critical
+  description: 'Written by the button «Critical» of v_p39: a critical command with a reason (Operator).'
+  data_type: bool
 types:
 - id: p3_meter
   description: 'A meter: one power value, written by the slider of page 3.'

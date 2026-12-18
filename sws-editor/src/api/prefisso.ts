@@ -15,6 +15,11 @@
 // immagine serve tutti i progetti di tutte le aziende, e l'unica cosa che
 // distingue una scheda dall'altra è il suo indirizzo.
 
+/** The login page of the cloud: the IDE document, which opens on the login or
+ *  on the list of projects. `/accedi` until decision 16 of 18-12-2026 (phase
+ *  D9): the gateway answers the old path with a 308 to this one. */
+export const INDIRIZZO_LOGIN_CLOUD = "/login";
+
 /** `/p/<azienda>/<progetto>` se la pagina è servita dal gateway, `""` altrove. */
 export function prefissoGateway(percorso?: string): string {
   const p = percorso ?? (typeof window !== "undefined" ? window.location.pathname : "");
@@ -43,9 +48,15 @@ export function percorsoFinestra(percorso: string, pagina?: string): string {
   return prefissoGateway(pagina) + percorso;
 }
 
-/** `/schermo/<pannello>` se questa pagina è **lo schermo di un pannello**
+/** `/screen/<pannello>` se questa pagina è **lo schermo di un pannello**
  *  aperto dal cloud (29-10-2026, `docs/archive/2026-10-29-schermo-remoto.md`),
  *  `""` altrove.
+ *
+ *  The gateway serves the screens at `/screen/<panel>/` since decision 15 of
+ *  18-12-2026 (phase D8), at `/schermo/<panel>/` before. Both count, and the
+ *  prefix is the one in the address: this page also runs behind a gateway of
+ *  an older version, and a gateway of dev.53 keeps a panel on `/schermo/`
+ *  when the panel's page is older than D8.
  *
  *  Lì la pagina operatore è quella del pannello, servita attraverso il tunnel:
  *  tutto quello che chiede — API, websocket, immagini, file pubblici — deve
@@ -55,8 +66,8 @@ export function percorsoFinestra(percorso: string, pagina?: string): string {
  *  login è quello del pannello. */
 export function prefissoSchermo(percorso?: string): string {
   const p = percorso ?? (typeof window !== "undefined" ? window.location.pathname : "");
-  const m = /^\/schermo\/([^/]+)(?:\/|$)/.exec(p);
-  return m ? `/schermo/${m[1]}` : "";
+  const m = /^\/(screen|schermo)\/([^/]+)(?:\/|$)/.exec(p);
+  return m ? `/${m[1]}/${m[2]}` : "";
 }
 
 /** Un file pubblico della stessa origine (`/symbols/…`, `/branding/…`): sullo

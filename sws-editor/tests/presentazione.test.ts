@@ -1,9 +1,9 @@
 /** The presentation page of the cloud (07-12-2026): a page outside the React
  *  app. Since 10-12-2026 a Vite entry, only for its typeface. These rules keep it honest: it sends nothing to a third party,
- *  every way in leads to `/accedi`, and every text has its Italian version. */
+ *  every way in leads to `/login` (`/accedi` until phase D9, 18-12-2026), and every text has its Italian version. */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 const html = readFileSync(join(process.cwd(), "presentazione.html"), "utf8");
 const js = readFileSync(join(process.cwd(), "public/presentazione.js"), "utf8");
@@ -33,6 +33,13 @@ describe("presentazione.html", () => {
     for (const v of voci) expect(v[2]).not.toMatch(/</);
   });
 
+  it("names the product «SCADA Web Studio» in the title and in the footer (decision of 18-12-2026)", () => {
+    expect(html).toContain("<title>SWS — SCADA Web Studio</title>");
+    const piede = html.slice(html.indexOf("<footer>"), html.indexOf("</footer>"));
+    expect(piede).toContain("<span>SWS, SCADA Web Studio</span>");
+    expect(html).not.toContain("Soligo Web SCADA");
+  });
+
   it("says who offers the service, with the links to the legal texts (17-12-2026)", () => {
     const piede = html.slice(html.indexOf("<footer>"), html.indexOf("</footer>"));
     expect(piede).toContain('data-it="Un progetto di Mauro Soligo (Soligonet)"');
@@ -41,6 +48,11 @@ describe("presentazione.html", () => {
     expect(piede).toMatch(/<a href="\/privacy" data-it="Privacy">/);
     expect(piede).toMatch(/<a href="\/condizioni" data-it="Condizioni d'uso">/);
     expect(piede).toContain('<span class="solo-en">(in Italian; the Italian text prevails)</span>');
+    // The links and the English note sit in one `.link-legali` (18-12-2026).
+    const legali = piede.slice(piede.indexOf('<span class="link-legali">'));
+    expect(legali).toMatch(/^<span class="link-legali"> · <a href="\/privacy"/);
+    expect(legali).toContain('href="/condizioni"');
+    expect(legali).toContain('class="solo-en"');
   });
 
   it("warns under the profiles that the service is in development, with the terms", () => {
@@ -51,6 +63,10 @@ describe("presentazione.html", () => {
     expect(p).toContain("l'account si attiva dopo la nostra approvazione.");
     expect(p).toContain('href="/condizioni"');
     expect(p).toContain('class="solo-en"');
+    // The link and its English note go away together (18-12-2026).
+    const legali = p.slice(p.indexOf('<span class="link-legali">'));
+    expect(legali).toMatch(/^<span class="link-legali"> <a href="\/condizioni"/);
+    expect(legali).toContain('class="solo-en"');
     expect(profili).toContain('data-it="Per provarlo nella tua attività di impresa o professionale."');
   });
 
@@ -72,10 +88,15 @@ describe("presentazione.html", () => {
     expect(html).toContain('<script src="/presentazione.js"></script>');
   });
 
-  it("sends every login button to /accedi", () => {
+  it("sends every login button to /login (decision 16 of 18-12-2026)", () => {
     for (const id of ["accedi", "accedi2", "accedi3"]) {
-      expect(html).toMatch(new RegExp(`id="${id}"[^>]*href="/accedi"|href="/accedi"[^>]*id="${id}"`));
+      expect(html).toMatch(new RegExp(`id="${id}"[^>]*href="/login"|href="/login"[^>]*id="${id}"`));
     }
+    expect(html).toContain('href="/login?registrati"');
+    expect(html).toContain('<code id="indirizzo">/login</code>');
+    // The old address only redirects: the page does not link it any more.
+    expect(html).not.toContain("/accedi");
+    expect(js).not.toContain("/accedi");
   });
 
   it("gives every translatable text an Italian version that is not empty", () => {
@@ -95,7 +116,7 @@ describe("presentazione.html", () => {
 
   it("forwards an old panel QR link (#pair=) to the IDE", () => {
     expect(js).toContain('"#pair="');
-    expect(js).toContain('"/accedi"');
+    expect(js).toContain('"/login"');
   });
 
   it("names no price: the paid profiles are «coming soon» (decision of 07-12-2026)", () => {
@@ -110,5 +131,77 @@ describe("presentazione.html", () => {
     expect(new Set(mail)).toEqual(new Set(["info@soligo.net"]));
     expect(html).toContain('href="mailto:info@soligo.net?subject=Licenza%20commerciale%20SWS"');
     expect(html).not.toMatch(/<form|<input/);
+  });
+});
+
+/** Decision of the maintainer, 18-12-2026: a gateway without the legal texts
+ *  (`testi_legali` false in `/api/identita/stato`) shows no link to them. The
+ *  script runs here on the real page, with a fake `fetch`. */
+describe("presentazione.js, the links to the legal texts", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    document.documentElement.innerHTML = "";
+  });
+
+  async function apri(risposta: () => Promise<unknown>): Promise<ReturnType<typeof vi.fn>> {
+    const corpo = html.slice(html.indexOf("<body"), html.lastIndexOf("</body>"));
+    document.body.outerHTML = corpo.replace(/<script[^>]*><\/script>/g, "") + "</body>";
+    const chiamata = vi.fn(risposta);
+    vi.stubGlobal("fetch", chiamata);
+    new Function(js)();
+    // Let the promise chain of the script settle.
+    for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
+    return chiamata;
+  }
+
+  const legali = () => [...document.querySelectorAll<HTMLElement>(".link-legali")];
+  const json = (corpo: unknown, ok = true) => () => Promise.resolve({ ok, json: () => Promise.resolve(corpo) });
+
+  it("covers both places: the footer and the notice under the profiles", async () => {
+    await apri(json({ gestita: true, gateway: true, testi_legali: true }));
+    expect(legali()).toHaveLength(2);
+    expect(document.querySelector("#chi .link-legali a[href='/privacy']")).not.toBeNull();
+    expect(document.querySelector("#avviso-sviluppo .link-legali a[href='/condizioni']")).not.toBeNull();
+    for (const n of legali()) expect(n.querySelector(".solo-en")).not.toBeNull();
+  });
+
+  it("asks the login state of the gateway, on the same origin", async () => {
+    const chiamata = await apri(json({ testi_legali: true }));
+    expect(chiamata).toHaveBeenCalledTimes(1);
+    expect(chiamata.mock.calls[0][0]).toBe("/api/identita/stato");
+  });
+
+  it("keeps the links where the gateway serves the texts", async () => {
+    await apri(json({ gestita: true, gateway: true, testi_legali: true }));
+    for (const n of legali()) expect(n.hidden).toBe(false);
+  });
+
+  it("hides the links and the English note where the gateway has no legal texts", async () => {
+    await apri(json({ gestita: true, gateway: true, testi_legali: false }));
+    for (const n of legali()) expect(n.hidden).toBe(true);
+    // The rest of the footer and of the notice stays.
+    expect(document.querySelector("#chi a[href='mailto:info@soligo.net']")).not.toBeNull();
+    expect((document.querySelector("#chi a[href='mailto:info@soligo.net']") as HTMLElement).closest("[hidden]")).toBeNull();
+    expect((document.querySelector("#avviso-sviluppo > span") as HTMLElement).hidden).toBe(false);
+  });
+
+  it("keeps the links on error, on a non-JSON answer and on an old gateway (fail open)", async () => {
+    await apri(() => Promise.reject(new Error("offline")));
+    for (const n of legali()) expect(n.hidden).toBe(false);
+    await apri(json({ testi_legali: false }, false));
+    for (const n of legali()) expect(n.hidden).toBe(false);
+    await apri(() => Promise.resolve({ ok: true, json: () => Promise.reject(new SyntaxError("html")) }));
+    for (const n of legali()) expect(n.hidden).toBe(false);
+    await apri(json({ gestita: true, gateway: true }));
+    for (const n of legali()) expect(n.hidden).toBe(false);
+  });
+
+  it("keeps the links and runs the rest of the page in a browser without fetch", async () => {
+    vi.stubGlobal("fetch", undefined);
+    const corpo = html.slice(html.indexOf("<body"), html.lastIndexOf("</body>"));
+    document.body.outerHTML = corpo.replace(/<script[^>]*><\/script>/g, "") + "</body>";
+    expect(() => new Function(js)()).not.toThrow();
+    for (const n of legali()) expect(n.hidden).toBe(false);
+    expect(document.getElementById("indirizzo")?.textContent).toBe(location.origin + "/login");
   });
 });

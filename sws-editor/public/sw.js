@@ -33,8 +33,9 @@ self.addEventListener("fetch", (event) => {
   }
   // Lo schermo di un pannello aperto dal cloud (29-10-2026): pagine e dati
   // sono del pannello, e un service worker registrato altrove sullo stesso
-  // sito non li deve né mettere in cache né servire da lì.
-  if (url.pathname.startsWith("/schermo/")) return;
+  // sito non li deve né mettere in cache né servire da lì. `/screen/` dalla
+  // fase D8 (18-12-2026), `/schermo/` prima.
+  if (url.pathname.startsWith("/screen/") || url.pathname.startsWith("/schermo/")) return;
   // Il manuale (12-11-2026, piano manuale pubblico M2) è un sito a parte,
   // servito da nginx sullo stesso indirizzo: niente cache dell'IDE.
   if (url.pathname === "/manuale" || url.pathname.startsWith("/manuale/") || url.pathname === "/robots.txt") return;

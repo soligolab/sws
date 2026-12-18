@@ -36,3 +36,9 @@ Ma «segreti mascherati» non vuol dire «niente di riservato». Escono anche:
 
 Da misurare nella sessione di plan: quali campi di `/api/project` legge davvero il viewer web e quello LVGL, e chi
 altro chiama quella rotta sulla 7443.
+
+## Aggiornamento del 18-12-2026
+
+La fase L1 del piano «link remoto al sinottico» chiude il caso **da fuori** la rete del pannello: lì
+`GET /api/project` vuole il login, come il resto delle API (`login_da_fuori` in `router.rs`). Resta aperto il caso
+**dentro** la rete del pannello: l'anonimo della LAN legge ancora il progetto intero, con i dati personali.

@@ -33,7 +33,7 @@ Prese dal sito pixsys.net il 04-10-2026, ridotte a 160×160:
 | `mcm280x` | https://www.pixsys.net/en/io-modules/remote/mcm280x | https://26282125.fs1.hubspotusercontent-eu1.net/hubfs/26282125/Prodotti/Moduli%20IO/MCM280X/MCM280X_trequarti.jpg |
 | `drr245` | https://www.pixsys.net/en/discontinued-products | https://26282125.fs1.hubspotusercontent-eu1.net/hubfs/26282125/Prodotti/Prodotti%20obsoleti/DRR245.jpg |
 | `drr460` | https://www.pixsys.net/regolatori-indicatori/regolatori-guida-din/drr460 | https://26282125.fs1.hubspotusercontent-eu1.net/hubfs/26282125/Prodotti/Regolatori/DRR460/DRR460_trequarti.jpg |
-| `2000-35-021` | https://www.pixsys.net/energia-e-misure-elettriche/analizzatore-di-rete-monofase-modbus | fornita dal maintainer il 17-12-2026; registri dal manuale 2300.10.219-RevA (Software Rev. 1.00), provati al banco il 17-12-2026 |
+| `2000-35-021` | https://www.pixsys.net/energia-e-misure-elettriche/analizzatore-di-rete-monofase-modbus | fornita dal maintainer il 17-12-2026; registri dal manuale 2300.35.219 (Software Rev. 1.00), provati al banco il 17-12-2026 |
 
 ## Le varianti MCM260X
 
@@ -48,3 +48,11 @@ non si imposta `tipo_sensore_aiN`.
 
 L'MCM280X usa ancora i frammenti `_mcm_di`, `_mcm_do`, `_mcm_analogici` della mappa generica: **da verificare** sul suo
 manuale.
+
+## La messa in servizio del 2000.35.021
+
+Il blocco `modbus.messa_in_servizio` di `2000-35-021.json` viene dal manuale 2300.35.219 §7.1 e dalle prove al banco
+del 17-12-2026. I dip sono due: il dip 1 è «Addr», il dip 2 è «Baud». Le chiavi `dip`, `dip_dopo` e `dip_nomi`
+(18-12-2026) danno la posizione dei dip di ogni modo e del passo «dopo»: un valore per dip, il dip 1 per primo,
+1 = ON. L'IDE disegna il banco dei dip in quella posizione. Il disegno è dell'IDE: la figura del manuale non è nel
+prodotto. Il formato delle chiavi è in `docs/HOWTO.md` §22.

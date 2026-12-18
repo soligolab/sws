@@ -183,13 +183,20 @@ HOWTO §22). Oggi c'è per il Pixsys 2000.35.021.
 **I valori da scrivere vengono sempre dal progetto**: l'indirizzo dalla card del dispositivo, il baud e la parità dalla
 card del bus. La finestra li mostra in sola lettura. Per cambiarli, chiudi la finestra e cambia la bozza.
 
-Il 2000.35.021 legge i dip switch **solo all'accensione** (prove al banco del 17-12-2026):
+Il 2000.35.021 legge i dip switch **solo all'accensione** (prove al banco del 17-12-2026). Il dip 1 è «Addr», il dip 2
+è «Baud» (manuale 2300.35.219 §7.1):
 
 | Dip | Il modulo risponde a | Modo della finestra |
 |---|---|---|
 | 0-0 | indirizzo, baud e parità salvati nella sua memoria | «attuali» |
 | 1-0 | indirizzo 1, 9600 baud | `dip_1_0` |
 | 1-1 | indirizzo 1, 38400 baud | `dip_1_1` |
+
+**Il disegno dei dip** (dal 18-12-2026). Accanto a ogni modo dei dip, nel passo 2 e nel passo 5 la finestra disegna il
+banco dei dip come il manuale del prodotto: un rettangolo con «ON» in alto a sinistra, una fessura per ogni dip, i numeri
+sotto e i nomi del modulo («Addr», «Baud») in verticale sopra. La leva piena in alto è ON, la leva piena in basso è OFF.
+Il disegno viene dal catalogo (`dip`, `dip_dopo` e `dip_nomi`, HOWTO §22). Un modello senza queste chiavi mostra solo
+il testo.
 
 La finestra ha sei passi:
 
@@ -198,14 +205,16 @@ La finestra ha sei passi:
    conferma «in setup c'è solo il modulo nuovo», perché un altro modulo all'indirizzo 1 riceverebbe le stesse
    scritture.
 2. **Prima della scrittura.** L'istruzione del catalogo, per esempio «Spegni il modulo, metti i dip a 1-1 e
-   riaccendilo». Fai l'operazione, poi premi **Fatto**. Il modo «attuali» salta questo passo.
+   riaccendilo», con il disegno dei dip nella posizione del modo. Fai l'operazione, poi premi **Fatto**. Il modo
+   «attuali» salta questo passo.
 3. **Prova d'identità.** Il runtime legge `id_macchina` all'indirizzo attuale: il 2000.35.021 risponde 7. Non scrive
    niente. Se il modulo parla a un'altra seriale del bus (i dip a 1-1 con il bus a 9600), la prova si fa all'inizio
    del passo 4.
 4. **Scrittura e salvataggio.** **Scrivi e salva**: il runtime rilegge l'identità, scrive un registro alla volta
    (indirizzo, baud, parità) e poi il salvataggio (0xC1C0 nel registro `comando`). Ogni passo ha il suo esito. Il primo
    passo che non riesce ferma la sequenza. Durante la scrittura la finestra non si chiude.
-5. **Dopo la scrittura.** «Spegni il modulo, metti i dip a 0-0 e riaccendilo», poi **Fatto**. Il 2000.35.021 usa i
+5. **Dopo la scrittura.** «Spegni il modulo, metti i dip a 0-0 e riaccendilo», con il disegno dei dip a 0-0, poi
+   **Fatto**. Il 2000.35.021 usa i
    valori nuovi solo dopo la riaccensione.
 6. **Verifica.** Il runtime legge il modulo all'indirizzo nuovo ogni 2 s, per al massimo 2 minuti. «Riprova» ripete.
    Se il progetto salvato ha ancora l'indirizzo o la seriale di prima, un avviso chiede il **Save**.

@@ -1,4 +1,4 @@
-# Soligo Web SCADA (SWS)
+# SCADA Web Studio (SWS)
 
 [![CI](https://github.com/soligolab/sws/actions/workflows/ci.yml/badge.svg)](https://github.com/soligolab/sws/actions/workflows/ci.yml)
 [![License: AGPL-3.0 or commercial](https://img.shields.io/badge/License-AGPL--3.0%20or%20commercial-blue.svg)](LICENSING.md)

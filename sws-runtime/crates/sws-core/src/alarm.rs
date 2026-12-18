@@ -24,6 +24,24 @@
 //!   - the on/off delay timers reset;
 //!   - when the inhibition ends, the alarm is evaluated again from zero, and
 //!     only with a Good value of its tag.
+//!
+//! Shelving is ISA-18.2 «shelved» (18-12-2026, decision 8 of the maintainer,
+//! phase D4). It is an operator command, with a reason and a duration:
+//!   - at the shelve, the alarm returns to Normal and needs no
+//!     acknowledgement; its open history row closes as `shelved`; the delay
+//!     timers reset. Nothing is notified;
+//!   - while shelved, the engine still evaluates the alarm: it keeps the last
+//!     value of the tag and tells (`shelved_condition`) if the condition is
+//!     true now, but the alarm does not fire and does not notify;
+//!   - at the unshelve (manual, or when the duration expires) the alarm is
+//!     evaluated again from zero, with the same rules as the end of an
+//!     inhibition: delays from zero, and only with a Good value. An alarm
+//!     whose condition is still true fires again: a new activation, with a new
+//!     history row, the acknowledgement and the notifications.
+//!
+//! Before 18-12-2026 a shelved alarm was not evaluated: it stayed frozen in
+//! its state (also «active»), and at the unshelve nothing happened until the
+//! next value of its tag.
 
 use crate::tag::{TagId, TagQuality, TagState, TagValue};
 use serde::{Deserialize, Serialize};
@@ -445,9 +463,25 @@ pub struct AlarmState {
     pub level: Option<usize>,
     /// True while the inhibit condition holds: the alarm is suppressed by
     /// design (ISA-18.2). It stays Normal and needs no acknowledgement. The
-    /// notifications use it: a suppression is not a return to normal.
+    /// notifications use it: a suppression is not a return to normal, and
+    /// it sends its own «suppressed» message (18-12-2026).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub suppressed: bool,
+    /// True while an operator has shelved the alarm (ISA-18.2, 18-12-2026).
+    /// The alarm is Normal: it is not in the active list, it does not
+    /// annunciate and it does not notify. The engine still evaluates it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub shelved: bool,
+    /// While shelved: whether the condition of the alarm is true now, on the
+    /// last Good value of its tag. It tells the operator what the unshelve
+    /// will find, so it uses the same test as the unshelve: the raise
+    /// condition of the levels, with no dead band (the unshelve evaluates
+    /// from zero). `None` when the alarm is not shelved, and while shelved
+    /// when the value is not Good or not known yet: a value that is not
+    /// Good tells nothing (review of phase D4, 18-12-2026: before, the bell
+    /// kept «condition still true» on a tag gone Bad).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shelved_condition: Option<bool>,
     /// True when `last_value` came with Good quality. A tag that turns
     /// Uncertain or Bad keeps its last value here, but marks it as not good:
     /// the evaluations that reuse the cached value (end of an inhibition,
@@ -486,6 +520,8 @@ impl AlarmState {
             message: def_message_iniziale(&def),
             level: None,
             suppressed: false,
+            shelved: false,
+            shelved_condition: None,
             last_value_good: false,
             def,
         }
@@ -533,6 +569,12 @@ pub struct AlarmEvent {
     /// process value.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub suppressed: bool,
+    /// The row closed because an operator shelved the alarm (ISA-18.2,
+    /// 18-12-2026). A shelved alarm needs no acknowledgement. The return time
+    /// is the time of the shelve. If the condition is still true at the
+    /// unshelve, the alarm fires again with a new row.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub shelved: bool,
 }
 
 /// Quante righe tiene lo storico in memoria (il ripiego quando il progetto
@@ -990,15 +1032,6 @@ impl AlarmDb {
         }
         let now = now_ms();
 
-        // Auto-expire shelved entries.
-        {
-            self.shelved
-                .write()
-                .await
-                .retain(|_, sh| sh.until_ms == 0 || sh.until_ms > now);
-        }
-        let shelved_ids: HashSet<String> = self.shelved.read().await.keys().cloned().collect();
-
         // Collect affected alarm IDs.
         // use_cached=true → re-evaluate using alarm's last_value (inhibit-tag path)
         // use_cached=false → evaluate using tag_state.value (primary-tag path)
@@ -1021,6 +1054,11 @@ impl AlarmDb {
             return;
         }
 
+        // The shelves whose duration expired end before this evaluation
+        // (`scadenze` ends them too, every second, also with no new value).
+        self.expire_shelves(now).await;
+        let shelved_ids: HashSet<String> = self.shelved.read().await.keys().cloned().collect();
+
         // Update inhibit cache before taking other write locks.
         if !inhibit_ids.is_empty() {
             self.inhibit_values
@@ -1042,11 +1080,8 @@ impl AlarmDb {
 
             // Inhibit-tag path: apply the start or the end of the suppression,
             // then re-evaluate with each alarm's cached last_value (only if it
-            // is Good).
+            // is Good). A shelved alarm applies the inhibition at its unshelve.
             for id in &inhibit_ids {
-                if shelved_ids.contains(id) {
-                    continue;
-                }
                 eval_one(
                     id,
                     None,
@@ -1061,11 +1096,9 @@ impl AlarmDb {
                 );
             }
 
-            // Primary-tag path.
+            // Primary-tag path. A shelved alarm is evaluated too (ISA-18.2):
+            // `eval_one` keeps its value and its condition, and nothing fires.
             for id in &primary_ids {
-                if shelved_ids.contains(id) {
-                    continue;
-                }
                 eval_one(
                     id,
                     Some(&tag_state.value),
@@ -1176,11 +1209,24 @@ impl AlarmDb {
         if !any_good {
             return;
         }
-        let mut states = self.states.write().await;
-        for id in &ids {
-            if let Some(s) = states.get_mut(id) {
-                s.last_value_good = false;
+        let mut to_emit: Vec<AlarmState> = Vec::new();
+        {
+            let mut states = self.states.write().await;
+            for id in &ids {
+                if let Some(s) = states.get_mut(id) {
+                    s.last_value_good = false;
+                    // A shelved alarm no longer knows its condition: the
+                    // bell must not keep «condition still true» (or
+                    // «cleared») on a value that is not Good.
+                    if s.shelved && s.shelved_condition.is_some() {
+                        s.shelved_condition = None;
+                        to_emit.push(s.clone());
+                    }
+                }
             }
+        }
+        for st in to_emit {
+            let _ = self.tx.send(st);
         }
     }
 
@@ -1196,7 +1242,12 @@ impl AlarmDb {
     /// dell'inibizione: niente valore nuovo, niente `last_value` da aggiornare.
     /// A cached value that is not Good (the tag turned Uncertain or Bad after
     /// it) decides nothing: the delay waits for the next Good value.
+    ///
+    /// It also ends the shelves whose duration expired (18-12-2026): before,
+    /// an expired shelve ended only at the next value of some tag, and the
+    /// alarm was not evaluated again.
     pub async fn scadenze(&self) {
+        self.expire_shelves(now_ms()).await;
         let pendenti: Vec<String> = {
             let timers = self.timers.read().await;
             timers
@@ -1220,9 +1271,6 @@ impl AlarmDb {
             let mut timers = self.timers.write().await;
             let mut open_events = self.open_events.write().await;
             for id in &pendenti {
-                if shelved_ids.contains(id) {
-                    continue;
-                }
                 eval_one(
                     id,
                     None,
@@ -1300,8 +1348,10 @@ impl AlarmDb {
         let until_ms = if duration_ms == 0 {
             0
         } else {
-            now + duration_ms
+            now.saturating_add(duration_ms)
         };
+        // A second shelve of a shelved alarm changes the reason and the
+        // duration; the shelved state stays as it is.
         self.shelved.write().await.insert(
             id.to_string(),
             ShelvedAlarm {
@@ -1312,11 +1362,126 @@ impl AlarmDb {
                 shelved_at_ms: now,
             },
         );
+        // ISA-18.2 (18-12-2026): the alarm leaves the active list now, with
+        // no acknowledgement and no notification. Not under the lock of
+        // `shelved`: `carica` takes `states` before it.
+        let mut to_emit: Vec<AlarmState> = Vec::new();
+        let mut completed_events: Vec<AlarmEvent> = Vec::new();
+        {
+            let mut states = self.states.write().await;
+            let mut timers = self.timers.write().await;
+            let mut open_events = self.open_events.write().await;
+            if let Some(s) = states.get_mut(id) {
+                if !s.shelved {
+                    shelve_state(
+                        id,
+                        s,
+                        now,
+                        &mut timers,
+                        &mut open_events,
+                        &mut to_emit,
+                        &mut completed_events,
+                    );
+                }
+            }
+        }
+        self.registra(completed_events).await;
+        for st in to_emit {
+            let _ = self.tx.send(st);
+        }
         true
     }
 
-    pub async fn unshelve(&self, id: &str) {
-        self.shelved.write().await.remove(id);
+    /// Ends the shelve of `id` (the operator's «Unshelve»). The alarm is
+    /// evaluated again from zero: if its condition is still true, it fires
+    /// again as a new activation. Returns false when the alarm was not
+    /// shelved.
+    pub async fn unshelve(&self, id: &str) -> bool {
+        !self
+            .end_shelves(&[id.to_string()], now_ms())
+            .await
+            .is_empty()
+    }
+
+    /// Ends the shelves whose duration expired at `now`.
+    async fn expire_shelves(&self, now: u64) {
+        let expired: Vec<String> = self
+            .shelved
+            .read()
+            .await
+            .iter()
+            .filter(|(_, sh)| sh.until_ms != 0 && sh.until_ms <= now)
+            .map(|(id, _)| id.clone())
+            .collect();
+        if expired.is_empty() {
+            return;
+        }
+        for id in self.end_shelves(&expired, now).await {
+            tracing::info!(alarm = %id, "alarm shelve expired: the alarm is evaluated again");
+        }
+    }
+
+    /// The unshelve (manual or expired), ISA-18.2: the alarm shows its
+    /// current state. The delay timers start from zero and only a Good cached
+    /// value decides, as at the end of an inhibition. An alarm whose
+    /// condition is still true fires again: Normal → ActiveUnacked, a new
+    /// history row, the notifications. Returns the ids that were shelved.
+    async fn end_shelves(&self, ids: &[String], now: u64) -> Vec<String> {
+        let ended: Vec<String> = {
+            let mut shelved = self.shelved.write().await;
+            ids.iter()
+                .filter(|id| shelved.remove(id.as_str()).is_some())
+                .cloned()
+                .collect()
+        };
+        if ended.is_empty() {
+            return ended;
+        }
+        let shelved_ids: HashSet<String> = self.shelved.read().await.keys().cloned().collect();
+        let inhibit_values: HashMap<TagId, TagValue> = self.inhibit_values.read().await.clone();
+        let mut to_emit: Vec<AlarmState> = Vec::new();
+        let mut completed_events: Vec<AlarmEvent> = Vec::new();
+        {
+            let mut states = self.states.write().await;
+            let mut timers = self.timers.write().await;
+            let mut open_events = self.open_events.write().await;
+            for id in &ended {
+                let Some(s) = states.get_mut(id) else {
+                    continue;
+                };
+                let was_shelved = s.shelved;
+                s.shelved = false;
+                s.shelved_condition = None;
+                timers.insert(id.clone(), AlarmTimer::default());
+                let emitted_before = to_emit.len();
+                eval_one(
+                    id,
+                    None,
+                    now,
+                    &mut states,
+                    &mut timers,
+                    &mut open_events,
+                    &inhibit_values,
+                    &shelved_ids,
+                    &mut to_emit,
+                    &mut completed_events,
+                );
+                // The clients must see the end of the shelve even when the
+                // evaluation changes nothing.
+                let emitted = to_emit[emitted_before..].iter().any(|st| st.def.id == *id);
+                if was_shelved && !emitted {
+                    if let Some(s) = states.get(id) {
+                        to_emit.push(s.clone());
+                    }
+                }
+                tracing::info!(alarm = %id, "alarm unshelved: evaluated again from zero");
+            }
+        }
+        self.registra(completed_events).await;
+        for st in to_emit {
+            let _ = self.tx.send(st);
+        }
+        ended
     }
 
     pub async fn shelved_snapshot(&self) -> Vec<ShelvedAlarm> {
@@ -1366,9 +1531,26 @@ fn eval_one(
     completed_events: &mut Vec<AlarmEvent>,
 ) {
     if shelved_ids.contains(id) {
+        // Shelved (ISA-18.2): the engine still evaluates the alarm, but
+        // nothing fires and nothing is notified. It keeps the value for the
+        // unshelve, and tells the operator if the condition is true now.
+        if let Some(s) = states.get_mut(id) {
+            eval_shelved(s, new_value, to_emit);
+        }
         return;
     }
     let Some(s) = states.get_mut(id) else { return };
+
+    // The shelve ended (`end_shelves` removed it from the list) and this
+    // evaluation came before `end_shelves` took the states: the flags of the
+    // shelve end here, or the clients would see a shelved alarm that fires.
+    let shelve_ended = s.shelved;
+    if shelve_ended {
+        s.shelved = false;
+        s.shelved_condition = None;
+        timers.insert(id.to_string(), AlarmTimer::default());
+    }
+    let emitted_at_start = to_emit.len();
 
     // Cache last_value before inhibit check so inhibit-clear re-evaluation has
     // a value to work with even if the alarm was suppressed during this call.
@@ -1384,6 +1566,9 @@ fn eval_one(
     let inhibited = inhibit_holds(&s.def, inhibit_values).unwrap_or(s.suppressed);
     if inhibited {
         suppress(id, s, now, timers, open_events, to_emit, completed_events);
+        if shelve_ended && to_emit.len() == emitted_at_start {
+            to_emit.push(s.clone());
+        }
         return;
     }
     let suppression_ended = s.suppressed;
@@ -1406,7 +1591,9 @@ fn eval_one(
     );
     // The end of a suppression changes the state the clients see even when
     // the evaluation does not change the ISA state.
-    if suppression_ended && to_emit.len() == emitted_before {
+    if (suppression_ended && to_emit.len() == emitted_before)
+        || (shelve_ended && to_emit.len() == emitted_at_start)
+    {
         if let Some(s) = states.get(id) {
             to_emit.push(s.clone());
         }
@@ -1450,6 +1637,78 @@ fn suppress(
     if changed {
         to_emit.push(s.clone());
     }
+}
+
+/// Whether the condition of a shelved alarm is true now: the raise condition
+/// of its levels on the cached value, as the unshelve will evaluate it (from
+/// zero, so with no dead band). `None` when the cached value is not Good, or
+/// there is none.
+fn shelved_condition_now(s: &AlarmState) -> Option<bool> {
+    if !s.last_value_good {
+        return None;
+    }
+    let v = s.last_value.as_ref()?;
+    Some(s.def.livello_vincente(v).is_some())
+}
+
+/// One evaluation of a shelved alarm: the value goes in the cache (the
+/// unshelve uses it), and `shelved_condition` follows the condition. The ISA
+/// state does not change.
+fn eval_shelved(s: &mut AlarmState, new_value: Option<&TagValue>, to_emit: &mut Vec<AlarmState>) {
+    if let Some(v) = new_value {
+        s.last_value = Some(v.clone());
+        s.last_value_good = true;
+    }
+    if !s.shelved {
+        return;
+    }
+    let now = shelved_condition_now(s);
+    if now != s.shelved_condition {
+        s.shelved_condition = now;
+        to_emit.push(s.clone());
+    }
+}
+
+/// The shelve of one alarm (ISA-18.2, 18-12-2026): the delay timers reset; an
+/// alarm that is not Normal (active, or returned and not acknowledged) goes
+/// to Normal with no acknowledgement needed, and its open history row closes
+/// as `shelved`. The shelve is an operator command: the operator saw the
+/// alarm, and takes it out of the list on purpose. Nothing is notified: the
+/// broadcast has `shelved` set, and the notifications skip it.
+fn shelve_state(
+    id: &str,
+    s: &mut AlarmState,
+    now: u64,
+    timers: &mut HashMap<String, AlarmTimer>,
+    open_events: &mut HashMap<String, AlarmEvent>,
+    to_emit: &mut Vec<AlarmState>,
+    completed_events: &mut Vec<AlarmEvent>,
+) {
+    timers.insert(id.to_string(), AlarmTimer::default());
+    s.shelved = true;
+    s.shelved_condition = shelved_condition_now(s);
+    let previous = s.isa_state;
+    if previous != IsaState::Normal {
+        if previous.is_active() {
+            s.normalized_at_ms = Some(now);
+        }
+        s.isa_state = IsaState::Normal;
+        s.sync_compat();
+    }
+    if let Some(mut ev) = open_events.remove(id) {
+        if ev.ts_normalized_ms.is_none() {
+            ev.ts_normalized_ms = Some(now);
+            ev.duration_s = Some(durata_s(ev.ts_activated_ms, now));
+        }
+        ev.shelved = true;
+        completed_events.push(ev);
+    }
+    tracing::info!(
+        alarm = %id,
+        previous = ?previous,
+        "alarm shelved: it returns to normal, needs no acknowledgement, and is still evaluated"
+    );
+    to_emit.push(s.clone());
 }
 
 /// The ISA state machine on one value: the winning level, the delays, the
@@ -1596,6 +1855,7 @@ fn evaluate_value(
                 acked_by: None,
                 interrotto: false,
                 suppressed: false,
+                shelved: false,
             };
             completed_events.push(ev.clone());
             open_events.insert(id.to_string(), ev);
@@ -1770,6 +2030,7 @@ mod tests {
             acked_by: acked.map(|_| "op".into()),
             interrotto: false,
             suppressed: false,
+            shelved: false,
         }
     }
 
@@ -1863,14 +2124,28 @@ mod tests {
     #[tokio::test]
     async fn un_deploy_chiudi_e_riapri_riprende_lo_stato() {
         let db = attivo_riconosciuto().await;
-        db.shelve("t", "manutenzione".into(), 3_600_000, "op".into())
-            .await;
         db.chiudi().await;
         db.chiudi().await; // la seconda chiusura non cancella la memoria
         db.carica(vec![soglia()], dir("a")).await;
         let st = &db.snapshot().await[0];
         assert!(st.active && st.acknowledged);
+
+        // A shelved alarm stays shelved across the deploy (ISA-18.2 since
+        // 18-12-2026: shelved means Normal and still evaluated).
+        let db = attivo_riconosciuto().await;
+        db.shelve("t", "manutenzione".into(), 3_600_000, "op".into())
+            .await;
+        db.chiudi().await;
+        db.carica(vec![soglia()], dir("a")).await;
+        let mut rx = db.subscribe();
+        let st = &db.snapshot().await[0];
+        assert!(st.shelved && !st.active);
         assert_eq!(db.shelved_snapshot().await.len(), 1, "la sospensione resta");
+        db.evaluate("tag", &ts(TagValue::Float(95.0))).await;
+        assert!(
+            rx.try_recv().is_err(),
+            "still shelved: no activation, and the condition was already true"
+        );
     }
 
     #[tokio::test]
@@ -2967,6 +3242,7 @@ mod inhibition_tests {
                 acked_by: None,
                 interrotto: false,
                 suppressed: false,
+                shelved: false,
             }])
             .await;
         assert_eq!(resumed.len(), 1);
@@ -2991,5 +3267,392 @@ mod inhibition_tests {
         )
         .expect("a row of an older runtime");
         assert!(!back.suppressed);
+    }
+}
+
+/// Shelving as ISA-18.2 «shelved» (decision 8 of 18-12-2026, phase D4). Before
+/// it, a shelved alarm was not evaluated: it stayed frozen in its state, also
+/// «active» in the lists that did not filter it, and at the unshelve nothing
+/// happened until the next value of its tag.
+#[cfg(test)]
+mod shelving_tests {
+    use super::*;
+    use crate::tag::TagQuality;
+    use std::time::Duration;
+
+    fn good(value: TagValue) -> TagState {
+        TagState {
+            value,
+            quality: TagQuality::Good,
+            timestamp_ms: now_ms(),
+        }
+    }
+
+    /// «Pressure above 10 bar», dead band 1 bar.
+    fn pressure() -> AlarmDef {
+        serde_yaml::from_str(
+            "id: p_high\ntag: p\ndead_band: 1.0\nlevels:\n- condition: {kind: above, threshold: 10.0}\n  severity: Critical\n  message: pressure high\n",
+        )
+        .expect("test AlarmDef")
+    }
+
+    async fn loaded(def: AlarmDef) -> AlarmDb {
+        let db = AlarmDb::new(64);
+        db.carica(vec![def], Some("/p".into())).await;
+        db
+    }
+
+    async fn state(db: &AlarmDb) -> AlarmState {
+        db.snapshot().await.remove(0)
+    }
+
+    async fn bar(db: &AlarmDb, v: f64) {
+        db.evaluate("p", &good(TagValue::Float(v))).await;
+    }
+
+    async fn shelve(db: &AlarmDb, ms: u64) {
+        assert!(
+            db.shelve("p_high", "maintenance".into(), ms, "op".into())
+                .await
+        );
+    }
+
+    fn drain(rx: &mut broadcast::Receiver<AlarmState>) -> Vec<AlarmState> {
+        let mut v = Vec::new();
+        while let Ok(st) = rx.try_recv() {
+            v.push(st);
+        }
+        v
+    }
+
+    #[tokio::test]
+    async fn an_active_alarm_leaves_the_list_at_the_shelve_with_no_ack() {
+        let db = loaded(pressure()).await;
+        bar(&db, 12.0).await;
+        assert_eq!(state(&db).await.isa_state, IsaState::ActiveUnacked);
+        let mut rx = db.subscribe();
+
+        shelve(&db, 3_600_000).await;
+        let s = state(&db).await;
+        assert_eq!(s.isa_state, IsaState::Normal);
+        assert!(s.shelved && s.shelved_condition == Some(true));
+        assert!(!s.active && !s.isa_state.needs_ack(), "no ack is needed");
+        let sent = drain(&mut rx);
+        assert_eq!(sent.len(), 1, "one broadcast: {sent:?}");
+        assert!(sent[0].shelved && !sent[0].active);
+
+        // The history row closes as shelved, with no acknowledgement.
+        let rows = db.journal_snapshot(10).await;
+        assert_eq!(rows.len(), 1);
+        assert!(rows[0].shelved && !rows[0].suppressed && !rows[0].interrotto);
+        assert!(rows[0].ts_normalized_ms.is_some() && rows[0].duration_s.is_some());
+        assert_eq!(rows[0].ts_acked_ms, None);
+        assert!(db.eventi_aperti().await.is_empty(), "the row is closed");
+    }
+
+    #[tokio::test]
+    async fn a_shelved_alarm_is_evaluated_but_does_not_fire() {
+        let db = loaded(pressure()).await;
+        bar(&db, 5.0).await;
+        shelve(&db, 0).await;
+        let mut rx = db.subscribe();
+
+        bar(&db, 12.0).await;
+        let s = state(&db).await;
+        assert_eq!(s.isa_state, IsaState::Normal, "it does not fire");
+        assert_eq!(
+            s.shelved_condition,
+            Some(true),
+            "but the engine sees the condition"
+        );
+        assert_eq!(s.last_value, Some(TagValue::Float(12.0)));
+        let sent = drain(&mut rx);
+        assert_eq!(sent.len(), 1);
+        assert!(sent[0].shelved && !sent[0].active);
+        assert!(db.journal_snapshot(10).await.is_empty(), "no row");
+
+        // The condition is the one the unshelve evaluates, from zero: the
+        // raise threshold, with no dead band. Inside the dead band the bell
+        // says «cleared», and the unshelve does not fire (review of D4).
+        bar(&db, 9.5).await;
+        assert_eq!(state(&db).await.shelved_condition, Some(false));
+        assert!(db.unshelve("p_high").await);
+        assert_eq!(state(&db).await.isa_state, IsaState::Normal);
+        assert_eq!(state(&db).await.shelved_condition, None, "not shelved");
+    }
+
+    #[tokio::test]
+    async fn the_condition_clears_while_shelved_and_the_unshelve_is_silent() {
+        let db = loaded(pressure()).await;
+        bar(&db, 12.0).await;
+        shelve(&db, 0).await;
+        bar(&db, 3.0).await;
+        assert_eq!(state(&db).await.shelved_condition, Some(false));
+        let mut rx = db.subscribe();
+
+        assert!(db.unshelve("p_high").await);
+        let s = state(&db).await;
+        assert_eq!(s.isa_state, IsaState::Normal);
+        assert!(!s.shelved && s.shelved_condition.is_none());
+        let sent = drain(&mut rx);
+        assert_eq!(sent.len(), 1, "the clients see the end of the shelve");
+        assert!(!sent[0].shelved && !sent[0].active);
+        assert_eq!(db.journal_snapshot(10).await.len(), 1, "no new row");
+        assert!(db.shelved_snapshot().await.is_empty());
+        assert!(!db.unshelve("p_high").await, "not shelved any more");
+    }
+
+    #[tokio::test]
+    async fn an_alarm_still_active_at_the_unshelve_fires_again() {
+        let db = loaded(pressure()).await;
+        bar(&db, 12.0).await;
+        assert!(db.ack("p_high", Some("op".into())).await);
+        let first = state(&db).await.activated_at_ms;
+        shelve(&db, 0).await;
+        tokio::time::sleep(Duration::from_millis(5)).await;
+        let mut rx = db.subscribe();
+
+        assert!(db.unshelve("p_high").await);
+        let s = state(&db).await;
+        assert_eq!(
+            s.isa_state,
+            IsaState::ActiveUnacked,
+            "a new activation that needs an ack"
+        );
+        assert!(!s.shelved);
+        assert!(s.activated_at_ms > first, "a new activation time");
+        let sent = drain(&mut rx);
+        assert_eq!(sent.len(), 1);
+        assert_eq!(sent[0].isa_state, IsaState::ActiveUnacked);
+
+        // Two rows: the one closed by the shelve, and the new one.
+        let rows = db.journal_snapshot(10).await;
+        assert_eq!(rows.len(), 2);
+        assert!(!rows[0].shelved && rows[0].ts_normalized_ms.is_none());
+        assert!(rows[1].shelved && rows[1].acked_by.as_deref() == Some("op"));
+        assert_eq!(db.eventi_aperti().await.len(), 1);
+    }
+
+    #[tokio::test]
+    async fn the_expiry_unshelves_with_no_new_value() {
+        let db = loaded(pressure()).await;
+        bar(&db, 12.0).await;
+        shelve(&db, 30).await;
+        assert_eq!(state(&db).await.isa_state, IsaState::Normal);
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        // `scadenze` runs every second in the runtime: the tag stays quiet.
+        db.scadenze().await;
+        let s = state(&db).await;
+        assert_eq!(s.isa_state, IsaState::ActiveUnacked, "it fires again");
+        assert!(!s.shelved);
+        assert!(db.shelved_snapshot().await.is_empty());
+    }
+
+    #[tokio::test]
+    async fn the_on_delay_starts_from_zero_at_the_unshelve() {
+        let mut def = pressure();
+        def.on_delay_s = Some(0.05);
+        let db = loaded(def).await;
+        bar(&db, 12.0).await; // the delay starts
+        shelve(&db, 0).await;
+        tokio::time::sleep(Duration::from_millis(80)).await;
+        db.scadenze().await;
+        assert_eq!(state(&db).await.isa_state, IsaState::Normal, "shelved");
+
+        assert!(db.unshelve("p_high").await);
+        assert_eq!(state(&db).await.isa_state, IsaState::Normal, "from zero");
+        db.scadenze().await;
+        assert_eq!(state(&db).await.isa_state, IsaState::Normal);
+        tokio::time::sleep(Duration::from_millis(80)).await;
+        db.scadenze().await;
+        assert_eq!(state(&db).await.isa_state, IsaState::ActiveUnacked);
+    }
+
+    #[tokio::test]
+    async fn an_uncertain_value_does_not_fire_at_the_unshelve() {
+        let db = loaded(pressure()).await;
+        bar(&db, 12.0).await;
+        shelve(&db, 0).await;
+        db.evaluate(
+            "p",
+            &TagState {
+                value: TagValue::Float(12.0),
+                quality: TagQuality::Uncertain,
+                timestamp_ms: now_ms(),
+            },
+        )
+        .await;
+        assert!(db.unshelve("p_high").await);
+        assert_eq!(
+            state(&db).await.isa_state,
+            IsaState::Normal,
+            "it waits for a Good value"
+        );
+        bar(&db, 12.0).await;
+        assert_eq!(state(&db).await.isa_state, IsaState::ActiveUnacked);
+    }
+
+    #[tokio::test]
+    async fn a_returned_unacked_alarm_needs_no_ack_after_the_shelve() {
+        let db = loaded(pressure()).await;
+        bar(&db, 12.0).await;
+        bar(&db, 3.0).await;
+        assert_eq!(state(&db).await.isa_state, IsaState::NormalUnacked);
+        let returned_at = db.journal_snapshot(10).await[0].ts_normalized_ms;
+        shelve(&db, 0).await;
+        let s = state(&db).await;
+        assert_eq!(s.isa_state, IsaState::Normal);
+        assert!(s.shelved && s.shelved_condition == Some(false));
+        let row = &db.journal_snapshot(10).await[0];
+        assert!(row.shelved);
+        assert_eq!(row.ts_normalized_ms, returned_at, "the return stays");
+        assert!(db.eventi_aperti().await.is_empty());
+    }
+
+    #[tokio::test]
+    async fn the_inhibition_applies_at_the_unshelve() {
+        let mut def = pressure();
+        def.inhibit_tag = Some("stop".into());
+        let db = loaded(def).await;
+        db.evaluate("stop", &good(TagValue::Bool(false))).await;
+        bar(&db, 12.0).await;
+        shelve(&db, 0).await;
+        db.evaluate("stop", &good(TagValue::Bool(true))).await;
+        assert!(db.unshelve("p_high").await);
+        let s = state(&db).await;
+        assert_eq!(s.isa_state, IsaState::Normal, "inhibited: no activation");
+        assert!(s.suppressed && !s.shelved);
+        // The end of the inhibition evaluates from zero, as always.
+        db.evaluate("stop", &good(TagValue::Bool(false))).await;
+        assert_eq!(state(&db).await.isa_state, IsaState::ActiveUnacked);
+    }
+
+    #[tokio::test]
+    async fn a_second_shelve_changes_only_the_reason_and_the_duration() {
+        let db = loaded(pressure()).await;
+        bar(&db, 12.0).await;
+        shelve(&db, 0).await;
+        let mut rx = db.subscribe();
+        assert!(
+            db.shelve("p_high", "longer".into(), 60_000, "op2".into())
+                .await
+        );
+        assert!(rx.try_recv().is_err(), "the state does not change");
+        let list = db.shelved_snapshot().await;
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0].reason, "longer");
+        assert!(list[0].until_ms > 0);
+        assert_eq!(db.journal_snapshot(10).await.len(), 1);
+        assert!(!db.shelve("nope", "x".into(), 0, "op".into()).await);
+    }
+
+    /// A value that is not Good tells nothing: the bell must not keep
+    /// «condition still true» on a tag gone Bad (review of D4, 18-12-2026).
+    #[tokio::test]
+    async fn the_condition_is_unknown_on_a_value_that_is_not_good() {
+        let db = loaded(pressure()).await;
+        bar(&db, 12.0).await;
+        shelve(&db, 0).await;
+        assert_eq!(state(&db).await.shelved_condition, Some(true));
+        let mut rx = db.subscribe();
+
+        db.evaluate(
+            "p",
+            &TagState {
+                value: TagValue::Float(12.0),
+                quality: TagQuality::Bad,
+                timestamp_ms: now_ms(),
+            },
+        )
+        .await;
+        let s = state(&db).await;
+        assert!(s.shelved);
+        assert_eq!(s.shelved_condition, None, "unknown, not «still true»");
+        let sent = drain(&mut rx);
+        assert_eq!(sent.len(), 1, "the clients see it: {sent:?}");
+        assert_eq!(sent[0].shelved_condition, None);
+
+        // The next Good value tells it again.
+        bar(&db, 3.0).await;
+        assert_eq!(state(&db).await.shelved_condition, Some(false));
+    }
+
+    /// A shelve on an alarm with no Good value yet: the condition is unknown,
+    /// not a guess from the ISA state.
+    #[tokio::test]
+    async fn a_shelve_with_no_value_has_an_unknown_condition() {
+        let db = loaded(pressure()).await;
+        shelve(&db, 0).await;
+        let s = state(&db).await;
+        assert!(s.shelved);
+        assert_eq!(s.shelved_condition, None);
+    }
+
+    /// The narrow race of the unshelve: `end_shelves` took the alarm out of
+    /// the list, and an evaluation came before it took the states. The flags
+    /// of the shelve end there, and the clients see it.
+    #[test]
+    fn an_evaluation_after_the_end_of_a_shelve_clears_its_flags() {
+        let mut s = AlarmState::from_def(pressure());
+        s.shelved = true;
+        s.shelved_condition = Some(false);
+        let mut states = HashMap::from([("p_high".to_string(), s)]);
+        let mut timers = HashMap::new();
+        let mut open_events = HashMap::new();
+        let mut to_emit = Vec::new();
+        let mut completed = Vec::new();
+        eval_one(
+            "p_high",
+            Some(&TagValue::Float(3.0)),
+            1_000,
+            &mut states,
+            &mut timers,
+            &mut open_events,
+            &HashMap::new(),
+            &HashSet::new(),
+            &mut to_emit,
+            &mut completed,
+        );
+        let s = &states["p_high"];
+        assert!(!s.shelved && s.shelved_condition.is_none());
+        assert_eq!(s.isa_state, IsaState::Normal);
+        assert_eq!(to_emit.len(), 1, "the end of the shelve is broadcast");
+        assert!(!to_emit[0].shelved);
+
+        // With a true condition it fires, with no shelved flag.
+        states.get_mut("p_high").unwrap().shelved = true;
+        to_emit.clear();
+        eval_one(
+            "p_high",
+            Some(&TagValue::Float(12.0)),
+            2_000,
+            &mut states,
+            &mut timers,
+            &mut open_events,
+            &HashMap::new(),
+            &HashSet::new(),
+            &mut to_emit,
+            &mut completed,
+        );
+        assert_eq!(to_emit.len(), 1);
+        assert_eq!(to_emit[0].isa_state, IsaState::ActiveUnacked);
+        assert!(!to_emit[0].shelved);
+    }
+
+    #[test]
+    fn the_shelved_flags_are_written_only_when_true() {
+        let s = AlarmState::from_def(pressure());
+        let json = serde_json::to_string(&s).unwrap();
+        assert!(!json.contains("shelved"), "{json}");
+        let back: AlarmEvent = serde_json::from_str(
+            r#"{"alarm_id":"a","alarm_message":"m","severity":"Info","ts_activated_ms":1,"ts_acked_ms":null,"ts_normalized_ms":null,"duration_s":null,"acked_by":null}"#,
+        )
+        .expect("a row of an older runtime");
+        assert!(!back.shelved);
+        let old: ShelvedAlarm = serde_json::from_str(
+            r#"{"alarm_id":"a","reason":"r","until_ms":0,"shelved_by":"op","shelved_at_ms":1}"#,
+        )
+        .expect("the shelve list of an older runtime");
+        assert_eq!(old.until_ms, 0);
     }
 }

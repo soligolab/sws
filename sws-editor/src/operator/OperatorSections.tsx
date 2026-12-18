@@ -185,7 +185,14 @@ export function MoreSection({ onLogin, onLogout }: { onLogin: () => void; onLogo
   const user = useAppStore((s) => s.authUser);
   const role = useAppStore((s) => s.authRole);
   const token = useAppStore((s) => s.authToken);
-  const signedIn = !!user && token !== "no-auth";
+  // On the remote screen the gateway may carry the session while the viewer
+  // holds only the sentinel (phase D7): that user is in too. A panel user
+  // from the link signs out here, which closes the panel session; the cloud
+  // user signs out of the cloud, not of the panel, so no button for it.
+  const dalGateway = useAppStore((s) => s.sessioneDalGateway);
+  const tokenVero = !!token && token !== "no-auth";
+  const signedIn = !!user && (tokenVero || dalGateway !== null);
+  const puoUscire = signedIn && (tokenVero || dalGateway === "pannello");
   return (
     <div data-testid="op-more" style={{ padding: "8px 16px", display: "flex", flexDirection: "column", gap: 12 }}>
       <div style={LABEL}>{t("operator.language")}</div>
@@ -194,9 +201,9 @@ export function MoreSection({ onLogin, onLogout }: { onLogin: () => void; onLogo
       <ThemeToggle />
       <div style={LABEL}>{t("operator.account")}</div>
       <div style={{ fontSize: 14 }}>{signedIn ? t("operator.signedInAs", { user, role: role ?? "" }) : t("operator.anonymous")}</div>
-      {signedIn
+      {puoUscire
         ? <button type="button" data-testid="op-logout" onClick={onLogout} style={BTN}>{t("operator.signOut")}</button>
-        : <button type="button" data-testid="op-login" onClick={onLogin} style={BTN}>{t("operator.signIn")}</button>}
+        : !signedIn && <button type="button" data-testid="op-login" onClick={onLogin} style={BTN}>{t("operator.signIn")}</button>}
     </div>
   );
 }

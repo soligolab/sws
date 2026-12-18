@@ -22,6 +22,12 @@ describe("the draft of the Users page", () => {
     expect(conModifica(one, u, { role: "Operator" })).toEqual({});
   });
 
+  it("asks for «Remote access» only when it differs, absent counting as off", () => {
+    expect(patchDaBozza(u, { remote_access: false })).toEqual({});
+    expect(patchDaBozza(u, { remote_access: true })).toEqual({ remote_access: true });
+    expect(patchDaBozza({ ...u, remote_access: true }, { remote_access: false })).toEqual({ remote_access: false });
+  });
+
   it("reads the zones as typed", () => {
     expect(zoneDaTesto(" z1 , ,z2,")).toEqual(["z1", "z2"]);
   });

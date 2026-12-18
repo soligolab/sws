@@ -273,8 +273,9 @@ Mentre l'inibizione vale:
 
 - l'allarme **non scatta**, anche con la condizione vera;
 - un allarme **attivo** torna normale e **non chiede la conferma**. La sua riga di storico si chiude come
-  **soppressa** (vedi [Storico allarmi](#storico-allarmi)). Nessuna notifica di rientro parte: la condizione può
-  essere ancora vera;
+  **soppressa** (vedi [Storico allarmi](#storico-allarmi)). Non parte una notifica di rientro, perché la condizione
+  può essere ancora vera. Parte invece una notifica **«soppresso per progetto»** (dal 18-12-2026, vedi
+  [Notifica di soppressione](#notifica-di-soppressione-dal-18-12-2026));
 - un allarme **rientrato e non confermato** resta da confermare: lo scatto è venuto prima dell'inibizione;
 - i ritardi `on_delay_s` e `off_delay_s` si azzerano. Un ritardo cominciato prima dell'inibizione non scatta alla
   fine.
@@ -294,8 +295,17 @@ Dopo un ricaricamento degli allarmi (un salvataggio dall'IDE, un deploy) il runt
 tag di inibizione. Così un allarme a cui l'IDE ha appena aggiunto l'inibizione è soppresso subito, anche se il tag di
 inibizione non cambia. Se il tag non ha un valore buono, un allarme soppresso resta soppresso.
 
-**Inibizione e shelving sono due cose diverse.** L'inibizione segue un tag del progetto e fa tornare normale un
-allarme attivo. Lo [shelving](#shelving-inibizione-temporanea) è un comando dell'operatore e ferma l'allarme com'è.
+**Inibizione e shelving: la differenza.** Dal 18-12-2026 i due meccanismi si comportano allo stesso modo sul motore:
+l'allarme torna normale senza conferma, il motore lo valuta ancora, e alla fine si valuta da zero. Cambia chi li
+comanda e quanto durano:
+
+| | Inibizione | [Shelving](#shelving-messa-in-silenzio-isa-182) |
+|---|---|---|
+| Chi la comanda | un tag del progetto (`inhibit_tag`) | un Supervisor o un Admin, con un motivo |
+| Quanto dura | finché vale la condizione di inibizione | i minuti o le ore scelti, o senza scadenza |
+| Notifica all'inizio | «soppresso per progetto», se l'allarme era attivo | nessuna |
+| Riga di storico | chiusa come **Soppresso** | chiusa come **In silenzio** |
+| Allarme rientrato e non confermato | resta da confermare | non chiede più la conferma |
 
 Fino al 17-12-2026 l'inibizione impediva solo di scattare: un allarme attivo prima dell'inibizione restava attivo per
 tutta l'inibizione.
@@ -370,19 +380,66 @@ curl -k -X POST https://localhost:7443/api/alarms/pressione_alta/ack \
 
 ---
 
-## Shelving (inibizione temporanea)
+## Shelving: messa in silenzio (ISA-18.2)
 
-Lo shelving nasconde un allarme per un periodo definito, utile durante manutenzione. Mentre è sospeso, l'allarme non
-si valuta e resta nel suo stato. È diverso da `inhibit_tag`: vedi
-[Inibizione](#inibizione-soppresso-per-progetto-dal-17-12-2026).
+Lo shelving («messa in silenzio») toglie un allarme dall'elenco per un periodo, per esempio durante una manutenzione.
+È un comando del **Supervisor** (o dell'Admin) e chiede un motivo. Dal 18-12-2026 segue ISA-18.2: l'allarme non si
+vede e non suona, ma il motore lo **valuta ancora**.
+
+**Chi può.** Dal 18-12-2026 (decisione 17) lo shelving chiede il ruolo **Supervisor**, come dice la tabella dei ruoli
+del [capitolo 09](09_auth_rbac.md). Prima bastava Operator. Un Operator conferma gli allarmi e vede quelli in silenzio,
+con lo stato della condizione, ma non ha il pulsante 🔇 dell'alarm viewer, né 🔧 e «Riattiva» nella campanella. Il
+server risponde 403 a un Operator. Dallo schermo remoto lo Sviluppatore dell'azienda è Operator e non mette in
+silenzio; l'Amministratore dell'azienda è Admin e può.
+
+Quando un Supervisor mette in silenzio un allarme:
+
+- l'allarme torna **normale** e **non chiede la conferma**. Esce dall'elenco degli attivi, dalla campanella, dalla
+  barra allarmi e dagli elenchi del pannello LVGL;
+- la sua riga di storico si chiude come **In silenzio**, con l'ora della messa in silenzio come rientro (vedi
+  [Storico allarmi](#storico-allarmi));
+- non parte nessuna notifica: né rientro, né «soppresso per progetto»;
+- i ritardi `on_delay_s` e `off_delay_s` si azzerano;
+- anche un allarme **rientrato e non confermato** torna normale e non chiede più la conferma: chi lo mette in
+  silenzio lo ha visto e lo toglie dall'elenco apposta (decisione 18 del 18-12-2026).
+
+Mentre l'allarme è in silenzio:
+
+- il motore legge i valori del suo tag e valuta la condizione, ma l'allarme **non scatta** e **non notifica**;
+- la campanella dice per ogni allarme in silenzio se la condizione è **ancora vera**, **rientrata** o
+  **sconosciuta**. Il controllo è quello della fine del silenzio: la soglia di scatto sull'ultimo valore buono, senza
+  banda morta. Se il valore del tag non è buono (Uncertain o Bad), la condizione è sconosciuta;
+- se la condizione rientra, l'allarme resta normale. Alla fine del silenzio non succede niente.
+
+Quando il silenzio finisce (pulsante «Riattiva», o scade la durata), l'allarme mostra il suo stato di adesso. Si
+valuta **da zero**, con le regole della fine di un'inibizione:
+
+- se l'ultimo valore del tag è buono (Good) e la condizione è vera, l'allarme **scatta di nuovo**. È uno scatto
+  nuovo: una riga di storico nuova, la conferma da dare, le notifiche come a ogni scatto;
+- un `on_delay_s` comincia in quel momento;
+- se l'ultimo valore è incerto o non valido, l'allarme aspetta il primo valore buono;
+- se in quel momento vale l'inibizione, l'allarme resta soppresso.
+
+La scadenza si controlla ogni secondo, anche se il tag non cambia.
+
+Il registro di audit scrive chi mette in silenzio un allarme, con motivo e durata (`alarm.shelve`), e chi toglie
+il silenzio (`alarm.unshelve`). La fine per scadenza va nel log del runtime.
+
+Il silenzio resta dopo un salvataggio degli allarmi o un deploy dello stesso progetto, se l'allarme non cambia. Un
+riavvio del runtime lo toglie: l'allarme si valuta da zero al primo valore buono.
+
+**Prima del 18-12-2026** un allarme in silenzio non si valutava: restava fermo nel suo stato, anche «attivo» negli
+elenchi che non lo nascondevano. Alla fine del silenzio non succedeva niente fino al valore successivo del tag. Un
+allarme ancora vero non scattava di nuovo.
 
 ### Da UI
 
-Dal pulsante di sospensione dell'alarm viewer o della campanella (`alarm_viewer_show_shelve`,
-`alarm_bell_show_shelve`), per i minuti impostati nel widget (`alarm_shelve_minutes`). Gli allarmi sospesi si
-leggono con `GET /api/alarms/shelved`.
+Dal pulsante di messa in silenzio dell'alarm viewer o della campanella (`alarm_viewer_show_shelve`,
+`alarm_bell_show_shelve`). I pulsanti si vedono solo a un Supervisor o a un Admin. L'alarm viewer usa i minuti
+impostati nel widget (`alarm_shelve_minutes`); la campanella chiede le ore (0 = senza scadenza). Gli allarmi in
+silenzio si leggono con `GET /api/alarms/shelved`, con il ruolo Operator o superiore.
 
-### YAML / API
+### API
 
 ```bash
 curl -k -X POST https://localhost:7443/api/alarms/pressione_alta/shelve \
@@ -392,9 +449,15 @@ curl -k -X POST https://localhost:7443/api/alarms/pressione_alta/shelve \
     "reason": "Manutenzione programmata pompa P1",
     "duration_ms": 3600000
   }'
+
+# Togliere il silenzio
+curl -k -X DELETE https://localhost:7443/api/alarms/pressione_alta/shelve \
+  -H "Authorization: Bearer $TOKEN"
 ```
 
-`duration_ms` è la durata della sospensione in millisecondi; `0` (o assente) la sospende senza scadenza.
+`duration_ms` è la durata del silenzio in millisecondi; `0` (o assente) lo mette senza scadenza. Lo stato
+dell'allarme (`GET /api/alarms`, `/ws/alarms`) ha `shelved: true` mentre è in silenzio. Il campo `shelved_condition`
+vale `true` o `false` secondo la condizione in quel momento, e manca se il valore del tag non è buono.
 
 ---
 
@@ -468,7 +531,8 @@ Passi guidati nel pannello:
 (`telegram_mode: global`); un allarme può mandare solo a chat sue (`chats`) o a nessuna (`off`). La scheda
 **Cosa e dove**, accanto, decide quali eventi vanno su email e quali su Telegram: scatto, escalation, rientro,
 esito di un aggiornamento, versione nuova (`eventi`, `TabellaEventi`). Una riga non impostata fa quello che si faceva
-prima: scatto ed escalation su tutti e due, rientro su nessuno.
+prima: scatto ed escalation su tutti e due, rientro su nessuno. La soppressione di un allarme attivo usa la riga
+scatto (vedi [Notifica di soppressione](#notifica-di-soppressione-dal-18-12-2026)).
 
 #### Invio da script
 
@@ -480,6 +544,40 @@ if tags["serbatoio.livello"] > 95:
 ```
 
 Se Telegram non è configurato, la chiamata solleva un errore leggibile ("Telegram non configurato").
+
+### Notifica di soppressione (dal 18-12-2026)
+
+Quando l'[inibizione](#inibizione-soppresso-per-progetto-dal-17-12-2026) fa rientrare un allarme **attivo**, SWS
+manda un messaggio **«soppresso per progetto»**. Il messaggio va a chi ha ricevuto lo scatto:
+
+- i canali sono l'email e Telegram della riga **scatto** della scheda **Cosa e dove**. La riga **rientro** non
+  conta;
+- i destinatari sono quelli dello scatto. Per l'email vale il modo dell'allarme (`email_mode`), per Telegram il suo
+  instradamento (`telegram_mode`). Un allarme con il modo `off` non manda niente;
+- la lingua è quella del canale, come per lo scatto.
+
+Il messaggio ha il titolo «⚪ SOPPRESSO PER PROGETTO: allarme inibito», le righe del messaggio di scatto e la riga
+**Inibito da** con il tag di inibizione. L'oggetto dell'email comincia con `[SWS SUPPRESSED]` in ogni lingua, così
+un filtro di posta lo riconosce.
+
+```text
+⚪ SOPPRESSO PER PROGETTO: allarme inibito
+
+Allarme:   produzione-nulla
+Messaggio: L'inverter non produce da 30 minuti
+...
+Inibito da: inverter_sorgente.expected_absence
+```
+
+Il messaggio **non** parte:
+
+- per un allarme normale quando l'inibizione comincia: nessuno scatto è stato annunciato;
+- per un allarme rientrato e non confermato: l'allarme resta da confermare, e il rientro è già passato;
+- per SMS e chiamate, anche se la riga **scatto** ha **SMS** o **Voce**: la catena dei reperibili si ferma, come al
+  rientro (decisione 20 del 18-12-2026).
+
+Un allarme ripreso dallo storico dopo un riavvio conta come annunciato, come per il rientro. Alla fine
+dell'inibizione, se la condizione è ancora vera, l'allarme scatta di nuovo e parte un messaggio di scatto nuovo.
 
 ### SMS, voce e reperibilità
 
@@ -538,6 +636,8 @@ aggiorna a ogni passaggio:
 | rientra | ora del rientro e durata (dallo scatto al rientro) |
 | riscatta prima di essere confermato | è lo stesso scatto: la riga torna attiva |
 | viene soppresso mentre è attivo (inibizione) | ora della soppressione e durata; la riga è **soppressa** e chiusa, anche senza conferma |
+| un Supervisor lo mette in silenzio (shelving) | ora della messa in silenzio e durata; la riga è **in silenzio** e chiusa, anche senza conferma |
+| il silenzio finisce con la condizione ancora vera | è uno scatto nuovo: nasce una riga nuova |
 
 Una riga resta **aperta** finché l'allarme non è rientrato **e** confermato: nel widget web si legge
 «Attivo» / «Non confermato», sul pannello LVGL nella colonna **Stato** (Attivo, Da confermare, Chiuso).
@@ -552,6 +652,13 @@ l'allarme è attivo. Un allarme soppresso non chiede la conferma (ISA-18.2): la 
 rientro è l'inizio della soppressione, non un rientro del valore. Il widget web scrive «Soppresso» nella colonna del
 rientro e «Non serve» nella colonna della conferma. Il pannello LVGL scrive «Soppr.» nella colonna **Stato**. Il
 campo `suppressed` dell'API è vero. Dopo un riavvio una riga soppressa non si riprende e non diventa interrotta.
+
+**Righe in silenzio** (dal 18-12-2026). Una riga si chiude come **in silenzio** quando un Supervisor mette in silenzio
+l'allarme mentre la riga è aperta (attivo, o rientrato e non confermato). La riga è chiusa anche senza conferma. L'ora
+di rientro è l'ora della messa in silenzio, se l'allarme era ancora attivo. Il widget web scrive «In silenzio» nella
+colonna del rientro e «Non serve» nella colonna della conferma. Il pannello LVGL scrive «Silenz.» nella colonna
+**Stato**. Il campo `shelved` dell'API è vero. Dopo un riavvio una riga in silenzio non si riprende e non diventa
+interrotta.
 
 **Righe interrotte.** Una riga si chiude come **interrotta** quando non si può riprendere: l'allarme è stato tolto o
 la sua definizione è cambiata (anche una modifica dagli allarmi nell'IDE). Il rientro indicato è l'ora

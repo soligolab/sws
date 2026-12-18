@@ -1,10 +1,12 @@
 # I moduli Modbus: leggere il setup vero, «Applica ora» e la «Messa in servizio»
 
-> **Stato: codice fatto, collaudo al banco da fare.** Sessione di plan del 17-12-2026, approvata dal maintainer lo
-> stesso giorno. Ramo `feat/modbus-messa-in-servizio`, annidato su `feat/catalogo-2000-35-021`. Nato dal seme del
-> 06-12-2026, che resta in fondo a questo file.
+> **Stato: verifica — codice fatto, collaudo al banco in corso** (MS-1, MS-2 ed EM-2 passate il 18-12-2026; MS-3 in
+> parte; MS-3b, MS-4, MS-5 e MS-6 da fare). Sessione di plan del 17-12-2026, approvata dal maintainer lo stesso giorno.
+> Ramo `feat/modbus-messa-in-servizio`, annidato su `feat/catalogo-2000-35-021`: in `main` con lo squash `ca2bfc06`
+> (17-12-2026), nella dev.52. Le fasi D5 e D6 del 18-12 stanno su `feat/link-remoto`. Nato dal seme del 06-12-2026, che
+> resta in fondo a questo file.
 
-## Stato delle fasi (17-12-2026)
+## Stato delle fasi (18-12-2026)
 
 | Fase | Cosa | Stato | Commit |
 |---|---|---|---|
@@ -15,11 +17,31 @@
 | 4 | messa in servizio allo stesso baud del bus | fatta | `8ab0483f` |
 | 5 | prestito della porta e finestra | fatta | `af4fcc23`, `04cb020b` |
 | — | documenti: T04 §5, API Reference, README di `sws-validator`, CHANGELOG, NOVITA, collaudi MS-1…MS-6 | fatta | il commit dei documenti |
+| D5 | decisione 9 del 18-12: il disegno dei dip come il manuale del modulo (2300.35.219 §7.1) | fatta il 18-12-2026 (ramo `feat/link-remoto`), voce MS-3b | `3740a6fd` |
+| D6 | anomalie 1 e 2 del collaudo del 18-12: il deploy a caldo e il Save dall'IDE locale con una sessione del progetto | fatta il 18-12-2026 (ramo `feat/link-remoto`), voci HD-8 e HD-9 | `3d1809f2` |
+| D10 | decisione 19 del 18-12: il manuale del 2000.35.021 è il 2300.35.219 ovunque | fatta il 18-12-2026 (ramo `feat/link-remoto`) | `e88dcab0` |
+| — | collaudo al banco: MS-1, MS-2, EM-2 passate; MS-3 in parte; MS-3b, MS-4…MS-6 da fare | in corso | — |
+
+**Il 18-12-2026:**
+
+- **Collaudo della dev.52** sul plx800-a-p3-c6-084dcf: EM-2, MS-1 e MS-2 passate (confermate dal maintainer). MS-3 va
+  bene a vista; Annulla senza scritture e i valori in sola lettura si confermano con MS-4. MS-4, MS-5 e MS-6 sono
+  rimandate: Mauro le prova dal vivo con i 3 dispositivi nuovi del banco. Il Save dell'IDE locale non arrivava al
+  pannello: è corretto nella fase D6 (ramo `feat/link-remoto`, `3d1809f2`, voci HD-8 e HD-9).
+- **Decisione 9 del maintainer**: accanto alla scelta dei dip, la finestra disegna i dip come il manuale del modulo
+  (2300.35.219 §7.1). Fatta nella fase D5 (ramo `feat/link-remoto`, `3740a6fd`): chiavi facoltative `dip`, `dip_dopo` e
+  `dip_nomi` nel blocco `messa_in_servizio` del catalogo, componente `DipSwitch.tsx`, voce MS-3b.
+- **Decisione 19 del maintainer**: il manuale del 2000.35.021 è il **2300.35.219**, ovunque. Il numero
+  «2300.10.219-RevA» era sbagliato. Fase D10 (ramo `feat/link-remoto`): corretti la tabella delle immagini in
+  `catalogo/dispositivi/pixsys/README.md`, questo piano (§«Il modulo, dal manuale») e la voce del 17-12-2026 in
+  `CHANGELOG.md`. Il JSON del catalogo, il manuale T04 e i collaudi dicevano già 2300.35.219. Il 2300.10.265 degli
+  MCM260X è un altro manuale e resta.
 
 **I punti aperti:**
 
-- **Il collaudo al banco**, voci MS-1…MS-6 di `docs/COLLAUDI_IN_SOSPESO.md` (e EM-2 del ramo sotto). Serve una dev
-  costruita da questo ramo sul plx800-a-p3-c6-084dcf: le rotte nuove sono del runtime del pannello. Poi `/test-changes`.
+- **Il collaudo al banco**, voci MS-3, MS-3b, MS-4, MS-5 e MS-6 di `docs/COLLAUDI_IN_SOSPESO.md`. La dev.52 sul
+  plx800-a-p3-c6-084dcf ha già le rotte di MS-3…MS-6. MS-3b (il disegno dei dip, fase D5) chiede l'IDE della dev.53.
+  Poi `/test-changes`.
 - **La risposta del 2000.35.021 al salvataggio 0xC1C0** non è nota: risposta normale, oppure nessuna risposta. La
   finestra gestisce i due casi («salvataggio incerto»); MS-4 lo annota.
 - **`id_macchina` = 7** viene dalla lettura al banco, non dal manuale. Un altro lotto del modulo può dare un altro
@@ -32,8 +54,8 @@
   solo i parametri gestiti (`bd4f2192`).
 - **`docs/plans/2026-12-05-valori-live-dei-dispositivi.md`** dice Operator per la lettura di prova; sul pannello la
   rotta è Admin. Da allineare.
-- **STATUS.md** va aggiornato a fine sessione. Lo squash va fatto dopo quello di `feat/catalogo-2000-35-021`, su cui
-  il ramo è annidato.
+- **Lo squash** è fatto: `ca2bfc06` in `main` il 17-12-2026, nella dev.52. D5 e D6 arrivano in `main` con lo squash
+  di `feat/link-remoto`, nella dev.53.
 - I semi nati dal piano: [istanza IDE che scrive il setup](semi/2026-12-17-istanza-ide-scrive-il-setup-dei-moduli.md),
   [messa in servizio degli MCM260X](semi/2026-12-17-messa-in-servizio-mcm260x.md). La riaccensione automatica sta nel
   [piano del banco](2026-12-09-banco-cicli-alimentazione-plx800.md).
@@ -294,7 +316,7 @@ baudrate usati per configurarlo sempre sull'indirizzo 1, 9600 e 38400, poi una v
 bisogna mettere i dip a 00. […] possiamo studiare un meccanismo da usare in queste situazioni, una funzione di setup
 del dispositivo modbus». Il seme quindi si allarga: non solo «leggi e applica», anche **la messa in servizio**.
 
-#### Il modulo, dal manuale (2300.10.219-RevA, §7.1)
+#### Il modulo, dal manuale (2300.35.219, §7.1)
 
 | Dip | Il modulo usa |
 |---|---|

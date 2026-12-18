@@ -5,7 +5,7 @@
 // so the paths are relative.
 
 import type { Zone } from "./timezones";
-// From the remote screen of the cloud (`/schermo/<panel>/`) the calls go
+// From the remote screen of the cloud (`/screen/<panel>/`, `/schermo/<panel>/` before phase D8) the calls go
 // through the same prefix as the rest of the page, or they would reach the
 // gateway, which has no control panel (plan
 // docs/archive/2026-12-04-deploy-utenti-e-connessione.md, phase F).

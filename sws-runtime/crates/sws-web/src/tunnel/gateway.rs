@@ -360,6 +360,60 @@ pub(crate) async fn puo_parlargli(
     .is_some()
 }
 
+/// The role of a cloud user on the remote screen of a panel (phase L2 of the
+/// remote link, maintainer's decision 3 of 17-12-2026), from the role in the
+/// panel's company:
+///
+/// - Amministratore → Admin;
+/// - Sviluppatore → Operator;
+/// - platform administrator → Admin.
+///
+/// `None` when the user may not talk to the panel at all: the same answer as
+/// [`puo_parlargli`], on the same memberships. Read at every request of the
+/// screen, so a changed role counts at once.
+pub(crate) async fn ruolo_sul_pannello(
+    s: &crate::router::AppState,
+    chi: &crate::router::AuthUser,
+    pannello: &str,
+) -> Option<sws_auth::Role> {
+    let azienda = azienda_del_pannello(s, pannello)?;
+    let app = crate::projects::appartenenze_di(s, Some(chi)).await;
+    ruolo_cloud(&app, &azienda, chi.amministratore_piattaforma)
+}
+
+/// The pure part of [`ruolo_sul_pannello`]. Outside the identity model (a
+/// gateway without authentication: the synthetic admin, a platform admin) the
+/// platform flag decides, and a user that is nobody there only looks.
+pub(crate) fn ruolo_cloud(
+    app: &crate::projects::Appartenenze,
+    azienda: &str,
+    amministratore_piattaforma: bool,
+) -> Option<sws_auth::Role> {
+    use sws_auth::Role;
+    if app.fuori_dal_modello {
+        return Some(if amministratore_piattaforma {
+            Role::Admin
+        } else {
+            Role::Viewer
+        });
+    }
+    let (membro, amministra) = if azienda == crate::project_registry::AZIENDA_IMPLICITA {
+        (app.implicita, app.implicita_amministrata)
+    } else {
+        (
+            app.cartelle.iter().any(|c| c == azienda),
+            app.cartelle_amministrate.iter().any(|c| c == azienda),
+        )
+    };
+    if amministra || amministratore_piattaforma {
+        Some(Role::Admin)
+    } else if membro {
+        Some(Role::Operator)
+    } else {
+        None
+    }
+}
+
 /// `GET /api/pannelli` — chi è collegato adesso.
 pub async fn collegati(State(s): State<crate::router::AppState>, req: Request<Body>) -> Response {
     let Some(r) = s.tunnel.as_ref() else {
@@ -455,10 +509,7 @@ pub async fn inoltra(
     // Nor the remote screen's headers: on this path nobody vouches for them,
     // and the panel's audit would write a cloud user chosen by the caller
     // (CRA session 3).
-    req.headers_mut()
-        .remove(crate::control_panel::REMOTE_SCREEN_HEADER);
-    req.headers_mut()
-        .remove(crate::control_panel::REMOTE_USER_HEADER);
+    togli_identita_dello_schermo(req.headers_mut());
     let Some(registro) = s.tunnel.as_ref() else {
         return (StatusCode::NOT_FOUND, "questo processo non ha tunnel").into_response();
     };
@@ -506,9 +557,10 @@ pub async fn inoltra(
         .and_then(|r| r.split_once('/'))
         .map(|(_, resto)| format!("/{resto}"))
         .unwrap_or_else(|| "/".to_string());
-    // The operator page goes through `/schermo/<panel>/` only, which checks
+    // The operator page goes through `/screen/<panel>/` only, which checks
     // the console's switch and the person (CRA session 3): through here it
-    // skipped both.
+    // skipped both. `/schermo` is the panel's path inside the tunnel, which
+    // decision 15 (phase D8) does not change.
     if dentro == "/schermo" || dentro.starts_with("/schermo/") {
         return (StatusCode::NOT_FOUND, "pannello non trovato").into_response();
     }
@@ -1228,6 +1280,34 @@ pub async fn sposta_azienda(
     }
 }
 
+/// Every `x-sws-remote-*` header a caller may have written: only the gateway
+/// sets them, and only on the remote screen (`schermo::schermo`).
+pub(crate) fn togli_identita_dello_schermo(h: &mut axum::http::HeaderMap) {
+    for nome in [
+        crate::control_panel::REMOTE_SCREEN_HEADER,
+        crate::control_panel::REMOTE_USER_HEADER,
+        crate::control_panel::REMOTE_ROLE_HEADER,
+        crate::control_panel::REMOTE_SIGNATURE_HEADER,
+        crate::control_panel::REMOTE_SECRET_HEADER,
+    ] {
+        h.remove(nome);
+    }
+}
+
+/// The signature of a cloud user and its role for a panel paired with the
+/// code (phase L2): `None` for a panel declared by hand, like [`firma_per`].
+pub(crate) fn firma_identita_per(
+    s: &crate::router::AppState,
+    pannello: &str,
+    utente: &str,
+    ruolo: sws_auth::Role,
+) -> Option<String> {
+    let p = s.pannelli_abbinati.as_ref()?.per_nome(pannello)?;
+    let segreto = s.regia.as_ref()?.segreto().to_string();
+    let token = crate::tunnel::abbinati::token_per(&segreto, &p.hw);
+    Some(crate::abbinamento::firma_identita(&token, utente, ruolo))
+}
+
 /// La firma del gateway per un pannello abbinato col codice: `None` per i
 /// dichiarati a mano, che non la conoscono.
 pub(crate) fn firma_per(s: &crate::router::AppState, pannello: &str) -> Option<String> {
@@ -1772,5 +1852,74 @@ mod approval_tests {
         assert!(is_gated(&company(true, StatoAzienda::Sospesa)));
         assert!(!is_gated(&company(true, StatoAzienda::Approvata)));
         assert!(!is_gated(&company(false, StatoAzienda::InProva)));
+    }
+}
+
+#[cfg(test)]
+mod remote_role_tests {
+    //! Phase L2 of the remote link: the role of a cloud user on the remote
+    //! screen comes from the role in the panel's company.
+    use super::ruolo_cloud;
+    use crate::projects::Appartenenze;
+    use sws_auth::Role;
+
+    fn membro(cartelle: &[&str], amministrate: &[&str]) -> Appartenenze {
+        Appartenenze {
+            cartelle: cartelle.iter().map(|c| c.to_string()).collect(),
+            cartelle_amministrate: amministrate.iter().map(|c| c.to_string()).collect(),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn the_company_role_gives_the_panel_role() {
+        let app = membro(&["acme", "beta"], &["acme"]);
+        assert_eq!(ruolo_cloud(&app, "acme", false), Some(Role::Admin));
+        assert_eq!(
+            ruolo_cloud(&app, "beta", false),
+            Some(Role::Operator),
+            "Sviluppatore → Operator"
+        );
+        assert_eq!(
+            ruolo_cloud(&app, "gamma", false),
+            None,
+            "not of your company: no role, no screen"
+        );
+        assert_eq!(
+            ruolo_cloud(&app, "gamma", true),
+            Some(Role::Admin),
+            "the platform administrator is Admin everywhere"
+        );
+        assert_eq!(
+            ruolo_cloud(&app, "beta", true),
+            Some(Role::Admin),
+            "platform administrator and developer: the higher one"
+        );
+    }
+
+    #[test]
+    fn the_implicit_company_counts_like_the_others() {
+        let dev = Appartenenze {
+            implicita: true,
+            ..Default::default()
+        };
+        assert_eq!(ruolo_cloud(&dev, "-", false), Some(Role::Operator));
+        let admin = Appartenenze {
+            implicita: true,
+            implicita_amministrata: true,
+            ..Default::default()
+        };
+        assert_eq!(ruolo_cloud(&admin, "-", false), Some(Role::Admin));
+        assert_eq!(ruolo_cloud(&Appartenenze::default(), "-", false), None);
+    }
+
+    #[test]
+    fn outside_the_identity_model_the_platform_flag_decides() {
+        let fuori = Appartenenze {
+            fuori_dal_modello: true,
+            ..Default::default()
+        };
+        assert_eq!(ruolo_cloud(&fuori, "acme", true), Some(Role::Admin));
+        assert_eq!(ruolo_cloud(&fuori, "acme", false), Some(Role::Viewer));
     }
 }

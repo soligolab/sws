@@ -1,6 +1,6 @@
 # Contributing to SWS
 
-Thank you for your interest in contributing to Soligo Web SCADA.
+Thank you for your interest in contributing to SCADA Web Studio.
 
 ## Licensing of contributions: DCO + CLA
 

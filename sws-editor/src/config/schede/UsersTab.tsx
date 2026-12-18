@@ -33,7 +33,7 @@ export function UsersTab() {
   // Per-row "reset password" buffer keyed by username.
   const [resetBuf, setResetBuf] = useState<Record<string, string>>({});
   // What the page changed and has not saved (25-11-2026): the one Save of the
-  // header writes it. Name, role, «force change», session and zones.
+  // header writes it. Name, role, «force change», «remote access», session and zones.
   const [bozze, setBozze] = useState<BozzeUtenti>({});
 
   const refresh = async () => {
@@ -208,6 +208,7 @@ export function UsersTab() {
                 <th style={S.th}>{t("cfg.user")}</th>
                 <th style={S.th}>{t("cfg.role")}</th>
                 <th style={S.th}>{t("cfg.changePwd")}</th>
+                <th style={S.th} title={t("cfgUi.accessoRemotoAiuto")}>{t("cfgUi.accessoRemoto")}</th>
                 <th style={S.th}>{t("cfg.sessionExpiry")}</th>
                 <th style={S.th} title={t("cfg.accessibleZones")}>{t("cfg.zones")}</th>
                 <th style={S.th}>{t("cfg.updated")}</th>
@@ -253,6 +254,22 @@ export function UsersTab() {
                           onChange={(e) => cambia(u, { must_change_password: e.target.checked })}
                         />
                         {t("cfgUi.forza")}
+                      </label>
+                    </td>
+                    <td style={S.td}>
+                      {/* «Remote access» (18-12-2026): off by default. From
+                          outside the panel's networks only a user with it
+                          signs in; inside nothing changes. */}
+                      <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12 }}
+                        title={t("cfgUi.accessoRemotoAiuto")}>
+                        <input
+                          type="checkbox"
+                          data-testid={`utente-accesso-remoto-${u.username}`}
+                          checked={b.remote_access ?? u.remote_access ?? false}
+                          disabled={busy}
+                          onChange={(e) => cambia(u, { remote_access: e.target.checked })}
+                        />
+                        {t("cfgUi.accessoRemotoSi")}
                       </label>
                     </td>
                     <td style={S.td}>

@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { azioneDi } from "@/scorciatoie/registro";
 import { api, AuthError, NoProjectError, PasswordChangeRequiredError } from "@/api/client";
 import { RIPROVA_RUNTIME_MS, RuntimeInRiavvio, runtimeSiStaRiavviando } from "@/components/RuntimeInRiavvio";
-import { percorsoFinestra, prefissoGateway } from "@/api/prefisso";
+import { INDIRIZZO_LOGIN_CLOUD, percorsoFinestra, prefissoGateway } from "@/api/prefisso";
 import { BarraAvviso } from "@/components/BarraAvviso";
 import { outdated, reloadLibrary, updateFromLibrary, useCompanyLibrary } from "@/symbols/library/companyLibrary";
 import { BannerProvaGit } from "@/components/BannerProvaGit";
@@ -21,6 +21,7 @@ import { DENSE_HEIGHT } from "@/ui/base";
 import { AssistantButton } from "@/components/AssistantButton";
 import { RuntimeCtrl } from "@/components/RuntimeCtrl";
 import { ViewerLink } from "@/components/ViewerLink";
+import { FinestraLinkHost } from "@/components/LinkSchermo";
 import { UserMenu } from "@/components/UserMenu";
 import { ChatPanel } from "@/components/ChatPanel";
 import { LogPanel } from "@/components/LogPanel";
@@ -739,9 +740,9 @@ export function App() {
   const tornaAllaRadiceSeNelCloud = () => {
     if (!prefissoGateway()) return false;
     useAppStore.getState().leavePage();
-    // `/accedi`, not `/`: the root of the cloud is the presentation page since
+    // `/login`, not `/`: the root of the cloud is the presentation page since
     // 07-12-2026, and the list of projects is in the IDE.
-    window.location.assign("/accedi");
+    window.location.assign(INDIRIZZO_LOGIN_CLOUD);
     return true;
   };
 
@@ -783,7 +784,7 @@ export function App() {
     // non si chiude, o il container resta acceso e vuoto.
     if (!nelCloud) { try { await api.closeProject(); } catch { /* ignore */ } }
     clearAuth();
-    if (nelCloud) { window.location.assign("/accedi"); return; }
+    if (nelCloud) { window.location.assign(INDIRIZZO_LOGIN_CLOUD); return; }
     setNoActiveProject(true);
   };
 
@@ -1032,6 +1033,9 @@ export function App() {
         <DeployButton size={headerSize} />
         <UserMenu onLogout={handleLogout} />
       </header>
+      {/* The window of «Copy link» (phase L4 of the remote link): here, and not
+          in the button, because in the «⋯» menu the button closes with it. */}
+      <FinestraLinkHost />
 
       {/* Alarm banner */}
       {runtimeBackReload && (

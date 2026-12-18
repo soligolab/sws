@@ -29,11 +29,11 @@ On 02-12-2026 the maintainer made it the validator of SWS.
   - «Energy» (`v_energy`): `v_p11`.
   - «Navigation and time» (`v_nav`): `v_p8`, `v_p9` and `v_p33`.
   - «Communication» (`v_comm`): `v_p12`, `v_p13` and `v_p38`.
-  - «Phone» (`v_phone`): `v_p14`.
+  - «Phone» (`v_phone`): `v_p14` and `v_p39`.
   - «Charts» (`v_charts`): from `v_p15` to `v_p23`.
   - «Gauges» (`v_gauges`): from `v_p24` to `v_p30`.
   - «Pending checks» (`v_pending`): `v_p6`, `v_p34`, `v_p35`, `v_p36` and `v_p37`.
-- **Forty-seven pages** in total: 9 group pages and 38 sub-pages. Each sub-page has captions that say what to look at
+- **Forty-eight pages** in total: 9 group pages and 39 sub-pages. Each sub-page has captions that say what to look at
   and what is correct.
 - **Languages**: `en` (the default) and `it`. The home page has a language selector (`v_pipes_lang`), and `v_p3` has
   one more (`o_p3_lang`).
@@ -57,8 +57,11 @@ On 02-12-2026 the maintainer made it the validator of SWS.
   does not exist (`v_p10`).
 - **Two types** with their instances: `p3_meter` (`p3_meter1`) and `p5_pump` (`p5_pump1`, `p5_pump2`, `p5_pump3`),
   with the nested type `p5_motor`.
-- **Three commands above Viewer**, all on `v_p5` (rule R7 of `check_templates.sh`, maximum 3): `p5_pump1.setpoint`
-  (Admin), `p5_pump2.command` (Operator) and `p5_pump3.command` (Supervisor).
+- **Six commands above Viewer**: on `v_p5`, `p5_pump1.setpoint` (Admin), `p5_pump2.command` (Operator) and
+  `p5_pump3.command` (Supervisor); on `v_p39`, `p39.pump` (Operator), `p39.oven` (Admin) and `p39.critical` (Operator,
+  critical). Rule R7 of `check_templates.sh` does not apply to the validator.
+- **No users.** A template has no `users.yaml` (rule R5 of `check_templates.sh`, since 18-12-2026): each project from
+  it would have the same passwords. Step 3 of «Before you start» says which users to add.
 
 The checks below come from the checklists of the sessions that made the pages. Each check gives where you do it, the
 objects, the action, and when the result is correct. A check with **⚠ known defect** also tells what you see today.
@@ -75,6 +78,10 @@ default language of the project.
 2. In the IDE, create a project from the template «sws-validator».
 3. Open Configurazione → Sicurezza → Utenti / Configuration → Security → Users, and add an Admin user. Save.
    Without users you see no lock: a project without users lets all users write.
+   For the checks from outside the panel's network (`v_p39` and the «Security ▸» sections), add two Operator users
+   too: `op_lan`, with «Accesso remoto» / «Remote access» off, and `op_remote`, with it on. Give them passwords that
+   you use only for the test. Delete `op_remote`, or turn off its box, after the checks. `v_p37`, check 16 (shelving
+   needs a Supervisor), uses `op_lan` too.
 4. Deploy the project to the panel (TC620, PLX800 or other): Configurazione → Istanza → Device → Connessione →
    «Connetti» / Configuration → Instance → Device → Connection → «Connect», with the URL of the runtime.
 5. On the panel, make sure that the LVGL viewer shows the home page «Pipes» (`v_pipes`).
@@ -108,7 +115,7 @@ the top row of the footer show it, with no other change.
 | «Energy» | `v_energy` | `v_energy_pages` | `v_p11` |
 | «Navigation and time» | `v_nav` | `v_nav_pages` | `v_p8`, `v_p9`, `v_p33` |
 | «Communication» | `v_comm` | `v_comm_pages` | `v_p12`, `v_p13`, `v_p38` |
-| «Phone» | `v_phone` | `v_phone_pages` | `v_p14` |
+| «Phone» | `v_phone` | `v_phone_pages` | `v_p14`, `v_p39` |
 | «Charts» | `v_charts` | `v_charts_pages` | from `v_p15` to `v_p23` |
 | «Gauges» | `v_gauges` | `v_gauges_pages` | `v_p24`, `v_p25` |
 | «Pending checks» | `v_pending` | `v_pending_pages` | `v_p6`, `v_p34`, `v_p35`, `v_p36`, `v_p37` |
@@ -128,7 +135,7 @@ the top row of the footer show it, with no other change.
    Correct if: each group page shows a text (`v_pipes_text1`, `v_pipes_text2`, `v_tags_text1`, `v_energy_text1`, `v_nav_text1`, `v_comm_text1`,
    `v_phone_text1`, `v_charts_text1`, `v_gauges_text1`, `v_pending_text1`) and a button for each sub-page of its group. «Pipes» lists «Stroke width», «Points and
    segments», «Values on the pipe», «Branches» and «Connections and fittings». «Tags» lists «Leaves of an instance»
-   and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators», «Panel time» and «Area anchor». «Communication» lists «HTTP probe», «SSH command» and «Expected absence». «Phone» lists «Operator on a phone». «Charts» lists «Trend», «Trend markers», «Bar chart», «Bar chart texts», «Bar chart scale and grid», «Bar chart angles», «Bar chart legend», «Bar chart colours and quality», «Trend grid» and «Trend series menu». «Gauges» lists «Gauge basics», «Gauge drawing», «Gauge styles», «Gauge styles, light page», «Gauge instrument», «Gauge ISA», «Gauge ISA, light page» and «Gauge presets». «Pending checks»
+   and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators», «Panel time» and «Area anchor». «Communication» lists «HTTP probe», «SSH command» and «Expected absence». «Phone» lists «Operator on a phone» and «Remote link». «Charts» lists «Trend», «Trend markers», «Bar chart», «Bar chart texts», «Bar chart scale and grid», «Bar chart angles», «Bar chart legend», «Bar chart colours and quality», «Trend grid» and «Trend series menu». «Gauges» lists «Gauge basics», «Gauge drawing», «Gauge styles», «Gauge styles, light page», «Gauge instrument», «Gauge ISA», «Gauge ISA, light page» and «Gauge presets». «Pending checks»
    lists «Symbols and quality», «Symbol blend», «Object style», «Object style, light page» and «Alarm inhibition». The title on the left of the header (`titolo`) is the name of the current page.
 4. **web and LVGL** — `v_pipes_lang`, all the texts of the frame and of the group pages
    On the home page, switch the language en ↔ it.
@@ -1397,6 +1404,31 @@ Use the same copy of the project and the same `pymodbus` simulator as above, wit
     Correct if: the log has «Modbus: apply the module setup now» with the user. The audit log (the System tab, or
     `GET /api/audit`) has a line `modbus.setup` with the user, the bus and `written: 1`.
 
+### Pending checks ▸ The DIP drawing of the commissioning (IDE, 18-12-2026)
+
+The window «Messa in servizio…» / «Commissioning…» draws the DIP switch bank in the position each mode needs, as the
+product manual draws it: «ON» at the top left inside the bank, one slot per switch with the lever as a filled block
+(top half = ON, bottom half = OFF), the numbers under the slots, the names of the module above. The catalogue gives
+the positions (`dip`, `dip_dopo`, `dip_nomi`, `docs/HOWTO.md` §22). The step «after» comes only after a real write:
+it is a bench check, `docs/COLLAUDI_IN_SOSPESO.md` MS-3b. No module and no serial port are needed for the checks
+below: the window writes nothing before «Write and save».
+
+15. **IDE** — a copy of the project, as Admin. A new Modbus RTU bus (any port, for example `/dev/ttyUSB9`, 9600 8N1),
+    «+ From catalogue…» / «+ Dal catalogo…», Pixsys 2000.35.021, unit 2. Do not save. On the device card push
+    «Commissioning…».
+    Correct if: next to the modes `dip_1_0` and `dip_1_1` there is a DIP bank with «Addr» and «Baud» written
+    vertically above it. `dip_1_0`: lever 1 at the top, lever 2 at the bottom. `dip_1_1`: both at the top. The mode
+    «Current address and serial» has no drawing. The mouse on a bank shows «dip 1 (Addr) ON, dip 2 (Baud) OFF» (for
+    `dip_1_0`).
+16. **IDE** — the same window
+    Choose `dip_1_1`, tick the confirmation, push «Next».
+    Correct if: step 2 shows the instruction «Switch off the module, set the dips to 1-1 and switch it on again» and,
+    under it, «Position of the dips:» with the bank, both levers at the top. Push «Cancel»: the window closes and
+    writes nothing.
+17. **IDE** — the same window, in the light theme and in the dark theme (the «Theme» button of the header)
+    Correct if: the outline, the levers and the texts of the bank are in the colour of the text of the window, and
+    read well on both backgrounds.
+
 ## Communication ▸ HTTP probe (v_p12, 09-12-2026)
 
 The source `probe` (kind `http_probe`) sends an HTTP GET to two targets every 500 ms. Only an answer 200 is online.
@@ -1637,6 +1669,70 @@ Use a phone, or the device mode of the browser (F12, «Toggle device toolbar», 
     page properties (Navigation), add one object, and deploy.
     Correct if: under 600 px the viewer opens only that page, fitted to the width, without the frame. At 1280 px the
     viewer shows every page as before. The copy is not a template: the rules R1 and R6 do not allow a phone page here.
+
+## Phone ▸ Remote link (v_p39, phone, cloud, web viewer, LVGL and audit, 18-12-2026)
+
+The page that the link of the remote screen opens. It shows who is signed in (`r_p39_user`, `r_p39_role`), and it has
+three commands: `o_p39_pump` on `p39.pump` (threshold Operator), `o_p39_oven` on `p39.oven` (threshold Admin) and
+`o_p39_critical` on `p39.critical` (critical, with a reason). Plan
+[`docs/plans/2026-12-17-link-remoto-al-sinottico.md`](../../../docs/plans/2026-12-17-link-remoto-al-sinottico.md),
+phase L6: one page for the checks of phases L1-L4. The «Security ▸» sections below give the details of each phase.
+Manual: [chapter 09](../../../docs/manual/09_auth_rbac.md), «Accesso da fuori la rete del pannello», and
+[chapter 18](../../../docs/manual/18_container_e_comunicazione.md), «Il link dello schermo».
+
+You need:
+
+- the test panel, paired with the code to a cloud company, with this project deployed;
+- the users `op_lan` (no «Remote access») and `op_remote` (with «Remote access») of «Before you start», step 3;
+- two cloud accounts of the company: one Amministratore / Administrator and one Sviluppatore / Developer;
+- a PC of the panel's LAN, and a phone on mobile data (Wi-Fi off);
+- for step 3 only: a way to reach the panel's port 7443 from outside, for example a VPN on another subnet.
+
+⚠ Do not do these checks on CasaDomotica, and do not open a port of a real plant to the Internet for them.
+
+1. **web viewer** — the PC of the LAN, `https://<panel>:7443/#pagina=v_p39`
+   Correct if: the page «Remote link» opens with no login, not the home page. «Signed in as:» and «Role:» have no
+   value. A push on «Pump» asks for the sign-in.
+2. **web viewer** — the same PC
+   Sign in as `op_lan`. Push «Pump», then «Oven».
+   Correct if: «Signed in as: op_lan» and «Role: Operator». «Pump» writes: its LED changes. «Oven» opens the
+   sign-in again: an Operator is not enough, and the viewer sends no write. In the panel's network «Remote access»
+   does not count.
+3. **web viewer** — from outside, `https://<address of the panel from outside>:7443/#pagina=v_p39`
+   Correct if: the sign-in screen shows at once, with «You are outside the panel's network…» and no «Cancel». No
+   value of the page shows. `op_lan` is refused with «This user has no remote access…». `op_remote` gets in, on the
+   page «Remote link», with «Signed in as: op_remote». «Pump» writes.
+4. **phone** — no cloud session, `https://<gateway>/open/<panel>#pagina=v_p39`
+   Sign in as the Sviluppatore / Developer.
+   Correct if: the screen opens in the same tab, on «Remote link». «Signed in as: cloud:<email>», «Role: Operator».
+   «Pump» writes; «Oven» opens the sign-in: the viewer does not send a write that the role does not allow. The panel's
+   `audit.jsonl` has `tag.write` of `p39.pump` with actor `cloud:<email>`.
+5. **phone** — a new private window, the same link
+   Sign in as the Amministratore / Administrator.
+   Correct if: «Role: Admin», and «Oven» writes.
+6. **phone** — the screen of step 4 (the Sviluppatore)
+   Push «Critical».
+   Correct if: the confirmation and the reason are asked, the password is not. The audit row of `p39.critical` has the
+   reason. Then sign in, in the same screen, as `op_remote`, and push «Critical» again: the password and the reason
+   are asked. «Signed in as:» shows `op_remote`.
+7. **phone** — a new private window, the same link, then «Entra con un utente del pannello» / «Sign in with a user of
+   the panel»
+   Sign in as `op_lan`, then as `op_remote`.
+   Correct if: `op_lan` is refused with «Pannello non raggiungibile o credenziali errate.» / «Panel not reachable or
+   wrong credentials.»: before the cloud login every refusal has this one text (decision 13 of 18-12-2026, phase D7).
+   `op_remote` opens the screen on «Remote link», with «Signed in as: op_remote». The «More» / «Altro» tab of the
+   phone says «Accesso come op_remote (Operator)» / «Signed in as op_remote (Operator)», with «Esci» / «Sign out»,
+   not «Senza accesso» / «Not signed in» (phase D7).
+8. **cloud IDE** — the project open, connected to the test panel, the page `v_p39` open in the editor
+   Click «Copia link» / «Copy link» next to «Viewer». Scan the QR with the phone.
+   Correct if: the link in clear is `https://<gateway>/open/<panel>#pagina=v_p39`, and the phone opens it as in step 4.
+9. **LVGL** — the panel's own screen, the page «Remote link»
+   Correct if: the page shows as on the web, and nothing asks for a login: the panel's screen talks to the runtime
+   on `127.0.0.1`, which is inside. «Signed in as:» is empty until somebody signs in on the panel.
+
+Two limits, written in the manual (chapter 09, §3): an LVGL viewer on **another** device, outside the panel's
+networks, has no login and is refused. A reverse proxy in the LAN in front of the panel makes every request look
+inside.
 
 ## Charts ▸ Trend (v_p15, phases T1-T3, 11-12-2026)
 
@@ -2473,6 +2569,17 @@ that change the project on a **copy** of the project.
 5. **web** — a browser on the panel page, during a hot deploy that changes a page
    Look at the page.
    Correct if: the page changes within a second, without the «restarting» screen.
+6. **IDE** — a local IDE connected to the panel with a **project user** (not the device Admin), «deploy on save» on
+   (18-12-2026, collaudo of the dev.52)
+   Change a page and save. Then push Deploy and choose «Deploy with restart».
+   Correct if: the save does a hot deploy: no window opens, the bar under the header says «They apply now on the
+   panel too». The deploy with restart stops before it touches anything, and a window says that the hot deploy
+   without users works and the others need the device Admin or the IDE in the cloud.
+7. **IDE** — the same connection, a change that cannot go hot (a copy, Project settings ▸ page size)
+   Save twice.
+   Correct if: no window opens at any save. The bar under the header is amber, not green: «The panel did NOT receive
+   them: …» with the reason and a «Deploy…» button. «Deploy…» opens the deploy window. The reason stays next to Deploy
+   too.
 
 ## Reports ▸ Report with sections (IDE and panel, 15-12-2026)
 
@@ -2633,6 +2740,273 @@ PC.
 
 Delete the copy after the checks.
 
+## Security ▸ Remote access to the panel (IDE, web viewer and runtime log, 18-12-2026)
+
+From outside the panel's networks the viewer asks for a login, and only a user with «Accesso remoto» / «Remote
+access» gets in. Inside them the viewer stays anonymous, as before. «Inside» = the loopback, or an address in a subnet
+of a network card of the panel. Plan `2026-12-17-link-remoto-al-sinottico`, phase L1. The template has no users (see
+step 3 of «Before you start»). The page `v_p39` («Phone ▸ Remote link») shows who is signed in. The checks use a
+**copy** of the project on a local runtime (`./scripts/start_runtime.sh`), a PC
+of the same LAN, and a phone **on mobile data** (Wi-Fi off) or a PC on another network, that can reach the runtime
+(a port forwarding, or a VPN on another subnet).
+
+⚠ Do not do these checks on CasaDomotica, and do not open a port of a real plant to the Internet for them.
+
+1. **IDE** — the copy, Configuration → Security → Users
+   Add two users, both Operator: `op_lan` and `op_remote`. Look at the new column «Accesso remoto» / «Remote
+   access».
+   Correct if: the box is off for both. Turn it on for `op_remote`, push the Save of the header. The green bar shows,
+   and `users.yaml` of the copy has `remote_access: true` only under `op_remote`.
+2. **web viewer** — the PC of the LAN, `https://<runtime>:7443`
+   Open the page without signing in.
+   Correct if: the synoptic shows as an anonymous Viewer, as before. Signing in as `op_lan` works.
+3. **web viewer** — the phone on mobile data, `https://<public address>:7443`
+   Open the page.
+   Correct if: the sign-in screen shows at once, with the line «Sei fuori dalla rete del pannello…» / «You are
+   outside the panel's network…», and with no «Cancel». No value of the plant shows before the login.
+4. **web viewer** — the phone, the same screen
+   Sign in as `op_lan`.
+   Correct if: the screen says «Questo utente non ha l'accesso remoto…» / «This user has no remote access…», not
+   «wrong credentials». The runtime log has a WARN line «login from outside the panel's networks refused», and
+   `audit.jsonl` has a row `auth.login_remote_refused` for `op_lan`.
+5. **web viewer** — the phone, the same screen
+   Sign in as `op_remote`.
+   Correct if: the synoptic shows, the values move, and a command an Operator can give works.
+6. **IDE** — the copy, Users
+   Turn off «Remote access» of `op_remote`, Save. On the phone, give the same command.
+   Correct if: within a few seconds the values stop and the phone shows the sign-in screen again, with the line
+   «Questo utente non ha l'accesso remoto…» / «This user has no remote access…». A command given in those seconds is
+   refused (the socket answers `accesso_remoto_negato`).
+7. **shell** — the phone or the outside PC
+   `curl -k https://<public address>:7443/api/project` and `curl -k -H 'X-Forwarded-For: 127.0.0.1'
+   https://<public address>:7443/api/tags`.
+   Correct if: both answer `401` with `"error":"login_richiesto"`. From the PC of the LAN the first answers as before.
+8. **panel** — a real panel only, after the update
+   Look at the kiosk or the LVGL viewer of the panel.
+   Correct if: nothing changes: they talk to the runtime on `127.0.0.1`, which is inside.
+
+Delete the copy after the checks.
+
+## Security ▸ The cloud user on the remote screen (cloud IDE, console, web viewer and audit, 18-12-2026)
+
+The remote screen (the Viewer button of the cloud IDE or of the console) enters as the cloud user, `cloud:<email>`,
+with the role of the company of the panel: Amministratore → Admin, Sviluppatore → Operator, platform administrator
+→ Admin. For the panel the remote screen is always «from outside». Plan `2026-12-17-link-remoto-al-sinottico`, phase
+L2. The checks need a **test panel** paired with the code to a cloud company, with a copy of this template deployed
+on it, the cloud gateway and the panel on the same version, and two cloud accounts of that company: one
+Amministratore, one Sviluppatore. Use the page `v_p39` («Phone ▸ Remote link»): this list calls `p39.pump` (threshold
+Operator) `pompa`, and `p39.oven` (threshold Admin) `forno`. `r_p39_user` and `r_p39_role` show who you are. Add the
+users `op_lan` and `op_remote` of the section above.
+
+⚠ Do not do these checks on CasaDomotica.
+
+1. **cloud IDE** — the Sviluppatore, the panel's Viewer button
+   Open the remote screen. Write `pompa`, then try `forno`.
+   Correct if: the screen opens without a panel login. `pompa` is written; `forno` opens the sign-in and
+   is not written: the viewer does not send a write that the role does not allow. The panel's `audit.jsonl` has
+   `tag.write` with `actor` `cloud:<email of the Sviluppatore>`.
+2. **cloud IDE** — the Amministratore, the same screen
+   Write `forno`.
+   Correct if: the write works, and the audit says `cloud:<email of the Amministratore>`.
+3. **cloud console** — the platform administrator, Pannelli → ↗
+   Write `forno`.
+   Correct if: the write works: the platform administrator is Admin.
+4. **web viewer** — the remote screen of the Sviluppatore
+   Push «Critical» (`o_p39_critical`, critical, with a reason).
+   Correct if: the confirmation and the reason are asked, the password is not. The audit row has the reason.
+5. **web viewer** — the remote screen
+   Sign in as `op_lan`, then as `op_remote`.
+   Correct if: `op_lan` is refused with «Questo utente non ha l'accesso remoto…» / «This user has no remote
+   access…»; `op_remote` enters, and the audit then says `op_remote`.
+6. **cloud console** — change the role of the Sviluppatore to Amministratore, then reload the remote screen
+   Write `forno`.
+   Correct if: the write works after the reload, with no new login.
+7. **shell** — a PC of the panel's LAN
+   `curl -k -X PUT -H 'Content-Type: application/json' -H 'X-SWS-Remote-Screen: 1' -H 'X-SWS-Remote-User: x' -H
+   'X-SWS-Remote-Role: Admin' -d '{"value":true}' https://<panel>:7443/api/tags/p39.oven`.
+   Correct if: `403`: from the LAN those headers count for nothing.
+8. **web viewer** — the remote screen of the Amministratore
+   Panel → «Reset» of the control panel, the full one.
+   Correct if: the full reset is refused, as before: only the reset that keeps the cloud is offered.
+
+## Security ▸ The link of the panel's screen (phone, cloud, web viewer and audit, 18-12-2026)
+
+The link `https://<gateway>/open/<panel>#pagina=<id>` opens the remote screen of a panel on one page, after the
+cloud login or the login of a panel user with «Remote access». Plan `2026-12-17-link-remoto-al-sinottico`, phase L3.
+The checks need the **test panel** and the users of the two sections above (`op_lan` without «Remote access»,
+`op_remote` with it, the Amministratore of the company). This list calls the page `<id>`: use `v_p39` («Phone ▸
+Remote link»). It is not the home page and not a phone page, and it shows who is signed in.
+
+⚠ Do not do these checks on CasaDomotica.
+
+1. **phone** — mobile data, Wi-Fi off, no cloud session in the browser
+   Open `https://<gateway>/open/<panel>#pagina=<id>`.
+   Correct if: the cloud login opens (with the PIN and «Ricordami» where the gateway offers them), and the line
+   «Entra per aprire lo schermo del pannello.» / «Sign in to open the panel's screen.».
+2. **phone** — the same page
+   Sign in as the Amministratore, with the two-step check if the account has it.
+   Correct if: the panel's screen opens in the same tab, on the page `<id>`, not on the home page and not on a phone
+   page. A command works as in the section above.
+3. **phone** — the same link, with `#pagina=<the name of the page>` instead of the id
+   Correct if: the same page opens. The link reads the name **as written in the file**: in this template each name is
+   a token, so the name of `v_p39` is `{{t0039}}` (`#pagina=%7B%7Bt0039%7D%7D`). «Remote link» does not open it.
+4. **phone** — the same link, with `#pagina=nessuna`
+   Correct if: the home page opens, with the notice «La pagina «nessuna» del link non c'è…» / «The page «nessuna» of
+   the link is not there…» for a few seconds.
+5. **phone** — a new private window, the link, then «Entra con un utente del pannello» / «Sign in with a user of
+   the panel»
+   Sign in as `op_lan`, then as `op_remote`.
+   Correct if: `op_lan` is refused with «Pannello non raggiungibile o credenziali errate.» (the one text of decision
+   13, phase D7); `op_remote` opens the screen on `<id>`. The values change live, and a command on one of the two
+   bool tags works and stays working after 1 minute (the tag socket stays open). The gateway's log of activities has
+   `pannello.schermo_negato` for `pannello:op_lan` with `"motivo":"accesso_remoto_negato"` (the real reason stays on
+   the server), and `pannello.schermo` with `pannello:op_remote`; the panel's `audit.jsonl` has
+   `auth.login_remote_refused` for `op_lan`, `auth.login` for `op_remote`, and `tag.write` with actor `op_remote` and
+   `"via":"ws"`.
+6. **phone** — a new private window, the panel user form
+   Give a wrong password eleven times.
+   Correct if: the first ten say «Pannello non raggiungibile o credenziali errate.»; the eleventh says «Troppi
+   tentativi falliti. Riprova tra …s.».
+7. **cloud console** — Pannelli → turn off «Schermo remoto» of the test panel; then open the link with a session
+   Correct if: the page «Lo schermo non si apre» says the screen is turned off in the console. Turn it on again.
+8. **phone** — unplug the network of the test panel; open the link
+   Correct if: the page says the panel is not connected. «Riprova» opens the screen when the panel is back.
+9. **phone** — open the screen from the link, wait until the session ends (or sign out of the cloud in another tab),
+   then reload `https://<gateway>/screen/<panel>/`
+   Correct if: the page goes to the link `/open/<panel>` and asks for the login, not a text error.
+10. **web viewer** — a PC of the panel's LAN
+    Open `https://<panel>:7443/#pagina=<id>`.
+    Correct if: the viewer opens on the page `<id>`.
+11. **phone** — a new private window, no cloud session; the panel user form with `op_remote` and its right password
+    on: `https://<gateway>/open/non-esiste`; the test panel with «Schermo remoto» off (step 7); the test panel
+    unplugged (step 8)
+    Correct if: the three answers are the same text as a wrong password, «Pannello non raggiungibile o credenziali
+    errate.» / «Panel not reachable or wrong credentials.». The text names no panel. Decision 13 of 18-12-2026,
+    phase D7: before the cloud login nobody finds out which panel names exist.
+12. **phone** — signed in to the cloud as the Amministratore, open the three links of step 11
+    Correct if: the pages say why, as in steps 7 and 8 (the screen is turned off, the panel is not connected). For
+    `non-esiste`: «Il pannello «non-esiste» non c'è, o non è della tua azienda.». On the page of the screen turned
+    off, push «Entra con un utente del pannello» and sign in as `op_remote`: the text says again that the screen is
+    turned off. The clear texts stay after the cloud login, for the panels of the company.
+
+## Security ▸ «Copia link» and the QR of the screen (IDE, cloud console and phone, 18-12-2026)
+
+«Copia link» copies the link of the panel's screen and shows its QR. Plan `2026-12-17-link-remoto-al-sinottico`,
+phase L4. Use the copy of this template and the test panel of the section above, with the same page `<id>`.
+Step 7 uses the local stack, not the panel.
+
+⚠ Do not do these checks on CasaDomotica.
+
+1. **cloud IDE** — the copy open, connected to the test panel; open the page `<id>` in the editor
+   Click «Copia link» next to «Viewer».
+   Correct if: a window «Link allo schermo» / «Link to the screen» opens with a QR, the link
+   `https://<gateway>/open/<panel>#pagina=<id>` in clear and the green bar «Link copiato negli appunti.». The text
+   names the page. Paste the clipboard in a new tab: the same link.
+2. **phone** — scan the QR of step 1
+   Correct if: the link of step 1 opens; after the login the screen opens on `<id>`.
+3. **cloud IDE** — open a faceplate of the copy in the editor, then «Copia link»
+   Correct if: the link has no `#pagina=`, and the text says that the home page opens.
+4. **cloud IDE** — make the window narrow (below 1024 px), open the «⋯» menu of the header
+   Correct if: «Copia link» is an item of the menu, under «Viewer». The window of the link stays open when the menu
+   closes.
+5. **cloud console** — Pannelli
+   Correct if: the 🔗 button is next to ↗ of the test panel, and also on a panel that is not connected. It is not
+   there with «Schermo remoto» off or with a suspended panel. The link is `https://<gateway>/open/<panel>`.
+6. **local IDE** — `https://<panel>:7444`, the copy open, the page `<id>` open, «Copia link»
+   Correct if: the link is `https://<panel>:7443/#pagina=<id>`, and the text says that from outside the panel's
+   network the viewer asks for the login.
+7. **local IDE** — `https://localhost:7444` (the local stack, `start_runtime.sh`), «Copia link»
+   Correct if: the link is `https://localhost:7443/…`, and a yellow note says that a phone cannot open it.
+8. **local IDE** — `https://localhost:8460` (`start_editor.sh`, no runtime connected), «Copia link»
+   Correct if: for a moment the window says «Controllo che il viewer del pannello risponda…»; then a red text says
+   «Il viewer https://localhost:8459 non risponde. Il link non è copiato…». There is no QR and no link, and the
+   clipboard is not changed. «Riprova» / «Try again» checks the same address again, and fails again. Close the
+   window, connect the IDE to the test panel (Configurazione → Istanza → Device → Connessione) and push «Copia link»
+   again: the link of step 6 is copied, with the green bar. Phase D7, 18-12-2026: the same check as the Viewer
+   button.
+
+## Security ▸ The screen on an origin of its own (cloud, `--gateway-schermo-host`, 18-12-2026)
+
+With `--gateway-schermo-host` the gateway serves the panel screens only on their own host, for example
+`hmi.sws.soligo.net`. Plan `2026-12-17-link-remoto-al-sinottico`, phase L5. Use the copy of this template and the
+test panel of the sections above.
+
+⚠ Do these checks only after the main session has turned the option on (`deploy/vps/STATO.md`, «Nomi»). Before
+that, step 1 must open the screen on the IDE's host, as before. Do not do these checks on CasaDomotica.
+
+1. **cloud IDE** — the copy open, connected to the test panel; click «Viewer»
+   Correct if: the new tab opens on `https://hmi.sws.soligo.net/screen/<panel>/` with the live values.
+2. **browser** — in that tab, open the developer tools, Application ▸ Local storage of `hmi.sws.soligo.net`
+   Correct if: there is no `sws.auth` key (the cloud token stays on `sws.soligo.net`).
+3. **browser** — open `https://sws.soligo.net/screen/<panel>/`
+   Correct if: the address changes to `https://hmi.sws.soligo.net/screen/<panel>/`, and the screen opens.
+4. **browser** — open `https://hmi.sws.soligo.net/` and `https://hmi.sws.soligo.net/login`
+   Correct if: both go to the same address on `https://sws.soligo.net`. The IDE never opens on the screen's host.
+5. **phone** — the link `https://sws.soligo.net/open/<panel>#pagina=<id>`, then «Sign in with a user of the panel»
+   with a user with «Remote access»
+   Correct if: the screen opens on `hmi.sws.soligo.net`, on the page `<id>`, with that user.
+6. **browser** — a tab of the screen left open more than 8 hours (or after the logout from the IDE), then reload
+   Correct if: the page goes to `https://sws.soligo.net/open/<panel>`, which asks for the login and opens the screen
+   again.
+
+## Security ▸ The public paths in English, `/open/` and `/screen/` (cloud, phone and browser, 18-12-2026)
+
+The link of a panel's screen is `/open/<panel>` and the remote screen is `/screen/<panel>/` (decision 15 of
+18-12-2026, phase D8). The old `/apri/<panel>` and `/schermo/<panel>/` answer with a 308 to the new paths, so saved
+links and printed QR codes still work. Inside the tunnel the gateway still asks the panel for `/schermo/…`, so a panel
+of 2.28.0-dev.52 still works with the new gateway. Plan `2026-12-17-link-remoto-al-sinottico`. Use the copy of this
+template, the test panel and the page `<id>` of the sections above.
+
+⚠ Do not do these checks on CasaDomotica.
+
+1. **cloud IDE** — the copy open, connected to the test panel; click «Viewer»
+   Correct if: the new tab opens on `https://<gateway>/screen/<panel>/` (on `https://hmi.sws.soligo.net/screen/<panel>/`
+   when the main session has turned the option on), with the live values.
+2. **cloud IDE** — the page `<id>` open, «Copia link»
+   Correct if: the link in clear is `https://<gateway>/open/<panel>#pagina=<id>`. The QR opens the same link.
+3. **phone** — mobile data, no cloud session; open the old link `https://<gateway>/apri/<panel>#pagina=<id>`
+   Correct if: the address changes to `https://<gateway>/open/<panel>#pagina=<id>`, the login opens, and after the
+   login the screen opens on the page `<id>`. The `#pagina=` is not lost.
+4. **browser** — with the screen of step 1 open, open `https://<gateway>/schermo/<panel>/` in a new tab of the same
+   browser
+   Correct if: the address changes to `https://<gateway>/screen/<panel>/`, and the screen opens with no new login.
+5. **browser** — the developer tools, Network, on the request of step 4
+   Correct if: the answer of `/schermo/<panel>/` is `308` with `Location: /screen/<panel>/` and
+   `Cache-Control: no-store`. With the option of the screen's own host on, a `307` to `hmi.sws.soligo.net` comes
+   first.
+6. **browser** — `https://<gateway>/apri/<panel>?x=1`, Network
+   Correct if: `308` with `Location: /open/<panel>?x=1`. The query is kept, and the address stays on the gateway.
+7. **cloud IDE** — only with a second panel still on 2.28.0-dev.52 (skip it if there is none): click «Viewer» on that
+   panel
+   Correct if: the tab goes from `/screen/<panel>/` to `/schermo/<panel>/` and the screen works: live values, and a
+   command on one of the two bool tags of `v_p39`. After that panel goes to dev.53, «Viewer» stays on
+   `/screen/<panel>/`.
+
+## Security ▸ The login page of the cloud at `/login` (cloud, browser and e-mail, 18-12-2026)
+
+The login page of the cloud is `/login` (decision 16 of 18-12-2026, phase D9). Until that day it was `/accedi`. The
+old address answers with a 308 to `/login` and keeps the query, so bookmarks and e-mails already sent still work. There
+is no page in this template: it is a page of the site, not a function of the project. Use a private window, with no
+cloud session.
+
+⚠ Do not do these checks on CasaDomotica. Do not approve a real account only for step 5.
+
+1. **browser** — open `https://<gateway>/`, click «Accedi» / «Log in»
+   Correct if: the address is `https://<gateway>/login` and the login screen opens. The bottom of the home page says
+   «The address to log in: https://<gateway>/login».
+2. **browser** — open `https://<gateway>/accedi`, the developer tools on Network
+   Correct if: the answer is `308` with `Location: /login` and `Cache-Control: no-store`, then the login opens on
+   `https://<gateway>/login`.
+3. **browser** — with the sign-up open on the gateway, open `https://<gateway>/accedi?registrati`
+   Correct if: `308` with `Location: /login?registrati`, and the form «Crea un account» / «Create an account» opens.
+4. **browser** — open an old QR link of a panel, `https://<gateway>/#pair=<code>`
+   Correct if: the address goes to `https://<gateway>/login#pair=<code>` and the IDE reads the code, as before.
+5. **e-mail** — only with a test account waiting for approval: approve it from the console
+   Correct if: the e-mail «SWS — your account is active» links `https://<gateway>/login`. An older e-mail with
+   `/accedi` opens the same login.
+6. **cloud IDE** — sign in, open a project, then «Chiudi progetto»; sign in again, then «Esci»
+   Correct if: both times the address is `https://<gateway>/login`, not `/accedi` and not `/`.
+
 ## Pending checks ▸ Alarm inhibition (v_p37, web, LVGL and runtime log, 18-12-2026)
 
 An alarm with `inhibit_tag` is **suppressed by design** (ISA-18.2) while its inhibit condition is true. An active
@@ -2651,7 +3025,8 @@ with its LED, the active alarms of the page (`p37_` only), and the history of ea
    with no acknowledgement. The bell no longer counts it. In the history of `p37_high`, the last row has the time of
    the push: the web shows «Suppressed» in italic in «Cleared», and «Not needed» in «Acknowledged by». On the
    LVGL panel the State column says «Suppr.». The runtime log has the INFO line «alarm suppressed by design» with
-   `alarm=p37_high`. No Telegram or email «returned to normal» goes out, if the project has notifications.
+   `alarm=p37_high`. No Telegram or email «returned to normal» goes out, if the project has notifications: the
+   message is «suppressed by design» (check 8).
 2. **web** — the same rows, after a reload of the page
    Correct if: the row is still «Suppressed». After a restart of the runtime it is still «Suppressed», and not
    «Interrupted».
@@ -2679,6 +3054,75 @@ with its LED, the active alarms of the page (`p37_` only), and the history of ea
    Correct if: while «Level» is under 85 the message has `"level_u8"` with a number up to 255. Above 85 `p37.level_u8`
    saturates and is Uncertain: the message has `"level_u8":255`, not `null`. Before 18-12-2026 it was `null`. Delete
    the copy after the check.
+8. **Telegram or email, a copy of the project with notifications** — the «suppressed by design» message
+   (decision 4 of 18-12-2026)
+   In the copy, Configuration → Project → Notifications: set Telegram (or SMTP and a project recipient), and in
+   «What is notified, and where» tick «Alarm raised» and «Alarm cleared» on that channel. Save. Keep «Inhibit» off.
+   Wait until «Level» goes above 60. Before 20 s, push «Inhibit».
+   Correct if: the chat (or the mailbox) gets «🔴 ALARM ACTIVE» for `p37_high`, then, at the push, «⚪ SUPPRESSED BY
+   DESIGN: alarm inhibited» with the line «Inhibited by: p37.inhibit». The e-mail subject starts with
+   `[SWS SUPPRESSED]`. No «🟢 CLEARED» message comes. `p37_delayed` sends nothing: it did not fire before the push.
+   Push «Inhibit» again (off) while «Level» is above 60: a new «🔴 ALARM ACTIVE» comes for `p37_high`. If «Level»
+   stays above 60 for 20 s more, `p37_delayed` sends its own. Acknowledge `p37_high` and wait until «Level» falls
+   under 60: a «🟢 CLEARED» comes for it. Then push «Inhibit»: nothing comes, because the alarm was not
+   active. Delete the copy after the check.
+
+### Shelving as ISA-18.2 (v_p37, web, LVGL and runtime log, 18-12-2026)
+
+Decision 8 of 18-12-2026, phase D4. A shelved alarm is normal with no acknowledgement, it does not notify, and the
+engine still evaluates it. At the end (manual or by expiry) an alarm whose condition is still true fires again, with a
+new history row. Manual: [`docs/manual/07_alarms.md`](../../../docs/manual/07_alarms.md), «Shelving: messa in
+silenzio». The list `o_p37_viewer` has the 🔇 button (1 minute). The bell `o_p37_bell` (right of the LED) shelves
+for the hours you write, 0 = no expiry, and lists the shelved alarms with «Unshelve». Keep «Inhibit» off.
+
+Shelving needs the role Supervisor (decision 17 of 18-12-2026, phase D10, as the manual says in chapters 09 and 13).
+For checks 9 to 15, log in on the web viewer as the Admin user of step 3 of «Before you start». Check 16 uses the
+Operator user `op_lan` of the same step.
+
+9. **web and LVGL** — `o_p37_viewer`, `o_p37_hist_high`, the runtime log
+   Wait until «Level» goes above 60. Do not acknowledge. Push 🔇 on «Level high», write a reason, confirm.
+   Correct if: «Level high» leaves the list at once, with no acknowledgement, on the web and on the LVGL panel. In
+   the history of `p37_high`, the last row has the time of the shelve: the web shows «Shelved» in italic in
+   «Cleared», and «Not needed» in «Acknowledged by». On the LVGL panel the State column says «Shelved» («Silenz.» in
+   Italian). The runtime log has the INFO line «alarm shelved» with `alarm=p37_high`. The audit log (Admin) has
+   `alarm.shelve` with your user and the reason.
+10. **web** — `o_p37_bell`, while «Level high» is shelved
+    Open the bell.
+    Correct if: «Level high» is under «SHELVED (1)», with the reason and the time of the end. While «Level» is above
+    60 the row says «Condition still true»; when «Level» falls under 60 it says «Condition cleared», with no reload.
+11. **web and LVGL** — the expiry with the condition true (the core of the decision)
+    Wait until «Level» goes above 60 and push 🔇 on «Level high» at once (1 minute; «Level» stays above 60 for 72 s).
+    Correct if: after 1 minute «Level high» comes back in the list **by itself**, not acknowledged, with a new
+    activation time. The history has two rows: «Shelved», and a new open row. The runtime log has «alarm shelve
+    expired». Before 18-12-2026 nothing happened at the expiry.
+12. **web** — the condition clears while shelved
+    Let «Level high» fire, and shelve it with the bell for 1 h. Wait until «Level» falls under 60. Open the bell and
+    push «Unshelve».
+    Correct if: nothing fires, the list stays empty, and no new row is in the history. The bell no longer lists the
+    alarm.
+13. **web** — the delay starts from zero at the unshelve
+    Wait until «Level» goes above 60 (time 0). At 20 s `p37_delayed` fires. Shelve it with the bell for 1 h, and push
+    «Unshelve» at once (at approximately 25 s).
+    Correct if: `p37_delayed` does **not** fire at the unshelve. It fires again approximately 20 s after the push, at
+    approximately 45 s, with a new row in `o_p37_hist_delayed`.
+14. **Telegram or email, the copy of check 8** — no message for a shelve, a new activation at the end
+    Wait until «Level» goes above 60: «🔴 ALARM ACTIVE» comes for `p37_high`. Shelve it with the bell for 1 h.
+    Correct if: no message comes at the shelve: no «🟢 CLEARED», no «⚪ SUPPRESSED BY DESIGN». Push «Unshelve» while
+    «Level» is still above 60: a new «🔴 ALARM ACTIVE» comes. Shelve it again, wait until «Level» falls under 60,
+    and push «Unshelve»: nothing comes. Delete the copy after the check.
+15. **web, with the sound of the browser on** — `o_p37_bell`, «Silence» applies to one activation
+    The bell sounds for `p37_high` only (Warning). Wait until «Level» goes above 60: the bell beeps. Push 🔊 in the
+    bell: it stops. Shelve «Level high» with the bell for 1 h, and push «Unshelve» while «Level» is still above 60.
+    Correct if: the new activation beeps again. Before 18-12-2026 «Silence» muted `p37_high` until the page
+    reloaded.
+16. **web** — an Operator does not shelve (decision 17 of 18-12-2026)
+    As the Admin user, shelve «Level high» with the bell for 1 h while «Level» is above 60. Log out, and log in as
+    `op_lan` (Operator). Wait 20 s with «Level» above 60: `p37_delayed` fires and shows in `o_p37_viewer`.
+    Correct if: `o_p37_viewer` has no 🔇 on any row, and «ACK» works. The bell has no 🔧 on the active alarms. Under
+    «SHELVED (1)» the bell lists «Level high», with the reason and the state of the condition, but has no
+    «Unshelve». Before 18-12-2026 an Operator could shelve. Log in as the Admin user again and push «Unshelve».
+    On the remote screen (section «Remote link» of `v_p39`), open `v_p37`. The Developer of the company is an
+    Operator: the same as `op_lan`. The Administrator of the company is Admin and has 🔇.
 
 ## Known defects found while preparing the template
 

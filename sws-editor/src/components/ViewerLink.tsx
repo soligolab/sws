@@ -3,17 +3,37 @@ import { useTranslation } from "react-i18next";
 import { api, getRuntimeBaseUrl } from "@/api/client";
 import { DROP_ITEM, HDR_GHOST } from "@/components/headerStyles";
 import { Icona } from "@/components/Icona";
+import { linkCloud, linkLan, PulsanteCopiaLink } from "@/components/LinkSchermo";
 
 /** How the button shows (phase 2c): icon and text above 1280 px, icon only
  *  below, an item of the «⋯» menu at 800 px. */
 export type HeaderButtonVariant = "full" | "icon" | "item";
 import { viewerUrlFromAdmin } from "@/runtimeUrl";
 import { useAppStore } from "@/store";
+import { pagineNavigabili } from "@/boot/tipi";
+
+/** The page open in the editor, if a link can open it (phase L4 of the remote
+ *  link): a page one navigates to, not a faceplate, a frame, a boot page or a
+ *  window page. A primitive from the store, so an edit does not re-render. */
+function usePaginaDelLink(): { id: string; nome: string } | null {
+  const id = useAppStore((s) => {
+    const p = s.pages.find((x) => x.id === s.currentPageId);
+    return p && pagineNavigabili([p]).length === 1 ? p.id : null;
+  });
+  const nome = useAppStore((s) => (id ? s.pages.find((x) => x.id === id)?.name ?? null : null));
+  return id ? { id, nome: nome || id } : null;
+}
+
+/** The wrapper of a header button and its notes: a row in the header, a
+ *  column in the «⋯» menu. */
+const riga = (variant: HeaderButtonVariant): React.CSSProperties => variant === "item"
+  ? { display: "flex", flexDirection: "column" }
+  : { display: "flex", alignItems: "center", gap: 6 };
 
 /** Il pannello dietro un indirizzo del tunnel (`https://sws.soligo.net/dev/<pannello>`),
  *  se l'indirizzo è di questo stesso sito: è il caso dell'IDE nel cloud
  *  collegato a un pannello (29-10-2026). Lì la pagina operatore non ha una
- *  porta sua, e si apre come **schermo remoto** (`/schermo/<pannello>/`). */
+ *  porta sua, e si apre come **schermo remoto** (`/screen/<pannello>/`). */
 export function pannelloDelTunnel(url: string | null | undefined, origine: string): string | null {
   if (!url) return null;
   try {
@@ -60,6 +80,7 @@ export function ViewerLink({ variant = "full" }: { variant?: HeaderButtonVariant
   // bottone puntato al runtime locale. Una domanda al server al montaggio
   // dell'header costa una richiesta e toglie il caso.
   const [serverRemoteUrl, setServerRemoteUrl] = useState<string | null>(null);
+  const pagina = usePaginaDelLink();
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => () => { if (timerRef.current) clearTimeout(timerRef.current); }, []);
@@ -100,7 +121,7 @@ export function ViewerLink({ variant = "full" }: { variant?: HeaderButtonVariant
   const adminUrl = connectedUrl || getRuntimeBaseUrl() || window.location.origin;
   const viewerUrl = viewerUrlFromAdmin(adminUrl);
   const pannello = pannelloDelTunnel(connectedUrl, window.location.origin);
-  if (pannello) return <SchermoRemoto pannello={pannello} variant={variant} />;
+  if (pannello) return <SchermoRemoto pannello={pannello} variant={variant} pagina={pagina} />;
   if (!viewerUrl) return null;
 
   const showError = (msg: string, certAction = false) => {
@@ -145,7 +166,7 @@ export function ViewerLink({ variant = "full" }: { variant?: HeaderButtonVariant
   };
 
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+    <div style={riga(variant)}>
       <button
         style={{ ...(variant === "item" ? DROP_ITEM : HDR_GHOST), opacity: probing ? 0.6 : 1 }}
         data-hdr-btn={variant === "item" ? undefined : ""}
@@ -157,6 +178,10 @@ export function ViewerLink({ variant = "full" }: { variant?: HeaderButtonVariant
       >
         {probing ? t("header.viewerProbing") : variant === "icon" ? <Icona emoji="🖥" /> : t("header.openViewer")}
       </button>
+      {/* The same probe as the Viewer button before the copy (phase D7): an
+          IDE with no runtime behind it (`start_editor.sh`) has no viewer. */}
+      <PulsanteCopiaLink link={linkLan(viewerUrl, pagina?.id)} tipo="lan" pagina={pagina?.nome}
+        sonda={viewerUrl} variant={variant} />
       {error && (
         <span
           role="status"
@@ -198,7 +223,11 @@ export function ViewerLink({ variant = "full" }: { variant?: HeaderButtonVariant
  *  pannello attraverso il tunnel. Il gateway dà un biglietto monouso e lo
  *  scambia con un cookie ristretto a quel pannello: una scheda nuova non
  *  potrebbe portare il gettone della sessione. */
-function SchermoRemoto({ pannello, variant }: { pannello: string; variant: HeaderButtonVariant }) {
+function SchermoRemoto({ pannello, variant, pagina }: {
+  pannello: string;
+  variant: HeaderButtonVariant;
+  pagina: { id: string; nome: string } | null;
+}) {
   const { t } = useTranslation();
   const [inCorso, setInCorso] = useState(false);
   const [errore, setErrore] = useState<string | null>(null);
@@ -226,7 +255,7 @@ function SchermoRemoto({ pannello, variant }: { pannello: string; variant: Heade
     }
   };
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+    <div style={riga(variant)}>
       <button
         style={{ ...(variant === "item" ? DROP_ITEM : HDR_GHOST), opacity: inCorso ? 0.6 : 1 }}
         data-hdr-btn={variant === "item" ? undefined : ""}
@@ -238,6 +267,10 @@ function SchermoRemoto({ pannello, variant }: { pannello: string; variant: Heade
       >
         {variant === "icon" ? <Icona emoji="🖥" /> : t("header.openViewer")}
       </button>
+      {/* The link of the cloud: the gateway's `/open/<panel>`, with the login
+          (phase L3), on the page open in the editor. */}
+      <PulsanteCopiaLink link={linkCloud(window.location.origin, pannello, pagina?.id)} tipo="cloud"
+        pagina={pagina?.nome} variant={variant} />
       {errore && (
         <span role="status" title={errore} style={{
           fontSize: 11, maxWidth: 320, color: "var(--brand-danger, #ef4444)",

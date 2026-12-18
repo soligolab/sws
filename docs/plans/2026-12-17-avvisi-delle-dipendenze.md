@@ -18,6 +18,8 @@
 | F3 | il fascicolo in immagine, Tiny TY, pacchetti; guardia in `build_dev.sh` e `build_rc.sh` | fatta il 17-12-2026 | `86402922` |
 | F4 | i link: menu dell'account, scheda e piè di pagina della home (BOM, nessuna rotta) | fatta il 17-12-2026 | `86402922` |
 | F5 | documenti: `third-party/`, `scripts/README.md`, manuale 01/09/13, validatore, CHANGELOG, NOVITA | fatta con F1-F4 | nei commit sopra |
+| — | il fascicolo controllato in cima alla pila: Z2 lo rigenera uguale byte per byte; Z3 e Z4 (`--controlla`) verdi, 498 componenti, nessun lock cambiato | fatto il 18-12-2026 | `f70b2804` (Z2), `6a60ec08` (Z3), `1eed96b3` (Z4) |
+| — | la licenza di Mermaid per il manuale pubblico, `third-party/manuale/mermaid.md` (fuori dal fascicolo: non è nell'immagine) | fatta il 18-12-2026 (fase S1 di `fix/sito-pagine`) | `df69529d` |
 | F6 | collaudo AV-1…AV-9 con la dev, poi chiusura in `docs/archive/` | **da fare** | — |
 
 ## Decisioni del maintainer (17-12-2026)

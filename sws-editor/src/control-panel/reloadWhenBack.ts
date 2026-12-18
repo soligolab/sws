@@ -27,7 +27,7 @@ export interface ReloadDeps {
 }
 
 const browserDeps = (): ReloadDeps => ({
-  // On the cloud's remote screen (`/schermo/<panel>/`) the panel answers under
+  // On the cloud's remote screen (`/screen/<panel>/`, `/schermo/<panel>/` before phase D8) the panel answers under
   // that prefix: the gateway's own `/health` always says "ok", even while the
   // panel restarts and its tunnel is down.
   answers: () =>

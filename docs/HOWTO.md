@@ -1699,6 +1699,12 @@ riavviare.
   - `modi`: dove il modulo risponde in setup, `{"id", "unit_id", "seriale", "prima"}`. Il modo `{"id": "attuali"}` usa
     l'indirizzo del dispositivo e la seriale del bus in uso sul pannello (il progetto salvato, non la bozza).
   - `dopo`: l'istruzione per l'operatore dopo la scrittura. `prima` e `dopo` vogliono `it` ed `en`.
+  - `dip` di un modo e `dip_dopo` (facoltative, dal 18-12-2026): la posizione dei dip switch, un valore per dip, il
+    dip 1 per primo, 1 = ON. Esempio: `"dip": [1, 0]`. La finestra della messa in servizio disegna il banco dei dip in
+    quella posizione: accanto al modo, nel passo «prima» e nel passo «dopo» (`dip_dopo`). Il modo «attuali» non ha
+    `dip`. Da 1 a 12 dip, lo stesso numero in ogni elenco.
+  - `dip_nomi` (facoltativa): il nome di ogni dip come è stampato sul modulo, per esempio `["Addr", "Baud"]`. Un nome
+    per dip, al massimo 12 caratteri. Il disegno li scrive in verticale sopra il banco.
   - I valori scritti vengono sempre dal progetto: l'indirizzo del dispositivo, il baud e la parità del bus. Il
     controllo rifiuta le chiavi sconosciute, i nomi che non ci sono, i baud non standard e gli indirizzi fuori da 1-247.
 

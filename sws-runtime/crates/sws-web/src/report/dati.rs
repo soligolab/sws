@@ -838,6 +838,7 @@ mod tests {
             acked_by: None,
             interrotto: false,
             suppressed: false,
+            shelved: false,
         }];
         let ora = |ms: u64| format!("h{}", ms / h);
         let giorno = |ms: u64| ms - ms % (24 * h);
@@ -1003,7 +1004,6 @@ mod tests {
                     },
                 ],
                 unattributed: Some(30.0),
-                ..Default::default()
             },
         };
         let (info, campioni) = (HashMap::new(), HashMap::new());
@@ -1192,6 +1192,7 @@ mod tests {
             acked_by: None,
             interrotto: false,
             suppressed: false,
+            shelved: false,
         };
         let mut events = vec![event("{{t1416}}"), event("Plain text")];
         translate_alarm_messages(&mut events, "it", &table);

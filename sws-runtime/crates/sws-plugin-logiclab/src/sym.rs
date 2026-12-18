@@ -697,9 +697,10 @@ pub(crate) mod tests {
         // two and three dimensions, row order, bounds of the source
         assert_eq!(r("main.tstM2[1,2]").addr, 0x7F7571000104 + (4 + 2) * 2);
         assert_eq!(r("main.tstM2[1][2]").addr, r("main.tstM2[1,2]").addr);
+        // The middle index is at its lower bound: it adds nothing.
         assert_eq!(
             r("main.tstM3[2,1,3]").addr,
-            0x7F7571000120 + ((2 + 0) * 3 + 2) * 4
+            0x7F7571000120 + (2 * 3 + 2) * 4
         );
         assert_eq!(r("main.tstM3[2]").size, 2 * 3 * 4, "a sub-array");
         assert_eq!(r("main.tstOff[5]").addr, 0x7F7571000150);

@@ -139,13 +139,35 @@ for u in /ws/tags /ws/alarms; do
                      || esito no "$u NON c'è sulla porta di gestione ($c): l'editor collegato resta senza valori vivi e il relay ritenta all'infinito"
 done
 
-# `/ws/logs` è escluso di proposito: i log possono contenere segreti e su un
-# dispositivo non stanno su nessuna delle due porte. Se un giorno servisse è una
-# decisione da prendere, non da far scivolare dentro insieme ai tag — quindi qui
-# si pretende che resti fuori.
+# `/ws/logs` sulla porta di gestione è una decisione presa il 18-10-2026 (il
+# maintainer): il log del dispositivo nell'IDE collegato, dal vivo, da INFO in
+# su, **solo Admin** (`ws_logs_dispositivo` in router.rs, e il test
+# `il_log_sta_nella_gestione_del_dispositivo` lo fissa nel gruppo Admin). Fino
+# al 17-12-2026 questa guardia pretendeva ancora un 404, ed era rossa a torto.
+# Ora la prova ha due versi:
+#   - la rotta c'è (101 sull'istanza stretta, che gira senza autenticazione):
+#     se sparisce, l'IDE collegato perde il log del pannello senza dirlo;
+#   - senza una sessione NON si apre: il pannello nuovo (8595, senza
+#     `--senza-autenticazione`) deve rispondere 401 all'handshake.
 c=$(ws 8597 /ws/logs)
-[ "$c" = "404" ] && esito ok "/ws/logs resta fuori dalla porta di gestione (404)" \
-                 || esito no "/ws/logs è comparso sulla porta di gestione ($c): decisione mai presa"
+[ "$c" = "101" ] && esito ok "/ws/logs c'è sulla porta di gestione ($c): decisione del 18-10-2026, solo Admin, da INFO in su" \
+                 || esito no "/ws/logs NON commuta sulla porta di gestione ($c): l'IDE collegato perde il log del pannello"
+c=$(ws 8595 /ws/logs)
+[ "$c" = "401" ] && esito ok "/ws/logs senza sessione resta chiuso ($c)" \
+                 || esito no "/ws/logs senza sessione risponde $c (atteso 401): il log del pannello è aperto"
+
+# Gli altri flussi dell'IDE restano fuori: nessuna decisione li ha portati qui.
+# Confronto con l'istanza normale, come al punto 2, perché la prova sia onesta.
+for u in /ws/ai; do
+    cs=$(ws 8597 "$u"); cn=$(ws 8599 "$u")
+    if [ "$cn" = "404" ]; then
+        esito no "$u dà 404 anche sull'istanza normale: percorso sbagliato, prova inutile"
+    elif [ "$cs" = "404" ]; then
+        esito ok "$u resta fuori dalla porta di gestione (404; normale: $cn)"
+    else
+        esito no "$u è comparso sulla porta di gestione ($cs): decisione mai presa"
+    fi
+done
 
 echo "=== 2c. il selettore di cartelle non esce dalla cartella dei progetti (Q46) ==="
 # Sull'istanza NORMALE (8599) la rotta c'è: senza percorso elenca la radice,

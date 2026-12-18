@@ -10,7 +10,7 @@
 > agreements. In short: **you keep ownership of your contribution** and grant the copyright holder a broad license to
 > use it, including under licenses other than the AGPL.
 
-Thank you for your interest in SWS (Soligo Web SCADA). This agreement clarifies the intellectual property license
+Thank you for your interest in SWS (SCADA Web Studio). This agreement clarifies the intellectual property license
 granted with contributions from any person. It is for your protection as a contributor as well as the protection of
 the project and its users. It does not change your rights to use your own contributions for any other purpose.
 

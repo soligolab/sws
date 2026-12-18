@@ -1167,7 +1167,7 @@ mod tests_righe {
             .as_deref()
             .unwrap()
             .contains("offline"));
-        assert_eq!(vivi["presa.sandokan"], false);
+        assert!(!vivi["presa.sandokan"]);
 
         assert!(
             disponibilita_dei_dispositivi(
@@ -1184,7 +1184,7 @@ mod tests_righe {
             stato.istantanea()["mqtt-casa"].dispositivi["presa.sandokan"].stato,
             Collegamento::Ok
         );
-        assert_eq!(vivi["presa.sandokan"], true);
+        assert!(vivi["presa.sandokan"]);
         assert!(
             !disponibilita_dei_dispositivi(&cfg, "casa/meteo", b"12", &mut vivi, &stato, &db).await,
             "un topic di dati non è di nessun dispositivo"

@@ -20,6 +20,11 @@ import { openBlankSymbol } from "./openBlankSymbol";
 import { newEllipse, newRect, type Op } from "../src/symbols/editor/model";
 import type { DescrizioneSimbolo, SynopticObject } from "../src/types";
 
+// A longer time limit for this file (phase D7, 18-12-2026): the editor mounts
+// a whole drawing per test, and under the load of `cargo test` a test went
+// past the 5 s default twice (Z2 and D2/D3 of 18-12-2026), green alone.
+vi.setConfig({ testTimeout: 20_000 });
+
 const manifest = JSON.parse(
   readFileSync(resolve(__dirname, "../public/symbols/lib/manifest.json"), "utf8"),
 ) as ManifestLib;

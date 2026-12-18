@@ -286,6 +286,46 @@ export function modoTemporaneo(m: MessaInServizio, modo: string): boolean {
   return !!mo && mo.id !== MODO_ATTUALI && mo.unit_id !== undefined;
 }
 
+/** The most switches a DIP bank drawing takes (`scripts/check_catalogo.sh` uses the same limit). */
+export const DIP_MAX = 12;
+
+/** A DIP bank to draw: one position per switch (switch 1 first, `true` = ON),
+ *  and the names printed on the device when the catalog gives them. */
+export interface PosizioneDip {
+  posizioni: boolean[];
+  nomi?: string[];
+}
+
+/** The positions of the catalog as booleans; `undefined` when they are not a
+ *  list of 1-12 values 0 or 1. `scripts/check_catalogo.sh` checks the product
+ *  catalog only: a user file can have anything, and then nothing is drawn. */
+function posizioniDip(v: unknown): boolean[] | undefined {
+  if (!Array.isArray(v) || v.length === 0 || v.length > DIP_MAX) return undefined;
+  if (!v.every((x) => x === 0 || x === 1)) return undefined;
+  return v.map((x) => x === 1);
+}
+
+function conNomi(m: MessaInServizio, posizioni: boolean[] | undefined): PosizioneDip | undefined {
+  if (!posizioni) return undefined;
+  const n = m.dip_nomi;
+  // Names that do not match the switches one by one are left out: the drawing still shows the positions.
+  const validi = Array.isArray(n) && n.length === posizioni.length && n.every((x) => typeof x === "string" && x.trim() !== "");
+  return validi ? { posizioni, nomi: n.map((x) => x.trim()) } : { posizioni };
+}
+
+/** The DIP positions of a mode (`modi[].dip`), or `undefined`: no drawing.
+ *  The mode «attuali» has none: the module is in its working position. */
+export function dipDelModo(m: MessaInServizio, modo: string): PosizioneDip | undefined {
+  const mo = m.modi.find((x) => x.id === modo);
+  if (!mo || mo.id === MODO_ATTUALI) return undefined;
+  return conNomi(m, posizioniDip(mo.dip));
+}
+
+/** The DIP positions for the step «after» (`dip_dopo`), or `undefined`. */
+export function dipDopo(m: MessaInServizio): PosizioneDip | undefined {
+  return conNomi(m, posizioniDip(m.dip_dopo));
+}
+
 /** The identity probe can go through the test read: the module answers at
  *  the serial the bus runs at. At another serial a running bus would read
  *  at its own serial, and maybe another device: the identity read then runs

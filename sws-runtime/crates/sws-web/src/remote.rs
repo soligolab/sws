@@ -392,6 +392,43 @@ pub async fn connect_remote(
                 );
             }
         } else {
+            if res.status() == 403 {
+                // From outside the panel's networks a user without «Remote
+                // access» is refused after the right password (phase L1 of
+                // the remote link): say so, not «returned 403».
+                let corpo = res.text().await.unwrap_or_default();
+                if corpo.contains(crate::router::ACCESSO_REMOTO_NEGATO) {
+                    return (
+                        StatusCode::OK,
+                        Json(ConnectResult {
+                            codice: Some(crate::router::ACCESSO_REMOTO_NEGATO),
+                            ok: false,
+                            impronta: None,
+                            impronta_nuova: None,
+                            nota: None,
+                            azione: None,
+                            error: Some(format!(
+                                "{url} ti vede fuori dalla sua rete, e l'utente «{username}» \
+                                 non ha l'accesso remoto. Accendilo nella scheda Utenti del \
+                                 progetto e fai il deploy dalla rete del pannello, oppure \
+                                 connettiti con l'Admin dell'abbinamento."
+                            )),
+                        }),
+                    );
+                }
+                return (
+                    StatusCode::OK,
+                    Json(ConnectResult {
+                        codice: None,
+                        ok: false,
+                        impronta: None,
+                        impronta_nuova: None,
+                        nota: None,
+                        azione: None,
+                        error: Some("Remote login returned 403 Forbidden".to_string()),
+                    }),
+                );
+            }
             if !res.status().is_success() {
                 let code = res.status();
                 return (
@@ -1533,6 +1570,18 @@ struct PanelSessionFlags {
     close_locks_out: bool,
     /// The panel has a device Admin, who stays when the project changes.
     device_admin: bool,
+}
+
+/// Whether a deploy stops with `project-session` (collaudo of the dev.52,
+/// 18-12-2026). Only a deploy that closes the project or replaces the users
+/// can end the session it runs with: the restart deploy closes the project
+/// (and so does a deploy over a project with another name), and a hot deploy
+/// with the users can close the sessions of the users that changed. A hot
+/// deploy of the same project without the users keeps the project open, and
+/// every session with it. A panel refuses a hot deploy of another project by
+/// itself (409), and the IDE offers the restart.
+fn refuses_for_project_session(close_locks_out: bool, hot: bool, replace_users: bool) -> bool {
+    close_locks_out && (!hot || replace_users)
 }
 
 async fn panel_session_flags(
@@ -4149,22 +4198,9 @@ pub async fn remote_deploy(
                 return (StatusCode::UNAUTHORIZED, motivo).into_response();
             }
         };
-    // **A project user's session ends with the close** (rc.30, collaudo on
-    // the PLX800): the deploy closes the project first, then DELETE and upload
-    // answer 401 and the panel stays without a project — on a panel paired
-    // from the cloud, which has no device Admin, closed on the LAN until a
-    // deploy from the cloud. Stopped here, before touching anything. The panel
-    // decides (`close_locks_out` in its `/api/system`): through the gateway,
-    // on a panel without a device Admin, the deploy goes on as before. A panel
-    // that doesn't say goes on as before too.
+    // Read now, while the token is still good; the decision comes below,
+    // once it is known whether this deploy closes the project.
     let flags = panel_session_flags(&client, &base, &auth_hdr).await;
-    if flags.close_locks_out {
-        return (
-            StatusCode::PRECONDITION_REQUIRED,
-            Json(serde_json::json!({ "conferma": "project-session" })),
-        )
-            .into_response();
-    }
     // Come il precedente, va letta ORA: dopo `open_project` sul target ogni
     // sessione è decaduta e la GET risponderebbe 401.
     let target_legge_i_segreti = dispositivo_legge_i_segreti(&client, &base, &auth_hdr).await;
@@ -4210,6 +4246,24 @@ pub async fn remote_deploy(
     if first_deploy {
         opz.replace_users = true;
         opz.con_segreti = true;
+    }
+    // **A project user's session ends with the close** (rc.30, collaudo on
+    // the PLX800): the deploy closes the project first, then DELETE and upload
+    // answer 401 and the panel stays without a project — on a panel paired
+    // from the cloud, which has no device Admin, closed on the LAN until a
+    // deploy from the cloud. Stopped here, before touching anything. The panel
+    // decides (`close_locks_out` in its `/api/system`): through the gateway,
+    // on a panel without a device Admin, the deploy goes on as before. A panel
+    // that doesn't say goes on as before too.
+    // Only a deploy that closes the project (collaudo of the dev.52,
+    // 18-12-2026): the hot deploy without users kept the project open, and
+    // the refusal came at every save from the local IDE.
+    if refuses_for_project_session(flags.close_locks_out, opz.hot(), opz.replace_users) {
+        return (
+            StatusCode::PRECONDITION_REQUIRED,
+            Json(serde_json::json!({ "conferma": "project-session" })),
+        )
+            .into_response();
     }
     // ── The panel projects with another name (27-11-2026) ────────────────
     //
@@ -6068,6 +6122,142 @@ mod tests_serve_admin {
         assert!(ha_admin("users:\n  - username: mauro\n    role: Admin\n"));
         assert!(!ha_admin("users:\n  - username: op\n    role: Operator\n"));
         assert!(!ha_admin(""));
+    }
+}
+
+#[cfg(test)]
+mod tests_project_session {
+    //! Collaudo of the dev.52 on the PLX800 (18-12-2026): the hot deploy from
+    //! the local IDE, with a project user's session, was refused with
+    //! `project-session` before the code knew it was a hot deploy.
+    use super::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Arc;
+
+    #[test]
+    fn only_a_deploy_that_closes_the_project_is_refused() {
+        // Hot, without users: the project stays open.
+        assert!(!refuses_for_project_session(true, true, false));
+        // Restart: the project closes.
+        assert!(refuses_for_project_session(true, false, false));
+        assert!(refuses_for_project_session(true, false, true));
+        // Hot with the users: the sessions of the changed users can end.
+        assert!(refuses_for_project_session(true, true, true));
+        // The panel says the close does not lock out: nothing is refused.
+        assert!(!refuses_for_project_session(false, false, true));
+        assert!(!refuses_for_project_session(false, true, false));
+    }
+
+    /// A panel whose `/api/system` says that closing the project locks the
+    /// session out. It counts the hot deploys it receives.
+    async fn panel_with_a_project_session(hot_calls: Arc<AtomicUsize>) -> String {
+        use axum::routing::{get, post};
+        let app = axum::Router::new()
+            .route(
+                "/api/system",
+                get(|| async { Json(serde_json::json!({ "close_locks_out": true })) }),
+            )
+            .route(
+                "/api/auth/users",
+                get(|| async { Json(serde_json::json!([{ "username": "op" }])) }),
+            )
+            .route(
+                "/api/projects/:nome/hot-deploy",
+                post(move || {
+                    let hot_calls = hot_calls.clone();
+                    async move {
+                        hot_calls.fetch_add(1, Ordering::SeqCst);
+                        Json(serde_json::json!({ "summary": {} }))
+                    }
+                }),
+            );
+        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = l.local_addr().unwrap().port();
+        tokio::spawn(async move { axum::serve(l, app).await.unwrap() });
+        format!("http://127.0.0.1:{port}")
+    }
+
+    async fn ide_connected_to(dir: &std::path::Path, url: String) -> AppState {
+        let s = crate::router::stato_di_prova(dir).await;
+        let project = dir.join("progetto");
+        std::fs::create_dir_all(&project).unwrap();
+        std::fs::write(
+            project.join("project.yaml"),
+            "meta:\n  name: banco\n  version: \"1\"\ntags: []\nsources: []\n",
+        )
+        .unwrap();
+        *s.project_dir.write().await = Some(project);
+        *s.remote_target.write().await = Some(RemoteTarget {
+            url,
+            token: "sessione-di-un-utente-del-progetto".into(),
+            connected_at_ms: 0,
+            credenziali: None,
+            autenticato: true,
+            credenziali_rifiutate: false,
+        });
+        s
+    }
+
+    fn who() -> AuthUser {
+        AuthUser {
+            username: "mauro".into(),
+            role: sws_auth::Role::Admin,
+            must_change_password: false,
+            allowed_zones: vec![],
+            amministratore_piattaforma: false,
+        }
+    }
+
+    fn body(v: serde_json::Value) -> Option<Json<DeployBody>> {
+        Some(Json(serde_json::from_value(v).unwrap()))
+    }
+
+    async fn text_of(r: Response) -> (StatusCode, String) {
+        let status = r.status();
+        let bytes = axum::body::to_bytes(r.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        (status, String::from_utf8_lossy(&bytes).into_owned())
+    }
+
+    #[tokio::test]
+    async fn the_hot_deploy_goes_with_a_project_session_open() {
+        let d = tempfile::tempdir().unwrap();
+        let hot_calls = Arc::new(AtomicUsize::new(0));
+        let url = panel_with_a_project_session(hot_calls.clone()).await;
+        let s = ide_connected_to(d.path(), url).await;
+        let r = remote_deploy(
+            State(s),
+            Extension(who()),
+            body(serde_json::json!({
+                "mode": "hot", "replace_users": false, "con_segreti": false
+            })),
+        )
+        .await;
+        let (status, log) = text_of(r).await;
+        assert_eq!(status, StatusCode::OK, "{log}");
+        assert!(!log.contains("project-session"), "{log}");
+        assert!(log.contains("Deploy a caldo completato"), "{log}");
+        assert_eq!(hot_calls.load(Ordering::SeqCst), 1);
+    }
+
+    #[tokio::test]
+    async fn the_restart_deploy_is_still_refused_with_a_project_session() {
+        let d = tempfile::tempdir().unwrap();
+        let hot_calls = Arc::new(AtomicUsize::new(0));
+        let url = panel_with_a_project_session(hot_calls.clone()).await;
+        let s = ide_connected_to(d.path(), url).await;
+        for b in [
+            serde_json::json!({ "replace_users": false, "con_segreti": false }),
+            // The hot deploy that replaces the users can end the session too.
+            serde_json::json!({ "mode": "hot", "replace_users": true }),
+        ] {
+            let r = remote_deploy(State(s.clone()), Extension(who()), body(b)).await;
+            let (status, corpo) = text_of(r).await;
+            assert_eq!(status, StatusCode::PRECONDITION_REQUIRED, "{corpo}");
+            assert!(corpo.contains("project-session"), "{corpo}");
+        }
+        assert_eq!(hot_calls.load(Ordering::SeqCst), 0);
     }
 }
 

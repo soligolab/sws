@@ -64,12 +64,20 @@ pub fn guscio_di(resto: &str) -> Option<&'static str> {
 }
 
 /// The presentation page of the product (07-12-2026): what the gateway shows
-/// at `/`, in front of the login. The IDE and its login moved to `/accedi`.
+/// at `/`, in front of the login. The IDE and its login moved to `/accedi` on
+/// that day, and to [`PERCORSO_LOGIN`] with decision 16 of 18-12-2026.
 pub const PRESENTAZIONE: &str = "presentazione.html";
 
-/// The IDE document, also served at `/accedi` (the address to keep as a
-/// bookmark).
+/// The IDE document, also served at [`PERCORSO_LOGIN`] (the address to keep
+/// as a bookmark).
 pub const IDE: &str = "index-admin.html";
+
+/// The public login page of the cloud (decision 16 of 18-12-2026, phase D9):
+/// the IDE document, which opens on the login or on the list of projects.
+/// From 07-12-2026 to 18-12-2026 the page was `/accedi`: saved bookmarks and
+/// the e-mails already sent ("your account is active") carry it, and it
+/// answers with a permanent redirect here ([`login_vecchio`]).
+pub const PERCORSO_LOGIN: &str = "/login";
 
 /// What `/` serves: the presentation page when the build has it, otherwise
 /// the IDE — a build without the page must not leave the cloud with no entry.
@@ -90,10 +98,43 @@ pub async fn presentazione(State(s): State<AppState>) -> Response {
     guscio(&s, documento_della_radice(c_e)).await
 }
 
-/// `GET /accedi` of the gateway: the IDE, which opens on the login or on the
-/// list of projects. Same document that `/` served before 07-12-2026.
-pub async fn accedi(State(s): State<AppState>) -> Response {
+/// `GET /login` of the gateway (`/accedi` before decision 16 of 18-12-2026):
+/// the IDE, which opens on the login or on the list of projects. Same document
+/// that `/` served before 07-12-2026.
+///
+/// Also `GET /open/:pannello` (`/apri/:pannello` before decision 15 of
+/// 18-12-2026, now a 308), the link of a panel's screen (phase L3 of the
+/// remote link, 18-12-2026): the document sees the path and shows the page of
+/// the link instead of the IDE (`sws-editor/src/admin-main.tsx`).
+pub async fn login(State(s): State<AppState>) -> Response {
     guscio(&s, IDE).await
+}
+
+/// Where an old address of the login page goes: [`PERCORSO_LOGIN`], with the
+/// trailing slash if the old one had it, and the query as it came (for
+/// example `?registrati`, which opens the sign-up form). The path is fixed:
+/// only the query comes from the request, so the target always stays on this
+/// host (never `//other.host`, never a scheme).
+fn al_login(uri: &axum::http::Uri) -> String {
+    let barra = if uri.path().ends_with('/') { "/" } else { "" };
+    let query = uri.query().map(|q| format!("?{q}")).unwrap_or_default();
+    format!("{PERCORSO_LOGIN}{barra}{query}")
+}
+
+/// `GET /accedi[/]` (and `HEAD`): the login page before decision 16 of
+/// 18-12-2026, now a 308 to `/login[/]` with the query (phase D9). The browser
+/// keeps the `#fragment` (`#pair=…` of a panel's QR code). `no-store`, as the
+/// redirects of phase D8: the browser asks again each time, one request more,
+/// and the old path stays free to change.
+pub async fn login_vecchio(req: Request<Body>) -> Response {
+    (
+        StatusCode::PERMANENT_REDIRECT,
+        [
+            (axum::http::header::LOCATION, al_login(req.uri())),
+            (axum::http::header::CACHE_CONTROL, "no-store".to_string()),
+        ],
+    )
+        .into_response()
 }
 
 /// Un documento HTML della SPA, preso dalla cartella `--www` del gateway.
@@ -340,7 +381,27 @@ pub async fn inoltra_al_progetto(
 
 #[cfg(test)]
 mod tests {
-    use super::{documento_della_radice, guscio_di, IDE, PRESENTAZIONE};
+    use super::{al_login, documento_della_radice, guscio_di, IDE, PRESENTAZIONE};
+
+    /// Phase D9 (decision 16): the old login address goes to `/login`, with
+    /// the query, and never off this host.
+    #[test]
+    fn l_indirizzo_vecchio_del_login_va_a_login_con_la_query() {
+        let uri = |u: &str| u.parse::<axum::http::Uri>().unwrap();
+        for (vecchio, nuovo) in [
+            ("/accedi", "/login"),
+            ("/accedi/", "/login/"),
+            ("/accedi?registrati", "/login?registrati"),
+            ("/accedi/?registrati", "/login/?registrati"),
+            (
+                "/accedi?x=1&y=%2F%2Fevil.example",
+                "/login?x=1&y=%2F%2Fevil.example",
+            ),
+            ("/accedi?//evil.example", "/login?//evil.example"),
+        ] {
+            assert_eq!(al_login(&uri(vecchio)), nuovo, "{vecchio}");
+        }
+    }
 
     #[test]
     fn la_radice_mostra_la_presentazione_se_c_e_altrimenti_l_ide() {
