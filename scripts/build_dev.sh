@@ -67,6 +67,10 @@ echo "==> SPA"
     || { echo "ERRORE: pnpm build (tmp/build-$VERSIONE-spa.log)" >&2; exit 1; }
 "$REPO/scripts/check_vendor_patches.sh" >/dev/null || {
     echo "ERRORE: patch al codice vendorizzato mancanti: ./scripts/check_vendor_patches.sh --apply" >&2; exit 1; }
+# The licence guard (17-12-2026): an image must not ship a notices file that
+# the lock files no longer give, or a dependency under a licence not allowed.
+"$REPO/scripts/check_licenze.sh" > "$REPO/tmp/build-$VERSIONE-licenze.log" 2>&1 || {
+    echo "ERROR: third-party licences: ./scripts/check_licenze.sh (tmp/build-$VERSIONE-licenze.log)" >&2; exit 1; }
 
 GAMBE=()
 for g in "${GAMBE_SCELTE[@]}"; do

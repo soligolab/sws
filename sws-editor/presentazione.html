@@ -111,6 +111,8 @@
     .domande { margin-top: 16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
     .domande h3 { font-size: 16px; }
     .domande p { font-size: 14px; }
+    /* The link to the third-party notices, under the text of its card. */
+    .domande .avvisi { font-size: 14px; }
     .chiusura .contenitore { display: flex; flex-wrap: wrap; gap: 32px; }
     .chiusura .prova { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
     .chiusura .prova h2, .chiusura .prova p { margin: 0; }
@@ -301,6 +303,7 @@
           <div class="scheda">
             <h3 data-it="E i componenti di terze parti?">And the third-party components?</h3>
             <p data-it="Restano con le loro licenze, anche nella copia con licenza commerciale.">They keep their own licences, also in the copy with the commercial licence.</p>
+            <a class="avvisi" href="/THIRD-PARTY-NOTICES.txt" data-it="Leggi le licenze di terze parti">Read the third-party licences</a>
           </div>
         </div>
       </div>
@@ -321,6 +324,7 @@
     <div class="contenitore">
       <span>SWS, Soligo Web SCADA</span>
       <span><span data-it="L'indirizzo per accedere:">The address to log in:</span> <a href="/accedi"><code id="indirizzo">/accedi</code></a></span>
+      <span><a href="/THIRD-PARTY-NOTICES.txt" data-it="Licenze di terze parti">Third-party licences</a></span>
     </div>
   </footer>
 

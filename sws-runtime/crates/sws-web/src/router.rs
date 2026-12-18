@@ -18120,3 +18120,133 @@ mod login_allowlist_tests {
         assert!(!login_address_allowed(&list, None));
     }
 }
+
+/// The third-party notices (17-12-2026): `sws-editor/public/THIRD-PARTY-NOTICES.txt`
+/// reaches `www/` through Vite, and `ServeDir` serves it at
+/// `/THIRD-PARTY-NOTICES.txt` with no login, on both ports and on the cloud
+/// gateway. MIT, BSD, Apache and MPL ask to give the licence text to whoever
+/// receives the software: the login page is enough to receive the SPA.
+///
+/// `ServeDir` sends `text/plain` with no charset. The file starts with a UTF-8
+/// BOM, and in the WHATWG Encoding Standard («decode») the BOM wins over the
+/// Content-Type, so the browser reads the accents of the Italian header right
+/// without a route of its own. These tests keep the three facts together: the
+/// file is served, with no session, and byte for byte with its BOM.
+#[cfg(test)]
+mod third_party_notices_are_public {
+    use super::*;
+    use crate::gateway::podman::Podman;
+    use crate::gateway::progetti::{ComeRaggiungere, Regia};
+
+    const BOM: &[u8] = b"\xEF\xBB\xBF";
+
+    /// The committed file, the same one the build scripts ship.
+    fn notices() -> Vec<u8> {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../../sws-editor/public/THIRD-PARTY-NOTICES.txt");
+        std::fs::read(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+    }
+
+    /// A `www/` like the one of an installation: the notices and the two pages.
+    fn www(dir: &std::path::Path, file: &[u8]) -> std::path::PathBuf {
+        let www = dir.join("www");
+        std::fs::create_dir_all(&www).unwrap();
+        std::fs::write(www.join("THIRD-PARTY-NOTICES.txt"), file).unwrap();
+        std::fs::write(www.join("index.html"), "<!doctype html><title>v</title>").unwrap();
+        std::fs::write(
+            www.join("index-admin.html"),
+            "<!doctype html><title>a</title>",
+        )
+        .unwrap();
+        www
+    }
+
+    /// GET with no token, like a browser that has never logged in.
+    async fn get(app: Router) -> (u16, Option<String>, Vec<u8>) {
+        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = l.local_addr().unwrap().port();
+        tokio::spawn(async move { axum::serve(l, app).await.unwrap() });
+        let r = reqwest::Client::new()
+            .get(format!("http://127.0.0.1:{port}/THIRD-PARTY-NOTICES.txt"))
+            .header("sec-fetch-mode", "navigate")
+            .send()
+            .await
+            .unwrap();
+        let status = r.status().as_u16();
+        let tipo = r
+            .headers()
+            .get(axum::http::header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .map(str::to_string);
+        (status, tipo, r.bytes().await.unwrap().to_vec())
+    }
+
+    fn assert_readable(
+        name: &str,
+        (status, tipo, body): (u16, Option<String>, Vec<u8>),
+        file: &[u8],
+    ) {
+        assert_eq!(status, 200, "{name}: the notices need no login");
+        let tipo = tipo.unwrap_or_default();
+        assert!(
+            tipo.starts_with("text/plain"),
+            "{name}: content-type {tipo}"
+        );
+        assert!(
+            body == file,
+            "{name}: the served bytes are the file's bytes"
+        );
+        assert!(
+            body.starts_with(BOM),
+            "{name}: the BOM is what makes the accents right"
+        );
+        let text = std::str::from_utf8(&body[BOM.len()..]).expect("UTF-8 after the BOM");
+        assert!(
+            text.starts_with("SWS — Licenze dei componenti di terze parti"),
+            "{name}"
+        );
+    }
+
+    #[test]
+    fn the_committed_file_starts_with_a_bom_and_is_utf8() {
+        let file = notices();
+        assert!(
+            file.starts_with(BOM),
+            "regenerate it: scripts/licenze_terze_parti.py --scrivi"
+        );
+        let text = std::str::from_utf8(&file[BOM.len()..]).unwrap();
+        assert!(text.contains("SWS — Third-party licences"));
+        assert!(!text.contains('\r'), "LF only, as the generator writes it");
+    }
+
+    /// The panel: the operator page (7443) and the IDE port (7444).
+    #[tokio::test]
+    async fn a_device_serves_them_on_both_ports_with_no_session() {
+        let file = notices();
+        let dir = tempfile::tempdir().unwrap();
+        let www = www(dir.path(), &file);
+        let (viewer, admin, s) = build_di_prova(dir.path(), Some(www), None).await;
+        assert!(s.is_device());
+        assert_readable("viewer 7443", get(viewer).await, &file);
+        assert_readable("admin 7444", get(admin).await, &file);
+    }
+
+    /// The cloud gateway, where the login page faces the Internet.
+    #[tokio::test]
+    async fn the_cloud_gateway_serves_them_with_no_session() {
+        let file = notices();
+        let dir = tempfile::tempdir().unwrap();
+        let www = www(dir.path(), &file);
+        let regia = Regia::nuova(
+            Podman::nuovo(dir.path().join("podman.sock")),
+            "immagine-di-prova",
+            dir.path(),
+            ComeRaggiungere::PortaPubblicata,
+            "segretolungoabbastanza0123",
+            "test-container-key",
+        );
+        let (_, gateway, s) = build_di_prova(dir.path(), Some(www), Some(Arc::new(regia))).await;
+        assert!(!s.is_device());
+        assert_readable("gateway", get(gateway).await, &file);
+    }
+}

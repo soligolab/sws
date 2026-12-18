@@ -124,6 +124,20 @@ In tutti i punti il testo è la forma migliore che riusciamo a dare noi. **La ve
    dati (il codice parla con `api.moonshot.ai`).
 7. **Titolare privato.** Un privato che offre gratis un servizio è «professionista» ai sensi del Codice del Consumo?
    La dichiarazione B2B del punto 3 resta utile? Serve un DPO? (Pensiamo di no, art. 37.)
+8. **I font con un nome riservato** (SIL OFL-1.1, Reserved Font Name). DSEG riserva «DSEG»: dal 17-12-2026 il
+   browser usa i file originali, uguali a quelli del pannello. IBM Plex viene dal pacchetto npm `@fontsource`, in
+   sottoinsiemi latini. La sua LICENSE non riserva nomi, ma il repository originale di IBM riserva «Plex». Basta la
+   LICENSE del pacchetto? Dettagli in `third-party/fonts.md`.
+9. **Foto di prodotto e loghi di terzi.** SWS spedisce le foto dei prodotti Pixsys in `catalogo/dispositivi/pixsys/`
+   (immagine e pacchetto Tiny TY) e i loghi in `sws-editor/public/branding/` (in ogni SPA, anche nel cloud). Nessun
+   file dice da dove vengono. Il fascicolo degli avvisi ha solo una riga generica: «I nomi, i marchi e le immagini di
+   prodotto citati sono dei rispettivi titolari». Per le foto e i loghi Pixsys serve un permesso scritto di Pixsys.
+   Basta la riga generica per gli altri loghi?
+10. **Gli avvisi delle dipendenze** (`THIRD-PARTY-NOTICES.txt`, dal 17-12-2026). Il fascicolo dà per ogni componente
+    la licenza, il link al sorgente e il testo. Per i 10 crate MPL-2.0 il link al sorgente vale come indicazione del
+    sorgente (MPL §3.2), senza un'offerta scritta. È sufficiente? `LICENSING.md` non cambia. Frase proposta, da
+    aggiungere solo dopo il parere: «I componenti di terze parti hanno le loro licenze: THIRD-PARTY-NOTICES.txt» /
+    «Third-party components keep their own licences: THIRD-PARTY-NOTICES.txt».
 
 ## Il testo della seconda casella (copiato in `it.json` ed `en.json` il 10-11-2026)
 

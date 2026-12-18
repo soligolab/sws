@@ -7,7 +7,8 @@
 // on a closed network cannot reach a font service. Only the Latin woff2 files of
 // the weights the IDE uses are bundled. They are added with the FontFace API,
 // not with the CSS of the packages: that CSS also points at the old woff files,
-// and the IDE has no CSS files.
+// and the IDE has no CSS files. Vite puts the files in dist/assets with a hash;
+// the plugin plexLicences of vite.config.ts puts their OFL texts next to them.
 //
 // Only the IDE uses this typeface. The synoptics keep the fonts of
 // public/fonts/font.css, which are the fonts of the LVGL panel (WYSIWYG), and

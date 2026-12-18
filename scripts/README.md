@@ -295,6 +295,7 @@ Quelle che girano su file fermi:
 | `check_lvgl_types.sh` | il badge «L» della palette mente sui tipi che il pannello disegna |
 | `check_lvgl_parity.sh` | campi dichiarati nel modello e mai disegnati dal motore |
 | `check_vendor_patches.sh` | le patch al sorgente C vendored spariscono a un aggiornamento |
+| `check_licenze.sh` | una dipendenza con una licenza non ammessa entra senza che nessuno lo veda (GPL, AGPL e LGPL passano solo dentro un OR con una licenza ammessa; OFL, CC0 e CC-BY solo per font e immagini), oppure `THIRD-PARTY-NOTICES.txt` resta indietro rispetto a `Cargo.lock`, `pnpm-lock.yaml` o `third-party/`. Rigenera il fascicolo e lo confronta byte per byte, in circa 7 s e senza rete. Lancia anche i test dello script (`tests/python/`) e i suoi (`tests/shell/licenze.sh`). Controlla anche che immagine, Tiny TY e `build_deploy.sh` copino il fascicolo e che `build_dev.sh` e `build_rc.sh` lancino la guardia. Le regole sono in `third-party/README.md` (17-12-2026) |
 | `check_templates.sh` | i template restano indietro rispetto al runtime |
 | `check_demo_templates.sh` | i due gemelli "Demo Items" divergono fra loro |
 | `check_fixture_template.sh` | la guardia `tests/dipendenzeComplete.test.tsx` gira su oggetti che i template non hanno più. La guardia monta ogni oggetto di `demo-items-web`, `demo-items-lvgl`, `grid-playground` e `montagna-rinnovabile` e controlla che legga solo i tag dichiarati da `dipendenzeOggetto` (un tag non dichiarato il filtro di pagina non lo chiede, e l'oggetto resta fermo). Gli oggetti arrivano da `sws-editor/tests/fixtures/oggettiTemplate.json`, scritta da PyYAML perché in `node_modules` un parser YAML non c'è; questa guardia la confronta coi template. `--aggiorna` la riscrive (piano «viewer leggero», 09-11-2026) |
@@ -361,6 +362,42 @@ nei progetti che funzionano» si misura, e si mantiene da sé.
 
     ./scripts/gen_synoptic_schema.py            riscrive il file
     ./scripts/gen_synoptic_schema.py --stdout   lo stampa (lo usa la guardia)
+
+### `licenze_terze_parti.py` — il fascicolo degli avvisi
+
+Genera `sws-editor/public/THIRD-PARTY-NOTICES.txt`: le licenze di tutto quello che SWS spedisce da altri autori. Le
+fonti sono quattro:
+
+- i crate Rust di `cargo tree -e normal --workspace` sui 3 target spediti (x86_64, aarch64, armv7), con i sorgenti
+  letti da `cargo metadata --offline --locked`;
+- i pacchetti npm di `pnpm licenses list --prod --json`, più gli aiuti di Vite che entrano nel bundle;
+- le icone di `third-party/*.md` e i font di `third-party/fonts.md`;
+- il firmware Realtek del pacchetto Tiny TY.
+
+I crate di SWS restano fuori. I crate di `[patch.crates-io]` (lvgl, lvgl-sys, s7) puntano al repository di SWS e a
+`patches/`. Il file sta in `public/`: Vite lo copia in `dist/`, e ogni installazione lo serve a
+`/THIRD-PARTY-NOTICES.txt`, senza login. Il file comincia con un BOM UTF-8: così il browser legge bene gli accenti.
+
+Il file viaggia anche accanto a `LICENSE` (17-12-2026): in `/usr/share/sws/licenza/` dell'immagine
+(`build_container.sh`, `build_container_x86_64.sh`), nella radice del pacchetto Tiny TY (`pacchetto_tiny_ty.sh`) e
+nella radice dei pacchetti di `build_deploy.sh`. `build_dev.sh` e `build_rc.sh` lanciano `check_licenze.sh` prima delle
+gambe: se la guardia è rossa, la build si ferma (log in `tmp/build-<versione>-licenze.log`). Lo leggi dal menu
+dell'account («Licenze di terze parti») e dalla home page.
+
+Il file non ha data né versione: con gli stessi `Cargo.lock` e `pnpm-lock.yaml` i byte sono uguali su ogni macchina.
+**Rigeneralo dopo ogni `cargo update`, `pnpm update` o modifica in `third-party/`.** Se manca il sorgente di un crate,
+lo script si ferma: lancia prima `cargo fetch --locked` in `sws-runtime/` (scarica i crate di tutti i target).
+
+Lo stesso script è la guardia delle licenze (`check_licenze.sh`, in `check_static.sh`). `--controlla` esce con 1 se
+una licenza non è ammessa o se il file è vecchio. Gli elenchi delle licenze ammesse sono nello script; le regole sono in
+`third-party/README.md`.
+
+    python3 -I scripts/licenze_terze_parti.py --scrivi      riscrive il file
+    python3 -I scripts/licenze_terze_parti.py --controlla   esce con 1: licenza non ammessa o file vecchio
+    python3 -I scripts/licenze_terze_parti.py --stdout      lo stampa
+    python3 -I scripts/licenze_terze_parti.py --valuta 'MIT OR GPL-3.0-only' [--tipo asset]
+                                                            prova una licenza, senza leggere i lock
+    python3 -I tests/python/test_licenze_terze_parti.py     i test dello script
 
 ## `start_editor.sh` — l'IDE come lo vedrebbe un cliente
 
@@ -523,7 +560,8 @@ login. Con `--pubblicate` (che `build_containers_all.sh` passa quando è stato l
 ```
 
 Esce in `dist/sws-<versione>-tiny-ty-armv7.tar.gz`: binari armv7, pagine web, template, catalogo, i font
-che apt non porta, la ruota di RestrictedPython per Python 3.10 e l'installatore di `deploy/tiny-ty/`.
+che apt non porta, la ruota di RestrictedPython per Python 3.10 e l'installatore di `deploy/tiny-ty/`. Nella radice ci
+sono `LICENSE`, `LICENSING.md` e `THIRD-PARTY-NOTICES.txt`, le licenze dei componenti di terze parti.
 Sul dispositivo, scompattato: `sudo ./install.sh` (o `--uninstall`, che lascia dati e configurazione).
 
 L'installatore controlla con `ldd` le librerie che mancano **prima** di copiare, crea l'utente

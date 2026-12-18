@@ -117,6 +117,8 @@ make_package() {
 
     install -m 755 "$binary" "$stage/bin/sws-runtime"
     cp -r "$SPA_DIST/." "$stage/www/"
+    # The licence of SWS and the third-party notices, at the root (17-12-2026).
+    install -m 644 "$REPO/LICENSE" "$REPO/LICENSING.md" "$REPO/sws-editor/public/THIRD-PARTY-NOTICES.txt" "$stage/"
     [ -d "$REPO/examples/templates" ] && cp -r "$REPO/examples/templates/." "$stage/templates/"
     [ -d "$REPO/catalogo" ] && cp -r "$REPO/catalogo/." "$stage/catalogo/"
 

@@ -37,12 +37,15 @@ LVGL_CHART="sws-runtime/crates/sws-lvgl-viewer/vendor/lvgl-sys-0.6.2/vendor/lvgl
 LVGL_BUILD_RS="sws-runtime/crates/sws-lvgl-viewer/vendor/lvgl-sys-0.6.2/build.rs"
 # Il crate `s7` (BSD-3), vendorizzato il 20-10-2026 per la porta configurabile.
 S7_TCP="sws-runtime/crates/sws-plugin-s7/vendor/s7-0.1.9/src/tcp.rs"
+# Il campo `license` SPDX di s7 (17-12-2026), che il fascicolo degli avvisi legge.
+S7_CARGO="sws-runtime/crates/sws-plugin-s7/vendor/s7-0.1.9/Cargo.toml"
 LVGL_DISPLAY_RS="sws-runtime/crates/sws-lvgl-viewer/vendor/lvgl-0.6.2/src/display.rs"
 PATCHES=(
   "patches/lvgl/0001-init-x_ext_buf_assigned.patch|$LVGL_CHART|ser->x_ext_buf_assigned = false;"
   "patches/lvgl/0002-extra-include-e-link.patch|$LVGL_BUILD_RS|LVGL_EXTRA_INCLUDE"
   "patches/lvgl/0003-flush-su-lv_color_t.patch|$LVGL_DISPLAY_RS|*mut lvgl_sys::lv_color_t,"
   "patches/s7/0001-porta-configurabile.patch|$S7_TCP|pub fn with_port"
+  "patches/s7/0002-licenza-spdx.patch|$S7_CARGO|license = \"BSD-3-Clause\""
 )
 
 # Invalida la compilazione di lvgl-sys, che altrimenti riuserebbe gli oggetti C

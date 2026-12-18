@@ -2436,6 +2436,35 @@ there. Let the project run for 10 minutes before the first check, so that the hi
     Look at the column «Message».
     Correct if: the message is a text («Inverter temperature high»), not a key in braces (`{{t1416}}`).
 
+## IDE ▸ Third-party licences (IDE, panel and cloud, 17-12-2026)
+
+Every copy of SWS carries `THIRD-PARTY-NOTICES.txt`: the licences of the crates, npm packages, fonts, icons and
+firmware of other authors. Plan seed
+[`docs/plans/semi/2026-11-10-avvisi-delle-dipendenze.md`](../../../docs/plans/semi/2026-11-10-avvisi-delle-dipendenze.md).
+It is not a function of the project: there is no page for it. Any project works, also no project.
+
+1. **IDE** — the account menu, above the project list (and in the console)
+   Open the menu.
+   Correct if: «Third-party licences» («Licenze di terze parti») is the last entry, below «Log out» and above the
+   build signature.
+2. **IDE** — the same entry
+   Push it.
+   Correct if: a new tab opens `/THIRD-PARTY-NOTICES.txt`. The first line is «SWS — Licenze dei componenti di terze
+   parti», with the dash and the accents right (no `â€”`, no `Ã `). The entry «async-opcua 0.18.0» says
+   «Licence: MPL-2.0» and has a «Source:» link. The entries «lvgl», «lvgl-sys» and «s7» link to the SWS repository.
+3. **panel** — a browser on `https://<panel>:7443/THIRD-PARTY-NOTICES.txt`, not logged in
+   Open the address.
+   Correct if: the file opens with no login, with the accents right.
+4. **cloud** — the home page, not logged in
+   Look at the card «And the third-party components?» and at the footer. Push the two links.
+   Correct if: each link opens the same file, with the accents right, in Italian and in English.
+5. **panel** — a shell on a panel with the container image
+   Run `podman exec sws-runtime ls /usr/share/sws/licenza`.
+   Correct if: the list has `LICENSE`, `LICENSING.md` and `THIRD-PARTY-NOTICES.txt`.
+6. **Tiny TY** — the package `dist/sws-<version>-tiny-ty-armv7.tar.gz`
+   Run `tar tzf` on it.
+   Correct if: `THIRD-PARTY-NOTICES.txt` is in the root of the package, next to `LICENSE`.
+
 ## Known defects found while preparing the template
 
 These are defects of the product, not of the template. The pages show them, and the checks above tell what you see

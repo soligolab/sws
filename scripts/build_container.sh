@@ -310,8 +310,11 @@ cp -r "$REPO/examples/templates/." "$CTX/templates/"
 cp -r "$REPO/catalogo/." "$CTX/catalogo/"
 cp "$REPO/deploy/container/ssh_known_hosts" "$CTX/ssh_known_hosts"
 # La licenza nell'immagine (10-11-2026): Containerfile → /usr/share/sws/licenza/.
+# The third-party notices go next to it (17-12-2026): the SPA in www/ has them
+# too, but an image without a browser must carry them in a fixed place.
 mkdir -p "$CTX/licenza"
-install -m 644 "$REPO/LICENSE" "$REPO/LICENSING.md" "$CTX/licenza/"
+install -m 644 "$REPO/LICENSE" "$REPO/LICENSING.md" \
+    "$REPO/sws-editor/public/THIRD-PARTY-NOTICES.txt" "$CTX/licenza/"
 cp -r "$SPA_DIST/." "$CTX/www/"
 # I quadlet e l'installer viaggiano dentro l'immagine (02-10-2026, piano del
 # quadlet che viaggia): dopo un `podman auto-update` il runtime sa qual è il

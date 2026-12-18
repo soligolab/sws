@@ -384,6 +384,11 @@ almeno un'azienda; su un dispositivo la console non esiste e nessuno ci entra.
 | **7443** viewer | 401 `abbinamento_richiesto`, salvo le rotte pre-auth del §1 | autenticazione **facoltativa** — senza token si è Viewer anonimo |
 | **7444** gestione | 401 `abbinamento_richiesto`, salvo le rotte pre-auth del §1 | **obbligatoria** — senza token 401 |
 
+I file della SPA (le pagine, gli script, i font, le immagini) non chiedono un token, su tutte e due le porte: senza
+di loro non si vede la pagina di accesso. Fra questi file c'è `/THIRD-PARTY-NOTICES.txt`, le licenze dei componenti
+di terze parti: anche chi non ha un account deve poterle leggere. Con `--no-admin` la 7444 non serve la SPA: il
+fascicolo resta sulla 7443.
+
 **Viewer anonimo** (7443 con utenti, senza token): vede i sinottici e i tag live nei limiti delle
 zone, non scrive tag, non riconosce allarmi e non entra in configurazione. Un token scaduto o
 sconosciuto vale come nessun token: si resta anonimi, e le rotte che scrivono continuano a

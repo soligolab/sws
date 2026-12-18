@@ -28,6 +28,52 @@
 
 ---
 
+## Collaudo del fascicolo degli avvisi — browser, prossima dev
+
+Ramo `feat/avvisi-dipendenze` (17-12-2026), fase F2a del seme
+[avvisi delle dipendenze](plans/semi/2026-11-10-avvisi-delle-dipendenze.md). `THIRD-PARTY-NOTICES.txt` sta in
+`sws-editor/public/` e arriva in `dist/`. Il file comincia con un BOM UTF-8 al posto di una rotta con il charset.
+Il determinismo (due `--scrivi`, `cmp`) è verificato; resta da guardare il browser.
+
+- [ ] F2a-1 Dall'IDE locale, dal pannello e dalla home del cloud: `/THIRD-PARTY-NOTICES.txt` si apre come testo.
+  Le prime righe in italiano hanno gli accenti giusti («è», «dà», «modificarlo»), senza caratteri strani. Cerca
+  «async-opcua 0.18.0»: c'è «Licence: MPL-2.0» e il link `https://crates.io/crates/async-opcua/0.18.0`. Se gli
+  accenti sono sbagliati: il browser ignora il BOM, e serve una rotta con `charset=utf-8` (fase F4).
+
+Fasi F3 e F4 (17-12-2026): il fascicolo viaggia anche accanto a `LICENSE` nell'immagine, nel Tiny TY e nei pacchetti
+di `build_deploy.sh`. L'IDE e la home page hanno i link. `build_dev.sh` e `build_rc.sh` lanciano `check_licenze.sh`
+prima delle gambe. Le prove sono nel validatore:
+[IDE ▸ Third-party licences](../examples/templates/sws-validator/README.md#ide--third-party-licences-ide-panel-and-cloud-17-12-2026).
+
+- [ ] F4-1 IDE locale e cloud: il menu dell'account ha «Licenze di terze parti» sotto «Esci» e sopra la firma della
+  build. La voce apre il fascicolo in una scheda nuova. Lo stesso nella console.
+- [ ] F4-2 Home page del cloud, senza login: il link nella scheda «E i componenti di terze parti?» e quello nel piè di
+  pagina aprono il fascicolo, in italiano e in inglese.
+- [ ] F3-1 Pannello con l'immagine della dev: `podman exec sws-runtime ls /usr/share/sws/licenza` mostra `LICENSE`,
+  `LICENSING.md` e `THIRD-PARTY-NOTICES.txt`.
+- [ ] F3-2 Pacchetto Tiny TY della dev: `tar tzf` mostra `THIRD-PARTY-NOTICES.txt` nella radice, accanto a `LICENSE`.
+- [ ] F3-3 La dev parte: il log `tmp/build-<versione>-licenze.log` finisce con «check_licenze: every licence
+  allowed».
+
+## Collaudo dei font con la loro licenza — browser, prossima dev
+
+Ramo `feat/avvisi-dipendenze` (17-12-2026), fase F1 del seme
+[avvisi delle dipendenze](plans/semi/2026-11-10-avvisi-delle-dipendenze.md). Nel browser i DSEG sono ora i `.ttf`
+originali del pannello, non più i woff2 ridotti: la licenza riserva il nome «DSEG». I testi OFL di IBM Plex e Noto
+Emoji viaggiano con i font. Il controllo automatico (`check_font.sh`, `cmp` fra browser e pannello) è verde; resta da
+guardare il disegno.
+
+- [ ] F1-1 Progetto dal template `sws-validator`, pagina «6 Pending», nell'IDE e nel viewer web: i simboli «Display del
+  valore (p6)» e «Schermo con foto (p6)» mostrano il valore a 7 segmenti come prima. Stessa altezza, stessa
+  larghezza, nessun carattere al posto sbagliato. Se fallisce: il `.ttf` disegna diverso dal woff2 di prima; guardare
+  le metriche in `sws-editor/public/fonts/font.css`.
+- [ ] F1-2 Un testo con font «Segmenti 14» e uno con «Segmenti 7» in grassetto, nell'IDE: si vedono, senza ricadere
+  su Sans. Le lettere accentate ricadono su Sans come prima. Se fallisce: il browser non carica il `.ttf` (scheda Rete,
+  `fonts/DSEG*.ttf`, tipo `font/ttf`).
+- [ ] F1-3 Dalla home del cloud e dal pannello: `/fonts/IBMPlexSans-OFL.txt`, `/fonts/NotoEmoji-OFL.txt` e
+  `/assets/IBMPlexSans-OFL-<hash>.txt` (il nome esatto è in `dist/assets/`) si aprono e mostrano il testo della
+  licenza. Se fallisce: l'immagine porta una `dist` vecchia.
+
 ## Collaudo della messa in servizio dei moduli Modbus — IDE e pannello, prossima dev
 
 Ramo `feat/modbus-messa-in-servizio` (17-12-2026), annidato su `feat/catalogo-2000-35-021`,

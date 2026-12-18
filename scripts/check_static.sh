@@ -31,6 +31,7 @@ STATICHE=(
     check_source_kinds      # i `kind` delle sorgenti: Rust contro IDE
     check_lvgl_parity       # campi del modello contro quelli disegnati
     check_vendor_patches    # le patch al sorgente vendored sono ancora applicate
+    check_licenze           # licenze di terze parti ammesse, e THIRD-PARTY-NOTICES.txt allineato a Cargo.lock e pnpm-lock.yaml
     check_templates         # tutti i template contro il runtime
     check_demo_templates    # i due gemelli "Demo Items" fra loro
     check_fixture_template  # la fixture della guardia dipendenzeComplete è quella dei template
@@ -73,7 +74,7 @@ STATICHE=(
     check_stile_oggetti     # lo stile di progetto degli oggetti: una tabella sola per i due motori, tipi e campi veri, nessun valore solo web
     check_predefiniti       # i predefiniti dei campi: una tabella scritta nei file (creazione e apertura), e i ripieghi web che non la contraddicono
     check_intestazioni      # CSP, nosniff, referrer e limiti per indirizzo su ogni router, e nessuno script in linea nelle pagine dell'IDE
-    check_font              # l'elenco dei font: fixture, @font-face, woff2 del browser, ttf del pannello e licenze coincidono
+    check_font              # l'elenco dei font: fixture, @font-face, file del browser, ttf del pannello e licenze (con i nomi riservati) coincidono
     check_quadlet           # i quadlet portano la loro versione, cambiano solo alzandola, viaggiano nell'immagine e --solo-unita li sa riscrivere
     check_gateway_immagine  # Image= e --gateway-immagine del quadlet del VPS sulla stessa immagine
     check_stato_viewer      # quello che il viewer LVGL deve ricordare passa da cartella_stato(): dentro il container $HOME non è montato

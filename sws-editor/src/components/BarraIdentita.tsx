@@ -242,6 +242,20 @@ export function BarraIdentita({
               {t("welcome.barraEsci")}
             </button>
             <div style={{ height: 1, background: "var(--brand-surface-2, #334155)", margin: "4px 0" }} />
+            {/* The third-party notices (17-12-2026): a static file of the SPA,
+                public on every installation. Above the signature, which stays
+                at the bottom. An absolute path, from the root of the
+                server. A new tab: the IDE stays where it is. */}
+            <a
+              role="menuitem"
+              href="/THIRD-PARTY-NOTICES.txt"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ ...voce, textDecoration: "none", boxSizing: "border-box" }}
+              onClick={() => setAperto(false)}
+            >
+              {t("welcome.barraLicenze")}
+            </a>
             {/* La firma, in fondo e in piccolo: si legge quando la si cerca e
                 non disturba quando non serve. L'avviso invece si vede. */}
             <div

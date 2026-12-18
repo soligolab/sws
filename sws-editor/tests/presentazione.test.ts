@@ -33,6 +33,15 @@ describe("presentazione.html", () => {
     expect(voci.every((v) => v.trim().length > 0)).toBe(true);
   });
 
+  it("links the third-party notices from the licence card and from the footer (17-12-2026)", () => {
+    const link = /<a [^>]*href="\/THIRD-PARTY-NOTICES\.txt"[^>]*data-it="[^"]+"[^>]*>[^<]+<\/a>/g;
+    expect([...html.matchAll(link)].length).toBe(2);
+    const carta = html.slice(html.indexOf("E i componenti di terze parti?"));
+    expect(carta.slice(0, carta.indexOf("</div>"))).toContain('href="/THIRD-PARTY-NOTICES.txt"');
+    const piede = html.slice(html.indexOf("<footer>"), html.indexOf("</footer>"));
+    expect(piede).toContain('href="/THIRD-PARTY-NOTICES.txt"');
+  });
+
   it("forwards an old panel QR link (#pair=) to the IDE", () => {
     expect(js).toContain('"#pair="');
     expect(js).toContain('"/accedi"');

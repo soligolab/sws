@@ -13,6 +13,98 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Aggiunto — le licenze di terze parti in ogni copia, con i link (17-12-2026, ramo `feat/avvisi-dipendenze`)
+
+Fasi F3 e F4 del seme [avvisi delle dipendenze](docs/plans/semi/2026-11-10-avvisi-delle-dipendenze.md). Il fascicolo
+`THIRD-PARTY-NOTICES.txt` c'era in `dist/`, ma nessun link lo apriva e i pacchetti non lo avevano accanto a `LICENSE`.
+
+- **Il menu dell'account** dell'IDE e della console ha la voce «Licenze di terze parti», sopra la firma della build.
+  Apre `/THIRD-PARTY-NOTICES.txt` in una scheda nuova.
+- **La home page del cloud** ha il link nella scheda «E i componenti di terze parti?» e nel piè di pagina.
+- **Nessuna rotta nuova.** Il file è un file della SPA: si legge senza login sulla 7443, sulla 7444 e nel gateway.
+  Il server lo manda come `text/plain` senza charset, e il BOM UTF-8 fa leggere bene gli accenti al browser. Tre test
+  Rust (`third_party_notices_are_public` in `router.rs`) lo provano: 200 senza sessione, gli stessi byte, il BOM.
+- **Accanto a `LICENSE`**: in `/usr/share/sws/licenza/` dell'immagine (`build_container.sh`,
+  `build_container_x86_64.sh`), nella radice del pacchetto Tiny TY e nei pacchetti di `build_deploy.sh`, che ora
+  hanno anche `LICENSE` e `LICENSING.md`.
+- **`build_dev.sh` e `build_rc.sh`** lanciano `check_licenze.sh` prima delle gambe. Con la guardia rossa la build si
+  ferma (log in `tmp/build-<versione>-licenze.log`). La guardia controlla anche che i quattro script di pacchetto
+  copino il fascicolo e che le due build la lancino.
+- **Test e prova.** Vitest: la voce del menu (link, scheda nuova, sopra la firma, anche nella console) e i due link
+  della home page. Prova nel validatore: «IDE ▸ Third-party licences». Documenti: manuale 01, 09 e 13,
+  `third-party/README.md`, `scripts/README.md`.
+
+### Aggiunto — la guardia delle licenze (17-12-2026, ramo `feat/avvisi-dipendenze`)
+
+Fase F2b del seme [avvisi delle dipendenze](docs/plans/semi/2026-11-10-avvisi-delle-dipendenze.md). Prima nessuna
+guardia fermava una dipendenza con una licenza non ammessa, e il fascicolo degli avvisi poteva restare indietro.
+
+- **`scripts/check_licenze.sh`**, in `check_static.sh`. Gira senza rete, in circa 7 s. Diventa rossa in due casi:
+  una licenza non ammessa, o un `THIRD-PARTY-NOTICES.txt` diverso da quello che danno `Cargo.lock`,
+  `pnpm-lock.yaml` e `third-party/`. Il fascicolo si rigenera e si confronta byte per byte. Dopo ogni cambio delle
+  dipendenze lancia `python3 -I scripts/licenze_terze_parti.py --scrivi` e committa il file nello stesso commit.
+- **Le licenze ammesse** (elenchi in `scripts/licenze_terze_parti.py`, regole in `third-party/README.md`). Per tutti
+  i componenti: MIT, MIT-0, Apache-2.0, BSD, 0BSD, ISC, Zlib, Unicode, BSL-1.0, Unlicense, CDLA-Permissive-2.0 e
+  MPL-2.0. Solo per font, icone e immagini (anche i pacchetti npm `@fontsource`): OFL-1.1, CC0-1.0, CC-BY-4.0,
+  Bitstream-Vera. GPL, AGPL, LGPL e ogni licenza fuori elenco passano solo dentro un OR con una licenza ammessa.
+  Il firmware Realtek del Tiny TY è un'eccezione per nome. I crate di SWS restano fuori: un membro del workspace con
+  un'altra licenza ferma lo script.
+- **`--valuta`** prova un'espressione SPDX senza leggere i lock: `--valuta 'MIT OR GPL-3.0-only'`.
+- **Test.** 49 test Python (21 nuovi) e `tests/shell/licenze.sh` (32 prove: valutatore e fascicolo modificato a
+  mano). I test Python provano anche i codici di uscita di `--controlla` e `--scrivi`, senza cargo e senza pnpm.
+  Li lancia la guardia stessa: nessun altro li lancia. Provata rossa togliendo MPL-2.0 dalle licenze ammesse
+  (10 crate rifiutati).
+- **La scelta fra licenze (OR)** mette CC0-1.0 e OFL-1.1 dopo ogni licenza ammessa per il codice. Così un pacchetto
+  di codice con «CC0-1.0 OR Unlicense» usa Unlicense e la guardia resta verde. Il fascicolo non cambia.
+
+### Aggiunto — il fascicolo degli avvisi delle dipendenze (17-12-2026, ramo `feat/avvisi-dipendenze`)
+
+Fase F2a del seme [avvisi delle dipendenze](docs/plans/semi/2026-11-10-avvisi-delle-dipendenze.md). MIT, BSD, Apache
+e MPL chiedono di dare il testo della licenza a chi riceve il software.
+
+- **`sws-editor/public/THIRD-PARTY-NOTICES.txt`** (circa 0,95 MB). Per ogni componente di altri autori dà la
+  licenza SPDX, la licenza usata quando c'è una scelta (OR), il link al sorgente e i testi. Un testo uguale in più
+  componenti è scritto una volta sola (316 testi). Contiene 442 crate Rust, 46 pacchetti npm (45 più gli aiuti di Vite
+  che entrano nel bundle), 5 famiglie di font, 4 raccolte di icone e il firmware Realtek del Tiny TY. Il file sta in
+  `public/`: Vite lo copia in `dist/`, e ogni installazione lo serve a `/THIRD-PARTY-NOTICES.txt`. Comincia con un
+  BOM UTF-8, così il browser legge bene gli accenti dell'intestazione italiana e inglese.
+- **`scripts/licenze_terze_parti.py`** (Python, solo stdlib) lo genera: `cargo tree -e normal --workspace` sui 3
+  target spediti, i sorgenti da `cargo metadata --offline --locked`, `pnpm licenses list --prod --json`,
+  `third-party/*.md`. I crate di SWS restano fuori. I crate di `[patch.crates-io]` (lvgl, lvgl-sys, s7) puntano al
+  repository di SWS e a `patches/`. Il link crates.io ha la forma `https://crates.io/crates/<nome>/<versione>`. Se
+  manca il sorgente di un crate, lo script si ferma e chiede `cargo fetch --locked`. Niente data e niente versione nel
+  file: due `--scrivi` di seguito danno gli stessi byte. 28 test in `tests/python/test_licenze_terze_parti.py`.
+- **Il codice di altri autori dentro LVGL.** La voce di `lvgl-sys` dà anche gli avvisi del codice C che LVGL compila
+  con la nostra `lv_conf.h`: l'allocatore TLSF (BSD-3-Clause, l'avviso va in ogni copia binaria), printf e il
+  generatore di QR code (MIT). Dà anche il font interno Montserrat con i glifi Font Awesome (OFL-1.1).
+- **s7 dichiara `license = "BSD-3-Clause"`** (`patches/s7/0002-licenza-spdx.patch`, voce in
+  `check_vendor_patches.sh`). Prima aveva solo `license-file`, e cargo metadata non vedeva la licenza.
+- **Testi standard nuovi** in `third-party/licenses/`: `MPL-2.0.txt` e `Zlib.txt`, per i crate senza file di licenza.
+- **Documentazione.** `third-party/README.md` dice come si rigenera il fascicolo e che una patch a un crate MPL va
+  pubblicata. `scripts/README.md` ha la sezione dello script. Punti 9 e 10 per il legale in `docs/legale/LEGGIMI.md`:
+  le foto e i loghi di terzi (Pixsys: permesso scritto) e il link al sorgente come indicazione MPL §3.2.
+
+### Corretto — i font portano la loro licenza (17-12-2026, ramo `feat/avvisi-dipendenze`)
+
+Fase F1 del seme [avvisi delle dipendenze](docs/plans/semi/2026-11-10-avvisi-delle-dipendenze.md). SIL OFL-1.1:
+ogni copia porta il testo della licenza, e una versione modificata non usa un nome riservato.
+
+- **DSEG nel browser: i file originali.** La licenza dei DSEG riserva il nome «DSEG». I quattro woff2 ridotti di
+  `sws-editor/public/fonts/` erano una versione modificata con quel nome. Ora il browser usa i `.ttf` del pannello,
+  uguali byte per byte (`font.css`, `format("truetype")`). Costo: circa 100 KB, scaricati solo quando un testo usa
+  quel font. Browser e pannello disegnano con lo stesso file.
+- **I testi OFL accanto a IBM Plex e Noto Emoji.** `public/fonts/` ha ora `NotoEmoji-OFL.txt`, `IBMPlexSans-OFL.txt`
+  e `IBMPlexMono-OFL.txt`. I woff2 di Plex escono in `dist/assets/` con l'hash: il plugin `plexLicences` di
+  `vite.config.ts` mette anche lì i due testi, accanto ai file, con l'hash nel nome come gli altri file
+  (`IBMPlexSans-OFL-<hash>.txt`): il runtime dice al browser di tenere `/assets/` per un anno.
+- **`check_font.sh` controlla le licenze.** Ogni font del browser e del pannello ha accanto il suo testo; un font
+  nuovo senza testo è rosso. Un font con «Reserved Font Name» è uguale fra browser e pannello (`cmp`). I testi Plex
+  sono uguali alla LICENSE del pacchetto npm e, dopo una build, stanno in `dist/assets/`. I tre script che
+  costruiscono immagine e pacchetto Tiny TY copiano i testi. Anche `fontElenco.test.ts` controlla licenze e `cmp`.
+- **Documentazione.** `third-party/fonts.md` (le nove famiglie di font, licenze, nomi riservati, modifiche) con le righe in
+  `third-party/README.md` e il testo `third-party/licenses/OFL-1.1.txt`. Il README dei font del pannello ha la
+  tabella dei nomi riservati. Nuovo punto 8 per il legale in `docs/legale/LEGGIMI.md`: il nome «Plex».
+
 ### Cambiato — la pagina iniziale spiega le due licenze (17-12-2026)
 
 - La pagina iniziale del cloud (`presentazione.html`) ha una sezione «Due licenze, scegli tu» (`#licenze`): una

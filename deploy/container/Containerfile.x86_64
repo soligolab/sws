@@ -41,6 +41,9 @@ COPY ssh_known_hosts  /etc/ssh/ssh_known_hosts
 # LICENSING.md (le due vie, AGPL o commerciale). Un'immagine pubblica è una
 # distribuzione, e l'etichetta qui sotto da sola non basta. Cambiano di rado:
 # per questo stanno prima della SPA e non dopo.
+# Since 17-12-2026 also THIRD-PARTY-NOTICES.txt: the licences of the
+# third-party components (crates, npm packages, fonts, icons). It changes with
+# the lock files, so a dependency update rebuilds this layer and the next ones.
 COPY licenza/         /usr/share/sws/licenza/
 
 # I font che apt non porta (emoji, segmenti, matrice di punti), per il viewer:

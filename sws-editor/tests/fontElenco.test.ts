@@ -2,12 +2,23 @@
  *  legge anche il pannello LVGL (`lvgl_font.rs`), e i nomi scritti a mano si riconducono
  *  all'elenco senza toccare gli oggetti che sono già a posto. */
 import { describe, expect, it } from "vitest";
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { ALIAS_FONT, FAMIGLIE, FONT_PREDEFINITA, cssFamiglia, famigliaDi, normalizzaFontOggetti } from "../src/font/famiglie";
 import type { SynopticObject } from "../src/types";
 
 const fixture = JSON.parse(readFileSync(resolve(__dirname, "../../tests/fixtures/font.json"), "utf8"));
+const BROWSER = resolve(__dirname, "../public/fonts");
+const PANNELLO = resolve(__dirname, "../../sws-runtime/crates/sws-lvgl-viewer/assets/fonts");
+
+/** The licence file that travels next to a font file, from its name. */
+function licenzaDi(font: string): string | undefined {
+  if (font.startsWith("DejaVu")) return "DejaVu-LICENSE.txt";
+  if (font.startsWith("DSEG")) return "DSEG-LICENSE.txt";
+  if (font.startsWith("DotGothic16")) return "DotGothic16-OFL.txt";
+  if (font.startsWith("NotoEmoji")) return "NotoEmoji-OFL.txt";
+  return undefined;
+}
 
 describe("elenco dei font", () => {
   it("la tabella del browser è la fixture", () => {
@@ -16,10 +27,36 @@ describe("elenco dei font", () => {
     expect(FONT_PREDEFINITA).toBe(fixture.predefinita);
   });
 
-  it("ogni file del browser c'è, in woff2", () => {
+  it("ogni file del browser c'è, in woff2 o in ttf", () => {
     for (const f of FAMIGLIE) {
       for (const nome of [f.file.regolare, f.file.grassetto].filter(Boolean)) {
-        expect(existsSync(resolve(__dirname, `../public/fonts/${nome}.woff2`)), nome as string).toBe(true);
+        const presente = [".woff2", ".ttf"].some((est) => existsSync(resolve(BROWSER, `${nome}${est}`)));
+        expect(presente, nome as string).toBe(true);
+      }
+    }
+  });
+
+  // 17-12-2026: SIL OFL-1.1, condizione 2 (ogni copia porta la licenza) e 3 (una
+  // Modified Version non usa un Reserved Font Name).
+  it("ogni font del browser ha accanto la sua licenza", () => {
+    const file = readdirSync(BROWSER);
+    for (const font of file.filter((n) => /\.(woff2|ttf)$/.test(n))) {
+      const licenza = licenzaDi(font);
+      expect(licenza, font).toBeDefined();
+      expect(file, font).toContain(licenza);
+    }
+    expect(file).toContain("IBMPlexSans-OFL.txt");
+    expect(file).toContain("IBMPlexMono-OFL.txt");
+  });
+
+  it("un font con nome riservato è l'originale del pannello, byte per byte", () => {
+    const riservati = FAMIGLIE.filter((f) => /with Reserved Font Name/.test(readFileSync(resolve(BROWSER, licenzaDi(f.file.regolare)!), "utf8")));
+    expect(riservati.map((f) => f.id)).toEqual(["segmenti7", "segmenti14"]);
+    for (const f of riservati) {
+      for (const nome of [f.file.regolare, f.file.grassetto].filter(Boolean)) {
+        const browser = readFileSync(resolve(BROWSER, `${nome}.ttf`));
+        const pannello = readFileSync(resolve(PANNELLO, `${nome}.ttf`));
+        expect(browser.equals(pannello), nome as string).toBe(true);
       }
     }
   });

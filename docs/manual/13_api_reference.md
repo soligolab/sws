@@ -54,6 +54,7 @@ Viewer, Operator, Supervisor, Admin, gerarchici — «Supervisor» vuol dire «S
 | POST | `/api/auth/pin` | «mandami un PIN»; risponde 204 per chiunque | 7444 |
 | POST | `/api/auth/pin/accesso` | entra con il PIN | 7444 |
 | GET | `/condizioni`, `/privacy` | i testi da accettare alla registrazione (solo a registrazione aperta) | 7444 |
+| GET | `/THIRD-PARTY-NOTICES.txt` | le licenze dei componenti di terze parti: un file della SPA, `text/plain` con BOM UTF-8 | 7443, 7444 |
 | GET | `/branding/:marchio/:file` | logo, favicon e `brand.json` di un marchio | 7444 |
 | GET | `/api/project` | il progetto attivo, coi segreti mascherati | **solo 7443** |
 

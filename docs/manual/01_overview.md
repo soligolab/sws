@@ -209,6 +209,17 @@ a scelta di chi lo usa:
 Le due vie, in italiano e in inglese, sono in [`LICENSING.md`](../../LICENSING.md). Le versioni fino alla 2.25.2
 restano solo AGPL-3.0. Il servizio cloud lo offre il titolare, con le sue condizioni d'uso.
 
+**I componenti di terze parti** (librerie Rust, pacchetti npm, font, icone, firmware) restano con le loro licenze,
+anche nella copia con licenza commerciale. Il fascicolo `THIRD-PARTY-NOTICES.txt` li elenca, con la licenza, il link
+al sorgente e il testo di ogni licenza. Ogni copia di SWS lo porta:
+
+- nell'interfaccia web, a `/THIRD-PARTY-NOTICES.txt`, senza login: dal menu dell'account, voce «Licenze di terze
+  parti», e dalla home page del cloud;
+- nell'immagine del container, in `/usr/share/sws/licenza/`, accanto a `LICENSE`;
+- nella radice del pacchetto Tiny TY e dei pacchetti di `build_deploy.sh`.
+
+Come si genera e quali licenze sono ammesse: [`third-party/README.md`](../../third-party/README.md).
+
 - Tutti i contributi richiedono `Signed-off-by:` (DCO) e, per chi contribuisce da fuori, l'accordo [`CLA.md`](../../CLA.md)
 - Repository pubblico: [github.com/soligolab/sws](https://github.com/soligolab/sws)
 - Stato attuale: **Proof of Concept**. Fabbricante, contatti di sicurezza, periodo di supporto e procedura di

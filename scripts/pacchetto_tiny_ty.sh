@@ -88,7 +88,10 @@ install -m 644 "$FONTS/NotoEmoji-Regular.ttf" "$FONTS"/DSEG*.ttf \
 python3 -m pip download --quiet --only-binary=:all: --no-deps \
     --python-version 3.10 --platform any "$RESTRICTED" -d "$STAGE/python"
 
-install -m 644 "$REPO/LICENSE" "$REPO/LICENSING.md" "$STAGE/"
+# The licence of SWS and, next to it, the third-party notices (17-12-2026):
+# www/ has them too, but the root of the package is where a reader looks.
+install -m 644 "$REPO/LICENSE" "$REPO/LICENSING.md" \
+    "$REPO/sws-editor/public/THIRD-PARTY-NOTICES.txt" "$STAGE/"
 # The Wi-Fi firmware Pixsys' image lacks (see install.sh, «Firmware Wi-Fi»).
 cp -r "$REPO/deploy/tiny-ty/firmware" "$STAGE/firmware"
 echo "$VERSIONE ($(git -C "$REPO" rev-parse --short HEAD))" > "$STAGE/VERSIONE"

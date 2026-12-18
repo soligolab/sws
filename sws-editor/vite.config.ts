@@ -1,7 +1,7 @@
 import { execSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 
 // ── L'identità di QUESTO bundle ──────────────────────────────────────────────
 //
@@ -38,13 +38,42 @@ const GIT = (() => {
 const RUNTIME_TARGET = process.env.VITE_RUNTIME_URL ?? "https://localhost:8444";
 const WS_TARGET = RUNTIME_TARGET.replace(/^http/, "ws");
 
+// The IBM Plex woff2 files of the IDE and of the home page (src/ui/fontIde.ts,
+// src/presentazione/fonts.css) leave the build in dist/assets with a hash in the
+// name. SIL OFL-1.1, condition 2: every copy carries its licence. So the OFL
+// texts go into dist/assets too, next to the fonts. They get a hash in the
+// name like every other file there (IBMPlexSans-OFL-<hash>.txt): the runtime
+// tells browsers to keep anything under /assets/ for a year (sws-web cache.rs),
+// so a fixed name would keep an old text after an update. The fixed-name copy
+// for people is /fonts/IBMPlexSans-OFL.txt. The source is the copy in
+// public/fonts; scripts/check_font.sh checks that this plugin is here and,
+// after a build, that the texts sit next to every Plex file, with a hash.
+const PLEX_LICENCES = ["IBMPlexSans-OFL.txt", "IBMPlexMono-OFL.txt"];
+
+function plexLicences(): Plugin {
+  return {
+    name: "sws-plex-licences",
+    apply: "build",
+    generateBundle() {
+      for (const name of PLEX_LICENCES) {
+        this.emitFile({
+          type: "asset",
+          // `name`, not `fileName`: Vite adds the hash (assets/[name]-[hash][extname]).
+          name,
+          source: readFileSync(new URL(`./public/fonts/${name}`, import.meta.url)),
+        });
+      }
+    },
+  };
+}
+
 export default defineConfig({
   define: {
     __SWS_VERSIONE__: JSON.stringify(VERSIONE),
     __SWS_GIT__: JSON.stringify(GIT),
     __SWS_BUILD_MS__: JSON.stringify(Date.now()),
   },
-  plugins: [react()],
+  plugins: [react(), plexLicences()],
   // **La pagina operatore funziona sotto un prefisso** (29-10-2026, piano
   // `docs/archive/2026-10-29-schermo-remoto.md`): dal cloud si apre a
   // `/schermo/<pannello>/`, e tutto — pagina, script, font — deve arrivare dal
