@@ -495,7 +495,7 @@
     "simboloMancante": "simbolo?"
   },
   "chat": {
-    "title": "Assistente",
+    "title": "Assistente IA",
     "clear": "Svuota la conversazione",
     "close": "Chiudi",
     "export": "Esporta la chat (JSON)",
@@ -514,7 +514,7 @@
       "defaultLong": "Nessuno lo ha scelto: è il primo fornitore con una chiave."
     },
     "inactive": "L'assistente non è configurato.",
-    "empty": "Descrivi cosa vuoi ottenere. L'assistente guarda il progetto, propone una modifica, e tu decidi se applicarla.",
+    "empty": "Descrivi cosa vuoi ottenere. L'assistente guarda il progetto, propone una modifica, e tu decidi se applicarla. Le risposte vengono da un modello di IA e possono contenere errori.",
     "example": "Es. «aggiungi alla pagina Indicatori un bottone che accende e spegne la luce del salotto — è su MQTT, broker 192.168.1.50, topic casa/salotto/luce»",
     "placeholder": "Scrivi qui. Invio per mandare, Maiusc+Invio per andare a capo.",
     "send": "Manda",
@@ -767,7 +767,9 @@
     "nessunRisultato": "Nessun progetto corrisponde alla ricerca.",
     "barraIde": "Torna all'editor",
     "spazioQuasiEsaurito": "Lo spazio di {{azienda}} sta finendo: {{usato}} di {{massimo}}. Spesso è lo storico a crescere — liberane un po' prima di restare fermo.",
-    "spazioEsaurito": "Lo spazio di {{azienda}} è esaurito: {{usato}} di {{massimo}}. Non si possono creare altri progetti finché non ne liberi — quelli aperti continuano a funzionare.",
+    "spazioEsaurito": "Lo spazio di {{azienda}} è esaurito: {{usato}} di {{massimo}}. Non puoi creare progetti né salvare modifiche che occupano spazio finché non ne liberi. I progetti aperti continuano a funzionare, e lo storico continua a registrare.",
+    "spazioUsato": "Spazio: {{usato}} di {{massimo}}",
+    "spazioUsatoTitolo": "Lo spazio di {{azienda}}: progetti, immagini, backup e storico",
     "barraBuildTitolo": "Versione, revisione e data di build di questa pagina",
     "barraPaginaVecchia": "Pagina vecchia: ricarica forzando",
     "barraLicenze": "Licenze di terze parti",
@@ -3024,7 +3026,7 @@
     "inAttesa": "Il tuo account verrà approvato a breve. Ti scriviamo un'e-mail quando puoi accedere.",
     "accountSospeso": "Questo account è sospeso. Scrivi a info@soligo.net.",
     "tornaAccesso": "Torna all'accesso",
-    "registrazioneSpiegazione": "SWS è in fase di sviluppo: l'account è gratuito e serve a provarlo. Avrai uno spazio tuo, con un massimo di tre progetti. L'account si attiva dopo la nostra approvazione.",
+    "registrazioneSpiegazione": "SWS è in fase di sviluppo: l'account è gratuito e serve a provarlo. Avrai un'area tua, con un massimo di 3 progetti, 1 pannello e 1 GB di spazio. L'account si attiva dopo la nostra approvazione.",
     "ripetiPassword": "Ripeti la password",
     "passwordCorta": "La password deve avere almeno {{n}} caratteri.",
     "passwordDiverse": "Le due password non coincidono.",
@@ -3032,6 +3034,10 @@
     "condizioni": "condizioni d'uso",
     "accettoE": "e ho letto",
     "informativa": "l'informativa sulla privacy",
+    "dichiaroImpresa": "; dichiaro di agire per la mia attività di impresa o professionale e di essere maggiorenne",
+    "linkPrivacy": "Privacy",
+    "linkCondizioni": "Condizioni d'uso",
+    "testoInItaliano": "(in italiano; fa fede il testo italiano)",
     "approvoClausole": "Approvo in modo specifico, ai sensi degli artt. 1341 e 1342 c.c., le clausole 1 e 4 (servizio in sviluppo, senza garanzie, interrompibile e azzerabile), 6 (uso delle segnalazioni), 7 (nessuna garanzia di conservazione dei progetti), 8 (esclusione di responsabilità e manleva), 9 (servizi di terzi), 11 (fine della fase di sviluppo), 12 (sospensione, chiusura e cancellazione), 13 (modifiche e foro esclusivo) delle condizioni d'uso.",
     "registrati": "Registrati",
     "registrazioneRifiutata": "Registrazione non riuscita: controlla l'indirizzo e la password.",
@@ -3044,7 +3050,7 @@
     "nonArrivato": "Non è arrivato? Registrati di nuovo",
     "chiudiAccount": "Chiudi l'account…",
     "chiudiTitolo": "Chiudere l'account",
-    "chiudiSpiegazione": "Da subito non potrai più entrare. Fra 30 giorni l'account, la tua azienda personale e i suoi progetti saranno cancellati. Se cambi idea prima, scrivici e lo riattiviamo.",
+    "chiudiSpiegazione": "Da subito non potrai più entrare. Fra 30 giorni l'account, la tua azienda personale e i suoi progetti saranno cancellati. Se cambi idea prima, scrivi a privacy@soligo.net e lo riattiviamo.",
     "chiudiPassword": "Per confermare, la tua password",
     "chiudiConferma": "Chiudi l'account",
     "chiudiErrore": "Account non chiuso: {{motivo}}"
@@ -4491,6 +4497,7 @@
       "quasiEsaurito": "quasi esaurito",
       "esaurito": "esaurito",
       "senzaTetto": "nessun limite concordato",
+      "quotaSpenta": "La quota di spazio non è applicata su questo gateway (--gateway-quota-spazio off): lo spazio si misura e si mostra, ma nessuna scrittura è rifiutata.",
       "tettoNonApplicato": "Il tetto è concordato ma non ancora applicato: lo farà rispettare il gateway, quando ogni progetto aperto sarà un container a sé.",
       "misurato": "Misurato alle {{ora}}. Le dimensioni si ricalcolano una volta al minuto."
     },
@@ -6749,7 +6756,9 @@
     "function_param_invalid": "La funzione «{{function}}» ha un parametro «{{param}}» che non è un nome valido in Python: solo lettere, cifre e «_», senza cominciare con una cifra.",
     "function_param_reserved": "La funzione «{{function}}» ha un parametro «{{param}}»: è il nome di qualcosa che ogni script riceve già (tags, state, print…). Scegli un altro nome.",
     "function_param_underscore": "La funzione «{{function}}» ha un parametro «{{param}}»: i nomi che cominciano con «_» sono riservati alla sandbox. Scegli un altro nome.",
-    "function_role": "Per questo comando serve il ruolo {{role}}: accedi con un utente che ce l'ha."
+    "function_role": "Per questo comando serve il ruolo {{role}}: accedi con un utente che ce l'ha.",
+    "quota_spazio": "Lo spazio è esaurito: {{usato}} di {{massimo}}. Non si salva niente che occupa spazio nuovo. Libera spazio (progetti, immagini, backup o storico che non servono) oppure chiedi un aumento. Quello che c'è continua a funzionare.",
+    "quota_progetti": "Hai già {{quanti}} progetti e il limite è {{massimo}}. Cancellane uno, oppure chiedi un aumento."
   },
   "userPlaceholder": {
     "title": "Inserisci un dato di chi ha fatto l'accesso",

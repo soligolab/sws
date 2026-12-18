@@ -19,15 +19,16 @@ in `main`, nessuna dev è costruita.** Gli squash, la dev.53, il manuale e il ga
 - **Tre rami annidati**, da `main` (`1e1ab0ce`): `fix/sito-legale` → `feat/avvisi-dipendenze` →
   `feat/assenza-prevista`. Si squashano in quest'ordine, con il controllo degli alberi.
   - **`fix/sito-legale`** (1 commit, `2468bf3b`): SunSpec fra le idee abbandonate, con le scelte della sessione di
-    plan. **Le fasi del sito (A0, S1-S4) NON sono fatte**: i sottoagenti erano in plan mode e non hanno scritto
-    niente. I passi pronti sono in `tmp/lavoro-notte/piani-bloccati/` (A0.md, S1.md…S4.md). Il workflow 2
+    plan. **Le fasi del sito (A0, S1-S4) NON sono fatte su questo ramo**: i sottoagenti erano in plan mode e non
+    hanno scritto niente. A0 è fatta il 18-12-2026 su `fix/sito-pagine` (`987559c8`). I passi pronti sono in
+    `tmp/lavoro-notte/piani-bloccati/` (A0.md, S1.md…S4.md). Il workflow 2
     (`tmp/lavoro-notte/wf2-sito-link-remoto.js`) li riprende sul ramo `fix/sito-pagine`, annidato su
     `feat/assenza-prevista`, e poi fa il link remoto su `feat/link-remoto`.
   - **`feat/avvisi-dipendenze`** (4 commit, `c7bccdac`…`86402922`): i font con la loro licenza e i DSEG originali nel
     browser (F1); il fascicolo `THIRD-PARTY-NOTICES.txt` con il BOM (F2a); la guardia `check_licenze.sh` (F2b); il
-    fascicolo in ogni copia di SWS e i link dalla home, dal piè di pagina e dal menu dell'account (F3, F4). Il seme
-    [avvisi delle dipendenze](docs/plans/semi/2026-11-10-avvisi-delle-dipendenze.md) è ancora un seme: diventa piano
-    con la fase A0 del workflow 2.
+    fascicolo in ogni copia di SWS e i link dalla home, dal piè di pagina e dal menu dell'account (F3, F4). Il seme è
+    diventato il piano [avvisi delle dipendenze](docs/plans/2026-12-17-avvisi-delle-dipendenze.md) (fase A0 del
+    18-12-2026, ramo `fix/sito-pagine`): stato «verifica», resta il collaudo AV-1…AV-9.
   - **`feat/assenza-prevista`** (11 commit, `747e4309`…`e8660647` più Z1): il piano
     [assenza prevista e code dell'inverter](docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md), fasi P0-P10.
     Il modello e la fascia giornaliera (P1, P6); il supervisore, il tag `<sorgente>.expected_absence` e `disponibile`
@@ -43,7 +44,7 @@ in `main`, nessuna dev è costruita.** Gli squash, la dev.53, il manuale e il ga
   - assenza prevista: AP-1…AP-7 (AP-7, il banco PowerCycleBench sul PLX800, solo col maintainer);
   - inibizione e MQTT: P4-1…P4-3, P5-1; code dell'inverter: INV-1…INV-3 (CasaDomotica **in sola lettura**);
     certificato OPC UA: OC-1…OC-3;
-  - avvisi delle dipendenze: F2a-1, F3-1…F3-3, F4-1, F4-2; font: F1-1…F1-3;
+  - avvisi delle dipendenze e font: AV-1…AV-9;
   - sito: niente ancora, le fasi S1-S4 non ci sono (vedi sopra).
 - **Le decisioni del maintainer del 17-12-2026** (applicate dove il lavoro è fatto):
   - sito: piè di pagina «Un progetto di Mauro Soligo (Soligonet) · Camposampiero (PD) · info@soligo.net · Privacy ·

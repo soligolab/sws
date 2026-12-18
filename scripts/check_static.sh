@@ -45,6 +45,7 @@ STATICHE=(
     check_documenti         # le domande aperte: vivo + archivio senza buchi, rimandi che risolvono
     check_versione_progetto # chi riscrive project.yaml e chi se ne accorge (Q30)
     check_manuale_widget    # il capitolo dei widget nomina tutti i tipi della palette
+    check_manuale_privacy   # il manuale pubblico non carica niente da altri host: niente Google Fonts né unpkg, CSP con gli hash
     check_password_browser  # nessuna password salvata in localStorage/sessionStorage
     check_rotte_preauth     # le rotte senza credenziali sono una lista bianca dichiarata, non una conseguenza
     check_security_docs     # security docs: complete index, the 14 requirements, citations in range, no false claim back

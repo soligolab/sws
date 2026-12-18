@@ -45,6 +45,11 @@ the two copyright lines and the OFL text (`CRATE_FONT_TEXTS` in
   two Plex texts into `dist/assets/`, next to the hashed woff2 files. There they
   get a hash too: the runtime tells browsers to keep `/assets/` for one year, and
   a fixed name would keep an old text after an update.
+- Public manual (`sws.soligo.net/manuale/`, 18-12-2026): `scripts/manuale/genera_sito.sh`
+  copies the IBM Plex woff2 files that `scripts/manuale/tema/assets/sws/sws.css` names
+  from `sws-editor/node_modules/@fontsource`, and the two Plex texts of
+  `sws-editor/public/fonts`, into `assets/sws/` of the site. The manual is not a copy
+  of SWS: the table above does not list it.
 - Panel image and Tiny TY package: `scripts/build_container.sh`,
   `scripts/build_container_x86_64.sh` and `scripts/pacchetto_tiny_ty.sh` copy
   `assets/fonts/*.txt` into `/etc/sws/fonts` with the fonts.

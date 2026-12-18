@@ -12,7 +12,7 @@ afterEach(() => { vi.restoreAllMocks(); });
 
 const OK: LoginOk = { token: "t", username: "mario@tizio.it", role: "Admin", expires_at_ms: null, must_change_password: false };
 
-function stato(extra: { pin?: boolean; registrazione?: boolean } = {}) {
+function stato(extra: { pin?: boolean; registrazione?: boolean; testi_legali?: boolean } = {}) {
   vi.spyOn(api, "identitaStato").mockResolvedValue({ gestita: true, gateway: true, ...extra });
 }
 
@@ -72,6 +72,72 @@ describe("la schermata d'accesso", () => {
     fireEvent.click(invia);
     await waitFor(() => expect(registrati).toHaveBeenCalledWith("mario@tizio.it", "password-lunga", true, true, i18n.language));
     await screen.findByText(i18n.t("accesso.confermaIndirizzo"));
+  });
+
+  // 17-12-2026: «Privacy · Condizioni d'uso» sotto il login e sotto la richiesta
+  // del PIN, solo dove il gateway serve i due testi.
+  it("i link legali stanno sotto il login e sotto il PIN, solo con i testi legali", async () => {
+    stato({ pin: true, testi_legali: true });
+    vi.spyOn(api, "chiediPin").mockResolvedValue(undefined);
+    const { container } = render(<LoginScreen />);
+    const link = await screen.findByTestId("link-legali");
+    expect(link.querySelector('a[href="/privacy"]')?.textContent).toBe(i18n.t("accesso.linkPrivacy"));
+    expect(link.querySelector('a[href="/condizioni"]')?.textContent).toBe(i18n.t("accesso.linkCondizioni"));
+    // La richiesta del PIN, poi il passo del codice.
+    fireEvent.click(screen.getByText(i18n.t("accesso.conPin")));
+    expect(screen.getByTestId("link-legali")).toBeTruthy();
+    fireEvent.change(campo(container, 'input[type="email"]'), { target: { value: "mario@tizio.it" } });
+    fireEvent.click(screen.getByText(i18n.t("accesso.mandaPin")));
+    await waitFor(() => expect(campo(container, 'input[autocomplete="one-time-code"]')).toBeTruthy());
+    expect(screen.getByTestId("link-legali")).toBeTruthy();
+  });
+
+  it("senza i testi legali (pannello, IDE locale, gateway di un cliente) i link non ci sono", async () => {
+    stato({ pin: true });
+    render(<LoginScreen />);
+    await screen.findByText(i18n.t("accesso.conPin"));
+    expect(screen.queryByTestId("link-legali")).toBeNull();
+    fireEvent.click(screen.getByText(i18n.t("accesso.conPin")));
+    expect(screen.queryByTestId("link-legali")).toBeNull();
+  });
+
+  it("in inglese i link legali dicono che il testo è in italiano", async () => {
+    const prima = i18n.language;
+    await i18n.changeLanguage("en");
+    try {
+      stato({ testi_legali: true });
+      render(<LoginScreen />);
+      const link = await screen.findByTestId("link-legali");
+      expect(link.textContent).toContain("(in Italian; the Italian text prevails)");
+    } finally {
+      await i18n.changeLanguage(prima);
+    }
+  });
+
+  it("in italiano la nota sulla lingua non c'è", async () => {
+    const prima = i18n.language;
+    await i18n.changeLanguage("it");
+    try {
+      stato({ testi_legali: true });
+      render(<LoginScreen />);
+      const link = await screen.findByTestId("link-legali");
+      expect(link.textContent).not.toContain(i18n.t("accesso.testoInItaliano"));
+    } finally {
+      await i18n.changeLanguage(prima);
+    }
+  });
+
+  it("la prima casella della registrazione dichiara l'attività d'impresa e la maggiore età", async () => {
+    stato({ registrazione: true, testi_legali: true });
+    const { container } = render(<LoginScreen />);
+    fireEvent.click(await screen.findByText(i18n.t("accesso.creaAccount")));
+    const [condizioni] = container.querySelectorAll('input[type="checkbox"]');
+    const casella = condizioni.closest("label")!;
+    expect(casella.textContent).toContain(i18n.t("accesso.dichiaroImpresa"));
+    expect(casella.querySelector('a[href="/condizioni"]')).toBeTruthy();
+    expect(casella.querySelector('a[href="/privacy"]')).toBeTruthy();
+    // Nel modulo di registrazione i link sono già nella casella.
+    expect(screen.queryByTestId("link-legali")).toBeNull();
   });
 
   it("password giusta ma indirizzo da confermare: si chiede il codice", async () => {

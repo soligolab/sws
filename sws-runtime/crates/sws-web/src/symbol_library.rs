@@ -338,6 +338,13 @@ pub async fn put_one(
         Ok(d) => d,
         Err(r) => return r,
     };
+    // The library lives in the company's folder and counts in its space: a
+    // full space refuses a new symbol like a new page (18-12-2026).
+    // The body is already parsed: its size is unknown here, so the measure
+    // is forgotten and the next write measures again (`quota::aggiungi`).
+    if let Some(r) = crate::quota::rifiuta_scrittura_se_piena(&s, &company, None).await {
+        return r;
+    }
     let mut images = BTreeMap::new();
     for (name, b64) in body.images {
         if !simboli_prj::image_name_ok(&name) {

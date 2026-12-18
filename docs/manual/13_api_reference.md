@@ -47,13 +47,13 @@ Viewer, Operator, Supervisor, Admin, gerarchici — «Supervisor» vuol dire «S
 | GET | `/api/abbinamento` | stato dell'abbinamento e, se il pannello è in attesa, il codice | 7443, 7444 |
 | POST | `/api/abbinamento/rivendica` | usa il codice: crea l'Admin del dispositivo o salva le credenziali del tunnel | 7443, 7444 |
 | POST | `/api/abbinamento/nome` | rinomina nel tunnel; la protegge la firma del gateway | 7444 |
-| GET | `/api/identita/stato` | dice se l'installazione ha già un amministratore | 7444 |
+| GET | `/api/identita/stato` | dice se l'installazione ha già un amministratore, e quali strade d'accesso e testi legali offre | 7444 |
 | POST | `/api/identita/primo-amministratore` | crea il primo amministratore col codice di primo accesso | 7444 |
 | POST | `/api/identita/registrazione` | registrazione da sé: parte un codice per posta (solo gateway con `--gateway-registrazione`) | 7444 |
 | POST | `/api/identita/registrazione/conferma` | il codice attiva l'account e fa entrare | 7444 |
 | POST | `/api/auth/pin` | «mandami un PIN»; risponde 204 per chiunque | 7444 |
 | POST | `/api/auth/pin/accesso` | entra con il PIN | 7444 |
-| GET | `/condizioni`, `/privacy` | i testi da accettare alla registrazione (solo a registrazione aperta) | 7444 |
+| GET | `/condizioni`, `/privacy` | le condizioni d'uso e l'informativa, in testo semplice: solo sul gateway con `--gateway-testi-legali` o `--gateway-registrazione`, anche a registrazione chiusa; altrove 404 | 7444 |
 | GET | `/THIRD-PARTY-NOTICES.txt` | le licenze dei componenti di terze parti: un file della SPA, `text/plain` con BOM UTF-8 | 7443, 7444 |
 | GET | `/branding/:marchio/:file` | logo, favicon e `brand.json` di un marchio | 7444 |
 | GET | `/api/project` | il progetto attivo, coi segreti mascherati | **solo 7443** |
@@ -83,7 +83,7 @@ curl -k -H "Authorization: Bearer $SWS_METRICS_TOKEN" https://localhost:7443/met
 | POST | `/api/auth/refresh` | rinnova la sessione | 7443, 7444 |
 | GET | `/api/identita/mie-aziende` | le aziende di chi è collegato | 7444 |
 | GET | `/api/identita/marchio` | il marchio da mostrare | 7444 |
-| GET | `/api/identita/spazio` | lo spazio usato, per le aziende che hanno un tetto | 7444 |
+| GET | `/api/identita/spazio` | lo spazio usato, per le aziende che hanno un tetto; `applicata: false` con `--gateway-quota-spazio off` | 7444 |
 
 ```bash
 curl -k -X POST https://localhost:7444/api/auth/login \

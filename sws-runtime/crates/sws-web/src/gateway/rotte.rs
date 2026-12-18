@@ -265,6 +265,20 @@ pub async fn inoltra_al_progetto(
             Err(r) => return r,
         };
 
+    // **The space quota, before the container** (18-12-2026): the container
+    // has no identity archive, so the gateway is the one place that knows the
+    // company and its limit. Only the writes that grow are refused; reads,
+    // deletes, the plant and the history go on (`quota.rs`). Before the
+    // opening: a refused save does not wake a closed project.
+    if crate::quota::scrittura_che_cresce(req.method(), &resto) {
+        let crescita = crate::quota::crescita_dichiarata(req.headers());
+        if let Some(rifiuto) =
+            crate::quota::rifiuta_scrittura_se_piena(&s, &azienda, crescita).await
+        {
+            return rifiuto;
+        }
+    }
+
     let aperto = match assicura_aperto(&s, &azienda, &progetto).await {
         Ok(a) => a,
         Err(r) => return r,
@@ -347,5 +361,227 @@ mod tests {
         // non è un guscio: lo serve il container, col token.
         assert_eq!(guscio_di("/index-admin.html"), None);
         assert_eq!(guscio_di("/index-chat.html/altro"), None);
+    }
+
+    /// The space quota on the forwarded writes (18-12-2026): a full company
+    /// gets 409 `quota_spazio` on a save, before any container opens; a
+    /// delete, a read and the same save with the quota off go on to the
+    /// opening. The opening of a project that is not on the disk answers 404,
+    /// with no podman: that 404 is the proof the quota let the request pass.
+    #[tokio::test]
+    async fn a_full_space_refuses_the_saves_and_lets_the_rest_through() {
+        use axum::body::{to_bytes, Body};
+        use axum::extract::State;
+        use axum::http::{Method, Request, StatusCode};
+        use std::sync::Arc;
+
+        let dir = tempfile::tempdir().unwrap();
+        let mut s = crate::router::stato_di_prova(dir.path()).await;
+        let id = sws_identita::Identita::apri(dir.path().join("identita.db"))
+            .await
+            .unwrap();
+        let acme = id.crea_azienda("Acme").await.unwrap();
+        id.aggiorna_azienda(acme.id, serde_json::from_str(r#"{"max_byte":10}"#).unwrap())
+            .await
+            .unwrap();
+        s.identita = Some(id);
+        let regia = |quota: bool| {
+            crate::gateway::progetti::Regia::nuova(
+                crate::gateway::podman::Podman::nuovo(dir.path().join("podman.sock")),
+                "immagine-di-prova",
+                dir.path(),
+                crate::gateway::progetti::ComeRaggiungere::PortaPubblicata,
+                "segretolungoabbastanza0123",
+                "test-container-key",
+            )
+            .con_quota_spazio(quota)
+        };
+        s.regia = Some(Arc::new(regia(true)));
+        // 11 bytes in a project of the company: over its 10.
+        let impianto = s.projects_root.join(&acme.cartella).join("Impianto");
+        std::fs::create_dir_all(&impianto).unwrap();
+        std::fs::write(impianto.join("project.yaml"), "12345678901").unwrap();
+
+        let chiedi = |s: crate::router::AppState, metodo: Method, percorso: String| async move {
+            let mut req = Request::builder()
+                .method(metodo)
+                .uri(percorso)
+                .body(Body::empty())
+                .unwrap();
+            req.extensions_mut().insert(crate::router::AuthUser {
+                username: "admin@sws.it".into(),
+                role: sws_auth::Role::Admin,
+                must_change_password: false,
+                allowed_zones: vec![],
+                amministratore_piattaforma: true,
+            });
+            let r = super::inoltra_al_progetto(State(s), None, req).await;
+            let stato = r.status();
+            let corpo = to_bytes(r.into_body(), 1 << 16).await.unwrap();
+            (stato, String::from_utf8_lossy(&corpo).to_string())
+        };
+        let c = acme.cartella.clone();
+
+        let (stato, corpo) = chiedi(
+            s.clone(),
+            Method::PUT,
+            format!("/p/{c}/Impianto/api/synoptics/main"),
+        )
+        .await;
+        assert_eq!(stato, StatusCode::CONFLICT, "{corpo}");
+        let v: serde_json::Value = serde_json::from_str(&corpo).unwrap();
+        assert_eq!(v["code"], "quota_spazio");
+        assert_eq!(v["usato"], "11 B");
+        assert_eq!(v["massimo"], "10 B");
+        // A new project of the same company is refused too: the space is
+        // the company's.
+        let (stato, _) = chiedi(
+            s.clone(),
+            Method::POST,
+            format!("/p/{c}/Assente/api/project/images/logo.png"),
+        )
+        .await;
+        assert_eq!(stato, StatusCode::CONFLICT);
+
+        // A delete and a read pass the quota.
+        for metodo in [Method::DELETE, Method::GET] {
+            let (stato, corpo) = chiedi(
+                s.clone(),
+                metodo.clone(),
+                format!("/p/{c}/Assente/api/synoptics/main"),
+            )
+            .await;
+            assert_eq!(stato, StatusCode::NOT_FOUND, "{metodo}: {corpo}");
+        }
+        // The plant runs: a tag write is never a write that grows.
+        let (stato, _) = chiedi(
+            s.clone(),
+            Method::PUT,
+            format!("/p/{c}/Assente/api/tags/t1"),
+        )
+        .await;
+        assert_eq!(stato, StatusCode::NOT_FOUND);
+
+        // The switch off: the same save passes.
+        let mut spenta = s.clone();
+        spenta.regia = Some(Arc::new(regia(false)));
+        let (stato, _) = chiedi(
+            spenta,
+            Method::PUT,
+            format!("/p/{c}/Assente/api/synoptics/main"),
+        )
+        .await;
+        assert_eq!(stato, StatusCode::NOT_FOUND);
+
+        // Space freed: the next save passes at once, with no old number in
+        // the way (near or over the limit, every check measures again).
+        std::fs::remove_file(impianto.join("project.yaml")).unwrap();
+        let (stato, _) = chiedi(
+            s.clone(),
+            Method::PUT,
+            format!("/p/{c}/Assente/api/synoptics/main"),
+        )
+        .await;
+        assert_eq!(stato, StatusCode::NOT_FOUND);
+    }
+
+    /// A burst of writes inside the 30 seconds of a measure (review of phase
+    /// S3, 18-12-2026): the measure said 10%, and every upload after it went
+    /// through on that old number, gigabytes past the limit. Now each write let
+    /// through adds its `Content-Length`, and the burst reaches the threshold
+    /// that measures again.
+    #[tokio::test]
+    async fn a_burst_of_uploads_does_not_ride_an_old_measure() {
+        use axum::body::Body;
+        use axum::extract::State;
+        use axum::http::{header, Method, Request, StatusCode};
+        use std::sync::Arc;
+
+        let dir = tempfile::tempdir().unwrap();
+        let mut s = crate::router::stato_di_prova(dir.path()).await;
+        let id = sws_identita::Identita::apri(dir.path().join("identita.db"))
+            .await
+            .unwrap();
+        let acme = id.crea_azienda("Acme").await.unwrap();
+        id.aggiorna_azienda(
+            acme.id,
+            serde_json::from_str(r#"{"max_byte":1000}"#).unwrap(),
+        )
+        .await
+        .unwrap();
+        s.identita = Some(id);
+        s.regia = Some(Arc::new(crate::gateway::progetti::Regia::nuova(
+            crate::gateway::podman::Podman::nuovo(dir.path().join("podman.sock")),
+            "immagine-di-prova",
+            dir.path(),
+            crate::gateway::progetti::ComeRaggiungere::PortaPubblicata,
+            "segretolungoabbastanza0123",
+            "test-container-key",
+        )));
+        let impianto = s.projects_root.join(&acme.cartella).join("Impianto");
+        std::fs::create_dir_all(impianto.join("images")).unwrap();
+        std::fs::write(impianto.join("project.yaml"), [b'x'; 100]).unwrap();
+
+        let c = acme.cartella.clone();
+        let carica = |s: crate::router::AppState, nome: &'static str, lunghezza: Option<usize>| {
+            let c = c.clone();
+            async move {
+                let mut b = Request::builder()
+                    .method(Method::POST)
+                    .uri(format!("/p/{c}/Assente/api/project/images/{nome}"));
+                if let Some(n) = lunghezza {
+                    b = b.header(header::CONTENT_LENGTH, n.to_string());
+                }
+                let mut req = b.body(Body::empty()).unwrap();
+                req.extensions_mut().insert(crate::router::AuthUser {
+                    username: "admin@sws.it".into(),
+                    role: sws_auth::Role::Admin,
+                    must_change_password: false,
+                    allowed_zones: vec![],
+                    amministratore_piattaforma: true,
+                });
+                super::inoltra_al_progetto(State(s), None, req)
+                    .await
+                    .status()
+            }
+        };
+        // 100 of 1000: the first upload passes (404 = the quota let it go to
+        // the opening), and the container writes its 600 bytes.
+        assert_eq!(
+            carica(s.clone(), "a.png", Some(600)).await,
+            StatusCode::NOT_FOUND
+        );
+        std::fs::write(impianto.join("images/a.png"), [b'x'; 600]).unwrap();
+        // 700 counted: 70%, under the threshold, so no new measure — the
+        // second passes too, and the container writes 600 more.
+        assert_eq!(
+            carica(s.clone(), "b.png", Some(600)).await,
+            StatusCode::NOT_FOUND
+        );
+        std::fs::write(impianto.join("images/b.png"), [b'x'; 600]).unwrap();
+        // 1300 counted: over the threshold, the check measures the disk
+        // (1300 of 1000) and refuses. Before, the measure of 100 said 10% for
+        // 30 seconds, and this upload went through.
+        assert_eq!(
+            carica(s.clone(), "c.png", Some(600)).await,
+            StatusCode::CONFLICT
+        );
+
+        // A write of unknown size forgets the measure: the next one measures.
+        std::fs::remove_dir_all(impianto.join("images")).unwrap();
+        assert_eq!(
+            carica(s.clone(), "d.png", Some(10)).await,
+            StatusCode::NOT_FOUND
+        );
+        assert_eq!(
+            carica(s.clone(), "e.png", None).await,
+            StatusCode::NOT_FOUND
+        );
+        std::fs::write(impianto.join("grande.bin"), [b'x'; 2000]).unwrap();
+        assert_eq!(
+            carica(s.clone(), "f.png", Some(10)).await,
+            StatusCode::CONFLICT,
+            "after a write of unknown size the measure is not trusted"
+        );
     }
 }

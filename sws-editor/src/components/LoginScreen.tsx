@@ -19,6 +19,7 @@ import {
 import { RADIUS, TEXT_SCALE, TOUCH_MIN } from "@/ui/base";
 import { AccessoPin } from "@/components/accesso/AccessoPin";
 import { Registrazione } from "@/components/accesso/Registrazione";
+import { LinkLegali } from "@/components/accesso/LinkLegali";
 
 /** Le attese del login (decisione del maintainer, 09-11-2026). Sul WP630 in
  *  affanno il pulsante restava su «Accesso…» per minuti, e sembrava bloccato:
@@ -65,7 +66,8 @@ export function LoginScreen({
   // sbagliato, ed è stato segnalato appena creato il primo amministratore.
   const [perInstallazione, setPerInstallazione] = useState<boolean | null>(null);
   const [username, setUsername] = useState("");
-  const [offre, setOffre] = useState<{ pin: boolean; registrazione: boolean }>({ pin: false, registrazione: false });
+  const [offre, setOffre] = useState<{ pin: boolean; registrazione: boolean; testiLegali: boolean }>(
+    { pin: false, registrazione: false, testiLegali: false });
   const [vista, setVista] = useState<"password" | "pin" | "registrazione" | "conferma">("password");
   const [ricordami, setRicordami] = useState(false);
   useEffect(() => {
@@ -74,7 +76,7 @@ export function LoginScreen({
       .then((st) => {
         if (!vivo) return;
         setPerInstallazione(!!st.gestita);
-        setOffre({ pin: !!st.pin, registrazione: !!st.registrazione });
+        setOffre({ pin: !!st.pin, registrazione: !!st.registrazione, testiLegali: !!st.testi_legali });
         // «Sign up for free» on the landing page opens the form at once.
         if (st.registrazione && new URLSearchParams(window.location.search).has("registrati")) {
           setVista("registrazione");
@@ -279,6 +281,9 @@ export function LoginScreen({
         )}
         </form>
         )}
+        {/* Under the login form and under the PIN request (17-12-2026). The
+            registration form has the two links in its first checkbox. */}
+        {offre.testiLegali && (vista === "password" || vista === "pin") && <LinkLegali />}
       </div>
     </div>
   );

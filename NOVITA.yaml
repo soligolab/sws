@@ -78,6 +78,19 @@ versioni:
       - it: "Allarmi con inibizione: quando l'inibizione comincia, un allarme attivo torna normale senza conferma e i ritardi ripartono da zero. Controlla gli allarmi con un tag di inibizione."
         en: "Alarms with an inhibit tag: when the inhibition starts, an active alarm returns to normal with no acknowledgement and the delays start from zero. Check the alarms with an inhibit tag."
     voci:
+      # Il sito pubblico, fase S2 del controllo legale (17-12-2026).
+      - it: "Cloud: la home dice chi offre il servizio. Sotto il login e il PIN ci sono i link «Privacy» e «Condizioni d'uso»."
+        en: "Cloud: the home page says who offers the service. Under the login and the PIN there are the «Privacy» and «Terms of use» links."
+      - it: "Cloud: la home avvisa che il servizio è in sviluppo e test. Chi si registra dichiara di agire per la sua attività e di essere maggiorenne."
+        en: "Cloud: the home page tells that the service is under development and testing. Whoever signs up declares that they act for their business and are of age."
+      - it: "La chat si chiama «Assistente IA» e dice che le risposte vengono da un modello di IA e possono contenere errori."
+        en: "The chat is now called «AI assistant» and tells that the answers come from an AI model and can contain errors."
+      # La quota vera di 1 GB, fase S3 del controllo legale (18-12-2026).
+      - it: "Cloud: ogni account registrato ha 1 GB di spazio. Con lo spazio pieno, pagine, immagini, backup e copie nuove sono rifiutati; lo storico continua. L'elenco dei progetti mostra lo spazio usato."
+        en: "Cloud: every signed-up account has 1 GB of space. When it is full, new pages, images, backups and copies are refused; the history goes on. The project list shows the space used."
+      # I testi legali allineati al codice, fase S4 del controllo legale (18-12-2026).
+      - it: "Cloud: condizioni d'uso e informativa privacy del 18 dicembre 2026. 3 progetti, 1 pannello e 1 GB di spazio, tutti i dati che il servizio conserva e quello che resta nel browser."
+        en: "Cloud: terms of use and privacy notice of 18 December 2026. 3 projects, 1 panel and 1 GB of space, all the data the service keeps and what stays in the browser."
       # disponibile con un gateway vivo (piano 2026-12-17-assenza-prevista-e-code-inverter, fase P2).
       - it: "Modbus: con un gateway acceso e i dispositivi muti, «disponibile» ora resta falso. Prima andava vero e falso a ogni riconnessione, anche su MQTT."
         en: "Modbus: with a gateway on and the devices silent, «disponibile» now stays false. Before, it went true and false at each reconnection, on MQTT too."
@@ -106,7 +119,7 @@ versioni:
       # Lo storico dal catalogo (piano 2026-12-17-assenza-prevista-e-code-inverter, fase P9).
       - it: "Dal catalogo: un inverter nasce con lo storico acceso sui valori principali (main), non sulla diagnostica. La finestra scrive «storico» accanto al gruppo."
         en: "From the catalogue: an inverter starts with the history on for the main values (main), not for the diagnostics. The window shows «history» next to the group."
-      # Le licenze di terze parti (17-12-2026, seme 2026-11-10-avvisi-delle-dipendenze, fasi F3-F4).
+      # Le licenze di terze parti (17-12-2026, piano 2026-12-17-avvisi-delle-dipendenze, fasi F3-F4).
       - it: "Le licenze dei componenti di terze parti si leggono dal menu dell'account, voce «Licenze di terze parti», e dalla home page del cloud."
         en: "The licences of the third-party components open from the account menu, entry «Third-party licences», and from the home page of the cloud."
       # La messa in servizio e il prestito della porta (17-12-2026, piano 2026-12-17-moduli-modbus-setup-e-messa-in-servizio, fasi 3-5).

@@ -64,6 +64,15 @@ function gb(n: number): string {
   return `${(n / 1_073_741_824).toFixed(1)} GB`;
 }
 
+/** A size that reads (18-12-2026): «0.0 GB» said nothing to a new account with
+ *  a few hundred kilobytes. MB under 1 GB, KB under 1 MB, 1024 per step like
+ *  the server's refusal (`projects::misura_leggibile`). */
+export function spazioLeggibile(n: number): string {
+  if (n >= 1_073_741_824) return gb(n);
+  if (n >= 1_048_576) return `${Math.round(n / 1_048_576)} MB`;
+  return `${Math.max(0, Math.round(n / 1024))} KB`;
+}
+
 /** Days a project stays in the trash: the server's `trash::RETENTION_DAYS`. */
 export const GIORNI_CESTINO = 30;
 
@@ -164,7 +173,7 @@ export function WelcomeScreen({ onProjectOpened }: WelcomeScreenProps) {
   // 08-10-2026: avvisa prima, rifiuta al limite). Qui, perche e la schermata
   // da cui si crea un progetto — cioe il gesto che verrebbe rifiutato.
   const [spazio, setSpazio] = useState<
-    { nome: string | null; usato_byte: number; max_byte: number; vicina: boolean; piena: boolean }[]
+    { nome: string | null; usato_byte: number; max_byte: number; vicina: boolean; piena: boolean; applicata?: boolean }[]
   >([]);
   useEffect(() => {
     api.spazioMio().then(setSpazio).catch(() => setSpazio([]));
@@ -526,8 +535,10 @@ export function WelcomeScreen({ onProjectOpened }: WelcomeScreenProps) {
       </div>
 
       {/* Solo chi e vicino o oltre: un avviso che c'e sempre non e un
-          avviso. */}
-      {spazio.filter((a) => a.vicina).map((a) => (
+          avviso. Con la quota spenta sul gateway (`applicata: false`,
+          18-12-2026) niente avviso: direbbe «non puoi salvare», e non è vero.
+          Il numero resta nella riga «Spazio» della colonna. */}
+      {spazio.filter((a) => a.vicina && a.applicata !== false).map((a) => (
         <div key={a.nome ?? ""} style={{
           flex: "none", padding: "10px 20px", fontSize: 13, lineHeight: 1.5,
           color: a.piena ? "var(--brand-danger-soft, #fca5a5)" : "var(--brand-warning-soft, #fbbf24)",
@@ -556,6 +567,18 @@ export function WelcomeScreen({ onProjectOpened }: WelcomeScreenProps) {
           {gateway && voceAzione(t("welcome.abbinaPannello"), () => setPairing(""))}
           {voceAzione(t("welcome.installRuntime"), () => setShowInstalla(true))}
           {laterale && <div style={{ flex: 1 }} />}
+          {/* The space of the account, always (18-12-2026): the 1 GB of the
+              Free profile is a real quota, and a limit is read before it
+              arrives. One line per company with a limit; the colored notice
+              above stays for near and over. */}
+          {spazio.map((a) => (
+            <div key={`spazio-${a.nome ?? ""}`} data-testid="spazio-usato"
+              title={t("welcome.spazioUsatoTitolo", { azienda: a.nome ?? t("welcome.aziendaQuestaInstallazione") })}
+              style={{ padding: laterale ? "0 12px 8px" : "0 12px", alignSelf: laterale ? "stretch" : "center", fontSize: 12, color: "var(--brand-text-muted, #94a3b8)" }}>
+              {t("welcome.spazioUsato", { usato: spazioLeggibile(a.usato_byte), massimo: spazioLeggibile(a.max_byte) })}
+              {spazio.length > 1 && a.nome ? ` · ${a.nome}` : ""}
+            </div>
+          ))}
           {laterale && <div style={{ padding: "0 12px" }}><VersioneRuntime /></div>}
         </nav>
 

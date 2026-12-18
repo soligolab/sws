@@ -717,6 +717,9 @@ impl Identita {
             // questo un lettore blocca uno scrittore.
             conn.pragma_update(None, "journal_mode", "WAL")?;
             conn.pragma_update(None, "foreign_keys", "ON")?;
+            // The revision before this opening: the one-shot data migrations
+            // below (schema 11) look at it.
+            let prima: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
             conn.execute_batch(SCHEMA)?;
             // Colonne aggiunte a tabelle che possono gia esistere. Un errore
             // qui vuol dire quasi sempre «c'e gia», e in quel caso si tira
@@ -781,7 +784,18 @@ impl Identita {
             }
             // Schema 10 (11-12-2026): the trash of companies and users.
             conn.execute_batch(trash::TABLES_V10)?;
-            conn.pragma_update(None, "user_version", 10)?;
+            // Schema 11 (18-12-2026): the 1 GB of the Free profile becomes a
+            // real quota, also for the sign-up workspaces created before it
+            // (default the maintainer accepted). Once only: a «no limit» set
+            // later from the console stays. Companies made by hand keep their
+            // value, NULL included.
+            if prima < 11 {
+                conn.execute(
+                    "UPDATE aziende SET max_byte = ?1 WHERE personale = 1 AND max_byte IS NULL",
+                    params![registrazione::PERSONAL_SPACE_BYTES],
+                )?;
+            }
+            conn.pragma_update(None, "user_version", 11)?;
             // Il file contiene hash di password e sessioni: non deve essere leggibile da altri.
             #[cfg(unix)]
             {
@@ -1794,13 +1808,14 @@ impl Identita {
             tx.execute(
                 "INSERT INTO aziende
                    (nome, stato, implicita, personale, cartella, max_progetti_totali,
-                    max_pannelli, creata_ms, aggiornata_ms)
-                 VALUES (?1, 'in_prova', 0, 1, '', ?2, ?4, ?3, ?3)",
+                    max_pannelli, max_byte, creata_ms, aggiornata_ms)
+                 VALUES (?1, 'in_prova', 0, 1, '', ?2, ?4, ?5, ?3, ?3)",
                 params![
                     nome,
                     max_progetti_totali,
                     adesso as i64,
-                    registrazione::PERSONAL_PANELS
+                    registrazione::PERSONAL_PANELS,
+                    registrazione::PERSONAL_SPACE_BYTES
                 ],
             )
             .map_err(|e| match e {
@@ -1833,7 +1848,7 @@ impl Identita {
                 max_progetti_aperti: None,
                 max_progetti_totali,
                 max_pannelli: Some(registrazione::PERSONAL_PANELS),
-                max_byte: None,
+                max_byte: Some(registrazione::PERSONAL_SPACE_BYTES),
                 personale: true,
                 creata_ms: adesso,
                 smtp_host: None,
@@ -2603,8 +2618,8 @@ mod test {
                 .unwrap()
         };
         assert_eq!(
-            versione, 10,
-            "schema 10: the trash of companies and users (11-12-2026); 9 two-factor authentication; 8 the user's AI keys, 7 the company's mail"
+            versione, 11,
+            "schema 11: the 1 GB of the sign-up workspaces (18-12-2026); 10 the trash of companies and users (11-12-2026); 9 two-factor authentication; 8 the user's AI keys, 7 the company's mail"
         );
         // Lo schema 7 aggiunge la posta dell'azienda anche a un archivio v2,
         // vuota: l'azienda continua a usare la posta dell'installazione.
@@ -2674,6 +2689,71 @@ mod test {
         assert!(riletta.personale);
         assert_eq!(riletta.cartella, a.cartella);
         assert_eq!(riletta.max_progetti_totali, Some(3));
+    }
+
+    /// Schema 11 (18-12-2026): the sign-up workspaces made before the 1 GB
+    /// quota get it at the first opening, once. A company made by hand keeps
+    /// «no limit», and a «no limit» set later from the console survives the
+    /// next opening.
+    #[tokio::test]
+    async fn the_sign_up_workspaces_of_before_get_the_1_gb_once() {
+        let d = tempfile::tempdir().unwrap();
+        let percorso = d.path().join("identita.db");
+        let (personale, cliente) = {
+            let id = Identita::apri(&percorso).await.unwrap();
+            let u = id
+                .crea_utente(
+                    "mario@tizio.it",
+                    "M",
+                    "unapassword",
+                    Ruolo::Sviluppatore,
+                    false,
+                )
+                .await
+                .unwrap();
+            let p = id
+                .crea_azienda_personale("mario@tizio.it", u.id, Some(3))
+                .await
+                .unwrap();
+            assert_eq!(p.max_byte, Some(registrazione::PERSONAL_SPACE_BYTES));
+            let c = id.crea_azienda("Acme").await.unwrap();
+            // The archive as a gateway before 18-12-2026 left it.
+            let conn = id.conn.lock().unwrap();
+            conn.execute("UPDATE aziende SET max_byte = NULL", [])
+                .unwrap();
+            conn.pragma_update(None, "user_version", 10).unwrap();
+            (p.id, c.id)
+        };
+        let leggi = |id: &Identita| {
+            let c = id.conn.lock().unwrap();
+            let q = |a: i64| -> Option<i64> {
+                c.query_row("SELECT max_byte FROM aziende WHERE id = ?1", [a], |r| {
+                    r.get(0)
+                })
+                .unwrap()
+            };
+            (q(personale), q(cliente))
+        };
+
+        let id = Identita::apri(&percorso).await.unwrap();
+        assert_eq!(
+            leggi(&id),
+            (Some(registrazione::PERSONAL_SPACE_BYTES), None),
+            "the sign-up workspace gets 1 GB, the company made by hand stays as it was"
+        );
+        // The console sets «no limit» on the workspace: the next opening must
+        // not put the 1 GB back.
+        id.conn
+            .lock()
+            .unwrap()
+            .execute(
+                "UPDATE aziende SET max_byte = NULL WHERE id = ?1",
+                [personale],
+            )
+            .unwrap();
+        drop(id);
+        let id = Identita::apri(&percorso).await.unwrap();
+        assert_eq!(leggi(&id), (None, None), "the backfill runs once");
     }
 
     /// Due indirizzi che normalizzano allo stesso nome: le cartelle devono

@@ -215,6 +215,15 @@ pub struct Regia {
     /// lo si decide — condizioni d'uso riviste, posta che non finisce nello
     /// spam (`docs/archive/2026-10-26-aprire-sws-soligo-net.md`, ramo C).
     registrazione_aperta: bool,
+    /// This gateway shows the service's terms of use and privacy notice at
+    /// `/condizioni` and `/privacy` (`--gateway-testi-legali`, 17-12-2026).
+    /// Off by default: a customer's own gateway does not show Soligonet's
+    /// texts. See [`Self::testi_legali`].
+    testi_legali: bool,
+    /// The space quota of the companies refuses the writes that grow
+    /// (`--gateway-quota-spazio`, 18-12-2026). On by default; off, the space
+    /// is still measured and shown. See `quota.rs`.
+    quota_spazio: bool,
     /// Who gets the mail when a new account waits for approval (07-12-2026).
     approval_email: Option<String>,
     /// The public address of this gateway, for the console link in that mail.
@@ -263,6 +272,8 @@ impl Regia {
             fermo_dopo: FERMO_PREDEFINITO,
             massimo_container: None,
             registrazione_aperta: false,
+            testi_legali: false,
+            quota_spazio: true,
             approval_email: None,
             public_url: None,
             segreto: Arc::new(segreto.into()),
@@ -295,6 +306,24 @@ impl Regia {
         self
     }
 
+    pub fn con_testi_legali(mut self, accesi: bool) -> Self {
+        self.testi_legali = accesi;
+        self
+    }
+
+    /// `false` turns the refusals of the space quota off (18-12-2026): the
+    /// maintainer's way out when a workspace is already over its quota on the
+    /// day the quota arrives.
+    pub fn con_quota_spazio(mut self, applicata: bool) -> Self {
+        self.quota_spazio = applicata;
+        self
+    }
+
+    /// The space quota refuses the writes that grow. See `quota.rs`.
+    pub fn quota_spazio(&self) -> bool {
+        self.quota_spazio
+    }
+
     /// Where to announce a new account. The link in the mail comes from
     /// `public_url`, never from a request header.
     pub fn with_approval_notice(
@@ -318,6 +347,15 @@ impl Regia {
 
     pub fn registrazione_aperta(&self) -> bool {
         self.registrazione_aperta
+    }
+
+    /// The gateway serves `/condizioni` and `/privacy`: with
+    /// `--gateway-testi-legali`, also while registration is closed
+    /// (decision of 17-12-2026). `--gateway-registrazione` turns them on
+    /// too: whoever signs up accepts these two texts and must be able to
+    /// read them first.
+    pub fn testi_legali(&self) -> bool {
+        self.testi_legali || self.registrazione_aperta
     }
 
     pub fn segreto(&self) -> &str {

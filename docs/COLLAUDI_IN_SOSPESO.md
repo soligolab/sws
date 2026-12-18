@@ -28,6 +28,24 @@
 
 ---
 
+## Collaudo della quota di 1 GB — cloud, dopo l'aggiornamento del gateway
+
+Ramo `fix/sito-pagine` (18-12-2026), fase S3 del controllo legale del sito. Ogni account registrato ha 1 GB; con lo
+spazio pieno il gateway rifiuta le scritture che fanno crescere i file, mai lo storico. Non c'è una pagina nel
+validatore: è un limite dell'account, non una funzione del progetto. Manuale, capitolo 9, «Lo spazio di un'azienda».
+Prima dell'aggiornamento: `du -sb ~/sws-vps/progetti/u*` sul VPS; un'area sopra 1 GB → `SWS_GATEWAY_QUOTA_SPAZIO=0`.
+
+- [ ] QS-1 un account registrato: l'elenco dei progetti mostra «Spazio: X di 1.0 GB»; console → Risorse mostra lo
+  stesso numero per la sua azienda, con 1 GB di limite (anche per un account registrato prima della dev)
+- [ ] QS-2 dalla console metti il limite dell'azienda di prova sotto lo spazio usato: l'elenco mostra l'avviso
+  rosso; salvare una pagina, caricare un'immagine e duplicare un progetto danno «Lo spazio è esaurito: X di Y»
+- [ ] QS-3 con lo spazio pieno: aprire le pagine, cancellare un'immagine, scrivere un tag e confermare un allarme
+  funzionano; lo storico continua a crescere
+- [ ] QS-4 cancella un'immagine grande fino a stare sotto il limite: il salvataggio successivo passa subito
+- [ ] QS-5 un'azienda con 3 progetti su 3: «Duplica» dice «Hai già 3 progetti e il limite è 3»
+- [ ] QS-6 il gateway con `SWS_GATEWAY_QUOTA_SPAZIO=0`: niente rifiuti, niente avviso nell'elenco, la riga «Spazio»
+  resta; console → Risorse dice che la quota non è applicata
+
 ## Collaudo dell'assenza prevista delle sorgenti — web, pannello, IDE e banco, prossima dev
 
 Ramo `feat/assenza-prevista` (18-12-2026), fase P8 del piano
@@ -132,12 +150,12 @@ la nuova impronta. Le prove sono nel validatore:
 
 ## Collaudo del fascicolo degli avvisi — browser, prossima dev
 
-Ramo `feat/avvisi-dipendenze` (17-12-2026), fase F2a del seme
-[avvisi delle dipendenze](plans/semi/2026-11-10-avvisi-delle-dipendenze.md). `THIRD-PARTY-NOTICES.txt` sta in
+Ramo `feat/avvisi-dipendenze` (17-12-2026), fase F2a del piano
+[avvisi delle dipendenze](plans/2026-12-17-avvisi-delle-dipendenze.md). `THIRD-PARTY-NOTICES.txt` sta in
 `sws-editor/public/` e arriva in `dist/`. Il file comincia con un BOM UTF-8 al posto di una rotta con il charset.
 Il determinismo (due `--scrivi`, `cmp`) è verificato; resta da guardare il browser.
 
-- [ ] F2a-1 Dall'IDE locale, dal pannello e dalla home del cloud: `/THIRD-PARTY-NOTICES.txt` si apre come testo.
+- [ ] AV-4 Dall'IDE locale, dal pannello e dalla home del cloud: `/THIRD-PARTY-NOTICES.txt` si apre come testo.
   Le prime righe in italiano hanno gli accenti giusti («è», «dà», «modificarlo»), senza caratteri strani. Cerca
   «async-opcua 0.18.0»: c'è «Licence: MPL-2.0» e il link `https://crates.io/crates/async-opcua/0.18.0`. Se gli
   accenti sono sbagliati: il browser ignora il BOM, e serve una rotta con `charset=utf-8` (fase F4).
@@ -147,32 +165,32 @@ di `build_deploy.sh`. L'IDE e la home page hanno i link. `build_dev.sh` e `build
 prima delle gambe. Le prove sono nel validatore:
 [IDE ▸ Third-party licences](../examples/templates/sws-validator/README.md#ide--third-party-licences-ide-panel-and-cloud-17-12-2026).
 
-- [ ] F4-1 IDE locale e cloud: il menu dell'account ha «Licenze di terze parti» sotto «Esci» e sopra la firma della
+- [ ] AV-5 IDE locale e cloud: il menu dell'account ha «Licenze di terze parti» sotto «Esci» e sopra la firma della
   build. La voce apre il fascicolo in una scheda nuova. Lo stesso nella console.
-- [ ] F4-2 Home page del cloud, senza login: il link nella scheda «E i componenti di terze parti?» e quello nel piè di
+- [ ] AV-6 Home page del cloud, senza login: il link nella scheda «E i componenti di terze parti?» e quello nel piè di
   pagina aprono il fascicolo, in italiano e in inglese.
-- [ ] F3-1 Pannello con l'immagine della dev: `podman exec sws-runtime ls /usr/share/sws/licenza` mostra `LICENSE`,
+- [ ] AV-7 Pannello con l'immagine della dev: `podman exec sws-runtime ls /usr/share/sws/licenza` mostra `LICENSE`,
   `LICENSING.md` e `THIRD-PARTY-NOTICES.txt`.
-- [ ] F3-2 Pacchetto Tiny TY della dev: `tar tzf` mostra `THIRD-PARTY-NOTICES.txt` nella radice, accanto a `LICENSE`.
-- [ ] F3-3 La dev parte: il log `tmp/build-<versione>-licenze.log` finisce con «check_licenze: every licence
+- [ ] AV-8 Pacchetto Tiny TY della dev: `tar tzf` mostra `THIRD-PARTY-NOTICES.txt` nella radice, accanto a `LICENSE`.
+- [ ] AV-9 La dev parte: il log `tmp/build-<versione>-licenze.log` finisce con «check_licenze: every licence
   allowed».
 
 ## Collaudo dei font con la loro licenza — browser, prossima dev
 
-Ramo `feat/avvisi-dipendenze` (17-12-2026), fase F1 del seme
-[avvisi delle dipendenze](plans/semi/2026-11-10-avvisi-delle-dipendenze.md). Nel browser i DSEG sono ora i `.ttf`
+Ramo `feat/avvisi-dipendenze` (17-12-2026), fase F1 del piano
+[avvisi delle dipendenze](plans/2026-12-17-avvisi-delle-dipendenze.md). Nel browser i DSEG sono ora i `.ttf`
 originali del pannello, non più i woff2 ridotti: la licenza riserva il nome «DSEG». I testi OFL di IBM Plex e Noto
 Emoji viaggiano con i font. Il controllo automatico (`check_font.sh`, `cmp` fra browser e pannello) è verde; resta da
 guardare il disegno.
 
-- [ ] F1-1 Progetto dal template `sws-validator`, pagina «6 Pending», nell'IDE e nel viewer web: i simboli «Display del
+- [ ] AV-1 Progetto dal template `sws-validator`, pagina «6 Pending», nell'IDE e nel viewer web: i simboli «Display del
   valore (p6)» e «Schermo con foto (p6)» mostrano il valore a 7 segmenti come prima. Stessa altezza, stessa
   larghezza, nessun carattere al posto sbagliato. Se fallisce: il `.ttf` disegna diverso dal woff2 di prima; guardare
   le metriche in `sws-editor/public/fonts/font.css`.
-- [ ] F1-2 Un testo con font «Segmenti 14» e uno con «Segmenti 7» in grassetto, nell'IDE: si vedono, senza ricadere
+- [ ] AV-2 Un testo con font «Segmenti 14» e uno con «Segmenti 7» in grassetto, nell'IDE: si vedono, senza ricadere
   su Sans. Le lettere accentate ricadono su Sans come prima. Se fallisce: il browser non carica il `.ttf` (scheda Rete,
   `fonts/DSEG*.ttf`, tipo `font/ttf`).
-- [ ] F1-3 Dalla home del cloud e dal pannello: `/fonts/IBMPlexSans-OFL.txt`, `/fonts/NotoEmoji-OFL.txt` e
+- [ ] AV-3 Dalla home del cloud e dal pannello: `/fonts/IBMPlexSans-OFL.txt`, `/fonts/NotoEmoji-OFL.txt` e
   `/assets/IBMPlexSans-OFL-<hash>.txt` (il nome esatto è in `dist/assets/`) si aprono e mostrano il testo della
   licenza. Se fallisce: l'immagine porta una `dist` vecchia.
 

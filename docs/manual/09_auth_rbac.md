@@ -343,9 +343,18 @@ posta dell'installazione.
 Un gateway acceso con **`--gateway-registrazione`** (o `SWS_GATEWAY_REGISTRAZIONE=1`) e con la
 posta configurata mostra anche **«Crea un account»**. Chi si registra accetta le condizioni d'uso e
 approva a parte le clausole del punto 14, riceve un codice per posta e, scrivendolo, entra: nasce
-con **un'azienda sua**, di cui è Sviluppatore, con un tetto di tre progetti. Vede solo i suoi
-progetti, non entra nella console e non invita nessuno. Le condizioni e l'informativa sono in
-`/condizioni` e `/privacy`, che esistono solo a registrazione aperta.
+con **un'azienda sua**, di cui è Sviluppatore, con 3 progetti, 1 pannello e 1 GB di spazio. Vede solo i suoi
+progetti, non entra nella console e non invita nessuno. Nella prima casella dichiara anche di agire
+per la sua attività di impresa o professionale e di essere maggiorenne.
+
+Le condizioni e l'informativa sono in `/condizioni` e `/privacy`. Dal 17-12-2026 esistono solo sul
+gateway con i testi legali accesi: **`--gateway-testi-legali`** (o `SWS_GATEWAY_TESTI_LEGALI=1`).
+`--gateway-registrazione` li accende anche da sola, perché chi si registra li accetta. Con
+`--gateway-testi-legali` i due testi restano anche a registrazione chiusa: chi ha un account li
+può rileggere. Un pannello, un IDE locale o il gateway di un cliente rispondono 404: i testi sono
+quelli del servizio di Soligonet. Dove i testi esistono, la schermata d'accesso mostra
+«Privacy · Condizioni d'uso» sotto il modulo della password e sotto la richiesta del PIN. In
+inglese aggiunge «(in Italian; the Italian text prevails)».
 
 Per costruzione la schermata non dice mai se un indirizzo è iscritto: registrarsi con un
 indirizzo che ha già un account, o chiedere un PIN per uno che non ce l'ha, risponde allo stesso
@@ -368,6 +377,41 @@ amministratore d'azienda li gestisce l'azienda.
 - **Il registro delle attività** del gateway si tiene 12 mesi: le voci più vecchie si tolgono.
 
 Tutto questo lo fa un giro quotidiano del gateway, che parte cinque minuti dopo l'avvio.
+
+### Lo spazio di un'azienda (gateway)
+
+Il limite di spazio è `max_byte` dell'azienda: si scrive dalla console (Aziende), in GB da 1024³ byte. Chi si
+registra ha **1 GB**. Dal 18-12-2026 hanno 1 GB anche le aziende personali nate prima, una volta sola: un
+«nessun limite» scritto dopo dalla console resta.
+
+Lo spazio usato è la somma dei file nella cartella dell'azienda: progetti, immagini, backup, la libreria dei
+simboli e lo storico (`history/`). Lo vedono:
+
+- chi lavora, nell'elenco dei progetti: «Spazio: X di Y», sempre. Sopra l'85% c'è anche un avviso colorato;
+- chi amministra la piattaforma, in console → Risorse: usato e totale per ogni azienda, con progetti e storico
+  separati.
+
+Con lo spazio pieno:
+
+- **si rifiuta** quello che aggiunge file: un progetto nuovo (anche con «Duplica» e con l'upload), una pagina,
+  un'immagine, una sezione del progetto, un import, un backup nuovo, un commit, un report generato a mano, un
+  simbolo della libreria. L'IDE mostra «Lo spazio è esaurito: X di Y»;
+- **passa sempre** il resto: leggere, cancellare, scrivere i tag, confermare gli allarmi, applicare una ricetta,
+  pulire lo storico, ripristinare un backup, cambiare la ritenzione e i backup (servono a liberare spazio);
+- **lo storico non si ferma mai**: conta nello spazio, ma fermarlo perderebbe dati dell'impianto. Per questo
+  un'azienda può passare il limite anche da sola;
+- il controllo chiede «è già pieno?» **prima** della scrittura: una scrittura sola può passare il limite della
+  sua misura, e la successiva è rifiutata. Niente si cancella.
+
+Il gateway tiene la misura 30 secondi solo se è sotto l'85%; vicino al limite misura a ogni salvataggio, così
+chi libera spazio salva subito. Ogni scrittura che passa aggiunge la sua misura (`Content-Length`) a quella
+tenuta: una raffica di upload arriva all'85% e fa misurare di nuovo. Una scrittura senza misura e un progetto
+nuovo fanno dimenticare la misura tenuta. Un IDE locale o un pannello (senza gateway) controlla lo spazio solo quando
+nasce un progetto.
+
+**L'interruttore.** `--gateway-quota-spazio off` (o `SWS_GATEWAY_QUOTA_SPAZIO=0`) spegne i rifiuti: lo spazio si
+misura e si mostra lo stesso, l'avviso dell'elenco dei progetti non compare e la console dice che la quota è
+spenta. Acceso per difetto. Serve quando un'area supera già il suo limite il giorno in cui la quota arriva.
 
 ### La console
 

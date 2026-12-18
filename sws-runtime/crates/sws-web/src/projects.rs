@@ -2258,6 +2258,11 @@ pub fn quanti_progetti(
         };
         rd.flatten()
             .filter(|e| e.file_type().map(|t| t.is_dir()).unwrap_or(false))
+            // A folder that starts with a dot is a service folder, not a
+            // project: `.ambiente` holds the company's symbol library
+            // (18-12-2026). The list of projects skips them the same way, and
+            // the number refused must be the number shown.
+            .filter(|e| !e.file_name().to_string_lossy().starts_with('.'))
             .filter(|e| {
                 if !salta_aziende {
                     return true;
@@ -2339,10 +2344,13 @@ pub async fn quota_spazio(s: &AppState, azienda_id: Option<i64>) -> Option<Stato
     massimo?;
     let radice = s.projects_root.as_ref().clone();
     let tutte2 = tutte.clone();
+    let id = azienda.id;
     let (p, st) =
         tokio::task::spawn_blocking(move || spazio_di_azienda(&radice, &azienda, &tutte2))
             .await
             .ok()?;
+    // The measure serves the writes that come next (`quota::rifiuta_scrittura_se_piena`).
+    crate::quota::ricorda(&s.projects_root, id, p + st);
     Some(StatoQuota {
         usato: p + st,
         massimo,
@@ -2351,51 +2359,76 @@ pub async fn quota_spazio(s: &AppState, azienda_id: Option<i64>) -> Option<Stato
 
 /// Il rifiuto, se la quota è piena. `None` = si può procedere.
 ///
-/// **Un posto solo.** Sono due le strade che fanno nascere un progetto —
-/// `create_project` e `upload_project_zip` — ed è esattamente la coppia su
-/// cui Q46 aveva corretto una e dimenticato l'altra per un mese. La regola
-/// sta qui, e `check_quota_progetti.sh` verifica che le attraversino
-/// entrambe.
+/// **Un posto solo.** Sono tre le strade che fanno nascere un progetto —
+/// `create_project`, `upload_project_zip` e, dal 18-12-2026,
+/// `duplicate_project` — e le prime due sono esattamente la coppia su cui Q46
+/// aveva corretto una e dimenticato l'altra per un mese. La regola sta qui, e
+/// `check_quota_progetti.sh` verifica che le attraversino tutte.
+///
+/// Si misura **sul momento** (`quota_spazio`): creare un progetto è raro, e
+/// un rifiuto qui non deve mai venire da un numero vecchio. I salvataggi
+/// dentro un progetto passano da `quota::rifiuta_scrittura_se_piena`.
 pub async fn rifiuta_se_piena(s: &AppState, azienda_id: Option<i64>) -> Option<Response> {
-    let stato = quota_spazio(s, azienda_id).await?;
-    if !stato.piena() {
+    // The switch of the gateway (`--gateway-quota-spazio`, 18-12-2026): off,
+    // the space is measured and shown, and nothing is refused.
+    if !crate::quota::applicata(s) {
         return None;
     }
-    // L'unita segue il numero. Con «0.0 GB di 0.0 GB» il rifiuto non dice
-    // niente, e un rifiuto e fatto del suo messaggio: e l'unica cosa che chi
-    // lo riceve puo usare per decidere cosa fare.
-    let misura = |b: u64| {
-        const U: [&str; 4] = ["KB", "MB", "GB", "TB"];
-        if b < 1024 {
-            return format!("{b} B");
-        }
-        let mut v = b as f64 / 1024.0;
-        let mut i = 0;
-        while v >= 1024.0 && i < U.len() - 1 {
-            v /= 1024.0;
-            i += 1;
-        }
-        if v < 10.0 {
-            format!("{v:.1} {}", U[i])
-        } else {
-            format!("{} {}", v.round(), U[i])
-        }
-    };
-    Some(
-        (
-            StatusCode::CONFLICT,
-            Json(serde_json::json!({
-                "error": "quota_spazio",
-                "detail": format!(
-                    "lo spazio dell'azienda è esaurito: {} di {}. \
-                     Libera spazio — spesso è lo storico — o chiedi un aumento.",
-                    misura(stato.usato),
-                    misura(stato.massimo.unwrap_or(0)),
-                ),
-            })),
-        )
-            .into_response(),
+    let stato = quota_spazio(s, azienda_id).await?;
+    if !stato.piena() {
+        // A project is about to be born, of a size nobody counts: the measure
+        // just remembered is too low as soon as it lands, and the saves after
+        // it must measure again (`quota::dimentica`).
+        crate::quota::dimentica(&s.projects_root);
+        return None;
+    }
+    Some(risposta_spazio_pieno(&stato))
+}
+
+/// Una misura che si legge: l'unità segue il numero.
+///
+/// Con «0.0 GB di 0.0 GB» il rifiuto non dice niente, e un rifiuto è fatto del
+/// suo messaggio: è l'unica cosa che chi lo riceve può usare per decidere cosa
+/// fare.
+pub fn misura_leggibile(b: u64) -> String {
+    const U: [&str; 4] = ["KB", "MB", "GB", "TB"];
+    if b < 1024 {
+        return format!("{b} B");
+    }
+    let mut v = b as f64 / 1024.0;
+    let mut i = 0;
+    while v >= 1024.0 && i < U.len() - 1 {
+        v /= 1024.0;
+        i += 1;
+    }
+    if v < 10.0 {
+        format!("{v:.1} {}", U[i])
+    } else {
+        format!("{} {}", v.round(), U[i])
+    }
+}
+
+/// The refusal of a full space: 409 with `code` and the two sizes, which the
+/// IDE translates (`apiError.quota_spazio`), and the Italian `detail` for
+/// whoever reads the raw answer. **One shape for every refusal**: the creation
+/// of a project and the save of a page say the same thing.
+pub fn risposta_spazio_pieno(stato: &StatoQuota) -> Response {
+    let usato = misura_leggibile(stato.usato);
+    let massimo = misura_leggibile(stato.massimo.unwrap_or(0));
+    (
+        StatusCode::CONFLICT,
+        Json(serde_json::json!({
+            "error": "quota_spazio",
+            "code": "quota_spazio",
+            "usato": usato,
+            "massimo": massimo,
+            "detail": format!(
+                "lo spazio dell'azienda è esaurito: {usato} di {massimo}. \
+                 Libera spazio — spesso è lo storico — o chiedi un aumento."
+            ),
+        })),
     )
+        .into_response()
 }
 
 /// Il segmento dell'azienda ricavato da **dove sta** il progetto.
@@ -2455,6 +2488,9 @@ async fn rifiuta_se_troppi(s: &AppState, azienda_id: Option<i64>) -> Option<Resp
             StatusCode::CONFLICT,
             Json(serde_json::json!({
                 "error": "quota_progetti",
+                "code": "quota_progetti",
+                "quanti": quanti.to_string(),
+                "massimo": massimo.to_string(),
                 "detail": format!(
                     "hai già {quanti} progetti e il limite è {massimo}. \
                      Cancellane uno, oppure chiedi un aumento."
@@ -2477,6 +2513,20 @@ async fn segmento_dell_azienda(s: &AppState, azienda_id: Option<i64>) -> String 
         Some(a) if !a.cartella.is_empty() => a.cartella.clone(),
         _ => implicita,
     }
+}
+
+/// The id of the company of a URL segment (`-` or its folder), for the quotas:
+/// `None` is the implicit company, as `rifiuta_se_piena` reads it. Twin of
+/// [`segmento_dell_azienda`], the other way round.
+pub(crate) async fn azienda_del_segmento(s: &AppState, segmento: &str) -> Option<i64> {
+    if segmento == crate::project_registry::AZIENDA_IMPLICITA {
+        return None;
+    }
+    let aziende = s.identita.as_ref()?.elenca_aziende().await.ok()?;
+    aziende
+        .iter()
+        .find(|a| !a.implicita && a.cartella == segmento)
+        .map(|a| a.id)
 }
 
 /// L'azienda **proprietaria** di una cartella di destinazione, dal percorso
@@ -3010,6 +3060,22 @@ pub async fn duplicate_project(
     let chiave_dst = crate::project_registry::riferimento(&azienda, &dst_name);
     if !tokio::fs::try_exists(&src_dir).await.unwrap_or(false) {
         return StatusCode::NOT_FOUND.into_response();
+    }
+    // **The two quotas, like the other doors that make a project** (18-12-2026):
+    // until then a copy got past both the 3 projects and the space, and three
+    // copies of a full project were a way to grow without limit. The copy is
+    // born next to the original, so it is charged to the company of the
+    // original — the folder it lives in, as `spazio_di_azienda` counts.
+    let addebito = azienda_del_segmento(
+        &s,
+        &segmento_da_percorso(s.projects_root.as_ref(), &src_dir),
+    )
+    .await;
+    if let Some(rifiuto) = rifiuta_se_troppi(&s, addebito).await {
+        return rifiuto;
+    }
+    if let Some(rifiuto) = rifiuta_se_piena(&s, addebito).await {
+        return rifiuto;
     }
     let dst_dir = match cartella_nuovo_progetto(&s, &src_dir, &dst_name).await {
         Ok(d) => d,
@@ -5188,6 +5254,77 @@ mod plant_identity_tests {
         )
         .await
         .status()
+    }
+
+    /// «Duplica» is a door that makes a project (18-12-2026): until then it got
+    /// past the 3 projects and the space. The service folder `.ambiente` (the
+    /// company's symbol library) is not a project and does not count.
+    #[tokio::test]
+    async fn a_copy_obeys_the_two_quotas_of_the_company() {
+        let (mut s, dir) = state("quote").await;
+        let id = sws_identita::Identita::apri(dir.join("identita.db"))
+            .await
+            .unwrap();
+        let acme = id.crea_azienda("Acme").await.unwrap();
+        id.aggiorna_azienda(
+            acme.id,
+            serde_json::from_str(r#"{"max_progetti_totali":2}"#).unwrap(),
+        )
+        .await
+        .unwrap();
+        s.identita = Some(id.clone());
+        let radice = dir.join(&acme.cartella);
+        plant(&radice, "Casa", None);
+        std::fs::create_dir_all(radice.join(".ambiente/symbols")).unwrap();
+        let admin = crate::router::AuthUser {
+            username: "admin@sws.it".into(),
+            role: sws_auth::Role::Admin,
+            must_change_password: false,
+            allowed_zones: vec![],
+            amministratore_piattaforma: true,
+        };
+        let copia = |nome: &'static str| {
+            let s = s.clone();
+            let admin = admin.clone();
+            let c = acme.cartella.clone();
+            async move {
+                let r = duplicate_project(
+                    State(s),
+                    Some(axum::Extension(admin)),
+                    Path((c, "Casa".to_string())),
+                    Json(serde_json::from_value(serde_json::json!({ "new_name": nome })).unwrap()),
+                )
+                .await;
+                let stato = r.status();
+                let corpo = to_bytes(r.into_body(), 1 << 16).await.unwrap();
+                (
+                    stato,
+                    serde_json::from_slice::<serde_json::Value>(&corpo).unwrap_or_default(),
+                )
+            }
+        };
+        // One project and the library: the second project is allowed.
+        let (stato, _) = copia("Casa 2").await;
+        assert_eq!(stato, StatusCode::CREATED, "`.ambiente` is not a project");
+        let (stato, corpo) = copia("Casa 3").await;
+        assert_eq!(stato, StatusCode::CONFLICT);
+        assert_eq!(corpo["code"], "quota_progetti");
+        assert_eq!(corpo["quanti"], "2");
+        assert_eq!(corpo["massimo"], "2");
+        assert!(!radice.join("Casa 3").exists());
+
+        // No limit on the number, a full space: refused for the space.
+        id.aggiorna_azienda(
+            acme.id,
+            serde_json::from_str(r#"{"max_progetti_totali":null,"max_byte":100}"#).unwrap(),
+        )
+        .await
+        .unwrap();
+        let (stato, corpo) = copia("Casa 3").await;
+        assert_eq!(stato, StatusCode::CONFLICT);
+        assert_eq!(corpo["code"], "quota_spazio");
+        assert!(!radice.join("Casa 3").exists());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[tokio::test]

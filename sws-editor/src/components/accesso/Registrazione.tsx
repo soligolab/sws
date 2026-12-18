@@ -23,6 +23,7 @@ import {
   titoloAccesso,
 } from "@/components/schermataAccesso";
 import { FONT_IDE_MONO } from "@/ui/fontIde";
+import { COLORE_LINK_LEGALE, linguaNonItaliana } from "@/components/accesso/LinkLegali";
 
 /** Come in `crea_utente` e nel server: almeno 8 caratteri. */
 export const PASSWORD_MINIMA = 8;
@@ -155,9 +156,13 @@ export function Registrazione({
         <input type="checkbox" checked={condizioni} onChange={(e) => setCondizioni(e.target.checked)} />
         <span>
           {t("accesso.accettoPrima")}{" "}
-          <a href="/condizioni" target="_blank" rel="noreferrer" style={{ color: "var(--brand-primary-testo, #60a5fa)" }}>{t("accesso.condizioni")}</a>{" "}
+          <a href="/condizioni" target="_blank" rel="noreferrer" style={{ color: COLORE_LINK_LEGALE }}>{t("accesso.condizioni")}</a>{" "}
           {t("accesso.accettoE")}{" "}
-          <a href="/privacy" target="_blank" rel="noreferrer" style={{ color: "var(--brand-primary-testo, #60a5fa)" }}>{t("accesso.informativa")}</a>
+          <a href="/privacy" target="_blank" rel="noreferrer" style={{ color: COLORE_LINK_LEGALE }}>{t("accesso.informativa")}</a>
+          {/* The service is for business or professional use, by adults
+              (decision of the maintainer, 17-12-2026). */}
+          {t("accesso.dichiaroImpresa")}
+          {linguaNonItaliana(i18n.language) && <> {t("accesso.testoInItaliano")}</>}
         </span>
       </label>
       <label style={casellaAccesso}>

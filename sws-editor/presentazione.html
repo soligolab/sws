@@ -119,6 +119,9 @@
     .chiusura .prova p { color: var(--text-2); }
     footer .contenitore { display: flex; flex-wrap: wrap; gap: 8px 24px; }
     footer code { font-family: var(--mono); color: var(--text); }
+    /* «(in Italian; the Italian text prevails)»: only for English visitors,
+       next to the links to the legal texts (17-12-2026). */
+    html[lang="it"] .solo-en { display: none; }
     footer { padding: 20px 0 32px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--surface-2); background: var(--surface); }
     @media (max-width: 520px) {
       .eroe { padding: 44px 0 32px; }
@@ -207,7 +210,7 @@
         <div class="griglia profili">
           <div class="scheda profilo scelto">
             <h3 data-it="Gratuito">Free</h3>
-            <p data-it="Per provarlo, a casa, per la didattica.">To try it, at home, for teaching.</p>
+            <p data-it="Per provarlo nella tua attività di impresa o professionale.">To try it in your business or professional work.</p>
             <ul>
             <li data-it="1 pannello">1 panel</li>
             <li data-it="3 progetti">3 projects</li>
@@ -254,6 +257,9 @@
             <a class="btn secondario" href="mailto:info@soligo.net?subject=SWS%20Enterprise%20profile" data-it="Contattaci">Contact us</a>
           </div>
         </div>
+        <!-- The state of the service, before anyone signs up (17-12-2026).
+             `data-it` only on leaf elements: the script replaces their text. -->
+        <p class="nota" id="avviso-sviluppo"><span data-it="Il servizio cloud è in fase di sviluppo e test: gratuito, senza garanzie, non per impianti in produzione; l'account si attiva dopo la nostra approvazione.">The cloud service is under development and testing: free, with no warranties, not for plants in production; the account becomes active after our approval.</span> <a href="/condizioni" data-it="Vedi le condizioni d'uso.">See the terms of use.</a> <span class="solo-en">(in Italian; the Italian text prevails)</span></p>
         <p class="nota" data-it="I valori sono indicativi e possono cambiare. I profili a pagamento non sono ancora in vendita: lascia il tuo interesse con «Avvisami» e ti scriviamo quando sono pronti.">The values are indicative and may change. The paid profiles are not on sale yet: say you are interested with «Notify me» and we will write when they are ready.</p>
       </div>
     </section>
@@ -262,6 +268,7 @@
       <div class="contenitore">
         <h2 data-it="Due licenze, scegli tu">Two licences, you choose</h2>
         <p class="intro" data-it="SWS è open source: tutto il codice è pubblico, e puoi usarlo, studiarlo e modificarlo. Lo stesso codice è disponibile con una di due licenze. Sceglie chi lo usa.">SWS is open source: all the code is public, and you can use it, study it and change it. The same code is available under one of two licences. The user chooses.</p>
+        <p class="intro"><a href="https://github.com/soligolab/sws" rel="noreferrer" data-it="Il codice su GitHub">The code on GitHub</a> · <a href="https://github.com/soligolab/sws/blob/main/LICENSING.md" rel="noreferrer" data-it="Le due licenze in dettaglio (LICENSING.md)">The two licences in detail (LICENSING.md)</a></p>
         <div class="griglia licenze">
           <div class="scheda profilo">
             <h3 data-it="Open source — AGPL-3.0">Open source — AGPL-3.0</h3>
@@ -323,6 +330,9 @@
   <footer>
     <div class="contenitore">
       <span>SWS, Soligo Web SCADA</span>
+      <!-- Who offers the service (D.Lgs. 70/2003 art. 7, 17-12-2026). The full
+           postal address stays in the terms of use, section 2. -->
+      <span id="chi"><span data-it="Un progetto di Mauro Soligo (Soligonet)">A project by Mauro Soligo (Soligonet)</span> · Camposampiero (PD) · <a href="mailto:info@soligo.net">info@soligo.net</a> · <a href="/privacy" data-it="Privacy">Privacy</a> · <a href="/condizioni" data-it="Condizioni d'uso">Terms of use</a> <span class="solo-en">(in Italian; the Italian text prevails)</span></span>
       <span><span data-it="L'indirizzo per accedere:">The address to log in:</span> <a href="/accedi"><code id="indirizzo">/accedi</code></a></span>
       <span><a href="/THIRD-PARTY-NOTICES.txt" data-it="Licenze di terze parti">Third-party licences</a></span>
     </div>

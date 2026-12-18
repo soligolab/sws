@@ -98,6 +98,13 @@ export function Risorse() {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      {/* The space quota switched off on the gateway (18-12-2026): the numbers
+          below are true, but nobody is refused. Said once, at the top. */}
+      {dati.quota_spazio_applicata === false && (
+        <div data-testid="quota-spenta" style={{ fontSize: 12, color: "var(--brand-warning-soft, #fbbf24)" }}>
+          {t("console.risorse.quotaSpenta")}
+        </div>
+      )}
       {/* Cards side by side (07-12-2026): one per row left most of a wide
           screen empty, and ten companies needed ten screens of scrolling. */}
       <div style={{

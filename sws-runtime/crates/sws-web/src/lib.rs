@@ -53,6 +53,7 @@ pub mod project_lock;
 pub mod project_registry;
 pub mod projects;
 pub mod quadlet;
+pub mod quota;
 pub mod recipe;
 pub mod registrazione;
 pub mod remote;

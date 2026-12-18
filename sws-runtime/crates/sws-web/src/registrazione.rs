@@ -420,11 +420,16 @@ pub async fn accedi_con_pin(State(s): State<AppState>, Json(r): Json<AccessoPin>
 const CONDIZIONI: &str = include_str!("../../../../docs/legale/condizioni-d-uso.md");
 const PRIVACY: &str = include_str!("../../../../docs/legale/informativa-privacy.md");
 
-/// `GET /condizioni` e `GET /privacy` — pubbliche, perché chi si registra le
-/// deve poter leggere prima di avere un account. **Esistono solo a
-/// registrazione aperta**: finché le bozze non sono riviste
-/// (`docs/legale/LEGGIMI.md`) nessun gateway le mostra. In testo semplice per
-/// ora; la pagina impaginata arriva col testo definitivo.
+/// `GET /condizioni` and `GET /privacy` — public, because whoever signs up
+/// must read them before having an account, and whoever has one must be able
+/// to read them again. Plain text for now; the formatted page comes with the
+/// final text.
+///
+/// **They exist only on a gateway with the legal texts on**
+/// (`--gateway-testi-legali`, or `--gateway-registrazione`): decision of
+/// 17-12-2026. They stay also while registration is closed (GDPR art. 12(1),
+/// D.Lgs. 70/2003 art. 7). A panel, a local IDE and a customer's own gateway
+/// answer 404: the texts are those of Soligonet's service.
 pub async fn condizioni(State(s): State<AppState>) -> Response {
     testo_legale(&s, CONDIZIONI).await
 }
@@ -433,8 +438,13 @@ pub async fn privacy(State(s): State<AppState>) -> Response {
     testo_legale(&s, PRIVACY).await
 }
 
+/// `true` when this process serves `/condizioni` and `/privacy`.
+pub(crate) fn testi_legali_accesi(s: &AppState) -> bool {
+    s.regia.as_ref().is_some_and(|r| r.testi_legali())
+}
+
 async fn testo_legale(s: &AppState, testo: &'static str) -> Response {
-    if !registrazione_aperta(s).await {
+    if !testi_legali_accesi(s) {
         return StatusCode::NOT_FOUND.into_response();
     }
     (
@@ -516,6 +526,91 @@ mod test {
         )
         .await;
         assert_eq!(r.status(), StatusCode::NOT_FOUND);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    fn regia_di_prova(dir: &std::path::Path) -> crate::gateway::progetti::Regia {
+        crate::gateway::progetti::Regia::nuova(
+            crate::gateway::podman::Podman::nuovo(dir.join("podman.sock")),
+            "immagine-di-prova",
+            dir,
+            crate::gateway::progetti::ComeRaggiungere::PortaPubblicata,
+            "segretolungoabbastanza0123",
+            "test-container-key",
+        )
+    }
+
+    /// Answers `(status, content type, body)` of the two legal routes.
+    async fn testi(s: &AppState) -> Vec<(StatusCode, String, String)> {
+        let mut fuori = Vec::new();
+        for r in [
+            condizioni(State(s.clone())).await,
+            privacy(State(s.clone())).await,
+        ] {
+            let stato = r.status();
+            let tipo = r
+                .headers()
+                .get(axum::http::header::CONTENT_TYPE)
+                .map(|v| v.to_str().unwrap().to_string())
+                .unwrap_or_default();
+            let corpo = to_bytes(r.into_body(), 1 << 20).await.unwrap();
+            fuori.push((stato, tipo, String::from_utf8(corpo.to_vec()).unwrap()));
+        }
+        fuori
+    }
+
+    /// Decision of 17-12-2026: `/condizioni` and `/privacy` stay on the cloud
+    /// gateway also while registration is closed, and never appear on a panel,
+    /// a local IDE or a customer's own gateway.
+    #[tokio::test]
+    async fn legal_texts_stay_on_the_gateway_with_the_option_also_with_registration_closed() {
+        let (mut s, dir) = stato("testi-legali", false).await;
+
+        // No gateway (a panel, a local IDE): no texts.
+        assert!(!testi_legali_accesi(&s));
+        for (stato, ..) in testi(&s).await {
+            assert_eq!(stato, StatusCode::NOT_FOUND);
+        }
+
+        // A gateway without the option (a customer's own): no texts.
+        s.regia = Some(std::sync::Arc::new(regia_di_prova(&dir)));
+        for (stato, ..) in testi(&s).await {
+            assert_eq!(stato, StatusCode::NOT_FOUND);
+        }
+
+        // The option on, registration closed and no mail: the texts answer.
+        s.regia = Some(std::sync::Arc::new(
+            regia_di_prova(&dir).con_testi_legali(true),
+        ));
+        assert!(!registrazione_aperta(&s).await);
+        let risposte = testi(&s).await;
+        for (i, (stato, tipo, corpo)) in risposte.iter().enumerate() {
+            assert_eq!(*stato, StatusCode::OK);
+            assert_eq!(tipo, "text/plain; charset=utf-8");
+            assert_eq!(corpo, [CONDIZIONI, PRIVACY][i]);
+        }
+        // Registration itself stays closed.
+        let r = registra(
+            State(s.clone()),
+            Json(Registrazione {
+                email: "nuovo@sws.it".into(),
+                password: "password-lunga".into(),
+                condizioni: true,
+                clausole: true,
+                lingua: "it".into(),
+            }),
+        )
+        .await;
+        assert_eq!(r.status(), StatusCode::NOT_FOUND);
+
+        // `--gateway-registrazione` alone turns them on: whoever signs up
+        // accepts them and must read them first.
+        s.regia = Some(std::sync::Arc::new(
+            regia_di_prova(&dir).con_registrazione(true),
+        ));
+        for (stato, ..) in testi(&s).await {
+            assert_eq!(stato, StatusCode::OK);
+        }
         let _ = std::fs::remove_dir_all(&dir);
     }
 

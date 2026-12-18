@@ -5,8 +5,12 @@ Uso: python3 -I prepara.py <docs/manual> <capitoli_pubblici.txt> <cartella di la
 Copia i capitoli pubblici e le schermate in <lavoro>/docs, con MAIN.md come index.md, e riscrive i link
 che sul sito non andrebbero da nessuna parte: verso un capitolo non pubblicato e verso un file del repo
 (che non è pubblico) diventano testo, col nome tra virgolette basse. Scrive <lavoro>/mkdocs.yml con la
-navigazione nell'ordine dell'elenco. Stampa quanti link ha riscritto."""
-import os, re, shutil, sys
+navigazione nell'ordine dell'elenco. Stampa quanti link ha riscritto.
+
+Phase S1 (18-12-2026): the site loads nothing from another host. The theme has `font: false` (no Google
+Fonts) and the override of scripts/manuale/tema/ (copied into <lavoro>/tema): local IBM Plex and Mermaid,
+which genera_sito.sh puts into tema/assets/sws/. The footer links to /privacy and /condizioni."""
+import json, os, re, shutil, sys
 
 sorgente, elenco, lavoro = sys.argv[1:4]
 voci = [l.rstrip("\n") for l in open(elenco, encoding="utf-8")]
@@ -15,6 +19,8 @@ pubblici = set(capitoli)
 docs = os.path.join(lavoro, "docs")
 shutil.rmtree(lavoro, ignore_errors=True)
 os.makedirs(docs)
+# The theme override (main.html, assets/sws/sws.css) lives next to this script.
+shutil.copytree(os.path.join(os.path.dirname(os.path.abspath(__file__)), "tema"), os.path.join(lavoro, "tema"))
 if os.path.isdir(os.path.join(sorgente, "screenshots")):
     shutil.copytree(os.path.join(sorgente, "screenshots"), os.path.join(docs, "screenshots"))
 
@@ -92,13 +98,29 @@ def yaml_nav(voci, rientro=2):
             righe.append(" " * rientro + f'- "{k}": {v}')
     return righe
 
+# The footer of every page (phase S1, 18-12-2026): who offers the site, and the links to the privacy
+# notice and the terms of use that the gateway of sws.soligo.net serves. The same words as the footer
+# of the home page. Material renders this HTML as it is.
+PIE_DI_PAGINA = (
+    "Un progetto di Mauro Soligo (Soligonet) · Camposampiero (PD) · "
+    '<a href="mailto:info@soligo.net">info@soligo.net</a> · '
+    '<a href="/privacy">Privacy</a> · <a href="/condizioni">Condizioni d\'uso</a>'
+)
+
 config = f"""site_name: "SWS — SCADA Web Studio"
 site_url: https://sws.soligo.net/manuale/
 docs_dir: docs
 site_dir: site
 use_directory_urls: false
+copyright: {json.dumps(PIE_DI_PAGINA, ensure_ascii=False)}
+extra:
+  generator: false
+extra_css:
+  - assets/sws/sws.css
 theme:
   name: material
+  custom_dir: tema
+  font: false
   language: it
   features:
     - navigation.sections

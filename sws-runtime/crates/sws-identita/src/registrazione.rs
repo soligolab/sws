@@ -30,7 +30,12 @@ use argon2::password_hash::rand_core::RngCore;
 /// La versione delle condizioni d'uso che chi si registra accetta oggi
 /// (`docs/legale/condizioni-d-uso.md`). Si salva nell'account insieme alla
 /// data: quando il testo cambia, cambia questa e si sa chi ha accettato cosa.
-pub const VERSIONE_CONDIZIONI: &str = "2026-12-09";
+///
+/// It is the date at the top of the terms («Versione del 18 dicembre 2026»):
+/// a change of the text changes both, in the same commit. The test
+/// `the_terms_version_is_the_date_at_the_top_of_the_text` checks it (legal
+/// review of the site, 17-12-2026).
+pub const VERSIONE_CONDIZIONI: &str = "2026-12-18";
 
 /// Quanto vive un codice.
 const VITA_CODICE: Duration = Duration::from_secs(600);
@@ -40,6 +45,10 @@ const INTERVALLO_INVII: Duration = Duration::from_secs(60);
 pub const PROGETTI_PERSONALI: i64 = 3;
 /// Panels a sign-up workspace can pair (the Free profile of the landing page).
 pub const PERSONAL_PANELS: i64 = 1;
+/// The space of a sign-up workspace: 1 GB (18-12-2026, the Free profile of the
+/// landing page and §5 of the terms). 2^30 bytes, the unit of the console,
+/// which shows `max_byte` in GB of 1024^3.
+pub const PERSONAL_SPACE_BYTES: i64 = 1 << 30;
 
 const ALFABETO: &[u8; 32] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 const SIMBOLI: usize = 8;
@@ -388,6 +397,73 @@ impl Identita {
 mod test {
     use super::*;
 
+    /// The date of the line «Versione del D mese YYYY» at the top of a legal
+    /// text, as `YYYY-MM-DD`. `None` when the line is missing or malformed.
+    fn date_at_top(text: &str) -> Option<String> {
+        const MONTHS: [&str; 12] = [
+            "gennaio",
+            "febbraio",
+            "marzo",
+            "aprile",
+            "maggio",
+            "giugno",
+            "luglio",
+            "agosto",
+            "settembre",
+            "ottobre",
+            "novembre",
+            "dicembre",
+        ];
+        // The date sits in the first lines, under the title.
+        let line = text
+            .lines()
+            .take(5)
+            .find_map(|l| l.trim().strip_prefix("Versione del "))?;
+        let mut parts = line.split_whitespace();
+        let day: u32 = parts.next()?.parse().ok()?;
+        let month_name = parts.next()?;
+        let month = MONTHS.iter().position(|m| *m == month_name)? + 1;
+        let year: u32 = parts.next()?.parse().ok()?;
+        if parts.next().is_some() || !(1..=31).contains(&day) || year < 2026 {
+            return None;
+        }
+        Some(format!("{year:04}-{month:02}-{day:02}"))
+    }
+
+    #[test]
+    fn the_date_at_top_reads_the_italian_line() {
+        assert_eq!(
+            date_at_top("# T\n\nVersione del 7 dicembre 2026\n").as_deref(),
+            Some("2026-12-07")
+        );
+        assert_eq!(
+            date_at_top("Versione del 18 gennaio 2027").as_deref(),
+            Some("2027-01-18")
+        );
+        assert_eq!(date_at_top("Versione del 18 dicembr 2026"), None);
+        assert_eq!(date_at_top("Versione del 32 dicembre 2026"), None);
+        assert_eq!(date_at_top("# T\n\nnessuna data\n"), None);
+    }
+
+    /// Whoever signs up saves `VERSIONE_CONDIZIONI` with the account: it must
+    /// name the text they read. The terms changed three times under the same
+    /// date before this test (legal review of the site, 17-12-2026).
+    #[test]
+    fn the_terms_version_is_the_date_at_the_top_of_the_text() {
+        let terms = include_str!("../../../../docs/legale/condizioni-d-uso.md");
+        assert_eq!(
+            date_at_top(terms).as_deref(),
+            Some(VERSIONE_CONDIZIONI),
+            "change the date at the top of docs/legale/condizioni-d-uso.md \
+             and VERSIONE_CONDIZIONI together"
+        );
+        let privacy = include_str!("../../../../docs/legale/informativa-privacy.md");
+        assert!(
+            date_at_top(privacy).is_some(),
+            "docs/legale/informativa-privacy.md needs «Versione del D mese YYYY» at the top"
+        );
+    }
+
     async fn archivio() -> (Identita, tempfile::TempDir) {
         let dir = tempfile::tempdir().unwrap();
         let id = Identita::apri(dir.path().join("identita.db"))
@@ -456,6 +532,9 @@ mod test {
         let stored = id.elenca_aziende().await.unwrap();
         let stored = stored.iter().find(|a| a.id == azienda.id).unwrap();
         assert_eq!(stored.max_pannelli, Some(PERSONAL_PANELS));
+        // The 1 GB of the Free profile is a real quota (18-12-2026).
+        assert_eq!(stored.max_byte, Some(PERSONAL_SPACE_BYTES));
+        assert_eq!(azienda.max_byte, Some(PERSONAL_SPACE_BYTES));
         assert_eq!(azienda.cartella, format!("u{}", azienda.id));
         assert_eq!(
             id.valida(&accesso.token).await.unwrap().email,
@@ -502,19 +581,21 @@ mod test {
         let trenta = DURATA_RICORDAMI.as_millis() as u64;
         assert!(a.scade_ms > ora_ms() + trenta - 60_000);
         id.valida(&a.token).await.unwrap();
-        let c = id.conn.lock().unwrap();
-        let scade: i64 = c
-            .query_row(
+        // A block, not `drop(c)`: clippy's await_holding_lock does not see an
+        // explicit drop before the next await.
+        let scade: i64 = {
+            let c = id.conn.lock().unwrap();
+            c.query_row(
                 "SELECT scade_ms FROM sessioni WHERE impronta_token = ?1",
                 params![impronta(&a.token)],
                 |r| r.get(0),
             )
-            .unwrap();
+            .unwrap()
+        };
         assert!(
             scade as u64 > ora_ms() + trenta - 60_000,
             "il rinnovo non deve tornare a 8 ore"
         );
-        drop(c);
         assert!(
             id.accedi_con_pin("admin@sws.it", &pin, None).await.is_err(),
             "monouso"

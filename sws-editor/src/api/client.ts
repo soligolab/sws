@@ -125,6 +125,16 @@ export function erroreTradotto(bodyText: string): string | null {
   }
 }
 
+/** The refusal of an answer read with a raw `fetch` (uploads, PNGs): the body
+ *  translated when it carries a `code`, the full space for example
+ *  (`quota_spazio`, 18-12-2026), otherwise `altrimenti(body)`. Before, those
+ *  calls showed the raw JSON, or took the 409 of a full space for «exists». */
+async function rifiutoDaRisposta(res: Response, altrimenti: (body: string) => string): Promise<Error> {
+  let body = "";
+  try { body = await res.text(); } catch { /* ignore */ }
+  return new Error(erroreTradotto(body) ?? altrimenti(body));
+}
+
 import { pannelloCollegato } from "./pannello";
 
 /** Le chiamate che toccano l'**impianto** — scoperte dei protocolli, prove di
@@ -1387,6 +1397,9 @@ export type RisorseConsole = {
   progetti_aperti_ora: number;
   /** Vero sul gateway, dove il tetto si applica davvero; falso su un'istanza sola. */
   progetti_aperti_si_applicano: boolean;
+  /** `false` on a gateway with `--gateway-quota-spazio off` (18-12-2026): the
+   *  sizes are measured and shown, no write is refused. */
+  quota_spazio_applicata?: boolean;
   /** Vero dove esiste un archivio di pannelli abbinati, cioe sul gateway. */
   pannelli_si_contano?: boolean;
 };
@@ -1567,6 +1580,8 @@ export const api = {
       registrazione?: boolean;
       /** Si può entrare con un PIN per posta. */
       pin?: boolean;
+      /** The gateway serves `/privacy` and `/condizioni` (17-12-2026). */
+      testi_legali?: boolean;
     }>("/api/identita/stato"),
 
   /// Crea il primo amministratore. Il `codice` è quello stampato all'avvio nei
@@ -1612,6 +1627,8 @@ export const api = {
       max_byte: number;
       vicina: boolean;
       piena: boolean;
+      /** `false` on a gateway with the space quota off (18-12-2026). */
+      applicata?: boolean;
     }[]>("/api/identita/spazio"),
 
   mieAziende: () =>
@@ -2048,9 +2065,7 @@ export const api = {
     });
     if (res.status === 401) throw new AuthError();
     if (!res.ok) {
-      let body = "";
-      try { body = await res.text(); } catch { /* ignore */ }
-      throw new Error(`API /api/project/import: ${res.status} ${res.statusText}${body ? ` — ${body}` : ""}`);
+      throw await rifiutoDaRisposta(res, (body) => `API /api/project/import: ${res.status} ${res.statusText}${body ? ` — ${body}` : ""}`);
     }
     segnalaCambioProgettoNostro();
   },
@@ -2076,9 +2091,7 @@ export const api = {
     const res = await fetch(getBaseUrl() + percorso, { method: "PUT", headers, body: file });
     if (res.status === 401) throw new AuthError();
     if (!res.ok) {
-      let body = "";
-      try { body = await res.text(); } catch { /* ignore */ }
-      throw new Error(body || `API ${percorso}: ${res.status} ${res.statusText}`);
+      throw await rifiutoDaRisposta(res, (body) => body || `API ${percorso}: ${res.status} ${res.statusText}`);
     }
     segnalaCambioProgettoNostro();
   },
@@ -2131,9 +2144,7 @@ export const api = {
     const res = await fetch(`${getBaseUrl()}${path}`, { method: "PUT", headers: authHeaders(), body: png });
     if (res.status === 401) throw new AuthError();
     if (!res.ok) {
-      let body = "";
-      try { body = await res.text(); } catch { /* ignore */ }
-      throw new Error(`API ${path}: ${res.status} ${res.statusText}${body ? ` — ${body}` : ""}`);
+      throw await rifiutoDaRisposta(res, (body) => `API ${path}: ${res.status} ${res.statusText}${body ? ` — ${body}` : ""}`);
     }
     segnalaScritturaNostra(path, "PUT");
   },
@@ -2145,7 +2156,7 @@ export const api = {
       method: "PUT", headers: authHeaders({ "Content-Type": "image/png" }), body: png,
     });
     if (res.status === 401) throw new AuthError();
-    if (!res.ok) throw new Error(`API ${path}: ${res.status} ${res.statusText}`);
+    if (!res.ok) throw await rifiutoDaRisposta(res, () => `API ${path}: ${res.status} ${res.statusText}`);
     segnalaScritturaNostra(path, "PUT");
   },
 
@@ -2347,10 +2358,14 @@ export const api = {
       body: file,
     });
     if (res.status === 401) throw new AuthError();
-    if (res.status === 409) throw new ImageExistsError(name);
     if (!res.ok) {
       let body = "";
       try { body = await res.text(); } catch { /* ignore */ }
+      // A full space is a 409 too (18-12-2026): it carries a `code`, the
+      // «already exists» of the library does not.
+      const tradotto = erroreTradotto(body);
+      if (tradotto) throw new Error(tradotto);
+      if (res.status === 409) throw new ImageExistsError(name);
       throw new Error(`API ${path}: ${res.status} ${res.statusText}${body ? ` — ${body}` : ""}`);
     }
     // A raw fetch, so not seen by `request`: `images/` is in the fingerprint,
@@ -3237,9 +3252,7 @@ export const api = {
     });
     if (res.status === 401) throw new AuthError();
     if (!res.ok) {
-      let body = "";
-      try { body = await res.text(); } catch { /* ignore */ }
-      throw new Error(`API ${path}: ${res.status} ${res.statusText}${body ? ` — ${body}` : ""}`);
+      throw await rifiutoDaRisposta(res, (body) => `API ${path}: ${res.status} ${res.statusText}${body ? ` — ${body}` : ""}`);
     }
     return res.json();
   },
@@ -3591,11 +3604,15 @@ export const api = {
     const headers = new Headers({ "Content-Type": "application/zip" });
     if (TOKEN) headers.set("Authorization", `Bearer ${TOKEN}`);
     const res = await fetch(url, { method: "POST", headers, body: file });
-    if (res.status === 409) throw new Error("Esiste già un progetto con questo nome.");
     if (res.status === 503) throw new NoProjectError();
     if (!res.ok) {
       let body = "";
       try { body = await res.text(); } catch { /* ignore */ }
+      // The two quotas are a 409 too (18-12-2026), with a `code`: until then
+      // a full space or the third project read «a project with this name exists».
+      const tradotto = erroreTradotto(body);
+      if (tradotto) throw new Error(tradotto);
+      if (res.status === 409) throw new Error("Esiste già un progetto con questo nome.");
       throw new Error(`Upload ZIP: ${res.status} ${res.statusText}${body ? ` — ${body}` : ""}`);
     }
     return res.json();

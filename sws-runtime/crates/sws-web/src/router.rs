@@ -2823,6 +2823,9 @@ async fn spazio_mio(State(s): State<AppState>, req: Request) -> Response {
             "max_byte": stato.massimo,
             "vicina": stato.vicina(),
             "piena": stato.piena(),
+            // `false` on a gateway with the quota off (18-12-2026): the IDE
+            // shows the size, and does not say «nothing can be saved».
+            "applicata": crate::quota::applicata(&s),
         }));
     }
     Json(fuori).into_response()
@@ -2903,13 +2906,22 @@ async fn identita_stato(State(s): State<AppState>) -> Response {
     // `/p/<azienda>/<nome>/` invece di cambiare il progetto attivo di questo
     // processo. Una rotta in piu' sarebbe un secondo viaggio per un booleano.
     let gateway = s.regia.is_some();
+    // The login screen links `/privacy` and `/condizioni` only where they
+    // exist (17-12-2026).
+    let testi_legali = crate::registrazione::testi_legali_accesi(&s);
     let Some(id) = s.identita.as_ref() else {
-        return Json(serde_json::json!({"gestita": false, "gateway": gateway})).into_response();
+        return Json(serde_json::json!({
+            "gestita": false,
+            "gateway": gateway,
+            "testi_legali": testi_legali,
+        }))
+        .into_response();
     };
     let ha = id.ha_utenti().await.unwrap_or(true);
     Json(serde_json::json!({
         "gestita": true,
         "gateway": gateway,
+        "testi_legali": testi_legali,
         "serve_primo_amministratore": !ha,
         // Quali porte mostra la schermata d'accesso (30-10-2026).
         "registrazione": ha && crate::registrazione::registrazione_aperta(&s).await,
@@ -17339,6 +17351,48 @@ mod control_panel_only_on_a_device {
         s.ide_only = false;
         s.segreto_gateway = Some(Arc::new("x".repeat(32)));
         assert!(!s.is_device());
+    }
+}
+
+#[cfg(test)]
+mod legal_links_in_the_login_state {
+    use super::*;
+    use crate::gateway::podman::Podman;
+    use crate::gateway::progetti::{ComeRaggiungere, Regia};
+
+    async fn testi_legali(s: &AppState) -> serde_json::Value {
+        let r = identita_stato(State(s.clone())).await;
+        let corpo = axum::body::to_bytes(r.into_body(), 1 << 16).await.unwrap();
+        serde_json::from_slice::<serde_json::Value>(&corpo).unwrap()["testi_legali"].clone()
+    }
+
+    /// The login screen links `/privacy` and `/condizioni` only where the
+    /// gateway serves them (17-12-2026).
+    #[tokio::test]
+    async fn the_state_says_where_the_legal_texts_exist() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut s = stato_di_prova(dir.path()).await;
+        assert_eq!(testi_legali(&s).await, serde_json::json!(false));
+        let regia = || {
+            Regia::nuova(
+                Podman::nuovo(dir.path().join("podman.sock")),
+                "immagine-di-prova",
+                dir.path(),
+                ComeRaggiungere::PortaPubblicata,
+                "segretolungoabbastanza0123",
+                "test-container-key",
+            )
+        };
+        s.regia = Some(Arc::new(regia()));
+        assert_eq!(testi_legali(&s).await, serde_json::json!(false));
+        s.regia = Some(Arc::new(regia().con_testi_legali(true)));
+        assert_eq!(testi_legali(&s).await, serde_json::json!(true));
+        s.identita = Some(
+            sws_identita::Identita::apri(dir.path().join("identita.db"))
+                .await
+                .unwrap(),
+        );
+        assert_eq!(testi_legali(&s).await, serde_json::json!(true));
     }
 }
 

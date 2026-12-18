@@ -404,6 +404,9 @@ Dettagli in `docs/DEPLOY_CONTAINER_AARCH64.md`.
 `./scripts/manuale/pubblica.sh` genera il sito da `docs/manual/` (mkdocs-material in podman) e lo
 copia su `sws.soligo.net/manuale/`, scambiando le cartelle in un colpo. Si lancia nello stesso giro
 che aggiorna il gateway del VPS; `./scripts/check_manuale_sito.sh` dice prima se c'è un link rotto.
+Il sito non carica niente da altri host (18-12-2026): font e Mermaid sono file del sito, e `nginx.conf`
+manda una CSP con gli hash sha256 degli script in linea di Material. Se `genera_sito.sh` diventa rosso
+per un hash, segui `scripts/manuale/README.md` («Quando la guardia diventa rossa»).
 
 ---
 

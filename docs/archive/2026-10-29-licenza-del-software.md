@@ -58,6 +58,6 @@ Due correzioni al testo qui sopra, misurate il 10-11-2026: il segnaposto delle c
 non 11; e il motivo vero del cambio non era la sezione 13 (il titolare non è licenziatario di sé stesso, e può offrire
 il cloud con qualunque licenza), ma limitare cosa possono fare gli altri.
 
-Restano fuori, in un seme a parte ([avvisi delle dipendenze](../plans/semi/2026-11-10-avvisi-delle-dipendenze.md)),
+Restano fuori, in un seme a parte, oggi piano ([avvisi delle dipendenze](../plans/2026-12-17-avvisi-delle-dipendenze.md)),
 i lavori che valgono con qualunque licenza: il fascicolo degli avvisi delle dipendenze nell'immagine e nella SPA, il
 testo OFL accanto ai font del browser, `cargo deny` con le licenze ammesse.

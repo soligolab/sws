@@ -25,7 +25,7 @@ Lo stato corrente della macchina, con il perché di ogni scelta e gli inciampi i
 | `sistema/salva-stato.*` | `→ ~/.config/systemd/user/`, archivio giornaliero dello stato |
 | `salva-stato.sh` | `→ ~/sws-vps/`, lo script che l'unità esegue |
 | `/download/tiny-ty/` (stesso container `sws-manuale`, volume `~/sws-vps/download`) | il pacchetto del Tiny TY (15-11-2026): `latest.tar.gz`, `latest.tar.gz.sha256`, `latest.txt`, e gli ultimi 5; lo mette `scripts/publish_tiny_ty_package.sh` a ogni rc, e la guida di installazione di sws.soligo.net lo scarica |
-| `quadlet/sws-manuale.container`, `traefik/dynamic/sws-manuale.yml`, `manuale/` | il manuale pubblico su `sws.soligo.net/manuale/` (12-11-2026): nginx 1.27.3 in sola lettura su `~/sws-vps/manuale/{sito,nginx.conf,robots.txt}`, crawler IA → 403, un limite di richieste. Il sito lo copia `scripts/manuale/pubblica.sh` |
+| `quadlet/sws-manuale.container`, `traefik/dynamic/sws-manuale.yml`, `manuale/` | il manuale pubblico su `sws.soligo.net/manuale/` (12-11-2026): nginx 1.27.3 in sola lettura su `~/sws-vps/manuale/{sito,nginx.conf,robots.txt}`, crawler IA → 403, un limite di richieste. Dal 18-12-2026 una CSP senza altri host (`default-src 'self'`, gli script in linea di Material per hash: `scripts/manuale/README.md`). Il sito lo copia `scripts/manuale/pubblica.sh` |
 
 ## Da una macchina nuova a questa
 
@@ -181,3 +181,9 @@ Il **gateway SWS** c'è dal 09-10-2026, e il **tunnel dei pannelli** dal 10-10: 
 prima di avviarlo, e il codice di primo accesso si legge con
 `journalctl --user -u sws-gateway`. Per i pannelli vedi «Il tunnel dei pannelli» in `STATO.md` e
 il capitolo 24 di `docs/HOWTO.md`.
+
+**La quota di spazio** (18-12-2026) è accesa per difetto: ogni account registrato ha 1 GB, e con lo spazio pieno il
+gateway rifiuta le scritture che fanno crescere i file. Prima di aggiornare il gateway, misura le aree:
+`du -sb ~/sws-vps/progetti/u*`. Se un'area supera già 1 GB (1073741824 byte), spegni i rifiuti nel quadlet con
+`Environment=SWS_GATEWAY_QUOTA_SPAZIO=0` (la riga è già scritta, commentata). Lo spazio si misura e si mostra lo
+stesso: console → Risorse. Il manuale ne parla nel capitolo 9, «Lo spazio di un'azienda».

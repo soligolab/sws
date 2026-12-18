@@ -1,0 +1,19 @@
+{#-
+  The theme override of the public manual (phase S1, 18-12-2026).
+
+  Material loads Mermaid from unpkg.com when the page has a diagram and no
+  global `mermaid` exists. This block gives it the local copy that
+  genera_sito.sh downloads at build time (pinned version, integrity checked),
+  only on the pages that have a diagram: the file is 3.5 MB.
+  The script is classic, not deferred: it defines `mermaid` before
+  DOMContentLoaded, when the bundle of Material renders the diagrams.
+  scripts/manuale/controlla_sito.py checks that every page with a diagram
+  loads this file and that no page loads anything from another host.
+-#}
+{% extends "base.html" %}
+{% block scripts %}
+  {{ super() }}
+  {% if page and page.content and 'class="mermaid"' in page.content %}
+    <script src="{{ 'assets/sws/mermaid.min.js' | url }}"></script>
+  {% endif %}
+{% endblock %}

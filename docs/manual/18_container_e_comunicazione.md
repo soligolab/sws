@@ -268,10 +268,12 @@ Creato dal gateway via API di podman:
 nelle intestazioni, ma solo se accompagnata dal segreto (sezione 6).
 
 **Quote**: lo spazio di un'azienda è la somma delle cartelle dei suoi progetti (storico compreso, e anche i progetti
-archiviati); avvisa avvicinandosi al limite e rifiuta la creazione di progetti nuovi quando è pieno.
+archiviati); avvisa avvicinandosi al limite. Quando è pieno rifiuta i progetti nuovi e, dal 18-12-2026, anche i
+salvataggi che fanno crescere i file: il gateway li ferma prima di girarli al container, che non ha l'archivio
+identità. Lo storico non si ferma mai. Dettagli nel capitolo 9, «Lo spazio di un'azienda».
 
 > Riferimenti: `deploy/vps/` (quadlet, `traefik/`, `sistema/`), `sws-web/src/gateway/` (`progetti.rs`, `podman.rs`,
-> `rotte.rs`, `inoltro.rs`, `ritorno.rs`), `projects.rs` (`quota_spazio`).
+> `rotte.rs`, `inoltro.rs`, `ritorno.rs`), `projects.rs` (`quota_spazio`), `quota.rs` (`scrittura_che_cresce`).
 
 ---
 
@@ -373,7 +375,7 @@ sequenceDiagram
   P->>T: WSS tunnel.soligo.net/tunnel/v1 (Bearer token del pannello)
   T->>G: /tunnel/v1
   G-->>P: tunnel aperto (yamux sopra il WebSocket)
-  Note over P,G: il pannello riprova da 2 a 60 s se cade; ping ogni 30 s
+  Note over P,G: il pannello riprova da 2 a 60 s se cade, ping ogni 30 s
   C->>G: /dev/<pannello>/api/… (X-SWS-Figlio: chiave di ritorno)
   G->>P: uno stream yamux nuovo
   P->>P: TCP verso la propria :7444

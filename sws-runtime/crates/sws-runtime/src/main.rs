@@ -238,6 +238,39 @@ struct Args {
     #[arg(long, env = "SWS_GATEWAY_REGISTRAZIONE")]
     gateway_registrazione: bool,
 
+    /// **This gateway shows the terms of use and the privacy notice** of the
+    /// cloud service at `/condizioni` and `/privacy` (17-12-2026), also while
+    /// registration is closed: whoever has an account must still be able to
+    /// read the texts that bind them.
+    ///
+    /// Off by default: the texts are Soligonet's, and a customer's own gateway
+    /// does not show them. `--gateway-registrazione` turns them on too.
+    ///
+    /// The variable takes `1`/`0` as well as `true`/`false` (also `yes`/`no`,
+    /// `on`/`off`): clap's default parser accepts only `true` and `false`, and
+    /// the quadlet's `=1` would stop the gateway at start.
+    #[arg(long, env = "SWS_GATEWAY_TESTI_LEGALI", value_parser = clap::builder::BoolishValueParser::new())]
+    gateway_testi_legali: bool,
+
+    /// **The space quota of the companies refuses the writes that grow**
+    /// (18-12-2026): a new page, image, backup or project when the company is
+    /// already at its `max_byte` (1 GB for whoever signs up). On by default.
+    ///
+    /// `--gateway-quota-spazio off` (or `SWS_GATEWAY_QUOTA_SPAZIO=0`) turns the
+    /// refusals off: the space is still measured and shown in the console and
+    /// in the IDE. It is the way out for a gateway where a workspace is already
+    /// over its quota on the day the quota arrives.
+    #[arg(
+        long,
+        env = "SWS_GATEWAY_QUOTA_SPAZIO",
+        default_value_t = true,
+        num_args = 0..=1,
+        default_missing_value = "true",
+        action = clap::ArgAction::Set,
+        value_parser = clap::builder::BoolishValueParser::new()
+    )]
+    gateway_quota_spazio: bool,
+
     /// Who gets a mail when someone signs up and waits for approval. Empty =
     /// the platform administrators. The console link in the mail comes from
     /// `--cloud-url`.
@@ -1411,8 +1444,13 @@ async fn main() -> anyhow::Result<()> {
         ))
         .con_massimo_container(args.gateway_max_container)
         .con_registrazione(args.gateway_registrazione)
+        .con_testi_legali(args.gateway_testi_legali)
+        .con_quota_spazio(args.gateway_quota_spazio)
         .with_approval_notice(args.gateway_approval_email.clone(), args.cloud_url.clone())
         .with_price_list(sws_web::ai::price_list::path(&config_dir));
+        if !args.gateway_quota_spazio {
+            warn!("gateway: the space quota is off (--gateway-quota-spazio off): sizes are measured, no write is refused");
+        }
         let r = Arc::new(r);
         match r.riadotta().await {
             Ok(0) => info!("gateway acceso, nessun progetto da riprendere"),
@@ -2559,5 +2597,78 @@ mod normal_close_tests {
         assert!(is_normal_close(&reset));
         let other = std::io::Error::new(std::io::ErrorKind::PermissionDenied, "no");
         assert!(!is_normal_close(&other));
+    }
+}
+
+#[cfg(test)]
+mod gateway_switch_tests {
+    use super::Args;
+    use clap::Parser;
+
+    /// The environment is one for the whole process, and the tests run in
+    /// parallel: a test that sets a wrong value on purpose broke the parse of
+    /// the other. One test at a time reads `Args` here.
+    static AMBIENTE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    /// The VPS quadlet sets `SWS_GATEWAY_TESTI_LEGALI=1`. clap's default
+    /// parser for a `bool` flag accepts only `true` and `false` from the
+    /// environment: with `1` the gateway would refuse to start.
+    #[test]
+    fn the_legal_texts_switch_reads_1_and_0_from_the_environment() {
+        let _uno_alla_volta = AMBIENTE.lock().unwrap_or_else(|e| e.into_inner());
+        let leggi = |v: Option<&str>| {
+            match v {
+                Some(v) => std::env::set_var("SWS_GATEWAY_TESTI_LEGALI", v),
+                None => std::env::remove_var("SWS_GATEWAY_TESTI_LEGALI"),
+            }
+            Args::try_parse_from(["sws-runtime"]).map(|a| a.gateway_testi_legali)
+        };
+        for (valore, atteso) in [
+            (Some("1"), true),
+            (Some("true"), true),
+            (Some("yes"), true),
+            (Some("0"), false),
+            (Some("false"), false),
+            (Some("off"), false),
+            (None, false),
+        ] {
+            assert_eq!(
+                leggi(valore).unwrap(),
+                atteso,
+                "SWS_GATEWAY_TESTI_LEGALI={valore:?}"
+            );
+        }
+        // A typo is an error at start, not a silent «off».
+        assert!(leggi(Some("acceso")).is_err());
+        std::env::remove_var("SWS_GATEWAY_TESTI_LEGALI");
+        let a = Args::try_parse_from(["sws-runtime", "--gateway-testi-legali"]).unwrap();
+        assert!(a.gateway_testi_legali);
+    }
+
+    /// The space quota is on by default, and the VPS can turn it off with
+    /// `SWS_GATEWAY_QUOTA_SPAZIO=0` or `--gateway-quota-spazio off`
+    /// (18-12-2026).
+    #[test]
+    fn the_space_quota_is_on_unless_turned_off() {
+        let _uno_alla_volta = AMBIENTE.lock().unwrap_or_else(|e| e.into_inner());
+        let leggi = |v: Option<&str>, argomenti: &[&str]| {
+            match v {
+                Some(v) => std::env::set_var("SWS_GATEWAY_QUOTA_SPAZIO", v),
+                None => std::env::remove_var("SWS_GATEWAY_QUOTA_SPAZIO"),
+            }
+            let mut tutti = vec!["sws-runtime"];
+            tutti.extend_from_slice(argomenti);
+            Args::try_parse_from(tutti).map(|a| a.gateway_quota_spazio)
+        };
+        assert!(leggi(None, &[]).unwrap(), "on by default");
+        assert!(!leggi(Some("0"), &[]).unwrap());
+        assert!(!leggi(Some("off"), &[]).unwrap());
+        assert!(leggi(Some("1"), &[]).unwrap());
+        assert!(!leggi(None, &["--gateway-quota-spazio", "off"]).unwrap());
+        assert!(!leggi(None, &["--gateway-quota-spazio=false"]).unwrap());
+        assert!(leggi(None, &["--gateway-quota-spazio"]).unwrap());
+        // A typo is an error at start, not a silent «off».
+        assert!(leggi(Some("spenta"), &[]).is_err());
+        std::env::remove_var("SWS_GATEWAY_QUOTA_SPAZIO");
     }
 }

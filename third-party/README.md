@@ -20,6 +20,18 @@ contain that library's content.
 | IBM Plex Sans / Mono (`@fontsource`) | OFL 1.1 | npm `@fontsource/ibm-plex-*` → `dist/assets/`, texts in `sws-editor/public/fonts/IBMPlex*-OFL.txt` | [fonts.md](fonts.md) |
 | Realtek rtlwifi firmware (Tiny TY package only) | Realtek redistribution licence (binary only) | `deploy/tiny-ty/firmware/` | `deploy/tiny-ty/firmware/LICENCE.rtlwifi_firmware.txt` |
 
+### Only on the public manual
+
+The public manual (`sws.soligo.net/manuale/`) is a static site built by
+`scripts/manuale/genera_sito.sh`. It is not a copy of SWS, so its components are
+in the subfolder `manuale/`, out of `THIRD-PARTY-NOTICES.txt`. Their licence texts
+travel in the site, next to the files (`assets/sws/`).
+
+| Library | License | Site path | Doc |
+|---------|---------|-----------|-----|
+| Mermaid 11.17.2 (downloaded at build time, integrity checked) | MIT | `assets/sws/mermaid.min.js` | [manuale/mermaid.md](manuale/mermaid.md) |
+| IBM Plex Sans / Mono (`@fontsource`, the files of the IDE) | OFL 1.1 | `assets/sws/ibm-plex-*.woff2` | [fonts.md](fonts.md) |
+
 For the vendored process-engineering *symbols* used by the Symbol widget
 (not the Image widget), see `sws-editor/public/symbols/ATTRIBUTION.md`.
 

@@ -135,8 +135,12 @@ esito() {
 #                                        `--gateway-registrazione`
 #   /condizioni  /privacy                (30-10-2026) i testi da accettare alla
 #                                        registrazione, da leggere prima di
-#                                        avere un account. 404 a registrazione
-#                                        chiusa
+#                                        avere un account. Dal 17-12-2026
+#                                        stanno sul gateway con i testi legali
+#                                        (`--gateway-testi-legali` o
+#                                        `--gateway-registrazione`), anche a
+#                                        registrazione chiusa; 404 altrove
+#                                        (controllo 5)
 ATTESE=(
     "/health"
     "/.well-known/security.txt"
@@ -266,6 +270,36 @@ if [ "$(grep -c 'control_panel::routes(' sws-runtime/crates/sws-web/src/router.r
     esito ok "il pannello di controllo si monta da un posto solo (solo dove c'è un dispositivo)"
 else
     esito ko "\`control_panel::routes(\` compare più di una volta in router.rs: passa da \`control_panel_where_there_is_a_device\`"
+fi
+
+# 5. i testi legali e la registrazione (17-12-2026): `/condizioni` e
+#    `/privacy` dipendono dall'opzione del gateway, non dalla registrazione
+#    aperta; la registrazione e la sua conferma restano chiuse senza la posta.
+REG=sws-runtime/crates/sws-web/src/registrazione.rs
+corpo_fn() { # corpo_fn <nome>: il corpo della funzione, fino alla `}` in colonna 1
+    awk -v f="fn $1(" 'index($0, f) {dentro=1}
+         dentro {print}
+         dentro && /^}/ {dentro=0}' "$REG"
+}
+legale=$(corpo_fn testo_legale)
+if grep -q 'testi_legali_accesi(s)' <<<"$legale" && ! grep -q 'registrazione_aperta' <<<"$legale"; then
+    esito ok "\`/condizioni\` e \`/privacy\` dipendono dall'opzione dei testi legali del gateway"
+else
+    esito ko "\`testo_legale\` non controlla \`testi_legali_accesi\`, o dipende dalla registrazione aperta"
+fi
+if corpo_fn testi_legali_accesi | grep -q 'r.testi_legali()'; then
+    esito ok "i testi legali esistono solo sul gateway (\`regia\`) con l'opzione accesa"
+else
+    esito ko "\`testi_legali_accesi\` non legge l'opzione del gateway"
+fi
+reg_ok=1
+for f in registra conferma; do
+    grep -q 'if !registrazione_aperta(&s).await' <<<"$(corpo_fn "$f")" || reg_ok=0
+done
+if [ "$reg_ok" -eq 1 ]; then
+    esito ok "registrazione e conferma restano chiuse a registrazione chiusa"
+else
+    esito ko "\`registra\` o \`conferma\` non controllano più \`registrazione_aperta\`"
 fi
 
 echo

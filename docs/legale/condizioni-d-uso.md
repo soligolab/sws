@@ -1,6 +1,6 @@
 # Condizioni d'uso di SWS in cloud — fase di sviluppo e test
 
-Versione del 7 dicembre 2026
+Versione del 18 dicembre 2026
 
 ## 1. In breve
 
@@ -24,9 +24,9 @@ Il servizio è offerto da **Mauro Soligo**, Via Molino Nuovo 31A, 35012 Camposam
 ## 3. Chi può usarlo
 
 Il servizio è riservato a **imprese e professionisti** che lo provano nell'ambito della propria attività. Registrandosi,
-l'utente dichiara di agire per scopi legati alla propria attività imprenditoriale o professionale, e quindi di non
-essere un «consumatore» ai sensi dell'art. 3 del Codice del Consumo (d.lgs. 206/2005). L'utente deve essere
-maggiorenne.
+con la prima casella della registrazione, l'utente dichiara di agire per la propria attività di impresa o
+professionale, e quindi di non essere un «consumatore» ai sensi dell'art. 3 del Codice del Consumo (d.lgs.
+206/2005), e di essere maggiorenne.
 
 ## 4. Cosa offriamo, e cosa no
 
@@ -58,9 +58,10 @@ L'utente usa il servizio per provarlo, nel rispetto della legge e di queste cond
 5. inserire nei progetti categorie particolari di dati personali (art. 9 GDPR) o dati giudiziari;
 6. collegarlo a impianti o dispositivi su cui non ha titolo ad agire.
 
-Ogni account ha un numero massimo di progetti (**3**). L'accesso al servizio richiede la nostra
-approvazione dell'account. Potremo introdurre altri limiti, per esempio sullo spazio su
-disco, e lo diremo nel servizio.
+Ogni account ha **3 progetti**, **1 pannello** e **1 GB di spazio**. Con lo spazio pieno il servizio rifiuta i
+salvataggi nuovi che aggiungono dati, e lo dice; non cancella niente, e lo storico che il servizio scrive da solo non
+si ferma. L'accesso al servizio richiede la nostra approvazione dell'account. Possiamo cambiare questi limiti, e lo
+diciamo nel servizio.
 
 ## 6. Le segnalazioni
 
@@ -93,8 +94,8 @@ sceglie; vincola alla riservatezza chi li tratta; adotta le misure di sicurezza 
 avvale dei sub-responsabili elencati nell'informativa privacy e comunica via e-mail ogni cambiamento con almeno 15
 giorni di anticipo, così che l'utente che non è d'accordo possa chiudere l'account prima che il cambiamento abbia
 effetto; aiuta l'utente a rispondere agli interessati; comunica senza ingiustificato ritardo le violazioni dei dati;
-li cancella con l'account, 30 giorni dopo la chiusura, e nei casi del punto 4; fornisce le informazioni necessarie a
-dimostrare il rispetto di questi obblighi.
+li cancella 30 giorni dopo la chiusura dell'account o 30 giorni dopo che l'utente ha messo il progetto nel cestino,
+e nei casi del punto 4; fornisce le informazioni necessarie a dimostrare il rispetto di questi obblighi.
 
 ## 8. Responsabilità
 
@@ -114,12 +115,17 @@ derivino dalla violazione di queste condizioni o dall'uso illecito del servizio.
 ## 9. Servizi di terzi che l'utente attiva
 
 Alcune funzioni usano servizi di terzi **che l'utente sceglie e configura**: Twilio (SMS e chiamate), Telegram
-(messaggi), il suo server di posta (SMTP, per le notifiche del progetto), la traduzione automatica (MyMemory,
-LibreTranslate o Google Cloud Translation), l'assistente IA (Anthropic, Moonshot/Kimi, Mistral, oppure un modello
-su un server scelto dall'utente) e le immagini che genera (OpenAI o Black Forest Labs), broker MQTT, server OPC-UA e altri sistemi dell'utente. Alcuni richiedono le credenziali dell'utente; la traduzione con MyMemory o con l'istanza
-pubblica di LibreTranslate no, ma anche lì i testi da tradurre escono verso quel fornitore. Il rapporto è **fra
-l'utente e il fornitore**, alle condizioni di quel fornitore; il servizio trasmette solo i dati che servono alla
-funzione scelta.
+(messaggi), il suo server di posta (SMTP, per le notifiche del progetto), la traduzione automatica con un suo server
+LibreTranslate o con Google Cloud Translation, l'assistente IA (Anthropic, Moonshot/Kimi, Mistral, oppure un modello
+su un server scelto dall'utente) e le immagini che genera (OpenAI o Black Forest Labs), broker MQTT, server OPC-UA e
+altri sistemi dell'utente. Per questi servizi il rapporto è **fra l'utente e il fornitore**, alle condizioni di quel
+fornitore; il servizio trasmette solo i dati che servono alla funzione scelta.
+
+Se un progetto non ha un suo server di posta, le sue e-mail partono dal nostro (Infomaniak, punto 4
+dell'informativa privacy). Se l'utente non sceglie un traduttore, il servizio usa MyMemory; se sceglie LibreTranslate
+senza un suo server, usa l'istanza pubblica libretranslate.com. In questi due casi la richiesta parte dal nostro
+server e porta solo i testi da tradurre e le due lingue; a libretranslate.com porta anche la chiave dell'utente, se
+l'ha messa. L'utente non mette dati personali nei testi da tradurre.
 
 Per Twilio, le risposte dei reperibili (il tasto premuto in una chiamata, l'SMS di conferma) arrivano al nostro
 server, che le inoltra al pannello collegato senza conservarle: per questi dati valgono le regole del punto 7.

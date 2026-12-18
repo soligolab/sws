@@ -2564,8 +2564,8 @@ Delete the copy after the checks.
 ## IDE ▸ Third-party licences (IDE, panel and cloud, 17-12-2026)
 
 Every copy of SWS carries `THIRD-PARTY-NOTICES.txt`: the licences of the crates, npm packages, fonts, icons and
-firmware of other authors. Plan seed
-[`docs/plans/semi/2026-11-10-avvisi-delle-dipendenze.md`](../../../docs/plans/semi/2026-11-10-avvisi-delle-dipendenze.md).
+firmware of other authors. Plan
+[`docs/plans/2026-12-17-avvisi-delle-dipendenze.md`](../../../docs/plans/2026-12-17-avvisi-delle-dipendenze.md).
 It is not a function of the project: there is no page for it. Any project works, also no project.
 
 1. **IDE** — the account menu, above the project list (and in the console)

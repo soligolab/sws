@@ -1369,6 +1369,9 @@ async fn risorse(State(s): State<AppState>, Extension(chi): Extension<AuthUser>)
         "validita_ms": VALIDITA_MISURA_MS,
         "progetti_aperti_ora": progetti_aperti_ora,
         "progetti_aperti_si_applicano": s.regia.is_some(),
+        // The space quota refuses (18-12-2026): `false` on a gateway with
+        // `--gateway-quota-spazio off`, where the sizes above are only shown.
+        "quota_spazio_applicata": crate::quota::applicata(&s),
         // Il conteggio dei pannelli esiste solo dove c'è il gateway: su un
         // pannello o su un IDE locale la console non deve mostrare «0 pannelli»,
         // che sarebbe falso, ma non mostrare niente.

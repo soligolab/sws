@@ -77,6 +77,21 @@ Volume=%t/podman/podman.sock:/run/sws/podman/podman.sock
 Environment=XDG_RUNTIME_DIR=/run/sws
 # Chi riceve «nuovo account da approvare» (07-12-2026).
 Environment=SWS_GATEWAY_APPROVAL_EMAIL=mauro@soligo.net
+# I testi legali (17-12-2026, `--gateway-testi-legali`): /condizioni e
+# /privacy restano anche se si toglie --gateway-registrazione. Chi ha un
+# account deve poter rileggere i testi che ha accettato. Il gateway di un
+# cliente non la mette: i testi sono quelli del servizio di Soligonet.
+# Variabile e non bandiera: un'immagine che non conosce l'opzione la
+# ignora, e il ripiego a quella immagine riparte lo stesso.
+Environment=SWS_GATEWAY_TESTI_LEGALI=1
+# La quota di spazio (18-12-2026, `--gateway-quota-spazio`): accesa per
+# difetto. Ogni account registrato ha 1 GB; con lo spazio pieno il gateway
+# rifiuta solo le scritture che fanno crescere i file (pagine, immagini,
+# backup, progetti nuovi), mai lo storico. Se un'area supera gia' il suo
+# limite il giorno dell'aggiornamento, la si spegne togliendo il cancelletto
+# qui sotto: lo spazio si misura e si mostra lo stesso (console -> Risorse).
+# Prima di accenderla: misurare le cartelle u<id> in %h/sws-vps/progetti.
+#Environment=SWS_GATEWAY_QUOTA_SPAZIO=0
 
 # Niente --viewer-port: il gateway non fa girare nessun impianto, smista. E
 # niente --no-admin: l'IDE e' proprio quello che serve.

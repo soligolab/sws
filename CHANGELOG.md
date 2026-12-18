@@ -13,6 +13,113 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Cambiato — condizioni d'uso e informativa privacy del 18 dicembre 2026 (18-12-2026, ramo `fix/sito-pagine`)
+
+Fase S4 del controllo legale del sito (17-12-2026): i due testi di `docs/legale/` dicono quello che il codice fa. Il
+numero delle clausole non cambia: la seconda casella della registrazione resta valida. I testi vanno online con il
+prossimo aggiornamento del gateway; a chi ha accettato prima il maintainer manda l'e-mail del §13.
+
+- **Informativa.** Vale anche per chi visita il sito e per chi ci scrive (info@, privacy@, «Avvisami»). §2: i dati
+  dell'account aggiunti dopo il 10-11 (chiavi IA cifrate, verifica in due passaggi, preferenze dell'IDE, pannelli
+  abbinati, ultima apertura dei progetti). §4: Infomaniak spedisce anche la posta dei progetti senza un server
+  proprio; MyMemory e libretranslate.com, chiamati dal nostro server senza configurazione; le immagini con un
+  indirizzo esterno; «nessun altro fornitore» resta vero dopo la fase S1. §6: cestino dei progetti, registrazioni in
+  attesa, e-mail e «Avvisami» (12 mesi). §7: chiavi cifrate fuori dalle copie. §9 riscritto: tutto quello che resta
+  nel browser, per quanto, e perché non serve un banner; tolta la cache del service worker, che sul cloud non c'è.
+- **Condizioni.** §3: la dichiarazione B2B e di maggiore età con la prima casella. §5: «3 progetti, 1 pannello e 1 GB
+  di spazio». §7: il cestino dei progetti. §9: la posta di ripiego e la traduzione senza configurazione.
+- **Data e versione insieme.** Tutti e due i testi portano «Versione del 18 dicembre 2026» e `VERSIONE_CONDIZIONI` è
+  `2026-12-18`. Un test nuovo (`sws-identita/src/registrazione.rs`) controlla che la data in testa alle condizioni
+  sia la costante: prima il testo era cambiato tre volte con la stessa data.
+- `docs/legale/LEGGIMI.md`: le scelte del 17-12-2026 (sito B2B, quota di 1 GB, piè di pagina, testi legali solo sul
+  gateway di Soligonet), cosa è cambiato, e i punti nuovi per chi rivede (immagini IA e C2PA, partita IVA, chi ha
+  accettato prima, caselle di posta, MyMemory, immagini esterne, nome del prodotto, durata di «Avvisami»).
+
+### Aggiunto — 1 GB di spazio per chi si registra, una quota vera (18-12-2026, ramo `fix/sito-pagine`)
+
+Fase S3 del controllo legale del sito (17-12-2026). La home prometteva «1 GB di spazio» e il codice non lo
+applicava: alla registrazione `max_byte` restava vuoto. Ora la promessa è vera.
+
+- **La quota.** Un'azienda personale nasce con `max_byte` = 1 GB (2^30 byte, `PERSONAL_SPACE_BYTES` in
+  `sws-identita`). Lo schema 11 dell'archivio identità dà 1 GB anche alle aziende personali di prima, una volta
+  sola: un «nessun limite» scritto dopo dalla console resta. Le aziende fatte a mano non cambiano.
+- **Cosa si rifiuta.** Con lo spazio pieno il gateway rifiuta, prima di girarle al container del progetto, solo
+  le scritture che fanno crescere i file: pagine, immagini, sezioni del progetto, import, backup nuovi, upload di
+  storico, commit, report generati a mano, simboli della libreria aziendale (`quota.rs`,
+  `scrittura_che_cresce`). Passano sempre: letture, cancellazioni, scritture dei tag, conferme degli allarmi,
+  ricette, pulizia dello storico, ripristino di un backup, e le impostazioni che liberano spazio (ritenzione,
+  backup). Lo storico che il runtime scrive conta nello spazio ma non si ferma mai.
+- **Il limite si supera di una scrittura.** Il controllo chiede «è già pieno?» prima della scrittura: una
+  scrittura sola può passare il limite della sua misura. La successiva è rifiutata.
+- **La misura.** Si tiene per 30 secondi solo se è sotto l'85% del limite; vicino o oltre il limite si rifà a
+  ogni controllo. Un rifiuto non viene mai da un numero vecchio, e chi libera spazio salva subito. Ogni scrittura
+  che passa aggiunge il suo `Content-Length` alla misura tenuta: senza, una raffica di upload nei 30 secondi
+  passava il limite di gigabyte. Una scrittura senza misura e un progetto nuovo fanno dimenticare la misura.
+- **Il rifiuto** è un 409 con `code: "quota_spazio"` e le due misure: l'IDE lo mostra tradotto
+  (`apiError.quota_spazio`). Anche `quota_progetti` ha ora il suo `code` e il testo tradotto.
+- **«Duplica»** non passava sopra a nessuna delle due quote (3 progetti e spazio): ora le guarda come la
+  creazione e l'upload. `check_quota_progetti.sh` conta tre porte, legge anche `register_unopened` e verifica il
+  controllo nel gateway. Il conteggio dei progetti salta le cartelle che cominciano col punto: `.ambiente` (la
+  libreria dei simboli) contava come un progetto.
+- **L'interruttore.** `--gateway-quota-spazio off` (`SWS_GATEWAY_QUOTA_SPAZIO=0`) spegne i rifiuti; lo spazio si
+  misura e si mostra lo stesso. Acceso per difetto. Serve al VPS se un'area supera già 1 GB.
+- **Dove si vede.** L'elenco dei progetti mostra sempre «Spazio: X di Y» per ogni azienda con un limite; l'avviso
+  colorato resta sopra l'85% e, con la quota spenta, non compare. La console (Risorse) mostra usato e totale per
+  azienda, come prima, e dice quando la quota è spenta. La registrazione dice «3 progetti, 1 pannello e 1 GB».
+- Prove: Rust in `quota.rs`, `gateway/rotte.rs` (gateway con un'azienda piena), `projects.rs` (duplica),
+  `sws-identita` (nuova azienda personale, schema 11) e `main.rs` (interruttore); vitest in
+  `tests/quotaSpazio.test.tsx`.
+
+### Cambiato — il sito pubblico: chi offre il servizio, i link legali, l'avviso di sviluppo (18-12-2026, ramo `fix/sito-pagine`)
+
+Fase S2 del controllo legale del sito (17-12-2026), con le decisioni del maintainer.
+
+- **Home** (`sws-editor/presentazione.html`). Il piè di pagina dice «Un progetto di Mauro Soligo (Soligonet) ·
+  Camposampiero (PD) · info@soligo.net · Privacy · Condizioni d'uso». L'indirizzo completo resta nelle condizioni
+  §2. Il profilo Gratuito dice «Per provarlo nella tua attività di impresa o professionale». Sotto i profili c'è
+  l'avviso: servizio in sviluppo e test, gratuito, senza garanzie, non per impianti in produzione, account attivo
+  dopo l'approvazione, con il link a `/condizioni`. La sezione delle licenze ha i link al codice su GitHub e a
+  `LICENSING.md`. In inglese, accanto ai link legali: «(in Italian; the Italian text prevails)».
+- **Accesso.** «Privacy · Condizioni d'uso» sotto il modulo della password e sotto la richiesta del PIN
+  (`LinkLegali.tsx`), solo dove il gateway serve i testi. La prima casella della registrazione aggiunge «dichiaro
+  di agire per la mia attività di impresa o professionale e di essere maggiorenne».
+- **`/condizioni` e `/privacy`** esistono solo sul gateway con i testi legali: opzione nuova
+  `--gateway-testi-legali` (`SWS_GATEWAY_TESTI_LEGALI`). Il quadlet del VPS la accende con la variabile, così
+  un'immagine vecchia la ignora e il ripiego riparte. La variabile accetta `1`/`0` oltre a `true`/`false`: con il
+  lettore normale di clap, `=1` fermava il gateway all'avvio (test in `main.rs`). `--gateway-registrazione` accende i testi anche lei. Con
+  l'opzione restano anche a registrazione chiusa; un pannello, un IDE locale e il gateway di un cliente
+  rispondono 404. `/api/identita/stato` dice `testi_legali`. Test Rust in `registrazione.rs` e `router.rs`;
+  `scripts/check_rotte_preauth.sh` controlla anche le condizioni delle rotte.
+- **Chat.** Il titolo è «Assistente IA» / «AI assistant» (anche la finestra staccata), e il testo iniziale dice
+  che le risposte vengono da un modello di IA e possono contenere errori. Chiudere l'account dice «scrivi a
+  privacy@soligo.net».
+- `tests/presentazione.test.ts`: un link `<a>` verso `github.com/soligolab/sws` è permesso (è un link, non carica
+  niente); le risorse (`src`, `<link href>`) restano solo locali. Prove nuove: piè di pagina, avviso, link alle
+  licenze, nessun `data-it` su un elemento con figli.
+
+### Corretto — il manuale pubblico senza Google Fonts e senza unpkg (18-12-2026, ramo `fix/sito-pagine`)
+
+Fase S1 del controllo legale del sito (17-12-2026). Ogni pagina di `sws.soligo.net/manuale/` chiedeva Roboto a
+Google Fonts, e il capitolo 18 scaricava Mermaid da unpkg.com: l'indirizzo IP del visitatore andava a Google e a
+unpkg senza consenso. L'informativa dice che non ci sono altri fornitori. Il sito vale dopo la prossima
+pubblicazione (`scripts/manuale/pubblica.sh`).
+
+- **Font.** Il tema ha `font: false`. Il manuale usa IBM Plex, lo stesso dell'IDE: i file woff2 di `@fontsource`
+  vanno nel sito, con i testi OFL.
+- **Mermaid.** `genera_sito.sh` scarica Mermaid 11.17.2 al build, dal registro npm, e controlla l'integrity sha512.
+  La copia va solo nelle pagine con un diagramma (`scripts/manuale/tema/main.html`). Nessuna copia in git. La
+  licenza MIT è in `third-party/manuale/mermaid.md` e nel sito.
+- **Piè di pagina** in ogni pagina: «Un progetto di Mauro Soligo (Soligonet) · Camposampiero (PD) ·
+  info@soligo.net · Privacy · Condizioni d'uso», con i link a `/privacy` e `/condizioni`. Il link «Made with
+  Material for MkDocs» non c'è più.
+- **CSP** in `deploy/vps/manuale/nginx.conf`: `default-src 'self'`; gli script in linea di Material passano con il
+  loro hash sha256, senza `'unsafe-inline'`. nginx comprime JavaScript e CSS (Mermaid: da 3,5 MB a 1,1 MB).
+- **La guardia** `scripts/manuale/controlla_sito.py`: nessun host esterno, piè di pagina, licenze, hash della CSP.
+  La lancia `genera_sito.sh` dopo ogni build, e `scripts/check_manuale_privacy.sh` in `check_static.sh` senza
+  podman. Test: `tests/python/test_manuale_controlla_sito.py`. Istruzioni: `scripts/manuale/README.md`.
+- Capitolo 18: un diagramma di sequenza non si disegnava. Il `;` nella nota «riprova da 2 a 60 s se cade; ping
+  ogni 30 s» separava due istruzioni per Mermaid; ora è una virgola.
+
 ### Aggiunto — l'assenza prevista delle sorgenti: il modello e il validatore (18-12-2026, ramo `feat/assenza-prevista`)
 
 Fase P1 e parte della fase P6 del piano [assenza prevista e code dell'inverter](docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md),
@@ -268,7 +375,7 @@ dell'inverter era stato acceso a mano.
 
 ### Aggiunto — le licenze di terze parti in ogni copia, con i link (17-12-2026, ramo `feat/avvisi-dipendenze`)
 
-Fasi F3 e F4 del seme [avvisi delle dipendenze](docs/plans/semi/2026-11-10-avvisi-delle-dipendenze.md). Il fascicolo
+Fasi F3 e F4 del piano [avvisi delle dipendenze](docs/plans/2026-12-17-avvisi-delle-dipendenze.md). Il fascicolo
 `THIRD-PARTY-NOTICES.txt` c'era in `dist/`, ma nessun link lo apriva e i pacchetti non lo avevano accanto a `LICENSE`.
 
 - **Il menu dell'account** dell'IDE e della console ha la voce «Licenze di terze parti», sopra la firma della build.
@@ -289,7 +396,7 @@ Fasi F3 e F4 del seme [avvisi delle dipendenze](docs/plans/semi/2026-11-10-avvis
 
 ### Aggiunto — la guardia delle licenze (17-12-2026, ramo `feat/avvisi-dipendenze`)
 
-Fase F2b del seme [avvisi delle dipendenze](docs/plans/semi/2026-11-10-avvisi-delle-dipendenze.md). Prima nessuna
+Fase F2b del piano [avvisi delle dipendenze](docs/plans/2026-12-17-avvisi-delle-dipendenze.md). Prima nessuna
 guardia fermava una dipendenza con una licenza non ammessa, e il fascicolo degli avvisi poteva restare indietro.
 
 - **`scripts/check_licenze.sh`**, in `check_static.sh`. Gira senza rete, in circa 7 s. Diventa rossa in due casi:
@@ -312,7 +419,7 @@ guardia fermava una dipendenza con una licenza non ammessa, e il fascicolo degli
 
 ### Aggiunto — il fascicolo degli avvisi delle dipendenze (17-12-2026, ramo `feat/avvisi-dipendenze`)
 
-Fase F2a del seme [avvisi delle dipendenze](docs/plans/semi/2026-11-10-avvisi-delle-dipendenze.md). MIT, BSD, Apache
+Fase F2a del piano [avvisi delle dipendenze](docs/plans/2026-12-17-avvisi-delle-dipendenze.md). MIT, BSD, Apache
 e MPL chiedono di dare il testo della licenza a chi riceve il software.
 
 - **`sws-editor/public/THIRD-PARTY-NOTICES.txt`** (circa 0,95 MB). Per ogni componente di altri autori dà la
@@ -339,7 +446,7 @@ e MPL chiedono di dare il testo della licenza a chi riceve il software.
 
 ### Corretto — i font portano la loro licenza (17-12-2026, ramo `feat/avvisi-dipendenze`)
 
-Fase F1 del seme [avvisi delle dipendenze](docs/plans/semi/2026-11-10-avvisi-delle-dipendenze.md). SIL OFL-1.1:
+Fase F1 del piano [avvisi delle dipendenze](docs/plans/2026-12-17-avvisi-delle-dipendenze.md). SIL OFL-1.1:
 ogni copia porta il testo della licenza, e una versione modificata non usa un nome riservato.
 
 - **DSEG nel browser: i file originali.** La licenza dei DSEG riserva il nome «DSEG». I quattro woff2 ridotti di

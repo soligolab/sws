@@ -495,7 +495,7 @@
     "simboloMancante": "symbol?"
   },
   "chat": {
-    "title": "Assistant",
+    "title": "AI assistant",
     "clear": "Clear the conversation",
     "close": "Close",
     "export": "Export the chat (JSON)",
@@ -514,7 +514,7 @@
       "defaultLong": "Nobody set it: it is the first provider that has a key."
     },
     "inactive": "The assistant is not configured.",
-    "empty": "Describe what you want. The assistant reads the project, proposes a change, and you decide whether to apply it.",
+    "empty": "Describe what you want. The assistant reads the project, proposes a change, and you decide whether to apply it. The answers come from an AI model and can contain errors.",
     "example": "E.g. «add a button to the Indicatori page that switches the living-room light on and off — it is on MQTT, broker 192.168.1.50, topic casa/salotto/luce»",
     "placeholder": "Type here. Enter to send, Shift+Enter for a new line.",
     "send": "Send",
@@ -767,7 +767,9 @@
     "nessunRisultato": "No project matches the search.",
     "barraIde": "Back to the editor",
     "spazioQuasiEsaurito": "{{azienda}} is running out of space: {{usato}} of {{massimo}}. It is usually the history growing — free some before you get stuck.",
-    "spazioEsaurito": "{{azienda}} is out of space: {{usato}} of {{massimo}}. No new projects can be created until you free some — the open ones keep working.",
+    "spazioEsaurito": "{{azienda}} is out of space: {{usato}} of {{massimo}}. You cannot create projects or save changes that take more space until you free some. The open projects keep working, and the history keeps recording.",
+    "spazioUsato": "Space: {{usato}} of {{massimo}}",
+    "spazioUsatoTitolo": "The space of {{azienda}}: projects, images, backups and history",
     "barraBuildTitolo": "Version, revision and build date of this page",
     "barraPaginaVecchia": "Stale page: force a reload",
     "barraLicenze": "Third-party licences",
@@ -3024,7 +3026,7 @@
     "inAttesa": "Your account will be approved shortly. We send you an e-mail when you can sign in.",
     "accountSospeso": "This account is suspended. Write to info@soligo.net.",
     "tornaAccesso": "Back to sign in",
-    "registrazioneSpiegazione": "SWS is under development: the account is free and is meant for trying it out. You get a space of your own, with up to three projects. The account becomes active after our approval.",
+    "registrazioneSpiegazione": "SWS is under development: the account is free and is meant for trying it out. You get an area of your own, with up to 3 projects, 1 panel and 1 GB of space. The account becomes active after our approval.",
     "ripetiPassword": "Repeat the password",
     "passwordCorta": "The password must be at least {{n}} characters long.",
     "passwordDiverse": "The two passwords do not match.",
@@ -3032,6 +3034,10 @@
     "condizioni": "terms of use",
     "accettoE": "and I have read",
     "informativa": "the privacy notice",
+    "dichiaroImpresa": "; I declare that I act for my business or profession and that I am of legal age",
+    "linkPrivacy": "Privacy",
+    "linkCondizioni": "Terms of use",
+    "testoInItaliano": "(in Italian; the Italian text prevails)",
     "approvoClausole": "I specifically approve, under Articles 1341 and 1342 of the Italian Civil Code, clauses 1 and 4 (service under development, without warranties, may be interrupted and reset), 6 (use of reports), 7 (no guarantee that projects are kept), 8 (exclusion of liability and indemnity), 9 (third-party services), 11 (end of the development phase), 12 (suspension, closure and deletion), 13 (changes and exclusive jurisdiction) of the terms of use.",
     "registrati": "Sign up",
     "registrazioneRifiutata": "Sign-up failed: check the address and the password.",
@@ -3044,7 +3050,7 @@
     "nonArrivato": "Didn't arrive? Sign up again",
     "chiudiAccount": "Close the account…",
     "chiudiTitolo": "Close the account",
-    "chiudiSpiegazione": "From now on you will not be able to sign in. In 30 days the account, your personal company and its projects will be deleted. If you change your mind before then, write to us and we will reactivate it.",
+    "chiudiSpiegazione": "From now on you will not be able to sign in. In 30 days the account, your personal company and its projects will be deleted. If you change your mind before then, write to privacy@soligo.net and we will reactivate it.",
     "chiudiPassword": "To confirm, your password",
     "chiudiConferma": "Close the account",
     "chiudiErrore": "Account not closed: {{motivo}}"
@@ -4491,6 +4497,7 @@
       "quasiEsaurito": "almost full",
       "esaurito": "full",
       "senzaTetto": "no agreed limit",
+      "quotaSpenta": "The space quota is not enforced on this gateway (--gateway-quota-spazio off): space is measured and shown, but no write is refused.",
       "tettoNonApplicato": "The limit is agreed but not enforced yet: the gateway will enforce it, once each open project is its own container.",
       "misurato": "Measured at {{ora}}. Sizes are recomputed once a minute."
     },
@@ -6749,7 +6756,9 @@
     "function_param_invalid": "Function «{{function}}» has a parameter «{{param}}» that is not a valid Python name: only letters, digits and «_», not starting with a digit.",
     "function_param_reserved": "Function «{{function}}» has a parameter «{{param}}»: that is the name of something every script already gets (tags, state, print…). Choose another name.",
     "function_param_underscore": "Function «{{function}}» has a parameter «{{param}}»: names starting with «_» are reserved for the sandbox. Choose another name.",
-    "function_role": "This command needs the {{role}} role: sign in with a user who has it."
+    "function_role": "This command needs the {{role}} role: sign in with a user who has it.",
+    "quota_spazio": "The space is full: {{usato}} of {{massimo}}. Nothing that takes new space is saved. Free some space (projects, images, backups or history you do not need) or ask for more. What is there keeps working.",
+    "quota_progetti": "You already have {{quanti}} projects and the limit is {{massimo}}. Delete one, or ask for more."
   },
   "userPlaceholder": {
     "title": "Insert a detail of who is signed in",
