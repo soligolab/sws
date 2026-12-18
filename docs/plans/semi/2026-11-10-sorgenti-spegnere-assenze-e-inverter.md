@@ -94,7 +94,7 @@ Sono le strade viste il 10-11-2026 scrivendo il seme, non una scelta:
 
 Cose brevi rimaste il 02-11-2026 alla chiusura del piano
 [Inverter Solarman](../../archive/2026-11-01-inverter-solarman.md), uscito nella 2.24.0. Il seme
-gemello sugli inverter SunSpec è [2026-11-02-inverter-sunspec.md](2026-11-02-inverter-sunspec.md).
+gemello sugli inverter SunSpec è [2026-11-02-inverter-sunspec.md](../abbandonati/2026-11-02-inverter-sunspec.md) (abbandonato il 17-12-2026).
 
 - **I segni di giorno.** Il segno di `grid_power` in immissione e di `battery_power` in carica
   sono confermati solo di notte (prelievo dalla rete, batteria ferma). Da guardare di giorno nella

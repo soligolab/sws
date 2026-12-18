@@ -14,6 +14,13 @@ definizione dai semi, spostando questi ultimi in una cartella dedicata, così da
 d'occhio su cosa sia poco più di una idea e cosa è attività in corso». Quando un seme diventa un
 piano, il file passa da `semi/` a `docs/plans/` (con `git mv`, i rimandi riscritti) e cambia tabella.
 
+**Le idee abbandonate hanno una cartella loro (regola del maintainer, 2026-12-17).** Un seme o un piano che il
+maintainer decide di non fare va in `docs/plans/abbandonati/`, con `git mv`, i rimandi riscritti e una riga in
+`docs/plans/abbandonati/README.md`. Il file tiene le misure e le scelte fatte fino a quel momento, in una sezione in
+fondo: se l'idea torna, si riparte da lì. Parole del maintainer: «archivia le scelte fatte e riparcheggia il piano ma
+tra le idee abbandonate (potresti fare una categoria diversa dai semi)». Non è `docs/archive/`, che tiene il lavoro
+finito.
+
 **Un piano quasi finito si chiude, in uno dei due modi (regola del 2026-10-22, aggiornata il
 2026-11-10).** Quando di un piano restano **uno o due punti brevi**, ci sono due strade e nessuna
 terza: **concluderli subito** e archiviare, oppure **spostarli in un seme di `docs/plans/semi/`** —

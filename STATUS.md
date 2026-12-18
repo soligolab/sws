@@ -3843,7 +3843,7 @@ ZCS di casa e ha chiesto la release e l'aggiornamento di CasaDomotica con lo sto
 - **In `main`**: squash di `feat/inverter-solarman` (trasporti Solarman V5 e RTU su TCP, blocchi, plausibilità, testi,
   diagnostica, catalogo inverter, pubblicazione MQTT, `verifica_mappa`, simbolo `lib:building/house`, unità e decimali
   dalle foglie), poi `chore(release): 2.24.0`. Piano archiviato: `docs/archive/2026-11-01-inverter-solarman.md`;
-  seguito nel seme `docs/plans/semi/2026-11-02-inverter-sunspec.md` e in `docs/plans/Appunti.txt`.
+  seguito nel seme `docs/plans/abbandonati/2026-11-02-inverter-sunspec.md` e in `docs/plans/Appunti.txt`.
 - **CasaDomotica** (sul VPS): sorgente `inverter-zcs` (192.168.1.29:8899, Solarman, seriale 1786079474), variabile
   `inverter` con storico, pagine `energy` (sotto Home) ed `energy_dati` (finestra). Nel cloud la sorgente va in
   timeout come le altre di casa: legge **dal pannello di casa** dopo il deploy.

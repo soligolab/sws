@@ -130,7 +130,8 @@ corso e parti subito con piano e correzione. I difetti estetici e i casi rari va
 ## Plans
 
 I piani stanno in `docs/plans/<date>-<slug>.md`, committati, mai in `~/.claude/plans/`. Le idee e le domande aperte
-sono **semi** in `docs/plans/semi/`. Un piano finito va in `docs/archive/`. Prima di creare, chiudere o spostare un
+sono **semi** in `docs/plans/semi/`. Un piano finito va in `docs/archive/`; un'idea lasciata va in
+`docs/plans/abbandonati/`. Prima di creare, chiudere o spostare un
 piano leggi [docs/regole/piani.md](docs/regole/piani.md).
 
 ## Session end — and whenever context is running low
