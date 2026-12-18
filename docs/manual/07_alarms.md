@@ -104,10 +104,10 @@ alarms:
 | `message` | Testo mostrato agli operatori |
 | `severity` | `Info`, `Warning`, `Critical` |
 | `dead_band` | Isteresi: la condizione deve essere falsa di `dead_band` per disattivarsi |
-| `on_delay_s` | Secondi di condizione vera continua prima dell'attivazione |
-| `off_delay_s` | Secondi di condizione falsa continua prima della disattivazione |
+| `on_delay_s` | Secondi di condizione vera continua prima dell'attivazione. Con il tag incerto o non valido il ritardo non scade: decide il primo valore buono |
+| `off_delay_s` | Secondi di condizione falsa continua prima della disattivazione. Vale solo per un allarme attivo. Con il tag incerto o non valido il ritardo non scade |
 | `levels` | Più livelli sullo stesso tag, al posto di `condition`/`severity`/`message` (vedi sopra) |
-| `inhibit_tag` | Tag che inibisce l'allarme quando vero |
+| `inhibit_tag` | Tag che inibisce l'allarme quando vero: l'allarme è **soppresso per progetto** (vedi [Inibizione](#inibizione-soppresso-per-progetto-dal-17-12-2026)) |
 | `inhibit_condition` | Condizione sull'`inhibit_tag`, se non basta «vero» |
 | `notify_url` | Webhook POST su attivazione |
 | `email_mode` | `progetto` (i destinatari di Configurazione → Progetto → Notifiche), `propri` (solo `notify_email`), `off` |
@@ -216,6 +216,93 @@ vecchia, e la scheda chiede di convertirla.
   fatto nascere questa funzione è proprio un Zigbee2MQTT spento da trenta ore senza che nessuno lo sapesse: con un
   allarme collegato a Telegram, il messaggio sarebbe arrivato dopo un minuto.
 
+### Una sorgente con l'assenza prevista (dal 18-12-2026)
+
+Una sorgente Modbus con l'**assenza prevista** (l'inverter di notte, vedi
+[Protocolli](06_protocols.md#spegnere-tolleranza-e-assenza-prevista)) è «a riposo» quando i suoi dispositivi tacciono
+per natura. A riposo `disponibile` **dice la verità**: è falso, e l'allarme di disponibilità scatterebbe ogni notte.
+Per questo la sorgente ha un secondo tag, **`<sorgente>.expected_absence`**, vero durante il riposo. È il tag di
+inibizione dell'allarme:
+
+```yaml
+alarms:
+  - id: disponibilita-inverter_sorgente
+    tag: inverter_sorgente.disponibile
+    inhibit_tag: inverter_sorgente.expected_absence
+    levels:
+      - condition: { kind: bool_false }
+        severity: Warning
+        message: "La sorgente «inverter_sorgente» non risponde da un minuto"
+    on_delay_s: 60
+```
+
+- **L'allarme nuovo.** Per una sorgente con l'assenza prevista, **Crea l'allarme di disponibilità** prepara l'allarme
+  già con `inhibit_tag: <sorgente>.expected_absence`, e dichiara il tag.
+- **L'allarme che c'è già.** Se l'allarme su `disponibile` non ha l'inibizione, la sezione DISPONIBILITÀ della card
+  mostra **Aggiungi l'inibizione**. Il pulsante mette l'inibizione nella **bozza** della scheda Allarmi: poi si salva.
+  Un allarme con un'altra inibizione resta com'è: l'ha scelta qualcuno.
+- **Il validatore del progetto** dà un avviso per un allarme su `disponibile` di una sorgente con l'assenza prevista
+  e senza `inhibit_tag`.
+
+Con l'inibizione, all'inizio del riposo un allarme attivo torna normale senza conferma, e il ritardo `on_delay_s`
+riparte da zero alla fine del riposo (vedi [Inibizione](#inibizione-soppresso-per-progetto-dal-17-12-2026)). Se al
+mattino l'inverter non si sveglia, `disponibile` resta falso con qualità buona, e l'allarme scatta dopo il suo
+ritardo: è il guasto vero.
+
+---
+
+## Inibizione: soppresso per progetto (dal 17-12-2026)
+
+`inhibit_tag` dice quando un allarme non ha senso: la notte per un inverter, una macchina ferma per manutenzione.
+Quando la condizione di inibizione è vera, l'allarme è **soppresso per progetto** («suppressed by design» di
+ISA-18.2). La regola vale per **tutti** gli allarmi con `inhibit_tag`, anche nei progetti che ci sono già.
+
+```yaml
+alarms:
+  - id: produzione-nulla
+    tag: inverter.main.potenza
+    inhibit_tag: inverter_sorgente.expected_absence
+    on_delay_s: 1800
+    levels:
+      - condition: { kind: below, threshold: 10 }
+        severity: Warning
+        message: "L'inverter non produce da 30 minuti"
+```
+
+Mentre l'inibizione vale:
+
+- l'allarme **non scatta**, anche con la condizione vera;
+- un allarme **attivo** torna normale e **non chiede la conferma**. La sua riga di storico si chiude come
+  **soppressa** (vedi [Storico allarmi](#storico-allarmi)). Nessuna notifica di rientro parte: la condizione può
+  essere ancora vera;
+- un allarme **rientrato e non confermato** resta da confermare: lo scatto è venuto prima dell'inibizione;
+- i ritardi `on_delay_s` e `off_delay_s` si azzerano. Un ritardo cominciato prima dell'inibizione non scatta alla
+  fine.
+
+Quando l'inibizione finisce, l'allarme si valuta **da zero**, e solo con un valore **buono** (Good) del suo tag:
+
+- se l'ultimo valore del tag è buono, l'allarme lo valuta subito. Un `on_delay_s` comincia in quel momento;
+- se l'ultimo valore è **incerto** o **non valido** (per esempio la sorgente è ancora a riposo), l'allarme aspetta il
+  primo valore buono.
+
+**Esempio.** La sera alle 17:00 comincia l'assenza prevista dell'inverter. L'allarme «produzione nulla» era in attesa
+del suo ritardo di 30 minuti: il ritardo si azzera. Di notte i valori restano incerti. Al mattino l'inverter risponde,
+e il primo valore buono fa ripartire il ritardo da zero. Prima di questa regola l'allarme scattava ogni mattina alla
+fine dell'inibizione, con il valore della sera prima.
+
+Dopo un ricaricamento degli allarmi (un salvataggio dall'IDE, un deploy) il runtime legge subito il valore buono del
+tag di inibizione. Così un allarme a cui l'IDE ha appena aggiunto l'inibizione è soppresso subito, anche se il tag di
+inibizione non cambia. Se il tag non ha un valore buono, un allarme soppresso resta soppresso.
+
+**Inibizione e shelving sono due cose diverse.** L'inibizione segue un tag del progetto e fa tornare normale un
+allarme attivo. Lo [shelving](#shelving-inibizione-temporanea) è un comando dell'operatore e ferma l'allarme com'è.
+
+Fino al 17-12-2026 l'inibizione impediva solo di scattare: un allarme attivo prima dell'inibizione restava attivo per
+tutta l'inibizione.
+
+**Correzione dello stesso giorno.** `off_delay_s` teneva attivo anche un allarme normale: un allarme con
+`off_delay_s` scattava al primo valore con la condizione falsa. Ora `off_delay_s` vale solo per un allarme attivo.
+
 ---
 
 ## Severità
@@ -285,7 +372,9 @@ curl -k -X POST https://localhost:7443/api/alarms/pressione_alta/ack \
 
 ## Shelving (inibizione temporanea)
 
-Lo shelving nasconde un allarme per un periodo definito, utile durante manutenzione.
+Lo shelving nasconde un allarme per un periodo definito, utile durante manutenzione. Mentre è sospeso, l'allarme non
+si valuta e resta nel suo stato. È diverso da `inhibit_tag`: vedi
+[Inibizione](#inibizione-soppresso-per-progetto-dal-17-12-2026).
 
 ### Da UI
 
@@ -448,6 +537,7 @@ aggiorna a ogni passaggio:
 | qualcuno conferma | ora e utente della conferma |
 | rientra | ora del rientro e durata (dallo scatto al rientro) |
 | riscatta prima di essere confermato | è lo stesso scatto: la riga torna attiva |
+| viene soppresso mentre è attivo (inibizione) | ora della soppressione e durata; la riga è **soppressa** e chiusa, anche senza conferma |
 
 Una riga resta **aperta** finché l'allarme non è rientrato **e** confermato: nel widget web si legge
 «Attivo» / «Non confermato», sul pannello LVGL nella colonna **Stato** (Attivo, Da confermare, Chiuso).
@@ -456,6 +546,12 @@ Una riga resta **aperta** finché l'allarme non è rientrato **e** confermato: n
 aperta: stessa ora d'inizio, stessa conferma, **nessuna notifica nuova**. Il primo valore buono decide come sempre: se
 la condizione è ancora vera l'allarme resta attivo, se è falsa rientra. Lo stesso vale quando un deploy rinomina il
 progetto sul pannello. Prima, ogni riavvio faceva riscattare gli allarmi ancora veri, con un Telegram ogni volta.
+
+**Righe soppresse** (dal 17-12-2026). Una riga si chiude come **soppressa** quando l'inibizione comincia mentre
+l'allarme è attivo. Un allarme soppresso non chiede la conferma (ISA-18.2): la riga è chiusa anche senza. L'ora di
+rientro è l'inizio della soppressione, non un rientro del valore. Il widget web scrive «Soppresso» nella colonna del
+rientro e «Non serve» nella colonna della conferma. Il pannello LVGL scrive «Soppr.» nella colonna **Stato**. Il
+campo `suppressed` dell'API è vero. Dopo un riavvio una riga soppressa non si riprende e non diventa interrotta.
 
 **Righe interrotte.** Una riga si chiude come **interrotta** quando non si può riprendere: l'allarme è stato tolto o
 la sua definizione è cambiata (anche una modifica dagli allarmi nell'IDE). Il rientro indicato è l'ora

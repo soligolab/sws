@@ -38,4 +38,15 @@ describe("importToSave", () => {
   it("a re-association keeps its types and saves no variable when it reuses one", () => {
     expect(importToSave({ ...imp, riusaVariabile: true }, bus(["mod1.ingressi.ai1"]))).toEqual({ types: imp.tipiNuovi, tag: null });
   });
+
+  it("the history of a leaf with no row goes with the leaf (18-12-2026)", () => {
+    const withHistory = { ...imp, tag: { ...imp.tag, member_history: { "ingressi.ai1": true, "ingressi.ai2": true, "diagnostica.err1": false } } };
+    expect(importToSave(withHistory, bus(["mod1.ingressi.ai1"]))!.tag!.member_history).toEqual({ "ingressi.ai1": true });
+    // No entry left: no map.
+    const none = importToSave(withHistory, bus(["mod1.ingressi.ai3"]))!.tag!;
+    expect("member_history" in none).toBe(false);
+    // A re-association is not cut: the map stays.
+    expect(importToSave({ ...withHistory, sostituisciVariabile: true }, bus(["mod1.ingressi.ai3"]))!.tag!.member_history)
+      .toEqual(withHistory.tag.member_history);
+  });
 });

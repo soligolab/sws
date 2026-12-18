@@ -101,6 +101,43 @@ della sorgente
 e nel trust store il certificato nuovo è comparso come **REJECTED**, con accanto **Fidati**. Se il cambio è atteso:
 **×** sul vecchio, **Fidati** sul nuovo. La sorgente si ricollega da sola al tentativo successivo.
 
+## 5bis. Il certificato di SWS
+
+Anche il server deve fidarsi di SWS. Ogni sorgente OPC UA ha il suo certificato client, in
+`opcua-pki/<sorgente>/own/cert.der`. Un server rigido lo mette fra i **rifiutati** al primo collegamento: approvalo
+sul server. OpenPLC del laboratorio accetta ogni client, quindi qui non serve.
+
+Dal 18-12-2026 un certificato **nuovo** si presenta così:
+
+| Campo | Valore |
+|---|---|
+| CN | `SWS Runtime` |
+| O | `SWS` |
+| OU | l'id della sorgente (qui `openplc-opcua`) |
+| C | `IT` |
+| ST | nessuno |
+| Durata | 5 anni (1826 giorni) |
+| Primo nome alternativo | `urn:sws-runtime` |
+
+Prima il soggetto era quello di esempio della libreria: «C=IE, ST=Dublin, O=SWS Runtime», con una durata di
+**365 giorni**. Un certificato di quel tipo **resta** fino alla sua scadenza.
+
+**Il rinnovo è automatico.** Prima di ogni sessione SWS controlla la scadenza: all'avvio della sorgente e a ogni
+riconnessione. Una sessione che resta aperta tiene il suo certificato fino alla riconnessione dopo. Un certificato scaduto, o che scade
+entro **30 giorni**, si rigenera con il soggetto nuovo. Nel log:
+
+```text
+opcua: client certificate renewed. A server that trusted the old certificate must trust the new one
+  source=openplc-opcua old_certificate="expires on 2027-11-03" thumbprint=3f9c… valid_until=2032-10-03
+```
+
+> **Attenzione.** Un certificato rinnovato ha un'**impronta nuova**. Un server rigido lo mette fra i rifiutati, e la
+> sorgente non si collega finché qualcuno non lo approva sul server. L'impronta del log (SHA-1) è quella che il
+> server mostra: confrontale prima di approvare.
+
+Un certificato nuovo, al primo avvio della sorgente, scrive `opcua: new client certificate created`, con la sua
+impronta. «Sfoglia server», lo storico e Euromap usano un certificato temporaneo con lo stesso soggetto.
+
 ## 6. I valori
 
 In **Variabili**, `livello_opcua` mostra lo stesso numero di `livello`: lo stesso registro del PLC, una volta in
@@ -155,7 +192,7 @@ sources.openplc-opcua.auth_password: laboratorio
 
 ```text
 opcua-pki/openplc-opcua/
-├── own/cert.der        # il certificato di SWS per questa sorgente
+├── own/cert.der        # il certificato di SWS per questa sorgente (§5bis)
 ├── private/private.pem
 ├── trusted/            # i certificati dei server di cui si fida
 └── rejected/           # quelli visti e non (ancora) accettati

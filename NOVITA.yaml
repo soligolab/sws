@@ -74,7 +74,38 @@ versioni:
       # Classic segue il tono della pagina (piano 2026-10-30-stile-grafico-di-progetto, decisione 6).
       - it: "Pagine chiare: tabelle, grafici, riquadri KPI e allarmi ora hanno fondi chiari. Per un fondo scuro, scrivi sull'oggetto un colore diverso dal predefinito di prima: quello il file lo perde."
         en: "Light pages: tables, charts, KPI tiles and alarms now have light backgrounds. For a dark background, write on the object a colour other than the old default: the file loses that one."
+      # L'inibizione degli allarmi come soppressione ISA-18.2 (piano 2026-12-17-assenza-prevista-e-code-inverter, fase P4).
+      - it: "Allarmi con inibizione: quando l'inibizione comincia, un allarme attivo torna normale senza conferma e i ritardi ripartono da zero. Controlla gli allarmi con un tag di inibizione."
+        en: "Alarms with an inhibit tag: when the inhibition starts, an active alarm returns to normal with no acknowledgement and the delays start from zero. Check the alarms with an inhibit tag."
     voci:
+      # disponibile con un gateway vivo (piano 2026-12-17-assenza-prevista-e-code-inverter, fase P2).
+      - it: "Modbus: con un gateway acceso e i dispositivi muti, «disponibile» ora resta falso. Prima andava vero e falso a ogni riconnessione, anche su MQTT."
+        en: "Modbus: with a gateway on and the devices silent, «disponibile» now stays false. Before, it went true and false at each reconnection, on MQTT too."
+      # Il silenzio del registro a riposo (piano 2026-12-17-assenza-prevista-e-code-inverter, fasi P3a e P3b).
+      - it: "Modbus con assenza prevista: a riposo un dispositivo che tace non scrive più avvisi nel registro. Se tace ancora alla fine del riposo, lo dice una volta."
+        en: "Modbus with expected absence: at rest a silent device no longer writes warnings to the log. If it is still silent when the rest ends, it says so once."
+      # L'assenza prevista nell'IDE (piano 2026-12-17-assenza-prevista-e-code-inverter, fase P7).
+      - it: "Modbus: nella card, sezione Disponibilità, «Assenza prevista» dice quando i dispositivi tacciono per natura (un tag o una fascia oraria). A riposo la card mostra una luna."
+        en: "Modbus: in the card, Availability section, «Expected absence» tells when the devices are silent by nature (a tag or a time window). At rest the card shows a moon."
+      - it: "Allarme di disponibilità: con l'assenza prevista nasce con l'inibizione. Per un allarme che c'è già, il pulsante «Aggiungi l'inibizione» la mette."
+        en: "Availability alarm: with the expected absence it is created with the inhibition. For an alarm that exists, the «Add the inhibition» button adds it."
+      # La prova e i documenti dell'assenza prevista (piano 2026-12-17-assenza-prevista-e-code-inverter, fase P8).
+      - it: "Manuale, HOWTO 31: l'inverter di notte con l'assenza prevista, quale fascia scegliere nelle stagioni, e l'allarme «produzione nulla di giorno»."
+        en: "Manual, HOWTO 31: the inverter at night with the expected absence, which time window to choose in each season, and the «no production by day» alarm."
+      # La pubblicazione MQTT dei valori incerti (piano 2026-12-17-assenza-prevista-e-code-inverter, fase P5).
+      - it: "MQTT: un valore Incerto ora si pubblica col suo valore, non più null. Di notte Home Assistant vede l'ultimo valore dell'inverter. Un valore Bad resta null."
+        en: "MQTT: an Uncertain value is now published with its value, no longer null. At night Home Assistant sees the last value of the inverter. A Bad value stays null."
+      # Lo storico degli allarmi soppressi (stessa fase P4).
+      - it: "Storico allarmi: un allarme soppresso dall'inibizione mentre era attivo ha la riga «Soppresso», chiusa senza conferma. Sul pannello la colonna Stato dice «Soppr.»."
+        en: "Alarm history: an alarm suppressed by its inhibition while active has a «Suppressed» row, closed with no acknowledgement. On the panel the State column says «Suppr.»."
+      - it: "Allarmi: un allarme con off_delay_s (ritardo di disattivazione) non scatta più al primo valore con la condizione falsa. Il ritardo tiene attivo solo un allarme già attivo."
+        en: "Alarms: an alarm with off_delay_s (clear delay) no longer fires on the first value with a false condition. The delay holds only an alarm that is already active."
+      # Il certificato client OPC UA (piano 2026-12-17-assenza-prevista-e-code-inverter, fase P10).
+      - it: "OPC UA: un certificato client nuovo ha il soggetto di SWS e dura 5 anni. Prima della scadenza si rinnova da solo: il server lo deve approvare di nuovo."
+        en: "OPC UA: a new client certificate has the SWS subject and is valid for 5 years. Before it expires, it renews itself: the server must approve it again."
+      # Lo storico dal catalogo (piano 2026-12-17-assenza-prevista-e-code-inverter, fase P9).
+      - it: "Dal catalogo: un inverter nasce con lo storico acceso sui valori principali (main), non sulla diagnostica. La finestra scrive «storico» accanto al gruppo."
+        en: "From the catalogue: an inverter starts with the history on for the main values (main), not for the diagnostics. The window shows «history» next to the group."
       # Le licenze di terze parti (17-12-2026, seme 2026-11-10-avvisi-delle-dipendenze, fasi F3-F4).
       - it: "Le licenze dei componenti di terze parti si leggono dal menu dell'account, voce «Licenze di terze parti», e dalla home page del cloud."
         en: "The licences of the third-party components open from the account menu, entry «Third-party licences», and from the home page of the cloud."

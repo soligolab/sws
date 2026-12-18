@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { StatoCollegamento } from "@/types";
-import { COLORI_STATO, coloreStato, motivoStato, statoComplessivo, useStatoSorgenti } from "@/config/sorgenti/statoSorgenti";
+import { coloreStato, motivoStato, statoComplessivo, useStatoSorgenti } from "@/config/sorgenti/statoSorgenti";
+import { SimboloStato } from "@/config/sorgenti/card/SimboloStato";
 
 /** L'ora da cui una sorgente è in quello stato, scritta come la dice una
  *  persona: «14:09» se è oggi, «27/10 14:09» se no. Esportata per le prove. */
@@ -44,6 +45,8 @@ export function PastigliaStato({
     c === "ok" ? t("sorgenti.stato.risponde")
     : c === "parziale" ? t("sorgenti.stato.parziale")
     : c === "messaInServizio" ? t("sorgenti.stato.messaInServizio")
+    // At rest (18-12-2026): grey like «not active», so its own text and a moon.
+    : c === "riposo" ? t("sorgenti.stato.riposo")
     : c === "errore" ? (stato?.da_ms ? t("sorgenti.stato.nonRispondeDalle", { ora: oraDello(stato.da_ms, Date.now(), i18n.language) }) : t("sorgenti.stato.nonRisponde"))
     : t("sorgenti.stato.nonAttiva");
   return (
@@ -57,7 +60,7 @@ export function PastigliaStato({
         fontWeight: c === "errore" ? 600 : 400,
       }}
     >
-      <span aria-hidden style={{ width: 8, height: 8, borderRadius: 4, background: COLORI_STATO[c], flexShrink: 0 }} />
+      <SimboloStato colore={c} />
       {testo}
     </span>
   );

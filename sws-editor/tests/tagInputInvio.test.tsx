@@ -64,4 +64,10 @@ describe("i tag impliciti di una sorgente", () => {
     expect(statoTag("openplc.disponibile", new Set(), new Set(), [], ["openplc"])).toBe("dichiarato");
     expect(statoTag("openplc.disponibile", new Set(), new Set(), [], [])).toBe("nuovo");
   });
+
+  it("the expected absence tag exists without being declared (17-12-2026)", () => {
+    expect(eTagImplicito("inv.expected_absence", ["inv"])).toBe(true);
+    expect(eTagImplicito("inv.expected_absence.x", ["inv"])).toBe(false);
+    expect(statoTag("inv.expected_absence", new Set(), new Set(), [], ["inv"])).toBe("dichiarato");
+  });
 });

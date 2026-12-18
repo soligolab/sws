@@ -393,6 +393,16 @@ fn migra_allarmi(c: &Connection) -> rusqlite::Result<()> {
             "ALTER TABLE alarm_events ADD COLUMN interrotto INTEGER NOT NULL DEFAULT 0;",
         )?;
     }
+    // `suppressed` (17-12-2026): the row closed because the alarm was
+    // suppressed by design (inhibit condition true) while it was active.
+    let has_suppressed = c
+        .prepare("SELECT 1 FROM pragma_table_info('alarm_events') WHERE name = 'suppressed'")?
+        .exists([])?;
+    if !has_suppressed {
+        c.execute_batch(
+            "ALTER TABLE alarm_events ADD COLUMN suppressed INTEGER NOT NULL DEFAULT 0;",
+        )?;
+    }
     c.execute_batch(
         "CREATE INDEX IF NOT EXISTS idx_alarm_events_key ON alarm_events(alarm_id, ts_activated_ms);",
     )
@@ -407,13 +417,13 @@ fn scrivi_riga(c: &Connection, ev: &AlarmEvent) -> rusqlite::Result<()> {
     let ts_ack = ev.ts_acked_ms.map(|v| v as i64);
     let ts_norm = ev.ts_normalized_ms.map(|v| v as i64);
     let toccate = tx.execute(
-        "UPDATE alarm_events SET alarm_message = ?3, severity = ?4, ts_acked_ms = ?5,                 ts_normalized_ms = ?6, duration_s = ?7, acked_by = ?8, interrotto = ?9           WHERE alarm_id = ?1 AND ts_activated_ms = ?2",
-        params![ev.alarm_id, ts_act, ev.alarm_message, sev, ts_ack, ts_norm, ev.duration_s, ev.acked_by, ev.interrotto],
+        "UPDATE alarm_events SET alarm_message = ?3, severity = ?4, ts_acked_ms = ?5,                 ts_normalized_ms = ?6, duration_s = ?7, acked_by = ?8, interrotto = ?9, suppressed = ?10           WHERE alarm_id = ?1 AND ts_activated_ms = ?2",
+        params![ev.alarm_id, ts_act, ev.alarm_message, sev, ts_ack, ts_norm, ev.duration_s, ev.acked_by, ev.interrotto, ev.suppressed],
     )?;
     if toccate == 0 {
         tx.execute(
-            "INSERT INTO alarm_events              (alarm_id, alarm_message, severity, ts_activated_ms, ts_acked_ms, ts_normalized_ms, duration_s, acked_by, interrotto)              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
-            params![ev.alarm_id, ev.alarm_message, sev, ts_act, ts_ack, ts_norm, ev.duration_s, ev.acked_by, ev.interrotto],
+            "INSERT INTO alarm_events              (alarm_id, alarm_message, severity, ts_activated_ms, ts_acked_ms, ts_normalized_ms, duration_s, acked_by, interrotto, suppressed)              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+            params![ev.alarm_id, ev.alarm_message, sev, ts_act, ts_ack, ts_norm, ev.duration_s, ev.acked_by, ev.interrotto, ev.suppressed],
         )?;
     }
     tx.commit()
@@ -916,7 +926,7 @@ impl SqliteStore {
                 tx.execute("INSERT INTO righe_vive VALUES (?1, ?2)", params![id, ts])?;
             }
             let n = tx.execute(
-                "UPDATE alarm_events                     SET interrotto = 1,                         duration_s = COALESCE(duration_s, (?1 - ts_activated_ms) / 1000.0),                         ts_normalized_ms = COALESCE(ts_normalized_ms, ?1)                   WHERE interrotto = 0 AND (ts_normalized_ms IS NULL OR ts_acked_ms IS NULL)                     AND NOT EXISTS (SELECT 1 FROM righe_vive v                                      WHERE v.alarm_id = alarm_events.alarm_id                                        AND v.ts = alarm_events.ts_activated_ms)",
+                "UPDATE alarm_events                     SET interrotto = 1,                         duration_s = COALESCE(duration_s, (?1 - ts_activated_ms) / 1000.0),                         ts_normalized_ms = COALESCE(ts_normalized_ms, ?1)                   WHERE interrotto = 0 AND suppressed = 0 AND (ts_normalized_ms IS NULL OR ts_acked_ms IS NULL)                     AND NOT EXISTS (SELECT 1 FROM righe_vive v                                      WHERE v.alarm_id = alarm_events.alarm_id                                        AND v.ts = alarm_events.ts_activated_ms)",
                 params![ora],
             )?;
             tx.execute_batch("DELETE FROM righe_vive;")?;
@@ -948,7 +958,11 @@ impl SqliteStore {
         let mut seen = std::collections::HashSet::new();
         // Newest first, so the first row of each alarm is its last one.
         for ev in self.query_alarm_events(None, None, None, 100_000).await {
-            if ev.interrotto || (ev.ts_normalized_ms.is_some() && ev.ts_acked_ms.is_some()) {
+            // A suppressed row is closed: it needs no acknowledgement.
+            if ev.interrotto
+                || ev.suppressed
+                || (ev.ts_normalized_ms.is_some() && ev.ts_acked_ms.is_some())
+            {
                 continue;
             }
             if seen.insert(ev.alarm_id.clone()) {
@@ -974,7 +988,7 @@ impl SqliteStore {
             // Use NULL-guard pattern: (?2 IS NULL OR col = ?2) avoids dynamic SQL.
             let mut stmt = c.prepare(
                 "SELECT alarm_id, alarm_message, severity, ts_activated_ms, \
-                        ts_acked_ms, ts_normalized_ms, duration_s, acked_by, interrotto \
+                        ts_acked_ms, ts_normalized_ms, duration_s, acked_by, interrotto, suppressed \
                    FROM alarm_events \
                   WHERE (?2 IS NULL OR alarm_id = ?2) \
                     AND (?3 IS NULL OR ts_activated_ms >= ?3) \
@@ -1000,12 +1014,14 @@ impl SqliteStore {
                         r.get::<_, Option<f64>>(6)?,
                         r.get::<_, Option<String>>(7)?,
                         r.get::<_, bool>(8)?,
+                        r.get::<_, bool>(9)?,
                     ))
                 },
             )?;
             let mut events = Vec::new();
             for r in rows {
-                let (aid, msg, sev_str, ts_act, ts_ack, ts_norm, dur, acked_by, interrotto) = r?;
+                let (aid, msg, sev_str, ts_act, ts_ack, ts_norm, dur, acked_by, interrotto, suppressed) =
+                    r?;
                 let severity = match sev_str.as_str() {
                     "Info" => AlarmSeverity::Info,
                     "Critical" => AlarmSeverity::Critical,
@@ -1021,6 +1037,7 @@ impl SqliteStore {
                     duration_s: dur,
                     acked_by,
                     interrotto,
+                    suppressed,
                 });
             }
             Ok(events)
@@ -1324,6 +1341,7 @@ mod tests {
             duration_s: None,
             acked_by: None,
             interrotto: false,
+            suppressed: false,
         }
     }
 
@@ -1490,6 +1508,47 @@ mod tests {
             .query_alarm_events(Some("completa"), None, None, 1)
             .await[0];
         assert_eq!(completa_letta, &completa);
+    }
+
+    /// A row closed by a suppression by design (17-12-2026) has no ack and
+    /// needs none: a restart does not resume it, and does not mark it as
+    /// interrupted. The flag survives the write and the read.
+    #[tokio::test]
+    async fn a_suppressed_row_is_closed_and_stays_so() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = SqliteStore::open(dir.path().join("a.db")).await.unwrap();
+        let mut suppressed = riga("night", 1000);
+        suppressed.ts_normalized_ms = Some(2000);
+        suppressed.duration_s = Some(1.0);
+        suppressed.suppressed = true;
+        store.upsert_alarm_event(&suppressed).await;
+
+        assert!(store.open_alarm_events().await.is_empty(), "not resumed");
+        assert_eq!(store.chiudi_eventi_interrotti(9_000, &[]).await, 0);
+        let read = &store.query_alarm_events(Some("night"), None, None, 1).await[0];
+        assert_eq!(read, &suppressed);
+    }
+
+    /// A database written before the `suppressed` column opens and gets it.
+    #[tokio::test]
+    async fn an_old_database_gets_the_suppressed_column() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("old.db");
+        {
+            let c = Connection::open(&path).unwrap();
+            c.execute_batch(
+                "CREATE TABLE alarm_events (id INTEGER PRIMARY KEY AUTOINCREMENT, alarm_id TEXT NOT NULL, \
+                 alarm_message TEXT NOT NULL DEFAULT '', severity TEXT NOT NULL DEFAULT 'Warning', \
+                 ts_activated_ms INTEGER NOT NULL, ts_acked_ms INTEGER, ts_normalized_ms INTEGER, \
+                 duration_s REAL, acked_by TEXT, interrotto INTEGER NOT NULL DEFAULT 0); \
+                 INSERT INTO alarm_events (alarm_id, ts_activated_ms) VALUES ('v', 1);",
+            )
+            .unwrap();
+        }
+        let store = SqliteStore::open(&path).await.unwrap();
+        let rows = store.query_alarm_events(None, None, None, 10).await;
+        assert_eq!(rows.len(), 1);
+        assert!(!rows[0].suppressed);
     }
     /// Dal 27-10-2026 `append` **accoda**: il disco lo tocca `svuota`, una
     /// transazione per lotto invece di una per campione. A 153 campioni al

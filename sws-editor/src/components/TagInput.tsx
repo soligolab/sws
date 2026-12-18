@@ -51,11 +51,14 @@ export function suggerimentiPer<T extends { id: string }>(
   return tags.filter((x) => x.id !== v && x.id.toLowerCase().startsWith(low)).slice(0, max);
 }
 
-/** Un tag che il runtime scrive da sé per una sorgente — `<id>.disponibile` e
- *  `<id>.diagnostics.*` — esiste senza essere dichiarato: offrirne la creazione
- *  col «＋» diceva il falso (tutorial T07, 03-11-2026). */
+/** Un tag che il runtime scrive da sé per una sorgente — `<id>.disponibile`,
+ *  `<id>.diagnostics.*` e `<id>.expected_absence` (17-12-2026) — esiste senza
+ *  essere dichiarato: offrirne la creazione col «＋» diceva il falso (tutorial
+ *  T07, 03-11-2026). `expected_absence` c'è solo per una sorgente con
+ *  l'assenza prevista; qui basta l'id, come per `diagnostics`. */
 export function eTagImplicito(id: string, sorgenti: readonly string[]): boolean {
-  return sorgenti.some((s) => id === `${s}.disponibile` || id.startsWith(`${s}.diagnostics.`));
+  return sorgenti.some((s) => id === `${s}.disponibile` || id === `${s}.expected_absence`
+    || id.startsWith(`${s}.diagnostics.`));
 }
 
 export function statoTag(

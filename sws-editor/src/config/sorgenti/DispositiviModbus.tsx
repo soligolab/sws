@@ -33,6 +33,7 @@ import { useVoceCatalogo } from "@/config/sorgenti/useVoceCatalogo";
 import { messaInServizioDisponibile } from "@/config/sorgenti/messaInServizio";
 import { MessaInServizioModal } from "@/config/sorgenti/MessaInServizioModal";
 import { CampoNumero } from "@/components/CampoNumero";
+import { SimboloStato } from "@/config/sorgenti/card/SimboloStato";
 
 /** «Salva subito questo bus» (04-10-2026), dato dalla scheda Protocolli: salva
  *  la bozza delle sorgenti con il bus cambiato. Serve quando una modifica del
@@ -120,12 +121,21 @@ function useEliminaDispositivo<B extends BusModbus>(bus: B, onChange: (b: B) => 
 
 const ETICHETTA = { fontSize: 11, color: "var(--brand-text-subtle, #64748b)", display: "block", marginBottom: 3 } as const;
 
-/** Il pallino di stato di un bus o di un dispositivo. */
+/** Il pallino di stato di un bus o di un dispositivo. A riposo è una luna
+ *  (18-12-2026): il grigio è quello di «non attivo», la forma no. */
 export function PallinoStato({ stato, testid }: { stato: StatoCollegamento | undefined; testid?: string }) {
   const { t } = useTranslation();
   const c = coloreStato(stato);
   const motivo = motivoStato(stato);
   const testo = t(`cfg.modbusStato.${c}`) + (motivo ? ` — ${motivo}` : "");
+  if (c === "riposo") {
+    return (
+      <span data-testid={testid} data-stato={c} title={testo} aria-label={testo}
+        style={{ display: "inline-flex", alignItems: "center", flexShrink: 0 }}>
+        <SimboloStato colore={c} />
+      </span>
+    );
+  }
   return (
     <span
       data-testid={testid}

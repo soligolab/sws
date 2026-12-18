@@ -25,7 +25,19 @@ pub enum Collegamento {
     /// than this value shows it as «responding, with errors», with the reason
     /// in `errore`: the plugin always fills it.
     InMessaInServizio,
+    /// The source is in its expected absence (17-12-2026, plan
+    /// `docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md`, phase P2):
+    /// a bus or a device that does not answer is «at rest», not in error.
+    /// Only [`StatoSorgenti::snapshot_for_ide`] gives it; the plugins never
+    /// write it, and the availability reads the true state. An IDE older than
+    /// this value shows it as «responding, with errors», with the reason in
+    /// `errore` ([`ERRORE_RIPOSO`]).
+    ExpectedAbsence,
 }
+
+/// The reason an IDE older than [`Collegamento::ExpectedAbsence`] shows next
+/// to the state it does not know.
+pub const ERRORE_RIPOSO: &str = "assenza prevista";
 
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct Stato {
@@ -51,6 +63,12 @@ pub struct StatoSorgente {
 #[derive(Debug, Default)]
 pub struct StatoSorgenti {
     inner: RwLock<HashMap<String, StatoSorgente>>,
+    /// The sources in their expected absence, with the time (ms since the
+    /// epoch) the rest began. Outside [`StatoSorgente`] on purpose:
+    /// [`StatoSorgenti::registra`] replaces that at every start of the source,
+    /// and a restart must not end the rest. The supervisor writes it every
+    /// 2 s; the plugins read it with [`StatoSorgenti::is_resting`].
+    resting: RwLock<HashMap<String, u64>>,
 }
 
 fn adesso_ms() -> u64 {
@@ -193,6 +211,10 @@ impl StatoSorgenti {
             .remove(sorgente);
     }
 
+    /// The true state of every source, as the plugins wrote it. The
+    /// availability (`<source>.disponibile`) is computed from this one: at
+    /// rest a device that does not answer is still a device that does not
+    /// answer.
     pub fn istantanea(&self) -> BTreeMap<String, StatoSorgente> {
         self.inner
             .read()
@@ -200,6 +222,61 @@ impl StatoSorgenti {
             .iter()
             .map(|(k, v)| (k.clone(), v.clone()))
             .collect()
+    }
+
+    /// The sources in their expected absence are exactly `ids` (17-12-2026).
+    /// A source that was already at rest keeps the time its rest began; the
+    /// others leave the rest.
+    pub fn set_resting_sources(&self, ids: &[String]) {
+        let mut r = self.resting.write().unwrap_or_else(|e| e.into_inner());
+        r.retain(|id, _| ids.contains(id));
+        for id in ids {
+            r.entry(id.clone()).or_insert_with(adesso_ms);
+        }
+    }
+
+    /// Is `sorgente` in its expected absence now?
+    pub fn is_resting(&self, sorgente: &str) -> bool {
+        self.resting
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .contains_key(sorgente)
+    }
+
+    /// The state for the IDE (`GET /api/sources/stato`): [`Self::istantanea`]
+    /// with the rest (17-12-2026). For a source in its expected absence, the
+    /// bus and the devices that do not answer, or never answered, are
+    /// [`Collegamento::ExpectedAbsence`], with [`ERRORE_RIPOSO`] for the IDEs
+    /// of before. A device that answers stays `Ok`; a bus «in commissioning»
+    /// stays so.
+    pub fn snapshot_for_ide(&self) -> BTreeMap<String, StatoSorgente> {
+        let resting = self
+            .resting
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone();
+        let mut out = self.istantanea();
+        for (id, since) in resting {
+            let Some(s) = out.get_mut(&id) else {
+                continue;
+            };
+            at_rest(&mut s.bus, since);
+            s.dispositivi.values_mut().for_each(|d| at_rest(d, since));
+        }
+        out
+    }
+}
+
+/// A state that does not answer becomes «at rest», since the later of the two
+/// times: when it stopped answering and when the rest began.
+fn at_rest(s: &mut Stato, since: u64) {
+    if matches!(
+        s.stato,
+        Collegamento::NonRisponde | Collegamento::MaiConnesso
+    ) {
+        s.stato = Collegamento::ExpectedAbsence;
+        s.errore = Some(ERRORE_RIPOSO.into());
+        s.da_ms = s.da_ms.max(since);
     }
 }
 
@@ -276,5 +353,82 @@ mod tests {
         let i = s.istantanea();
         assert_eq!(i["linea"].bus.stato, Collegamento::NonRisponde);
         assert_eq!(i["linea"].dispositivi["1"].stato, Collegamento::NonRisponde);
+    }
+
+    /// The expected absence (17-12-2026): the IDE sees «at rest» for the bus
+    /// and the devices that do not answer, the true state stays as the
+    /// plugins wrote it, and a device that answers stays `Ok`.
+    #[test]
+    fn at_rest_the_ide_sees_expected_absence_and_the_truth_stays() {
+        let s = StatoSorgenti::new();
+        s.registra("inverter", ["1".into(), "2".into(), "3".into()]);
+        s.bus("inverter", Collegamento::Ok, None);
+        s.dispositivo(
+            "inverter",
+            1,
+            Collegamento::NonRisponde,
+            Some("muto".into()),
+        );
+        s.dispositivo("inverter", 2, Collegamento::Ok, None);
+        assert!(!s.is_resting("inverter"));
+        s.set_resting_sources(&["inverter".into()]);
+        assert!(s.is_resting("inverter"));
+
+        let vera = s.istantanea();
+        assert_eq!(
+            vera["inverter"].dispositivi["1"].stato,
+            Collegamento::NonRisponde
+        );
+        assert_eq!(
+            vera["inverter"].dispositivi["3"].stato,
+            Collegamento::MaiConnesso
+        );
+
+        let ide = s.snapshot_for_ide();
+        let i = &ide["inverter"];
+        assert_eq!(i.bus.stato, Collegamento::Ok, "the gateway answers");
+        assert_eq!(i.dispositivi["1"].stato, Collegamento::ExpectedAbsence);
+        assert_eq!(i.dispositivi["1"].errore.as_deref(), Some(ERRORE_RIPOSO));
+        assert_eq!(i.dispositivi["2"].stato, Collegamento::Ok);
+        assert_eq!(i.dispositivi["3"].stato, Collegamento::ExpectedAbsence);
+        let j = serde_json::to_value(i).unwrap();
+        assert_eq!(j["dispositivi"]["1"]["stato"], "expected_absence");
+        assert_eq!(j["dispositivi"]["1"]["errore"], "assenza prevista");
+
+        s.caduta("inverter", "connessione rifiutata".into());
+        assert_eq!(
+            s.snapshot_for_ide()["inverter"].bus.stato,
+            Collegamento::ExpectedAbsence
+        );
+
+        s.set_resting_sources(&[]);
+        assert!(!s.is_resting("inverter"));
+        assert_eq!(
+            s.snapshot_for_ide()["inverter"].bus.stato,
+            Collegamento::NonRisponde,
+            "the rest ended: the error is an error again"
+        );
+    }
+
+    /// The rest is outside the state of the source: a restart of the source
+    /// (`registra`) does not end it, and «in commissioning» wins over it.
+    #[test]
+    fn a_restart_does_not_end_the_rest_and_commissioning_wins() {
+        let s = StatoSorgenti::new();
+        s.set_resting_sources(&["linea".into()]);
+        s.registra("linea", ["1".into()]);
+        assert!(s.is_resting("linea"));
+        s.rimuovi("linea");
+        assert!(s.is_resting("linea"), "the supervisor decides the rest");
+        s.registra("linea", ["1".into()]);
+        s.bus("linea", Collegamento::Ok, None);
+        s.dispositivo("linea", 1, Collegamento::Ok, None);
+        s.in_messa_in_servizio("linea", "porta prestata".into());
+        let i = s.snapshot_for_ide();
+        assert_eq!(i["linea"].bus.stato, Collegamento::InMessaInServizio);
+        assert_eq!(
+            i["linea"].dispositivi["1"].stato,
+            Collegamento::InMessaInServizio
+        );
     }
 }

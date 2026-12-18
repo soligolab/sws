@@ -100,6 +100,10 @@ pub struct SourceSupervisor {
     /// The ids of the sources the project keeps switched off (`enabled:
     /// false`, 21-11-2026): not started, their `.disponibile` false.
     disabled: std::sync::Mutex<Vec<String>>,
+    /// Of those, the ones with an expected absence (17-12-2026): their
+    /// `.expected_absence` is false. A source switched off is «off», not «at
+    /// rest».
+    disabled_with_absence: std::sync::Mutex<Vec<String>>,
 }
 
 impl SourceSupervisor {
@@ -108,7 +112,22 @@ impl SourceSupervisor {
         bus: Arc<TagWriteBus>,
         mqtt_certificati: Arc<sws_core::pin_tls::ImprontaStore>,
     ) -> Arc<Self> {
-        let this = Arc::new(Self {
+        let this = Self::without_loops(db, bus, mqtt_certificati);
+        let watchdog = this.clone();
+        tokio::spawn(async move { watchdog.watchdog_loop().await });
+        let disponibilita = this.clone();
+        tokio::spawn(async move { disponibilita.disponibilita_loop().await });
+        this
+    }
+
+    /// The supervisor without its two loops: [`Self::new`] starts them; a
+    /// test drives the rounds by hand.
+    fn without_loops(
+        db: Arc<TagDb>,
+        bus: Arc<TagWriteBus>,
+        mqtt_certificati: Arc<sws_core::pin_tls::ImprontaStore>,
+    ) -> Arc<Self> {
+        Arc::new(Self {
             db,
             bus,
             mqtt_certificati,
@@ -119,50 +138,112 @@ impl SourceSupervisor {
             sola_lettura: std::sync::atomic::AtomicBool::new(false),
             nel_cloud: std::sync::atomic::AtomicBool::new(false),
             disabled: std::sync::Mutex::new(Vec::new()),
-        });
-        let watchdog = this.clone();
-        tokio::spawn(async move { watchdog.watchdog_loop().await });
-        let disponibilita = this.clone();
-        tokio::spawn(async move { disponibilita.disponibilita_loop().await });
-        this
+            disabled_with_absence: std::sync::Mutex::new(Vec::new()),
+        })
     }
 
     /// Il tag `<sorgente>.disponibile` (28-10-2026, piano «chi sta dall'altra
     /// parte»): vero quando la sorgente dice di avere qualcuno dall'altra
     /// parte. Ogni 2 secondi, e si scrive **solo ai cambi** — lo storico e gli
     /// allarmi vedono una riga per transizione, non una ogni due secondi.
+    ///
+    /// The same round decides the expected absence of each source
+    /// (17-12-2026): see [`Self::availability_round`].
     async fn disponibilita_loop(self: Arc<Self>) {
         let mut tick = tokio::time::interval(std::time::Duration::from_secs(2));
-        let mut scritti: HashMap<String, bool> = HashMap::new();
+        let mut scritti = Scritti::default();
         loop {
             tick.tick().await;
-            // Un salvataggio del progetto ricostruisce l'archivio dei tag, e
-            // questi — che nessuno dichiara — spariscono. «Già scritto» vale
-            // solo se il tag c'è ancora: senza questo controllo restavano
-            // assenti fino al cambio di stato successivo, e con loro gli
-            // allarmi di disponibilità e la disponibilità pubblicata su MQTT
-            // (trovato col tutorial del manuale, T07, 03-11-2026).
-            let mut spariti = Vec::new();
-            for tag in scritti.keys() {
-                if self.db.get(tag).await.is_none() {
-                    spariti.push(tag.clone());
-                }
+            self.availability_round(&mut scritti, local_minute_of_day())
+                .await;
+        }
+    }
+
+    /// One round of the availability loop, at `minute` of the local day.
+    ///
+    /// 1. The expected absence of every running source that has one: the
+    ///    rest flag the plugins read, and the tag `<source>.expected_absence`.
+    ///    It goes first: an alarm on `disponibile` inhibited by it is
+    ///    inhibited before `disponibile` falls, and opens no event.
+    /// 2. `<source>.disponibile`, from the true state of the source.
+    ///
+    /// Both tags go through the same «written» check: a tag nobody declares
+    /// goes away at every save of the project, and comes back only thanks to
+    /// it.
+    async fn availability_round(&self, scritti: &mut Scritti, minute: u16) {
+        // Un salvataggio del progetto ricostruisce l'archivio dei tag, e
+        // questi — che nessuno dichiara — spariscono. «Già scritto» vale
+        // solo se il tag c'è ancora: senza questo controllo restavano
+        // assenti fino al cambio di stato successivo, e con loro gli
+        // allarmi di disponibilità e la disponibilità pubblicata su MQTT
+        // (trovato col tutorial del manuale, T07, 03-11-2026).
+        // Since 17-12-2026 «still there» also means «still with the value we
+        // wrote»: a project opened again seeds a declared tag as uncertain,
+        // and a close and an open within 2 s left it so.
+        scritti.forget_changed(&self.db).await;
+
+        let (con_assenza, senza): (Vec<(String, sws_core::ExpectedAbsence)>, Vec<String>) = {
+            let map = self.sources.lock().await;
+            let con = map
+                .iter()
+                .filter_map(|(id, r)| r.def.expected_absence().map(|a| (id.clone(), a.clone())))
+                .collect();
+            let senza = map
+                .iter()
+                .filter(|(_, r)| r.def.expected_absence().is_none())
+                .map(|(id, _)| id.clone())
+                .collect();
+            (con, senza)
+        };
+        let mut valori: HashMap<String, Option<bool>> = HashMap::new();
+        for (_, a) in &con_assenza {
+            if let Some(tag) = a.condition_tag() {
+                let v = good_bool(self.db.get(tag).await);
+                valori.insert(tag.to_string(), v);
             }
-            for tag in spariti {
-                scritti.remove(&tag);
-            }
-            let spente = self.disabled.lock().map(|g| g.clone()).unwrap_or_default();
-            for (tag, vivo) in
-                disponibilita_da_scrivere(&self.stato.istantanea(), &spente, &mut scritti)
-            {
-                self.db
-                    .set(
-                        tag,
-                        sws_core::TagValue::Bool(vivo),
-                        sws_core::TagQuality::Good,
-                    )
-                    .await;
-            }
+        }
+        // Not at rest by choice: the sources switched off with the block, and
+        // a running source whose block was taken away while its tag said
+        // true (a save from the IDE). Without the second, the tag stayed true
+        // and an alarm inhibited by it stayed suppressed. The same for a
+        // source switched off and without the block in the same save.
+        let mut fuori = self
+            .disabled_with_absence
+            .lock()
+            .map(|g| g.clone())
+            .unwrap_or_default();
+        let spente_senza: Vec<String> = self
+            .disabled
+            .lock()
+            .map(|g| g.clone())
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|id| !fuori.contains(id))
+            .collect();
+        fuori.extend(senza.into_iter().chain(spente_senza).filter(|id| {
+            scritti
+                .riposo
+                .contains_key(&sws_core::tag_expected_absence(id))
+        }));
+        let (a_riposo, adesso) = expected_absence_now(&con_assenza, &valori, &fuori, minute);
+        self.stato.set_resting_sources(&a_riposo);
+        for (tag, v) in da_scrivere(adesso, &mut scritti.riposo) {
+            self.db
+                .set(tag, sws_core::TagValue::Bool(v), sws_core::TagQuality::Good)
+                .await;
+        }
+
+        let spente = self.disabled.lock().map(|g| g.clone()).unwrap_or_default();
+        for (tag, vivo) in
+            disponibilita_da_scrivere(&self.stato.istantanea(), &spente, &mut scritti.disponibile)
+        {
+            self.db
+                .set(
+                    tag,
+                    sws_core::TagValue::Bool(vivo),
+                    sws_core::TagQuality::Good,
+                )
+                .await;
         }
     }
 
@@ -299,6 +380,13 @@ impl SourceSupervisor {
             desired.into_iter().partition(SourceDef::enabled);
         if let Ok(mut g) = self.disabled.lock() {
             *g = spente.iter().map(|s| source_id(s).to_string()).collect();
+        }
+        if let Ok(mut g) = self.disabled_with_absence.lock() {
+            *g = spente
+                .iter()
+                .filter(|s| s.expected_absence().is_some())
+                .map(|s| source_id(s).to_string())
+                .collect();
         }
         if !spente.is_empty() {
             info!(
@@ -683,8 +771,137 @@ fn default_pki_root() -> std::path::PathBuf {
     std::env::temp_dir().join("sws-opcua-pki")
 }
 
-/// Store di prova per i test: mai letto né scritto davvero (nessun test qui
-/// avvia una sessione MQTT), un percorso qualunque in temp basta.
+/// What the availability loop wrote, per tag: `disponibile` and
+/// `expected_absence` keep two maps, because each list forgets the tags it no
+/// longer has.
+#[derive(Debug, Default)]
+struct Scritti {
+    disponibile: HashMap<String, bool>,
+    riposo: HashMap<String, bool>,
+}
+
+impl Scritti {
+    /// Forgets a tag that is gone, or that no longer holds the value written
+    /// (Good): the next round writes it again.
+    async fn forget_changed(&mut self, db: &TagDb) {
+        for map in [&mut self.disponibile, &mut self.riposo] {
+            let mut cambiati = Vec::new();
+            for (tag, v) in map.iter() {
+                let ancora = db.get(tag).await.is_some_and(|st| {
+                    st.value == sws_core::TagValue::Bool(*v)
+                        && st.quality == sws_core::TagQuality::Good
+                });
+                if !ancora {
+                    cambiati.push(tag.clone());
+                }
+            }
+            for tag in cambiati {
+                map.remove(&tag);
+            }
+        }
+    }
+}
+
+/// The value of a condition tag, only when it is a `Good` bool: a tag that is
+/// missing, uncertain, bad or of another type does not put a source at rest.
+fn good_bool(st: Option<sws_core::TagState>) -> Option<bool> {
+    match st {
+        Some(sws_core::TagState {
+            value: sws_core::TagValue::Bool(b),
+            quality: sws_core::TagQuality::Good,
+            ..
+        }) => Some(b),
+        _ => None,
+    }
+}
+
+/// The minute of the local day of the panel (0…1439), as the update window
+/// reads the time: `chrono::Local`, the zone of the container.
+fn local_minute_of_day() -> u16 {
+    use chrono::Timelike;
+    let t = chrono::Local::now();
+    (t.hour() * 60 + t.minute()) as u16
+}
+
+/// The expected absence now (17-12-2026, pure): the ids of the sources at
+/// rest, and the value of every `<source>.expected_absence`.
+///
+/// `sorgenti`: the running sources with an `expected_absence` block.
+/// `valori`: the value of each condition tag, `Some` only for a `Good` bool.
+/// `fuori`: the sources not at rest by choice (switched off with the block,
+/// or a running one whose block was taken away): false, because a
+/// switched-off source is «off», not «at rest».
+fn expected_absence_now(
+    sorgenti: &[(String, sws_core::ExpectedAbsence)],
+    valori: &HashMap<String, Option<bool>>,
+    fuori: &[String],
+    minute: u16,
+) -> (Vec<String>, Vec<(String, bool)>) {
+    let mut a_riposo = Vec::new();
+    let mut tag = Vec::new();
+    for (id, a) in sorgenti {
+        let v = a
+            .condition_tag()
+            .and_then(|t| valori.get(t).copied().flatten());
+        let riposo = a.holds(v, minute);
+        if riposo {
+            a_riposo.push(id.clone());
+        }
+        tag.push((sws_core::tag_expected_absence(id), riposo));
+    }
+    for id in fuori {
+        if !sorgenti.iter().any(|(s, _)| s == id) {
+            tag.push((sws_core::tag_expected_absence(id), false));
+        }
+    }
+    (a_riposo, tag)
+}
+
+/// The tags of `adesso` whose value differs from what was written last time,
+/// and the memory of what is written now. A tag that is no longer in
+/// `adesso` is forgotten, so it is written again if it comes back.
+fn da_scrivere(
+    adesso: Vec<(String, bool)>,
+    scritti: &mut HashMap<String, bool>,
+) -> Vec<(String, bool)> {
+    scritti.retain(|tag, _| adesso.iter().any(|(t, _)| t == tag));
+    let mut fuori = Vec::new();
+    for (tag, v) in adesso {
+        if scritti.get(&tag) != Some(&v) {
+            scritti.insert(tag.clone(), v);
+            fuori.push((tag, v));
+        }
+    }
+    fuori
+}
+
+/// Is there someone on the other side of a source? Its bus answers, and —
+/// for a bus with devices that have no tag of their own (the Modbus units) —
+/// not every device that said something is silent.
+///
+/// The second half (17-12-2026): with a live gateway (a Solarman stick, an
+/// RTU-over-TCP gateway) and silent devices, each reconnection put the bus
+/// `Ok` again and the session fell again after the silent rounds, so
+/// `disponibile` swung true/false. Now it is false while no device answers
+/// and at least one is said silent. A device never connected does not count
+/// (one with no mapping never says anything). The MQTT devices have their own
+/// tag: there the source tag stays the broker.
+fn source_alive(s: &sws_core::stato_sorgenti::StatoSorgente) -> bool {
+    use sws_core::stato_sorgenti::Collegamento;
+    if s.bus.stato != Collegamento::Ok {
+        return false;
+    }
+    if s.tag_per_dispositivo {
+        return true;
+    }
+    let qualcuno = s.dispositivi.values().any(|d| d.stato == Collegamento::Ok);
+    let muti = s
+        .dispositivi
+        .values()
+        .any(|d| d.stato == Collegamento::NonRisponde);
+    qualcuno || !muti
+}
+
 /// Quali tag di disponibilità scrivere adesso: quelli il cui «risponde» è
 /// cambiato da quanto scritto l'ultima volta, per tag. Una sorgente o un
 /// dispositivo che non c'è più si dimentica, così se ritorna si riscrive.
@@ -706,7 +923,7 @@ fn disponibilita_da_scrivere(
         .collect();
     for (id, s) in stato {
         let vivo = s.bus.stato == Collegamento::Ok;
-        adesso.push((sws_core::tag_disponibilita(id), vivo));
+        adesso.push((sws_core::tag_disponibilita(id), source_alive(s)));
         if s.tag_per_dispositivo {
             for (dev, d) in &s.dispositivi {
                 adesso.push((
@@ -716,15 +933,7 @@ fn disponibilita_da_scrivere(
             }
         }
     }
-    scritti.retain(|tag, _| adesso.iter().any(|(t, _)| t == tag));
-    let mut fuori = Vec::new();
-    for (tag, vivo) in adesso {
-        if scritti.get(&tag) != Some(&vivo) {
-            scritti.insert(tag.clone(), vivo);
-            fuori.push((tag, vivo));
-        }
-    }
-    fuori
+    da_scrivere(adesso, scritti)
 }
 
 #[cfg(test)]
@@ -814,6 +1023,122 @@ mod prove_disponibilita {
         );
     }
 
+    /// 17-12-2026: with a live gateway and silent devices each reconnection
+    /// put the bus `Ok` again, and `disponibile` swung true/false. Now it
+    /// stays false while no device answers; one device that answers is
+    /// enough to be available, as before.
+    #[test]
+    fn a_live_gateway_with_silent_devices_is_not_available() {
+        let st = StatoSorgenti::new();
+        st.registra("inverter", ["1".into(), "2".into()]);
+        let mut scritti = HashMap::new();
+        disponibilita_da_scrivere(&st.istantanea(), &[], &mut scritti);
+        st.bus("inverter", Collegamento::Ok, None);
+        st.dispositivo("inverter", 1, Collegamento::Ok, None);
+        assert_eq!(
+            disponibilita_da_scrivere(&st.istantanea(), &[], &mut scritti),
+            vec![("inverter.disponibile".to_string(), true)]
+        );
+        st.dispositivo(
+            "inverter",
+            1,
+            Collegamento::NonRisponde,
+            Some("muto".into()),
+        );
+        assert_eq!(
+            disponibilita_da_scrivere(&st.istantanea(), &[], &mut scritti),
+            vec![("inverter.disponibile".to_string(), false)],
+            "the stick answers, the inverter does not"
+        );
+        // The night of a Solarman stick: the session falls after the silent
+        // rounds, the reconnection puts the bus Ok again, many times.
+        for _ in 0..5 {
+            st.caduta("inverter", "nessun dispositivo risponde da 10 giri".into());
+            assert!(disponibilita_da_scrivere(&st.istantanea(), &[], &mut scritti).is_empty());
+            st.bus("inverter", Collegamento::Ok, None);
+            assert!(
+                disponibilita_da_scrivere(&st.istantanea(), &[], &mut scritti).is_empty(),
+                "no swing back to true"
+            );
+        }
+        st.dispositivo("inverter", 1, Collegamento::Ok, None);
+        assert_eq!(
+            disponibilita_da_scrivere(&st.istantanea(), &[], &mut scritti),
+            vec![("inverter.disponibile".to_string(), true)],
+            "one device answers: available, unit 2 never said anything"
+        );
+    }
+
+    /// The bus with no device said yet (the first rounds) and the MQTT
+    /// source (its devices have their own tag) keep the rule of before.
+    #[test]
+    fn the_other_cases_do_not_change() {
+        let st = StatoSorgenti::new();
+        st.registra("bus", ["1".into()]);
+        st.bus("bus", Collegamento::Ok, None);
+        st.registra("mqtt", ["presa".into()]);
+        st.con_tag_per_dispositivo("mqtt");
+        st.bus("mqtt", Collegamento::Ok, None);
+        st.dispositivo("mqtt", "presa", Collegamento::NonRisponde, None);
+        let mut scritti = HashMap::new();
+        let mut cambi = disponibilita_da_scrivere(&st.istantanea(), &[], &mut scritti);
+        cambi.sort();
+        assert_eq!(
+            cambi,
+            vec![
+                ("bus.disponibile".to_string(), true),
+                ("mqtt.disponibile".to_string(), true),
+                ("mqtt.presa.disponibile".to_string(), false),
+            ]
+        );
+    }
+
+    fn assenza(yaml: &str) -> sws_core::ExpectedAbsence {
+        serde_yaml::from_str(yaml).unwrap()
+    }
+
+    /// The rule of the expected absence, pure: a `Good` bool tag or a daily
+    /// window; a tag that is not a good bool does not put at rest; a source
+    /// switched off is not at rest.
+    #[test]
+    fn the_expected_absence_now() {
+        let sorgenti = vec![
+            ("inv".to_string(), assenza("tag: notte\n")),
+            (
+                "banco".to_string(),
+                assenza("tag: moduli_attesi\nwhen: false\n"),
+            ),
+            (
+                "fascia".to_string(),
+                assenza("from: '17:00'\nto: '07:30'\n"),
+            ),
+        ];
+        let mut valori = HashMap::new();
+        valori.insert("notte".to_string(), Some(true));
+        valori.insert("moduli_attesi".to_string(), Some(true));
+        let spente = vec!["spenta".to_string(), "inv".to_string()];
+        let (a_riposo, tag) = expected_absence_now(&sorgenti, &valori, &spente, 12 * 60);
+        assert_eq!(a_riposo, vec!["inv".to_string()]);
+        assert_eq!(
+            tag,
+            vec![
+                ("inv.expected_absence".to_string(), true),
+                ("banco.expected_absence".to_string(), false),
+                ("fascia.expected_absence".to_string(), false),
+                ("spenta.expected_absence".to_string(), false),
+            ],
+            "a running source is never also said off"
+        );
+        valori.insert("notte".to_string(), None);
+        valori.insert("moduli_attesi".to_string(), Some(false));
+        let (a_riposo, _) = expected_absence_now(&sorgenti, &valori, &[], 18 * 60);
+        assert_eq!(
+            a_riposo,
+            vec!["banco".to_string(), "fascia".to_string()],
+            "an uncertain tag does not put at rest"
+        );
+    }
+
     #[test]
     fn una_sorgente_tolta_si_dimentica() {
         let st = StatoSorgenti::new();
@@ -834,6 +1159,8 @@ mod prove_disponibilita {
     }
 }
 
+/// Store di prova per i test: mai letto né scritto davvero (nessun test qui
+/// avvia una sessione MQTT), un percorso qualunque in temp basta.
 #[cfg(test)]
 pub(crate) fn store_di_prova() -> Arc<sws_core::pin_tls::ImprontaStore> {
     Arc::new(sws_core::pin_tls::ImprontaStore::new(
@@ -985,6 +1312,262 @@ mod tests_q33 {
             .expect("the stop does not wait for the port");
         assert_eq!(stopped, 1);
         assert_eq!(s.running_count().await, 0);
+    }
+
+    /// A Modbus TCP source towards a closed port (127.0.0.1:1: the bus falls
+    /// at once), at rest while the tag `cond` is true.
+    fn sorgente_a_riposo(id: &str) -> SourceDef {
+        serde_yaml::from_str(&format!(
+            "kind: modbus_tcp\nid: {id}\nhost: 127.0.0.1\nport: 1\nunit_id: 1\npolling_ms: 60000\nregisters: []\nexpected_absence:\n  tag: cond\n"
+        ))
+        .expect("la sorgente di prova deve essere valida")
+    }
+
+    fn supervisore_senza_giri() -> Arc<SourceSupervisor> {
+        SourceSupervisor::without_loops(
+            Arc::new(TagDb::new(64)),
+            Arc::new(TagWriteBus::new()),
+            super::store_di_prova(),
+        )
+    }
+
+    async fn bool_di(s: &SourceSupervisor, tag: &str) -> Option<(bool, sws_core::TagQuality)> {
+        s.db.get(tag).await.map(|st| match st.value {
+            sws_core::TagValue::Bool(b) => (b, st.quality),
+            v => panic!("{tag}: {v:?}"),
+        })
+    }
+
+    /// Waits until the plugin says the bus of `id` does not answer.
+    async fn bus_caduto(s: &SourceSupervisor, id: &str) {
+        for _ in 0..100 {
+            if s.stato
+                .istantanea()
+                .get(id)
+                .is_some_and(|x| x.bus.stato == sws_core::stato_sorgenti::Collegamento::NonRisponde)
+            {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        panic!("the bus of {id} never fell");
+    }
+
+    /// 17-12-2026: a source at rest that does not answer writes
+    /// `expected_absence` true and `disponibile` false, each once; the IDE
+    /// sees «at rest»; the plugin reads the rest flag. When the tag of the
+    /// condition falls, the rest ends.
+    #[tokio::test]
+    async fn a_source_at_rest_writes_its_tags_once() {
+        let s = supervisore_senza_giri();
+        s.db.set(
+            "cond".into(),
+            sws_core::TagValue::Bool(true),
+            sws_core::TagQuality::Good,
+        )
+        .await;
+        s.reload(vec![sorgente_a_riposo("inv")]).await;
+        bus_caduto(&s, "inv").await;
+        let mut rx = s.db.subscribe();
+        let mut scritti = Scritti::default();
+        s.availability_round(&mut scritti, 0).await;
+        assert_eq!(
+            bool_di(&s, "inv.expected_absence").await,
+            Some((true, sws_core::TagQuality::Good))
+        );
+        assert_eq!(
+            bool_di(&s, "inv.disponibile").await,
+            Some((false, sws_core::TagQuality::Good))
+        );
+        assert!(s.stato.is_resting("inv"));
+        assert_eq!(
+            s.stato.snapshot_for_ide()["inv"].bus.stato,
+            sws_core::stato_sorgenti::Collegamento::ExpectedAbsence
+        );
+        assert_eq!(
+            s.stato.istantanea()["inv"].bus.stato,
+            sws_core::stato_sorgenti::Collegamento::NonRisponde,
+            "the truth stays"
+        );
+        s.availability_round(&mut scritti, 0).await;
+        s.availability_round(&mut scritti, 0).await;
+        let mut scritte = Vec::new();
+        while let Ok(u) = rx.try_recv() {
+            scritte.push(u.id);
+        }
+        scritte.sort();
+        assert_eq!(
+            scritte,
+            vec![
+                "inv.disponibile".to_string(),
+                "inv.expected_absence".to_string()
+            ]
+        );
+
+        // The condition tag uncertain: no rest (one warning too many is
+        // better than a fault kept silent).
+        s.db.marca_qualita("cond", sws_core::TagQuality::Uncertain)
+            .await;
+        s.availability_round(&mut scritti, 0).await;
+        assert_eq!(
+            bool_di(&s, "inv.expected_absence").await,
+            Some((false, sws_core::TagQuality::Good))
+        );
+        assert!(!s.stato.is_resting("inv"));
+        assert_eq!(
+            s.stato.snapshot_for_ide()["inv"].bus.stato,
+            sws_core::stato_sorgenti::Collegamento::NonRisponde
+        );
+        s.reload(vec![]).await;
+        s.availability_round(&mut scritti, 0).await;
+        assert!(
+            !s.stato.is_resting("inv"),
+            "a stopped source is not at rest"
+        );
+    }
+
+    /// The tag nobody declares goes away at each save of the project (the
+    /// archive of the tags is built again), and comes back at the next round;
+    /// a project opened again seeds a declared tag as uncertain, and the
+    /// round writes it again too.
+    #[tokio::test]
+    async fn the_expected_absence_survives_a_save() {
+        let s = supervisore_senza_giri();
+        s.db.set(
+            "cond".into(),
+            sws_core::TagValue::Bool(true),
+            sws_core::TagQuality::Good,
+        )
+        .await;
+        s.reload(vec![sorgente_a_riposo("inv")]).await;
+        bus_caduto(&s, "inv").await;
+        let mut scritti = Scritti::default();
+        s.availability_round(&mut scritti, 0).await;
+        assert!(s.db.remove("inv.expected_absence").await);
+        assert!(s.db.remove("inv.disponibile").await);
+        s.availability_round(&mut scritti, 0).await;
+        assert_eq!(
+            bool_di(&s, "inv.expected_absence").await,
+            Some((true, sws_core::TagQuality::Good))
+        );
+        assert_eq!(
+            bool_di(&s, "inv.disponibile").await,
+            Some((false, sws_core::TagQuality::Good))
+        );
+
+        s.db.semina(
+            "inv.expected_absence".into(),
+            sws_core::TagValue::Bool(false),
+        )
+        .await;
+        s.availability_round(&mut scritti, 0).await;
+        assert_eq!(
+            bool_di(&s, "inv.expected_absence").await,
+            Some((true, sws_core::TagQuality::Good))
+        );
+        s.reload(vec![]).await;
+    }
+
+    /// The block taken away while the source is at rest (a save from the
+    /// IDE): the tag goes false, it does not stay true for ever.
+    #[tokio::test]
+    async fn the_block_taken_away_ends_the_rest() {
+        let s = supervisore_senza_giri();
+        s.db.set(
+            "cond".into(),
+            sws_core::TagValue::Bool(true),
+            sws_core::TagQuality::Good,
+        )
+        .await;
+        s.reload(vec![sorgente_a_riposo("inv")]).await;
+        let mut scritti = Scritti::default();
+        s.availability_round(&mut scritti, 0).await;
+        assert_eq!(
+            bool_di(&s, "inv.expected_absence").await,
+            Some((true, sws_core::TagQuality::Good))
+        );
+        let mut senza = sorgente_a_riposo("inv");
+        if let SourceDef::ModbusTcp(c) = &mut senza {
+            c.expected_absence = None;
+        }
+        s.reload(vec![senza]).await;
+        s.availability_round(&mut scritti, 0).await;
+        assert!(!s.stato.is_resting("inv"));
+        assert_eq!(
+            bool_di(&s, "inv.expected_absence").await,
+            Some((false, sws_core::TagQuality::Good))
+        );
+        // A source that never had the block gets no tag.
+        s.reload(vec![sorgente("altra")]).await;
+        s.availability_round(&mut scritti, 0).await;
+        assert!(s.db.get("altra.expected_absence").await.is_none());
+        s.reload(vec![]).await;
+    }
+
+    /// The block taken away and the source switched off in the same save,
+    /// while the source is at rest: the tag goes false too. Before the
+    /// review the source was neither running nor «off with the block», and
+    /// the tag stayed true.
+    #[tokio::test]
+    async fn the_block_taken_away_and_switched_off_ends_the_rest() {
+        let s = supervisore_senza_giri();
+        s.db.set(
+            "cond".into(),
+            sws_core::TagValue::Bool(true),
+            sws_core::TagQuality::Good,
+        )
+        .await;
+        s.reload(vec![sorgente_a_riposo("inv")]).await;
+        let mut scritti = Scritti::default();
+        s.availability_round(&mut scritti, 0).await;
+        assert_eq!(
+            bool_di(&s, "inv.expected_absence").await,
+            Some((true, sws_core::TagQuality::Good))
+        );
+        let mut spenta = sorgente_a_riposo("inv");
+        if let SourceDef::ModbusTcp(c) = &mut spenta {
+            c.expected_absence = None;
+            c.enabled = false;
+        }
+        s.reload(vec![spenta]).await;
+        s.availability_round(&mut scritti, 0).await;
+        assert!(!s.stato.is_resting("inv"));
+        assert_eq!(
+            bool_di(&s, "inv.expected_absence").await,
+            Some((false, sws_core::TagQuality::Good))
+        );
+        let mut rx = s.db.subscribe();
+        s.availability_round(&mut scritti, 0).await;
+        assert!(rx.try_recv().is_err(), "written once");
+    }
+
+    /// `enabled: false` wins over the rest: the source is off, its
+    /// `expected_absence` false and its `disponibile` false.
+    #[tokio::test]
+    async fn a_switched_off_source_is_not_at_rest() {
+        let s = supervisore_senza_giri();
+        s.db.set(
+            "cond".into(),
+            sws_core::TagValue::Bool(true),
+            sws_core::TagQuality::Good,
+        )
+        .await;
+        let mut spenta = sorgente_a_riposo("inv");
+        if let SourceDef::ModbusTcp(c) = &mut spenta {
+            c.enabled = false;
+        }
+        s.reload(vec![spenta]).await;
+        let mut scritti = Scritti::default();
+        s.availability_round(&mut scritti, 0).await;
+        assert!(!s.stato.is_resting("inv"));
+        assert_eq!(
+            bool_di(&s, "inv.expected_absence").await,
+            Some((false, sws_core::TagQuality::Good))
+        );
+        assert_eq!(
+            bool_di(&s, "inv.disponibile").await,
+            Some((false, sws_core::TagQuality::Good))
+        );
     }
 
     /// The field is written only when false: a project saved again does not

@@ -13,6 +13,11 @@
 #
 # Quello che è ancora da verificare dal vivo lo dice la `nota` del punto, e il
 # file del modello lo riassume in `verifica`.
+#
+# `history_groups` (18-12-2026, piano docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md,
+# fase P9): i gruppi che vanno nello storico. I loro registri escono con
+# `history: true`, e «Dal catalogo» accende lo storico delle loro foglie sulla
+# variabile. Il gruppo `main` sì; `diagnostics` no.
 
 id: sofar/_hyd_es
 descrizione:
@@ -25,6 +30,8 @@ sorgente:
   file: custom_components/solarman/inverter_definitions/sofar_hyd3k-6k-es.yaml
   commit: 485f0f01208d
   licenza: Apache-2.0
+
+history_groups: [main]
 
 punti:
   # ── Fotovoltaico ──────────────────────────────────────────────────────────
@@ -116,6 +123,13 @@ punti:
   "Fault 3": { nome: faults_3, gruppo: main, modo: bit, it: "Guasti, registro 3" }
   "Fault 4": { nome: faults_4, gruppo: main, modo: bit, it: "Guasti, registro 4" }
   "Fault 5": { nome: faults_5, gruppo: main, modo: bit, it: "Guasti, registro 5" }
+  # "Inverter alert message" (0x022B, indirizzo 555, gruppo diagnostics) resta
+  # com'è (18-12-2026). Sullo ZCS del maintainer vale 128, e la tabella solarman
+  # va da 0 a 107 (72 voci, in modo valore). Forse è a bit, come faults_1..5.
+  # Non si cambia senza un documento Sofar: la ricerca del 17-12-2026 non ne ha
+  # trovato uno. La nota è solo qui e in `verifica`, non nella descrizione: una
+  # descrizione nuova farebbe nascere un tipo `_v1` nei progetti che hanno già
+  # la diagnostica. Il collaudo è in docs/COLLAUDI_IN_SOSPESO.md.
 
   # ── Esclusi: i due errori noti, e le fasi che un monofase non ha ───────────
   "Buck Current":

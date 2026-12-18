@@ -11,6 +11,58 @@
 > in [`docs/history/STATUS-2026-07_08.md`](docs/history/STATUS-2026-07_08.md) — una riga ciascuna
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
+## ▶ Riprendere da qui — tre rami annidati del 17-12, nessuno in `main`, da collaudare (2026-12-18 notte, `ut1-HP-EliteBook-850-G6`)
+
+Lavoro di notte senza supervisione, con le risposte del maintainer date il 17-12-2026. **Niente è pushato, niente è
+in `main`, nessuna dev è costruita.** Gli squash, la dev.53, il manuale e il gateway li fa la sessione principale.
+
+- **Tre rami annidati**, da `main` (`1e1ab0ce`): `fix/sito-legale` → `feat/avvisi-dipendenze` →
+  `feat/assenza-prevista`. Si squashano in quest'ordine, con il controllo degli alberi.
+  - **`fix/sito-legale`** (1 commit, `2468bf3b`): SunSpec fra le idee abbandonate, con le scelte della sessione di
+    plan. **Le fasi del sito (A0, S1-S4) NON sono fatte**: i sottoagenti erano in plan mode e non hanno scritto
+    niente. I passi pronti sono in `tmp/lavoro-notte/piani-bloccati/` (A0.md, S1.md…S4.md). Il workflow 2
+    (`tmp/lavoro-notte/wf2-sito-link-remoto.js`) li riprende sul ramo `fix/sito-pagine`, annidato su
+    `feat/assenza-prevista`, e poi fa il link remoto su `feat/link-remoto`.
+  - **`feat/avvisi-dipendenze`** (4 commit, `c7bccdac`…`86402922`): i font con la loro licenza e i DSEG originali nel
+    browser (F1); il fascicolo `THIRD-PARTY-NOTICES.txt` con il BOM (F2a); la guardia `check_licenze.sh` (F2b); il
+    fascicolo in ogni copia di SWS e i link dalla home, dal piè di pagina e dal menu dell'account (F3, F4). Il seme
+    [avvisi delle dipendenze](docs/plans/semi/2026-11-10-avvisi-delle-dipendenze.md) è ancora un seme: diventa piano
+    con la fase A0 del workflow 2.
+  - **`feat/assenza-prevista`** (11 commit, `747e4309`…`e8660647` più Z1): il piano
+    [assenza prevista e code dell'inverter](docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md), fasi P0-P10.
+    Il modello e la fascia giornaliera (P1, P6); il supervisore, il tag `<sorgente>.expected_absence` e `disponibile`
+    che dice la verità (P2); il Modbus che tace a riposo (P3a, P3b); l'inibizione che fa rientrare l'allarme (P4); su
+    MQTT l'Incerto col suo valore (P5); la sezione nell'IDE con la luna (P7); `v_p37`, `v_p38`, banco e documenti
+    (P8); lo storico dal catalogo per gruppo (P9); il certificato client OPC UA (P10). **P11 (chiusura) resta da
+    fare** dopo il collaudo: piano in `docs/archive/`, proposta per CasaDomotica solo col sì.
+- **Z1 (questa fase)**: il fascicolo rigenerato due volte è uguale byte per byte a quello committato (`cargo fetch
+  --locked` per i tre target prima); `check_licenze.sh` verde, 498 componenti. Un test OPC UA cadeva con `cargo test
+  --workspace` (la chiave RSA nel profilo di debug costava fino a 15 s): `sws-runtime/Cargo.toml` ottimizza `rsa` e
+  `num-bigint-dig` nel profilo `dev`. Le voci OC-1…OC-3 del certificato sono nuove in `docs/COLLAUDI_IN_SOSPESO.md`.
+- **Il collaudo, cosa guardare** (tutto in `docs/COLLAUDI_IN_SOSPESO.md`, dopo una dev):
+  - assenza prevista: AP-1…AP-7 (AP-7, il banco PowerCycleBench sul PLX800, solo col maintainer);
+  - inibizione e MQTT: P4-1…P4-3, P5-1; code dell'inverter: INV-1…INV-3 (CasaDomotica **in sola lettura**);
+    certificato OPC UA: OC-1…OC-3;
+  - avvisi delle dipendenze: F2a-1, F3-1…F3-3, F4-1, F4-2; font: F1-1…F1-3;
+  - sito: niente ancora, le fasi S1-S4 non ci sono (vedi sopra).
+- **Le decisioni del maintainer del 17-12-2026** (applicate dove il lavoro è fatto):
+  - sito: piè di pagina «Un progetto di Mauro Soligo (Soligonet) · Camposampiero (PD) · info@soligo.net · Privacy ·
+    Condizioni d'uso»; gli stessi link sotto il login e sotto il PIN; profilo Free «per la tua attività di impresa o
+    professionale» e la spunta «dichiaro di agire… e di essere maggiorenne»; 1 GB di spazio vero alla
+    registrazione; l'avviso «servizio in sviluppo e test»; per chi legge in inglese «(in Italian; the Italian text
+    prevails)»; la chat «Assistente IA» con l'avviso sugli errori; `/privacy` e `/condizioni` sempre servite;
+  - avvisi: MPL-2.0 ammessa con il link al sorgente; fascicolo pubblico ovunque con il BOM; `LICENSING.md` non cambia;
+    foto e loghi con una riga generica e un punto per il legale (Pixsys: permesso scritto); DSEG originali; OFL
+    accanto a IBM Plex e Noto Emoji; il firmware Realtek come eccezione con nome; i crate di SWS fuori dalla guardia;
+    i crate con patch puntano al repository di SWS; una dev sola alla fine;
+  - assenza prevista: a riposo il runtime tace, i tag tengono l'ultimo valore Incerto; «Solo quando…» è un tag bool
+    o una fascia giornaliera; `disponibile` dice la verità, `expected_absence` è vero a riposo; ogni allarme inibito
+    rientra e i ritardi ripartono da zero; su MQTT l'Incerto esce col suo valore, solo il Bad è `null`; lo storico
+    dell'inverter dal catalogo (`main` sì, `diagnostics` no); discovery di Home Assistant in un
+    [seme](docs/plans/semi/2026-12-17-discovery-home-assistant.md); certificato OPC UA nuovo con il soggetto di SWS,
+    5 anni, rinnovo da solo; **CasaDomotica non si tocca** (la proposta viene dopo, col sì).
+- **Nota**: `tmp/lavoro-notte/goal.md` descrive l'arrivo voluto (tutto in `main` e la dev.53), non lo stato di oggi.
+
 ## ▶ Riprendere da qui — la dev.52: cinque rami in `main`, da collaudare (2026-12-17 sera, `ut1-HP-EliteBook-850-G6`)
 
 - **Decisione del maintainer**: prima gli squash, poi la dev; il collaudo viene dopo, sul plx800-a-p3-c6-084dcf
@@ -3384,7 +3436,7 @@ l'IDE di CasaDomotica è rinato sulla **rc.2**. Ora la guardia `check_gateway_im
 2. **le assenze**: la chiavetta Solarman perde una risposta ogni minuto o due — non era l'inverter spento. Un timeout
    ora si dice al terzo giro muto, il ritorno con la durata; assente da 5 min = interrogato ogni 60 s; la stessa caduta
    di sessione (tutti i protocolli) si riscrive solo dopo un'ora. **Livelli 2 e 3** (i tag Bad a ogni risposta persa,
-   l'assenza prevista) nel seme `docs/plans/semi/2026-11-10-sorgenti-spegnere-assenze-e-inverter.md`, insieme alle sorgenti disattivabili;
+   l'assenza prevista) nel seme che dal 17-12-2026 è il piano `docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md`, insieme alle sorgenti disattivabili;
 3. **il deploy** chiede sempre prima di sostituire gli utenti di un pannello che ne ha (428 `utenti-sostituiti`);
 4. **la pagina «Collaudo 2.26»** sul VPS: il momentaneo e le spie della luce 1 e 3 usavano true/false su tag
    zigbee2mqtt `string` (ON/OFF). Errore mio, il validatore lo segnalava. Corretta (copia `…prima-on-off-*`); arriva

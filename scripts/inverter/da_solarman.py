@@ -16,7 +16,10 @@ La ricetta (scripts/inverter/ricette/*.yaml) dice:
   inverter.json) e il gruppo, la scala nelle unità canoniche (kW → W), i limiti
   di plausibilità, il modo dei testi; oppure `escludi` col perché;
 - i punti in più ricavati dallo stesso registro (lo stato normalizzato accanto
-  al codice grezzo).
+  al codice grezzo);
+- i gruppi che vanno nello storico (`history_groups`, 18-12-2026): i loro
+  registri escono con `history: true`, e «Dal catalogo» accende lo storico delle
+  loro foglie sulla variabile. Il gruppo è l'unità della scelta.
 
 I punti che la ricetta non nomina vanno nel gruppo `diagnostics`, non importato
 di default, col nome solarman in minuscolo: sono la «pagina dei punti grezzi».
@@ -63,6 +66,34 @@ def testi_da(lookup, modo):
             k = k.bit_length() - 1
         voci[str(k)] = due(str(v["value"]).strip())
     return {**({"modo": "bit"} if modo == "bit" else {}), "voci": voci}
+
+
+def with_history(registers, groups):
+    """The registers with `history: true` on the groups of `history_groups`
+    (18-12-2026, plan docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md,
+    phase P9). The key goes right after `gruppo` (and `predefinito`), so the
+    JSON stays easy to read. A group that no register has is an error: a typo
+    in the recipe would silently record nothing."""
+    groups = set(groups)
+    present = {r.get("gruppo", "diagnostics") for r in registers}
+    unknown = groups - present
+    if unknown:
+        sys.exit(f"history_groups names groups that no point has: {sorted(unknown)}")
+    out = []
+    for r in registers:
+        r = {k: v for k, v in r.items() if k != "history"}
+        if r.get("gruppo", "diagnostics") not in groups:
+            out.append(r)
+            continue
+        after = "predefinito" if "predefinito" in r else "gruppo"
+        new = {}
+        for k, v in r.items():
+            new[k] = v
+            if k == after:
+                new["history"] = True
+        new.setdefault("history", True)
+        out.append(new)
+    return out
 
 
 def converti(defn, ricetta):
@@ -117,6 +148,7 @@ def converti(defn, ricetta):
     ignoti = set(punti) - usati
     if ignoti:
         sys.exit(f"la ricetta nomina punti che la definizione non ha: {sorted(ignoti)}")
+    registri = with_history(registri, ricetta.get("history_groups", []))
     nomi = [r["nome"] for r in registri]
     doppi = sorted({n for n in nomi if nomi.count(n) > 1})
     if doppi:

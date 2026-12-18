@@ -25,7 +25,7 @@ export type VoceSistema =
   | "messaggio" | "severita" | "tag" | "valore" | "attivato"
   | "dati" | "unita" | "altro" | "nd"
   | "allarme_attivo" | "escalation_non_riconosciuta" | "allarme_rientrato"
-  | "stato" | "attivo" | "da_confermare" | "chiuso" | "interrotto"
+  | "stato" | "attivo" | "da_confermare" | "chiuso" | "interrotto" | "suppressed"
   // L'avviso di aggiornamento sullo schermo del pannello (29-09-2026): le
   // uniche voci con un segnaposto, `{a}` e `{da}` — vedi `testoSistemaCon`.
   | "agg_titolo"
@@ -145,6 +145,7 @@ export const TESTI_SISTEMA: Record<VoceSistema, Record<LinguaSistema, string>> =
   da_confermare: { it: "Da conf.", de: "Offen", fr: "À acq.", es: "Por conf.", en: "To ack" },
   chiuso: { it: "Chiuso", de: "Beendet", fr: "Clos", es: "Cerrado", en: "Closed" },
   interrotto: { it: "Interr.", de: "Abgebr.", fr: "Interr.", es: "Interr.", en: "Interr." },
+  suppressed: { it: "Soppr.", de: "Unterdr.", fr: "Suppr.", es: "Supr.", en: "Suppr." },
   agg_titolo: {
     it: "Versione {a} disponibile",
     de: "Version {a} verfügbar",

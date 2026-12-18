@@ -837,6 +837,7 @@ mod tests {
             duration_s: None,
             acked_by: None,
             interrotto: false,
+            suppressed: false,
         }];
         let ora = |ms: u64| format!("h{}", ms / h);
         let giorno = |ms: u64| ms - ms % (24 * h);
@@ -1190,6 +1191,7 @@ mod tests {
             duration_s: None,
             acked_by: None,
             interrotto: false,
+            suppressed: false,
         };
         let mut events = vec![event("{{t1416}}"), event("Plain text")];
         translate_alarm_messages(&mut events, "it", &table);

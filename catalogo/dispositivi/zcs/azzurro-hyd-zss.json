@@ -35,8 +35,8 @@
     "stato": "parziale",
     "data": "2026-11-01",
     "note": {
-      "it": "Letta dal vivo sullo ZCS Azzurro HYD6000 ZSS del maintainer il 01-11-2026 alle 21:40 (sera, batteria al minimo, inverter in standby), attraverso la chiavetta Solarman: due blocchi, nessun errore. Confermati: l'ordine delle parole dei contatori a 32 bit (25.599 kWh di produzione totale, uguale a Home Assistant), il segno di grid_power in prelievo, la corrente di rete (0x0231). Da vedere di giorno: grid_power in immissione e battery_power in carica.",
-      "en": "Read live on the maintainer's ZCS Azzurro HYD6000 ZSS on 01-11-2026 at 21:40 (evening, battery at minimum, inverter in standby) through the Solarman stick: two blocks, no errors. Confirmed: the word order of the 32-bit counters, the sign of grid_power while importing, the grid current (0x0231). To see by day: grid_power while exporting and battery_power while charging."
+      "it": "Letta dal vivo sullo ZCS Azzurro HYD6000 ZSS del maintainer il 01-11-2026 alle 21:40 (sera, batteria al minimo, inverter in standby), attraverso la chiavetta Solarman: due blocchi, nessun errore. Confermati: l'ordine delle parole dei contatori a 32 bit (25.599 kWh di produzione totale, uguale a Home Assistant), il segno di grid_power in prelievo, la corrente di rete (0x0231). Da vedere di giorno: grid_power in immissione e battery_power in carica. Da capire: inverter_alert_message (0x022B) vale 128, che la tabella non ha; forse è a bit, come faults_1..5. Non si cambia senza un documento Sofar.",
+      "en": "Read live on the maintainer's ZCS Azzurro HYD6000 ZSS on 01-11-2026 at 21:40 (evening, battery at minimum, inverter in standby) through the Solarman stick: two blocks, no errors. Confirmed: the word order of the 32-bit counters, the sign of grid_power while importing, the grid current (0x0231). To see by day: grid_power while exporting and battery_power while charging. To understand: inverter_alert_message (0x022B) reads 128, which the table does not have; possibly a bit mask, like faults_1..5. Do not change it without a Sofar document."
     }
   },
   "includi": [

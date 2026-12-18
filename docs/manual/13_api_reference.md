@@ -501,6 +501,11 @@ rientro) e `interrotto` (la riga è stata chiusa da uno spegnimento, una caduta 
 degli allarmi). Dal 2026-09-25 la riga c'è **dallo scatto**: `ts_normalized_ms` e `ts_acked_ms`
 sono `null` finché l'allarme non rientra o non viene confermato.
 
+Dal 17-12-2026 una riga può avere `suppressed: true`: l'inibizione è cominciata mentre l'allarme era attivo
+(soppresso per progetto, vedi [Allarmi](07_alarms.md#inibizione-soppresso-per-progetto-dal-17-12-2026)). La riga è
+chiusa anche con `ts_acked_ms` a `null`. Il campo manca quando è falso. Lo stato di un allarme
+(`GET /api/alarms`, `/ws/alarms`) ha lo stesso campo `suppressed`, vero mentre vale l'inibizione.
+
 ```bash
 curl -k "https://localhost:7443/api/alarms/history?limit=50" -H "Authorization: Bearer $TOKEN"
 ```

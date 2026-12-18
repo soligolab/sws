@@ -1503,6 +1503,12 @@ export interface RegistroCatalogo {
   accesso: "r" | "rw";
   gruppo?: string;
   predefinito?: boolean;
+  /** The leaves of this register go to the history of the variable that «Dal
+   *  catalogo» creates (18-12-2026, plan
+   *  docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md, phase P9). It is
+   *  the same on all the registers of a group (`check_catalogo.sh`): the group
+   *  is the unit of the choice. Absent = false. */
+  history?: boolean;
   descrizione?: TestoIt;
   bit?: BitCatalogo[];
   /** L'enumerazione per la tendina del configuratore (25-10-2026). */
@@ -1605,8 +1611,10 @@ export interface VoceCatalogo extends VoceCatalogoElenco {
 
 /** Lo stato di un bus o di un dispositivo (`GET /api/sources/stato`). */
 export interface StatoCollegamento {
-  /** `in_messa_in_servizio`: a serial bus that lent its port to the commissioning of a module (17-12-2026). */
-  stato: "mai_connesso" | "ok" | "non_risponde" | "in_messa_in_servizio";
+  /** `in_messa_in_servizio`: a serial bus that lent its port to the commissioning of a module (17-12-2026).
+   *  `expected_absence`: the source is in its expected absence, and this bus or
+   *  device does not answer (18-12-2026): «at rest», not an error. */
+  stato: "mai_connesso" | "ok" | "non_risponde" | "in_messa_in_servizio" | "expected_absence";
   errore?: string;
   da_ms: number;
 }
@@ -1651,6 +1659,25 @@ export interface ModbusTcpSource {
   host_tag?: string;
   /** Ceiling of the wait between two connection attempts, in s (default 30). */
   reconnect_max_s?: number;
+  /** When the devices are absent by nature (17-12-2026); absent = never. */
+  expected_absence?: ExpectedAbsence;
+}
+
+/** The expected absence of a source (17-12-2026, plan
+ *  `docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md`). Twin of
+ *  `sws_core::ExpectedAbsence`. The source is at rest when the bool `tag` has
+ *  the value `when`, **or** when the local time is in the daily window
+ *  `from`–`to`. While at rest a silence is not an error, and the tags keep
+ *  the last value as Uncertain. Only Modbus TCP and Modbus RTU have it. */
+export interface ExpectedAbsence {
+  /** The bool tag of the condition. The source reads it; it does not write it. */
+  tag?: string;
+  /** The value of `tag` that means «at rest». Absent = `true`. */
+  when?: boolean;
+  /** «HH:MM» local time of the panel, included. */
+  from?: string;
+  /** «HH:MM», excluded. Before `from` = across midnight; equal = never. */
+  to?: string;
 }
 
 export type TrasportoTcp = "mbap" | "rtu_su_tcp" | "solarman_v5";
@@ -1680,6 +1707,8 @@ export interface ModbusRtuSource {
   registers?: RegisterMapping[];
   /** Gli slave sulla linea: la porta si apre una volta sola. */
   devices?: DispositivoModbus[];
+  /** When the devices are absent by nature (17-12-2026); absent = never. */
+  expected_absence?: ExpectedAbsence;
 }
 
 export interface TopicMapping {
@@ -3004,6 +3033,9 @@ export interface AlarmState {
   severity?: AlarmSeverity;
   message?: string;
   level?: number;
+  /** True while the inhibit condition holds: suppressed by design (ISA-18.2),
+   *  Normal and with no acknowledgement needed (17-12-2026). Absent when false. */
+  suppressed?: boolean;
 }
 
 export interface AlarmEvent {
@@ -3018,6 +3050,10 @@ export interface AlarmEvent {
   /** Riga chiusa senza che l'allarme finisse il suo giro: runtime spento o
    *  caduto, o allarmi ricaricati (25-09-2026). Assente sui runtime vecchi. */
   interrotto?: boolean;
+  /** Row closed by a suppression by design: the inhibit condition became true
+   *  while the alarm was active (17-12-2026). It needs no acknowledgement.
+   *  Absent when false, and on older runtimes. */
+  suppressed?: boolean;
 }
 
 /** One entry of the append-only, hash-chained audit log (OPEN_QUESTIONS Q8). */

@@ -9,9 +9,12 @@
 //! Home Assistant smette di interrogare la chiavetta.
 //!
 //! Ogni pubblicazione è un elenco di tag (un tag, una variabile, un suo ramo) e
-//! un topic: in JSON un oggetto piatto con le foglie relative a ciascun tag,
-//! `null` dove il valore non è buono — chi legge vede «non disponibile», non un
-//! numero vecchio spacciato per buono. Si pubblica quando qualcosa cambia (gli
+//! un topic: in JSON un oggetto piatto con le foglie relative a ciascun tag.
+//! A value goes out when it is Good or Uncertain (17-12-2026, the same rule as
+//! the history, decision of 11-12-2026): an Uncertain value is the last value
+//! of a source that is at rest or within its tolerance, and Home Assistant
+//! shows it instead of «unknown». A Bad value and a value never received go
+//! out as `null` (an empty text in the bare value format). Si pubblica quando qualcosa cambia (gli
 //! aggiornamenti di un giro di lettura arrivano a raffica: si raccolgono in un
 //! messaggio solo) e, se chiesto, a intervallo fisso. Qui le parti pure: cosa
 //! riguarda una pubblicazione e cosa si manda.
@@ -48,6 +51,18 @@ fn json_di(v: &TagValue) -> Value {
         TagValue::Struct(m) => {
             Value::Object(m.iter().map(|(k, v)| (k.clone(), json_di(v))).collect())
         }
+    }
+}
+
+/// The value of `s` goes out: Good, or Uncertain with a real reading behind
+/// it. Bad goes out as `null`, and so does an Uncertain value with timestamp
+/// 0: it is the start value of a tag never received (`TagDb::semina`), not a
+/// reading — the history skips it for the same reason.
+fn publishable(s: &TagState) -> bool {
+    match s.quality {
+        TagQuality::Good => true,
+        TagQuality::Uncertain => s.timestamp_ms != 0,
+        TagQuality::Bad => false,
     }
 }
 
@@ -97,7 +112,7 @@ pub async fn stato(db: &TagDb, p: &PubblicazioneMqtt) -> Option<String> {
             for (k, s) in foglie {
                 m.insert(
                     k,
-                    if s.quality == TagQuality::Good {
+                    if publishable(&s) {
                         json_di(&s.value)
                     } else {
                         Value::Null
@@ -107,7 +122,7 @@ pub async fn stato(db: &TagDb, p: &PubblicazioneMqtt) -> Option<String> {
             Some(Value::Object(m).to_string())
         }
         FormatoPubblicazione::Valore => match foglie.as_slice() {
-            [(_, s)] => Some(match (&s.value, s.quality == TagQuality::Good) {
+            [(_, s)] => Some(match (&s.value, publishable(s)) {
                 (_, false) => String::new(),
                 (TagValue::Str(x), true) => x.clone(),
                 (v, true) => json_di(v).to_string(),
@@ -162,8 +177,9 @@ mod tests {
         let mut forme = HashMap::new();
         for t in &tags {
             if let Some(f) = Forma::da_tag(t, &tipi).unwrap() {
-                db.set(t.id.clone(), f.valore_iniziale(), TagQuality::Uncertain)
-                    .await;
+                // As the runtime does (`projects.rs`): the start value,
+                // never received (timestamp 0).
+                db.semina(t.id.clone(), f.valore_iniziale()).await;
                 forme.insert(t.id.clone(), f);
             }
         }
@@ -205,6 +221,74 @@ mod tests {
             s,
             serde_json::json!({ "battery_soc": 17.0, "inverter_status": "running", "grid_power": null })
         );
+    }
+
+    /// An Uncertain leaf goes out with its value (17-12-2026): it is the last
+    /// value of a source at rest. A Bad leaf and a leaf never received go
+    /// out as `null`.
+    #[tokio::test]
+    async fn uncertain_goes_out_with_its_value_bad_and_never_received_as_null() {
+        let db = db().await;
+        db.set(
+            "inverter.main.battery_soc".into(),
+            TagValue::Float(17.0),
+            TagQuality::Good,
+        )
+        .await;
+        db.set(
+            "inverter.main.grid_power".into(),
+            TagValue::Float(-70.0),
+            TagQuality::Uncertain,
+        )
+        .await;
+        db.set(
+            "inverter.diagnostics.bus_voltage".into(),
+            TagValue::Float(380.0),
+            TagQuality::Bad,
+        )
+        .await;
+        let s: Value =
+            serde_json::from_str(&stato(&db, &pubblica(&["inverter"])).await.unwrap()).unwrap();
+        assert_eq!(s["main.battery_soc"], serde_json::json!(17.0));
+        assert_eq!(s["main.grid_power"], serde_json::json!(-70.0), "Uncertain");
+        assert_eq!(s["diagnostics.bus_voltage"], Value::Null, "Bad");
+        assert_eq!(s["main.inverter_status"], Value::Null, "never received");
+    }
+
+    #[tokio::test]
+    async fn an_uncertain_bare_value_goes_out_a_bad_one_is_empty() {
+        let db = db().await;
+        let mut p = pubblica(&["inverter.main.battery_soc"]);
+        p.formato = FormatoPubblicazione::Valore;
+        assert_eq!(stato(&db, &p).await.as_deref(), Some(""), "never received");
+        db.set(
+            "inverter.main.battery_soc".into(),
+            TagValue::Float(17.5),
+            TagQuality::Uncertain,
+        )
+        .await;
+        assert_eq!(stato(&db, &p).await.as_deref(), Some("17.5"));
+        db.marca_qualita("inverter.main.battery_soc", TagQuality::Bad)
+            .await;
+        assert_eq!(stato(&db, &p).await.as_deref(), Some(""));
+    }
+
+    /// A plain tag (no structure) seeded and never received: `null`, not its
+    /// start value.
+    #[tokio::test]
+    async fn a_plain_tag_never_received_goes_out_as_null() {
+        let db = TagDb::new(8);
+        db.semina("counter".into(), TagValue::Float(0.0)).await;
+        let s = stato(&db, &pubblica(&["counter"])).await.unwrap();
+        assert_eq!(s, r#"{"counter":null}"#);
+        db.set(
+            "counter".into(),
+            TagValue::Float(12.0),
+            TagQuality::Uncertain,
+        )
+        .await;
+        let s = stato(&db, &pubblica(&["counter"])).await.unwrap();
+        assert_eq!(s, r#"{"counter":12.0}"#);
     }
 
     #[tokio::test]

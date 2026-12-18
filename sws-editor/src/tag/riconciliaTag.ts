@@ -23,6 +23,7 @@ import { buildTagUsage } from "@/search/tagUsage";
 import { sourceTagIds } from "@/tagCatalog";
 import { HOST_HISTORY_MIN_INTERVAL_MS, definizioneMetrica, tagDelleSorgentiHost } from "@/config/sorgenteHost";
 import { plx800Point } from "@/config/sourcePlx800";
+import { conditionTagOf, conditionTags, expectedAbsenceOf, expectedAbsenceTag } from "@/config/sorgenti/expectedAbsence";
 import { dispositiviDi, eBusModbus } from "@/config/sorgenti/modbusDispositivi";
 import { tipoSuggeritoModbus } from "@/config/sorgenti/modbusRegistri";
 import type {
@@ -36,8 +37,10 @@ export function eSegnaposto(id: string): boolean {
 }
 
 /** Tutti gli id di tag che il progetto cita: pagine (con i figli dei
- *  faceplate), allarmi, espressioni dei tag calcolati, script globali e le
- *  mappature di ogni sorgente. Niente stringhe vuote né segnaposto. */
+ *  faceplate), allarmi, espressioni dei tag calcolati, script globali, le
+ *  mappature di ogni sorgente e il tag della sua assenza prevista (che la
+ *  sorgente legge e non scrive: non sta in `sourceTagIds`). Niente stringhe
+ *  vuote né segnaposto. */
 export function riferimentiDelProgetto(
   project: ProjectInfo,
   pages: readonly SynopticPage[],
@@ -54,6 +57,7 @@ export function riferimentiDelProgetto(
   });
   for (const id of usi.keys()) out.add(id);
   for (const id of sourceTagIds(project).keys()) out.add(id);
+  for (const id of conditionTags(project.sources)) out.add(id);
   for (const id of [...out]) {
     if (id.trim() === "" || eSegnaposto(id)) out.delete(id);
   }
@@ -143,6 +147,13 @@ export function deduciTipo(id: string, project: ProjectInfo, pages: readonly Syn
       }
     }
     if (s.kind === "modbus_tcp" && s.host_tag === id) return "string";
+  }
+  // The expected absence (17-12-2026): its condition is a bool tag, and the
+  // runtime writes `<source>.expected_absence` as a bool. After the loop: a
+  // source that maps the tag knows better what arrives in it.
+  for (const src of project.sources ?? []) {
+    if (conditionTagOf(src) === id) return "bool";
+    if (expectedAbsenceOf(src) && expectedAbsenceTag(src.id) === id) return "bool";
   }
   for (const pg of pages) {
     const o = pg.objects.find((x) => x.tag === id);

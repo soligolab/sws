@@ -899,6 +899,10 @@ pub struct AlarmHistoryEvent {
     pub ts_normalized_ms: Option<u64>,
     #[serde(default)]
     pub interrotto: bool,
+    /// The row closed by a suppression by design (17-12-2026): it needs no
+    /// acknowledgement, so it is not «to ack».
+    #[serde(default)]
+    pub suppressed: bool,
     /// Il colore del marcatore sul trend (30-09-2026): `Info`/`Warning`/`Critical`.
     #[serde(default)]
     pub severity: String,
@@ -912,6 +916,8 @@ impl AlarmHistoryEvent {
         use sws_core::testi_sistema::Testo;
         if self.interrotto {
             Testo::Interrotto
+        } else if self.suppressed {
+            Testo::Suppressed
         } else if self.ts_normalized_ms.is_none() {
             Testo::Attivo
         } else if self.ts_acked_ms.is_none() {
@@ -2584,6 +2590,12 @@ mod tests_riconnessione {
         assert_eq!(riga(None, Some(5), false), Testo::DaConfermare);
         assert_eq!(riga(Some(3), Some(5), false), Testo::Chiuso);
         assert_eq!(riga(None, Some(5), true), Testo::Interrotto);
+        // Suppressed by design (17-12-2026): no ack, and none is needed.
+        let soppressa: AlarmHistoryEvent = serde_json::from_value(serde_json::json!({
+            "alarm_id": "a", "ts_activated_ms": 1, "ts_normalized_ms": 5, "suppressed": true,
+        }))
+        .unwrap();
+        assert_eq!(soppressa.stato(), Testo::Suppressed);
         // Un runtime di prima non manda né rientro né `interrotto`.
         let vecchio: AlarmHistoryEvent =
             serde_json::from_str(r#"{"alarm_id":"a","ts_activated_ms":1}"#).unwrap();

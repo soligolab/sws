@@ -528,7 +528,11 @@ impl NotificationSupervisor {
                                     let era_attivo = attivi.insert(state.def.id.clone(), state.active).unwrap_or(false);
                                     let (evento, canali) = if state.isa_state == IsaState::ActiveUnacked {
                                         (Evento::Attivazione, tab_a.scatto)
-                                    } else if era_attivo && !state.active {
+                                    } else if era_attivo && !state.active && !state.suppressed {
+                                        // A suppression by design (ISA-18.2,
+                                        // inhibit condition true) is not a
+                                        // return to normal: the condition can
+                                        // still be true. No message for it.
                                         (Evento::Rientro, tab_a.rientro)
                                     } else {
                                         continue;
@@ -682,6 +686,8 @@ mod corpo_notifica_tests {
             severity: def.livelli()[0].severity,
             message: def.livelli()[0].message.clone(),
             level: Some(0),
+            suppressed: false,
+            last_value_good: false,
             def,
         }
     }
@@ -957,6 +963,7 @@ mod resumed_alarm_tests {
                 duration_s: None,
                 acked_by: Some("op".into()),
                 interrotto: false,
+                suppressed: false,
             }])
             .await;
         assert_eq!(resumed.len(), 1);
@@ -985,6 +992,49 @@ mod resumed_alarm_tests {
             .expect("the return is notified")
             .expect("the channel is open");
         assert!(msg.text.contains("pump OFF"), "{}", msg.text);
+        supervisor.stop();
+    }
+
+    /// An active alarm suppressed by its inhibit tag (17-12-2026) returns to
+    /// Normal, but the condition can still be true: no «return» message.
+    #[tokio::test]
+    async fn a_suppression_is_not_notified_as_a_return() {
+        let db = Arc::new(AlarmDb::new(16));
+        let def: sws_core::AlarmDef = serde_yaml::from_str(
+            "id: pump\ntag: pump.power\ninhibit_tag: pump.rest\nlevels:\n- condition: {kind: below, threshold: 0.1}\n  severity: Critical\n  message: pump OFF\n",
+        )
+        .unwrap();
+        db.carica(vec![def], Some("/p".into())).await;
+        let good = |value| TagState {
+            value,
+            quality: TagQuality::Good,
+            timestamp_ms: 1,
+        };
+        db.evaluate("pump.rest", &good(TagValue::Bool(false))).await;
+
+        let mut tabella = TabellaEventi::default();
+        tabella.scatto.telegram = true;
+        tabella.rientro.telegram = true;
+        let config = NotificationConfig {
+            eventi: Some(tabella),
+            ..Default::default()
+        };
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        let supervisor =
+            NotificationSupervisor::start(db.clone(), config, Some(tx), LanguageTable::default());
+        tokio::time::sleep(Duration::from_millis(100)).await;
+
+        db.evaluate("pump.power", &good(TagValue::Float(0.0))).await;
+        let msg = tokio::time::timeout(Duration::from_secs(2), rx.recv())
+            .await
+            .expect("the activation is notified")
+            .expect("the channel is open");
+        assert!(msg.text.contains("pump OFF"), "{}", msg.text);
+
+        db.evaluate("pump.rest", &good(TagValue::Bool(true))).await;
+        assert!(!db.snapshot().await[0].active, "the alarm is suppressed");
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        assert!(rx.try_recv().is_err(), "a suppression sends no message");
         supervisor.stop();
     }
 }

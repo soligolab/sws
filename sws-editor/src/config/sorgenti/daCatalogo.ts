@@ -67,17 +67,58 @@ export const gruppoDi = (r: RegistroCatalogo) => r.gruppo || GRUPPO_SENZA_NOME;
 
 /** I gruppi della voce, nell'ordine in cui compaiono, con lo stato iniziale
  *  della spunta: un gruppo è spuntato se almeno un suo registro non dice
- *  `predefinito: false`. */
-export function gruppiDi(voce: VoceCatalogo): { nome: string; predefinito: boolean; n: number }[] {
-  const out: { nome: string; predefinito: boolean; n: number }[] = [];
+ *  `predefinito: false`. `history`: the group goes to the history (18-12-2026),
+ *  when one of its registers says `history: true` — `check_catalogo.sh` keeps
+ *  the value the same on the whole group. */
+export function gruppiDi(voce: VoceCatalogo): { nome: string; predefinito: boolean; history: boolean; n: number }[] {
+  const out: { nome: string; predefinito: boolean; history: boolean; n: number }[] = [];
   for (const r of voce.registri) {
     const g = gruppoDi(r);
     let v = out.find((x) => x.nome === g);
-    if (!v) out.push((v = { nome: g, predefinito: false, n: 0 }));
+    if (!v) out.push((v = { nome: g, predefinito: false, history: false, n: 0 }));
     v.n += r.bit ? r.bit.length : 1;
     if (r.predefinito !== false) v.predefinito = true;
+    if (r.history === true) v.history = true;
   }
   return out;
+}
+
+/** The history the catalog wants on the leaves of `gruppi` (18-12-2026, plan
+ *  docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md, phase P9): the
+ *  path from the variable (`main.pv_power`, a bit by its name) → true, for the
+ *  leaves of the groups with `history`.
+ *
+ *  It goes to `member_history` of the **instance**, never to the type: the
+ *  types are shared (`riusaTipo`), and a value on a member would change the
+ *  other instances too. The root keeps `history: false`; a leaf set to true
+ *  records anyway (`registra_foglia` in sws-historian). */
+export function catalogHistory(voce: VoceCatalogo, gruppi: ReadonlySet<string>): Record<string, boolean> {
+  const withHistory = new Set(gruppiDi(voce).filter((g) => g.history).map((g) => g.nome));
+  const out: Record<string, boolean> = {};
+  for (const r of voce.registri) {
+    const g = gruppoDi(r);
+    if (!gruppi.has(g) || !withHistory.has(g)) continue;
+    for (const name of r.bit ? r.bit.map((b) => b.nome) : [r.nome]) out[`${g}.${name}`] = true;
+  }
+  return out;
+}
+
+/** `member_history` of `tag` with the catalog history of `gruppi` added. An
+ *  entry that the tag has already stays as it is: it is a choice of the user.
+ *  With `history` on at the root the leaves record already: nothing to add.
+ *  `undefined` when the map stays empty. */
+function withCatalogHistory(tag: TagDef, voce: VoceCatalogo, gruppi: ReadonlySet<string>): Record<string, boolean> | undefined {
+  const map = { ...(tag.member_history ?? {}) };
+  if (!tag.history) {
+    for (const [k, v] of Object.entries(catalogHistory(voce, gruppi))) if (!(k in map)) map[k] = v;
+  }
+  return Object.keys(map).length ? map : undefined;
+}
+
+/** `tag` with `member_history` set to `map` (removed when `undefined`). */
+function withMemberHistory(tag: TagDef, map: Record<string, boolean> | undefined): TagDef {
+  const { member_history: _old, ...rest } = tag;
+  return map ? { ...rest, member_history: map } as TagDef : rest as TagDef;
 }
 
 /** `pixsys/atr244` → `pixsys_atr244`. */
@@ -274,7 +315,8 @@ function impostazioniBus(voce: VoceCatalogo, bus: BusModbus): { bus?: Partial<Mo
 export function daCatalogo(voce: VoceCatalogo, bus: BusModbus, o: OpzioniCatalogo, tipiEsistenti: readonly TypeDef[]): DaCatalogo {
   if (o.esistente) return riassocia(voce, bus, o, o.esistente, tipiEsistenti);
   const t = tipoPerGruppi(voce, o.gruppi, o.lingua, tipiEsistenti);
-  const tag: TagDef = { id: o.nome, description: `${voce.marca} ${voce.modello}`, type_ref: t.tipo.id, history: false } as TagDef;
+  const base: TagDef = { id: o.nome, description: `${voce.marca} ${voce.modello}`, type_ref: t.tipo.id, history: false } as TagDef;
+  const tag = withMemberHistory(base, withCatalogHistory(base, voce, o.gruppi));
   const dispositivo = dispositivoDa(voce, bus, o.nome, o.unit, mappature(voce, o.nome, o.gruppi, o.lingua));
   const ib = impostazioniBus(voce, bus);
   return {
@@ -310,14 +352,20 @@ function riassocia(voce: VoceCatalogo, bus: BusModbus, o: OpzioniCatalogo, e: { 
     }
     const t = tipoPerGruppi(voce, o.gruppi, o.lingua, tipiEsistenti);
     avvisi.push(...t.avvisi, { chiave: "catalogo.avvisoPercorsiCambiano", valori: { nome: e.tag.id, tipo: t.tipo.id } });
-    return fine(t.tipo, t.tipi, t.tipiNuovi, { ...e.tag, type_ref: t.tipo.id }, mappature(voce, e.tag.id, o.gruppi, o.lingua), t.foglie, true);
+    // Every path is new here: the catalog history goes on every chosen group.
+    const tag = withMemberHistory({ ...e.tag, type_ref: t.tipo.id }, withCatalogHistory(e.tag, voce, o.gruppi));
+    return fine(t.tipo, t.tipi, t.tipiNuovi, tag, mappature(voce, e.tag.id, o.gruppi, o.lingua), t.foglie, true);
   }
   const haGia = new Set(e.tipo.members.filter((m) => gruppiVoce.has(m.name)).map((m) => m.name));
   const unione = new Set([...haGia, ...o.gruppi]);
   const t = tipoPerGruppi(voce, unione, o.lingua, tipiEsistenti);
   const cambia = t.tipo.id !== e.tipo.id;
   if (cambia) avvisi.push(...t.avvisi, { chiave: "catalogo.avvisoTipoAllargato", valori: { da: e.tipo.id, a: t.tipo.id } });
-  return fine(t.tipo, t.tipi, t.tipiNuovi, cambia ? { ...e.tag, type_ref: t.tipo.id } : e.tag, mappature(voce, e.tag.id, o.gruppi, o.lingua), t.foglie, cambia);
+  // The catalog history only on the groups that are new to the variable: the
+  // leaves it had already keep the choice of the user.
+  const nuovi = new Set([...o.gruppi].filter((g) => !haGia.has(g)));
+  const tag = cambia ? withMemberHistory({ ...e.tag, type_ref: t.tipo.id }, withCatalogHistory(e.tag, voce, nuovi)) : e.tag;
+  return fine(t.tipo, t.tipi, t.tipiNuovi, tag, mappature(voce, e.tag.id, o.gruppi, o.lingua), t.foglie, cambia);
 }
 
 /** Il nome proposto per la variabile: `atr244_3` (modello e unit id); se c'è
@@ -404,8 +452,9 @@ export function importToSave(imp: CatalogImport, sources: readonly unknown[]): {
   }
   const nuovi = new Map(imp.tipiNuovi.map((t) => [t.id, t]));
   const top = imp.tag.type_ref ? nuovi.get(imp.tag.type_ref) : undefined;
-  // A type that exists already is shared with other instances: not cut.
-  if (!top) return { types: imp.tipiNuovi, tag: imp.tag };
+  // A type that exists already is shared with other instances: not cut. The
+  // history of a leaf with no row goes all the same: the leaf reads nothing.
+  if (!top) return { types: imp.tipiNuovi, tag: historyOfRows(imp.tag, paths) };
   const keep: TypeDef[] = [];
   const members: Membro[] = [];
   for (const m of top.members) {
@@ -420,5 +469,16 @@ export function importToSave(imp: CatalogImport, sources: readonly unknown[]): {
     }
   }
   keep.push({ ...top, members });
-  return { types: keep, tag: imp.tag };
+  return { types: keep, tag: historyOfRows(imp.tag, paths) };
+}
+
+/** `tag` with the `member_history` entries of the leaves that a row reads
+ *  (18-12-2026). On a new import every entry comes from the catalogue or from
+ *  a row: a row removed with ✕ takes its entry with it. Otherwise the cut leaf
+ *  leaves an orphan entry that the validator reports. */
+function historyOfRows(tag: TagDef, paths: Set<string>): TagDef {
+  const mh = tag.member_history;
+  if (!mh) return tag;
+  const kept = Object.fromEntries(Object.entries(mh).filter(([k]) => reads(paths, k)));
+  return withMemberHistory(tag, Object.keys(kept).length ? kept : undefined);
 }

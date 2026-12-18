@@ -4,10 +4,11 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { baseIstanza, daCatalogo, gruppiDi, idTipoDaVoce, urlImmagine } from "../src/config/sorgenti/daCatalogo";
+import { baseIstanza, catalogHistory, catalogImportOf, daCatalogo, gruppiDi, idTipoDaVoce, importToSave, urlImmagine } from "../src/config/sorgenti/daCatalogo";
 import { registriMappatura } from "../src/config/sorgenti/modbusRegistri";
 import { emptyModbus, emptyModbusRtu } from "../src/config/sorgenti/vuote";
-import type { RegistroCatalogo, VoceCatalogo } from "../src/types";
+import { leafHistory } from "../src/tag/memberHistory";
+import type { RegistroCatalogo, TagDef, VoceCatalogo } from "../src/types";
 
 const CAT = join(__dirname, "../../catalogo/dispositivi");
 const leggi = (id: string) => JSON.parse(readFileSync(join(CAT, `${id}.json`), "utf-8"));
@@ -219,5 +220,108 @@ describe("daCatalogo — ZCS Azzurro HYD ZSS", () => {
     const r = daCatalogo(zcs, pieno, opzioni(["main"]), []);
     expect(r.bus).toBeUndefined();
     expect(r.avvisi.map((a) => a.chiave)).toContain("catalogo.avvisoTrasportoOccupato");
+  });
+});
+
+/** The history from the catalog (18-12-2026, plan
+ *  docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md, phase P9): the
+ *  catalog says which groups go to the history; the IDE puts it on the
+ *  instance (`member_history`), never on the type. */
+describe("daCatalogo — history by group", () => {
+  const zcs = voce("zcs/azzurro-hyd-zss");
+  const bus = { ...emptyModbus(), id: "inv" };
+  const opzioni = (gruppi: string[], nome = "inverter") => ({ unit: 1, nome, gruppi: new Set(gruppi), lingua: "it" as const });
+  const leaves = (r: ReturnType<typeof daCatalogo>) =>
+    r.tipo.members.flatMap((g) => (r.tipi.find((t) => t.id === g.type_ref)?.members ?? []).map((m) => ({ rel: `${g.name}.${m.name}`, m })));
+
+  it("the inverter: main goes to the history, diagnostics does not", () => {
+    const g = gruppiDi(zcs);
+    expect(g.find((x) => x.nome === "main")!.history).toBe(true);
+    expect(g.find((x) => x.nome === "diagnostics")!.history).toBe(false);
+    // A model without the key: no group.
+    expect(gruppiDi(voce("pixsys/atr244")).some((x) => x.history)).toBe(false);
+  });
+
+  it("a new variable: root off, every leaf of main on, every leaf of diagnostics off", () => {
+    const r = daCatalogo(zcs, bus, opzioni(["main", "diagnostics"]), []);
+    expect(r.tag.history).toBe(false);
+    const all = leaves(r);
+    const main = all.filter((l) => l.rel.startsWith("main."));
+    const diag = all.filter((l) => l.rel.startsWith("diagnostics."));
+    expect(main.length).toBeGreaterThan(30);
+    expect(diag.length).toBeGreaterThan(30);
+    expect(main.every((l) => leafHistory(r.tag, l.rel, l.m))).toBe(true);
+    expect(diag.some((l) => leafHistory(r.tag, l.rel, l.m))).toBe(false);
+    // Bit leaves by their own name; every entry is a leaf of the type.
+    const rels = new Set(all.map((l) => l.rel));
+    expect(Object.keys(r.tag.member_history!).every((k) => rels.has(k))).toBe(true);
+    expect(r.tag.member_history!["main.grid_power"]).toBe(true);
+  });
+
+  it("the types carry no history: a reused type does not change the other instances", () => {
+    const primo = daCatalogo(zcs, bus, opzioni(["main"], "inv_a"), []);
+    expect(primo.tipi.every((t) => t.members.every((m) => m.history === undefined))).toBe(true);
+    const secondo = daCatalogo(zcs, bus, opzioni(["main"], "inv_b"), primo.tipi);
+    expect(secondo.riusaTipo).toBe(true);
+    expect(secondo.tag.member_history).toEqual(primo.tag.member_history);
+  });
+
+  it("a model without history groups: no map", () => {
+    const atr = voce("pixsys/atr244");
+    const r = daCatalogo(atr, { ...emptyModbusRtu(), id: "linea", baud_rate: 19200 }, { unit: 3, nome: "atr", gruppi: tutti(atr), lingua: "it" }, []);
+    expect(r.tag.member_history).toBeUndefined();
+    expect(catalogHistory(atr, tutti(atr))).toEqual({});
+  });
+
+  it("«Riprendi» with a group more: only the new leaves get the history, the choices of the user stay", () => {
+    const primo = daCatalogo(zcs, bus, opzioni(["diagnostics"]), []);
+    expect(primo.tag.member_history).toBeUndefined();
+    // The user switches on one diagnostic leaf by hand.
+    const tag: TagDef = { ...primo.tag, member_history: { "diagnostics.battery_cycles": true } };
+    const largo = daCatalogo(zcs, bus, { ...opzioni(["main"]), esistente: { tag, tipo: primo.tipo } }, primo.tipi);
+    expect(largo.sostituisciVariabile).toBe(true);
+    const mh = largo.tag.member_history!;
+    expect(mh["diagnostics.battery_cycles"]).toBe(true);
+    expect(mh["main.pv_power"]).toBe(true);
+    expect(Object.keys(mh).filter((k) => k.startsWith("diagnostics."))).toEqual(["diagnostics.battery_cycles"]);
+  });
+
+  it("«Riprendi» keeps an entry of the user, and adds nothing when the root records already", () => {
+    const primo = daCatalogo(zcs, bus, opzioni(["diagnostics"]), []);
+    const spento: TagDef = { ...primo.tag, member_history: { "main.pv_power": false } };
+    const a = daCatalogo(zcs, bus, { ...opzioni(["main"]), esistente: { tag: spento, tipo: primo.tipo } }, primo.tipi);
+    expect(a.tag.member_history!["main.pv_power"]).toBe(false);
+    const acceso: TagDef = { ...primo.tag, history: true };
+    const b = daCatalogo(zcs, bus, { ...opzioni(["main"]), esistente: { tag: acceso, tipo: primo.tipo } }, primo.tipi);
+    expect(b.tag.member_history).toBeUndefined();
+  });
+
+  it("«Riprendi» with the same groups: the variable does not change", () => {
+    const primo = daCatalogo(zcs, bus, opzioni(["main"]), []);
+    const tag: TagDef = { ...primo.tag, member_history: undefined };
+    const r = daCatalogo(zcs, bus, { ...opzioni(["main"]), esistente: { tag, tipo: primo.tipo } }, primo.tipi);
+    expect(r.riusaVariabile).toBe(true);
+    expect(r.tag).toBe(tag);
+  });
+
+  it("the Save keeps the history only of the leaves with a row", () => {
+    const r = daCatalogo(zcs, bus, opzioni(["main"]), []);
+    const rows = r.dispositivo.registers.filter((x) => x.tag !== "inverter.main.pv1_power");
+    const sources = [{ ...bus, devices: [{ ...r.dispositivo, registers: rows }] }];
+    const plan = importToSave(catalogImportOf(r), sources)!;
+    expect(plan.tag!.member_history!["main.pv1_power"]).toBeUndefined();
+    expect(plan.tag!.member_history!["main.pv_power"]).toBe(true);
+  });
+
+  it("the Save with a reused type: the type is not cut, the history of a removed row goes all the same", () => {
+    const primo = daCatalogo(zcs, bus, opzioni(["main"], "inv_a"), []);
+    const r = daCatalogo(zcs, bus, opzioni(["main"], "inv_b"), primo.tipi);
+    expect(r.riusaTipo).toBe(true);
+    const rows = r.dispositivo.registers.filter((x) => x.tag !== "inv_b.main.pv1_power");
+    const sources = [{ ...bus, devices: [{ ...r.dispositivo, registers: rows }] }];
+    const plan = importToSave(catalogImportOf(r), sources)!;
+    expect(plan.types).toEqual([]);
+    expect(plan.tag!.member_history!["main.pv1_power"]).toBeUndefined();
+    expect(plan.tag!.member_history!["main.pv_power"]).toBe(true);
   });
 });

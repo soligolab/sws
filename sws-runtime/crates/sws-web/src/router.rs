@@ -7936,6 +7936,7 @@ async fn update_project_alarms(
     .await;
     if res.status() == StatusCode::NO_CONTENT {
         s.alarms.load(clone).await;
+        s.alarms.seed_inhibit_values(&s.db).await;
     }
     res
 }
@@ -8870,6 +8871,7 @@ async fn import_project_zip(
     .await;
     refresh_history_routes(&s, &project).await;
     s.alarms.load(project.alarms.clone()).await;
+    s.alarms.seed_inhibit_values(&s.db).await;
     crate::projects::resolve_mqtt_client_ids(
         &project.meta.name,
         &mut project.sources,
@@ -12044,8 +12046,11 @@ struct HaBrowsedEntity {
 /// `GET /api/sources/stato`: per ogni sorgente avviata, lo stato del bus e dei
 /// suoi dispositivi. Le sorgenti ferme (o l'acquisizione disarmata) non ci
 /// sono: l'IDE le mostra «non attive».
+///
+/// A source in its expected absence shows «at rest» (`expected_absence`)
+/// instead of «not responding» (17-12-2026).
 async fn stato_sorgenti_handler(State(s): State<AppState>) -> Response {
-    Json(s.supervisor.stato.istantanea()).into_response()
+    Json(s.supervisor.stato.snapshot_for_ide()).into_response()
 }
 
 async fn ha_browse_handler(
@@ -13163,6 +13168,7 @@ async fn soft_reload_project(s: &AppState, dir: &std::path::Path) {
     .await;
     refresh_history_routes(s, &project).await;
     s.alarms.load(project.alarms.clone()).await;
+    s.alarms.seed_inhibit_values(&s.db).await;
     {
         let mut funcs = s.functions.write().await;
         funcs.clear();

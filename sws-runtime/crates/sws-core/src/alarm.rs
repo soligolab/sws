@@ -16,6 +16,14 @@
 //!   - Composite conditions: And / Or / Not
 //!   - on_delay_s / off_delay_s: activation/clear hysteresis by time
 //!   - inhibit_tag + inhibit_condition: suppress alarm based on another tag
+//!
+//! Inhibition is ISA-18.2 «suppressed by design» (17-12-2026, plan
+//! `docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md`, P4):
+//!   - while the inhibit condition holds, an active alarm returns to Normal,
+//!     needs no acknowledgement, and its history row closes as `suppressed`;
+//!   - the on/off delay timers reset;
+//!   - when the inhibition ends, the alarm is evaluated again from zero, and
+//!     only with a Good value of its tag.
 
 use crate::tag::{TagId, TagQuality, TagState, TagValue};
 use serde::{Deserialize, Serialize};
@@ -218,7 +226,8 @@ pub struct AlarmDef {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub off_delay_s: Option<f64>,
     /// Tag that, when its value matches `inhibit_condition` (default: BoolTrue),
-    /// suppresses this alarm (prevents activation while inhibited).
+    /// suppresses this alarm by design: it cannot activate, an active alarm
+    /// returns to Normal, and the delay timers reset (see the module doc).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub inhibit_tag: Option<TagId>,
     /// Condition on `inhibit_tag` that means "alarm is inhibited".
@@ -434,6 +443,17 @@ pub struct AlarmState {
     /// L'indice del livello in vigore, per chi deve dire *quale* soglia è.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub level: Option<usize>,
+    /// True while the inhibit condition holds: the alarm is suppressed by
+    /// design (ISA-18.2). It stays Normal and needs no acknowledgement. The
+    /// notifications use it: a suppression is not a return to normal.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub suppressed: bool,
+    /// True when `last_value` came with Good quality. A tag that turns
+    /// Uncertain or Bad keeps its last value here, but marks it as not good:
+    /// the evaluations that reuse the cached value (end of an inhibition,
+    /// expired delays) then do nothing until a new Good value comes.
+    #[serde(skip)]
+    pub last_value_good: bool,
 }
 
 fn def_severity_iniziale(d: &AlarmDef) -> AlarmSeverity {
@@ -465,6 +485,8 @@ impl AlarmState {
             severity: def_severity_iniziale(&def),
             message: def_message_iniziale(&def),
             level: None,
+            suppressed: false,
+            last_value_good: false,
             def,
         }
     }
@@ -504,6 +526,13 @@ pub struct AlarmEvent {
     /// e apre una riga nuova.
     #[serde(default)]
     pub interrotto: bool,
+    /// The row closed because the alarm was suppressed by design (its inhibit
+    /// condition became true) while it was active. ISA-18.2: a suppressed
+    /// alarm needs no acknowledgement, so the row can stay without one. The
+    /// return time is the start of the suppression, not a return of the
+    /// process value.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub suppressed: bool,
 }
 
 /// Quante righe tiene lo storico in memoria (il ripiego quando il progetto
@@ -951,6 +980,12 @@ impl AlarmDb {
         // dello stesso errore, e metterebbe a tacere una cosa che sta ancora
         // suonando.
         if tag_state.quality != TagQuality::Good {
+            // The cached value of the alarms on this tag is no longer
+            // current: it must not decide at the end of an inhibition or when
+            // a delay expires (17-12-2026). Without this, an `on_delay_s` that
+            // started before an expected absence fired at its end on the
+            // value of the evening before.
+            self.mark_cache_not_good(tag_id).await;
             return;
         }
         let now = now_ms();
@@ -1005,20 +1040,17 @@ impl AlarmDb {
             let mut timers = self.timers.write().await;
             let mut open_events = self.open_events.write().await;
 
-            // Inhibit-tag path: re-evaluate using each alarm's cached last_value.
+            // Inhibit-tag path: apply the start or the end of the suppression,
+            // then re-evaluate with each alarm's cached last_value (only if it
+            // is Good).
             for id in &inhibit_ids {
                 if shelved_ids.contains(id) {
                     continue;
                 }
-                let cached_val = match states.get(id).and_then(|s| s.last_value.clone()) {
-                    Some(v) => v,
-                    None => continue, // alarm never evaluated — nothing to re-check
-                };
                 eval_one(
                     id,
-                    &cached_val,
+                    None,
                     now,
-                    false, /* don't update last_value */
                     &mut states,
                     &mut timers,
                     &mut open_events,
@@ -1036,9 +1068,8 @@ impl AlarmDb {
                 }
                 eval_one(
                     id,
-                    &tag_state.value,
+                    Some(&tag_state.value),
                     now,
-                    true,
                     &mut states,
                     &mut timers,
                     &mut open_events,
@@ -1057,6 +1088,102 @@ impl AlarmDb {
         }
     }
 
+    /// Fills the cache of the inhibit values from the tags as they are now,
+    /// and applies the inhibition to the alarms whose inhibit condition holds.
+    /// Call it after `carica`/`load` (18-12-2026).
+    ///
+    /// `carica` empties the cache, and an inhibit tag written only when it
+    /// changes (the `<source>.expected_absence` of an expected absence) did
+    /// not come back until its next change: an alarm new or changed by the
+    /// save — the «Add the inhibition» button of the IDE changes the alarm —
+    /// stayed not inhibited for all of the absence. Only Good values go in,
+    /// as in `evaluate`. Nothing can fire here: an inhibited alarm is
+    /// suppressed, the others are evaluated only with their cached Good value
+    /// (a kept alarm whose suppression ended during the reload), and a new
+    /// alarm has no cached value.
+    pub async fn seed_inhibit_values(&self, db: &crate::tag::TagDb) {
+        let by_inhibit: Vec<(TagId, Vec<String>)> = self
+            .by_inhibit_tag
+            .read()
+            .await
+            .iter()
+            .map(|(t, ids)| (t.clone(), ids.clone()))
+            .collect();
+        if by_inhibit.is_empty() {
+            return;
+        }
+        let mut ids: Vec<String> = Vec::new();
+        {
+            let mut cache = self.inhibit_values.write().await;
+            for (tag, alarm_ids) in by_inhibit {
+                let Some(st) = db.get(&tag).await else {
+                    continue;
+                };
+                if st.quality != TagQuality::Good {
+                    continue;
+                }
+                cache.insert(tag, st.value);
+                ids.extend(alarm_ids);
+            }
+        }
+        if ids.is_empty() {
+            return;
+        }
+        let now = now_ms();
+        let shelved_ids: HashSet<String> = self.shelved.read().await.keys().cloned().collect();
+        let inhibit_values: HashMap<TagId, TagValue> = self.inhibit_values.read().await.clone();
+        let mut to_emit: Vec<AlarmState> = Vec::new();
+        let mut completed_events: Vec<AlarmEvent> = Vec::new();
+        {
+            let mut states = self.states.write().await;
+            let mut timers = self.timers.write().await;
+            let mut open_events = self.open_events.write().await;
+            for id in &ids {
+                eval_one(
+                    id,
+                    None,
+                    now,
+                    &mut states,
+                    &mut timers,
+                    &mut open_events,
+                    &inhibit_values,
+                    &shelved_ids,
+                    &mut to_emit,
+                    &mut completed_events,
+                );
+            }
+        }
+        self.registra(completed_events).await;
+        for st in to_emit {
+            let _ = self.tx.send(st);
+        }
+    }
+
+    /// Marks the cached value of the alarms on `tag_id` as not Good. The value
+    /// itself stays (the panel shows it); only the evaluations that reuse it
+    /// stop until a new Good value comes.
+    async fn mark_cache_not_good(&self, tag_id: &str) {
+        let ids: Vec<String> = match self.by_tag.read().await.get(tag_id) {
+            Some(v) => v.clone(),
+            None => return,
+        };
+        // Most updates find the flag already down: no write lock for them.
+        let any_good = {
+            let states = self.states.read().await;
+            ids.iter()
+                .any(|id| states.get(id).is_some_and(|s| s.last_value_good))
+        };
+        if !any_good {
+            return;
+        }
+        let mut states = self.states.write().await;
+        for id in &ids {
+            if let Some(s) = states.get_mut(id) {
+                s.last_value_good = false;
+            }
+        }
+    }
+
     /// I ritardi che scadono senza che il tag cambi (08-11-2026). `evaluate`
     /// gira solo quando arriva un valore: un `on_delay_s` di 60 s su un tag che
     /// diventa falso **una volta** e poi tace — il tag di disponibilità di una
@@ -1067,6 +1194,8 @@ impl AlarmDb {
     /// Si chiama a intervalli (ogni secondo dal runtime) e rivaluta **solo** gli
     /// allarmi con un ritardo in corso, col loro ultimo valore, come il ramo
     /// dell'inibizione: niente valore nuovo, niente `last_value` da aggiornare.
+    /// A cached value that is not Good (the tag turned Uncertain or Bad after
+    /// it) decides nothing: the delay waits for the next Good value.
     pub async fn scadenze(&self) {
         let pendenti: Vec<String> = {
             let timers = self.timers.read().await;
@@ -1094,14 +1223,10 @@ impl AlarmDb {
                 if shelved_ids.contains(id) {
                     continue;
                 }
-                let Some(valore) = states.get(id).and_then(|s| s.last_value.clone()) else {
-                    continue;
-                };
                 eval_one(
                     id,
-                    &valore,
+                    None,
                     now,
-                    false,
                     &mut states,
                     &mut timers,
                     &mut open_events,
@@ -1208,12 +1333,30 @@ impl AlarmDb {
 
 // ── Core evaluation helper (sync — called inside async lock blocks) ────────────
 
+/// Whether the inhibit condition of an alarm holds. `None` when the alarm has
+/// an inhibit tag whose value the engine does not know yet (after a reload,
+/// before the tag changes): the caller keeps the previous decision.
+fn inhibit_holds(def: &AlarmDef, inhibit_values: &HashMap<TagId, TagValue>) -> Option<bool> {
+    let itag = def.inhibit_tag.as_ref()?;
+    let ival = inhibit_values.get(itag)?;
+    Some(
+        def.inhibit_condition
+            .as_ref()
+            .map(|cond| cond.evaluate(ival))
+            .unwrap_or_else(|| matches!(ival, TagValue::Bool(true))),
+    )
+}
+
+/// Evaluates one alarm.
+///
+/// `new_value` is a new Good value of the alarm's tag (primary-tag path).
+/// `None` re-evaluates with the cached `last_value` (inhibit-tag path and
+/// expired delays), and only if that value was Good.
 #[allow(clippy::too_many_arguments)]
 fn eval_one(
     id: &str,
-    tag_value: &TagValue,
+    new_value: Option<&TagValue>,
     now: u64,
-    update_last_val: bool,
     states: &mut HashMap<String, AlarmState>,
     timers: &mut HashMap<String, AlarmTimer>,
     open_events: &mut HashMap<String, AlarmEvent>,
@@ -1229,24 +1372,117 @@ fn eval_one(
 
     // Cache last_value before inhibit check so inhibit-clear re-evaluation has
     // a value to work with even if the alarm was suppressed during this call.
-    if update_last_val {
-        s.last_value = Some(tag_value.clone());
+    if let Some(v) = new_value {
+        s.last_value = Some(v.clone());
+        s.last_value_good = true;
     }
 
-    // ── Inhibit check ──────────────────────────────────────────────────────────
-    if let Some(itag) = &s.def.inhibit_tag.clone() {
-        if let Some(ival) = inhibit_values.get(itag) {
-            let inhibited = s
-                .def
-                .inhibit_condition
-                .as_ref()
-                .map(|cond| cond.evaluate(ival))
-                .unwrap_or_else(|| matches!(ival, TagValue::Bool(true)));
-            if inhibited {
-                return;
-            }
+    // ── Inhibit: suppressed by design (ISA-18.2) ──────────────────────────────
+    // An unknown inhibit value keeps the previous decision: after a reload the
+    // inhibit cache is empty, and a suppressed alarm must not fire on the
+    // first value of its tag.
+    let inhibited = inhibit_holds(&s.def, inhibit_values).unwrap_or(s.suppressed);
+    if inhibited {
+        suppress(id, s, now, timers, open_events, to_emit, completed_events);
+        return;
+    }
+    let suppression_ended = s.suppressed;
+    if suppression_ended {
+        // The evaluation starts again from zero: the timers were reset at the
+        // start of the suppression, and they stay reset.
+        s.suppressed = false;
+        timers.insert(id.to_string(), AlarmTimer::default());
+    }
+    let emitted_before = to_emit.len();
+    evaluate_value(
+        id,
+        new_value,
+        now,
+        s,
+        timers,
+        open_events,
+        to_emit,
+        completed_events,
+    );
+    // The end of a suppression changes the state the clients see even when
+    // the evaluation does not change the ISA state.
+    if suppression_ended && to_emit.len() == emitted_before {
+        if let Some(s) = states.get(id) {
+            to_emit.push(s.clone());
         }
     }
+}
+
+/// Starts (or keeps) the suppression by design of one alarm: the delay timers
+/// reset, an active alarm returns to Normal with no acknowledgement needed,
+/// and its open history row closes as `suppressed`. A NormalUnacked alarm
+/// keeps waiting for its acknowledgement: its activation came before the
+/// suppression, and the operator did not see it yet.
+fn suppress(
+    id: &str,
+    s: &mut AlarmState,
+    now: u64,
+    timers: &mut HashMap<String, AlarmTimer>,
+    open_events: &mut HashMap<String, AlarmEvent>,
+    to_emit: &mut Vec<AlarmState>,
+    completed_events: &mut Vec<AlarmEvent>,
+) {
+    timers.insert(id.to_string(), AlarmTimer::default());
+    let mut changed = !s.suppressed;
+    s.suppressed = true;
+    if s.isa_state.is_active() {
+        s.isa_state = IsaState::Normal;
+        s.normalized_at_ms = Some(now);
+        if let Some(mut ev) = open_events.remove(id) {
+            ev.ts_normalized_ms = Some(now);
+            ev.duration_s = Some(durata_s(ev.ts_activated_ms, now));
+            ev.suppressed = true;
+            completed_events.push(ev);
+        }
+        s.sync_compat();
+        tracing::info!(
+            alarm = %id,
+            inhibit_tag = s.def.inhibit_tag.as_deref().unwrap_or(""),
+            "alarm suppressed by design: it returns to normal and needs no acknowledgement"
+        );
+        changed = true;
+    }
+    if changed {
+        to_emit.push(s.clone());
+    }
+}
+
+/// The ISA state machine on one value: the winning level, the delays, the
+/// transitions. `new_value` as in [`eval_one`].
+#[allow(clippy::too_many_arguments)]
+fn evaluate_value(
+    id: &str,
+    new_value: Option<&TagValue>,
+    now: u64,
+    s: &mut AlarmState,
+    timers: &mut HashMap<String, AlarmTimer>,
+    open_events: &mut HashMap<String, AlarmEvent>,
+    to_emit: &mut Vec<AlarmState>,
+    completed_events: &mut Vec<AlarmEvent>,
+) {
+    // A cached value decides only if it was Good: the value of the evening
+    // before must not fire an alarm at the end of an expected absence.
+    let cached;
+    let tag_value: &TagValue = match new_value {
+        Some(v) => v,
+        None => {
+            if !s.last_value_good {
+                return;
+            }
+            match s.last_value.clone() {
+                Some(v) => {
+                    cached = v;
+                    &cached
+                }
+                None => return,
+            }
+        }
+    };
 
     // ── Quale livello sta scattando ────────────────────────────────────────────
     // La severità più alta fra le condizioni vere (23-09-2026). L'allarme è uno
@@ -1272,7 +1508,15 @@ fn eval_one(
     } else {
         // Condition is currently false.
         timer.condition_true_since_ms = None;
-        if let Some(delay_s) = s.def.off_delay_s.filter(|&d| d > 0.0) {
+        // The off delay holds an ACTIVE alarm only. Before 17-12-2026 it also
+        // held a Normal one, and a false condition made it fire: every alarm
+        // with `off_delay_s` fired on its first false value (found with the
+        // end of a suppression, which evaluates a Normal alarm again).
+        if let Some(delay_s) = s
+            .def
+            .off_delay_s
+            .filter(|&d| d > 0.0 && s.isa_state.is_active())
+        {
             let delay_ms = (delay_s * 1000.0) as u64;
             if timer.condition_false_since_ms.is_none() {
                 timer.condition_false_since_ms = Some(now);
@@ -1351,6 +1595,7 @@ fn eval_one(
                 duration_s: None,
                 acked_by: None,
                 interrotto: false,
+                suppressed: false,
             };
             completed_events.push(ev.clone());
             open_events.insert(id.to_string(), ev);
@@ -1524,6 +1769,7 @@ mod tests {
             duration_s: None,
             acked_by: acked.map(|_| "op".into()),
             interrotto: false,
+            suppressed: false,
         }
     }
 
@@ -2395,5 +2641,355 @@ mod destinatari_email {
             allarme("email_mode: progetto\nnotify_email: [a@b.c]\n").modo_email(),
             AlarmEmailMode::Progetto
         );
+    }
+}
+
+/// Inhibition as ISA-18.2 «suppressed by design» (17-12-2026, plan
+/// `docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md`, P4). Before
+/// it, an inhibition only blocked new activations: an alarm active before the
+/// inhibition stayed active during all of it, and an `on_delay_s` that
+/// started before the inhibition fired at its end, on a cached value whose
+/// quality nobody checked.
+#[cfg(test)]
+mod inhibition_tests {
+    use super::*;
+    use crate::tag::TagQuality;
+    use std::time::Duration;
+
+    fn good(value: TagValue) -> TagState {
+        TagState {
+            value,
+            quality: TagQuality::Good,
+            timestamp_ms: now_ms(),
+        }
+    }
+
+    fn uncertain(value: TagValue) -> TagState {
+        TagState {
+            value,
+            quality: TagQuality::Uncertain,
+            timestamp_ms: now_ms(),
+        }
+    }
+
+    /// «Power below 0.1 W», inhibited by `inv.expected_absence`.
+    fn no_power() -> AlarmDef {
+        serde_yaml::from_str(
+            "id: no_power\ntag: inv.power\ninhibit_tag: inv.expected_absence\nlevels:\n- condition: {kind: below, threshold: 0.1}\n  severity: Critical\n  message: no power\n",
+        )
+        .expect("test AlarmDef")
+    }
+
+    async fn state(db: &AlarmDb) -> AlarmState {
+        db.snapshot().await.remove(0)
+    }
+
+    async fn rest(db: &AlarmDb, on: bool) {
+        db.evaluate("inv.expected_absence", &good(TagValue::Bool(on)))
+            .await;
+    }
+
+    async fn power(db: &AlarmDb, w: f64) {
+        db.evaluate("inv.power", &good(TagValue::Float(w))).await;
+    }
+
+    async fn loaded(def: AlarmDef) -> AlarmDb {
+        let db = AlarmDb::new(64);
+        db.carica(vec![def], Some("/p".into())).await;
+        rest(&db, false).await;
+        db
+    }
+
+    #[tokio::test]
+    async fn an_active_unacked_alarm_returns_to_normal_when_inhibited() {
+        let db = loaded(no_power()).await;
+        power(&db, 0.0).await;
+        assert_eq!(state(&db).await.isa_state, IsaState::ActiveUnacked);
+        let mut rx = db.subscribe();
+
+        rest(&db, true).await;
+        let s = state(&db).await;
+        assert_eq!(s.isa_state, IsaState::Normal, "suppressed by design");
+        assert!(s.suppressed);
+        assert!(!s.active && !s.isa_state.needs_ack(), "no ack is needed");
+        let sent = rx.try_recv().expect("the suppression is broadcast");
+        assert!(sent.suppressed && !sent.active);
+
+        // The history row closes as suppressed, with no acknowledgement.
+        let rows = db.journal_snapshot(10).await;
+        assert_eq!(rows.len(), 1);
+        assert!(rows[0].suppressed && !rows[0].interrotto);
+        assert!(rows[0].ts_normalized_ms.is_some() && rows[0].duration_s.is_some());
+        assert_eq!(rows[0].ts_acked_ms, None);
+        assert!(db.eventi_aperti().await.is_empty(), "the row is closed");
+
+        // An ack on a suppressed alarm changes nothing.
+        assert!(db.ack("no_power", Some("op".into())).await);
+        assert_eq!(state(&db).await.isa_state, IsaState::Normal);
+        assert_eq!(db.journal_snapshot(10).await[0].ts_acked_ms, None);
+    }
+
+    #[tokio::test]
+    async fn an_active_acked_alarm_keeps_its_ack_in_the_suppressed_row() {
+        let db = loaded(no_power()).await;
+        power(&db, 0.0).await;
+        assert!(db.ack("no_power", Some("op".into())).await);
+        rest(&db, true).await;
+        assert_eq!(state(&db).await.isa_state, IsaState::Normal);
+        let row = &db.journal_snapshot(10).await[0];
+        assert!(row.suppressed);
+        assert_eq!(row.acked_by.as_deref(), Some("op"));
+    }
+
+    #[tokio::test]
+    async fn a_normal_unacked_alarm_keeps_waiting_for_its_ack() {
+        // The activation came before the inhibition and the operator did not
+        // see it yet: the suppression does not hide it.
+        let db = loaded(no_power()).await;
+        power(&db, 0.0).await;
+        power(&db, 50.0).await;
+        assert_eq!(state(&db).await.isa_state, IsaState::NormalUnacked);
+        rest(&db, true).await;
+        let s = state(&db).await;
+        assert_eq!(s.isa_state, IsaState::NormalUnacked);
+        assert!(s.suppressed);
+        assert!(!db.journal_snapshot(10).await[0].suppressed);
+        assert!(db.ack("no_power", None).await);
+        assert_eq!(state(&db).await.isa_state, IsaState::Normal);
+    }
+
+    #[tokio::test]
+    async fn an_inhibited_alarm_does_not_fire_and_fires_again_at_the_end() {
+        let db = loaded(no_power()).await;
+        rest(&db, true).await;
+        power(&db, 0.0).await;
+        assert_eq!(state(&db).await.isa_state, IsaState::Normal);
+        // The end of the inhibition, with a Good cached value: evaluation
+        // from zero, no delay → it fires now.
+        rest(&db, false).await;
+        let s = state(&db).await;
+        assert_eq!(s.isa_state, IsaState::ActiveUnacked);
+        assert!(!s.suppressed);
+    }
+
+    #[tokio::test]
+    async fn an_on_delay_started_before_the_inhibition_does_not_fire_at_its_end() {
+        let mut def = no_power();
+        def.on_delay_s = Some(0.05);
+        let db = loaded(def).await;
+        power(&db, 0.0).await; // the delay starts
+        rest(&db, true).await;
+        tokio::time::sleep(Duration::from_millis(80)).await;
+        db.scadenze().await;
+        assert_eq!(state(&db).await.isa_state, IsaState::Normal, "inhibited");
+
+        // The delay of before is over, but the evaluation starts from zero.
+        rest(&db, false).await;
+        assert_eq!(state(&db).await.isa_state, IsaState::Normal, "from zero");
+        db.scadenze().await;
+        assert_eq!(state(&db).await.isa_state, IsaState::Normal);
+        // A full new delay, with the condition still true: now it fires.
+        tokio::time::sleep(Duration::from_millis(80)).await;
+        db.scadenze().await;
+        assert_eq!(state(&db).await.isa_state, IsaState::ActiveUnacked);
+    }
+
+    #[tokio::test]
+    async fn an_off_delay_in_progress_is_reset_by_the_inhibition() {
+        let mut def = no_power();
+        def.off_delay_s = Some(60.0);
+        let db = loaded(def).await;
+        power(&db, 0.0).await;
+        power(&db, 50.0).await; // the off delay starts: still active
+        assert_eq!(state(&db).await.isa_state, IsaState::ActiveUnacked);
+        rest(&db, true).await;
+        assert_eq!(state(&db).await.isa_state, IsaState::Normal);
+        assert!(db.timers.read().await["no_power"]
+            .condition_false_since_ms
+            .is_none());
+        // At the end the cached value (50 W, Good) is not an alarm: nothing.
+        rest(&db, false).await;
+        let s = state(&db).await;
+        assert_eq!(s.isa_state, IsaState::Normal);
+        assert!(!s.suppressed);
+        assert_eq!(db.journal_snapshot(10).await.len(), 1, "no new row");
+    }
+
+    #[tokio::test]
+    async fn an_off_delay_does_not_fire_a_normal_alarm() {
+        // Regression found with this phase: a false condition with an off
+        // delay activated a Normal alarm.
+        let mut def = no_power();
+        def.off_delay_s = Some(60.0);
+        let db = loaded(def).await;
+        power(&db, 50.0).await;
+        assert_eq!(state(&db).await.isa_state, IsaState::Normal);
+        assert!(db.journal_snapshot(10).await.is_empty());
+        // The off delay still holds an active alarm.
+        power(&db, 0.0).await;
+        power(&db, 50.0).await;
+        assert_eq!(state(&db).await.isa_state, IsaState::ActiveUnacked);
+    }
+
+    #[tokio::test]
+    async fn an_uncertain_cache_does_not_fire_at_the_end_of_the_inhibition() {
+        // The expected absence: the last Good value of the evening is 0 W,
+        // then the tag keeps it as Uncertain all night.
+        let db = loaded(no_power()).await;
+        power(&db, 50.0).await;
+        rest(&db, true).await;
+        power(&db, 0.0).await;
+        db.evaluate("inv.power", &uncertain(TagValue::Float(0.0)))
+            .await;
+        rest(&db, false).await;
+        assert_eq!(
+            state(&db).await.isa_state,
+            IsaState::Normal,
+            "not on Uncertain"
+        );
+        // The first Good value in the morning decides as usual.
+        power(&db, 0.0).await;
+        assert_eq!(state(&db).await.isa_state, IsaState::ActiveUnacked);
+    }
+
+    #[tokio::test]
+    async fn an_uncertain_cache_does_not_let_a_pending_delay_fire() {
+        let mut def = no_power();
+        def.on_delay_s = Some(0.05);
+        let db = loaded(def).await;
+        power(&db, 0.0).await;
+        db.evaluate("inv.power", &uncertain(TagValue::Float(0.0)))
+            .await;
+        tokio::time::sleep(Duration::from_millis(80)).await;
+        db.scadenze().await;
+        assert_eq!(state(&db).await.isa_state, IsaState::Normal);
+        // A Good value again: the delay started before is over, it fires.
+        power(&db, 0.0).await;
+        assert_eq!(state(&db).await.isa_state, IsaState::ActiveUnacked);
+    }
+
+    #[tokio::test]
+    async fn a_reload_keeps_the_suppression_until_the_inhibit_tag_is_known() {
+        // A reload empties the cache of the inhibit values: the first value
+        // of the alarm's tag must not end the suppression.
+        let db = loaded(no_power()).await;
+        rest(&db, true).await;
+        db.carica(vec![no_power()], Some("/p".into())).await;
+        power(&db, 0.0).await;
+        let s = state(&db).await;
+        assert_eq!(s.isa_state, IsaState::Normal);
+        assert!(s.suppressed);
+        rest(&db, false).await;
+        assert_eq!(state(&db).await.isa_state, IsaState::ActiveUnacked);
+    }
+
+    #[tokio::test]
+    async fn the_end_of_the_suppression_is_broadcast() {
+        let db = loaded(no_power()).await;
+        power(&db, 50.0).await;
+        rest(&db, true).await;
+        let mut rx = db.subscribe();
+        rest(&db, false).await;
+        let sent = rx.try_recv().expect("the end is broadcast");
+        assert!(!sent.suppressed && !sent.active);
+        assert!(rx.try_recv().is_err(), "one message only");
+    }
+
+    /// The «Add the inhibition» button of the IDE changes the alarm: after the
+    /// save it starts from zero, with the cache of the inhibit values empty.
+    /// The inhibit tag of an expected absence is written only when it
+    /// changes: without the seed, the alarm was not inhibited until the next
+    /// change, and fired during the absence.
+    #[tokio::test]
+    async fn a_reload_takes_the_inhibit_values_from_the_tags() {
+        let tags = crate::tag::TagDb::new(16);
+        tags.set(
+            "inv.expected_absence".into(),
+            TagValue::Bool(true),
+            TagQuality::Good,
+        )
+        .await;
+        let mut plain = no_power();
+        plain.inhibit_tag = None;
+        let db = AlarmDb::new(64);
+        db.carica(vec![plain], Some("/p".into())).await;
+
+        db.carica(vec![no_power()], Some("/p".into())).await;
+        db.seed_inhibit_values(&tags).await;
+        power(&db, 0.0).await;
+        let s = state(&db).await;
+        assert_eq!(s.isa_state, IsaState::Normal, "inhibited after the save");
+        assert!(s.suppressed);
+    }
+
+    /// An Uncertain inhibit tag does not go in the cache: `evaluate` does not
+    /// believe it either.
+    #[tokio::test]
+    async fn the_seed_takes_only_good_inhibit_values() {
+        let tags = crate::tag::TagDb::new(16);
+        tags.set(
+            "inv.expected_absence".into(),
+            TagValue::Bool(true),
+            TagQuality::Uncertain,
+        )
+        .await;
+        let db = AlarmDb::new(64);
+        db.carica(vec![no_power()], Some("/p".into())).await;
+        db.seed_inhibit_values(&tags).await;
+        power(&db, 0.0).await;
+        assert_eq!(state(&db).await.isa_state, IsaState::ActiveUnacked);
+    }
+
+    /// A restart during the inhibition: the row resumed from the history is
+    /// active, and the inhibit tag is already true. The seed suppresses it,
+    /// without waiting for a Good value of its tag (the source can be at
+    /// rest).
+    #[tokio::test]
+    async fn the_seed_suppresses_an_active_alarm_resumed_from_the_history() {
+        let tags = crate::tag::TagDb::new(16);
+        tags.set(
+            "inv.expected_absence".into(),
+            TagValue::Bool(true),
+            TagQuality::Good,
+        )
+        .await;
+        let db = AlarmDb::new(64);
+        db.carica(vec![no_power()], Some("/p".into())).await;
+        let resumed = db
+            .resume_from_journal(vec![AlarmEvent {
+                alarm_id: "no_power".into(),
+                alarm_message: "no power".into(),
+                severity: AlarmSeverity::Critical,
+                ts_activated_ms: 1_000,
+                ts_acked_ms: None,
+                ts_normalized_ms: None,
+                duration_s: None,
+                acked_by: None,
+                interrotto: false,
+                suppressed: false,
+            }])
+            .await;
+        assert_eq!(resumed.len(), 1);
+        assert_eq!(state(&db).await.isa_state, IsaState::ActiveUnacked);
+
+        db.seed_inhibit_values(&tags).await;
+        let s = state(&db).await;
+        assert_eq!(s.isa_state, IsaState::Normal);
+        assert!(s.suppressed);
+        let row = &db.journal_snapshot(10).await[0];
+        assert!(row.suppressed && row.ts_normalized_ms.is_some());
+        assert!(db.eventi_aperti().await.is_empty());
+    }
+
+    #[test]
+    fn the_suppressed_flag_is_written_only_when_true() {
+        let s = AlarmState::from_def(no_power());
+        let json = serde_json::to_string(&s).unwrap();
+        assert!(!json.contains("suppressed"), "{json}");
+        let back: AlarmEvent = serde_json::from_str(
+            r#"{"alarm_id":"a","alarm_message":"m","severity":"Info","ts_activated_ms":1,"ts_acked_ms":null,"ts_normalized_ms":null,"duration_s":null,"acked_by":null}"#,
+        )
+        .expect("a row of an older runtime");
+        assert!(!back.suppressed);
     }
 }

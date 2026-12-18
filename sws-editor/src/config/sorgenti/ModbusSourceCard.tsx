@@ -8,6 +8,7 @@ import { DispositivoModbusCard, ElencoDispositiviModbus } from "@/config/sorgent
 import { SezioneSorgente } from "@/config/sorgenti/card/SezioneSorgente";
 import { TestataSorgente } from "@/config/sorgenti/card/TestataSorgente";
 import { DisponibilitaSezione } from "@/config/sorgenti/card/DisponibilitaSezione";
+import { AssenzaPrevistaCampi } from "@/config/sorgenti/card/AssenzaPrevistaCampi";
 import { CampoNumero } from "@/components/CampoNumero";
 import { TagInput } from "@/components/TagInput";
 
@@ -114,7 +115,7 @@ export function ModbusSourceCard({
             </div>
           </SezioneSorgente>
 
-          <DisponibilitaSezione src={source} />
+          <DisponibilitaSezione src={source} assenza={<AssenzaPrevistaCampi bus={source} onChange={onChange} />} />
 
           {/* Il pulsante «è un gateway» sta qui e non in AVANZATE: aggiungere un
               secondo unit id dietro lo stesso indirizzo è una cosa che si fa,

@@ -28,6 +28,108 @@
 
 ---
 
+## Collaudo dell'assenza prevista delle sorgenti — web, pannello, IDE e banco, prossima dev
+
+Ramo `feat/assenza-prevista` (18-12-2026), fase P8 del piano
+[assenza prevista e code dell'inverter](plans/2026-12-17-assenza-prevista-e-code-inverter.md). Una sorgente Modbus con
+`expected_absence` è a riposo quando vale la sua condizione (un tag bool oppure una fascia oraria): il registro tace, i
+tag tengono l'ultimo valore Incerto, la card mostra la luna, `<sorgente>.expected_absence` è vero e `disponibile` dice
+la verità. Le prove sono nel validatore:
+[Communication ▸ Expected absence](../examples/templates/sws-validator/README.md#communication--expected-absence-v_p38-web-lvgl-ide-and-runtime-log-18-12-2026).
+Prima delle prove, nell'IDE: Comunicazione → Protocolli, guarda le card «absent» e «absent_always» e premi Salva (Q58).
+
+- [ ] AP-1 Validatore `v_p38`, prove 1-3 (web e LVGL): con `p38.rest` acceso il LED «absent.expected_absence» si
+  accende entro 2 s, «disponibile» resta spento, la qualità di `p38.value` è `Uncertain` e l'allarme `p38_comm` non è
+  attivo (se era attivo, esce senza conferma e la riga è «Soppresso»). Con `p38.rest` spento l'allarme scatta entro
+  4 s e la qualità è `Bad`. La colonna di `absent_always` è sempre a riposo, qualità `Uncertain`.
+- [ ] AP-2 Validatore `v_p38`, prova 4 (registro del runtime, 3 minuti): a riposo nessun WARN e nessuna INFO della
+  sorgente `absent`, salvo al più una INFO «Modbus TCP: connessione» nei primi 2 s del riposo. A ogni fine riposo
+  **una** riga «sessione caduta», anche se la stessa riga è venuta un minuto prima. `absent_always` non scrive
+  niente, salvo al più una riga «Modbus TCP: connessione» e una «sessione caduta» nei primi 2 s dopo l'avvio del
+  runtime.
+- [ ] AP-3 Validatore `v_p38`, prova 5 (IDE): la card «absent» mostra la luna grigia e «a riposo (assenza prevista)»
+  durante il riposo, il pallino rosso fuori. La card «absent_always» ha sempre la luna. Lo stesso nell'albero.
+- [ ] AP-4 Validatore `v_p38`, prove 6-7 (IDE, su una copia): una fascia attorno all'ora del pannello tiene la luna;
+  una fascia finita da un minuto la toglie entro 2 s. `25:00` dà l'avviso nella card e nel validatore; `00:00`-`23:59`
+  dà l'avviso del minuto lasciato fuori.
+- [ ] AP-5 Validatore `v_p38`, prove 8-9 (IDE, su una copia): tolta l'inibizione a `p38_comm`, il validatore avvisa e la
+  card «absent» mostra «Aggiungi l'inibizione»; il pulsante la mette nella bozza degli Allarmi. «Crea l'allarme di
+  disponibilità» sulla card «absent_always» prepara l'allarme con `on_delay_s: 60` e
+  `inhibit_tag: absent_always.expected_absence`.
+- [ ] AP-6 Validatore `v_p38`, un salvataggio durante il riposo: con `p38.rest` acceso, premi Salva nella scheda
+  Protocolli. Entro 2 s il LED «absent.expected_absence» è di nuovo acceso, e `p38_comm` non scatta. È il controllo
+  «spariti/scritti» del supervisore (decisione 3 del maintainer).
+- [ ] AP-7 Banco PowerCycleBench sul PLX800, **solo con il maintainer** (il progetto non va nel cloud né sul PLX800
+  senza di lui): rigenerato con `build.py`, le 16 sorgenti `mbNN` hanno `expected_absence: {tag:
+  bench.modules_expected, when: false}`. A teleruttore aperto nessun WARN «non risponde» delle `mbNN` e la luna nelle
+  card; dopo `Attesa dopo l'accensione` il controllo Modbus legge i contatori come prima; un modulo tolto dal
+  teleruttore scrive **una** riga per ciclo, dopo 3 giri. Con il riavvio SSH, durante «Attesa Modbus muto» nessun WARN.
+  Vedi [il README del banco](progetti/power-cycle-bench/README.md#lassenza-prevista-dei-moduli-dal-18-12-2026).
+
+---
+
+## Collaudo dell'inibizione degli allarmi e dell'Incerto su MQTT — web, pannello e broker, prossima dev
+
+Ramo `feat/assenza-prevista` (18-12-2026), fasi P4 e P5 del piano
+[assenza prevista e code dell'inverter](plans/2026-12-17-assenza-prevista-e-code-inverter.md). Un allarme con
+`inhibit_tag` è soppresso per progetto (ISA-18.2): attivo, torna normale senza conferma, e la riga di storico è
+«Soppresso». I ritardi ripartono da zero alla fine dell'inibizione, solo con un valore Good. Su MQTT un valore Incerto
+esce col suo valore. Le prove sono nel validatore:
+[Pending checks ▸ Alarm inhibition](../examples/templates/sws-validator/README.md#pending-checks--alarm-inhibition-v_p37-web-lvgl-and-runtime-log-18-12-2026).
+
+- [ ] P4-1 Validatore `v_p37`, prove 1-6: l'allarme attivo esce dall'elenco alla pressione di «Inhibit», la riga è
+  «Soppresso» sul web e «Soppr.» sul pannello, il ritardo di `p37_delayed` riparte da zero.
+- [ ] P4-2 Validatore `v_p37`, prova 2: dopo un riavvio del runtime la riga soppressa resta «Soppresso», non
+  «Interrotto».
+- [ ] P5-1 Validatore, prova 7 (copia del progetto, broker locale): `level_u8` saturato esce `255`, non `null`.
+- [ ] P4-3 CasaDomotica, **solo lettura**: il maintainer guarda quali allarmi hanno `inhibit_tag`, e se la regola nuova
+  (un allarme attivo rientra quando comincia l'inibizione) va bene per ognuno. Questa sessione non ha letto
+  CasaDomotica. Se un allarme deve restare attivo durante l'inibizione, la proposta si fa con il sì del maintainer.
+
+---
+
+## Collaudo delle code dell'inverter — IDE e CasaDomotica in sola lettura, prossima dev
+
+Ramo `feat/assenza-prevista` (18-12-2026), fase P9 del piano
+[assenza prevista e code dell'inverter](plans/2026-12-17-assenza-prevista-e-code-inverter.md). Il catalogo dice quali
+gruppi vanno nello storico (`"history": true` sui registri): per l'inverter `main` sì, `diagnostics` no. «Dal
+catalogo» mette la scelta sulla variabile (`member_history`), mai sul tipo. Le prove sono nel validatore:
+[IDE ▸ History from the catalogue](../examples/templates/sws-validator/README.md#ide--history-from-the-catalogue-ide-18-12-2026).
+
+- [ ] INV-1 Validatore, prove 1-4 (IDE, su una copia): il gruppo `main` ha «· storico», `diagnostics` no. Le righe di
+  `main` nascono con lo storico acceso. Una riga tolta prima del Salva non lascia una voce orfana. Il secondo inverter
+  non cambia il primo.
+- [ ] INV-2 I segni di giorno, CasaDomotica **in sola lettura**, pagina Energy, con il sole e la batteria in carica:
+  `grid_power` è negativo quando la casa immette in rete, `battery_power` è positivo quando la batteria si carica. Se
+  un verso è sbagliato, si cambia il segno della `scala` nella ricetta `scripts/inverter/ricette/sofar_hyd_es.yaml` e
+  si rigenera il catalogo (HOWTO 31, «Un modello nuovo»). Poi `verifica` dei due file del modello passa a
+  «verificata» per i segni.
+- [ ] INV-3 `inverter_alert_message` (registro `0x022B`, gruppo `diagnostics`): quando vale 128, confrontalo con
+  `faults_1..5` e con l'app Solarman nello stesso momento. Scrivi qui cosa dicono. Se il registro è a bit come
+  `faults_1..5`, la ricetta passa a `modo: bit` solo con un documento Sofar. Attenzione: la chiavetta regge un client
+  alla volta. Per leggerlo senza toccare CasaDomotica usa HOWTO 31, «Provare una mappa sul campo», con `--diagnostica`.
+
+La chiavetta che chiude la connessione dopo una raffica di timeout (02-11-2026) è coperta dalla tolleranza dei giri e
+dalla riconnessione: il collaudo resta la voce 7 della sezione «Le sorgenti» più sotto.
+
+## Collaudo del certificato client OPC UA — IDE locale e registro del runtime, prossima dev
+
+Ramo `feat/assenza-prevista` (18-12-2026), fase P10 del piano
+[assenza prevista e code dell'inverter](plans/2026-12-17-assenza-prevista-e-code-inverter.md). Un certificato client
+nuovo ha il soggetto CN «SWS Runtime», O «SWS», OU = id della sorgente, C «IT», senza ST, e dura 5 anni. Un certificato
+che esiste resta fino alla scadenza. Uno scaduto, o che scade entro 30 giorni, si rigenera da solo con una riga INFO e
+la nuova impronta. Le prove sono nel validatore:
+[Security ▸ OPC UA client certificate](../examples/templates/sws-validator/README.md#security--opc-ua-client-certificate-ide-and-runtime-log-18-12-2026).
+
+- [ ] OC-1 Validatore, prove 1-3 (una copia su un runtime locale, `openssl` sul PC): il certificato nuovo ha il
+  soggetto di SWS e 5 anni; dopo un riavvio della sorgente l'impronta non cambia.
+- [ ] OC-2 Validatore, prove 4-6: un certificato vecchio che scade fra 10 giorni si rinnova con la riga INFO; uno che
+  scade fra 60 giorni resta; «Sfoglia server» funziona.
+- [ ] OC-3 Col tutorial T05 del manuale (`docs/manual/T05_opcua.md`), con la sicurezza accesa sul server: dopo il
+  rinnovo il server mette il certificato nuovo fra i rifiutati. Approvalo come dice il T05 e annota qui il passo.
+
+---
+
 ## Collaudo del fascicolo degli avvisi — browser, prossima dev
 
 Ramo `feat/avvisi-dipendenze` (17-12-2026), fase F2a del seme

@@ -152,6 +152,8 @@ if cmd:
             log.append("Manual power off")
         elif cmd == 6:
             tags.write("ssh.run", True)
+            # The devices restart: they are not expected before pre_check_s.
+            state.set("t_power", now)
             log.append("Manual SSH command")
         else:
             leaf = ".counter" if cmd == 7 else ".time_count"
@@ -424,6 +426,32 @@ elif nxt:
         st = nxt
     state.set("st", st)
     state.set("entered", "")
+
+# ── Modules expected: the expected absence of the Modbus sources ─────────────
+# bench.modules_expected is true when the devices must answer: the contactor is
+# closed since pre_check_s at least (the time a device needs to start), and no
+# SSH restart runs. The sources mb01-mb16 have
+# `expected_absence: {tag: bench.modules_expected, when: false}`: while it is
+# false they are at rest, and a silent device writes no warning in the log.
+# Its tags keep the last value as Uncertain: the Modbus checks look for a Good
+# quality, so a device that is silent at rest is still «not answering» for them.
+power = tags.read("io.out0") is True
+if power and not state.get("power_seen", False):
+    state.set("t_power", now)
+state.set("power_seen", power)
+# Not ready: an SSH restart runs, or a new cycle starts (setup sets t_on in
+# this step, and the wait starts again from there).
+restarting = st in ("setup", "ssh", "rev_modbus", "rev_ping") or (
+    st == "wait" and state.get("next", "") in ("rev_modbus", "rev_ping"))
+since = max(state.get("t_power", now), state.get("t_on", 0))
+expected = power and not restarting and now - since >= pre_s * 1000
+# Write it also when its quality is not Good: the runtime seeds a declared tag
+# as Uncertain (false) when the project opens, and a source rests only on a
+# Good value. Without this the sources were not at rest after a runtime start
+# until the first «expected».
+if (tags.read("bench.modules_expected") != expected
+        or tags.quality("bench.modules_expected") != "Good"):
+    tags.write("bench.modules_expected", expected)
 
 # ── What the page shows ──────────────────────────────────────────────────────
 running = st not in ("stopped", "failed")

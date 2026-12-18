@@ -829,6 +829,9 @@
     "reasonLabel": "Motivo",
     "interrupted": "Interrotto",
     "interruptedHint": "Chiuso senza finire il suo giro: runtime spento o caduto, o allarmi ricaricati",
+    "suppressed": "Soppresso",
+    "suppressedHint": "Soppresso per progetto: la condizione di inibizione è diventata vera mentre l'allarme era attivo. L'allarme è tornato normale senza conferma",
+    "noAckNeeded": "Non serve",
     "inProgress": "in corso",
     "aggiorna": "↺ Aggiorna",
     "titolo": "STORICO ALLARMI"
@@ -2273,7 +2276,8 @@
       "parziale": "Risponde, con errori su alcuni registri",
       "errore": "Non risponde",
       "spento": "Non attivo (sorgente ferma, mai collegata o non ancora salvata)",
-      "messaInServizio": "In messa in servizio: il bus ha prestato la porta e non legge i dispositivi"
+      "messaInServizio": "In messa in servizio: il bus ha prestato la porta e non legge i dispositivi",
+      "riposo": "A riposo (assenza prevista): non risponde, ed è previsto"
     },
     "modbusMappature": "MAPPATURE",
     "catalogImportWaiting": "Dal catalogo, non ancora salvato: la variabile «{{tag}}» e il suo tipo nascono al Save, con le sole righe rimaste. Togli con la ✕ le righe che non servono: i valori dal vivo aiutano a riconoscerle.",
@@ -4184,6 +4188,8 @@
     },
     "anteprima": "Crea la variabile «{{nome}}» del tipo «{{tipo}}» ({{membri}} membri) e un dispositivo con {{n}} mappature.",
     "tipoRiusato": "Il tipo c'è già, uguale: si riusa.",
+    "gruppoStorico": "storico",
+    "gruppoStoricoTitolo": "Il catalogo manda questo gruppo nello storico della variabile. Puoi cambiare ogni valore nella riga del dispositivo o nella scheda Variabili.",
     "avvisoTipoNuovo": "Il tipo «{{base}}» c'è già ma è diverso: ne creo uno nuovo, «{{tipo}}», per non cambiare i dispositivi che usano il primo.",
     "avvisoNonSeriale": "Questo modello non è seriale (Modbus TCP): su una linea RS-485 non risponderà.",
     "avvisoSeriale": "Il modello di fabbrica parla a {{voce}}, il bus è a {{bus}}: controlla che dispositivo e bus coincidano.",
@@ -5103,7 +5109,34 @@
       "descrizioneTag": "Vero quando la sorgente «{{id}}» ha qualcuno dall'altra parte (scritto dal runtime)",
       "messaggio": "La sorgente «{{id}}» non risponde da un minuto",
       "daCollegamento": "Lo dice il collegamento col dispositivo.",
-      "tag": "Tag"
+      "tag": "Tag",
+      "aggiungiInibizione": "Aggiungi l'inibizione",
+      "aggiungiInibizioneHint": "L'allarme «{{id}}» scatta a ogni assenza prevista. L'inibizione su «{{tag}}» lo tiene normale durante l'assenza. La modifica va nella bozza degli Allarmi: poi salva.",
+      "descrizioneTagAssenza": "Vero durante l'assenza prevista della sorgente «{{id}}» (scritto dal runtime)"
+    },
+    "assenza": {
+      "titolo": "Assenza prevista",
+      "modoHint": "Quando i dispositivi possono tacere per natura: l'inverter di notte, un modulo spento col quadro.",
+      "modoMai": "Mai",
+      "modoTag": "Quando un tag lo dice",
+      "modoFascia": "In una fascia oraria",
+      "modoEntrambi": "Un tag oppure una fascia",
+      "notaMai": "Un silenzio dei dispositivi è un guasto: avviso nel registro, e i tag passano a Bad.",
+      "nota": "A riposo il runtime interroga come sempre, ma un silenzio non è un errore: nessun avviso nel registro, e i tag tengono l'ultimo valore, Incerto. Il tag «{{tag}}» vale vero durante l'assenza.",
+      "tag": "Tag (bool)",
+      "tagHint": "Un tag bool che un'altra sorgente, uno script o una costante scrive. Un tag di questa sorgente non va bene: a riposo tiene l'ultimo valore, e il riposo non finisce. Per «sempre a riposo» usa un tag costante vero.",
+      "quando": "A riposo quando il tag è",
+      "vero": "vero",
+      "falso": "falso",
+      "dalle": "Dalle",
+      "alle": "Alle",
+      "fasciaNota": "Ora locale del pannello, «HH:MM». «Alle» è esclusa. La fascia può passare la mezzanotte (22:00 – 06:00).",
+      "problema": {
+        "badTime": "Un orario non è nella forma «HH:MM», da 00:00 a 23:59: la fascia non vale mai.",
+        "oneEnd": "La fascia ha un solo estremo: non vale mai. Scrivi «dalle» e «alle».",
+        "empty": "«Dalle» e «alle» sono uguali: la fascia non vale mai. Per «sempre a riposo» usa un tag costante vero.",
+        "oneMinuteOut": "La fascia lascia fuori un minuto al giorno: in quel minuto la sorgente non è a riposo. Per «sempre a riposo» usa un tag costante vero."
+      }
     },
     "dispositivi": {
       "titolo": "DISPOSITIVI",
@@ -5137,7 +5170,8 @@
       "nonRisponde": "non risponde",
       "nonRispondeDalle": "non risponde dalle {{ora}}",
       "nonAttiva": "non attiva",
-      "messaInServizio": "in messa in servizio"
+      "messaInServizio": "in messa in servizio",
+      "riposo": "a riposo (assenza prevista)"
     },
     "sezioni": {
       "broker": "Broker",

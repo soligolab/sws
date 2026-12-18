@@ -829,6 +829,9 @@
     "reasonLabel": "Reason",
     "interrupted": "Interrupted",
     "interruptedHint": "Closed before completing: runtime stopped or crashed, or alarms reloaded",
+    "suppressed": "Suppressed",
+    "suppressedHint": "Suppressed by design: the inhibit condition became true while the alarm was active. The alarm returned to normal with no acknowledgement",
+    "noAckNeeded": "Not needed",
     "inProgress": "in progress",
     "aggiorna": "↺ Refresh",
     "titolo": "ALARM HISTORY"
@@ -2273,7 +2276,8 @@
       "parziale": "Responding, with errors on some registers",
       "errore": "Not responding",
       "spento": "Not active (source stopped, never connected or not saved yet)",
-      "messaInServizio": "In commissioning: the bus has lent its port and does not read the devices"
+      "messaInServizio": "In commissioning: the bus has lent its port and does not read the devices",
+      "riposo": "At rest (expected absence): not responding, as expected"
     },
     "modbusMappature": "MAPPINGS",
     "catalogImportWaiting": "From the catalogue, not saved yet: the variable «{{tag}}» and its type are born at the Save, with the rows that are left only. Remove with the ✕ the rows you do not need: the live values help to recognise them.",
@@ -4184,6 +4188,8 @@
     },
     "anteprima": "Creates the variable «{{nome}}» of type «{{tipo}}» ({{membri}} members) and a device with {{n}} mappings.",
     "tipoRiusato": "The type already exists, identical: it is reused.",
+    "gruppoStorico": "history",
+    "gruppoStoricoTitolo": "The catalogue sends this group to the history of the variable. You can change each value in the device row or in the Variables tab.",
     "avvisoTipoNuovo": "Type «{{base}}» already exists but is different: creating a new one, «{{tipo}}», so the devices using the first do not change.",
     "avvisoNonSeriale": "This model is not serial (Modbus TCP): it will not answer on an RS-485 line.",
     "avvisoSeriale": "The model's factory setting is {{voce}}, the bus is {{bus}}: check that device and bus match.",
@@ -5103,7 +5109,34 @@
       "descrizioneTag": "True when source «{{id}}» has someone on the other side (written by the runtime)",
       "messaggio": "Source «{{id}}» has not responded for a minute",
       "daCollegamento": "It is the connection to the device that tells.",
-      "tag": "Tag"
+      "tag": "Tag",
+      "aggiungiInibizione": "Add the inhibition",
+      "aggiungiInibizioneHint": "Alarm «{{id}}» goes active at every expected absence. The inhibition on «{{tag}}» keeps it normal during the absence. The change goes in the Alarms draft: then save.",
+      "descrizioneTagAssenza": "True during the expected absence of source «{{id}}» (written by the runtime)"
+    },
+    "assenza": {
+      "titolo": "Expected absence",
+      "modoHint": "When the devices can be silent by nature: the inverter at night, a module switched off with the cabinet.",
+      "modoMai": "Never",
+      "modoTag": "When a tag says so",
+      "modoFascia": "In a daily time window",
+      "modoEntrambi": "A tag or a window",
+      "notaMai": "A silence of the devices is a fault: a warning in the log, and the tags go Bad.",
+      "nota": "At rest the runtime polls as usual, but a silence is not an error: no warning in the log, and the tags keep the last value, Uncertain. The tag «{{tag}}» is true during the absence.",
+      "tag": "Tag (bool)",
+      "tagHint": "A bool tag written by another source, a script or a constant. A tag of this source does not work: at rest it keeps its last value, and the rest does not end. For «always at rest» use a constant true tag.",
+      "quando": "At rest when the tag is",
+      "vero": "true",
+      "falso": "false",
+      "dalle": "From",
+      "alle": "To",
+      "fasciaNota": "Local time of the panel, «HH:MM». «To» is excluded. The window can pass midnight (22:00 – 06:00).",
+      "problema": {
+        "badTime": "A time is not in the form «HH:MM», from 00:00 to 23:59: the window never holds.",
+        "oneEnd": "The window has only one end: it never holds. Write «from» and «to».",
+        "empty": "«From» and «to» are the same: the window never holds. For «always at rest» use a constant true tag.",
+        "oneMinuteOut": "The window leaves out one minute a day: in that minute the source is not at rest. For «always at rest» use a constant true tag."
+      }
     },
     "dispositivi": {
       "titolo": "DEVICES",
@@ -5137,7 +5170,8 @@
       "nonRisponde": "not responding",
       "nonRispondeDalle": "not responding since {{ora}}",
       "nonAttiva": "not active",
-      "messaInServizio": "in commissioning"
+      "messaInServizio": "in commissioning",
+      "riposo": "at rest (expected absence)"
     },
     "sezioni": {
       "broker": "Broker",

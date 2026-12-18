@@ -7,7 +7,7 @@
 > restano vivi per le parti non prese qui:
 > [due editor](../plans/semi/2026-10-21-due-editor-sullo-stesso-progetto.md),
 > [Salva come e il repository](../plans/semi/2026-11-10-salva-come-e-il-repository.md),
-> [sorgenti](../plans/semi/2026-11-10-sorgenti-spegnere-assenze-e-inverter.md),
+> [sorgenti](../plans/2026-12-17-assenza-prevista-e-code-inverter.md),
 > [sandbox, secondo giro](../plans/semi/2026-11-10-sandbox-degli-script-secondo-giro.md).
 
 ## 1. Sandbox degli script, la parte piccola — `fix/sandbox-small`

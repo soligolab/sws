@@ -49,6 +49,8 @@ suo teleruttore.
   Sono due perché un'istanza persistente si salva intera: con un tipo solo, lo stato che cambia ogni secondo
   riscriverebbe il file dei valori salvati ogni 10 s, e dopo un riavvio tornerebbe uno stato vecchio.
 - `io.out0` (il teleruttore) e `ssh.run`.
+- `bench.modules_expected` («moduli attesi»): vero quando i dispositivi devono rispondere. Lo scrive lo script. Vedi
+  «L'assenza prevista dei moduli».
 
 ## Le pagine
 
@@ -91,6 +93,43 @@ senza quel dispositivo per quel ciclo. «Accensioni con anomalia» conta i dispo
 Lo stop e il guasto copiano le accensioni eseguite in «Conteggio di partenza»: il test successivo riparte da lì.
 Dopo un riavvio del runtime il test è fermo.
 
+## L'assenza prevista dei moduli (dal 18-12-2026)
+
+Il banco spegne i dispositivi a ogni ciclo. Senza un'altra regola ogni sorgente `mbNN` scrive nel registro «il
+dispositivo non risponde» a ogni spegnimento: 16 righe per ciclo, per migliaia di cicli. Con l'**assenza prevista**
+(piano [`docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md`](../../plans/2026-12-17-assenza-prevista-e-code-inverter.md),
+decisione 2 del maintainer) le sorgenti sono a riposo quando il banco non aspetta i dispositivi.
+
+- Lo script scrive il tag bool `bench.modules_expected` («moduli attesi»). È **vero** quando il teleruttore è chiuso
+  da almeno `Attesa dopo l'accensione` (`bench.pre_check_s`, il tempo di avvio dei dispositivi) e nessun riavvio SSH
+  è in corso. È **falso** a teleruttore aperto, durante l'avvio, durante il riavvio SSH (fasi «Riavvio SSH», «Attesa
+  Modbus muto», «Attesa HTTP muto») e nel passo di accensione di ogni ciclo. Lo script lo scrive a ogni cambio, e
+  anche quando la sua qualità non è `Good`: all'apertura del progetto il runtime lo semina Incerto, e un tag Incerto
+  non mette a riposo.
+- `build.py` mette su ognuna delle 16 sorgenti `mbNN`:
+
+  ```yaml
+  expected_absence:
+    tag: bench.modules_expected
+    when: false
+  ```
+
+  `when: false` vuol dire: la sorgente è a riposo quando il tag è falso.
+- A riposo la sorgente interroga come sempre. Un dispositivo che tace non scrive WARN e INFO nel registro, e i suoi
+  tag tengono l'ultimo valore con qualità **Incerto**, non `Bad`. Se il dispositivo risponde, tutto è normale.
+- I controlli Modbus dello script guardano la qualità `Good`. Un dispositivo muto a riposo è Incerto, quindi per lo
+  script non risponde, come prima. «Attesa Modbus muto» funziona ancora.
+- Quando `bench.modules_expected` torna vero, il conteggio dei giri muti riparte da zero. Un dispositivo che non si
+  avvia lo dice **una volta** nel registro, dopo 3 giri: è il guasto vero.
+- Il tempo di avvio sta nel banco, non nel runtime: il runtime non ha un margine dopo la fine del riposo. Se un
+  dispositivo ha bisogno di più tempo per il Modbus, aumenta `Attesa dopo l'accensione`.
+- Un comando manuale «Riavvio SSH» rimette l'attesa: i dispositivi non sono attesi per `Attesa dopo l'accensione`.
+- Nell'IDE la card di una sorgente `mbNN` mostra la luna «a riposo» a teleruttore aperto. Il tag
+  `mbNN.expected_absence` vale vero durante il riposo.
+
+**Il progetto non va nel cloud né sul PLX800 senza il maintainer.** Il collaudo col teleruttore è in
+[`docs/COLLAUDI_IN_SOSPESO.md`](../../COLLAUDI_IN_SOSPESO.md), voce AP-7.
+
 ## Differenze dal programma Python
 
 - Il controllo HTTP ha un tempo limite; nel Python aspettava per sempre.
@@ -123,3 +162,8 @@ import dello ZIP. Nessun errore dello script nel log.
 - I tag persistenti si salvano al più ogni 10 s.
 - I simboli (dispositivo, teleruttore, alimentatore) arriveranno con l'assistente IA, dopo l'import.
 - Non è ancora provato su un PLX800 con il teleruttore: è il collaudo con `/test-changes`.
+- Un posto senza indirizzo (o fuori dal test) ha ancora la sua sorgente `mbNN`, su un indirizzo che non risponde. Con
+  i moduli attesi la sorgente dice una volta «il dispositivo non risponde». Il riposo non la copre: lo stato del
+  posto non entra in `bench.modules_expected`.
+- L'assenza prevista vuole un runtime **2.28.0-dev.53 o dopo**. Un runtime più vecchio ignora il campo senza dirlo:
+  il registro torna a scrivere un avviso a ogni spegnimento.

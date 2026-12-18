@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import "../src/i18n";
 import { deduciTipo, ePercorsoDiUnaRadice, pianoCreazione, tagSorgenteSenzaVariabile, riferimentiDelProgetto, tipoDaEnIp, tipoDaS7 } from "../src/tag/riconciliaTag";
 import { buildTagUsage, usiDiUnTag } from "../src/search/tagUsage";
+import { sourceTagIds } from "../src/tagCatalog";
 import type { ProjectInfo, SynopticObject, SynopticPage, TagDef, TypeDef } from "../src/types";
 
 /** Fase 0b: al salvataggio ogni id referenziato e non dichiarato diventa una
@@ -235,5 +236,56 @@ describe("the totals of the energy module", () => {
     // Without the section the name is free: it is a variable like any other.
     expect(pianoCreazione({ project: progetto(), pages, tagInAttesa: [] }).map((t) => t.id))
       .toEqual(["energy.house.today", "plant.level"]);
+  });
+});
+
+describe("the expected absence of a source (17-12-2026)", () => {
+  const inverter = (expected_absence: unknown) => ({
+    kind: "modbus_tcp", id: "inv", host: "h", port: 502, poll_interval_ms: 1000,
+    devices: [{ unit_id: 1, registers: [{ tag: "inv.pv_power", address: 0, formato: "f32" }] }],
+    expected_absence,
+  });
+
+  it("the condition tag is a reference of the project, not a tag of the source", () => {
+    const p = progetto({ sources: [inverter({ tag: " night " })] as never });
+    expect([...riferimentiDelProgetto(p, [])].sort()).toEqual(["inv.pv_power", "night"]);
+    // The λ panel must not say «a source writes it».
+    expect(sourceTagIds(p).has("night")).toBe(false);
+  });
+
+  it("an empty condition tag is no reference", () => {
+    const p = progetto({ sources: [inverter({ tag: "", from: "22:00", to: "06:00" })] as never });
+    expect([...riferimentiDelProgetto(p, [])]).toEqual(["inv.pv_power"]);
+  });
+
+  it("a new condition tag is born bool at the save", () => {
+    const p = progetto({ sources: [inverter({ tag: "bench.modules_expected", when: false })] as never });
+    const piano = pianoCreazione({ project: p, pages: [], tagInAttesa: [] });
+    expect(piano.find((t) => t.id === "bench.modules_expected")).toMatchObject({ data_type: "bool", history: false });
+  });
+
+  it("the tag of the absence, when an alarm inhibits on it, is born bool", () => {
+    const p = progetto({
+      sources: [inverter({ tag: "night" })] as never,
+      alarms: [{ id: "a", tag: "inv.disponibile", inhibit_tag: "inv.expected_absence", levels: [] }] as never,
+    });
+    expect(deduciTipo("inv.expected_absence", p, [])).toBe("bool");
+    const senza = progetto({ sources: [inverter(undefined)] as never });
+    expect(deduciTipo("inv.expected_absence", senza, [])).toBe("f64");
+  });
+
+  it("a source that maps the tag decides its type", () => {
+    const p = progetto({
+      sources: [
+        inverter({ tag: "plc.night" }),
+        { kind: "s7", id: "plc", tags: [{ tag: "plc.night", data_type: "int", address: "DB1.DBW0" }] },
+      ] as never,
+    });
+    expect(deduciTipo("plc.night", p, [])).toBe("i16");
+  });
+
+  it("only Modbus has it", () => {
+    const p = progetto({ sources: [{ kind: "mqtt", id: "m", host: "h", topics: [], expected_absence: { tag: "x" } }] as never });
+    expect(riferimentiDelProgetto(p, []).has("x")).toBe(false);
   });
 });

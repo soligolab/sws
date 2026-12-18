@@ -9,6 +9,7 @@
 //! companion-spec discovery (BL-005b), historical reads. Each is a
 //! separate follow-up.
 
+pub mod client_cert;
 pub mod valore;
 
 use std::collections::HashMap;
@@ -28,7 +29,7 @@ use opcua::types::{
 use serde::{Deserialize, Serialize};
 use sws_core::{Forma, OpcUaAuth, OpcUaClientConfig, TagDb, TagQuality, TagWriteBus, WriteRequest};
 use tokio::sync::mpsc;
-use tracing::{info, warn};
+use tracing::{debug, info, warn};
 
 /// Map the YAML `security_policy` string onto the underlying enum. Anything
 /// not in the supported set falls back to `None` with a warning logged at
@@ -162,16 +163,93 @@ async fn collegato(
 /// where async-opcua persists the runtime's self-signed cert + private
 /// key. For long-lived sessions the supervisor passes the project-scoped
 /// dir; one-shot browses use a tempdir.
+///
+/// Call [`prepare_client_certificate`] on the same dir first: it writes the
+/// certificate with the SWS subject (phase P10, 18-12-2026).
 fn build_client_builder(pki_dir: &Path, trust_all: bool) -> ClientBuilder {
     ClientBuilder::new()
         .application_name("SWS Runtime")
-        .application_uri("urn:sws-runtime")
-        // Generate a keypair on first run; reuse it on subsequent runs so
-        // the server's trust list remains stable.
+        .application_uri(client_cert::APPLICATION_URI)
+        // The certificate is already on disk (`prepare_client_certificate`),
+        // and async-opcua reads it. If SWS could not write it, async-opcua
+        // makes its sample certificate: the client still works.
         .create_sample_keypair(true)
         .trust_server_certs(trust_all)
         .pki_dir(pki_dir.to_path_buf())
         .session_retry_limit(0)
+}
+
+/// Make sure that `pki_dir` has a client certificate with the SWS subject
+/// (CN «SWS Runtime», O «SWS», OU = `source_id`, C «IT», 5 years), and
+/// renew it when it expired or expires within 30 days. A good certificate
+/// stays, whatever its subject (decision of the maintainer, 17-12-2026).
+///
+/// `temporary` is true for the one-shot clients (history, browse, Euromap):
+/// their tempdir is always empty, so a new certificate is not news, and the
+/// line goes to DEBUG.
+///
+/// The long-lived client calls this before each session, so also at each
+/// reconnection, not only after a save. An open session keeps its
+/// certificate: the renewal comes with the next reconnection.
+async fn prepare_client_certificate(pki_dir: &Path, source_id: &str, temporary: bool) {
+    let dir = pki_dir.to_path_buf();
+    let ou = source_id.to_string();
+    let outcome = tokio::task::spawn_blocking(move || {
+        client_cert::ensure(&dir, &ou, client_cert::unix_now())
+    })
+    .await;
+    let outcome = match outcome {
+        Ok(o) => o,
+        Err(e) => {
+            warn!(source = %source_id, "opcua: client certificate check did not finish: {e}");
+            return;
+        }
+    };
+    match outcome {
+        client_cert::Outcome::Kept(_) => {}
+        client_cert::Outcome::Created {
+            reason: client_cert::Reason::Missing,
+            thumbprint,
+            not_after,
+        } => {
+            if temporary {
+                debug!(source = %source_id, thumbprint = %thumbprint, "opcua: temporary client certificate created");
+            } else {
+                info!(
+                    source = %source_id,
+                    thumbprint = %thumbprint,
+                    valid_until = %client_cert::date_of(not_after),
+                    "opcua: new client certificate created"
+                );
+            }
+        }
+        client_cert::Outcome::Created {
+            reason,
+            thumbprint,
+            not_after,
+        } => {
+            let why = match reason {
+                client_cert::Reason::Expired(t) => {
+                    format!("expired on {}", client_cert::date_of(t))
+                }
+                client_cert::Reason::ExpiresSoon(t) => {
+                    format!("expires on {}", client_cert::date_of(t))
+                }
+                client_cert::Reason::Unusable(e) => format!("unusable: {e}"),
+                client_cert::Reason::Missing => "missing".to_string(),
+            };
+            info!(
+                source = %source_id,
+                old_certificate = %why,
+                thumbprint = %thumbprint,
+                valid_until = %client_cert::date_of(not_after),
+                "opcua: client certificate renewed. A server that trusted the old certificate must trust the new one"
+            );
+        }
+        client_cert::Outcome::Failed(e) => {
+            warn!(source = %source_id, "opcua: cannot write the client certificate, the library makes a sample one: {e}");
+        }
+    }
 }
 
 /// Entry point spawned per source by the runtime. Loops forever: connect →
@@ -335,6 +413,7 @@ async fn run_once(
     if let Err(e) = std::fs::create_dir_all(pki_dir) {
         warn!(pki = %pki_dir.display(), "opcua: cannot create pki dir: {e}");
     }
+    prepare_client_certificate(pki_dir, &cfg.id, false).await;
     let mut client = build_client_builder(pki_dir, cfg.trust_all_certs)
         .client()
         .map_err(|e| anyhow::anyhow!("opcua client builder: {e:?}"))?;
@@ -788,6 +867,8 @@ pub async fn read_history(
 
     let tmpdir = tempfile::tempdir()
         .map_err(|e| anyhow::anyhow!("opcua history: cannot create temp pki: {e}"))?;
+    // Same subject as the long-lived client: CN «SWS Runtime», OU = source id.
+    prepare_client_certificate(tmpdir.path(), &cfg.id, true).await;
     let mut client = build_client_builder(tmpdir.path(), true)
         .application_name("SWS Runtime (history)")
         .client()
@@ -973,6 +1054,8 @@ pub async fn browse_one_level(
     );
     let tmpdir = tempfile::tempdir()
         .map_err(|e| anyhow::anyhow!("opcua browse: cannot create temp pki: {e}"))?;
+    // Same subject as the long-lived client: CN «SWS Runtime», OU = source id.
+    prepare_client_certificate(tmpdir.path(), &cfg.id, true).await;
     let mut client = build_client_builder(tmpdir.path(), true)
         .application_name("SWS Runtime (browse)")
         .client()
@@ -1249,6 +1332,8 @@ pub async fn detect_euromap(cfg: &OpcUaClientConfig) -> anyhow::Result<EuromapDe
 
     let tmpdir = tempfile::tempdir()
         .map_err(|e| anyhow::anyhow!("opcua detect-euromap: cannot create temp pki: {e}"))?;
+    // Same subject as the long-lived client: CN «SWS Runtime», OU = source id.
+    prepare_client_certificate(tmpdir.path(), &cfg.id, true).await;
     let mut client = build_client_builder(tmpdir.path(), true)
         .application_name("SWS Runtime (euromap)")
         .client()

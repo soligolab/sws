@@ -527,6 +527,7 @@ pub async fn schema_source(Query(q): Query<KindQuery>) -> Response {
         "campi": campi.iter().map(campo_json).collect::<Vec<_>>(),
         "mapping": mapping_json(kind),
         "dispositivo": dispositivo_json(kind),
+        "expected_absence": expected_absence_json(kind),
         "esempio_yaml": sch::SOURCE_EXAMPLES.iter().find(|(k, _)| *k == kind).map(|(_, e)| *e),
     }))
     .into_response()
@@ -565,6 +566,17 @@ fn dispositivo_json(kind: &str) -> Value {
     let campi: &[sch::Field] = match kind {
         "modbus_tcp" => sch::SOURCE_MODBUS_TCP_DISPOSITIVOMODBUS_FIELDS,
         "modbus_rtu" => sch::SOURCE_MODBUS_RTU_DISPOSITIVOMODBUS_FIELDS,
+        _ => return Value::Null,
+    };
+    json!(campi.iter().map(campo_json).collect::<Vec<_>>())
+}
+
+/// The fields of `expected_absence` (17-12-2026): only Modbus TCP and RTU
+/// have it. `null` for the other protocols.
+fn expected_absence_json(kind: &str) -> Value {
+    let campi: &[sch::Field] = match kind {
+        "modbus_tcp" => sch::SOURCE_MODBUS_TCP_EXPECTEDABSENCE_FIELDS,
+        "modbus_rtu" => sch::SOURCE_MODBUS_RTU_EXPECTEDABSENCE_FIELDS,
         _ => return Value::Null,
     };
     json!(campi.iter().map(campo_json).collect::<Vec<_>>())

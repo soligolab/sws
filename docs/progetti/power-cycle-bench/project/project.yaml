@@ -203,6 +203,9 @@ sources:
   - tag: dut01.time_count
     address: 1
     formato: u16
+  expected_absence:
+    tag: bench.modules_expected
+    when: false
 - kind: modbus_tcp
   id: mb02
   host: 192.168.60.6
@@ -218,6 +221,9 @@ sources:
   - tag: dut02.time_count
     address: 1
     formato: u16
+  expected_absence:
+    tag: bench.modules_expected
+    when: false
 - kind: modbus_tcp
   id: mb03
   host: 192.168.60.7
@@ -233,6 +239,9 @@ sources:
   - tag: dut03.time_count
     address: 1
     formato: u16
+  expected_absence:
+    tag: bench.modules_expected
+    when: false
 - kind: modbus_tcp
   id: mb04
   host: 192.168.60.8
@@ -248,6 +257,9 @@ sources:
   - tag: dut04.time_count
     address: 1
     formato: u16
+  expected_absence:
+    tag: bench.modules_expected
+    when: false
 - kind: modbus_tcp
   id: mb05
   host: 192.168.60.9
@@ -263,6 +275,9 @@ sources:
   - tag: dut05.time_count
     address: 1
     formato: u16
+  expected_absence:
+    tag: bench.modules_expected
+    when: false
 - kind: modbus_tcp
   id: mb06
   host: 192.168.60.10
@@ -278,6 +293,9 @@ sources:
   - tag: dut06.time_count
     address: 1
     formato: u16
+  expected_absence:
+    tag: bench.modules_expected
+    when: false
 - kind: modbus_tcp
   id: mb07
   host: 192.168.60.11
@@ -293,6 +311,9 @@ sources:
   - tag: dut07.time_count
     address: 1
     formato: u16
+  expected_absence:
+    tag: bench.modules_expected
+    when: false
 - kind: modbus_tcp
   id: mb08
   host: 192.168.60.12
@@ -308,6 +329,9 @@ sources:
   - tag: dut08.time_count
     address: 1
     formato: u16
+  expected_absence:
+    tag: bench.modules_expected
+    when: false
 - kind: modbus_tcp
   id: mb09
   host: 192.168.60.13
@@ -323,6 +347,9 @@ sources:
   - tag: dut09.time_count
     address: 1
     formato: u16
+  expected_absence:
+    tag: bench.modules_expected
+    when: false
 - kind: modbus_tcp
   id: mb10
   host: 192.168.60.14
@@ -338,6 +365,9 @@ sources:
   - tag: dut10.time_count
     address: 1
     formato: u16
+  expected_absence:
+    tag: bench.modules_expected
+    when: false
 - kind: modbus_tcp
   id: mb11
   host: 192.168.60.15
@@ -353,6 +383,9 @@ sources:
   - tag: dut11.time_count
     address: 1
     formato: u16
+  expected_absence:
+    tag: bench.modules_expected
+    when: false
 - kind: modbus_tcp
   id: mb12
   host: 192.0.2.12
@@ -368,6 +401,9 @@ sources:
   - tag: dut12.time_count
     address: 1
     formato: u16
+  expected_absence:
+    tag: bench.modules_expected
+    when: false
 - kind: modbus_tcp
   id: mb13
   host: 192.0.2.13
@@ -383,6 +419,9 @@ sources:
   - tag: dut13.time_count
     address: 1
     formato: u16
+  expected_absence:
+    tag: bench.modules_expected
+    when: false
 - kind: modbus_tcp
   id: mb14
   host: 192.0.2.14
@@ -398,6 +437,9 @@ sources:
   - tag: dut14.time_count
     address: 1
     formato: u16
+  expected_absence:
+    tag: bench.modules_expected
+    when: false
 - kind: modbus_tcp
   id: mb15
   host: 192.0.2.15
@@ -413,6 +455,9 @@ sources:
   - tag: dut15.time_count
     address: 1
     formato: u16
+  expected_absence:
+    tag: bench.modules_expected
+    when: false
 - kind: modbus_tcp
   id: mb16
   host: 192.0.2.16
@@ -428,6 +473,9 @@ sources:
   - tag: dut16.time_count
     address: 1
     formato: u16
+  expected_absence:
+    tag: bench.modules_expected
+    when: false
 functions: []
 global_scripts:
 - id: bench_tick
@@ -512,8 +560,9 @@ global_scripts:
     \            log.append(\"Manual command refused: pause or stop the test first\")\n            result = \"Comando rifiutato:\
     \ metti in pausa o ferma il test\"\n        elif cmd == 4:\n            tags.write(\"io.out0\", True)\n            log.append(\"\
     Manual power on\")\n        elif cmd == 5:\n            tags.write(\"io.out0\", False)\n            log.append(\"Manual\
-    \ power off\")\n        elif cmd == 6:\n            tags.write(\"ssh.run\", True)\n            log.append(\"Manual SSH\
-    \ command\")\n        else:\n            leaf = \".counter\" if cmd == 7 else \".time_count\"\n            bad = []\n\
+    \ power off\")\n        elif cmd == 6:\n            tags.write(\"ssh.run\", True)\n            # The devices restart:\
+    \ they are not expected before pre_check_s.\n            state.set(\"t_power\", now)\n            log.append(\"Manual\
+    \ SSH command\")\n        else:\n            leaf = \".counter\" if cmd == 7 else \".time_count\"\n            bad = []\n\
     \            sent = []\n            for d in mb_enabled:\n                # A device that does not answer over Modbus\
     \ cannot be reset:\n                # the write would only wait in the queue of its source.\n                if tags.quality(d\
     \ + leaf) != \"Good\":\n                    bad.append(d)\n                    continue\n                try:\n      \
@@ -615,7 +664,21 @@ global_scripts:
     if fail:\n    st = \"failed\"\n    state.set(\"st\", st)\n    tags.write(\"bench.cycle_start\", cycle)\n    log.append(\"\
     TEST FAILED at cycle %d: %s\" % (cycle, fail))\n    state.set(\"fail\", fail)\nelif nxt:\n    if nxt_wait > 0:\n     \
     \   state.set(\"until\", now + nxt_wait * 1000)\n        state.set(\"next\", nxt)\n        st = \"wait\"\n    else:\n\
-    \        st = nxt\n    state.set(\"st\", st)\n    state.set(\"entered\", \"\")\n\n# ── What the page shows ──────────────────────────────────────────────────────\n\
+    \        st = nxt\n    state.set(\"st\", st)\n    state.set(\"entered\", \"\")\n\n# ── Modules expected: the expected\
+    \ absence of the Modbus sources ─────────────\n# bench.modules_expected is true when the devices must answer: the contactor\
+    \ is\n# closed since pre_check_s at least (the time a device needs to start), and no\n# SSH restart runs. The sources\
+    \ mb01-mb16 have\n# `expected_absence: {tag: bench.modules_expected, when: false}`: while it is\n# false they are at rest,\
+    \ and a silent device writes no warning in the log.\n# Its tags keep the last value as Uncertain: the Modbus checks look\
+    \ for a Good\n# quality, so a device that is silent at rest is still «not answering» for them.\npower = tags.read(\"io.out0\"\
+    ) is True\nif power and not state.get(\"power_seen\", False):\n    state.set(\"t_power\", now)\nstate.set(\"power_seen\"\
+    , power)\n# Not ready: an SSH restart runs, or a new cycle starts (setup sets t_on in\n# this step, and the wait starts\
+    \ again from there).\nrestarting = st in (\"setup\", \"ssh\", \"rev_modbus\", \"rev_ping\") or (\n    st == \"wait\" and\
+    \ state.get(\"next\", \"\") in (\"rev_modbus\", \"rev_ping\"))\nsince = max(state.get(\"t_power\", now), state.get(\"\
+    t_on\", 0))\nexpected = power and not restarting and now - since >= pre_s * 1000\n# Write it also when its quality is\
+    \ not Good: the runtime seeds a declared tag\n# as Uncertain (false) when the project opens, and a source rests only on\
+    \ a\n# Good value. Without this the sources were not at rest after a runtime start\n# until the first «expected».\nif\
+    \ (tags.read(\"bench.modules_expected\") != expected\n        or tags.quality(\"bench.modules_expected\") != \"Good\"\
+    ):\n    tags.write(\"bench.modules_expected\", expected)\n\n# ── What the page shows ──────────────────────────────────────────────────────\n\
     running = st not in (\"stopped\", \"failed\")\nif tags.read(\"bench.running\") != running:\n    tags.write(\"bench.running\"\
     , running)\n    if not running and paused:\n        tags.write(\"bench.paused\", False)\nnames = {\n    \"stopped\": \"\
     Fermo\", \"failed\": \"GUASTO\", \"setup\": \"Accensione\", \"ping\": \"Controllo HTTP\",\n    \"modbus\": \"Controllo\
@@ -794,6 +857,10 @@ tags:
 - id: bench.online_count
   description: Enabled devices that answer HTTP 200
   data_type: int
+- id: bench.modules_expected
+  description: 'The devices must answer: the contactor is closed since pre_check_s and no SSH restart runs. False = the Modbus
+    sources are at rest (expected absence)'
+  data_type: bool
 - id: bench.last_report
   description: Report line of the last cycle
   data_type: string

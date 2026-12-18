@@ -1540,6 +1540,7 @@ pub fn semantic(project: &Project, pages: &[SynopticPage]) -> Vec<Finding> {
         controlli_disponibilita(src, id, &mut out);
         http_probe_checks(src, id, &mut out);
         ssh_exec_checks(src, id, &project.tags, &mut out);
+        expected_absence_checks(project, src, id, &per_id, &mut out);
         if id.trim().is_empty() {
             out.push(Finding::err(
                 "project.sources[]",
@@ -1615,7 +1616,10 @@ pub fn semantic(project: &Project, pages: &[SynopticPage]) -> Vec<Finding> {
         for (percorso, tag) in mappature_tag(src) {
             // Un colore (11-10-2026) è un testo `#rrggbb`: su MQTT viaggia come
             // testo, su un registro o un nodo di un PLC non ha un posto.
+            // The condition of the expected absence is read, not mapped: its
+            // wrong type is told by `expected_absence_checks`, as a warning.
             if !matches!(src, SourceDef::Mqtt(_))
+                && percorso != EXPECTED_ABSENCE_TAG
                 && per_id.get(tag).is_some_and(|t| {
                     matches!(
                         sws_core::TipoScalare::parse(&t.data_type),
@@ -3313,7 +3317,141 @@ fn mappature_tag(src: &SourceDef) -> Vec<(String, &str)> {
         }
         SourceDef::Mqtt(_) => {}
     }
+    // The tag of the expected absence (17-12-2026): the source reads it, as
+    // `host_tag`. It must exist like every other mapped tag.
+    if let Some(t) = src.expected_absence().and_then(|a| a.condition_tag()) {
+        out.push((EXPECTED_ABSENCE_TAG.into(), t));
+    }
     out
+}
+
+/// The path of the tag of the expected absence in [`mappature_tag`].
+const EXPECTED_ABSENCE_TAG: &str = "expected_absence.tag";
+
+/// The expected absence of a source (17-12-2026, plan
+/// `docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md`, phase P6).
+/// All warnings: the project saves, but the source is never at rest, or is
+/// at rest for ever, or its alarm goes active during the absence. A missing
+/// tag is told by the check of the mapped tags.
+fn expected_absence_checks(
+    project: &Project,
+    src: &SourceDef,
+    id: &str,
+    per_id: &HashMap<&str, &sws_core::TagDef>,
+    out: &mut Vec<Finding>,
+) {
+    let Some(a) = src.expected_absence() else {
+        return;
+    };
+    let path = format!("project.sources[{id}].expected_absence");
+    let written = |v: &Option<String>| {
+        v.as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_string)
+    };
+    let (from, to) = (written(&a.from), written(&a.to));
+    for (field, value) in [("from", &from), ("to", &to)] {
+        if let Some(v) = value {
+            if sws_core::daily_window::parse_hhmm(v).is_none() {
+                out.push(Finding::warn(
+                    format!("{path}.{field}"),
+                    format!("`{v}` is not a time «HH:MM»: the window never holds"),
+                    "write the local time of the panel, from 00:00 to 23:59, for example 17:30",
+                ));
+            }
+        }
+    }
+    match (&from, &to) {
+        (Some(_), None) | (None, Some(_)) => out.push(Finding::warn(
+            path.clone(),
+            "the daily window has only one end: it never holds",
+            "write both `from` and `to`, or remove the window",
+        )),
+        _ => {}
+    }
+    if let Some(w) = a.window() {
+        if w.is_empty() {
+            out.push(Finding::warn(
+                format!("{path}.to"),
+                "`from` and `to` are the same time: the window never holds",
+                "for a source that is always at rest, use a constant true tag, not a window",
+            ));
+        } else if (w.to_minute() + 1) % sws_core::daily_window::MINUTES_PER_DAY == w.from_minute() {
+            // `00:00`-`23:59` looks like «always», but `to` is excluded: one
+            // minute a day the source is not at rest, and its alarm goes active.
+            out.push(Finding::warn(
+                format!("{path}.to"),
+                format!(
+                    "the window leaves out the minute {} of every day: in that minute the \
+                     source is not at rest",
+                    sws_core::daily_window::format_hhmm(w.to_minute())
+                ),
+                "for a source that is always at rest, use a constant true tag, not a window",
+            ));
+        }
+    }
+    let tag = a.condition_tag();
+    if tag.is_none() && from.is_none() && to.is_none() {
+        out.push(Finding::warn(
+            path.clone(),
+            "the expected absence has no tag and no window: the source is never at rest",
+            "set a bool tag, or `from` and `to`; or remove the expected absence",
+        ));
+    }
+    if let Some(t) = tag {
+        if let Some(td) = per_id.get(t) {
+            if sws_core::TipoScalare::parse(&td.data_type) != Some(sws_core::TipoScalare::Bool) {
+                out.push(Finding::warn(
+                    format!("{path}.tag"),
+                    format!(
+                        "«{t}» is `{}`, not `bool`: the tag never puts the source at rest",
+                        td.data_type
+                    ),
+                    "use a bool tag",
+                ));
+            }
+        }
+        if is_tag_of_source(src, id, t) {
+            out.push(Finding::warn(
+                format!("{path}.tag"),
+                format!(
+                    "«{t}» comes from this source: while the devices are silent it keeps its \
+                     last value, and the rest does not end"
+                ),
+                "use a tag that another source, a script or a constant writes",
+            ));
+        }
+    }
+    let available = sws_core::tag_disponibilita(id);
+    for alarm in project.alarms.iter().filter(|al| al.tag == available) {
+        let inhibited = alarm
+            .inhibit_tag
+            .as_deref()
+            .is_some_and(|t| !t.trim().is_empty());
+        if !inhibited {
+            out.push(Finding::warn(
+                format!("project.alarms[{}].inhibit_tag", alarm.id),
+                format!(
+                    "the alarm watches «{available}», and the source has an expected absence: \
+                     the alarm goes active during the absence"
+                ),
+                format!("set `inhibit_tag: {}`", sws_core::tag_expected_absence(id)),
+            ));
+        }
+    }
+}
+
+/// A tag that the source itself writes: a mapped register, or one of the
+/// tags the runtime writes for it (`disponibile`, `expected_absence`,
+/// `diagnostics.*`). As the condition of the expected absence it is circular.
+fn is_tag_of_source(src: &SourceDef, id: &str, tag: &str) -> bool {
+    tag == sws_core::tag_disponibilita(id)
+        || tag == sws_core::tag_expected_absence(id)
+        || tag.starts_with(&format!("{id}.diagnostics."))
+        || mappature_tag(src)
+            .iter()
+            .any(|(p, t)| *t == tag && p != EXPECTED_ABSENCE_TAG && p != "host_tag")
 }
 
 /// The `http_probe` source (09-12-2026): a target without an address is never
@@ -6254,4 +6392,235 @@ fn tubo_in_ciclo(
         }
     }
     false
+}
+
+#[cfg(test)]
+mod expected_absence_tests {
+    //! The expected absence of a source (17-12-2026, plan
+    //! `docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md`, phase P6).
+    use super::*;
+
+    /// A project with an inverter on Modbus TCP; `absence` is the YAML of its
+    /// `expected_absence`, `alarms` the YAML list of the alarms.
+    fn project(absence: &str, alarms: &str) -> Project {
+        let y = format!(
+            "meta: {{ name: p, version: '1' }}
+tags:
+  - {{ id: night, data_type: bool }}
+  - {{ id: power, data_type: f32 }}
+  - {{ id: inv.pv_power, data_type: f32 }}
+  - {{ id: inv.disponibile, data_type: bool }}
+sources:
+  - kind: modbus_tcp
+    id: inv
+    host: 192.168.1.20
+    port: 502
+    poll_interval_ms: 1000
+    devices:
+      - {{ unit_id: 1, registers: [{{ tag: inv.pv_power, address: 0 }}] }}
+    expected_absence: {absence}
+alarms: {alarms}
+"
+        );
+        serde_yaml::from_str(&y).expect("test project")
+    }
+
+    /// The findings about the expected absence and the alarms, as
+    /// «path: message».
+    fn findings(absence: &str, alarms: &str) -> Vec<String> {
+        semantic(&project(absence, alarms), &[])
+            .into_iter()
+            .filter(|f| f.path.contains("expected_absence") || f.path.contains("alarms["))
+            .map(|f| {
+                assert_eq!(f.severity, Severity::Warning, "{f:?}");
+                format!("{}: {}", f.path, f.message)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_good_tag_or_window_gives_no_finding() {
+        assert_eq!(findings("{ tag: night }", "[]"), Vec::<String>::new());
+        assert_eq!(
+            findings("{ tag: night, when: false }", "[]"),
+            Vec::<String>::new()
+        );
+        assert_eq!(
+            findings("{ from: '17:00', to: '07:30' }", "[]"),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn the_tag_must_exist() {
+        let f = findings("{ tag: missing }", "[]");
+        assert_eq!(f.len(), 1, "{f:?}");
+        assert!(f[0].starts_with("project.sources[inv].expected_absence.tag:"));
+        assert!(f[0].contains("missing"), "{f:?}");
+    }
+
+    #[test]
+    fn the_tag_must_be_bool() {
+        let f = findings("{ tag: power }", "[]");
+        assert_eq!(f.len(), 1, "{f:?}");
+        assert!(f[0].contains("`f32`, not `bool`"), "{f:?}");
+    }
+
+    #[test]
+    fn a_tag_of_the_same_source_is_circular() {
+        for tag in [
+            "inv.pv_power",
+            "inv.disponibile",
+            "inv.diagnostics.timeouts",
+        ] {
+            let f = findings(&format!("{{ tag: {tag} }}"), "[]");
+            assert!(
+                f.iter().any(|m| m.contains("comes from this source")),
+                "{tag}: {f:?}"
+            );
+        }
+        let f = findings("{ tag: night }", "[]");
+        assert!(!f.iter().any(|m| m.contains("comes from this source")));
+    }
+
+    #[test]
+    fn a_wrong_time_is_told_on_its_field() {
+        let f = findings("{ from: '25:00', to: '06:00' }", "[]");
+        assert_eq!(f.len(), 1, "{f:?}");
+        assert!(f[0].starts_with("project.sources[inv].expected_absence.from:"));
+        let f = findings("{ from: '22:00', to: '7:5' }", "[]");
+        assert_eq!(f.len(), 1, "{f:?}");
+        assert!(f[0].starts_with("project.sources[inv].expected_absence.to:"));
+    }
+
+    #[test]
+    fn half_a_window_is_told() {
+        for absence in ["{ from: '22:00' }", "{ tag: night, to: '06:00' }"] {
+            let f = findings(absence, "[]");
+            assert_eq!(f.len(), 1, "{absence}: {f:?}");
+            assert!(f[0].contains("only one end"), "{f:?}");
+        }
+    }
+
+    #[test]
+    fn from_equal_to_is_told() {
+        let f = findings("{ from: '05:00', to: '05:00' }", "[]");
+        assert_eq!(f.len(), 1, "{f:?}");
+        assert!(
+            f[0].contains("never holds") && f[0].contains(".to:"),
+            "{f:?}"
+        );
+    }
+
+    #[test]
+    fn a_window_that_leaves_one_minute_out_is_told() {
+        for (absence, minute) in [
+            ("{ from: '00:00', to: '23:59' }", "23:59"),
+            ("{ from: '07:00', to: '06:59' }", "06:59"),
+        ] {
+            let f = findings(absence, "[]");
+            assert_eq!(f.len(), 1, "{absence}: {f:?}");
+            assert!(
+                f[0].starts_with("project.sources[inv].expected_absence.to:")
+                    && f[0].contains(&format!("minute {minute}")),
+                "{f:?}"
+            );
+        }
+        // One minute shorter is an ordinary window.
+        assert_eq!(
+            findings("{ from: '00:00', to: '23:58' }", "[]"),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn a_colour_tag_as_condition_is_only_the_warning_of_the_type() {
+        let mut p = project("{ tag: lamp }", "[]");
+        p.tags
+            .push(serde_yaml::from_str("{ id: lamp, data_type: color }").unwrap());
+        let f: Vec<_> = semantic(&p, &[])
+            .into_iter()
+            .filter(|f| f.path.contains("expected_absence"))
+            .collect();
+        assert_eq!(f.len(), 1, "{f:?}");
+        assert_eq!(f[0].severity, Severity::Warning, "{f:?}");
+        assert!(f[0].message.contains("not `bool`"), "{f:?}");
+    }
+
+    #[test]
+    fn a_block_without_tag_and_window_is_told() {
+        for absence in ["{}", "{ tag: '' }", "{ when: false }"] {
+            let f = findings(absence, "[]");
+            assert_eq!(f.len(), 1, "{absence}: {f:?}");
+            assert!(f[0].contains("no tag and no window"), "{f:?}");
+        }
+    }
+
+    #[test]
+    fn an_availability_alarm_without_inhibition_is_told() {
+        let alarm = |inhibit: &str| {
+            format!(
+                "[{{ id: inv_down, tag: inv.disponibile, {inhibit} levels: [{{ condition: {{ kind: bool_false }}, message: down }}] }}]"
+            )
+        };
+        let f = findings("{ tag: night }", &alarm(""));
+        assert_eq!(f.len(), 1, "{f:?}");
+        assert!(f[0].starts_with("project.alarms[inv_down].inhibit_tag:"));
+        assert!(semantic(&project("{ tag: night }", &alarm("")), &[])
+            .iter()
+            .any(|x| x.hint.as_deref() == Some("set `inhibit_tag: inv.expected_absence`")),);
+        let f = findings(
+            "{ tag: night }",
+            &alarm("inhibit_tag: inv.expected_absence,"),
+        );
+        assert_eq!(f, Vec::<String>::new());
+    }
+
+    #[test]
+    fn without_expected_absence_nothing_changes() {
+        let y = "meta: { name: p, version: '1' }
+tags: [{ id: inv.disponibile, data_type: bool }]
+sources:
+  - { kind: modbus_tcp, id: inv, host: h, port: 502, poll_interval_ms: 1000 }
+alarms:
+  - { id: inv_down, tag: inv.disponibile, levels: [{ condition: { kind: bool_false }, message: down }] }
+";
+        let p: Project = serde_yaml::from_str(y).unwrap();
+        let f: Vec<_> = semantic(&p, &[])
+            .into_iter()
+            .filter(|f| f.path.contains("expected_absence") || f.path.contains("inhibit_tag"))
+            .collect();
+        assert!(f.is_empty(), "{f:?}");
+    }
+
+    #[test]
+    fn the_rtu_source_has_the_same_checks() {
+        let y = "meta: { name: p, version: '1' }
+tags: [{ id: level, data_type: i32 }]
+sources:
+  - kind: modbus_rtu
+    id: line
+    device: /dev/ttyS1
+    baud_rate: 9600
+    parity: N
+    data_bits: 8
+    stop_bits: 1
+    poll_interval_ms: 1000
+    expected_absence: { tag: level, from: '24:00', to: '06:00' }
+alarms: []
+";
+        let p: Project = serde_yaml::from_str(y).unwrap();
+        let paths: Vec<String> = semantic(&p, &[])
+            .into_iter()
+            .filter(|f| f.path.contains("expected_absence"))
+            .map(|f| f.path)
+            .collect();
+        assert_eq!(
+            paths,
+            [
+                "project.sources[line].expected_absence.from",
+                "project.sources[line].expected_absence.tag"
+            ]
+        );
+    }
 }

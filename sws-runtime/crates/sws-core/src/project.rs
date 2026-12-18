@@ -747,6 +747,10 @@ pub struct ModbusTcpConfig {
     /// 30 s; a test bench that powers devices off and on wants 1-2 s.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reconnect_max_s: Option<u64>,
+    /// When the devices of the bus are absent by nature (the inverter at
+    /// night): see [`ExpectedAbsence`]. Absent = never.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expected_absence: Option<ExpectedAbsence>,
 }
 
 /// Il trasporto di una sorgente Modbus su TCP (01-11-2026).
@@ -823,6 +827,64 @@ pub struct ModbusRtuConfig {
     /// before: one lost reply, one round of `Bad`.
     #[serde(default, skip_serializing_if = "e_zero_u8")]
     pub tolerance_rounds: u8,
+    /// When the devices of the line are absent by nature: see
+    /// [`ExpectedAbsence`]. Absent = never.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expected_absence: Option<ExpectedAbsence>,
+}
+
+/// The expected absence of a source (17-12-2026, plan
+/// `docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md`): the hours in
+/// which its devices are absent by nature, as a photovoltaic inverter at
+/// night. While it holds, the source is «at rest»: it polls as usual, a
+/// silence is not an error, and the tags keep the last value as `Uncertain`.
+///
+/// The condition is a bool tag **or** a daily window. With both, the source is
+/// at rest when one of the two holds. The source reads the tag; it does not
+/// write it. A tag that is missing, not `Good` or not a bool does not put the
+/// source at rest: one warning too many is better than a fault kept silent.
+///
+/// It is on the whole source, not on one device: an inverter or a module of a
+/// bench has a source of its own. Today only Modbus TCP and Modbus RTU have
+/// the field; [`SourceDef::expected_absence`] is the one place that reads it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ExpectedAbsence {
+    /// The bool tag that tells when the source is at rest.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tag: Option<String>,
+    /// The value of `tag` that means «at rest». Default `true`.
+    #[serde(default = "bool_true", skip_serializing_if = "is_true")]
+    pub when: bool,
+    /// Start of the daily window, «HH:MM» local time, included.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from: Option<String>,
+    /// End of the daily window, «HH:MM» local time, excluded. Before `from`
+    /// = the window passes midnight; equal to `from` = never.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub to: Option<String>,
+}
+
+impl ExpectedAbsence {
+    /// The tag of the condition, without the empty text the IDE can leave.
+    pub fn condition_tag(&self) -> Option<&str> {
+        self.tag.as_deref().map(str::trim).filter(|t| !t.is_empty())
+    }
+
+    /// The daily window, when `from` and `to` are both written and valid.
+    pub fn window(&self) -> Option<crate::daily_window::DailyWindow> {
+        crate::daily_window::DailyWindow::parse(self.from.as_deref()?, self.to.as_deref()?)
+    }
+
+    /// Is the source at rest now?
+    ///
+    /// `tag_value` is the value of the condition tag only when it is a `Good`
+    /// bool; `None` in every other case (missing, `Uncertain`, `Bad`, another
+    /// type). `minute_of_day` is the local time of the panel, 0…1439.
+    pub fn holds(&self, tag_value: Option<bool>, minute_of_day: u16) -> bool {
+        let by_tag = self.condition_tag().is_some() && tag_value == Some(self.when);
+        let by_window = self.window().is_some_and(|w| w.contains(minute_of_day));
+        by_tag || by_window
+    }
 }
 
 /// Un dispositivo su un bus Modbus (04-10-2026). Autosufficiente: tutto quello
@@ -1330,6 +1392,13 @@ impl DisponibilitaMqtt {
 /// lo scrive, l'IDE che lo dichiara e l'allarme che lo guarda.
 pub fn tag_disponibilita(sorgente: &str) -> String {
     format!("{sorgente}.disponibile")
+}
+
+/// The tag in which the runtime writes whether a source is in its expected
+/// absence (17-12-2026). It exists only for a source with `expected_absence`.
+/// The name is made here and only here, like [`tag_disponibilita`].
+pub fn tag_expected_absence(source: &str) -> String {
+    format!("{source}.expected_absence")
 }
 
 /// Un dispositivo dentro una sorgente MQTT: vedi `MqttConfig::dispositivi`.
@@ -4330,20 +4399,6 @@ mod risoluzione_token_tests {
 }
 
 impl SourceDef {
-    /// La stessa sorgente, ma **incapace di scrivere**: ogni mappatura di
-    /// write-back viene tolta.
-    ///
-    /// Serve alle istanze IDE. Fino al 16-09-2026 l'IDE apriva il progetto e
-    /// avviava le sorgenti come un runtime d'impianto, writer compresi: un
-    /// portatile nella LAN giusta poteva **comandare ferro vero** — nel caso
-    /// reale che l'ha fatto scoprire, quattro tapparelle Shelly — senza che
-    /// nessuno l'avesse chiesto e senza che niente lo dicesse. Che non
-    /// succedesse era merito del broker irraggiungibile, non del codice.
-    ///
-    /// Si toglie **qui e non nei plugin**: i plugin sono otto e ognuno ha la
-    /// propria forma di scrittura (`publish_topic`, `writable`,
-    /// `write_domain`…). Otto punti sono otto occasioni di dimenticarne uno il
-    /// giorno che se ne aggiunge un nono.
     /// Whether the source is to be started (`enabled`, 21-11-2026).
     pub fn enabled(&self) -> bool {
         match self {
@@ -4363,6 +4418,42 @@ impl SourceDef {
         }
     }
 
+    /// The expected absence of the source (17-12-2026). Only Modbus TCP and
+    /// Modbus RTU have the field today, where the case exists (the inverter
+    /// at night, the modules of a bench). The supervisor reads it only from
+    /// here: another protocol adds a field and a line in this `match`.
+    pub fn expected_absence(&self) -> Option<&ExpectedAbsence> {
+        match self {
+            SourceDef::ModbusTcp(c) => c.expected_absence.as_ref(),
+            SourceDef::ModbusRtu(c) => c.expected_absence.as_ref(),
+            SourceDef::OpcUaServer(_)
+            | SourceDef::Mqtt(_)
+            | SourceDef::OpcUaClient(_)
+            | SourceDef::HomeAssistant(_)
+            | SourceDef::S7(_)
+            | SourceDef::EnIp(_)
+            | SourceDef::Host(_)
+            | SourceDef::Plx800Io(_)
+            | SourceDef::LogicLab(_)
+            | SourceDef::HttpProbe(_)
+            | SourceDef::SshExec(_) => None,
+        }
+    }
+
+    /// La stessa sorgente, ma **incapace di scrivere**: ogni mappatura di
+    /// write-back viene tolta.
+    ///
+    /// Serve alle istanze IDE. Fino al 16-09-2026 l'IDE apriva il progetto e
+    /// avviava le sorgenti come un runtime d'impianto, writer compresi: un
+    /// portatile nella LAN giusta poteva **comandare ferro vero** — nel caso
+    /// reale che l'ha fatto scoprire, quattro tapparelle Shelly — senza che
+    /// nessuno l'avesse chiesto e senza che niente lo dicesse. Che non
+    /// succedesse era merito del broker irraggiungibile, non del codice.
+    ///
+    /// Si toglie **qui e non nei plugin**: i plugin sono otto e ognuno ha la
+    /// propria forma di scrittura (`publish_topic`, `writable`,
+    /// `write_domain`…). Otto punti sono otto occasioni di dimenticarne uno il
+    /// giorno che se ne aggiunge un nono.
     pub fn sola_lettura(mut self) -> Self {
         match &mut self {
             SourceDef::Mqtt(c) => {
@@ -4897,5 +4988,123 @@ sections:
             .any(|s| matches!(s, ReportSection::Alarms { .. })));
         let again: ReportDef = serde_yaml::from_str(&serde_yaml::to_string(&r).unwrap()).unwrap();
         assert_eq!(again, r);
+    }
+}
+
+#[cfg(test)]
+mod expected_absence_tests {
+    use super::*;
+
+    const TCP: &str =
+        "kind: modbus_tcp\nid: inv\nhost: 192.168.1.20\nport: 502\npoll_interval_ms: 1000\n";
+    const RTU: &str = "kind: modbus_rtu\nid: line\ndevice: /dev/ttyS1\nbaud_rate: 9600\nparity: N\ndata_bits: 8\nstop_bits: 1\npoll_interval_ms: 1000\n";
+
+    fn source(yaml: &str) -> SourceDef {
+        serde_yaml::from_str(yaml).unwrap()
+    }
+
+    #[test]
+    fn a_source_without_the_field_is_written_as_before() {
+        for yaml in [TCP, RTU] {
+            let s = source(yaml);
+            assert!(s.expected_absence().is_none());
+            let out = serde_yaml::to_string(&s).unwrap();
+            assert!(!out.contains("expected_absence"), "{out}");
+            // Read again: the same source, still without the field.
+            let again = source(&out);
+            assert_eq!(serde_yaml::to_string(&again).unwrap(), out);
+        }
+    }
+
+    #[test]
+    fn the_field_is_read_and_written_on_tcp_and_rtu() {
+        let tcp = format!("{TCP}expected_absence:\n  tag: bench.modules_expected\n  when: false\n");
+        let rtu = format!("{RTU}expected_absence:\n  from: '17:00'\n  to: '07:30'\n");
+        for yaml in [tcp, rtu] {
+            let s = source(&yaml);
+            let a = s.expected_absence().expect("the field is read").clone();
+            let out = serde_yaml::to_string(&s).unwrap();
+            let again = source(&out);
+            assert_eq!(again.expected_absence(), Some(&a), "{out}");
+        }
+        let s = source(&format!(
+            "{TCP}expected_absence:\n  tag: bench.modules_expected\n  when: false\n"
+        ));
+        let a = s.expected_absence().unwrap();
+        assert_eq!(a.condition_tag(), Some("bench.modules_expected"));
+        assert!(!a.when);
+        assert_eq!((a.from.as_deref(), a.to.as_deref()), (None, None));
+    }
+
+    #[test]
+    fn defaults_when_true_and_skips_empty_fields() {
+        let a: ExpectedAbsence = serde_yaml::from_str("tag: night\n").unwrap();
+        assert!(a.when);
+        assert_eq!(serde_yaml::to_string(&a).unwrap(), "tag: night\n");
+        let empty: ExpectedAbsence = serde_yaml::from_str("{}").unwrap();
+        assert_eq!(serde_yaml::to_string(&empty).unwrap(), "{}\n");
+    }
+
+    #[test]
+    fn other_kinds_have_no_expected_absence() {
+        let mqtt = source("kind: mqtt\nid: m\nhost: h\ntopics: []\n");
+        assert!(mqtt.expected_absence().is_none());
+    }
+
+    #[test]
+    fn the_tag_holds_only_with_its_good_value() {
+        let a: ExpectedAbsence = serde_yaml::from_str("tag: night\n").unwrap();
+        assert!(a.holds(Some(true), 720));
+        assert!(!a.holds(Some(false), 720));
+        // Missing, not Good or not a bool: not at rest.
+        assert!(!a.holds(None, 720));
+        let inverse: ExpectedAbsence =
+            serde_yaml::from_str("tag: expected\nwhen: false\n").unwrap();
+        assert!(inverse.holds(Some(false), 720));
+        assert!(!inverse.holds(Some(true), 720));
+        assert!(!inverse.holds(None, 720));
+        // An empty tag is no condition, even with a value.
+        let blank: ExpectedAbsence = serde_yaml::from_str("tag: ' '\n").unwrap();
+        assert!(!blank.holds(Some(true), 720));
+    }
+
+    #[test]
+    fn the_window_holds_across_midnight() {
+        let a: ExpectedAbsence = serde_yaml::from_str("from: '17:00'\nto: '07:30'\n").unwrap();
+        assert!(a.holds(None, 17 * 60));
+        assert!(a.holds(None, 3 * 60));
+        assert!(!a.holds(None, 7 * 60 + 30));
+        assert!(!a.holds(None, 12 * 60));
+    }
+
+    #[test]
+    fn tag_or_window_is_enough() {
+        let a: ExpectedAbsence =
+            serde_yaml::from_str("tag: night\nfrom: '22:00'\nto: '06:00'\n").unwrap();
+        assert!(a.holds(Some(true), 12 * 60));
+        assert!(a.holds(Some(false), 23 * 60));
+        assert!(a.holds(None, 23 * 60));
+        assert!(!a.holds(Some(false), 12 * 60));
+    }
+
+    #[test]
+    fn a_wrong_or_half_window_never_holds() {
+        for yaml in [
+            "from: '25:00'\nto: '06:00'\n",
+            "from: '22:00'\n",
+            "to: '06:00'\n",
+            "from: '05:00'\nto: '05:00'\n",
+        ] {
+            let a: ExpectedAbsence = serde_yaml::from_str(yaml).unwrap();
+            assert!(
+                (0..crate::daily_window::MINUTES_PER_DAY).all(|m| !a.holds(None, m)),
+                "{yaml}"
+            );
+        }
+    }
+
+    #[test]
+    fn the_tag_name_is_made_in_one_place() {
+        assert_eq!(tag_expected_absence("inv"), "inv.expected_absence");
     }
 }

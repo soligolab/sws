@@ -549,6 +549,14 @@ interface AppState {
   /** Prepara l'allarme e porta alla scheda Allarmi, con la riga scelta. */
   preparaAllarme: (a: AlarmDef) => void;
   svuotaAllarmeInAttesa: () => void;
+  /** An inhibition to put on an alarm that exists (18-12-2026, plan
+   *  `docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md`, phase P7:
+   *  «Aggiungi l'inibizione» in Protocols). Same path as `allarmeInAttesa`:
+   *  the Alarms tab writes it in **its** draft and clears it. */
+  inibizioneInAttesa: { allarme: string; tag: string } | null;
+  /** Prepares the inhibition and opens the Alarms tab on that alarm. */
+  preparaInibizione: (allarme: string, tag: string) => void;
+  svuotaInibizioneInAttesa: () => void;
   aggiungiTagInAttesa: (t: TagDef) => void;
   svuotaTagInAttesa: () => void;
   /** Catalogue imports that wait for the Save (05-12-2026, plan
@@ -1452,6 +1460,7 @@ export const useAppStore = create<AppState>((set, get) => {
     tagsDraft: null,
     typesDraft: null,
     allarmeInAttesa: null,
+    inibizioneInAttesa: null,
     ultimiTagCreati: [],
     rilieviProgetto: [],
 
@@ -3520,6 +3529,9 @@ export const useAppStore = create<AppState>((set, get) => {
     },
     preparaAllarme: (a) => set({ allarmeInAttesa: a, appMode: "config", configTab: "alarms", configFocus: a.id }),
     svuotaAllarmeInAttesa: () => set({ allarmeInAttesa: null }),
+    preparaInibizione: (allarme, tag) =>
+      set({ inibizioneInAttesa: { allarme, tag }, appMode: "config", configTab: "alarms", configFocus: allarme }),
+    svuotaInibizioneInAttesa: () => set({ inibizioneInAttesa: null }),
 
     riconciliaTag: async () => {
       const s = get();

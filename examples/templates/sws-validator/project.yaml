@@ -42,6 +42,40 @@ sources:
     enabled_tag: p13.c_on
     ok_tag: p13.c_ok
     last_error_tag: p13.c_error
+# The two sources of v_p38 (18-12-2026): Modbus TCP to 127.0.0.1 port 1, where
+# no server listens, so the devices never answer. `absent` is at rest while
+# p38.rest is true (30 s yes, 30 s no, script p38_sim); `absent_always` is at
+# rest always, with the constant true tag p38.always_true (decision 2 of the
+# maintainer: not the window 00:00-23:59, which leaves out one minute a day).
+- kind: modbus_tcp
+  id: absent
+  host: 127.0.0.1
+  port: 1
+  poll_interval_ms: 1000
+  reconnect_max_s: 2
+  devices:
+  - unit_id: 1
+    nome: absent
+    registers:
+    - tag: p38.value
+      address: 0
+      formato: u16
+  expected_absence:
+    tag: p38.rest
+- kind: modbus_tcp
+  id: absent_always
+  host: 127.0.0.1
+  port: 1
+  poll_interval_ms: 1000
+  devices:
+  - unit_id: 1
+    nome: absent_always
+    registers:
+    - tag: p38.always_value
+      address: 0
+      formato: u16
+  expected_absence:
+    tag: p38.always_true
 alarms:
 # The alarms of v_p14 (10-12-2026): the generators of the two tags cross the
 # threshold in each period, so both come and go by themselves.
@@ -61,6 +95,40 @@ alarms:
       threshold: 72.0
     severity: Warning
     message: '{{t1416}}'
+# The alarms of v_p37 (18-12-2026): inhibition as ISA-18.2 «suppressed by
+# design». Both are true above 60 on the ramp p37.level (p37_delayed reads its
+# copy: one alarm per tag); the button of the page writes their inhibit tag
+# p37.inhibit.
+- id: p37_high
+  tag: p37.level
+  inhibit_tag: p37.inhibit
+  levels:
+  - condition:
+      kind: above
+      threshold: 60.0
+    severity: Warning
+    message: '{{t3710}}'
+- id: p37_delayed
+  tag: p37.level_copy
+  inhibit_tag: p37.inhibit
+  on_delay_s: 20.0
+  levels:
+  - condition:
+      kind: above
+      threshold: 60.0
+    severity: Info
+    message: '{{t3711}}'
+# The alarm of v_p38 (18-12-2026): the source `absent` does not answer. The
+# inhibit tag is its expected absence, as the IDE prepares it. No on_delay_s:
+# the rest changes every 30 s, and a delay of 60 s would never end.
+- id: p38_comm
+  tag: absent.disponibile
+  inhibit_tag: absent.expected_absence
+  levels:
+  - condition:
+      kind: bool_false
+    severity: Warning
+    message: '{{t3814}}'
 functions:
 - id: v_fn_bump
   name: v_fn_bump
@@ -124,6 +192,7 @@ page_layout:
     children:
     - id: v_p12
     - id: v_p13
+    - id: v_p38
   - id: v_phone
     children:
     - id: v_p14
@@ -155,6 +224,7 @@ page_layout:
     - id: v_p34
     - id: v_p35
     - id: v_p36
+    - id: v_p37
   cornice_predefinita: cornice
 languages:
   default: en
@@ -1141,8 +1211,8 @@ languages:
       it: 'Comunicazione'
   - key: t0971
     values:
-      en: 'Communication: the sources that read other devices. The HTTP probe asks the panel itself, so it runs without a plant.'
-      it: 'Comunicazione: le sorgenti che leggono altri dispositivi. La sonda HTTP interroga il pannello stesso, quindi gira senza un impianto.'
+      en: 'Communication: the sources that read other devices. The HTTP probe asks the panel itself, so it runs without a plant. «Expected absence» has two Modbus sources that never answer, at rest.'
+      it: 'Comunicazione: le sorgenti che leggono altri dispositivi. La sonda HTTP interroga il pannello stesso, quindi gira senza un impianto. «Assenza prevista» ha due sorgenti Modbus che non rispondono mai, a riposo.'
   - key: t0014
     values:
       en: 'Operator on a phone'
@@ -2143,6 +2213,114 @@ languages:
     values:
       en: Object style, light page
       it: Stile degli oggetti, pagina chiara
+  - key: t0037
+    values:
+      en: 'Alarm inhibition'
+      it: 'Inibizione degli allarmi'
+  - key: t3700
+    values:
+      en: 'Both alarms are true above 60 and have the inhibit tag p37.inhibit. While the inhibition is on, an active alarm returns to normal with no acknowledgement, and its history row says «Suppressed». At the end, the alarm starts again from zero. p37_delayed has a delay of 20 s.'
+      it: 'I due allarmi sono veri sopra 60 e hanno il tag di inibizione p37.inhibit. Con l''inibizione accesa, un allarme attivo torna normale senza conferma, e la sua riga di storico dice «Soppresso». Alla fine l''allarme riparte da zero. p37_delayed ha un ritardo di 20 s.'
+  - key: t3701
+    values:
+      en: 'Level {value:.0f}'
+      it: 'Livello {value:.0f}'
+  - key: t3702
+    values:
+      en: 'Level × 3, u8: {value}'
+      it: 'Livello × 3, u8: {value}'
+  - key: t3703
+    values:
+      en: 'Inhibit'
+      it: 'Inibisci'
+  - key: t3704
+    values:
+      en: 'On = the inhibition is on (p37.inhibit true). Above 85 the value «Level × 3» saturates at 255 and is Uncertain.'
+      it: 'Acceso = l''inibizione è accesa (p37.inhibit vero). Sopra 85 il valore «Livello × 3» satura a 255 ed è Incerto.'
+  - key: t3705
+    values:
+      en: 'Active alarms of this page (p37_)'
+      it: 'Allarmi attivi di questa pagina (p37_)'
+  - key: t3706
+    values:
+      en: 'History of p37_high (no delay)'
+      it: 'Storico di p37_high (senza ritardo)'
+  - key: t3707
+    values:
+      en: 'History of p37_delayed (on_delay_s 20)'
+      it: 'Storico di p37_delayed (on_delay_s 20)'
+  - key: t3710
+    values:
+      en: 'Level high'
+      it: 'Livello alto'
+  - key: t3711
+    values:
+      en: 'Level high for 20 s'
+      it: 'Livello alto da 20 s'
+  - key: t0038
+    values:
+      en: 'Expected absence'
+      it: 'Assenza prevista'
+  - key: t3800
+    values:
+      en: 'Two Modbus TCP sources ask 127.0.0.1 port 1, where no server listens: the devices never answer. At rest a silence is not an error: no warning in the log, and the tags are Uncertain, not Bad. Correct if: the checks in the README of the template («Communication ▸ Expected absence») are true.'
+      it: 'Due sorgenti Modbus TCP interrogano 127.0.0.1 porta 1, dove non ascolta nessun server: i dispositivi non rispondono mai. A riposo un silenzio non è un errore: nessun avviso nel registro, e i tag sono Incerti, non Bad. Corretto se: le prove del README del template («Communication ▸ Expected absence») sono vere.'
+  - key: t3801
+    values:
+      en: 'Source absent: at rest while p38.rest is true. The script p38_sim makes it true for 30 s and false for 30 s.'
+      it: 'Sorgente absent: a riposo mentre p38.rest è vero. Lo script p38_sim lo tiene vero per 30 s e falso per 30 s.'
+  - key: t3802
+    values:
+      en: 'Next change of p38.rest in {value:.0f} s'
+      it: 'Prossimo cambio di p38.rest fra {value:.0f} s'
+  - key: t3803
+    values:
+      en: 'p38.rest: the condition (on = at rest)'
+      it: 'p38.rest: la condizione (acceso = a riposo)'
+  - key: t3804
+    values:
+      en: 'absent.expected_absence: the source is at rest'
+      it: 'absent.expected_absence: la sorgente è a riposo'
+  - key: t3805
+    values:
+      en: 'absent.disponibile: always off, also at rest (it tells the truth)'
+      it: 'absent.disponibile: sempre spento, anche a riposo (dice la verità)'
+  - key: t3806
+    values:
+      en: 'Quality of p38.value: {value}'
+      it: 'Qualità di p38.value: {value}'
+  - key: t3807
+    values:
+      en: 'Source absent_always: at rest always. Its condition is p38.always_true, a constant true tag.'
+      it: 'Sorgente absent_always: sempre a riposo. La sua condizione è p38.always_true, un tag costante vero.'
+  - key: t3808
+    values:
+      en: 'p38.always_true: always on'
+      it: 'p38.always_true: sempre acceso'
+  - key: t3809
+    values:
+      en: 'absent_always.expected_absence: always on'
+      it: 'absent_always.expected_absence: sempre acceso'
+  - key: t3810
+    values:
+      en: 'absent_always.disponibile: always off'
+      it: 'absent_always.disponibile: sempre spento'
+  - key: t3811
+    values:
+      en: 'Quality of p38.always_value: {value}'
+      it: 'Qualità di p38.always_value: {value}'
+  - key: t3812
+    values:
+      en: 'Active alarms of this page (p38_): p38_comm watches absent.disponibile, inhibited by absent.expected_absence, no delay'
+      it: 'Allarmi attivi di questa pagina (p38_): p38_comm guarda absent.disponibile, inibito da absent.expected_absence, senza ritardo'
+  - key: t3813
+    values:
+      en: 'History of p38_comm'
+      it: 'Storico di p38_comm'
+  - key: t3814
+    values:
+      en: 'The source absent does not answer'
+      it: 'La sorgente absent non risponde'
   - key: t3500
     values:
       en: 'Each object leaves the fields of the style empty, so it follows the project style: Configuration → Project → Style → Objects. Without a style the page is «classic». The pairs of the style follow the tone of the page: «Object style» is dark, «Object style, light page» is light.'
@@ -2765,6 +2943,65 @@ tags:
   data_type: float
   decimals: 0
   write_min_role: Viewer
+- id: p37.level
+  description: 'Moves by itself: a ramp 0..100 in 180 s. Above 60 the alarms p37_high and p37_delayed are true (page v_p37).'
+  data_type: float
+  decimals: 0
+  history: true
+  generator:
+    shape: ramp
+    period_ms: 180000
+    min: 0.0
+    max: 100.0
+    enabled: true
+- id: p37.inhibit
+  description: 'The inhibit tag of the alarms of v_p37. The button «Inhibit» of the page writes it.'
+  data_type: bool
+  write_min_role: Viewer
+- id: p37.level_copy
+  description: 'Derived: the same value as p37.level, for the alarm p37_delayed (one alarm per tag, page v_p37).'
+  data_type: float
+  decimals: 0
+  expression: tags['p37.level']
+- id: p37.level_u8
+  description: 'Derived: p37.level × 3 as u8. Above 85 it saturates at 255 and is Uncertain (page v_p37, the MQTT check of the README).'
+  data_type: u8
+  expression: tags['p37.level'] * 3
+- id: p38.rest
+  description: 'The condition of the expected absence of the source absent: true = at rest. The script p38_sim makes it true for 30 s and false for 30 s (page v_p38).'
+  data_type: bool
+- id: p38.left_s
+  description: 'Seconds to the next change of p38.rest (script p38_sim, page v_p38).'
+  data_type: i64
+  unit: s
+- id: p38.always_true
+  description: 'Derived: a constant true. The condition of the source absent_always, which is at rest always (page v_p38).'
+  data_type: bool
+  expression: 'True'
+- id: p38.value
+  description: 'Source absent, holding register 0: never read, no server at 127.0.0.1 port 1 (page v_p38).'
+  data_type: u16
+- id: p38.always_value
+  description: 'Source absent_always, holding register 0: never read, no server at 127.0.0.1 port 1 (page v_p38).'
+  data_type: u16
+- id: p38.value_quality
+  description: 'The quality of p38.value, from tags.quality (script p38_sim, page v_p38).'
+  data_type: string
+- id: p38.always_quality
+  description: 'The quality of p38.always_value, from tags.quality (script p38_sim, page v_p38).'
+  data_type: string
+- id: absent.disponibile
+  description: 'Written by the runtime: the source absent has a device that answers. Always false here (page v_p38).'
+  data_type: bool
+- id: absent.expected_absence
+  description: 'Written by the runtime: the source absent is at rest (its expected absence holds). The inhibit tag of p38_comm (page v_p38).'
+  data_type: bool
+- id: absent_always.disponibile
+  description: 'Written by the runtime: the source absent_always has a device that answers. Always false here (page v_p38).'
+  data_type: bool
+- id: absent_always.expected_absence
+  description: 'Written by the runtime: the source absent_always is at rest. Always true here (page v_p38).'
+  data_type: bool
 - id: p35.level
   description: 'Moves by itself: 0..100 in 30 s. The value of the objects of v_p35 and v_p36 (object style).'
   data_type: float
@@ -4283,6 +4520,23 @@ global_scripts:
     ts = tags.timestamp_ms("p12.b_last_ok")
     # A tag that never had a value has no time (None): -1.
     tags.write("p12.b_age_s", -1 if not ts else (now_ms() - ts) / 1000.0)
+- id: p38_sim
+  enabled: true
+  trigger:
+    kind: interval
+    interval_s: 1
+  code: |
+    # The condition of the source `absent` (page v_p38): 30 s at rest, 30 s not.
+    # NO `import`: global scripts run in RestrictedPython with safe_builtins.
+    s = now_ms() // 1000
+    tags.write("p38.rest", (s // 30) % 2 == 0)
+    tags.write("p38.left_s", 30 - s % 30)
+    # The quality of the two registers that never answer: Uncertain at rest,
+    # Bad out of it.
+    q = tags.quality("p38.value")
+    tags.write("p38.value_quality", "-" if q is None else q)
+    q = tags.quality("p38.always_value")
+    tags.write("p38.always_quality", "-" if q is None else q)
 simboli:
 - slug: p6-value-display
   w: 120

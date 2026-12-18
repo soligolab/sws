@@ -111,6 +111,8 @@ def build_tags() -> list[dict]:
         tag("bench.next_state_s", "float", "Time to the next phase or to its time limit, s", unit="s"),
         tag("bench.enabled_count", "int", "Devices enabled"),
         tag("bench.online_count", "int", "Enabled devices that answer HTTP 200"),
+        tag("bench.modules_expected", "bool", "The devices must answer: the contactor is closed since "
+            "pre_check_s and no SSH restart runs. False = the Modbus sources are at rest (expected absence)"),
         tag("bench.last_report", "string", "Report line of the last cycle", history=True),
         tag("bench.log", "string", "Log of the test", history=True),
         # The contactor and the SSH command.
@@ -229,6 +231,10 @@ def build_sources() -> list[dict]:
                 {"tag": f"{d}.counter", "address": 0, "formato": "u16"},
                 {"tag": f"{d}.time_count", "address": 1, "formato": "u16"},
             ],
+            # At rest while the bench does not expect the devices (contactor
+            # open, start-up, SSH restart): a silence is not a warning in the
+            # log (plan docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md).
+            "expected_absence": {"tag": "bench.modules_expected", "when": False},
         })
     return sources
 

@@ -7,6 +7,7 @@ import { ElencoDispositiviModbus } from "@/config/sorgenti/DispositiviModbus";
 import { SezioneSorgente } from "@/config/sorgenti/card/SezioneSorgente";
 import { TestataSorgente } from "@/config/sorgenti/card/TestataSorgente";
 import { DisponibilitaSezione } from "@/config/sorgenti/card/DisponibilitaSezione";
+import { AssenzaPrevistaCampi } from "@/config/sorgenti/card/AssenzaPrevistaCampi";
 import { CampoPortaSeriale } from "@/config/sorgenti/CampoPortaSeriale";
 import { CampoNumero } from "@/components/CampoNumero";
 
@@ -106,7 +107,7 @@ export function ModbusRtuSourceCard({
             </div>
           </SezioneSorgente>
 
-          <DisponibilitaSezione src={source} />
+          <DisponibilitaSezione src={source} assenza={<AssenzaPrevistaCampi bus={source} onChange={onChange} />} />
 
           <SezioneSorgente titolo={`${t("sorgenti.sezioni.dispositivi")} (${n})`}>
             <ElencoDispositiviModbus bus={source} onChange={onChange} />

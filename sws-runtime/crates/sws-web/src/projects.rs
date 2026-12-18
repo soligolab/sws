@@ -1788,6 +1788,10 @@ pub async fn apply_loaded_project(
     } else {
         alarms.clear_journal_callback().await;
     }
+    // The inhibit tags as they are now (18-12-2026): `carica` emptied their
+    // cache. After the resume and the journal callback, so a suppression
+    // closes its row in the store.
+    alarms.seed_inhibit_values(db).await;
     resolve_mqtt_client_ids(
         &project.meta.name,
         &mut project.sources,

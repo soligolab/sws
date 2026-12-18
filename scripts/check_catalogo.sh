@@ -14,10 +14,18 @@
 # uguale al percorso, include che esistono e non girano in tondo, registri con
 # nome, indirizzo e accesso, formato e tipo fra i tipi scalari (la fixture di
 # check_tipi_scalari), bit 0-15 senza doppioni, nomi di membro unici dopo gli
-# include, descrizioni in italiano e inglese, immagini presenti e leggere, e il
-# blocco `modbus.messa_in_servizio` (17-12-2026) senza chiavi sconosciute.
+# include, descrizioni in italiano e inglese, immagini presenti e leggere, il
+# blocco `modbus.messa_in_servizio` (17-12-2026) senza chiavi sconosciute, e
+# `history` (18-12-2026): un bool, uguale su tutti i registri di un gruppo.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# The converter of the inverter maps writes `history` from the recipe
+# (18-12-2026): its tests run here, before the checks of the catalog.
+if ! out="$(python3 -I tests/python/test_da_solarman.py 2>&1)"; then
+    printf '%s\n' "$out"
+    printf '  \033[31m✗\033[0m tests/python/test_da_solarman.py failed\n'
+    exit 1
+fi
 exec python3 - "$PWD" <<'PY'
 import json, os, re, sys
 
@@ -106,6 +114,12 @@ for idf, m in file.items():
                     due_lingue(testo, f"{dove} valore {k}")
         if "setup" in r and not isinstance(r["setup"], bool):
             problema(f"{dove}: «setup» vuole true o false")
+        # Lo storico dal catalogo (18-12-2026, piano
+        # docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md, fase P9):
+        # `history: true` manda le foglie del registro nello storico della
+        # variabile creata con «Dal catalogo». Il gruppo è l'unità della scelta.
+        if "history" in r and not isinstance(r["history"], bool):
+            problema(f"{dove}: «history» vuole true o false")
         # Il configuratore scrive un registro solo (17-12-2026): un parametro a 32 bit
         # (f32, u32, ...) nel setup romperebbe metà del valore. Fuori con `setup: false`.
         if (r.get("gruppo") == "configurazione" and r.get("accesso") == "rw" and r.get("setup") is not False
@@ -312,6 +326,15 @@ for idf in modelli:
     doppi = sorted({x for x in membri if membri.count(x) > 1})
     if doppi:
         problema(f"{idf}: membri ripetuti dopo gli include: {doppi}")
+    # `history` vale per il gruppo (18-12-2026): l'IDE accende lo storico di un
+    # gruppo intero. Un gruppo con registri diversi non dice cosa vuole. Senza
+    # la chiave vale false.
+    storico = {}
+    for r in regs:
+        storico.setdefault(r.get("gruppo") or "altro", set()).add(r.get("history", False) is True)
+    misti = sorted(g for g, v in storico.items() if len(v) > 1)
+    if misti:
+        problema(f"{idf}: gruppi con «history» diverso fra i registri: {misti} (vale per il gruppo intero)")
     # Il trasporto (25-10-2026, seme «Modbus TCP senza bus»): prima lo si
     # deduceva dall'assenza di `seriale`, e «Dal catalogo» lasciava mettere un
     # MCM280X (solo TCP) su un bus RTU. Dichiarato, e coerente col blocco.

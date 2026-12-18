@@ -113,8 +113,12 @@ pub enum GiornoRelativo {
     Domani,
 }
 
+/// «HH:MM» → the time. The parse of the text is the pure one of
+/// `sws_core::daily_window` (17-12-2026), shared with the expected absence of
+/// the sources: one rule for every «HH:MM» of a project.
 pub fn leggi_ora(s: &str) -> Option<NaiveTime> {
-    NaiveTime::parse_from_str(s.trim(), "%H:%M").ok()
+    let minute = u32::from(sws_core::daily_window::parse_hhmm(s)?);
+    NaiveTime::from_hms_opt(minute / 60, minute % 60, 0)
 }
 
 /// La prima volta, a partire da `adesso`, in cui nel fuso `tz` è `ora` di un
@@ -458,6 +462,16 @@ mod tests {
     }
     fn ora(s: &str) -> NaiveTime {
         leggi_ora(s).unwrap()
+    }
+
+    #[test]
+    fn the_time_uses_the_shared_hhmm_parse() {
+        assert_eq!(ora(" 03:00 "), NaiveTime::from_hms_opt(3, 0, 0).unwrap());
+        assert_eq!(ora("7:30"), NaiveTime::from_hms_opt(7, 30, 0).unwrap());
+        assert_eq!(ora("23:59"), NaiveTime::from_hms_opt(23, 59, 0).unwrap());
+        for wrong in ["", "25:00", "24:00", "7:5", "12:60", "03:00:00"] {
+            assert_eq!(leggi_ora(wrong), None, "{wrong:?}");
+        }
     }
 
     #[test]

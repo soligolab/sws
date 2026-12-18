@@ -7,6 +7,7 @@
 // preparare, e le impostazioni pronte del topic di disponibilità MQTT.
 
 import type { AlarmDef, DisponibilitaMqtt, SourceDef, TagDef } from "@/types";
+import { expectedAbsenceTag } from "@/config/sorgenti/expectedAbsence";
 
 /** Gemello di `sws_core::tag_disponibilita`: il nome si compone in un punto solo. */
 export function tagDisponibilita(sorgente: string): string {
@@ -51,8 +52,12 @@ export function tagDefDisponibilita(sorgente: string, descrizione: string): TagD
 
 /** L'allarme preparato: scatta quando la sorgente resta senza nessuno
  *  dall'altra parte per un minuto. Un minuto e non zero: una riconnessione
- *  del broker o il riavvio di un dispositivo non devono svegliare nessuno. */
-export function allarmeDisponibilita(sorgente: string, messaggio: string): AlarmDef {
+ *  del broker o il riavvio di un dispositivo non devono svegliare nessuno.
+ *
+ *  `conAssenza` (18-12-2026): la sorgente ha l'assenza prevista. Durante
+ *  l'assenza `disponibile` dice la verità (falso), e l'allarme lo tiene
+ *  normale l'inibizione su `<sorgente>.expected_absence`. */
+export function allarmeDisponibilita(sorgente: string, messaggio: string, conAssenza = false): AlarmDef {
   return {
     id: `disponibilita-${sorgente}`,
     tag: tagDisponibilita(sorgente),
@@ -60,7 +65,22 @@ export function allarmeDisponibilita(sorgente: string, messaggio: string): Alarm
     // singola lì è «vecchia» e chiede di essere convertita.
     levels: [{ condition: { kind: "bool_false" }, severity: "Warning", message: messaggio }],
     on_delay_s: 60,
+    ...(conAssenza ? { inhibit_tag: expectedAbsenceTag(sorgente) } : {}),
   };
+}
+
+/** Il tag `<sorgente>.expected_absence` da dichiarare in attesa, come
+ *  `tagDefDisponibilita`: lo scrive il runtime, bool. */
+export function tagDefAssenza(sorgente: string, descrizione: string): TagDef {
+  return { id: expectedAbsenceTag(sorgente), description: descrizione, data_type: "bool" };
+}
+
+/** Un allarme che c'è già sulla disponibilità di una sorgente con l'assenza
+ *  prevista, e senza inibizione: scatta a ogni assenza. L'IDE offre
+ *  «Aggiungi l'inibizione» (decisione 3 del maintainer, 17-12-2026). Un
+ *  allarme con un'altra inibizione resta com'è: l'ha scelta qualcuno. */
+export function senzaInibizione(allarme: AlarmDef | undefined): boolean {
+  return !!allarme && !allarme.inhibit_tag?.trim();
 }
 
 /** L'allarme di un dispositivo: lo stesso della sorgente, sul suo tag. */

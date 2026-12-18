@@ -1670,6 +1670,10 @@ riavviare.
 - `accesso: "r"` = sola lettura (la scrittura è rifiutata).
 - `gruppo` raccoglie i registri nelle spunte del catalogo; `"predefinito": false` lascia il gruppo non spuntato
   (serve per i registri di configurazione).
+- `"history": true` (dal 18-12-2026) manda il gruppo nello **storico**. «Dal catalogo» accende lo storico delle sue
+  foglie sulla variabile (`member_history`), non sul tipo: le altre variabili dello stesso tipo non cambiano. La
+  chiave vale per il gruppo intero: `check_catalogo.sh` vuole lo stesso valore su tutti i suoi registri. Senza la
+  chiave vale `false`.
 - Un registro con lo stesso `nome` di uno incluso lo **sostituisce**: un modello corregge un frammento della famiglia.
 - `modbus.trasporto` (dal 25-10-2026, **obbligatorio**): `"tcp"`, `"rtu"` o `"entrambi"`; con `rtu`/`entrambi` serve il
   blocco `seriale`, con `tcp` no. «Dal catalogo» offre il modello solo ai bus che lo raggiungono.
@@ -2321,8 +2325,10 @@ Modbus dentro un pacchetto proprio, sulla porta 8899. SWS lo parla come trasport
 4. Il gruppo `main` sono i punti con i nomi del vocabolario canonico (`catalogo/canonico/inverter.json`):
    `pv_power`, `grid_power` (positivo = prelievo), `battery_power` (positivo = carica), `battery_soc`, le energie.
    `diagnostics` sono i punti grezzi del modello, da spuntare se servono.
-5. Per i grafici accendi lo **storico** sulla variabile (`inverter`): l'interruttore sta sulla radice, i membri
-   sono accesi di default e si spengono uno per uno nel tipo.
+5. Lo **storico** lo decide il catalogo (dal 18-12-2026): le foglie di `main` nascono con lo storico acceso, quelle
+   di `diagnostics` spento. La finestra del catalogo scrive «· storico» accanto al gruppo. Il valore di una foglia si
+   cambia nella sua riga del dispositivo o nella scheda Variabili. Una variabile creata prima del 18-12-2026 non
+   cambia: lì l'interruttore sta sulla radice.
 
 **Un client alla volta.** La chiavetta non regge due lettori: con Home Assistant (integrazione solarman) e SWS
 insieme le risposte si mescolano e a volte la chiavetta si riavvia. Se Home Assistant deve continuare a vedere
@@ -2331,6 +2337,68 @@ l'inverter, legge da SWS: sorgente MQTT → sezione PUBBLICAZIONE, topic `invert
 
 **Le porte 8899 e 502 non si espongono a internet**, e i parametri di rete dell'inverter (CEI 0-21) e della
 batteria **non si scrivono** da SWS: la mappa è in sola lettura.
+
+### L'inverter di notte: l'assenza prevista
+
+*Dalla 2.28.0-dev.53 (piano `docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md`).*
+
+Di notte molti inverter si spengono, e la chiavetta risponde senza l'inverter dietro. Senza un'altra regola il
+registro scrive «il dispositivo non risponde», i tag diventano `Bad` e l'allarme di disponibilità scatta ogni sera.
+L'**assenza prevista** dice al runtime che quel silenzio è normale.
+
+1. Card della sorgente dell'inverter → sezione DISPONIBILITÀ → «Assenza prevista».
+2. Scegli «In una fascia oraria» e scrivi «Dalle» e «Alle» (ora locale del pannello, per esempio `17:30` e `08:30`).
+   Oppure scegli «Quando un tag lo dice» e un tag bool che dice «è notte» (vedi «Le stagioni»).
+3. Salva. Di notte la card mostra la luna «a riposo», i tag tengono l'ultimo valore Incerto, e il registro tace.
+4. L'allarme di disponibilità: «Crea l'allarme di disponibilità» lo prepara con l'inibizione su
+   `<sorgente>.expected_absence`. Per un allarme che c'è già, premi «Aggiungi l'inibizione», poi salva gli Allarmi.
+
+Se l'inverter risponde anche di notte (alcuni ibridi con la batteria restano accesi), a riposo tutto resta normale:
+l'assenza prevista serve allora come tag «è notte» per gli allarmi. Su MQTT un valore Incerto esce col suo valore:
+di notte Home Assistant vede l'ultimo valore dei contatori, non «sconosciuto».
+
+**Le stagioni.** Una fascia fissa non segue il sole:
+
+| Fascia | D'inverno | D'estate |
+|---|---|---|
+| Stretta (`20:00`–`06:00`) | finisce prima del risveglio (verso le 8): ogni mattina un avviso e i tag `Bad` per un'ora o più | va bene |
+| Larga (`17:00`–`08:30`) | va bene | copre la mattina: un guasto vero dalle 5:30 alle 8:30 si vede solo alle 8:30 |
+
+Scegli la fascia larga se un avviso finto ogni mattina d'inverno è peggio di un guasto visto tardi d'estate. Per
+seguire il sole usa un tag: per esempio un sensore di luce, un'entità di Home Assistant (`sun.sun`) letta da una
+sorgente Home Assistant e resa bool, o un tag scritto da uno script. Il runtime non calcola alba e tramonto. Con il
+tag e la fascia insieme (blocco scritto a mano), la sorgente è a riposo quando vale uno dei due.
+
+**Per «sempre a riposo»** (un inverter smontato per un mese) usa un tag costante vero, non `00:00`–`23:59`: la fascia
+esclude «Alle», e alle 23:59 la sorgente non sarebbe a riposo.
+
+### L'allarme «produzione nulla di giorno»
+
+L'allarme di disponibilità dice che l'inverter non risponde. Non dice che l'inverter risponde e non produce (un
+sezionatore aperto, un guasto delle stringhe). Per questo serve un secondo allarme, sulla potenza:
+
+```yaml
+alarms:
+  - id: produzione-nulla
+    tag: inverter.main.pv_power
+    inhibit_tag: inverter_sorgente.expected_absence
+    on_delay_s: 1800
+    levels:
+      - condition: { kind: below, threshold: 10 }
+        severity: Warning
+        message: "L'inverter non produce da 30 minuti"
+```
+
+- **`threshold: 10`** (W): sotto questa potenza l'impianto non produce. Con il cielo coperto un impianto produce
+  comunque più di 10 W; con la neve sui pannelli no, ed è giusto che l'allarme lo dica.
+- **`on_delay_s: 1800`**: 30 minuti. All'alba e al tramonto la potenza resta bassa per qualche minuto.
+- **`inhibit_tag: <sorgente>.expected_absence`**: di notte l'allarme è soppresso. Un allarme attivo all'inizio del
+  riposo torna normale senza conferma. Alla fine del riposo il ritardo riparte da zero, col primo valore buono: il
+  valore Incerto della sera prima non fa scattare niente.
+- Con la fascia larga d'estate, l'allarme comincia a contare alle 8:30. Con un tag che segue il sole conta prima.
+
+Il manuale ha i dettagli: [Protocolli](manual/06_protocols.md#spegnere-tolleranza-e-assenza-prevista) e
+[Allarmi](manual/07_alarms.md#inibizione-soppresso-per-progetto-dal-17-12-2026).
 
 ### Provare una mappa sul campo, senza progetto
 
@@ -2352,7 +2420,7 @@ Le «inverter definitions» dell'integrazione Home Assistant solarman descrivono
 1. Copia la definizione `.yaml` del modello (controlla la **licenza** del progetto da cui la prendi).
 2. Scrivi una **ricetta** in `scripts/inverter/ricette/` (modello: `sofar_hyd_es.yaml`): fonte e commit, per ogni
    punto il nome canonico, il gruppo, la scala nelle unità canoniche (kW → W), i limiti di plausibilità; `escludi`
-   col perché per i punti sbagliati.
+   col perché per i punti sbagliati; `history_groups: [main]` per i gruppi che vanno nello storico.
 3. `scripts/inverter/da_solarman.py <definizione> <ricetta> catalogo/dispositivi/<marca>/_<modello>.json`
 4. Un file del modello che lo include, con la sezione `modbus` (trasporto, porta, blocchi) e
    `verifica: {stato: non_verificata}` finché non lo provi dal vivo.

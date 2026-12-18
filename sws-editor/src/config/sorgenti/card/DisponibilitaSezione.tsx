@@ -3,7 +3,10 @@ import { useTranslation } from "react-i18next";
 import type { SourceDef } from "@/types";
 import { S } from "@/config/comuni";
 import { useAppStore } from "@/store";
-import { allarmeDisponibilita, tagDefDisponibilita, tagDisponibilita } from "@/config/sorgenti/disponibilita";
+import {
+  allarmeDisponibilita, senzaInibizione, tagDefAssenza, tagDefDisponibilita, tagDisponibilita,
+} from "@/config/sorgenti/disponibilita";
+import { expectedAbsenceOf, expectedAbsenceTag } from "@/config/sorgenti/expectedAbsence";
 import { useStatoSorgenti } from "@/config/sorgenti/statoSorgenti";
 import { PastigliaStato } from "@/config/sorgenti/card/PastigliaStato";
 import { SezioneSorgente } from "@/config/sorgenti/card/SezioneSorgente";
@@ -26,8 +29,15 @@ const NESSUNO: never[] = [];
  *
  *  Il pulsante fa esattamente quello che faceva (ramo 2 del piano «chi sta
  *  dall'altra parte»): dichiara il tag in attesa e prepara l'allarme nella
- *  **bozza** della scheda Allarmi, senza scriverlo nel progetto da fuori. */
-export function DisponibilitaSezione({ src, children }: { src: SourceDef; children?: ReactNode }) {
+ *  **bozza** della scheda Allarmi, senza scriverlo nel progetto da fuori.
+ *
+ *  `assenza` (18-12-2026, fase P7 del piano
+ *  `docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md`): i campi
+ *  dell'assenza prevista, che hanno solo Modbus TCP e RTU. Con l'assenza
+ *  l'allarme preparato porta l'inibizione su `<sorgente>.expected_absence`; un
+ *  allarme che c'è già e non ce l'ha riceve il pulsante «Aggiungi
+ *  l'inibizione», che la mette nella bozza degli Allarmi. */
+export function DisponibilitaSezione({ src, children, assenza }: { src: SourceDef; children?: ReactNode; assenza?: ReactNode }) {
   const { t } = useTranslation();
   const tag = tagDisponibilita(src.id);
   const stato = useStatoSorgenti()[src.id];
@@ -35,7 +45,10 @@ export function DisponibilitaSezione({ src, children }: { src: SourceDef; childr
   const aggiungiTagInAttesa = useAppStore((s) => s.aggiungiTagInAttesa);
   const preparaAllarme = useAppStore((s) => s.preparaAllarme);
   const navigateToConfig = useAppStore((s) => s.navigateToConfig);
+  const preparaInibizione = useAppStore((s) => s.preparaInibizione);
   const esistente = allarmi.find((a) => a.tag.trim() === tag);
+  const conAssenza = !!expectedAbsenceOf(src);
+  const tagAssenza = expectedAbsenceTag(src.id);
   const motivo = stato?.stato === "non_risponde" ? stato.errore : undefined;
 
   return (
@@ -60,6 +73,16 @@ export function DisponibilitaSezione({ src, children }: { src: SourceDef; childr
         {/* Il motivo, quando non risponde: «"zigbee2mqtt/bridge/state" dice
             offline» dice cosa guardare, «non risponde» no. */}
         <span style={{ flex: 1, fontSize: 12, color: "var(--brand-text-subtle, #94a3b8)", minWidth: 0 }}>{motivo}</span>
+        {esistente && conAssenza && senzaInibizione(esistente) && (
+          <button style={{ ...S.btn("primary"), fontWeight: 600 }} data-testid={`disponibilita-inibizione-${src.id}`}
+            title={t("sorgenti.disponibilita.aggiungiInibizioneHint", { id: esistente.id, tag: tagAssenza })}
+            onClick={() => {
+              aggiungiTagInAttesa(tagDefAssenza(src.id, t("sorgenti.disponibilita.descrizioneTagAssenza", { id: src.id })));
+              preparaInibizione(esistente.id, tagAssenza);
+            }}>
+            {t("sorgenti.disponibilita.aggiungiInibizione")}
+          </button>
+        )}
         {esistente ? (
           <button style={S.btn("ghost")} onClick={() => navigateToConfig("alarms", esistente.id)}>
             {t("sorgenti.disponibilita.vaiAllarme")}
@@ -68,12 +91,16 @@ export function DisponibilitaSezione({ src, children }: { src: SourceDef; childr
           <button style={{ ...S.btn("primary"), fontWeight: 600 }} data-testid={`disponibilita-crea-${src.id}`}
             onClick={() => {
               aggiungiTagInAttesa(tagDefDisponibilita(src.id, t("sorgenti.disponibilita.descrizioneTag", { id: src.id })));
-              preparaAllarme(allarmeDisponibilita(src.id, t("sorgenti.disponibilita.messaggio", { id: src.id })));
+              if (conAssenza) {
+                aggiungiTagInAttesa(tagDefAssenza(src.id, t("sorgenti.disponibilita.descrizioneTagAssenza", { id: src.id })));
+              }
+              preparaAllarme(allarmeDisponibilita(src.id, t("sorgenti.disponibilita.messaggio", { id: src.id }), conAssenza));
             }}>
             ⚠ {t("sorgenti.disponibilita.creaAllarme")}
           </button>
         )}
       </div>
+      {assenza}
     </SezioneSorgente>
   );
 }

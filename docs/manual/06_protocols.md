@@ -106,6 +106,13 @@ della variabile con un membro per gruppo scelto, così le variabili si leggono `
 tipo e il **dispositivo** del bus con le mappature, l'ordine dei byte e il timeout del modello. Un secondo dispositivo
 dello stesso modello riusa il tipo. Tipo e variabile si salvano subito; il dispositivo si salva coi Protocolli.
 
+**Lo storico dal catalogo** (dal 18-12-2026). Il catalogo dice quali gruppi vanno nello storico: `"history": true` sui
+registri del gruppo. Per gli inverter il gruppo `main` sì, `diagnostics` no. La finestra scrive «· storico» accanto a
+quei gruppi. La scelta va sulla **variabile**, una voce di `member_history` per ogni foglia, e la radice resta con lo
+storico spento. Il tipo non cambia: le altre variabili dello stesso tipo restano come sono. Ogni foglia si cambia nella
+sua riga del dispositivo o nella scheda Variabili. Con «Riprendi …» lo storico arriva solo sulle foglie dei gruppi
+nuovi, e le scelte già fatte restano. Una variabile con lo storico acceso sulla radice non riceve voci.
+
 **La configurazione del modulo** (dal 25-10-2026). Un dispositivo nato dal catalogo, se il suo modello ha parametri di
 configurazione (tipo di sonda di ogni ingresso, unità, tipo di uscita, modo degli encoder…), ha nella card la sezione
 **«Configurazione del modulo»**: per ogni parametro si sceglie il valore che il progetto vuole, oppure «— non gestito —»
@@ -197,6 +204,9 @@ sources:
 | `devices[]` | I dispositivi sul bus | — |
 | `host_tag` | Un tag stringa con l'indirizzo. Quando ha un valore vince su `host`; quando cambia, la sessione si chiude e riparte sul nuovo indirizzo entro 500 ms (dal 09-12-2026) | — |
 | `reconnect_max_s` | L'attesa più lunga fra due tentativi di riconnessione, in secondi. Per un dispositivo che si spegne e si riaccende: 1-2 s (dal 09-12-2026) | cresce fino a 30 s |
+| `enabled` | `false` = la sorgente resta nel progetto ma non parte. Nell'IDE è l'interruttore «Attiva» nella testata della card (dal 21-11-2026) | `true` |
+| `tolerance_rounds` | I giri senza risposta che un tag sopporta prima di diventare `Bad`. Nel frattempo tiene l'ultimo valore, Incerto (dal 21-11-2026) | `0` |
+| `expected_absence` | Quando i dispositivi possono tacere per natura: un tag bool, una fascia oraria, o tutti e due (dal 18-12-2026). Vedi sotto | — |
 
 ### Parametri del dispositivo
 
@@ -240,6 +250,88 @@ continuano; un dispositivo che non risponde marca Bad i suoi tag e diventa rosso
 una connessione persa, o nessun dispositivo che risponda per tre giri, marca Bad tutto e il bus riconnette da solo con
 un'attesa crescente (1 → 30 s). La notazione Modicon (`40001` = address 0) richiede di sottrarre 40001.
 
+### Spegnere, tolleranza e assenza prevista
+
+Tre campi dicono cosa fare quando un dispositivo non risponde. Sono indipendenti, e valgono per Modbus TCP e Modbus
+RTU.
+
+| Caso | Campo | Cosa succede |
+|---|---|---|
+| La sorgente non serve per ora | `enabled: false` | La sorgente non parte. I suoi tag sono `Bad`, `disponibile` è falso |
+| Il collegamento perde una risposta ogni tanto (una chiavetta Wi-Fi) | `tolerance_rounds: 3` | Per 3 giri il tag tiene l'ultimo valore, Incerto. Al quarto giro senza risposta è `Bad` |
+| Il dispositivo tace per natura (l'inverter di notte, un modulo del banco a teleruttore aperto) | `expected_absence` | A riposo il silenzio non è un errore |
+
+**L'assenza prevista** (dal 18-12-2026). La sorgente è **a riposo** quando vale la sua condizione: un tag bool,
+**oppure** una fascia oraria giornaliera. Con tutti e due, basta uno dei due.
+
+```yaml
+sources:
+  - kind: modbus_tcp
+    id: inverter_sorgente
+    host: "192.168.1.29"
+    port: 8899
+    # … devices, trasporto, seriale_logger
+    expected_absence:
+      tag: notte            # un tag bool che un'altra sorgente, uno script o una costante scrive
+      when: true            # il valore del tag che vuol dire «a riposo» (predefinito true)
+      from: "17:30"         # la fascia: ora locale del pannello, «HH:MM», compresa
+      to: "07:00"           # esclusa; prima di `from` = la fascia passa la mezzanotte
+```
+
+| Campo | Descrizione |
+|---|---|
+| `tag` | Un tag **bool**. Vale solo con qualità `Good`: un tag che manca, Incerto o `Bad` non mette a riposo. Meglio un avviso in più che un guasto taciuto |
+| `when` | Il valore del tag che vuol dire «a riposo». `when: false` = a riposo quando il tag è falso (il banco: «moduli attesi» falso) |
+| `from`, `to` | La fascia giornaliera, «HH:MM» da 00:00 a 23:59, ora locale del pannello. `from` è compreso, `to` è escluso. `from` dopo `to` passa la mezzanotte (`22:00`–`06:00`). `from` uguale a `to` vuol dire «mai» |
+
+**Per «sempre a riposo» si usa un tag costante vero**, per esempio un tag calcolato con l'espressione `True`. La
+fascia `00:00`–`23:59` sembra «sempre», ma `to` è escluso: alle 23:59 la sorgente non è a riposo, e il suo allarme
+scatta ogni notte.
+
+**Mentre la sorgente è a riposo**:
+
+- il runtime interroga come sempre, al ritmo del dispositivo, e ogni 60 s dopo 5 minuti di silenzio;
+- un dispositivo che tace **non scrive WARN e INFO** nel registro: le righe vanno al livello DEBUG;
+- i tag di un dispositivo che tace tengono l'**ultimo valore** con qualità **Incerto**, e non diventano `Bad`. Un tag
+  mai letto (il pannello acceso di notte) non ha un ultimo valore: un tag dichiarato mostra il valore iniziale,
+  Incerto;
+- se il dispositivo risponde, tutto è normale: i valori sono `Good`;
+- `<sorgente>.disponibile` dice la verità (falso se nessuno risponde), e `<sorgente>.expected_absence` è vero (vedi
+  [la disponibilità](#chi-sta-dallaltra-parte-la-disponibilità-dal-29-10-2026));
+- nell'IDE la card mostra una **luna** grigia e «a riposo (assenza prevista)», con un testo diverso da «non attiva».
+
+**Alla fine del riposo** i conteggi ripartono da zero. Se il dispositivo tace ancora, vale di nuovo la tolleranza, e
+dopo 3 giri il registro lo dice **una volta**. È il guasto vero: l'inverter che al mattino non si sveglia.
+
+**Nell'IDE**: card della sorgente, sezione DISPONIBILITÀ, campo «Assenza prevista»: «Mai», «Quando un tag lo dice»
+oppure «In una fascia oraria». Il quarto modo, «Un tag oppure una fascia», compare per un blocco scritto a mano con
+tutti e due. Il campo si scrive solo lì.
+
+**Il validatore del progetto** dà un avviso quando: il tag non è dichiarato o non è bool; un orario non è «HH:MM»
+(`25:00`, `7:5`); la fascia ha un solo estremo; `from` è uguale a `to`; la fascia lascia fuori un minuto al giorno;
+il blocco non ha né tag né fascia; il tag viene dalla stessa sorgente (un suo registro, `disponibile`,
+`diagnostics.*`: a riposo tiene l'ultimo valore, e il riposo non finisce); un allarme su `<sorgente>.disponibile` non
+ha l'inibizione.
+
+**L'allarme di comunicazione.** Un allarme su `<sorgente>.disponibile` scatta anche durante il riposo, perché
+`disponibile` dice la verità. Per tenerlo normale si mette `inhibit_tag: <sorgente>.expected_absence` (vedi
+[Allarmi](07_alarms.md#un-allarme-quando-una-sorgente-non-risponde)). L'allarme che l'IDE prepara ce l'ha già.
+
+**Attenzione**:
+
+- **una sorgente spenta** (`enabled: false`) vince sul riposo: è spenta, e il suo `expected_absence` è falso. Anche
+  la messa in servizio vince sul riposo;
+- **la fascia segue l'ora del pannello**, cioè il fuso del container (`Timezone=local` nel quadlet), come la finestra
+  dell'aggiornamento;
+- **un runtime più vecchio** della 2.28.0-dev.53 ignora il campo senza dirlo: il deploy riesce, ma il riposo non
+  vale;
+- un cambio di `expected_absence` cambia la sorgente: il salvataggio e il deploy a caldo la riavviano;
+- l'assenza prevista vale per la **sorgente intera**. Un inverter, o un modulo del banco, ha una sorgente sua.
+
+La ricetta per un inverter fotovoltaico, con le stagioni e l'allarme «produzione nulla di giorno», è nel capitolo 31
+di [HOWTO](../HOWTO.md). La prova è la pagina «Communication ▸ Expected absence» (`v_p38`) del template
+`sws-validator`.
+
 ---
 
 ## Modbus RTU
@@ -279,7 +371,10 @@ porte che il servizio gli passa: serve la configurazione del servizio **quadlet 
 pannello propone di aggiornare.
 
 Gli slave sulla stessa linea vanno in **un** bus: due sorgenti RTU sulla stessa porta si contendono la linea (il
-validatore lo segnala). I parametri del dispositivo sono quelli di Modbus TCP.
+validatore lo segnala). I parametri del dispositivo sono quelli di Modbus TCP. Anche `enabled`, `tolerance_rounds` e
+`expected_absence` sono gli stessi: vedi [Spegnere, tolleranza e assenza prevista](#spegnere-tolleranza-e-assenza-prevista).
+L'assenza prevista vale per tutta la linea: a riposo un'attesa di risposta non scrive avvisi, e su una linea con più
+slave un dispositivo muto si interroga ogni 60 s dopo 5 minuti, così non rallenta gli altri.
 
 ### Parametri seriali
 
@@ -449,6 +544,29 @@ Da questa versione ogni sorgente ha un tag booleano **`<sorgente>.disponibile`**
 | MQTT, senza disponibilità impostata | il broker è raggiungibile |
 | MQTT, con disponibilità impostata | il broker è raggiungibile **e** il topic di disponibilità dice «vivo» |
 | Modbus, S7, OPC-UA, EtherNet/IP, Home Assistant | la sessione col dispositivo è aperta — lo stato che il protocollo già conosce |
+| Modbus (dal 18-12-2026) | la sessione è aperta **e** non tutti i dispositivi tacciono: basta che uno risponda. Conta con un gateway (chiavetta Solarman, gateway RTU su TCP) |
+
+**Un gateway vivo non vuol dire un dispositivo vivo** (dal 18-12-2026). Con la chiavetta accesa e l'inverter muto, la
+sessione si apre, cade dopo i giri muti e si riapre: prima `disponibile` andava vero e falso a ogni giro, anche sulla
+disponibilità pubblicata su MQTT. Ora resta falso finché nessun dispositivo risponde, e almeno uno è già detto muto
+(dopo 3 giri senza risposta). Un dispositivo che non ha ancora detto niente non conta.
+
+Una sorgente con l'**assenza prevista** ha anche il tag `<sorgente>.expected_absence`: vero mentre la sorgente è a
+riposo. `disponibile` dice sempre la verità, anche a riposo. Per non avere l'allarme su `disponibile` durante il
+riposo, si mette `<sorgente>.expected_absence` come tag di inibizione dell'allarme. Il tag passa dallo stesso controllo
+di `disponibile`: dopo un salvataggio del progetto il runtime lo riscrive entro 2 s. Una sorgente spenta
+(`enabled: false`) non è a riposo: il suo `expected_absence` è falso.
+
+**A riposo i tag di un dispositivo che tace non diventano `Bad`.** Tengono l'ultimo valore con qualità `Uncertain`,
+per tutta la durata del riposo. Alla fine del riposo vale di nuovo la tolleranza della sorgente: se il dispositivo
+tace ancora, dopo i giri di tolleranza i tag sono `Bad`.
+
+**A riposo il registro tace.** Un dispositivo che non risponde non scrive WARN e non scrive INFO: né «il dispositivo
+non risponde», né «risponde di nuovo», né le righe di connessione, né «sessione caduta». Le righe vanno al livello
+DEBUG. Il runtime interroga come sempre: al ritmo del dispositivo, e ogni 60 s dopo 5 minuti di silenzio. Una risposta
+d'errore del dispositivo (un'eccezione Modbus) resta un WARN: il dispositivo ha risposto. Alla fine del riposo i
+conteggi ripartono da zero. Se il dispositivo tace ancora, dopo 3 giri il registro lo dice **una volta**, anche se lo
+aveva già detto prima del riposo: è il guasto vero, per esempio l'inverter che al mattino non si sveglia.
 
 **Quando diventa falso, i tag della sorgente passano a qualità `Bad`.** Tengono l'ultimo valore, i sinottici li
 mostrano come non aggiornati (lo stale c'è già), e **un allarme di soglia non scatta su un valore `Bad`**: un
@@ -543,8 +661,22 @@ leggere da SWS.
           tag: inverter-zcs.disponibile   # online/offline secondo questo tag
 ```
 
-In JSON le chiavi sono le foglie relative al tag (`battery_soc`, `grid_power`), e un valore non buono è `null`. Gli
-aggiornamenti di un giro di lettura si raccolgono in un messaggio solo; la disponibilità si manda quando cambia.
+In JSON le chiavi sono le foglie relative al tag (`battery_soc`, `grid_power`). Gli aggiornamenti di un giro di
+lettura si raccolgono in un messaggio solo; la disponibilità si manda quando cambia.
+
+**Quali valori escono** (dal 17-12-2026, la stessa regola dello storico):
+
+| qualità del valore | in JSON | nel formato `valore` |
+|---|---|---|
+| buono (Good) | il valore | il valore |
+| incerto (Uncertain) | il valore | il valore |
+| non valido (Bad) | `null` | testo vuoto |
+| mai ricevuto (dall'avvio nessuna lettura) | `null` | testo vuoto |
+
+Un valore incerto è l'ultimo valore di una sorgente a riposo (assenza prevista) o dentro la sua tolleranza. Così di
+notte Home Assistant mostra i contatori dell'inverter con l'ultimo valore, non «sconosciuto». Prima del 17-12-2026
+ogni valore non buono, incerto compreso, usciva come `null`. La disponibilità non cambia: `online` solo con il tag
+vero e buono.
 
 ## OPC-UA
 
@@ -597,6 +729,24 @@ Per policy non-None, SWS genera automaticamente un certificato client self-signe
 in `<progetto>/opcua-pki/<source-id>/`. Il server mostrerà il cert nella lista
 "certificati non attendibili" al primo collegamento — approvarlo dall'interfaccia
 del server OPC-UA.
+
+### Il certificato client di SWS (dal 18-12-2026)
+
+Un certificato **nuovo** ha il soggetto `CN=SWS Runtime, O=SWS, OU=<source-id>, C=IT`, senza ST, e dura **5 anni**.
+Il primo nome alternativo è `urn:sws-runtime`, lo stesso `applicationUri` che il client manda al server.
+
+| Situazione | Cosa fa SWS |
+|---|---|
+| Nessun certificato (primo avvio della sorgente) | lo genera; log INFO `opcua: new client certificate created`, con l'impronta |
+| Certificato valido per più di 30 giorni | lo tiene, anche con il soggetto vecchio (`C=IE, ST=Dublin`) |
+| Scaduto, o in scadenza entro 30 giorni | lo rigenera; log INFO `opcua: client certificate renewed`, con la nuova impronta e la nuova scadenza |
+| Illeggibile, o con una chiave che non è la sua | lo rigenera, come sopra |
+
+Il controllo si fa prima di ogni sessione, quindi anche a ogni riconnessione. Una sessione che resta aperta tiene
+il suo certificato: il rinnovo arriva alla riconnessione dopo. Un certificato rinnovato ha un'**impronta nuova**: un
+server rigido lo rifiuta finché qualcuno non lo approva. L'impronta nel log è lo SHA-1, quella che mostrano i server
+OPC UA. I client temporanei («Sfoglia server», storico, Euromap) hanno lo stesso soggetto. Il codice è in
+`sws-plugin-opcua/src/client_cert.rs`; il tutorial [T05](T05_opcua.md) §5bis mostra il log.
 
 ### Il certificato del server: fiducia al primo contatto
 

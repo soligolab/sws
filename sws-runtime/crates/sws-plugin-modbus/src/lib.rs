@@ -146,6 +146,16 @@ impl Errori {
     pub fn detto(&self, k: &str) -> bool {
         self.detti.contains(k)
     }
+
+    /// The end of the expected absence (17-12-2026): the silences counted
+    /// and said so far are forgotten. A block or a mapping still silent after
+    /// the rest is said again after [`GIRI_PER_DIRLO`] rounds: it is the real
+    /// fault. The error answers said stay said.
+    pub fn forget_silences(&mut self) {
+        for (k, _) in self.silenzi.drain() {
+            self.detti.remove(&k);
+        }
+    }
 }
 
 /// Quel che arriva da una lettura.
@@ -315,10 +325,16 @@ fn destino_dei_tag(rounds: u32) -> String {
 /// send the tags to `Bad` for one round, leaving holes in the history and
 /// tiles that blinked. Within the tolerance the last value stays, marked
 /// `Uncertain` (not fresh); past it, `Bad` as before. Zero = as before.
+///
+/// During the expected absence of the source (17-12-2026, plan
+/// `docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md`) the tolerance
+/// has no end: the last value stays, `Uncertain`, and never goes `Bad`. At the
+/// end of the rest the counts start again from zero.
 #[derive(Debug, Default, Clone)]
 pub struct Tolerance {
     pub rounds: u32,
     missed: HashMap<String, u32>,
+    resting: bool,
 }
 
 impl Tolerance {
@@ -326,14 +342,24 @@ impl Tolerance {
         Self {
             rounds,
             missed: HashMap::new(),
+            resting: false,
         }
+    }
+
+    /// The source is (or is no longer) in its expected absence. Called
+    /// before each round and at each fall of the session.
+    pub fn set_resting(&mut self, resting: bool) {
+        if self.resting && !resting {
+            self.missed.clear();
+        }
+        self.resting = resting;
     }
 
     /// The mapping did not answer this round.
     async fn missed(&mut self, db: &TagDb, m: &Mappatura) {
         let n = self.missed.entry(m.tag.clone()).or_insert(0);
         *n += 1;
-        let quality = if *n <= self.rounds {
+        let quality = if self.resting || *n <= self.rounds {
             TagQuality::Uncertain
         } else {
             TagQuality::Bad
@@ -451,6 +477,11 @@ fn conta(d: &mut Diagnostica, esito: &Result<io::Result<Letti>, tokio::time::err
 /// richiesta ciascuno; poi le mappature: quella che cade in un blocco si serve
 /// da lì (e se il blocco non tocca a questo giro, resta com'è), le altre
 /// chiedono per sé come sempre.
+///
+/// `quiet`: the source is in its expected absence (17-12-2026, phase P3a). A
+/// block or a mapping that does not answer goes to DEBUG and is not counted
+/// in `in_errore`; the line «risponde di nuovo» goes to DEBUG. The tags and
+/// the error answers (the device answered) do not change.
 #[allow(clippy::too_many_arguments)]
 pub async fn leggi_giro<D: Dispositivo>(
     dev: &mut D,
@@ -463,6 +494,7 @@ pub async fn leggi_giro<D: Dispositivo>(
     blocchi: &[BloccoModbus],
     giro: u64,
     tolerance: &mut Tolerance,
+    quiet: bool,
 ) -> anyhow::Result<EsitoGiro> {
     let mut esito_giro = EsitoGiro::default();
     // I blocchi del giro: `None` = non tocca a questo giro, `Some(None)` =
@@ -490,7 +522,9 @@ pub async fn leggi_giro<D: Dispositivo>(
             }
             Err(_) => {
                 let chiave = format!("blocco@{}", b.da);
-                if in_errore.silenzio(&chiave) {
+                if quiet {
+                    debug!(source = %sorgente, da = b.da, a = b.a, "Modbus: block did not answer in {} ms (expected absence)", timeout.as_millis());
+                } else if in_errore.silenzio(&chiave) {
                     warn!(source = %sorgente, da = b.da, a = b.a, "Modbus: il blocco non risponde da {GIRI_PER_DIRLO} giri (timeout {} ms) — i suoi tag {}", timeout.as_millis(), destino_dei_tag(tolerance.rounds));
                 } else if !in_errore.detto(&chiave) {
                     debug!(source = %sorgente, da = b.da, a = b.a, "Modbus: il blocco non ha risposto in {} ms", timeout.as_millis());
@@ -504,7 +538,7 @@ pub async fn leggi_giro<D: Dispositivo>(
             .is_some_and(|l| l.as_ref().is_some_and(Option::is_some))
         {
             if let Some(d) = in_errore.risposta(&format!("blocco@{}", b.da)) {
-                info!(source = %sorgente, da = b.da, "Modbus: il blocco risponde di nuovo, dopo {}", durata_breve(d));
+                racconta!(quiet, source = %sorgente, da = b.da, "Modbus: il blocco risponde di nuovo, dopo {}", durata_breve(d));
             }
         }
     }
@@ -567,7 +601,9 @@ pub async fn leggi_giro<D: Dispositivo>(
                 }
                 Err(_) => {
                     muti.insert(chiave);
-                    if in_errore.silenzio(&m.tag) {
+                    if quiet {
+                        debug!(source = %sorgente, tag = %m.tag, address = m.address, "Modbus: no answer in {} ms (expected absence)", timeout.as_millis());
+                    } else if in_errore.silenzio(&m.tag) {
                         warn!(source = %sorgente, tag = %m.tag, address = m.address, "Modbus: nessuna risposta da {GIRI_PER_DIRLO} giri (timeout {} ms) — tag {}", timeout.as_millis(), destino_dei_tag(tolerance.rounds));
                     } else if !in_errore.detto(&m.tag) {
                         debug!(source = %sorgente, tag = %m.tag, address = m.address, "Modbus: nessuna risposta in {} ms", timeout.as_millis());
@@ -583,7 +619,7 @@ pub async fn leggi_giro<D: Dispositivo>(
         esito_giro.risposte += 1;
         tolerance.answered(&m.tag);
         if let Some(d) = in_errore.risposta(&m.tag) {
-            info!(source = %sorgente, tag = %m.tag, "Modbus: la mappatura risponde di nuovo, dopo {}", durata_breve(d));
+            racconta!(quiet, source = %sorgente, tag = %m.tag, "Modbus: la mappatura risponde di nuovo, dopo {}", durata_breve(d));
         }
         for s in &m.slots {
             let valore = decode_slot(&letti, s, m.bit, m.formato.as_ref(), ordine, m.scale);
@@ -860,8 +896,16 @@ pub struct Unita {
     /// Da quando non risponde nessuna sua mappatura; resta fra una sessione e
     /// l'altra, perché un'assenza vera attraversa le riconnessioni.
     muto_da: Option<Instant>,
-    /// L'assenza è stata detta nel registro (e nello stato delle sorgenti).
+    /// L'assenza è stata detta nel registro (WARN). Never at rest (17-12-2026).
     detto_muto: bool,
+    /// The absence is marked in the state of the sources (`NonRisponde`),
+    /// after [`GIRI_PER_DIRLO`] silent rounds, at rest too (17-12-2026): the
+    /// availability needs it, and the slowdown follows it. Outside the rest
+    /// it goes with `detto_muto`.
+    marked_silent: bool,
+    /// The source was in its expected absence at the last round (17-12-2026):
+    /// [`Unita::set_resting`] sees the end of the rest from it.
+    resting: bool,
     prossimo: Instant,
     /// I blocchi letti con una richiesta sola, e il numero del giro per quelli
     /// che si leggono un giro su n (01-11-2026).
@@ -889,6 +933,8 @@ impl Unita {
             giri_muti: 0,
             muto_da: None,
             detto_muto: false,
+            marked_silent: false,
+            resting: false,
             prossimo: Instant::now(),
             blocchi: d.blocchi.clone(),
             giro: 0,
@@ -905,9 +951,16 @@ impl Unita {
 
     /// L'intervallo di adesso: quello suo, o [`INTERVALLO_ASSENTE`] se è
     /// assente da più di [`ASSENZA_LUNGA`].
+    ///
+    /// At rest too (17-12-2026): the slowdown follows the absence marked in
+    /// the state, not the WARN. A silent device at rest is polled as a silent
+    /// device outside the rest («interroga come sempre»): at its interval,
+    /// then every minute after [`ASSENZA_LUNGA`]. Without this, a silent
+    /// inverter at rest was asked at full pace all night, and on a serial
+    /// line each wait for it slowed the other devices.
     pub fn intervallo_adesso(&self) -> Duration {
         match self.muto_da {
-            Some(da) if self.detto_muto && da.elapsed() >= ASSENZA_LUNGA => {
+            Some(da) if self.marked_silent && da.elapsed() >= ASSENZA_LUNGA => {
                 self.intervallo.max(INTERVALLO_ASSENTE)
             }
             _ => self.intervallo,
@@ -917,6 +970,25 @@ impl Unita {
     /// Assente e già detto: le riconnessioni non vanno raccontate di nuovo.
     pub fn assente(&self) -> bool {
         self.detto_muto
+    }
+
+    /// The source is (or is no longer) in its expected absence (17-12-2026,
+    /// phase P3a). Called before each round and at each fall of the session.
+    ///
+    /// At the end of the rest the counters start from zero: the tolerance,
+    /// the silent rounds, the absence marked and the silences said. A device
+    /// still silent is said once, after [`GIRI_PER_DIRLO`] rounds at its own
+    /// interval: it is the real fault, the inverter that does not wake up.
+    pub fn set_resting(&mut self, resting: bool) {
+        self.tolerance.set_resting(resting);
+        if self.resting && !resting {
+            self.giri_muti = 0;
+            self.muto_da = None;
+            self.marked_silent = false;
+            self.detto_muto = false;
+            self.in_errore.forget_silences();
+        }
+        self.resting = resting;
     }
 
     fn possiede(&self, tag: &str) -> bool {
@@ -935,6 +1007,10 @@ pub async fn giro_unita<D: Dispositivo>(
 ) -> anyhow::Result<()> {
     dev.imposta_unita(u.unit_id);
     let _giro = sws_core::prestazioni::Misura::nuova(format!("sorgente.modbus.{sorgente}"));
+    // The expected absence (17-12-2026, phase P3a): at rest the silence is
+    // not said; the state, the tags and the pace are as always.
+    let quiet = stato.is_resting(sorgente);
+    u.set_resting(quiet);
     let m = prepara(db, &u.registri).await;
     let esito = leggi_giro(
         dev,
@@ -947,6 +1023,7 @@ pub async fn giro_unita<D: Dispositivo>(
         &u.blocchi,
         u.giro,
         &mut u.tolerance,
+        quiet,
     )
     .await?;
     u.giro += 1;
@@ -967,22 +1044,30 @@ pub async fn giro_unita<D: Dispositivo>(
         u.giri_muti += 1;
         let da = *u.muto_da.get_or_insert_with(Instant::now);
         // Si dice dopo qualche giro, e una volta sola per assenza: le
-        // riconnessioni in mezzo non la ripetono (07-11-2026).
-        if u.giri_muti >= GIRI_PER_DIRLO && !u.detto_muto {
-            u.detto_muto = true;
+        // riconnessioni in mezzo non la ripetono (07-11-2026). At rest the
+        // state still says it, once; the log does not (17-12-2026).
+        if u.giri_muti >= GIRI_PER_DIRLO && !u.marked_silent {
+            u.marked_silent = true;
             stato.dispositivo(sorgente, u.unit_id, Collegamento::NonRisponde, esito.errore);
-            warn!(source = %sorgente, unit_id = u.unit_id,
-                "Modbus: il dispositivo non risponde da {} — i suoi tag {}, gli altri continuano; lo interrogo più di rado dopo {}",
-                durata_breve(da.elapsed()), destino_dei_tag(u.tolerance.rounds), durata_breve(ASSENZA_LUNGA));
+            if quiet {
+                debug!(source = %sorgente, unit_id = u.unit_id,
+                    "Modbus: the device does not answer for {} (expected absence)", durata_breve(da.elapsed()));
+            } else {
+                u.detto_muto = true;
+                warn!(source = %sorgente, unit_id = u.unit_id,
+                    "Modbus: il dispositivo non risponde da {} — i suoi tag {}, gli altri continuano; lo interrogo più di rado dopo {}",
+                    durata_breve(da.elapsed()), destino_dei_tag(u.tolerance.rounds), durata_breve(ASSENZA_LUNGA));
+            }
         }
     } else {
         u.giri_muti = 0;
         let assente_da = u.muto_da.take();
+        u.marked_silent = false;
         // Lo stato si aggiorna sempre (una riconnessione lo segna «non
         // risponde»); il registro solo se l'assenza era stata detta.
         stato.dispositivo(sorgente, u.unit_id, Collegamento::Ok, None);
         if std::mem::take(&mut u.detto_muto) {
-            info!(source = %sorgente, unit_id = u.unit_id, "Modbus: il dispositivo risponde di nuovo, dopo {}",
+            racconta!(quiet, source = %sorgente, unit_id = u.unit_id, "Modbus: il dispositivo risponde di nuovo, dopo {}",
                 durata_breve(assente_da.map(|d| d.elapsed()).unwrap_or_default()));
         }
     }
@@ -1284,8 +1369,12 @@ async fn registra(
 /// tolleranza»). A Solarman stick closes the TCP session every ~30 minutes and
 /// SWS reconnects in a second, but the tags went `Bad` for 5-11 s each time.
 /// With no tolerance (zero rounds) this is `Bad` at once, as before.
-async fn caduta_con_tolleranza(db: &TagDb, unita: &mut [Unita]) {
+///
+/// `resting`: the source is in its expected absence (17-12-2026): the tags
+/// stay `Uncertain` however many sessions fall.
+async fn caduta_con_tolleranza(db: &TagDb, unita: &mut [Unita], resting: bool) {
     for u in unita.iter_mut() {
+        u.set_resting(resting);
         for m in prepara(db, &u.registri).await {
             u.tolerance.missed(db, &m).await;
         }
@@ -1296,6 +1385,15 @@ async fn tutti_bad(db: &TagDb, registri: &[RegisterMapping]) {
     for m in prepara(db, registri).await {
         marca_bad(db, &m).await;
     }
+}
+
+/// The connection lines of a bus go to DEBUG (17-12-2026, phase P3a): when
+/// all its devices are absent and already said (07-11-2026), or when the
+/// source is in its expected absence. Without the second, a transport that
+/// falls at rest (the bench with the contactor open, a refused TCP port)
+/// wrote two INFO lines at each reconnection.
+pub fn quieto(stato: &StatoSorgenti, sorgente: &str, unita: &[Unita]) -> bool {
+    stato.is_resting(sorgente) || unita.iter().all(Unita::assente)
 }
 
 /// Esegue una sessione e ne riporta l'esito nello stato del bus.
@@ -1352,15 +1450,16 @@ pub async fn run(
         .reconnect_max_s
         .map(Duration::from_secs)
         .unwrap_or(sws_core::riconnessione::ATTESA_MAX);
-    sws_core::riconnessione::con_attesa_max(
+    sws_core::riconnessione::con_attesa_max_quiet(
         &cfg.id,
         cap,
         cancel.clone(),
+        || stato.is_resting(&cfg.id),
         || async {
             // The address of this session: the text of `host_tag`, else `host`.
             let host = host_now(&db, cfg.host_tag.as_deref(), &cfg.host).await;
             let indirizzo = format!("{host}:{}", cfg.port);
-            let quieto = unita.lock().await.iter().all(|x| x.assente());
+            let quieto = quieto(&stato, &cfg.id, unita.lock().await.as_slice());
             racconta!(quieto, source = %cfg.id, %indirizzo, trasporto = ?cfg.trasporto, dispositivi = dispositivi.len(), "Modbus TCP: connessione");
             let session = async {
                 if host.is_empty() {
@@ -1421,7 +1520,7 @@ pub async fn run(
         },
         || async {
             let mut u = unita.lock().await;
-            caduta_con_tolleranza(&db, u.as_mut_slice()).await;
+            caduta_con_tolleranza(&db, u.as_mut_slice(), stato.is_resting(&cfg.id)).await;
         },
     )
     .await;
@@ -1511,9 +1610,11 @@ pub async fn run_rtu(
     let primo = unita.first().map(|u| u.unit_id).unwrap_or(cfg.unit_id);
     let unita = Mutex::new(&mut unita);
     let endpoint = test_read::endpoint_rtu(&cfg);
-    sws_core::riconnessione::con_attesa(
+    sws_core::riconnessione::con_attesa_max_quiet(
         &cfg.id,
+        sws_core::riconnessione::ATTESA_MAX,
         cancel.clone(),
+        || stato.is_resting(&cfg.id),
         || async {
             let cfg = &cfg;
             let n = dispositivi.len();
@@ -1549,7 +1650,7 @@ pub async fn run_rtu(
         },
         || async {
             let mut u = unita.lock().await;
-            caduta_con_tolleranza(&db, u.as_mut_slice()).await;
+            caduta_con_tolleranza(&db, u.as_mut_slice(), stato.is_resting(&cfg.id)).await;
         },
     )
     .await;
@@ -1557,7 +1658,8 @@ pub async fn run_rtu(
 
 /// The sessions of a serial bus, and the lends of its port between them
 /// (17-12-2026, phase 5). `open` opens the port (`true` = all the devices
-/// are absent and already said: the log lines go to DEBUG).
+/// are absent and already said, or the source is at rest: the log lines go
+/// to DEBUG, [`quieto`]).
 ///
 /// A lend is not a fall: after it the port opens again here, without the
 /// `Err` that would run the tolerance round, the backoff and the «sessione
@@ -1583,8 +1685,7 @@ where
     Fut: std::future::Future<Output = anyhow::Result<D>>,
 {
     loop {
-        let quieto = unita.iter().all(|x| x.assente());
-        let dev = open(quieto).await?;
+        let dev = open(quieto(stato, sorgente, unita)).await?;
         stato.bus(sorgente, Collegamento::Ok, None);
         // After a lend: the devices are no longer «in commissioning».
         stato.fine_messa_in_servizio(sorgente);

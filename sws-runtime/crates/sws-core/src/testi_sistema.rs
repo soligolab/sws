@@ -60,6 +60,9 @@ pub enum Testo {
     DaConfermare,
     Chiuso,
     Interrotto,
+    /// The row closed by a suppression by design (inhibit condition true
+    /// while the alarm was active, 17-12-2026).
+    Suppressed,
     // Le frasi dell'avviso di aggiornamento sullo schermo del pannello
     // (29-09-2026): le uniche con un segnaposto — `{a}` la versione nuova,
     // `{da}` quella che gira — che si sostituisce con `testo_con`.
@@ -200,6 +203,7 @@ pub const TUTTI: &[Testo] = &[
     Testo::DaConfermare,
     Testo::Chiuso,
     Testo::Interrotto,
+    Testo::Suppressed,
     Testo::AggTitolo,
     Testo::AggDa,
     Testo::AggNovita,
@@ -306,6 +310,7 @@ pub fn da_nome(nome: &str) -> Option<Testo> {
         "da_confermare" => Testo::DaConfermare,
         "chiuso" => Testo::Chiuso,
         "interrotto" => Testo::Interrotto,
+        "suppressed" => Testo::Suppressed,
         "agg_titolo" => Testo::AggTitolo,
         "agg_da" => Testo::AggDa,
         "agg_novita" => Testo::AggNovita,
@@ -517,6 +522,11 @@ pub fn testo(t: Testo, lingua: &str) -> &'static str {
         (Interrotto, "fr") => "Interr.",
         (Interrotto, "es") => "Interr.",
         (Interrotto, _) => "Interr.",
+        (Suppressed, "it") => "Soppr.",
+        (Suppressed, "de") => "Unterdr.",
+        (Suppressed, "fr") => "Suppr.",
+        (Suppressed, "es") => "Supr.",
+        (Suppressed, _) => "Suppr.",
 
         (AggTitolo, "it") => "Versione {a} disponibile",
         (AggTitolo, "de") => "Version {a} verfügbar",

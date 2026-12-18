@@ -368,6 +368,10 @@ DATI_DI_SVILUPPO = {
     # il testo che il server mette nell'errore e che il client riconosce: tradurlo
     # romperebbe il confronto
     "AbbinaPannelloCloud.tsx": {"servono utente e password"},
+    # il motivo che il runtime scrive a riposo per gli IDE di prima
+    # (`ERRORE_RIPOSO` in stato_sorgenti.rs): l'IDE lo riconosce per non
+    # ripeterlo accanto al testo tradotto, quindi non si traduce
+    "statoSorgenti.ts": {"assenza prevista"},
     # il suffisso del nome del file scaricato dal dispositivo
     "BackupsTab.tsx": {"-remoto.zip"},
     # la firma di una funzione Python del runtime, scritta com'è nel codice

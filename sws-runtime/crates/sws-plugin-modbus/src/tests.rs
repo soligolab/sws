@@ -180,6 +180,7 @@ async fn giro(
         &[],
         0,
         &mut Tolerance::default(),
+        false,
     )
     .await
 }
@@ -1463,6 +1464,7 @@ async fn giro_con_blocchi(
         blocchi,
         n,
         &mut Tolerance::default(),
+        false,
     )
     .await
     .unwrap()
@@ -1758,7 +1760,7 @@ async fn a_lost_reply_within_the_tolerance_keeps_the_last_value() {
     let mut dev = Finto::default();
     dev.registri.insert(0, 7);
     let mut tol = Tolerance::new(2);
-    let mut giro = async |dev: &mut Finto, tol: &mut Tolerance| {
+    let giro = async |dev: &mut Finto, tol: &mut Tolerance| {
         let m = prepara(&db, &regs).await;
         leggi_giro(
             dev,
@@ -1771,6 +1773,7 @@ async fn a_lost_reply_within_the_tolerance_keeps_the_last_value() {
             &[],
             0,
             tol,
+            false,
         )
         .await
         .unwrap();
@@ -1827,6 +1830,7 @@ async fn without_tolerance_a_lost_reply_is_bad_at_once() {
         &[],
         0,
         &mut tol,
+        false,
     )
     .await
     .unwrap();
@@ -1842,6 +1846,7 @@ async fn without_tolerance_a_lost_reply_is_bad_at_once() {
         &[],
         0,
         &mut tol,
+        false,
     )
     .await
     .unwrap();
@@ -1873,18 +1878,19 @@ async fn a_dropped_session_is_one_round_of_the_tolerance() {
         &[],
         0,
         &mut u[0].tolerance,
+        false,
     )
     .await
     .unwrap();
     assert_eq!(val(&db, "a").await, (TagValue::Int(7), TagQuality::Good));
-    caduta_con_tolleranza(&db, &mut u).await;
+    caduta_con_tolleranza(&db, &mut u, false).await;
     assert_eq!(
         val(&db, "a").await,
         (TagValue::Int(7), TagQuality::Uncertain),
         "one drop: uncertain"
     );
-    caduta_con_tolleranza(&db, &mut u).await;
-    caduta_con_tolleranza(&db, &mut u).await;
+    caduta_con_tolleranza(&db, &mut u, false).await;
+    caduta_con_tolleranza(&db, &mut u, false).await;
     assert_eq!(val(&db, "a").await.1, TagQuality::Bad, "past the tolerance");
 
     let mut senza = vec![Unita::da(&disp(1, regs.clone()), 1000)];
@@ -1901,15 +1907,498 @@ async fn a_dropped_session_is_one_round_of_the_tolerance() {
         &[],
         0,
         &mut senza[0].tolerance,
+        false,
     )
     .await
     .unwrap();
-    caduta_con_tolleranza(&db2, &mut senza).await;
+    caduta_con_tolleranza(&db2, &mut senza, false).await;
     assert_eq!(
         val(&db2, "a").await.1,
         TagQuality::Bad,
         "zero tolerance: Bad at once, as before"
     );
+}
+
+/// The expected absence (17-12-2026, plan
+/// `docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md`): while the
+/// source is at rest a silent device keeps its last value, `Uncertain`, for
+/// any number of rounds, even with zero tolerance; the state still says it
+/// does not answer (the availability needs it). At the end of the rest the
+/// count starts from zero: past the tolerance, `Bad`.
+#[tokio::test(start_paused = true)]
+async fn at_rest_a_silent_device_keeps_the_last_value_uncertain() {
+    let db = db_con(&[tag("a", "u16")], &[]).await;
+    let stato = StatoSorgenti::new();
+    stato.registra("inverter", ["1".into()]);
+    let mut dev = Finto::default();
+    dev.registri.insert(0, 7);
+    let mut u = Unita {
+        tolerance: Tolerance::new(2),
+        ..Unita::da(&disp(1, vec![mappa("a", 0, AreaModbus::Holding)]), 1000)
+    };
+    giro_unita(&mut dev, &db, &mut u, &stato, "inverter")
+        .await
+        .unwrap();
+    assert_eq!(val(&db, "a").await, (TagValue::Int(7), TagQuality::Good));
+
+    stato.set_resting_sources(&["inverter".into()]);
+    dev.mute.insert(1);
+    for _ in 0..100 {
+        giro_unita(&mut dev, &db, &mut u, &stato, "inverter")
+            .await
+            .unwrap();
+        assert_eq!(
+            val(&db, "a").await,
+            (TagValue::Int(7), TagQuality::Uncertain),
+            "at rest: never Bad"
+        );
+    }
+    assert_eq!(
+        stato.istantanea()["inverter"].dispositivi["1"].stato,
+        Collegamento::NonRisponde,
+        "the true state still says it"
+    );
+    // The session falls at rest (the bench with the contactor open): still
+    // uncertain.
+    let mut tutte = [u];
+    for _ in 0..10 {
+        caduta_con_tolleranza(&db, &mut tutte, true).await;
+    }
+    assert_eq!(val(&db, "a").await.1, TagQuality::Uncertain);
+    let [mut u] = tutte;
+
+    // The rest ends and the device is still silent: the normal tolerance.
+    stato.set_resting_sources(&[]);
+    for _ in 0..2 {
+        giro_unita(&mut dev, &db, &mut u, &stato, "inverter")
+            .await
+            .unwrap();
+        assert_eq!(val(&db, "a").await.1, TagQuality::Uncertain);
+    }
+    giro_unita(&mut dev, &db, &mut u, &stato, "inverter")
+        .await
+        .unwrap();
+    assert_eq!(
+        val(&db, "a").await.1,
+        TagQuality::Bad,
+        "after the rest, past the tolerance: the inverter that does not wake up"
+    );
+}
+
+/// A device that answers at rest is normal: its value is `Good`. Zero
+/// tolerance at rest is still uncertain, and a fall after the rest with zero
+/// tolerance is `Bad` at once, as before.
+#[tokio::test(start_paused = true)]
+async fn at_rest_a_device_that_answers_is_good() {
+    let db = db_con(&[tag("a", "u16")], &[]).await;
+    let stato = StatoSorgenti::new();
+    stato.registra("inverter", ["1".into()]);
+    stato.set_resting_sources(&["inverter".into()]);
+    let mut dev = Finto::default();
+    dev.registri.insert(0, 9);
+    let mut u = vec![Unita::da(
+        &disp(1, vec![mappa("a", 0, AreaModbus::Holding)]),
+        1000,
+    )];
+    giro_unita(&mut dev, &db, &mut u[0], &stato, "inverter")
+        .await
+        .unwrap();
+    assert_eq!(val(&db, "a").await, (TagValue::Int(9), TagQuality::Good));
+    assert_eq!(
+        stato.istantanea()["inverter"].dispositivi["1"].stato,
+        Collegamento::Ok
+    );
+    caduta_con_tolleranza(&db, &mut u, true).await;
+    assert_eq!(
+        val(&db, "a").await,
+        (TagValue::Int(9), TagQuality::Uncertain),
+        "zero tolerance, at rest: uncertain"
+    );
+    caduta_con_tolleranza(&db, &mut u, false).await;
+    assert_eq!(val(&db, "a").await.1, TagQuality::Bad, "no rest: as before");
+}
+
+// ── The silence at rest (17-12-2026, phase P3a) ─────────────────────────────
+
+/// The log lines of a test, with their level: installed as the default
+/// subscriber of the test thread (the tests run on one thread).
+#[derive(Clone, Default)]
+struct Righe(Arc<std::sync::Mutex<Vec<(tracing::Level, String)>>>);
+
+impl<S: tracing::Subscriber> tracing_subscriber::Layer<S> for Righe {
+    fn on_event(&self, ev: &tracing::Event<'_>, _: tracing_subscriber::layer::Context<'_, S>) {
+        struct Testo(String);
+        impl tracing::field::Visit for Testo {
+            fn record_debug(&mut self, f: &tracing::field::Field, v: &dyn std::fmt::Debug) {
+                if f.name() == "message" {
+                    self.0 = format!("{v:?}");
+                }
+            }
+        }
+        let mut t = Testo(String::new());
+        ev.record(&mut t);
+        self.0.lock().unwrap().push((*ev.metadata().level(), t.0));
+    }
+}
+
+impl Righe {
+    fn installa(&self) -> tracing::subscriber::DefaultGuard {
+        use tracing_subscriber::layer::SubscriberExt;
+        tracing::subscriber::set_default(tracing_subscriber::registry().with(self.clone()))
+    }
+
+    /// The lines at `level` (WARN and INFO are what the panel log shows).
+    fn a(&self, level: tracing::Level) -> Vec<String> {
+        self.0
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|(l, _)| *l == level)
+            .map(|(_, t)| t.clone())
+            .collect()
+    }
+
+    /// The WARN and INFO lines.
+    fn visibili(&self) -> Vec<String> {
+        let mut v = self.a(tracing::Level::WARN);
+        v.extend(self.a(tracing::Level::INFO));
+        v
+    }
+
+    fn svuota(&self) {
+        self.0.lock().unwrap().clear();
+    }
+}
+
+/// A device with a block (registers 0..1, tag «b») and a free mapping
+/// (register 10, tag «a»), with a tolerance of 2 rounds.
+fn unita_con_blocco() -> Unita {
+    Unita {
+        tolerance: Tolerance::new(2),
+        ..Unita::da(
+            &DispositivoModbus {
+                blocchi: vec![blocco(0, 1, 1)],
+                ..disp(
+                    1,
+                    vec![
+                        mappa("b", 0, AreaModbus::Holding),
+                        mappa("a", 10, AreaModbus::Holding),
+                    ],
+                )
+            },
+            1000,
+        )
+    }
+}
+
+async fn giri(n: usize, dev: &mut Finto, db: &TagDb, u: &mut Unita, stato: &StatoSorgenti) {
+    for _ in 0..n {
+        giro_unita(dev, db, u, stato, "inverter").await.unwrap();
+    }
+}
+
+/// At rest a silent device writes no WARN and no INFO, from `giro_unita` and
+/// from `leggi_giro` (the block and the mapping), however many rounds; its
+/// tags keep the last value, uncertain; the state says once that it does not
+/// answer. When it answers at rest its values are `Good`, without the line
+/// «risponde di nuovo».
+#[tokio::test(start_paused = true)]
+async fn at_rest_a_silent_device_writes_no_warn() {
+    let righe = Righe::default();
+    let _g = righe.installa();
+    let db = db_con(&[tag("a", "u16"), tag("b", "u16")], &[]).await;
+    let stato = StatoSorgenti::new();
+    stato.registra("inverter", ["1".into()]);
+    let mut dev = Finto::default();
+    dev.registri.insert(0, 5);
+    dev.registri.insert(10, 7);
+    let mut u = unita_con_blocco();
+    giri(1, &mut dev, &db, &mut u, &stato).await;
+    assert_eq!(val(&db, "a").await, (TagValue::Int(7), TagQuality::Good));
+
+    stato.set_resting_sources(&["inverter".into()]);
+    dev.mute.insert(1);
+    giri(100, &mut dev, &db, &mut u, &stato).await;
+    assert_eq!(righe.visibili(), Vec::<String>::new(), "no line at rest");
+    assert!(
+        righe
+            .a(tracing::Level::DEBUG)
+            .iter()
+            .any(|l| l.contains("expected absence")),
+        "the silence is still in DEBUG"
+    );
+    assert_eq!(
+        val(&db, "a").await,
+        (TagValue::Int(7), TagQuality::Uncertain)
+    );
+    assert_eq!(
+        val(&db, "b").await,
+        (TagValue::Int(5), TagQuality::Uncertain)
+    );
+    assert_eq!(
+        stato.istantanea()["inverter"].dispositivi["1"].stato,
+        Collegamento::NonRisponde,
+        "the state says it: the availability needs it"
+    );
+    assert!(!u.assente(), "not said in the log");
+
+    dev.mute.clear();
+    dev.registri.insert(10, 8);
+    giri(1, &mut dev, &db, &mut u, &stato).await;
+    assert_eq!(val(&db, "a").await, (TagValue::Int(8), TagQuality::Good));
+    assert_eq!(val(&db, "b").await, (TagValue::Int(5), TagQuality::Good));
+    assert_eq!(
+        stato.istantanea()["inverter"].dispositivi["1"].stato,
+        Collegamento::Ok
+    );
+    assert_eq!(righe.visibili(), Vec::<String>::new());
+}
+
+/// A tag never read (the panel switched on at night, the source already at
+/// rest) stays without a value: the rest does not invent one, and does not
+/// make it `Bad`, through the rounds and through the falls of the session.
+#[tokio::test(start_paused = true)]
+async fn at_rest_a_tag_never_read_stays_without_a_value() {
+    let righe = Righe::default();
+    let _g = righe.installa();
+    let defs = [tag("a", "u16"), tag("b", "u16")];
+    let db = db_con(&defs, &[]).await;
+    // Seeded as the runtime does when the project opens: the initial value,
+    // uncertain, never received (timestamp 0).
+    for t in &defs {
+        db.semina(t.id.clone(), t.initial_value()).await;
+    }
+    let iniziale = |id: &str| {
+        let t = defs.iter().find(|t| t.id == id).unwrap();
+        (t.initial_value(), TagQuality::Uncertain)
+    };
+    let stato = StatoSorgenti::new();
+    stato.registra("inverter", ["1".into()]);
+    stato.set_resting_sources(&["inverter".into()]);
+    let mut dev = Finto::default();
+    dev.mute.insert(1);
+    let mut u = [unita_con_blocco()];
+    for _ in 0..10 {
+        giri(10, &mut dev, &db, &mut u[0], &stato).await;
+        caduta_con_tolleranza(&db, &mut u, true).await;
+    }
+    for id in ["a", "b"] {
+        assert_eq!(val(&db, id).await, iniziale(id), "{id}: at rest, not Bad");
+        assert_eq!(
+            db.get(id).await.unwrap().timestamp_ms,
+            0,
+            "{id}: never received"
+        );
+    }
+    assert_eq!(righe.visibili(), Vec::<String>::new(), "no line at rest");
+
+    // Without the rest the same rounds make it `Bad`: the test sees the rest.
+    stato.set_resting_sources(&[]);
+    giri(3, &mut dev, &db, &mut u[0], &stato).await;
+    assert_eq!(val(&db, "a").await.1, TagQuality::Bad);
+}
+
+/// A device said absent before the rest (a WARN at 16:40, the rest from
+/// 17:00) that answers at rest: no line «risponde di nuovo» at rest.
+#[tokio::test(start_paused = true)]
+async fn a_device_said_before_the_rest_comes_back_without_a_line() {
+    let righe = Righe::default();
+    let _g = righe.installa();
+    let db = db_con(&[tag("a", "u16"), tag("b", "u16")], &[]).await;
+    let stato = StatoSorgenti::new();
+    stato.registra("inverter", ["1".into()]);
+    let mut dev = Finto::default();
+    dev.mute.insert(1);
+    let mut u = unita_con_blocco();
+    giri(3, &mut dev, &db, &mut u, &stato).await;
+    let warn = righe.a(tracing::Level::WARN);
+    assert_eq!(warn.len(), 3, "device, block and mapping: {warn:?}");
+    assert!(u.assente());
+
+    stato.set_resting_sources(&["inverter".into()]);
+    righe.svuota();
+    giri(5, &mut dev, &db, &mut u, &stato).await;
+    dev.mute.clear();
+    giri(1, &mut dev, &db, &mut u, &stato).await;
+    assert_eq!(righe.visibili(), Vec::<String>::new());
+    assert_eq!(val(&db, "a").await.1, TagQuality::Good);
+    assert!(!u.assente());
+}
+
+/// The rest ends and the device is still silent: the counters start from
+/// zero, and the real fault is said once, after [`GIRI_PER_DIRLO`] rounds
+/// (the inverter that does not wake up). Then the tolerance sends the tags
+/// to `Bad`.
+#[tokio::test(start_paused = true)]
+async fn after_the_rest_the_first_failure_is_said_once() {
+    let righe = Righe::default();
+    let _g = righe.installa();
+    let db = db_con(&[tag("a", "u16"), tag("b", "u16")], &[]).await;
+    let stato = StatoSorgenti::new();
+    stato.registra("inverter", ["1".into()]);
+    let mut dev = Finto::default();
+    dev.registri.insert(10, 7);
+    let mut u = unita_con_blocco();
+    giri(1, &mut dev, &db, &mut u, &stato).await;
+    stato.set_resting_sources(&["inverter".into()]);
+    dev.mute.insert(1);
+    giri(20, &mut dev, &db, &mut u, &stato).await;
+    assert_eq!(righe.visibili(), Vec::<String>::new());
+
+    stato.set_resting_sources(&[]);
+    giri(GIRI_PER_DIRLO as usize - 1, &mut dev, &db, &mut u, &stato).await;
+    assert_eq!(
+        righe.visibili(),
+        Vec::<String>::new(),
+        "not before {GIRI_PER_DIRLO} rounds"
+    );
+    assert_eq!(val(&db, "a").await.1, TagQuality::Uncertain);
+    giri(1, &mut dev, &db, &mut u, &stato).await;
+    let dispositivo = |righe: &Righe| {
+        righe
+            .a(tracing::Level::WARN)
+            .iter()
+            .filter(|l| l.contains("il dispositivo non risponde"))
+            .count()
+    };
+    assert_eq!(dispositivo(&righe), 1, "{:?}", righe.visibili());
+    assert_eq!(
+        righe.a(tracing::Level::WARN).len(),
+        3,
+        "device, block and mapping, once each: {:?}",
+        righe.visibili()
+    );
+    assert_eq!(val(&db, "a").await.1, TagQuality::Bad, "past the tolerance");
+    assert!(u.assente());
+    giri(20, &mut dev, &db, &mut u, &stato).await;
+    assert_eq!(righe.a(tracing::Level::WARN).len(), 3, "and not again");
+}
+
+/// At rest a silent device is polled as always: at its interval, then every
+/// minute after [`ASSENZA_LUNGA`]. An answer brings back its interval; so
+/// does the end of the rest, to find the device that wakes up.
+#[tokio::test(start_paused = true)]
+async fn at_rest_a_silent_device_slows_down_as_always() {
+    let db = db_con(&[tag("a", "u16"), tag("b", "u16")], &[]).await;
+    let stato = StatoSorgenti::new();
+    stato.registra("inverter", ["1".into()]);
+    stato.set_resting_sources(&["inverter".into()]);
+    let mut dev = Finto::default();
+    dev.mute.insert(1);
+    let mut u = unita_con_blocco();
+    giri(GIRI_PER_DIRLO as usize, &mut dev, &db, &mut u, &stato).await;
+    assert_eq!(u.intervallo_adesso(), Duration::from_millis(1000));
+    tokio::time::advance(ASSENZA_LUNGA).await;
+    assert_eq!(
+        u.intervallo_adesso(),
+        INTERVALLO_ASSENTE,
+        "slower at rest too"
+    );
+    dev.mute.clear();
+    giri(1, &mut dev, &db, &mut u, &stato).await;
+    assert_eq!(u.intervallo_adesso(), Duration::from_millis(1000));
+
+    dev.mute.insert(1);
+    giri(GIRI_PER_DIRLO as usize, &mut dev, &db, &mut u, &stato).await;
+    tokio::time::advance(ASSENZA_LUNGA).await;
+    assert_eq!(u.intervallo_adesso(), INTERVALLO_ASSENTE);
+    stato.set_resting_sources(&[]);
+    giri(1, &mut dev, &db, &mut u, &stato).await;
+    assert_eq!(
+        u.intervallo_adesso(),
+        Duration::from_millis(1000),
+        "the rest ended: its own interval, to find the device that wakes up"
+    );
+}
+
+/// The connection lines go to DEBUG at rest, even when no device was said
+/// absent (a transport that falls never runs a round).
+#[test]
+fn at_rest_the_connection_lines_are_quiet() {
+    let stato = StatoSorgenti::new();
+    let mut u = vec![unita_con_blocco()];
+    assert!(!quieto(&stato, "inverter", &u));
+    stato.set_resting_sources(&["inverter".into()]);
+    assert!(quieto(&stato, "inverter", &u));
+    assert!(!quieto(&stato, "altro", &u));
+    stato.set_resting_sources(&[]);
+    u[0].detto_muto = true;
+    assert!(quieto(&stato, "inverter", &u), "absent and said, as before");
+}
+
+/// A TCP port that refuses (127.0.0.1 with no server, the bench with the
+/// contactor open): at rest no WARN and no INFO, from the plugin and from the
+/// reconnection; at the first fall after the rest the line «sessione caduta»,
+/// even within the hour of the same line said before the rest. Real time:
+/// about 6 s.
+#[tokio::test]
+async fn at_rest_a_refused_connection_writes_no_line() {
+    let righe = Righe::default();
+    let _g = righe.installa();
+    let port = {
+        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        l.local_addr().unwrap().port()
+    };
+    let cfg: ModbusTcpConfig = serde_json::from_value(serde_json::json!({
+        "id": "absent", "host": "127.0.0.1", "port": port,
+        "reconnect_max_s": 1, "poll_interval_ms": 100,
+        "registers": [{ "tag": "absent.value", "address": 0 }],
+    }))
+    .unwrap();
+    let stato = Arc::new(StatoSorgenti::new());
+    let cancel = CancellationToken::new();
+    let task = tokio::spawn(run(
+        cfg,
+        Arc::new(TagDb::new(64)),
+        Arc::new(TagWriteBus::new()),
+        stato.clone(),
+        cancel.clone(),
+    ));
+    let cadute = |righe: &Righe| {
+        righe
+            .a(tracing::Level::WARN)
+            .iter()
+            .filter(|l| l.contains("sessione caduta"))
+            .count()
+    };
+    let aspetta_caduta = async |righe: &Righe, n: usize| {
+        for _ in 0..40 {
+            if cadute(righe) >= n {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        panic!("no «sessione caduta»: {:?}", righe.visibili());
+    };
+    aspetta_caduta(&righe, 1).await;
+
+    stato.set_resting_sources(&["absent".into()]);
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    righe.svuota();
+    tokio::time::sleep(Duration::from_millis(2_500)).await;
+    assert_eq!(righe.visibili(), Vec::<String>::new(), "no line at rest");
+    assert!(
+        righe
+            .a(tracing::Level::DEBUG)
+            .iter()
+            .any(|l| l.contains("expected absence")),
+        "the falls at rest are in DEBUG: {:?}",
+        righe.a(tracing::Level::DEBUG)
+    );
+
+    stato.set_resting_sources(&[]);
+    aspetta_caduta(&righe, 1).await;
+    tokio::time::sleep(Duration::from_millis(1_500)).await;
+    assert_eq!(cadute(&righe), 1, "said once: {:?}", righe.visibili());
+    assert!(
+        righe
+            .a(tracing::Level::INFO)
+            .iter()
+            .any(|l| l.contains("Modbus TCP: connessione")),
+        "the connection lines are back"
+    );
+    cancel.cancel();
+    task.await.unwrap();
 }
 
 /// The recovery line says how long an error answer lasted, not «0 s»

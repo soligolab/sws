@@ -1352,6 +1352,7 @@ pub const SOURCE_MODBUS_TCP_FIELDS: &[Field] = &[
     Field { name: "diagnostica", ty: "bool", required: false, group: "", doc: "Pubblica i contatori `<id>.diagnostics.timeouts`, `.bad_replies` e `.implausible` (01-11-2026): per gli allarmi su un collegamento che zoppica e per le prove di durata." },
     Field { name: "host_tag", ty: "string", required: false, group: "", doc: "String tag with the address of the device (09-12-2026, power-cycle bench): when it has a text, it wins over `host`, and the session starts again when the text changes. A page can then change the device." },
     Field { name: "reconnect_max_s", ty: "number", required: false, group: "", doc: "Ceiling of the wait between two connection attempts, in s. Default 30 s; a test bench that powers devices off and on wants 1-2 s." },
+    Field { name: "expected_absence", ty: "ExpectedAbsence", required: false, group: "", doc: "When the devices of the bus are absent by nature (the inverter at night): see [`ExpectedAbsence`]. Absent = never." },
 ];
 
 /// Campi di `DispositivoModbus`, usato dentro la sorgente `modbus_tcp`.
@@ -1381,6 +1382,14 @@ pub const SOURCE_MODBUS_TCP_REGISTERMAPPING_FIELDS: &[Field] = &[
     Field { name: "testi", ty: "TestiRegistro", required: false, group: "", doc: "Il testo al posto del numero: un'enumerazione o una maschera di bit. Il tag è una stringa." },
 ];
 
+/// Campi di `ExpectedAbsence`, usato dentro la sorgente `modbus_tcp`.
+pub const SOURCE_MODBUS_TCP_EXPECTEDABSENCE_FIELDS: &[Field] = &[
+    Field { name: "tag", ty: "string", required: false, group: "", doc: "The bool tag that tells when the source is at rest." },
+    Field { name: "when", ty: "bool", required: false, group: "", doc: "The value of `tag` that means «at rest». Default `true`." },
+    Field { name: "from", ty: "string", required: false, group: "", doc: "Start of the daily window, «HH:MM» local time, included." },
+    Field { name: "to", ty: "string", required: false, group: "", doc: "End of the daily window, «HH:MM» local time, excluded. Before `from` = the window passes midnight; equal to `from` = never." },
+];
+
 /// Campi della sorgente `modbus_rtu` (ModbusRtuConfig).
 pub const SOURCE_MODBUS_RTU_FIELDS: &[Field] = &[
     Field { name: "id", ty: "string", required: true, group: "", doc: "" },
@@ -1396,6 +1405,7 @@ pub const SOURCE_MODBUS_RTU_FIELDS: &[Field] = &[
     Field { name: "registers", ty: "RegisterMapping[]", required: false, group: "", doc: "" },
     Field { name: "devices", ty: "DispositivoModbus[]", required: false, group: "", doc: "Gli slave sulla linea (04-10-2026): la porta si apre una volta sola e gli slave si interrogano a turno." },
     Field { name: "tolerance_rounds", ty: "number", required: false, group: "", doc: "Missed rounds a mapping may have before its tags go `Bad`; within them the last value stays, marked `Uncertain` (21-11-2026). 0 = as before: one lost reply, one round of `Bad`." },
+    Field { name: "expected_absence", ty: "ExpectedAbsence", required: false, group: "", doc: "When the devices of the line are absent by nature: see [`ExpectedAbsence`]. Absent = never." },
 ];
 
 /// Campi di `DispositivoModbus`, usato dentro la sorgente `modbus_rtu`.
@@ -1423,6 +1433,14 @@ pub const SOURCE_MODBUS_RTU_REGISTERMAPPING_FIELDS: &[Field] = &[
     Field { name: "min", ty: "number", required: false, group: "", doc: "I limiti di plausibilità (01-11-2026): un valore fuori è un registro letto male o una mappa sbagliata, e il tag va Bad invece di finire nello storico come buono. Si guardano dopo la scala della mappatura." },
     Field { name: "max", ty: "number", required: false, group: "", doc: "" },
     Field { name: "testi", ty: "TestiRegistro", required: false, group: "", doc: "Il testo al posto del numero: un'enumerazione o una maschera di bit. Il tag è una stringa." },
+];
+
+/// Campi di `ExpectedAbsence`, usato dentro la sorgente `modbus_rtu`.
+pub const SOURCE_MODBUS_RTU_EXPECTEDABSENCE_FIELDS: &[Field] = &[
+    Field { name: "tag", ty: "string", required: false, group: "", doc: "The bool tag that tells when the source is at rest." },
+    Field { name: "when", ty: "bool", required: false, group: "", doc: "The value of `tag` that means «at rest». Default `true`." },
+    Field { name: "from", ty: "string", required: false, group: "", doc: "Start of the daily window, «HH:MM» local time, included." },
+    Field { name: "to", ty: "string", required: false, group: "", doc: "End of the daily window, «HH:MM» local time, excluded. Before `from` = the window passes midnight; equal to `from` = never." },
 ];
 
 /// Campi della sorgente `opcua_server` (OpcUaServerConfig).
@@ -1841,6 +1859,7 @@ pub const TYPE_USAGE: &[(&str, &[&str])] = &[
     (
         "alarm_history",
         &[
+            "alarm_history_id",
             "alarm_viewer_max_rows",
             "font_size",
             "height",
@@ -1854,6 +1873,7 @@ pub const TYPE_USAGE: &[(&str, &[&str])] = &[
     (
         "alarm_viewer",
         &[
+            "alarm_viewer_id_prefix",
             "alarm_viewer_max_rows",
             "alarm_viewer_mode",
             "alarm_viewer_show_ack",

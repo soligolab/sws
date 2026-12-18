@@ -52,6 +52,33 @@ pub fn da_dire(
     }
 }
 
+/// [`da_dire`] with the expected absence of the source (17-12-2026, plan
+/// `docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md`, phase P3b).
+/// `quiet`: the source is at rest now. Pure.
+///
+/// - At rest a fall is not said (`None`) and `ultima` does not change: a
+///   silence at rest is not an error.
+/// - `rested` remembers that a rest was seen since the last fall said.
+/// - At the first fall after the rest `ultima` goes back to `None`, so the
+///   fall is said even within [`RIPETI_DOPO`] of the same fall said before
+///   the rest: it is the real fault, the device that does not wake up.
+pub fn da_dire_a_riposo(
+    ultima: &mut Option<(String, Instant, u32)>,
+    rested: &mut bool,
+    quiet: bool,
+    motivo: &str,
+    adesso: Instant,
+) -> Option<u32> {
+    if quiet {
+        *rested = true;
+        return None;
+    }
+    if std::mem::take(rested) {
+        *ultima = None;
+    }
+    da_dire(ultima, motivo, adesso)
+}
+
 /// L'attesa dopo una caduta, data quella di prima e quanto è durata la
 /// sessione appena caduta. Pura.
 pub fn prossima_attesa(prima: Option<Duration>, durata_sessione: Duration) -> Duration {
@@ -89,7 +116,16 @@ pub async fn con_attesa<S, Fut, C, FutC>(
     C: FnMut() -> FutC,
     FutC: Future<Output = ()>,
 {
-    giro(sorgente, None, ATTESA_MAX, cancel, sessione, alla_caduta).await
+    giro(
+        sorgente,
+        None,
+        ATTESA_MAX,
+        cancel,
+        || false,
+        sessione,
+        alla_caduta,
+    )
+    .await
 }
 
 /// [`con_attesa`] with the ceiling `cap` on the waits instead of [`ATTESA_MAX`].
@@ -105,7 +141,29 @@ pub async fn con_attesa_max<S, Fut, C, FutC>(
     C: FnMut() -> FutC,
     FutC: Future<Output = ()>,
 {
-    giro(sorgente, None, cap, cancel, sessione, alla_caduta).await
+    giro(sorgente, None, cap, cancel, || false, sessione, alla_caduta).await
+}
+
+/// [`con_attesa_max`] for a source with an expected absence (17-12-2026,
+/// phase P3b). `quiet` says if the source is at rest now: a fall at rest goes
+/// to DEBUG, and the first fall after the rest is said again
+/// ([`da_dire_a_riposo`]). The backoff and `alla_caduta` do not change: the
+/// source tries again as always.
+pub async fn con_attesa_max_quiet<Q, S, Fut, C, FutC>(
+    sorgente: &str,
+    cap: Duration,
+    cancel: CancellationToken,
+    quiet: Q,
+    sessione: S,
+    alla_caduta: C,
+) where
+    Q: FnMut() -> bool,
+    S: FnMut() -> Fut,
+    Fut: Future<Output = anyhow::Result<()>>,
+    C: FnMut() -> FutC,
+    FutC: Future<Output = ()>,
+{
+    giro(sorgente, None, cap, cancel, quiet, sessione, alla_caduta).await
 }
 
 /// Come [`con_attesa`], e in più **dice** se la sorgente risponde (28-10-2026,
@@ -132,20 +190,23 @@ pub async fn con_attesa_e_stato<S, Fut, C, FutC>(
         Some(stato),
         ATTESA_MAX,
         cancel,
+        || false,
         sessione,
         alla_caduta,
     )
     .await
 }
 
-async fn giro<S, Fut, C, FutC>(
+async fn giro<Q, S, Fut, C, FutC>(
     sorgente: &str,
     stato: Option<&crate::stato_sorgenti::StatoSorgenti>,
     cap: Duration,
     cancel: CancellationToken,
+    mut quiet: Q,
     mut sessione: S,
     mut alla_caduta: C,
 ) where
+    Q: FnMut() -> bool,
     S: FnMut() -> Fut,
     Fut: Future<Output = anyhow::Result<()>>,
     C: FnMut() -> FutC,
@@ -153,7 +214,12 @@ async fn giro<S, Fut, C, FutC>(
 {
     let mut attesa: Option<Duration> = None;
     let mut ultima: Option<(String, Instant, u32)> = None;
+    // A rest seen since the last fall said. The rest is looked at when a
+    // session opens and when it falls: a rest that begins and ends while one
+    // session stays up is not seen, and the next fall follows `da_dire`.
+    let mut rested = false;
     loop {
+        rested |= quiet();
         let inizio = Instant::now();
         let esito = tokio::select! {
             _ = cancel.cancelled() => return,
@@ -169,12 +235,15 @@ async fn giro<S, Fut, C, FutC>(
                 let a = next_wait_capped(attesa, inizio.elapsed(), cap);
                 attesa = Some(a);
                 let motivo = format!("{e:#}");
-                match da_dire(&mut ultima, &motivo, Instant::now()) {
+                let at_rest = quiet();
+                match da_dire_a_riposo(&mut ultima, &mut rested, at_rest, &motivo, Instant::now()) {
                     Some(0) => {
                         tracing::warn!(source = %sorgente, "sessione caduta: {motivo} — riprovo fra {} s", a.as_secs())
                     }
                     Some(n) => tracing::warn!(source = %sorgente,
                         "sessione caduta: {motivo} — riprovo fra {} s (ancora: {n} volte nell'ultima ora, taciute)", a.as_secs()),
+                    None if at_rest => tracing::debug!(source = %sorgente,
+                        "session fell during the expected absence: {motivo} — retrying in {} s", a.as_secs()),
                     None => {
                         tracing::debug!(source = %sorgente, "sessione caduta: {motivo} — riprovo fra {} s", a.as_secs())
                     }
@@ -206,6 +275,92 @@ mod tests {
         assert_eq!(da_dire(&mut u, "muto", t0 + RIPETI_DOPO), Some(2));
         assert_eq!(da_dire(&mut u, "rifiutata", t0 + RIPETI_DOPO), Some(0));
         assert_eq!(da_dire(&mut u, "muto", t0 + RIPETI_DOPO), Some(0));
+    }
+
+    /// The expected absence (17-12-2026, phase P3b): at rest no line and
+    /// `ultima` does not change; the first fall after the rest is said even
+    /// within the hour of the same fall said before the rest; after it, the
+    /// usual rule.
+    #[test]
+    fn at_rest_a_fall_is_not_said_and_the_first_after_is() {
+        let t0 = Instant::now();
+        let s = |n: u64| t0 + Duration::from_secs(n);
+        let (mut u, mut rested) = (None, false);
+        assert_eq!(
+            da_dire_a_riposo(&mut u, &mut rested, false, "rifiutata", s(0)),
+            Some(0)
+        );
+        let prima = u.clone();
+        for n in 1..=10 {
+            assert_eq!(
+                da_dire_a_riposo(&mut u, &mut rested, true, "rifiutata", s(n)),
+                None
+            );
+        }
+        assert_eq!(u, prima, "at rest `ultima` does not change");
+        assert_eq!(
+            da_dire_a_riposo(&mut u, &mut rested, false, "rifiutata", s(60)),
+            Some(0),
+            "after the rest, said again within the hour"
+        );
+        assert_eq!(
+            da_dire_a_riposo(&mut u, &mut rested, false, "rifiutata", s(90)),
+            None,
+            "then the usual rule"
+        );
+        // A rest seen at the opening of a session, then a fall after it.
+        rested = true;
+        assert_eq!(
+            da_dire_a_riposo(&mut u, &mut rested, false, "rifiutata", s(120)),
+            Some(0)
+        );
+        // Without a rest, the same as `da_dire`.
+        let (mut a, mut b) = (None, None);
+        let mut no = false;
+        for n in [0, 30, 60, 3600, 3601] {
+            assert_eq!(
+                da_dire_a_riposo(&mut a, &mut no, false, "muto", s(n)),
+                da_dire(&mut b, "muto", s(n))
+            );
+        }
+    }
+
+    /// The fall at rest still runs `alla_caduta` and the backoff: the source
+    /// tries again as always.
+    #[tokio::test(start_paused = true)]
+    async fn at_rest_the_source_still_tries_again() {
+        let tentativi = Arc::new(AtomicU32::new(0));
+        let cadute = Arc::new(AtomicU32::new(0));
+        let cancel = CancellationToken::new();
+        let (t, c, k) = (tentativi.clone(), cadute.clone(), cancel.clone());
+        let h = tokio::spawn(async move {
+            con_attesa_max_quiet(
+                "prova",
+                Duration::from_secs(2),
+                k,
+                || true,
+                || {
+                    let t = t.clone();
+                    async move {
+                        t.fetch_add(1, Ordering::SeqCst);
+                        anyhow::bail!("connessione rifiutata")
+                    }
+                },
+                || {
+                    let c = c.clone();
+                    async move {
+                        c.fetch_add(1, Ordering::SeqCst);
+                    }
+                },
+            )
+            .await
+        });
+        // 1 + 2 + 2 s of waits: at the fourth attempt.
+        tokio::time::sleep(Duration::from_millis(5_500)).await;
+        assert_eq!(tentativi.load(Ordering::SeqCst), 4);
+        assert_eq!(cadute.load(Ordering::SeqCst), 4);
+        cancel.cancel();
+        h.await.unwrap();
     }
 
     #[test]

@@ -674,8 +674,8 @@ def const_of(kind):
 # il legame tag↔device, cioè la parte che un assistente deve saper scrivere.
 MAPPINGS = {
     "MqttConfig":       ["TopicMapping"],
-    "ModbusTcpConfig":  ["DispositivoModbus", "RegisterMapping"],
-    "ModbusRtuConfig":  ["DispositivoModbus", "RegisterMapping"],
+    "ModbusTcpConfig":  ["DispositivoModbus", "RegisterMapping", "ExpectedAbsence"],
+    "ModbusRtuConfig":  ["DispositivoModbus", "RegisterMapping", "ExpectedAbsence"],
     "OpcUaClientConfig": ["OpcUaNodeMapping"],
     "OpcUaServerConfig": ["OpcUaServerNodeMapping"],
     "HomeAssistantConfig": ["EntityMapping"],

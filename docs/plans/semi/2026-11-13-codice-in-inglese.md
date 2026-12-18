@@ -96,6 +96,8 @@ Prima proposta, **da decidere col maintainer** (13-11-2026; i nomi che il codice
 | lo storico | `historian`, `storico` | `history` | storico | il crate resta `sws-historian` |
 | il marchio (brand) | `marchi` | `branding` | marchio | |
 | le identità e gli utenti | `identita`, `utenti` | `identity`, `users` | utenti | |
+| le ore in cui i dispositivi di una sorgente mancano per natura (l'inverter di notte) | — | `expected_absence` (`ExpectedAbsence`) | assenza prevista | nuovo, 18-12-2026 |
+| una fascia oraria che si ripete ogni giorno | — | `daily_window` (`DailyWindow`) | fascia giornaliera | nuovo, 18-12-2026 |
 
 **`frame`, deciso il 13-11-2026.** Proposta iniziale: lasciare `frame` agli usi tecnici e trovare un'altra parola per la
 cornice. Il maintainer: «fotogrammi, framebuffer e frame WebSocket possiamo rinominarli dove facciano loro confusione?

@@ -1,5 +1,6 @@
 pub mod alarm;
 pub mod bar_layout;
+pub mod daily_window;
 pub mod data_ora;
 pub mod energy_view_model;
 pub mod free_symbol;
@@ -49,18 +50,18 @@ pub use percorso::{
     Forma, Segmento,
 };
 pub use project::{
-    tag_disponibilita, tag_disponibilita_dispositivo, AffixPosition, AreaModbus, BloccoModbus,
-    CanaleNotifica, CanaliEvento, CustomSymbol, CustomSymbolAttribution, DatastoreBackendConfig,
-    DatastoreConfig, DisponibilitaMqtt, DisponibilitaPubblicata, DispositivoModbus,
-    DispositivoMqtt, EnIpConfig, EnIpDataType, EnIpTagMapping, EnergyConfig, EnergyMeter,
-    EnergyNode, EntityMapping, FormatoPubblicazione, FunctionDef, FunctionParam, GeneratorSpec,
-    GlobalScriptDef, HomeAssistantConfig, HostConfig, HostMetric, HostMetricMapping,
-    HttpProbeConfig, HttpProbeTarget, LangEntry, LanguageTable, LogicLabConfig, LogicLabMapping,
-    Membro, ModbusRtuConfig, ModbusTcpConfig, ModoTesti, MqttConfig, MqttLastWill, MqttTlsConfig,
-    NotificationConfig, OnStop, OpcUaAuth, OpcUaClientConfig, OpcUaNodeMapping, OpcUaServerConfig,
-    OpcUaServerNodeMapping, OrdineModbus, PageLayoutConfig, PageSizeMode, PageTreeNode,
-    ParametroSetup, PeriodoReport, Plx800IoConfig, Plx800Point, Plx800PointMapping, Project,
-    ProjectMeta, ProjectTarget, ProjectTargetKind, PubblicazioneMqtt, RandomClientId,
+    tag_disponibilita, tag_disponibilita_dispositivo, tag_expected_absence, AffixPosition,
+    AreaModbus, BloccoModbus, CanaleNotifica, CanaliEvento, CustomSymbol, CustomSymbolAttribution,
+    DatastoreBackendConfig, DatastoreConfig, DisponibilitaMqtt, DisponibilitaPubblicata,
+    DispositivoModbus, DispositivoMqtt, EnIpConfig, EnIpDataType, EnIpTagMapping, EnergyConfig,
+    EnergyMeter, EnergyNode, EntityMapping, ExpectedAbsence, FormatoPubblicazione, FunctionDef,
+    FunctionParam, GeneratorSpec, GlobalScriptDef, HomeAssistantConfig, HostConfig, HostMetric,
+    HostMetricMapping, HttpProbeConfig, HttpProbeTarget, LangEntry, LanguageTable, LogicLabConfig,
+    LogicLabMapping, Membro, ModbusRtuConfig, ModbusTcpConfig, ModoTesti, MqttConfig, MqttLastWill,
+    MqttTlsConfig, NotificationConfig, OnStop, OpcUaAuth, OpcUaClientConfig, OpcUaNodeMapping,
+    OpcUaServerConfig, OpcUaServerNodeMapping, OrdineModbus, PageLayoutConfig, PageSizeMode,
+    PageTreeNode, ParametroSetup, PeriodoReport, Plx800IoConfig, Plx800Point, Plx800PointMapping,
+    Project, ProjectMeta, ProjectTarget, ProjectTargetKind, PubblicazioneMqtt, RandomClientId,
     RegisterMapping, Reperibile, ReportChartKind, ReportDef, ReportLook, ReportMeasure,
     ReportSection, ReportSummaryRow, RichiestaStato, S7Config, S7DataType, S7TagMapping,
     ScriptTrigger, SmtpConfig, SourceDef, SparkplugConfig, SparkplugMetricMapping, SshExecConfig,

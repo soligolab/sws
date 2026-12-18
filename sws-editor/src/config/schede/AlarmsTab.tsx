@@ -88,6 +88,23 @@ export function AlarmsTab() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [allarmeInAttesa]);
 
+  // «Aggiungi l'inibizione» in Protocols (18-12-2026): the inhibition goes in
+  // the draft of this tab, like a prepared alarm. Only on an alarm without an
+  // inhibition: one already in the draft is a choice of the user.
+  const inibizioneInAttesa = useAppStore((s) => s.inibizioneInAttesa);
+  const svuotaInibizioneInAttesa = useAppStore((s) => s.svuotaInibizioneInAttesa);
+  useEffect(() => {
+    if (!inibizioneInAttesa) return;
+    const { allarme, tag } = inibizioneInAttesa;
+    svuotaInibizioneInAttesa();
+    const idx = alarms.findIndex((x) => x.id === allarme);
+    if (idx < 0 || alarms[idx].inhibit_tag?.trim()) return;
+    setTouched(true);
+    setAlarms((prev) => prev.map((a, i) => (i === idx ? { ...a, inhibit_tag: tag, inhibit_condition: undefined } : a)));
+    // Same reason as above: `alarms` is read, not watched.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inibizioneInAttesa]);
+
   const updateAlarm = (idx: number, patch: Partial<AlarmDef>) => {
     setTouched(true);
     setAlarms((prev) => prev.map((a, i) => (i === idx ? { ...a, ...patch } : a)));

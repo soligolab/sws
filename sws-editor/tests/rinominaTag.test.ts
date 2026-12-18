@@ -179,3 +179,19 @@ describe("rinomina di una radice composita", () => {
     expect(e.pages[0].objects.map((x) => x.tag)).toEqual(["quota", "livello.massimo"]);
   });
 });
+
+describe("the condition tag of an expected absence (17-12-2026)", () => {
+  it("follows the rename, and the source is told among the changed points", () => {
+    const e = rinomina("night", "dark", {
+      ...base, pages: [],
+      sources: [{
+        kind: "modbus_tcp", id: "inv", host: "h", port: 502,
+        expected_absence: { tag: "night", when: false, from: "22:00", to: "06:00" },
+      }] as never,
+    });
+    expect((e.sources[0] as { expected_absence?: unknown }).expected_absence)
+      .toEqual({ tag: "dark", when: false, from: "22:00", to: "06:00" });
+    expect(e.sourcesCambiate).toBe(true);
+    expect(e.punti.map((p) => p.tipo)).toEqual(["sorgente"]);
+  });
+});

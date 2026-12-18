@@ -271,6 +271,7 @@ pub async fn hot_reload_project(
     // 3. Alarms: `load` keeps the state of an alarm whose signature did not
     //    change.
     s.alarms.load(new.alarms.clone()).await;
+    s.alarms.seed_inhibit_values(&s.db).await;
     // 4. Sources: the supervisor restarts only the ones that changed.
     crate::projects::resolve_mqtt_client_ids(
         &new.meta.name,

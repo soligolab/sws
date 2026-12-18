@@ -225,6 +225,12 @@ export function CatalogoDispositiviModal({ bus, onConferma, onClose }: {
                       setGruppi(n);
                     }} />
                   {t(`catalogo.gruppo.${g.nome}`, { defaultValue: g.nome })} ({g.n})
+                  {g.history && (
+                    <span style={{ fontSize: 10, color: "var(--brand-text-subtle, #94a3b8)" }} title={t("catalogo.gruppoStoricoTitolo")}
+                      data-testid={`catalogo-gruppo-storico-${g.nome}`}>
+                      · {t("catalogo.gruppoStorico")}
+                    </span>
+                  )}
                 </label>
               ))}
             </div>

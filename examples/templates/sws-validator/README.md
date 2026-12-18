@@ -28,12 +28,12 @@ On 02-12-2026 the maintainer made it the validator of SWS.
   - «Tags» (`v_tags`): `v_p5` and `v_p10`.
   - «Energy» (`v_energy`): `v_p11`.
   - «Navigation and time» (`v_nav`): `v_p8`, `v_p9` and `v_p33`.
-  - «Communication» (`v_comm`): `v_p12` and `v_p13`.
+  - «Communication» (`v_comm`): `v_p12`, `v_p13` and `v_p38`.
   - «Phone» (`v_phone`): `v_p14`.
   - «Charts» (`v_charts`): from `v_p15` to `v_p23`.
   - «Gauges» (`v_gauges`): from `v_p24` to `v_p30`.
-  - «Pending checks» (`v_pending`): `v_p6`, `v_p34`, `v_p35` and `v_p36`.
-- **Forty-five pages** in total: 9 group pages and 36 sub-pages. Each sub-page has captions that say what to look at
+  - «Pending checks» (`v_pending`): `v_p6`, `v_p34`, `v_p35`, `v_p36` and `v_p37`.
+- **Forty-seven pages** in total: 9 group pages and 38 sub-pages. Each sub-page has captions that say what to look at
   and what is correct.
 - **Languages**: `en` (the default) and `it`. The home page has a language selector (`v_pipes_lang`), and `v_p3` has
   one more (`o_p3_lang`).
@@ -42,13 +42,17 @@ On 02-12-2026 the maintainer made it the validator of SWS.
   `prj:p6-*` and four images for `v_p6`, two symbols `prj:p34-*` and three images for `v_p34`.
 - **Library symbols with nozzles** on `v_p2` and `v_p7`: tanks, valves, pumps, a filter, a tee. On `v_p7` each symbol
   keeps the size of its viewBox, so each nozzle is d 10.
-- **Five global scripts**: `p5_pumps_sim` (`v_p5`), `p6_sim` (`v_p6`), `p9_time_sim` (`v_p9`),
-  `p10_persistent_count` (`v_p10`) and `p12_probe_sim` (`v_p12`).
-- **Two sources**: `probe` (kind `http_probe`, `v_p12`) asks the panel itself, so it needs no plant. `ssh` (kind
-  `ssh_exec`, `v_p13`) has port 1 and no password: it fails on purpose, and the page shows why.
+- **Six global scripts**: `p5_pumps_sim` (`v_p5`), `p6_sim` (`v_p6`), `p9_time_sim` (`v_p9`),
+  `p10_persistent_count` (`v_p10`), `p12_probe_sim` (`v_p12`) and `p38_sim` (`v_p38`).
+- **Four sources**: `probe` (kind `http_probe`, `v_p12`) asks the panel itself, so it needs no plant. `ssh` (kind
+  `ssh_exec`, `v_p13`) has port 1 and no password: it fails on purpose, and the page shows why. `absent` and
+  `absent_always` (kind `modbus_tcp`, `v_p38`) ask 127.0.0.1 port 1, where no server listens: they never answer, and
+  they have an expected absence.
 - **One function**: `v_fn_bump` (`v_p6`, block G), for the 🧪 «Test functions» button.
-- **Two alarms**, both on `v_p14`: `p14_press_high` (Critical) and `p14_temp_high` (Warning). The generators of
-  their tags cross the threshold in each period, so the alarms come and go by themselves.
+- **Five alarms**: on `v_p14`, `p14_press_high` (Critical) and `p14_temp_high` (Warning); on `v_p37`, `p37_high`
+  (Warning) and `p37_delayed` (Info), with the inhibit tag `p37.inhibit`; on `v_p38`, `p38_comm` (Warning), with the
+  inhibit tag `absent.expected_absence`. The generators and the scripts of their tags change them in each period, so
+  the alarms come and go by themselves.
 - **Two wanted warnings** of the validator of the project: `p10.missing_get` and `p10.missing_index` read a tag that
   does not exist (`v_p10`).
 - **Two types** with their instances: `p3_meter` (`p3_meter1`) and `p5_pump` (`p5_pump1`, `p5_pump2`, `p5_pump3`),
@@ -79,7 +83,7 @@ default language of the project.
 7. For the anonymous web user, open the viewer in a private window, or log out. An anonymous user is Viewer.
 8. Create a second project from the same template. Do there the checks that change the pages or write to the server
    (`v_p4`, checks 13, 15, 17, 18 and 19; `v_p5`, check 16; the IDE checks of `v_p6`; `v_p7`, check 10; `v_p8`,
-   check 7; `v_p10`, check 5). The first project stays the same as the project on the panel.
+   check 7; `v_p10`, check 5; `v_p38`, checks 6-9). The first project stays the same as the project on the panel.
 9. For `v_p5`, use this order: first the trends and the locks, then the IDE, and last the import of the CSV.
    Do not change a tag before the checks on the viewer.
 10. The lines of the trends of `v_p5` need approximately 2 minutes of history and a reload of the page.
@@ -103,11 +107,11 @@ the top row of the footer show it, with no other change.
 | «Tags» | `v_tags` | `v_tags_pages` | `v_p5`, `v_p10` |
 | «Energy» | `v_energy` | `v_energy_pages` | `v_p11` |
 | «Navigation and time» | `v_nav` | `v_nav_pages` | `v_p8`, `v_p9`, `v_p33` |
-| «Communication» | `v_comm` | `v_comm_pages` | `v_p12`, `v_p13` |
+| «Communication» | `v_comm` | `v_comm_pages` | `v_p12`, `v_p13`, `v_p38` |
 | «Phone» | `v_phone` | `v_phone_pages` | `v_p14` |
 | «Charts» | `v_charts` | `v_charts_pages` | from `v_p15` to `v_p23` |
 | «Gauges» | `v_gauges` | `v_gauges_pages` | `v_p24`, `v_p25` |
-| «Pending checks» | `v_pending` | `v_pending_pages` | `v_p6`, `v_p34`, `v_p35`, `v_p36` |
+| «Pending checks» | `v_pending` | `v_pending_pages` | `v_p6`, `v_p34`, `v_p35`, `v_p36`, `v_p37` |
 
 1. **web and LVGL** — `navigatore` (footer of the frame), the bottom row
    Look at the footer. Push each button of the bottom row.
@@ -124,8 +128,8 @@ the top row of the footer show it, with no other change.
    Correct if: each group page shows a text (`v_pipes_text1`, `v_pipes_text2`, `v_tags_text1`, `v_energy_text1`, `v_nav_text1`, `v_comm_text1`,
    `v_phone_text1`, `v_charts_text1`, `v_gauges_text1`, `v_pending_text1`) and a button for each sub-page of its group. «Pipes» lists «Stroke width», «Points and
    segments», «Values on the pipe», «Branches» and «Connections and fittings». «Tags» lists «Leaves of an instance»
-   and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators», «Panel time» and «Area anchor». «Communication» lists «HTTP probe» and «SSH command». «Phone» lists «Operator on a phone». «Charts» lists «Trend», «Trend markers», «Bar chart», «Bar chart texts», «Bar chart scale and grid», «Bar chart angles», «Bar chart legend», «Bar chart colours and quality», «Trend grid» and «Trend series menu». «Gauges» lists «Gauge basics», «Gauge drawing», «Gauge styles», «Gauge styles, light page», «Gauge instrument», «Gauge ISA», «Gauge ISA, light page» and «Gauge presets». «Pending checks»
-   lists «Symbols and quality», «Symbol blend», «Object style» and «Object style, light page». The title on the left of the header (`titolo`) is the name of the current page.
+   and «Computed with a missing input». «Energy» lists «The object «Energy»». «Navigation and time» lists «Navigators», «Panel time» and «Area anchor». «Communication» lists «HTTP probe», «SSH command» and «Expected absence». «Phone» lists «Operator on a phone». «Charts» lists «Trend», «Trend markers», «Bar chart», «Bar chart texts», «Bar chart scale and grid», «Bar chart angles», «Bar chart legend», «Bar chart colours and quality», «Trend grid» and «Trend series menu». «Gauges» lists «Gauge basics», «Gauge drawing», «Gauge styles», «Gauge styles, light page», «Gauge instrument», «Gauge ISA», «Gauge ISA, light page» and «Gauge presets». «Pending checks»
+   lists «Symbols and quality», «Symbol blend», «Object style», «Object style, light page» and «Alarm inhibition». The title on the left of the header (`titolo`) is the name of the current page.
 4. **web and LVGL** — `v_pipes_lang`, all the texts of the frame and of the group pages
    On the home page, switch the language en ↔ it.
    Correct if: the names of the groups and of the pages, in the two rows of the footer, change language. The texts
@@ -1488,6 +1492,93 @@ project and two Modbus TCP simulators on the PC that runs the runtime (for examp
 3. **IDE** — «Max reconnect wait (s)» = 2. Save. Stop the second simulator for 1 minute, then start it again.
    Correct if: `mb.value` comes back within 3 s after the start. Without the field (empty), it can take up to 30 s.
 
+## Communication ▸ Expected absence (v_p38, web, LVGL, IDE and runtime log, 18-12-2026)
+
+A Modbus source with an **expected absence** (`expected_absence`) is «at rest» while its condition holds: a bool tag,
+or a daily time window. At rest the runtime polls as usual, but a silence is not an error: no WARN in the log, the
+tags keep the last value as Uncertain, and the card shows a moon. `<source>.disponibile` tells the truth, and the
+new tag `<source>.expected_absence` is true during the rest. Plan
+[`docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md`](../../../docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md),
+phase P8. Manual: [`docs/manual/06_protocols.md`](../../../docs/manual/06_protocols.md), «Spegnere, tolleranza e
+assenza prevista».
+
+- The source `absent`: Modbus TCP to 127.0.0.1 port 1, where no server listens, so the connection is refused at each
+  attempt. `reconnect_max_s: 2`. One register, holding 0, to `p38.value`. `expected_absence: {tag: p38.rest}`. The
+  script `p38_sim` makes `p38.rest` true for 30 s and false for 30 s, and shows the seconds to the next change.
+- The source `absent_always`: the same address, one register to `p38.always_value`, and
+  `expected_absence: {tag: p38.always_true}`. `p38.always_true` is a derived tag with the expression `True`: a
+  constant true tag is the way to say «always at rest» (decision 2 of the maintainer). The window `00:00`-`23:59` is
+  not: `to` is excluded, so the source is not at rest at 23:59 of each day.
+- The alarm `p38_comm` watches `absent.disponibile` (`bool_false`), with `inhibit_tag: absent.expected_absence` and
+  **no** `on_delay_s`. The alarm that the IDE prepares has `on_delay_s: 60`: with a rest every 30 s that delay would
+  start again from zero at each rest, and check 2 would never see the alarm.
+- The window case is a check in the IDE, on a copy (check 6): a fixed window in the template would depend on the
+  hour of the check. The pure rules of the window (midnight, the limits, `from` equal to `to`, the wrong times) are
+  the tests `cargo test -p sws-core daily_window`.
+
+A project made from a template does not start its sources until a person looks at them (Q58). Before the checks,
+open Comunicazione → Protocolli / Communication → Protocols in the IDE, look at the cards «absent» and
+«absent_always», and push Save. Use an IDE and a runtime of `2.28.0-dev.53` or later.
+
+1. **web and LVGL** — `o_p38_rest`, `o_p38_absence`, `o_p38_available`, `r_p38_quality`, `o_p38_viewer`
+   Wait until the LED «p38.rest» comes on.
+   Correct if: within 2 s the LED «absent.expected_absence» is on. The LED «absent.disponibile» stays off. «Quality of
+   p38.value» says `Uncertain` within 4 s. «The source absent does not answer» is not in the list of active alarms:
+   if it was active, it leaves the list at once, with no acknowledgement, and the last row of its history is
+   «Suppressed» (the rule of `v_p37`).
+2. **web and LVGL** — the same objects, `o_p38_hist`
+   Wait until the LED «p38.rest» goes off.
+   Correct if: within 2 s the LED «absent.expected_absence» goes off, and within 4 s «The source absent does not
+   answer» is active, with a new row in its history. «Quality of p38.value» says `Bad` within 4 s. At the next rest
+   the alarm leaves the list again (check 1).
+3. **web and LVGL** — `o_p38_always_true`, `o_p38_always_absence`, `o_p38_always_available`, `r_p38_always_quality`
+   Look at the right column for 1 minute.
+   Correct if: the LEDs «p38.always_true» and «absent_always.expected_absence» are always on, and
+   «absent_always.disponibile» is always off. «Quality of p38.always_value» says `Uncertain`, never `Bad`. Just after
+   a start of the runtime it can say `Bad` for some seconds: the first attempt comes before the first round of the
+   supervisor (every 2 s).
+4. **runtime log** — the panel, `journalctl --user -u sws-runtime` or `podman logs sws-runtime`, for 3 minutes
+   Correct if: while `p38.rest` is true there is no WARN and no INFO of the source `absent`, except at most one INFO
+   «Modbus TCP: connessione» in its first 2 s (the supervisor sees the rest within 2 s). At each end of the rest
+   there is **one** WARN «sessione caduta: connessione a 127.0.0.1:1: …», also when the same line came 1 minute
+   before: it is the first fall after the rest. Out of the rest the INFO line «Modbus TCP: connessione» comes at each
+   attempt (every 2 s): that is a source that is not at rest. The source `absent_always` writes no WARN and no INFO,
+   except at most one «Modbus TCP: connessione» and one «sessione caduta» in the first 2 s after a start of the
+   runtime.
+5. **IDE** — Comunicazione → Protocolli / Communication → Protocols, the cards «absent» and «absent_always», and the
+   dots of the sources in the tree
+   Look at the card «absent» for 1 minute.
+   Correct if: at rest the status shows a moon and «a riposo (assenza prevista)» / «at rest (expected absence)», in
+   grey, with a text different from «non attiva» / «not active». Out of the rest the dot is red. The card
+   «absent_always» always shows the moon. In the section DISPONIBILITÀ / AVAILABILITY, «Assenza prevista» /
+   «Expected absence» shows «Quando un tag lo dice» / «When a tag says so» with the tag `p38.rest` (for «absent»)
+   and `p38.always_true` (for «absent_always»).
+6. **IDE** — a copy of the project, the card «absent_always», the window case
+   In «Assenza prevista» / «Expected absence» choose «In una fascia oraria» / «In a daily time window». Write in
+   «Dalle» / «From» the local time of the panel minus 10 minutes, and in «Alle» / «To» the time plus 10 minutes
+   (for example `14:50` and `15:10` at 15:00). Save.
+   Correct if: the card keeps the moon, and on the page `v_p38` the LED «absent_always.expected_absence» stays on.
+   Then write in «Alle» / «To» the time minus 1 minute, and save. Correct if: within 2 s the moon goes away and the
+   dot is red, the LED «absent_always.expected_absence» goes off, and «Quality of p38.always_value» says `Bad` within
+   30 s. A window that passes midnight works too: for example `14:50` to `03:00` at 15:00 keeps the moon.
+7. **IDE** — the same copy and card, the wrong times
+   Write `25:00` in «Dalle» / «From».
+   Correct if: under the window the card says «Un orario non è nella forma «HH:MM»…» / «A time is not in the form
+   «HH:MM»…». At the Save the validator of the project gives a warning on
+   `project.sources[absent_always].expected_absence.from`. Then write `00:00` and `23:59`: the card and the validator
+   say that the window leaves out one minute a day, and suggest a constant true tag. Then write the same time in the
+   two fields: the window never holds.
+8. **IDE** — the same copy, the inhibition of the alarm
+   In Allarmi / Alarms, remove the inhibit tag of `p38_comm`, and save.
+   Correct if: the validator of the project gives a warning on `project.alarms[p38_comm].inhibit_tag`. In the card
+   «absent», the section DISPONIBILITÀ / AVAILABILITY shows «Aggiungi l'inibizione» / «Add the inhibition». Push it:
+   the Alarms tab opens with `inhibit_tag: absent.expected_absence` in the draft. Save: the warning goes away, and the
+   button too.
+9. **IDE** — the same copy, the alarm prepared by the IDE
+   In the card «absent_always», push «Crea l'allarme di disponibilità» / «Create the availability alarm».
+   Correct if: the draft of the alarm has the tag `absent_always.disponibile`, `on_delay_s: 60` and
+   `inhibit_tag: absent_always.expected_absence`. Cancel, or delete the copy after the checks.
+
 ## Phone ▸ Operator on a phone (v_p14, 10-12-2026)
 
 Under 600 px of width the web viewer puts the operator frame around the page of the integrator. Plan
@@ -2436,6 +2527,40 @@ there. Let the project run for 10 minutes before the first check, so that the hi
     Look at the column «Message».
     Correct if: the message is a text («Inverter temperature high»), not a key in braces (`{{t1416}}`).
 
+## IDE ▸ History from the catalogue (IDE, 18-12-2026)
+
+The catalogue says which groups of a model go to the history: `"history": true` on the registers of the group. For
+the inverters, `main` does and `diagnostics` does not. «From catalogue…» / «Dal catalogo…» puts the choice on the
+**variable** (`member_history`, one entry for each leaf), never on the type: the types are shared, and the other
+variables of the same type do not change. Plan
+[`docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md`](../../../docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md),
+phase P9. It is a function of the IDE: there is no page. The checks use a **copy** of the project. No inverter and no
+simulator are necessary: the rows show no value, and that is correct.
+
+1. **IDE** — the copy, Communication → Protocols, a new Modbus TCP bus to `127.0.0.1`, «+ From catalogue…»
+   Choose «ZCS Azzurro 1PH HYD3000–6000 ZSS».
+   Correct if: the group `main` shows «· history» («· storico») after its count, with a tooltip. The group
+   `diagnostics` shows no marker. A Pixsys model (for example ATR244, on an RTU bus) shows no marker.
+2. **IDE** — the same window
+   Tick `diagnostics` too, and push «Add to the bus». Do not save.
+   Correct if: in the mappings of the device, every row `azzurro_hyd_zss_1.main.*` has the history box on, and every
+   row `azzurro_hyd_zss_1.diagnostics.*` has it off.
+3. **IDE** — the same device
+   Remove the row `main.pv1_power` with ✕. Switch off the history box of `main.pv2_power`. Switch on the history box
+   of `diagnostics.battery_cycles`. Save.
+   Correct if: in the Variables tab, `azzurro_hyd_zss_1` has the history off on the root. Its leaves of `main` have it
+   on, but `main.pv2_power` has it off. `diagnostics.battery_cycles` has it on, the other leaves of `diagnostics` off.
+   The validator of the project shows no warning «points to a leaf that does not exist». In the Types tab, the
+   members of the types `zcs_azzurro_hyd_zss__*` have no history setting.
+4. **IDE** — the same bus, «+ From catalogue…», the same model, unit id 2, only `main`
+   Add it and save.
+   Correct if: the new variable `azzurro_hyd_zss_2` has the history on for every leaf of `main`, `pv1_power`
+   included. `azzurro_hyd_zss_1` does not change: `main.pv2_power` is still off, and its types are the same as after
+   check 3. (The type of `main` gets a new name with `_v1`, and a warning says so: check 3 removed a member from the
+   first one.)
+
+Delete the copy after the checks.
+
 ## IDE ▸ Third-party licences (IDE, panel and cloud, 17-12-2026)
 
 Every copy of SWS carries `THIRD-PARTY-NOTICES.txt`: the licences of the crates, npm packages, fonts, icons and
@@ -2464,6 +2589,96 @@ It is not a function of the project: there is no page for it. Any project works,
 6. **Tiny TY** — the package `dist/sws-<version>-tiny-ty-armv7.tar.gz`
    Run `tar tzf` on it.
    Correct if: `THIRD-PARTY-NOTICES.txt` is in the root of the package, next to `LICENSE`.
+
+## Security ▸ OPC UA client certificate (IDE and runtime log, 18-12-2026)
+
+The OPC UA client certificate of each source (`opcua-pki/<source>/own/cert.der` in the project directory). A **new**
+certificate has the subject CN «SWS Runtime», O «SWS», OU = the source id, C «IT», no ST, and a validity of 5 years.
+A certificate that exists stays. An expired certificate, or one that expires within 30 days, is made again. Plan
+[`docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md`](../../../docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md),
+phase P10. The template has no OPC UA source: there is no page. The checks use a **copy** of the project on a local
+runtime (`./scripts/start_editor_develop.sh` or `./scripts/start_runtime.sh`), and a shell with `openssl` on the same
+PC.
+
+1. **IDE** — the copy, Communication → Protocols
+   Add an OPC UA server source `opcua_srv` on port 14841, with one node on the tag `p12.step`. Add an OPC UA client
+   source `opcua_cert`: endpoint `opc.tcp://127.0.0.1:14841/`, security policy `None`, anonymous, «Accetta qualsiasi
+   certificato del server (sconsigliato)» / «Accept any server certificate (not recommended)» off. Save.
+   Correct if: the runtime log has the INFO line «opcua: new client certificate created», with `source=opcua_cert`, a
+   `thumbprint` of 40 hexadecimal characters and a `valid_until` 5 years from today.
+2. **shell** — the directory of the copy
+   Run `openssl x509 -inform der -in opcua-pki/opcua_cert/own/cert.der -noout -subject -dates -fingerprint -sha1`.
+   Correct if: the subject is `CN = SWS Runtime, O = SWS, OU = opcua_cert, C = IT`, with no `ST` and no `Dublin`.
+   `notAfter` is 5 years after `notBefore`. The SHA-1 fingerprint is the `thumbprint` of step 1 (openssl writes it in
+   upper case, with colons).
+3. **IDE** — the copy, the card of `opcua_cert`
+   Restart the source: turn its switch «Attiva» / «On» off, save, turn it on, save. Do this each time a step
+   below says «restart the source».
+   Correct if: there is no new line «new client certificate created», and the SHA-1 fingerprint of step 2 is the same.
+4. **shell** — the directory of the copy
+   Put in a certificate of the old kind that expires in 10 days:
+   `openssl req -x509 -newkey rsa:2048 -nodes -keyout opcua-pki/opcua_cert/private/private.pem -out old.pem -days 10
+   -subj "/C=IE/ST=Dublin/O=SWS Runtime/CN=SWS Runtime"`, then
+   `openssl x509 -in old.pem -outform der -out opcua-pki/opcua_cert/own/cert.der`. Restart the source.
+   Correct if: the log has the INFO line «opcua: client certificate renewed», with `old_certificate="expires on …"`
+   (the date in 10 days), a new `thumbprint`, and a `valid_until` 5 years from today. The command of step 2 shows the
+   new subject again.
+5. **shell** — the same, with `-days 60` in place of `-days 10`. Restart the source.
+   Correct if: there is no line «renewed». The command of step 2 shows `C = IE, ST = Dublin`: a certificate that is
+   good for more than 30 days stays.
+6. **IDE** — the copy, the card of `opcua_cert`, «Sfoglia server» / «Browse server»
+   Push it.
+   Correct if: the browse shows the nodes of `opcua_srv`. The log has no INFO line about a certificate: a temporary
+   client logs at DEBUG only.
+
+Delete the copy after the checks.
+
+## Pending checks ▸ Alarm inhibition (v_p37, web, LVGL and runtime log, 18-12-2026)
+
+An alarm with `inhibit_tag` is **suppressed by design** (ISA-18.2) while its inhibit condition is true. An active
+alarm returns to normal with no acknowledgement, and its history row closes as «Suppressed». The delays reset, and at
+the end the alarm starts again from zero, only with a Good value. Plan
+[`docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md`](../../../docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md),
+phases P4 and P5. Manual: [`docs/manual/07_alarms.md`](../../../docs/manual/07_alarms.md), «Inibizione».
+
+The page has the ramp `p37.level` (0 to 100 in 180 s, so above 60 for 72 s), the button «Inhibit» on `p37.inhibit`
+with its LED, the active alarms of the page (`p37_` only), and the history of each alarm. `p37_high` has no delay.
+`p37_delayed` has `on_delay_s: 20`, on `p37.level_copy` (the same value). Keep «Inhibit» off between the checks.
+
+1. **web and LVGL** — `o_p37_viewer`, `o_p37_hist_high`
+   Wait until «Level» goes above 60. Do not acknowledge. Push «Inhibit».
+   Correct if: «Level high» is in the list of active alarms before the push, and leaves it at once after the push,
+   with no acknowledgement. The bell no longer counts it. In the history of `p37_high`, the last row has the time of
+   the push: the web shows «Suppressed» in italic in «Cleared», and «Not needed» in «Acknowledged by». On the
+   LVGL panel the State column says «Suppr.». The runtime log has the INFO line «alarm suppressed by design» with
+   `alarm=p37_high`. No Telegram or email «returned to normal» goes out, if the project has notifications.
+2. **web** — the same rows, after a reload of the page
+   Correct if: the row is still «Suppressed». After a restart of the runtime it is still «Suppressed», and not
+   «Interrupted».
+3. **web and LVGL** — `o_p37_viewer`, with «Inhibit» on
+   Wait until «Level» goes above 60 again.
+   Correct if: no alarm of the page fires. Push «Inhibit» again (off) while «Level» is above 60: `p37_high` fires at
+   once, with a new row in its history.
+4. **web** — `o_p37_viewer`, `o_p37_hist_delayed`, a stopwatch
+   Wait until «Level» goes above 60 (time 0). At 10 s push «Inhibit» (on), at 15 s push it again (off).
+   Correct if: «Level high for 20 s» does **not** fire at 20 s. It fires at approximately 35 s, 20 s after the end of
+   the inhibition. Before 18-12-2026 it fired at 20 s, with the delay that started before the inhibition.
+5. **web and LVGL** — `o_p37_viewer`, acknowledged
+   Wait until «Level high» is active, and acknowledge it. Push «Inhibit».
+   Correct if: the alarm leaves the list. In the history the row has the acknowledgement (user and time) and the
+   suppression.
+6. **web and LVGL** — `o_p37_viewer`, returned to normal and not acknowledged
+   Let «Level high» fire, do not acknowledge it, and wait until «Level» falls under 60 (the ramp starts again at 0).
+   Then push «Inhibit».
+   Correct if: the alarm stays in the list as «Cleared · Unacknowledged» on the web: the suppression does not hide an
+   activation that came before it. «Acknowledge» removes it.
+7. **MQTT, a copy of the project and a local broker** — the publication of an Uncertain value
+   Start a broker on the PC (`mosquitto -p 1883`). In the copy, Communication → Protocols, add an MQTT source
+   `p37_mqtt` to `127.0.0.1:1883`, with a publication on topic `sws/p37/state`, format JSON, tags `p37.level_u8` and
+   `p37.level`. Save, and run `mosquitto_sub -t sws/p37/state -v`.
+   Correct if: while «Level» is under 85 the message has `"level_u8"` with a number up to 255. Above 85 `p37.level_u8`
+   saturates and is Uncertain: the message has `"level_u8":255`, not `null`. Before 18-12-2026 it was `null`. Delete
+   the copy after the check.
 
 ## Known defects found while preparing the template
 

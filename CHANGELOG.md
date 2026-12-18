@@ -13,6 +13,259 @@ prima) restano in CalVer `YYYY.M.PATCH`, non rinumerate retroattivamente.
 
 Il lavoro della **2.28.0** (versioni `2.28.0-dev.N`), da `main`.
 
+### Aggiunto — l'assenza prevista delle sorgenti: il modello e il validatore (18-12-2026, ramo `feat/assenza-prevista`)
+
+Fase P1 e parte della fase P6 del piano [assenza prevista e code dell'inverter](docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md),
+decisione 2 del maintainer. Il runtime usa il campo dalla fase P2 (la sezione qui sotto); il silenzio del registro a
+riposo arriva con la fase P3. Un progetto senza il campo si legge e si scrive come prima.
+
+- **Il campo `expected_absence`** sulle sorgenti Modbus TCP e Modbus RTU, facoltativo: `tag` (un tag bool che la
+  sorgente legge e non scrive), `when` (il valore del tag che vuol dire «a riposo», predefinito `true`), `from` e `to`
+  (una fascia giornaliera «HH:MM», ora locale del pannello). La sorgente è a riposo quando vale il tag **oppure** la
+  fascia. `from` è compreso, `to` è escluso. Una fascia con `from` dopo `to` passa la mezzanotte. `from` uguale a `to`
+  vuol dire «mai»: per «sempre» si usa un tag costante vero. Gli altri protocolli non hanno il campo:
+  `SourceDef::expected_absence` è il solo punto che lo legge.
+- **La fascia giornaliera** sta in un modulo puro nuovo, `sws-core/src/daily_window.rs` (minuti del giorno, senza
+  `chrono`). La lettura di «HH:MM» è una sola: anche la finestra dell'aggiornamento (`leggi_ora`) la usa. Le ore hanno
+  una o due cifre, i minuti sempre due: `7:5` ora è un orario sbagliato anche nella finestra dell'aggiornamento.
+- **Il validatore del progetto** dà un avviso quando: il tag non è dichiarato; il tag non è `bool`; un orario non è
+  «HH:MM»; la fascia ha un solo estremo; `from` è uguale a `to`; la fascia lascia fuori un solo minuto al giorno
+  (`00:00`-`23:59` sembra «sempre», ma alle 23:59 la sorgente non è a riposo); il blocco non ha né tag né fascia; il
+  tag viene dalla stessa sorgente (un registro, `disponibile`, `diagnostics.*`: è circolare, il riposo non finisce); un
+  allarme su `<sorgente>.disponibile` non ha `inhibit_tag`. Un tag colore come condizione dà solo l'avviso del tipo, non
+  l'errore «un colore non si mappa»: la sorgente legge il tag, non lo mappa.
+- **L'IDE**: i tipi TypeScript; il tag della condizione è un riferimento del progetto (al salvataggio un tag nuovo
+  nasce `bool`), ma non un tag scritto dalla sorgente; `<sorgente>.expected_absence` è un tag implicito della
+  sorgente, come `disponibile`. Lo schema dato all'assistente IA ha i campi nuovi (`gen_synoptic_schema.py`).
+- Test: `cargo test -p sws-core daily_window expected_absence`, `-p sws-web expected_absence_tests
+  the_time_uses_the_shared_hhmm_parse`, vitest `riconciliaTag`, `tagInputInvio` e `rinominaTag` (la rinomina di un
+  tag segue anche il tag della condizione).
+
+### Aggiunto — l'assenza prevista nel runtime: il supervisore, lo stato «a riposo» e `disponibile` che dice la verità (18-12-2026, ramo `feat/assenza-prevista`)
+
+Fase P2 del piano [assenza prevista e code dell'inverter](docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md),
+decisioni 1 e 3 del maintainer. L'IDE non mostra ancora lo stato nuovo e non ha la sezione (fase P7). Il silenzio
+del registro a riposo è la sezione qui sotto (fasi P3a e P3b).
+
+- **Il supervisore valuta l'assenza prevista** ogni 2 s, nello stesso giro di `disponibile`, per ogni sorgente avviata
+  con il blocco `expected_absence`. L'ora è quella locale del pannello (`chrono::Local`). Il tag della condizione vale
+  solo se è un bool Good. Il flag di riposo sta in `StatoSorgenti`, fuori dallo stato della sorgente: un riavvio della
+  sorgente non lo azzera (`set_resting_sources`, `is_resting`).
+- **Il tag `<sorgente>.expected_absence`** (bool, Good) è vero durante l'assenza. Si scrive solo ai cambi, e **prima**
+  di `disponibile`: un allarme su `disponibile` inibito da questo tag è già inibito quando `disponibile` cade, e non
+  apre un evento. Passa dallo stesso controllo «spariti/scritti» di `disponibile`, quindi torna dopo un salvataggio del
+  progetto. Il controllo ora guarda anche il valore: un tag che non ha più il valore scritto (Good) si riscrive. Prima
+  un progetto chiuso e riaperto entro 2 s lasciava `disponibile` con il valore della semina (Incerto).
+- **Un blocco tolto** mentre la sorgente è a riposo (un salvataggio dall'IDE): il tag torna falso, anche se lo stesso
+  salvataggio spegne la sorgente. Senza questo restava vero, e un allarme inibito da lui restava soppresso. Una sorgente ferma (Stop, chiusura del progetto) lascia invece
+  l'ultimo valore, come `disponibile`.
+- **Una sorgente spenta** (`enabled: false`) vince sul riposo: non è a riposo, e il suo `expected_absence` è falso. La
+  **messa in servizio** vince sul riposo: il bus resta «in messa in servizio».
+- **Lo stato per l'IDE** (`GET /api/sources/stato`, `StatoSorgenti::snapshot_for_ide`): per una sorgente a riposo, il
+  bus e i dispositivi che non rispondono, o non hanno mai risposto, hanno lo stato nuovo `expected_absence`, con
+  `errore` «assenza prevista». Un IDE di prima mostra lo stato che non conosce come «risponde, con errori», con quel
+  motivo. Un dispositivo che risponde a riposo resta `ok`. `istantanea()` resta lo stato vero, e `disponibile` si
+  calcola da quello.
+- **I tag a riposo** (plugin Modbus, `Tolerance`): un dispositivo che tace tiene l'ultimo valore Incerto per tutti i
+  giri e per tutte le cadute della sessione, anche con `tolerance_rounds: 0`. Non diventa mai Bad. Alla fine del riposo
+  i conteggi ripartono da zero: se il dispositivo tace ancora, dopo la tolleranza i tag sono Bad. Lo stato del
+  dispositivo dice ancora «non risponde»: `disponibile` ne ha bisogno.
+- **Cambiato, per tutte le sorgenti Modbus**: `disponibile` è falso anche con la sessione aperta, se nessun
+  dispositivo risponde e almeno uno è già detto muto (dopo 3 giri). Con un gateway vivo (la chiavetta Solarman, un
+  gateway RTU su TCP) e i dispositivi muti, ogni riconnessione rimetteva il bus a Ok e la sessione ricadeva dopo i giri
+  muti: `disponibile` oscillava vero/falso, anche sulla disponibilità pubblicata su MQTT. Un dispositivo che risponde
+  basta per essere disponibili, come prima. MQTT non cambia: lì `disponibile` è il broker, e i dispositivi hanno il loro
+  tag.
+- Test: `cargo test -p sws-core stato_sorgenti` (lo stato per l'IDE, il riavvio, la messa in servizio), `-p sws-web
+  source_supervisor` (i tag scritti una volta, il salvataggio, la semina, la sorgente spenta, il blocco tolto anche con
+  la sorgente spenta, la condizione Incerta, il gateway vivo con i dispositivi muti, MQTT invariato, la regola pura),
+  `-p sws-plugin-modbus at_rest` (100 giri Incerti, le cadute a riposo, Bad dopo la fine del riposo, un dispositivo che
+  risponde a riposo). Documenti: manuale 06 (la tabella di `disponibile`, i tag a riposo restano Incerti).
+
+### Aggiunto — l'assenza prevista nel plugin Modbus: a riposo il registro tace (18-12-2026, ramo `feat/assenza-prevista`)
+
+Fasi P3a e P3b del piano [assenza prevista e code dell'inverter](docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md),
+decisione 1 del maintainer: un silenzio a riposo non è un errore. Vale solo per le sorgenti Modbus TCP e RTU con il
+blocco `expected_absence`. Le altre sorgenti non cambiano.
+
+- **A riposo nessun WARN e nessuna INFO** per un dispositivo che tace: né «il dispositivo non risponde», né il blocco
+  o la mappatura che non rispondono (`leggi_giro`, parametro nuovo `quiet`), né «risponde di nuovo». Le stesse righe
+  vanno in DEBUG. Le risposte d'errore del dispositivo (un'eccezione Modbus) restano WARN: il dispositivo ha risposto.
+- **Lo stato e il ritmo non cambiano.** Dopo 3 giri muti lo stato del dispositivo dice ancora «non risponde», una
+  volta (`disponibile` ne ha bisogno). Il dispositivo si interroga come fuori dal riposo: al suo intervallo, poi ogni
+  60 s dopo 5 minuti di silenzio. Il rallentamento ora segue lo stato e non la riga WARN (`Unita::marked_silent`):
+  senza questo, a riposo un inverter muto si interrogava a ritmo pieno tutta la notte, e su una linea RTU ogni attesa
+  rallentava gli altri dispositivi.
+- **Le righe di connessione** («Modbus TCP: connessione», «connesso», «Modbus RTU: apertura») vanno in DEBUG anche a
+  riposo (`quieto` = tutti i dispositivi assenti e detti, **oppure** la sorgente a riposo). Prima un trasporto che cade
+  (il banco a teleruttore aperto, una porta TCP che rifiuta) scriveva due INFO a ogni riconnessione.
+- **La riconnessione** (`sws-core/src/riconnessione.rs`, `con_attesa_max_quiet` e `da_dire_a_riposo`): a riposo la
+  riga «sessione caduta» va in DEBUG e non tocca la memoria dell'ultima caduta detta. Alla prima caduta dopo il riposo
+  la memoria si azzera: la riga si scrive anche entro un'ora dalla stessa caduta detta prima del riposo. L'attesa
+  crescente e la tolleranza della caduta non cambiano.
+- **Alla fine del riposo** i contatori ripartono da zero: i giri muti, il silenzio detto, la tolleranza. Un
+  dispositivo che tace ancora si dice una volta, dopo 3 giri al suo intervallo: è il guasto vero, l'inverter che non
+  si sveglia. Le risposte d'errore già dette restano dette.
+- Test: `cargo test -p sws-plugin-modbus at_rest after_the_rest a_device_said_before` (nessun WARN in 100 giri a
+  riposo, un tag mai letto che resta Incerto e non diventa Bad, valori Good quando risponde, una sola riga al primo
+  guasto dopo il riposo, il rallentamento, le righe di connessione, una porta TCP che rifiuta: nessuna riga a riposo,
+  una riga «sessione caduta» dopo), `-p sws-core riconnessione`. Il registro dei test si legge con
+  `tracing-subscriber`, nuova dipendenza di sviluppo del plugin (c'era già nel workspace). Documenti: manuale 06.
+
+### Aggiunto — l'assenza prevista nell'IDE: la sezione nella card e lo stato «a riposo» (18-12-2026, ramo `feat/assenza-prevista`)
+
+Fase P7 del piano [assenza prevista e code dell'inverter](docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md),
+decisioni 1, 2 e 3 del maintainer. La prova nel validatore (`v_p38`) e il manuale arrivano con la fase P8.
+
+- **Il campo «Assenza prevista»** nella sezione DISPONIBILITÀ delle card Modbus TCP e Modbus RTU
+  (`card/AssenzaPrevistaCampi.tsx`): «Mai», «Quando un tag lo dice» (il tag bool e «a riposo quando il tag è»
+  vero/falso) oppure «In una fascia oraria» («dalle», «alle»). Il campo `expected_absence` si scrive solo qui (regola 2
+  dell'editor); l'interruttore «Attiva» della testata è un altro campo. Un blocco scritto a mano con il tag **e** la
+  fascia mostra il modo «Un tag oppure una fascia» e non perde niente. Il selettore del tag è quello di `host_tag`: un
+  tag nuovo si definisce prima del salvataggio. Sotto la fascia, la card dice gli stessi problemi del validatore: un
+  orario che non è «HH:MM» (`25:00`), un solo estremo, «dalle» uguale ad «alle», `00:00`–`23:59` che lascia fuori un
+  minuto (funzioni pure `parseHhmm` e `windowProblem` in `expectedAbsence.ts`).
+- **Lo stato «a riposo»** (`statoSorgenti.ts`, colore `riposo`): lo stato `expected_absence` di `GET
+  /api/sources/stato` ha il grigio di «non attiva», con un testo suo («a riposo (assenza prevista)») e una luna al
+  posto del pallino (`card/SimboloStato.tsx`). Vale per la pastiglia della card, il pallino dell'albero e quello dei
+  dispositivi. Il motivo «assenza prevista», che il runtime scrive per gli IDE di prima, non si ripete. Un gateway vivo
+  (la chiavetta Solarman) con i dispositivi a riposo è «a riposo», non verde (`statoComplessivo`).
+- **L'allarme preparato** da «Crea l'allarme di disponibilità», per una sorgente con l'assenza prevista, ha
+  `inhibit_tag: <sorgente>.expected_absence`, e il tag va in attesa con `<sorgente>.disponibile`. Per un allarme che c'è
+  già sulla disponibilità, senza inibizione, la sezione mostra **«Aggiungi l'inibizione»**: la mette nella bozza della
+  scheda Allarmi (`inibizioneInAttesa` nello store, la stessa strada di `allarmeInAttesa`), senza scrivere il progetto
+  da fuori. Un allarme con un'altra inibizione resta com'è.
+- Test: vitest `assenzaPrevistaIde` (lo stato e la luna in italiano e in inglese, il gateway vivo, i modi e la fascia,
+  le card TCP e RTU, l'allarme con e senza assenza, il pulsante e la bozza degli Allarmi, il gemello Rust di
+  `ERRORE_RIPOSO`).
+
+### Aggiunto — l'assenza prevista: la prova nel validatore, il banco e i documenti (18-12-2026, ramo `feat/assenza-prevista`)
+
+Fase P8 del piano [assenza prevista e code dell'inverter](docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md),
+decisioni 1, 2 e 3 del maintainer. Nessun cambio al runtime e all'IDE.
+
+- **Il validatore** (`examples/templates/sws-validator`): la pagina `v_p38` «Communication ▸ Expected absence» e la
+  sua sezione nel README, con 9 prove. Due sorgenti Modbus TCP verso 127.0.0.1 porta 1 (nessun server):
+  `absent`, a riposo quando `p38.rest` è vero (lo script nuovo `p38_sim` lo alterna ogni 30 s), e `absent_always`,
+  sempre a riposo con il tag costante vero `p38.always_true` (un tag calcolato `True`, non la fascia `00:00`-`23:59`).
+  L'allarme `p38_comm` su `absent.disponibile` ha l'inibizione su `absent.expected_absence` e nessun ritardo. Il caso
+  della fascia è una prova nell'IDE su una copia (una fascia attorno all'ora del pannello, poi `25:00`): una fascia
+  fissa nel template dipenderebbe dall'ora della prova. Il README ora elenca anche `v_p37` nella tabella dei gruppi.
+- **Il banco** `PowerCycleBench` (`docs/progetti/power-cycle-bench/`): lo script scrive il tag bool nuovo
+  `bench.modules_expected` («moduli attesi»), vero quando il teleruttore è chiuso da `pre_check_s` e nessun riavvio
+  SSH è in corso; lo scrive anche quando la sua qualità non è buona (all'apertura del progetto il runtime lo semina
+  Incerto, e un tag Incerto non mette a riposo). `build.py` mette sulle 16 sorgenti `mbNN`
+  `expected_absence: {tag: bench.modules_expected, when: false}`. Il progetto è rigenerato e non è andato né nel cloud né sul PLX800. Il README del banco ha la sezione
+  «L'assenza prevista dei moduli».
+- **Il manuale**: 06 «Spegnere, tolleranza e assenza prevista» (Modbus TCP e RTU, i campi `enabled`,
+  `tolerance_rounds` e `expected_absence` nella tabella dei parametri); 07 «Una sorgente con l'assenza prevista»
+  (l'allarme preparato con l'inibizione e «Aggiungi l'inibizione»). HOWTO 31: «L'inverter di notte» (le stagioni:
+  una fascia stretta finisce prima del risveglio d'inverno, una larga copre un guasto vero d'estate) e la ricetta
+  dell'allarme «produzione nulla di giorno» (sotto 10 W, `on_delay_s: 1800`, inibizione su `expected_absence`).
+- **Il collaudo**: le voci AP-1…AP-7 in `docs/COLLAUDI_IN_SOSPESO.md`.
+- Controlli: `check_templates.sh`, i test dei template di `sws-web` (`i_template_non_hanno_errori`,
+  `gli_avvisi_dei_template_sono_pochi_e_noti`: nessun avviso nuovo), una simulazione dello script del banco.
+
+### Cambiato — l'inibizione degli allarmi è «soppresso per progetto» (ISA-18.2); su MQTT un valore Incerto esce col suo valore (18-12-2026, ramo `feat/assenza-prevista`)
+
+Fasi P4 e P5 del piano [assenza prevista e code dell'inverter](docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md),
+decisioni 4 e 5 del maintainer. **La regola vale per tutti gli allarmi con `inhibit_tag`**, anche nei progetti che ci
+sono già.
+
+- **Prima** l'inibizione impediva solo di scattare (`eval_one` usciva prima dei cambi di stato e dei timer). Due
+  difetti: un allarme attivo prima dell'inibizione restava attivo per tutta l'inibizione; un `on_delay_s` cominciato
+  prima dell'inibizione scattava subito alla fine, con il valore in cache e senza guardarne la qualità. La ricetta
+  «produzione nulla di giorno» (ritardo di 30 minuti) sarebbe scattata ogni mattina.
+- **Mentre vale l'inibizione** un allarme attivo torna `Normal` e non chiede la conferma. I timer `on_delay`/`off_delay`
+  si azzerano. Un allarme `NormalUnacked` resta da confermare: lo scatto è venuto prima. Il registro scrive una riga
+  INFO «alarm suppressed by design». Lo stato dell'allarme ha il campo nuovo `suppressed` (scritto solo se vero).
+- **Alla fine dell'inibizione** l'allarme si valuta da zero, e solo con un valore Good. La cache `last_value` ricorda
+  se il valore era Good (`last_value_good`): un tag che diventa Incerto o Bad la segna, e né la fine dell'inibizione
+  né un ritardo che scade (`scadenze`) decidono su quel valore. Aspettano il primo valore Good.
+- **Dopo un ricaricamento** (salvataggio dall'IDE, deploy, apertura del progetto) la cache dei tag di inibizione è
+  vuota. `AlarmDb::seed_inhibit_values` la riempie subito con i valori Good dei tag, e sopprime gli allarmi inibiti.
+  Prima un allarme cambiato dal salvataggio (anche dal pulsante «Aggiungi l'inibizione») non era inibito fino al cambio
+  successivo del tag di inibizione. Senza un valore Good un allarme soppresso resta soppresso.
+- **Lo storico.** La riga di un allarme soppresso mentre è attivo si chiude con l'ora della soppressione e il campo
+  nuovo `suppressed` (colonna SQLite `suppressed`, migrazione come per `interrotto`). La riga è chiusa anche senza
+  conferma: `open_alarm_events` non la riprende e `chiudi_eventi_interrotti` non la segna interrotta. Il widget web
+  scrive «Soppresso» nel rientro e «Non serve» nella conferma; il pannello LVGL scrive «Soppr.» nella colonna Stato
+  (testo di sistema nuovo `suppressed`, in `testi-sistema.json`, Rust e TypeScript).
+- **Le notifiche.** Una soppressione non è un rientro: nessuna email o Telegram di rientro.
+- **Corretto, trovato con questa fase**: `off_delay_s` teneva «vero» anche un allarme normale, e un allarme con
+  `off_delay_s` scattava al primo valore con la condizione falsa. Ora il ritardo tiene solo un allarme attivo.
+- **Lo shelving non cambia**: ferma l'allarme com'è, non lo fa rientrare.
+- **MQTT** (`sws-plugin-mqtt/src/pubblica.rs`): Good e Incerto escono col valore, come nello storico (decisione
+  dell'11-12-2026). Bad e un valore mai ricevuto (Incerto con timestamp 0, la semina) escono `null`, o testo vuoto nel
+  formato `valore`. Prima tutto ciò che non era Good usciva `null`. La disponibilità non cambia.
+- Test: `cargo test -p sws-core alarm::inhibition_tests` (12 test: allarme attivo inibito, conferma e riga, ritardi
+  on e off, cache Incerta, ricaricamento, messaggi), `-p sws-historian` (riga soppressa, migrazione), `-p sws-web
+  a_suppression_is_not_notified_as_a_return`, `-p sws-lvgl-viewer lo_stato_di_una_riga_di_storico`, `-p
+  sws-plugin-mqtt pubblica` (Incerto, Bad, mai ricevuto). Documenti: manuale 07 (sezione «Inibizione») e 06
+  (pubblicazione MQTT).
+
+### Cambiato — il certificato client OPC UA: soggetto di SWS, 5 anni, rinnovo da solo (18-12-2026, ramo `feat/assenza-prevista`)
+
+Fase P10 del piano [assenza prevista e code dell'inverter](docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md),
+decisione 7 del maintainer. Prima il certificato client nasceva da `create_sample_keypair(true)` di async-opcua: soggetto
+di esempio «C=IE, ST=Dublin, O=SWS Runtime», durata 365 giorni, e nessuno lo rinnovava. Dopo un anno un server rigido
+rifiutava SWS.
+
+- **Un certificato nuovo** ha il soggetto CN «SWS Runtime», O «SWS», OU = id della sorgente, C «IT», senza ST. La
+  durata è 5 anni (1826 giorni). Il primo nome alternativo resta `urn:sws-runtime`, poi `localhost` e i nomi
+  dell'host, come prima.
+- **Un certificato che esiste resta** fino alla scadenza, anche con il soggetto vecchio.
+- **Scaduto, o in scadenza entro 30 giorni: si rigenera da solo.** Il registro scrive una riga INFO «opcua: client
+  certificate renewed» con la nuova impronta (SHA-1) e la nuova scadenza. Il controllo si fa prima di ogni sessione,
+  quindi anche a ogni riconnessione, non solo dopo un salvataggio. Una sessione che resta aperta tiene il suo
+  certificato: il rinnovo arriva alla riconnessione dopo. Si rigenera anche un certificato illeggibile, o con una
+  chiave che non è la sua.
+- **Un certificato nuovo o rinnovato ha un'impronta nuova.** Un server che si fidava del vecchio lo mette fra i
+  rifiutati: qualcuno lo deve approvare sul server.
+- **I client temporanei** (storico, «Sfoglia server», Euromap) hanno lo stesso soggetto, con OU = id della sorgente.
+  Prima il CN era «SWS Runtime (browse)», «(history)» o «(euromap)».
+- **La scrittura è sicura**: la chiave e il certificato passano da un nome temporaneo, e la chiave ha i permessi
+  `0600`. Due controlli sulla stessa cartella non si sovrappongono (un salvataggio durante la prima chiave RSA ne
+  faceva partire due): uno solo fa il certificato, l'altro lo trova. Se SWS non riesce a scrivere i file, async-opcua fa il suo certificato di esempio, come prima, con un WARN.
+- Codice in `sws-plugin-opcua/src/client_cert.rs`. Test (`cargo test -p sws-plugin-opcua client_cert`): soggetto e
+  durata, secondo avvio senza rigenerare, soglie a 10, 30, 31 e 60 giorni, certificato scaduto del tipo vecchio
+  rigenerato, chiave mescolata trovata, due controlli insieme che fanno un certificato solo, client temporaneo con CN «SWS Runtime», id con la virgola. Documenti: manuale
+  T05 e 06. Prova nel validatore: «Security ▸ OPC UA client certificate».
+- **I test** (fase Z1): nel profilo di debug una chiave RSA da 2048 bit costava da 5 a 15 secondi. Con
+  `cargo test --workspace` un test del client OPC UA superava la sua attesa di 15 secondi. `sws-runtime/Cargo.toml`
+  ottimizza solo `rsa` e `num-bigint-dig` nel profilo `dev`: la chiave costa meno di un secondo. Le immagini (profili
+  `release` e `dev-image`) non cambiano.
+
+### Aggiunto — lo storico dal catalogo, per gruppo; le note dell'inverter (18-12-2026, ramo `feat/assenza-prevista`)
+
+Fase P9 del piano [assenza prevista e code dell'inverter](docs/plans/2026-12-17-assenza-prevista-e-code-inverter.md),
+decisione 6 del maintainer. Prima «Dal catalogo» creava la variabile con lo storico spento: in CasaDomotica lo storico
+dell'inverter era stato acceso a mano.
+
+- **La chiave `history`** sui registri del catalogo, in inglese perché è nuova. `true` manda il gruppo nello storico.
+  Vale per il gruppo intero: il catalogo non ha un oggetto gruppo, e `check_catalogo.sh` vuole lo stesso valore su
+  tutti i registri di un gruppo, dopo gli `includi`. Senza la chiave vale `false`. Il runtime serve il catalogo così
+  com'è: nessun cambio in Rust.
+- **L'inverter Sofar HYD-ES / ZCS Azzurro**: la ricetta `scripts/inverter/ricette/sofar_hyd_es.yaml` ha
+  `history_groups: [main]`, e `scripts/inverter/da_solarman.py` scrive `history: true` sui registri di quei gruppi (un
+  gruppo che nessun punto ha ferma la conversione). `catalogo/dispositivi/sofar/_hyd_es.json` è rigenerato dalla
+  definizione solarman al commit `485f0f01208d`: i 37 registri di `main` hanno `history: true`, i 32 di `diagnostics`
+  no, e nient'altro cambia.
+- **Dove arriva lo storico: sulla variabile, mai sul tipo.** I tipi si riusano, e un valore su un membro cambierebbe
+  le altre variabili. La radice resta `history: false`, e `member_history` riceve `true` per ogni foglia dei gruppi con
+  lo storico: una foglia a `true` registra anche con la radice spenta (`registra_foglia` in sws-historian). Con
+  «Riprendi …» lo storico arriva solo sulle foglie dei gruppi nuovi, una voce che c'è già resta, e una variabile con la
+  radice accesa non riceve voci. Al Save una riga tolta con la ✕ toglie anche la sua voce: il validatore non vede voci
+  orfane.
+- **La finestra del catalogo** scrive «· storico» accanto ai gruppi che ci vanno, con un suggerimento.
+- **`0x022B`** (`inverter_alert_message`) resta com'è: vale 128, che la tabella non ha. La nota è nella ricetta e in
+  `verifica` dei due file del modello, non nella descrizione: una descrizione nuova farebbe nascere un tipo `_v1` nei
+  progetti che hanno già la diagnostica.
+- Test: `pnpm exec vitest run tests/daCatalogo.test.ts tests/catalogImport.test.ts` (storico per gruppo, tipo riusato,
+  «Riprendi», taglio al Save); `python3 -I tests/python/test_da_solarman.py`, lanciato anche da `check_catalogo.sh`.
+  Documenti: HOWTO (formato del catalogo e capitolo 31), manuale 06. Prova nel validatore: «IDE ▸ History from the
+  catalogue». In `docs/COLLAUDI_IN_SOSPESO.md`: la prova, i segni di giorno e `0x022B`.
+
 ### Aggiunto — le licenze di terze parti in ogni copia, con i link (17-12-2026, ramo `feat/avvisi-dipendenze`)
 
 Fasi F3 e F4 del seme [avvisi delle dipendenze](docs/plans/semi/2026-11-10-avvisi-delle-dipendenze.md). Il fascicolo

@@ -168,6 +168,16 @@ tempfile = "3"
 # principio dei segnaposto di formato — vedi sws-core::traduzione.
 unicode-properties = { version = "0.1", default-features = false, features = ["emoji"] }
 
+# RSA key generation in the debug profile (cargo test): unoptimised big-number
+# code takes 5-15 s for one 2048-bit key, and the OPC UA tests make several
+# (the client certificate, 18-12-2026). Under the full workspace test run that
+# went past the 15 s wait of a client test. Optimising only these two crates
+# brings it under a second and changes nothing in the release or dev images.
+[profile.dev.package.num-bigint-dig]
+opt-level = 3
+[profile.dev.package.rsa]
+opt-level = 3
+
 [profile.release]
 opt-level     = 3
 lto           = "thin"

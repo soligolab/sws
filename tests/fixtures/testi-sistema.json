@@ -175,6 +175,13 @@
       "es": "Interr.",
       "en": "Interr."
     },
+    "suppressed": {
+      "it": "Soppr.",
+      "de": "Unterdr.",
+      "fr": "Suppr.",
+      "es": "Supr.",
+      "en": "Suppr."
+    },
     "allarme_attivo": {
       "it": "🔴 ALLARME ATTIVO",
       "de": "🔴 ALARM AKTIV",
