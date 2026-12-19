@@ -47,8 +47,6 @@
   MS-5 e MS-6 non servono. Resta un seme: il [pallino grigio sulla radice di un
   istanza](docs/plans/semi/2026-12-19-pallino-radice-istanza-grigio.md), difetto estetico. Il collaudo dei tre moduli
   nuovi del banco plx800 (H10) lo fa il maintainer quando li ha.
-- Restano da guardare due rami `wip/ut1-HP-EliteBook-850-G6-2026-12-16-*` (area-anchor, symbol-blend) del 16-12:
-  il loro lavoro è in `main` dalla dev.52 (`6b769e1c`, `8270dd1e`); si possono eliminare col sì di Mauro.
 
 ## Le decisioni del 18-12 applicate su `feat/link-remoto` (fasi D1-D10), controlli completi e piani aggiornati (Z4, Z5), il collaudo della dev.52 registrato (2026-12-18 sera, `ut1-HP-EliteBook-850-G6`)
 
