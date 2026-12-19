@@ -41,6 +41,12 @@
   verdi su `main`; push di `main`. Seme nuovo: [le prove vitest che scadono sotto carico](docs/plans/semi/2026-12-19-vitest-sotto-carico.md).
 - **Prossimo passo, a casa (`ufficio`)**: `/riprendi`, poi `/test-changes` con la sequenza H1-H10. Per primo il cloud
   (H1-H2), poi il TY570 (H3-H7); il TC620 solo dopo H8.
+- **Collaudo della messa in servizio del 19-12-2026 sul TC620 di casa (`ufficio`, dev.53): 3 passate, nessuna anomalia.**
+  EnergyMeter 2300 su COM1 (misura i 24 V del TC620, resta nell'impianto), CasaDomotica col bus RTU e il dispositivo
+  aggiunti dal maintainer. MS-3, MS-3b e MS-4 passate: da indirizzo 1 a **20**, cinque passi «fatto», 24,84 V.
+  MS-5 e MS-6 non servono. Resta un seme: il [pallino grigio sulla radice di un
+  istanza](docs/plans/semi/2026-12-19-pallino-radice-istanza-grigio.md), difetto estetico. Il collaudo dei tre moduli
+  nuovi del banco plx800 (H10) lo fa il maintainer quando li ha.
 - Restano da guardare due rami `wip/ut1-HP-EliteBook-850-G6-2026-12-16-*` (area-anchor, symbol-blend) del 16-12:
   il loro lavoro è in `main` dalla dev.52 (`6b769e1c`, `8270dd1e`); si possono eliminare col sì di Mauro.
 

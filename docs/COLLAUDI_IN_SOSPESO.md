@@ -494,36 +494,36 @@ Ramo `feat/modbus-messa-in-servizio` (17-12-2026), annidato su `feat/catalogo-20
   maintainer il 18-12-2026**: 10→20 e 20→10 scritti nella sessione del bus (nessuna sessione caduta), due righe
   `modbus.setup` con `admin` nell'audit; due «Applica ora» sul valore uguale con `written: 0`. Il Save locale non va
   sul pannello: è l'anomalia 2 del collaudo, corretta nella fase D6 (voce HD-9)
-- [ ] MS-3 la card ha il pulsante «Messa in servizio…» nell'intestazione. La finestra offre tre modi: dip 1-0, dip 1-1,
+- [x] MS-3 la card ha il pulsante «Messa in servizio…» nell'intestazione. La finestra offre tre modi: dip 1-0, dip 1-1,
   «Indirizzo e seriale attuali: indirizzo 1, 9600 8N1». I valori da scrivere sono in sola lettura. Annulla non scrive
   niente (il log del pannello non ha righe «commissioning»). 18-12-2026: la finestra si apre e va bene; Annulla senza
-  scritture e i valori in sola lettura da confermare con MS-4
-- [ ] MS-3b il disegno dei dip (18-12-2026, fase D5). Nella finestra, accanto ai modi dip 1-0 e dip 1-1, c'è il banco
+  scritture e i valori in sola lettura da confermare con MS-4 — **confermato dal maintainer il 19-12-2026** (TC620 con la dev.53, IDE locale dev.53, CasaDomotica): la finestra si apre, Annulla senza scritture
+- [x] MS-3b il disegno dei dip (18-12-2026, fase D5). Nella finestra, accanto ai modi dip 1-0 e dip 1-1, c'è il banco
   dei dip: «ON» in alto a sinistra, due fessure numerate 1 e 2, «Addr» e «Baud» in verticale sopra. Dip 1-0: la leva
   del dip 1 è piena in alto (ON), quella del dip 2 in basso (OFF). Dip 1-1: tutte e due in alto. Il modo «attuali» non
   ha disegno. Il passo «prima» ripete il disegno del modo scelto, il passo «dopo» mostra i due dip in basso (0-0).
   **Confronta il disegno con la figura del manuale 2300.35.219 §7.1** (e con l'etichetta del modulo): il verso di ON, la
   posizione delle leve, i nomi. Il disegno è generico, non la figura del costruttore. Prova anche il tema chiaro e
-  quello scuro. Se fallisce: `DipSwitch.tsx`, o le chiavi `dip`, `dip_dopo` e `dip_nomi` di `2000-35-021.json`
-- [ ] MS-4 messa in servizio «attuali» verso l'indirizzo 2: indirizzo del dispositivo a 2 nella bozza, senza Save →
+  quello scuro. Se fallisce: `DipSwitch.tsx`, o le chiavi `dip`, `dip_dopo` e `dip_nomi` di `2000-35-021.json` — **confermato dal maintainer il 19-12-2026**, nessun problema
+- [x] MS-4 messa in servizio «attuali» verso l'indirizzo 2: indirizzo del dispositivo a 2 nella bozza, senza Save →
   «Messa in servizio…», modo «attuali». La prova d'identità dice «`id_macchina` vale 7». «Scrivi e salva»: identità,
   `indirizzo_modbus` = 2, `baudrate` = 3, `parita` = 0, salvataggio = 49600, tutti «fatto». Il registro 40004
   (ritardo) non cambia. Spegni e riaccendi il modulo: la verifica dice «Il modulo risponde all'indirizzo 2», con
   l'avviso di salvare. Save e deploy: il pallino del dispositivo torna verde all'indirizzo 2. Da annotare: come
   risponde il modulo al salvataggio (risposta normale, oppure nessuna risposta e «salvataggio incerto»).
-  18-12-2026: rimandata, Mauro la prova dal vivo con i 3 dispositivi nuovi del banco
-- [ ] MS-5 messa in servizio con i dip 1-1 (38400) e il bus a 9600, quindi col prestito della porta: indirizzo del
+  18-12-2026: rimandata, Mauro la prova dal vivo con i 3 dispositivi nuovi del banco — **confermato dal maintainer il 19-12-2026** sul TC620 di casa (EnergyMeter 2300 su COM1, 24 V del TC620): da indirizzo 1 a **20**, cinque passi «fatto», il bus riparte, nessuna «sessione caduta»; 24,84 V, 0,867 A, `indirizzo_modbus` 20, foglie Good. Il modulo resta a 20
+- [~] MS-5 messa in servizio con i dip 1-1 (38400) e il bus a 9600, quindi col prestito della porta: indirizzo del
   dispositivo a 3 nella bozza → modo dip 1-1, conferma «in setup c'è solo il modulo nuovo». Istruzione: spegni, dip a
   1-1, riaccendi, «Fatto». La prova d'identità dice che si fa all'inizio della scrittura. «Scrivi e salva»: tutti i passi
   «fatto». Il log del pannello ha «port lent to the commissioning» e poi «port given back», senza «sessione caduta».
   Durante il prestito (pochi secondi) il pallino del bus è azzurro, «in messa in servizio», e i tag del bus sono Incerti. Poi dip a 0-0
   e riaccensione: la verifica dice «Il modulo risponde all'indirizzo 3». Save e deploy: pallino verde all'indirizzo 3.
   Se fallisce: `prestito.rs` e la riapertura della porta in `run_rtu`. 18-12-2026: rimandata, Mauro la prova dal vivo
-  con i 3 dispositivi nuovi del banco
-- [ ] MS-6 ritorno all'indirizzo 1: indirizzo del dispositivo a 1 nella bozza → modo «attuali» (indirizzo 3, 9600
+  con i 3 dispositivi nuovi del banco — **19-12-2026: non serve, il maintainer la salta**
+- [~] MS-6 ritorno all'indirizzo 1: indirizzo del dispositivo a 1 nella bozza → modo «attuali» (indirizzo 3, 9600
   8N1), «Scrivi e salva», spegni e riaccendi, verifica all'indirizzo 1. Save e deploy. Alla fine il banco è come
   all'inizio: indirizzo 1, 9600, dip 0-0, pallino verde, letture dal vivo di tensione e corrente come in EM-1.
-  18-12-2026: rimandata, Mauro la prova dal vivo con i 3 dispositivi nuovi del banco
+  18-12-2026: rimandata, Mauro la prova dal vivo con i 3 dispositivi nuovi del banco — **19-12-2026: non serve, il 2300 resta a 20 nell'impianto**
 
 ## Collaudo del 2000.35.021 dal catalogo — IDE e pannello, prossima dev
 
