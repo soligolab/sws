@@ -11,7 +11,32 @@
 > in [`docs/history/STATUS-2026-07_08.md`](docs/history/STATUS-2026-07_08.md) — una riga ciascuna
 > resta in «Storico». Qui vive solo ciò che serve a riprendere il lavoro.
 
-## ▶ Riprendere da qui — le decisioni del 18-12 applicate su `feat/link-remoto` (fasi D1-D10), controlli completi e piani aggiornati (Z4, Z5), il collaudo della dev.52 registrato (2026-12-18 sera, `ut1-HP-EliteBook-850-G6`)
+## ▶ Riprendere da qui — la dev.53 è in `main`, costruita e pushata; il gateway del cloud gira la dev.53 (2026-12-19 mattina, `ut1-HP-EliteBook-850-G6`)
+
+**Finalizzata.** `main` e il tag `2.28.0-dev.53` sono su origin (push chiesto da Mauro il 18-12 alle 22:10).
+
+- **Squash in `main`**, nell'ordine e col controllo degli alberi, poi i rami eliminati: `fix/sito-legale` →
+  `4bcf58df`, `feat/avvisi-dipendenze` → `1eb2fb59`, `feat/assenza-prevista` → `74029852`, `fix/sito-pagine` →
+  `50697e5c`, `feat/link-remoto` → `76396e88`. Versione: `chore(dev): 2.28.0-dev.53` `0840ea6e`, col tag.
+- **Immagini** (`build_dev.sh --tutte --push`, 53 min): `ghcr.io/soligolab/sws-runtime:0840ea6e-amd64` e
+  `0840ea6e-arm64`, `dev-amd64` e `dev-arm64` spostati; il pacchetto Tiny TY in
+  `dist/sws-2.28.0-dev.53-tiny-ty-armv7.tar.gz`.
+- **Gateway del cloud sulla dev.53**, con i testi legali, la quota di 1 GB accesa (l'unica area personale, `u3`,
+  occupa 165 KB) e lo schermo su `hmi.sws.soligo.net` (router `sws-hmi.yml`, certificato Let's Encrypt). Copie:
+  quadlet `~/sws-vps/sws-gateway.container.prima-2.28dev53`, archivio `gateway-config/identita.db.prima-2.28dev53`.
+  Dettagli e ripiego in [`deploy/vps/STATO.md`](deploy/vps/STATO.md).
+- **Manuale ripubblicato** (28 pagine): niente da altri host, CSP con gli hash, «SCADA Web Studio».
+- **Verifiche fatte**: `/health` 200; `/`, `/login`, `/privacy`, `/condizioni`, `/manuale/` 200;
+  `/accedi?registrati` → 308 `/login?registrati`; `/apri/x` → 308 `/open/x`; `/screen/x/` → 307
+  `https://hmi.sws.soligo.net/screen/x/`; `https://hmi.sws.soligo.net/` → 307 `https://sws.soligo.net/`. I tunnel
+  di `plx800-a-p3-c6-084dcf-on-off` e `tc620-garage` si sono riaperti dopo il riavvio.
+- **Il collaudo di stamattina**: per primo il plx800 del banco alla dev.53 con «Aggiorna ora» (canale dev); poi le voci
+  dell'elenco «Il collaudo, cosa guardare» della sezione qui sotto, e quelle della sezione del 18-12. CasaDomotica
+  non si aggiorna senza il sì di Mauro: da fuori, dopo la dev.53, serve un utente con «Accesso remoto».
+- Restano da guardare due rami `wip/ut1-HP-EliteBook-850-G6-2026-12-16-*` (area-anchor, symbol-blend) del 16-12:
+  il loro lavoro è in `main` dalla dev.52 (`6b769e1c`, `8270dd1e`); si possono eliminare col sì di Mauro.
+
+## Le decisioni del 18-12 applicate su `feat/link-remoto` (fasi D1-D10), controlli completi e piani aggiornati (Z4, Z5), il collaudo della dev.52 registrato (2026-12-18 sera, `ut1-HP-EliteBook-850-G6`)
 
 Lavoro senza supervisione, con le risposte del maintainer del 18-12-2026 (`tmp/lavoro-notte/decisioni-18-12.md`).
 **Niente è pushato, niente è in `main`, nessuna dev è costruita.** I cinque rami annidati della sezione qui sotto sono

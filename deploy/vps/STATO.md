@@ -21,7 +21,7 @@ da ghcr.io (decisione 39).
 |---|---|
 | `sws.soligo.net` | l'IDE, interfaccia web |
 | `tunnel.soligo.net` | la connessione uscente dei pannelli |
-| `hmi.sws.soligo.net` | lo schermo dei pannelli su un'origine sua (18-12-2026) — record DNS fatto, **gateway non ancora acceso**, vedi sotto |
+| `hmi.sws.soligo.net` | lo schermo dei pannelli su un'origine sua (18-12-2026) — **acceso il 19-12-2026** con la dev.53, vedi sotto |
 
 I nomi accesi stanno su Cloudflare **come solo DNS** (nuvola grigia) → 37.187.181.142. Il proxy è spento di
 proposito: terminerebbe il TLS vedendo in chiaro i dati d'impianto dei clienti, imporrebbe la sfida
@@ -35,9 +35,10 @@ arriva con il ramo `feat/link-remoto`, dopo la 2.28.0-dev.52 (`--gateway-schermo
 Il nome è `hmi.sws.soligo.net` e non `schermo.sws.soligo.net` (decisione 14 del 18-12-2026): niente italiano in un
 nome pubblico. Anche i percorsi pubblici sono in inglese (decisione 15, fase D8): `/screen/<pannello>/` e il link
 `/open/<pannello>`. I vecchi `/schermo/…` e `/apri/…` rimandano ai nuovi con un 308.
-**Stato al 18-12-2026: record DNS fatto, gateway spento.** Mauro ha creato il record il 18-12-2026: un `CNAME`
-`hmi.sws.soligo.net` → `sws.soligo.net`, solo DNS (nuvola grigia). Il router non è sul VPS e la riga del quadlet è
-commentata.
+**Stato al 19-12-2026: acceso.** Mauro ha creato il record il 18-12-2026: un `CNAME` `hmi.sws.soligo.net` →
+`sws.soligo.net`, solo DNS (nuvola grigia). Il 19-12-2026, con la dev.53: `sws-hmi.yml` copiato in
+`~/sws-vps/traefik/dynamic/`, la riga del quadlet senza cancelletto, il gateway riavviato. Certificato Let's Encrypt
+preso al primo accesso; le verifiche qui sotto danno i codici attesi.
 
 - **Perché.** Oggi la pagina di un pannello gira su `sws.soligo.net`, la stessa origine dell'IDE. Un pannello
   manomesso potrebbe leggere il gettone del cloud di chi apre il suo schermo. Su un'origine sua il gettone non c'è.
@@ -224,7 +225,20 @@ resta 404: così un bundle che manca non torna come HTML con stato 200.
 (`10.89.0.x`): il limite di 20 richieste/s vale per tutti insieme finché non c'è l'indirizzo vero (seme «indirizzo vero
 dietro Traefik»). Si aggiorna con `scripts/manuale/pubblica.sh`.
 
-**Versione in esecuzione: `e5be1266-amd64` (2.28.0-dev.51)** dal 16-12-2026, su richiesta del maintainer (sessione A,
+**Versione in esecuzione: `0840ea6e-amd64` (2.28.0-dev.53)** dal 19-12-2026, su richiesta del maintainer («al termine
+fai il push e compila l'immagine di tutto e aggiorna il gateway»), per il collaudo della dev.53. Prima del cambio:
+copia del quadlet `~/sws-vps/sws-gateway.container.prima-2.28dev53`, copia di `identita.db` con l'API di backup di
+SQLite in `gateway-config/identita.db.prima-2.28dev53` (permessi 600, revisione 10, `integrity_check` ok: la dev.53
+porta la revisione 11, la quota di spazio). Il quadlet nuovo è quello del repo con il commit su `Image=` e
+`--gateway-immagine`, più `SWS_GATEWAY_TESTI_LEGALI=1` e `SWS_GATEWAY_SCHERMO_HOST=hmi.sws.soligo.net`; la quota di 1 GB
+resta accesa (l'unica area personale, `u3`, occupa 165 KB). `daemon-reload`, `restart`. Verificato: gateway `healthy`,
+`SWS_VERSION` = 2.28.0-dev.53, `/health` 200, `/login` 200, `/accedi` → 308 `/login`, `/apri/x` → 308 `/open/x`,
+`/screen/x/` → 307 su `hmi.sws.soligo.net`, `/privacy` e `/condizioni` 200, i tunnel del plx800 e del tc620 riaperti.
+Manuale ripubblicato lo stesso giorno (`scripts/manuale/pubblica.sh sws-vps`). **Ripiego**: la copia del quadlet al
+suo posto, `daemon-reload`, `restart` (la dev.51 `e5be1266-amd64` è ancora sul VPS); se lo schema è già alla 11, prima
+si rimette `identita.db.prima-2.28dev53` a gateway fermo.
+
+La versione di prima: **Versione in esecuzione: `e5be1266-amd64` (2.28.0-dev.51)** dal 16-12-2026, su richiesta del maintainer (sessione A,
 `ufficio`), per il collaudo della dev.51. Copia di sicurezza `~/sws-vps/sws-gateway.container.prima-2.28dev51`, `sed`
 del commit su tutte e due le righe (`Image=` e `--gateway-immagine`), `daemon-reload`, `restart`. Verificato: gateway
 `healthy` su `e5be1266`, `SWS_VERSION` = 2.28.0-dev.51, `/health` 200. Ripiego la dev.50 (`00e29bf5-amd64`); tolte dal
