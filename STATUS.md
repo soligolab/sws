@@ -36,6 +36,11 @@
   [`docs/COLLAUDI_IN_SOSPESO.md`](docs/COLLAUDI_IN_SOSPESO.md#collaudo-della-2280-dev53-a-casa--sequenza-semplificata-ty570-e-tc620-dal-19-12-2026):
   prima il cloud (H1-H2), poi il TY570 col validatore (H3-H7), poi CasaDomotica, H8 solo lettura e H9
   l'aggiornamento. Il banco plx800 (H10) aspetta i 3 dispositivi nuovi, in ufficio. Si fa con `/test-changes`.
+- **`/finalizza-giornata` del 19-12-2026**: `cargo fmt --check`, `cargo clippy -D warnings`, `cargo audit` (solo
+  avvisi già ammessi), `cargo check`, `pnpm lint`, `pnpm type-check`, `pnpm build` e `check_static.sh` (62 guardie)
+  verdi su `main`; push di `main`. Seme nuovo: [le prove vitest che scadono sotto carico](docs/plans/semi/2026-12-19-vitest-sotto-carico.md).
+- **Prossimo passo, a casa (`ufficio`)**: `/riprendi`, poi `/test-changes` con la sequenza H1-H10. Per primo il cloud
+  (H1-H2), poi il TY570 (H3-H7); il TC620 solo dopo H8.
 - Restano da guardare due rami `wip/ut1-HP-EliteBook-850-G6-2026-12-16-*` (area-anchor, symbol-blend) del 16-12:
   il loro lavoro è in `main` dalla dev.52 (`6b769e1c`, `8270dd1e`); si possono eliminare col sì di Mauro.
 
