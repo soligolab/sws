@@ -16,6 +16,150 @@
 > Quando l'elenco è vuoto (o quello che resta è dichiarato accettabile), si costruisce l'immagine
 > e **solo allora** si tagga — regola «si tagga quando si costruisce», `CLAUDE.md`.
 
+## Collaudo della 2.28.0-dev.53 a casa — sequenza semplificata (TY570 e TC620, dal 19-12-2026)
+
+Richiesta di Mauro, 19-12-2026: «una sequenza di collaudo semplificata, ogni test copre in modo completo almeno una
+funzionalità, non decine di test per una modifica sola». Il collaudo si fa a casa, con l'account cloud
+`mauro@soligo.net`, sul **TY570** (prodotto di prova: il suo progetto si può cancellare) e sul **TC620** (CasaDomotica:
+**i dati del progetto si conservano**). Ogni test chiude le voci fra parentesi quadre, che stanno più sotto in questo
+file. Si fa con `/test-changes`, un test alla volta.
+
+⚠ **TC620.** Prima dell'aggiornamento fai il test H8. «Aggiorna ora» prende l'istantanea dei dati. «Torna alla …»
+dopo l'aggiornamento cancella quello che il pannello ha scritto dopo: storico, valori persistenti, audit. Non
+installare un altro progetto sul TC620. Non fare prove di scrittura sui tag di CasaDomotica.
+
+### Parte A — il cloud, dal browser
+
+**H1 — Il sito pubblico, senza login.** [SI-1, SI-2, SI-3, SI-7, AV-3, AV-4, AV-6, LR-12 prima parte]
+1. Apri https://sws.soligo.net/ in una finestra anonima, in italiano. Guarda il piè di pagina e l'avviso sotto i
+   profili. Apri «Privacy» e «Condizioni d'uso».
+2. Apri il link «componenti di terze parti». Cambia la lingua del browser in inglese e ricarica la home.
+3. Apri https://sws.soligo.net/manuale/ con la scheda Rete degli strumenti del browser aperta.
+4. Apri https://sws.soligo.net/accedi?registrati.
+
+Atteso: il piè di pagina dice «Un progetto di Mauro Soligo (Soligonet) · Camposampiero (PD) · info@soligo.net ·
+Privacy · Condizioni d'uso»; la scheda dice «SWS — SCADA Web Studio». I testi legali dicono «Versione del 18 dicembre
+2026», le condizioni §5 dicono «1 GB». Il fascicolo ha gli accenti giusti. In inglese c'è «(in Italian; the Italian
+text prevails)». Il manuale chiede file solo a `sws.soligo.net`, usa IBM Plex, disegna i diagrammi del capitolo 18, e
+la console non ha errori. L'indirizzo diventa `/login?registrati` e si apre la registrazione.
+
+**H2 — L'account del cloud e il suo spazio.** [LR-12 seconda parte, SI-4, SI-5, SI-6, AV-5, QS-1…QS-4]
+⚠ Per i passi 3-5 usa un'azienda di prova, non l'azienda di CasaDomotica.
+1. Fai il login su https://sws.soligo.net/login. Guarda la riga «Spazio: X di 1.0 GB» nell'elenco dei progetti.
+2. Apri la chat. Apri il menu dell'account → «Licenze di terze parti». Apri «Chiudi l'account» senza confermare.
+3. Nella console, metti il limite dell'azienda di prova sotto lo spazio che usa. Salva una pagina e carica
+   un'immagine.
+4. Nello stesso progetto, scrivi un tag e conferma un allarme.
+5. Rimetti il limite a 1 GB. Salva di nuovo. Premi «Esci».
+
+Atteso: sotto il login ci sono «Privacy · Condizioni d'uso». La chat si chiama «Assistente IA». «Licenze di terze
+parti» apre il fascicolo. Il testo per chiudere l'account dice «scrivi a privacy@soligo.net». Al passo 3: «Lo spazio è
+esaurito: X di Y» e l'avviso rosso. Al passo 4 tutto funziona. Al passo 5 il salvataggio passa, e «Esci» porta a
+`/login`.
+
+### Parte B — il TY570 con il validatore
+
+**H3 — L'aggiornamento e un progetto nuovo.** [AV-7]
+1. Nell'IDE del cloud, apri il progetto del TY570. Configurazione → Istanza → Device → Connessione → «Aggiorna ora».
+2. Crea un progetto dal template `sws-validator`. Aggiungi gli utenti `op_lan` (Operator, senza «Accesso remoto»),
+   `op_remote` (Operator, con la spunta) e un Supervisor o Admin.
+3. Fai il deploy sul TY570, con il riavvio.
+
+Atteso: Device → Stato dice `2.28.0-dev.53`. Il TY570 mostra il validatore, sul web e sullo schermo LVGL. Claude legge
+sul pannello (con il sì di Mauro) che `/usr/share/sws/licenza` ha `LICENSE`, `LICENSING.md` e `THIRD-PARTY-NOTICES.txt`.
+
+**H4 — Il link remoto al sinottico.** [LR-1, LR-2, LR-3, LR-4, LR-5, LR-6, LR-7, LR-8, LR-9, LR-11]
+⚠ Il telefono usa i dati mobili, non il WiFi di casa.
+1. Nell'IDE del cloud, apri la pagina `v_p39`. Premi «Copia link». Inquadra il QR con il telefono.
+2. Fai il login del cloud con la verifica in due passaggi. Premi «Pump», «Oven» e «Critical».
+3. Sul telefono, in una finestra anonima, apri il link. «Entra con un utente del pannello»: prima `op_lan`, poi
+   `op_remote`.
+4. Togli la spunta a `op_remote` e fai il deploy a caldo.
+5. Sul PC, apri lo stesso link con `#pagina=nessuna`, poi il vecchio formato `/apri/<pannello>#pagina=v_p39`.
+6. Guarda `v_p39` sullo schermo del TY570 e dalla LAN, `https://<TY570>:7443/#pagina=v_p39`.
+
+Atteso: il link è `https://sws.soligo.net/open/<pannello>#pagina=v_p39`. Dopo il login lo schermo si apre su
+`https://hmi.sws.soligo.net/screen/<pannello>/`, sulla pagina «Remote link», come `cloud:<email>` col ruolo
+dell'azienda. Da Amministratore «Oven» scrive. «Critical» chiede conferma e motivo, non la password. `op_lan` riceve
+«Pannello non raggiungibile o credenziali errate.»; `op_remote` entra. Al passo 4 il telefono torna alla schermata di
+accesso entro pochi secondi. `#pagina=nessuna` apre la pagina iniziale con un avviso. `/apri/` arriva su `/open/`.
+Sullo schermo del TY570 e dalla LAN la pagina si apre senza login. L'audit del pannello ha gli accessi e i rifiuti.
+
+**H5 — Gli allarmi: inibizione, notifica «soppresso», shelving ISA-18.2.**
+[P4-1, P4-2, D3-1, D4-1, D4-2, D4-3, D4-4, D4-6, D4-7]
+⚠ Per le notifiche serve Telegram o un'e-mail nel progetto del validatore.
+1. Pagina `v_p37`, come `op_lan`: guarda l'alarm viewer e la campanella.
+2. Come Supervisor o Admin: fai scattare «Level high», aspetta la notifica, premi «Inhibit».
+3. Fai scattare di nuovo «Level high». Premi 🔇 con la durata di 1 minuto. Aspetta 1 minuto con «Level» sopra 60.
+4. Metti di nuovo in silenzio. Porta «Level» sotto 60. Premi «Riattiva».
+5. Riavvia il runtime del TY570 (deploy con riavvio). Guarda lo storico.
+6. Ripeti i passi 2 e 3 sullo schermo LVGL del TY570.
+
+Atteso: `op_lan` non ha 🔇, 🔧 e «Riattiva», ma vede gli allarmi in silenzio e dà ACK. «Inhibit»: l'allarme esce
+senza conferma, la riga è «Soppresso», arriva «⚪ SOPPRESSO PER PROGETTO» e non «🟢 RIENTRATO». 🔇: esce senza conferma,
+riga «In silenzio», nessuna notifica; dopo 1 minuto torna da confermare, suona e manda «🔴 ALLARME ATTIVO». «Riattiva»
+con la condizione rientrata non fa scattare niente. Dopo il riavvio la riga soppressa resta «Soppresso». Su LVGL le
+righe sono «Soppr.» e «Silenz.».
+
+**H6 — L'assenza prevista di una sorgente.** [AP-1…AP-6]
+1. Nell'IDE, Comunicazione → Protocolli: guarda le card «absent» e «absent_always». Premi Save.
+2. Pagina `v_p38`: accendi `p38.rest`. Premi Save nella scheda Protocolli. Spegni `p38.rest`.
+3. In una copia, togli l'inibizione a `p38_comm`. Premi «Aggiungi l'inibizione» sulla card.
+
+Atteso: con `p38.rest` acceso, entro 2 s il LED «absent.expected_absence» è acceso, `p38.value` è `Uncertain`, la
+card ha la luna e `p38_comm` non scatta, anche dopo il Save. Il log tace. Spento `p38.rest`, l'allarme scatta entro
+4 s, la qualità è `Bad`, il log ha **una** riga «sessione caduta». Al passo 3 il validatore avvisa e il pulsante mette
+l'inibizione nella bozza.
+
+**H7 — Il deploy a caldo dall'IDE locale, e il disegno dei dip.** [HD-8, HD-9, MS-3b, AV-1, AV-2, INV-1]
+1. Sul PC di casa avvia l'IDE locale della dev.53 (`./scripts/start_editor_develop.sh`) e collegalo al TY570 con un
+   utente del progetto. Accendi «deploy al salvataggio».
+2. Cambia un testo in una pagina. Save. Poi cambia la dimensione delle pagine. Save due volte.
+3. Aggiungi un bus RTU e un Pixsys 2000.35.021 «Dal catalogo». Apri «Messa in servizio…». Scegli dip 1-0, dip 1-1,
+   «attuali», poi il passo «dopo», nel tema chiaro e scuro. Confronta il disegno col manuale 2300.35.219 §7.1. Premi
+   Annulla, e non fare il Save.
+4. Aggiungi un inverter «Dal catalogo». Apri la pagina «6 Pending».
+
+Atteso: al primo Save nessuna finestra, barra verde «Valgono adesso anche sul pannello», il testo nuovo sul TY570.
+Con la dimensione cambiata nessuna finestra, barra gialla «Il pannello NON le ha ricevute: …» col pulsante «Deploy…».
+Dip 1-0: leva 1 in alto, leva 2 in basso; dip 1-1: tutte e due in alto; «attuali» senza disegno; «dopo» tutte e due in
+basso; «ON» in alto a sinistra, «Addr» e «Baud» in verticale sopra. Il gruppo `main` dell'inverter ha «· storico»,
+`diagnostics` no. I display a 7 segmenti sono uguali a prima, «Segmenti 14» non ricade su Sans.
+
+### Parte C — il TC620 di CasaDomotica
+
+**H8 — Cosa cambia per CasaDomotica, solo lettura.** [LR-10, D4-5, P4-3, INV-2]
+1. Claude legge il progetto di CasaDomotica, con il sì di Mauro per la connessione. Claude fa l'elenco di: gli allarmi
+   con `inhibit_tag`; gli allarmi che si mettono in silenzio, e il ruolo di chi lo fa; gli utenti che entrano da
+   Internet.
+2. Mauro decide, riga per riga. Niente si cambia senza il suo sì.
+
+Atteso: un elenco breve, con una proposta per ogni riga. Dopo l'aggiornamento un utente che entra da Internet ha
+bisogno di «Accesso remoto», e un Operator non mette più in silenzio.
+
+**H9 — L'aggiornamento del TC620, con i dati conservati.**
+⚠ Fai prima H8, e le modifiche che Mauro ha scelto.
+1. Claude legge e annota, con il sì di Mauro: la versione, i progetti, le dimensioni dello storico e dei valori
+   persistenti.
+2. Nell'IDE del cloud, «Aggiorna ora» sul TC620.
+3. Guarda le pagine di CasaDomotica sullo schermo e dal browser: Energy, allarmi, trend delle ultime 24 ore.
+
+Atteso: Device → Stato dice `2.28.0-dev.53`. Claude rilegge: lo storico e i valori persistenti ci sono ancora, e lo
+storico continua a crescere. I trend non hanno buchi oltre il tempo del riavvio. Gli allarmi in corso sono gli stessi
+di prima. Il verso di `grid_power` e `battery_power` è giusto (con il sole).
+
+### Parte D — al banco, in ufficio (plx800), quando arrivano i 3 dispositivi
+
+**H10 — La messa in servizio completa di un modulo.** [MS-3, MS-4, MS-5, MS-6, AP-7]
+⚠ Ogni scrittura chiede il sì di Mauro. Il teleruttore resta chiuso; mai «Deploy con riavvio» sul plx800.
+MS-4, MS-5 e MS-6 in quest'ordine, poi il banco rigenerato con l'assenza prevista dei moduli e un deploy a caldo.
+
+**Fuori da questa sequenza:** SI-2b, QS-5 e QS-6 (un gateway di prova diverso dal cloud); OC-1…OC-3 e INV-3 (un
+server OPC UA con la sicurezza, la chiavetta dell'inverter libera); le voci delle dev.52 e più vecchie, che restano qui
+sotto.
+
+---
+
 ## Dove si fa cosa
 
 | serve | dove | note |

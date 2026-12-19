@@ -30,9 +30,12 @@
   `/accedi?registrati` → 308 `/login?registrati`; `/apri/x` → 308 `/open/x`; `/screen/x/` → 307
   `https://hmi.sws.soligo.net/screen/x/`; `https://hmi.sws.soligo.net/` → 307 `https://sws.soligo.net/`. I tunnel
   di `plx800-a-p3-c6-084dcf-on-off` e `tc620-garage` si sono riaperti dopo il riavvio.
-- **Il collaudo di stamattina**: per primo il plx800 del banco alla dev.53 con «Aggiorna ora» (canale dev); poi le voci
-  dell'elenco «Il collaudo, cosa guardare» della sezione qui sotto, e quelle della sezione del 18-12. CasaDomotica
-  non si aggiorna senza il sì di Mauro: da fuori, dopo la dev.53, serve un utente con «Accesso remoto».
+- **Il collaudo si fa a casa**, con l'account `mauro@soligo.net`, sul **TY570** (prodotto di prova: il progetto si può
+  cancellare) e sul **TC620** (CasaDomotica: i dati si conservano). La sequenza semplificata, 10 test H1-H10 da una
+  funzione intera ciascuno, è in testa a
+  [`docs/COLLAUDI_IN_SOSPESO.md`](docs/COLLAUDI_IN_SOSPESO.md#collaudo-della-2280-dev53-a-casa--sequenza-semplificata-ty570-e-tc620-dal-19-12-2026):
+  prima il cloud (H1-H2), poi il TY570 col validatore (H3-H7), poi CasaDomotica, H8 solo lettura e H9
+  l'aggiornamento. Il banco plx800 (H10) aspetta i 3 dispositivi nuovi, in ufficio. Si fa con `/test-changes`.
 - Restano da guardare due rami `wip/ut1-HP-EliteBook-850-G6-2026-12-16-*` (area-anchor, symbol-blend) del 16-12:
   il loro lavoro è in `main` dalla dev.52 (`6b769e1c`, `8270dd1e`); si possono eliminare col sì di Mauro.
 
